@@ -426,50 +426,44 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
 
   return (
     <div className="space-y-4">
-      {/* Filters and Search */}
-      <div className="flex flex-wrap gap-3 items-center">
+      {/* Quick Action Buttons */}
+      <div className="flex gap-2 p-3 bg-primary/5 rounded-lg border border-primary/10">
+        <div className="flex-1">
+          <p className="text-sm font-medium mb-1">Quick Start</p>
+          <p className="text-xs text-muted-foreground">Add destinations using search or map picker below</p>
+        </div>
         <Button
           variant={showFilters ? "default" : "outline"}
           size="sm"
           onClick={() => setShowFilters(!showFilters)}
         >
           <Filter className="h-4 w-4 mr-2" />
-          Filters
+          Find POIs
         </Button>
-        
-        {showFilters && (
-          <div className="flex gap-2">
-            <Button
-              variant={filters.fuel ? "default" : "outline"}
-              size="sm"
-              onClick={() => setFilters(prev => ({ ...prev, fuel: !prev.fuel }))}
-            >
-              <Fuel className="h-4 w-4 mr-2" />
-              Fuel
-            </Button>
-            <Button
-              variant={filters.food ? "default" : "outline"}
-              size="sm"
-              onClick={() => setFilters(prev => ({ ...prev, food: !prev.food }))}
-            >
-              <Utensils className="h-4 w-4 mr-2" />
-              Food
-            </Button>
-          </div>
-        )}
-
-        <div className="flex-1 max-w-sm">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Search places..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10"
-            />
-          </div>
-        </div>
       </div>
+
+      {/* Filters */}
+      {showFilters && (
+        <div className="flex gap-2 p-3 bg-muted/50 rounded-lg">
+          <span className="text-sm font-medium self-center">Show:</span>
+          <Button
+            variant={filters.fuel ? "default" : "outline"}
+            size="sm"
+            onClick={() => setFilters(prev => ({ ...prev, fuel: !prev.fuel }))}
+          >
+            <Fuel className="h-4 w-4 mr-2" />
+            Fuel Stations
+          </Button>
+          <Button
+            variant={filters.food ? "default" : "outline"}
+            size="sm"
+            onClick={() => setFilters(prev => ({ ...prev, food: !prev.food }))}
+          >
+            <Utensils className="h-4 w-4 mr-2" />
+            Restaurants
+          </Button>
+        </div>
+      )}
 
       {/* Route Summary */}
       {routeData.distance && (
@@ -487,6 +481,20 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
               </div>
               <Badge variant="secondary">{waypoints.filter(wp => wp.type === 'waypoint').length} stops</Badge>
             </div>
+          </CardContent>
+        </Card>
+      )}
+
+
+      {/* Empty State Helper */}
+      {waypoints.filter(wp => wp.lat !== 0 && wp.lng !== 0).length === 0 && (
+        <Card className="border-dashed">
+          <CardContent className="p-6 text-center">
+            <MapPin className="h-12 w-12 mx-auto mb-3 text-muted-foreground" />
+            <h3 className="font-medium mb-2">No destinations added yet</h3>
+            <p className="text-sm text-muted-foreground mb-4">
+              Start by adding your starting and ending locations using the search fields below, or click "Pick" to select locations on a map.
+            </p>
           </CardContent>
         </Card>
       )}
@@ -624,18 +632,28 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
             <h3 className="font-medium mb-3">Places Along Route</h3>
             <div className="space-y-2">
               {nearbyPOIs.map((poi) => (
-                <div key={poi.id} className="flex items-center justify-between p-2 rounded border">
+                <div key={poi.id} className="flex items-center justify-between p-2 rounded border hover:border-primary/40 transition-colors">
                   <div className="flex items-center space-x-3">
-                    {poi.type === 'gas_station' ? (
+                    {poi.type === 'fuel' ? (
                       <Fuel className="h-4 w-4 text-blue-500" />
                     ) : (
                       <Utensils className="h-4 w-4 text-orange-500" />
                     )}
                     <div>
                       <p className="font-medium text-sm">{poi.name}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {poi.distance} km away • ⭐ {poi.rating}
-                      </p>
+                      <div className="flex items-center gap-2">
+                        <p className="text-xs text-muted-foreground">
+                          {poi.distance} km away
+                        </p>
+                        {poi.rating && (
+                          <p className="text-xs">⭐ {poi.rating}</p>
+                        )}
+                        {poi.isOpen !== undefined && (
+                          <Badge variant={poi.isOpen ? "default" : "secondary"} className="text-xs">
+                            {poi.isOpen ? "Open" : "Closed"}
+                          </Badge>
+                        )}
+                      </div>
                     </div>
                   </div>
                   <Button

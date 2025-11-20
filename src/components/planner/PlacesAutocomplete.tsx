@@ -81,9 +81,7 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
 
     const request = {
       input: query,
-      componentRestrictions: { country: 'in' }, // Restrict to India
-      types: ['geocode', 'establishment'],
-      radius: 50000 // 50km radius for better results
+      types: ['geocode', 'establishment']
     };
 
     autocompleteService.current.getPlacePredictions(request, (predictions, status) => {
