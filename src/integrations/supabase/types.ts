@@ -18,7 +18,7 @@ export type Database = {
         Row: {
           best_time: string | null
           category: string
-          coordinates: unknown | null
+          coordinates: unknown
           created_at: string
           description: string | null
           duration: string | null
@@ -37,7 +37,7 @@ export type Database = {
         Insert: {
           best_time?: string | null
           category: string
-          coordinates?: unknown | null
+          coordinates?: unknown
           created_at?: string
           description?: string | null
           duration?: string | null
@@ -56,7 +56,7 @@ export type Database = {
         Update: {
           best_time?: string | null
           category?: string
-          coordinates?: unknown | null
+          coordinates?: unknown
           created_at?: string
           description?: string | null
           duration?: string | null
@@ -217,7 +217,7 @@ export type Database = {
       waypoints: {
         Row: {
           address: string | null
-          coordinates: unknown | null
+          coordinates: unknown
           created_at: string
           description: string | null
           estimated_cost: string | null
@@ -230,7 +230,7 @@ export type Database = {
         }
         Insert: {
           address?: string | null
-          coordinates?: unknown | null
+          coordinates?: unknown
           created_at?: string
           description?: string | null
           estimated_cost?: string | null
@@ -243,7 +243,7 @@ export type Database = {
         }
         Update: {
           address?: string | null
-          coordinates?: unknown | null
+          coordinates?: unknown
           created_at?: string
           description?: string | null
           estimated_cost?: string | null

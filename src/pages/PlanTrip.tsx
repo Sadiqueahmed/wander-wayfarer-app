@@ -40,7 +40,9 @@ import {
   Star,
   FolderOpen,
   Play,
-  Loader2
+  Loader2,
+  Bed,
+  Utensils
 } from "lucide-react";
 
 interface Waypoint {
@@ -1073,43 +1075,67 @@ const PlanTrip = () => {
 
           {/* Center Panel - Trip Planner */}
           <div className="lg:col-span-2">
-            <div className="flex justify-between items-center mb-6">
-              <div>
-                <h1 className="text-3xl font-bold">Trip Planner</h1>
-                <p className="text-muted-foreground">{tripData.title}</p>
+            <div className="flex flex-col gap-4 mb-6">
+              <div className="flex justify-between items-center">
+                <div>
+                  <h1 className="text-3xl font-bold">Trip Planner</h1>
+                  <p className="text-muted-foreground">{tripData.title}</p>
+                </div>
+                <div className="flex gap-2">
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={() => saveTrip(false)}
+                    disabled={saving || waypoints.filter(wp => wp.lat !== 0 && wp.lng !== 0).length < 2}
+                    className={!user ? "cursor-not-allowed opacity-50" : ""}
+                  >
+                    {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
+                    {saving ? 'Saving...' : !user ? 'Sign in to Save' : currentTripId ? 'Update' : 'Save'}
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={shareTrip}
+                    disabled={!currentTripId}
+                    className={!currentTripId ? "cursor-not-allowed opacity-50" : ""}
+                  >
+                    <Share className="h-4 w-4 mr-2" />
+                    Share
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={exportTrip}
+                    disabled={waypoints.filter(wp => wp.lat !== 0 && wp.lng !== 0).length < 2}
+                    className={waypoints.filter(wp => wp.lat !== 0 && wp.lng !== 0).length < 2 ? "cursor-not-allowed opacity-50" : ""}
+                  >
+                    <Download className="h-4 w-4 mr-2" />
+                    Export
+                  </Button>
+                </div>
               </div>
-              <div className="flex gap-2">
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  onClick={() => saveTrip(false)}
-                  disabled={saving || waypoints.filter(wp => wp.lat !== 0 && wp.lng !== 0).length < 2}
-                  className={!user ? "cursor-not-allowed opacity-50" : ""}
-                >
-                  {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
-                  {saving ? 'Saving...' : !user ? 'Sign in to Save' : currentTripId ? 'Update' : 'Save'}
-                </Button>
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  onClick={shareTrip}
-                  disabled={!currentTripId}
-                  className={!currentTripId ? "cursor-not-allowed opacity-50" : ""}
-                >
-                  <Share className="h-4 w-4 mr-2" />
-                  Share
-                </Button>
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  onClick={exportTrip}
-                  disabled={waypoints.filter(wp => wp.lat !== 0 && wp.lng !== 0).length < 2}
-                  className={waypoints.filter(wp => wp.lat !== 0 && wp.lng !== 0).length < 2 ? "cursor-not-allowed opacity-50" : ""}
-                >
-                  <Download className="h-4 w-4 mr-2" />
-                  Export
-                </Button>
-              </div>
+              
+              {/* Quick Stats Bar */}
+              {waypoints.length > 0 && (
+                <div className="grid grid-cols-4 gap-3 p-4 bg-muted/50 rounded-lg">
+                  <div className="text-center">
+                    <div className="text-2xl font-bold text-primary">{waypoints.filter(wp => wp.lat !== 0 && wp.lng !== 0).length}</div>
+                    <div className="text-xs text-muted-foreground">Destinations</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-2xl font-bold text-primary">{routeData.distance ? `${routeData.distance.toFixed(0)}` : '-'}</div>
+                    <div className="text-xs text-muted-foreground">km Total</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-2xl font-bold text-primary">{routeData.duration ? `${Math.floor(routeData.duration / 60)}` : '-'}</div>
+                    <div className="text-xs text-muted-foreground">hours</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-2xl font-bold text-primary">{routeData.distance ? `₹${Math.floor(calculateFuelCost() / 1000)}k` : '-'}</div>
+                    <div className="text-xs text-muted-foreground">Fuel Est.</div>
+                  </div>
+                </div>
+              )}
             </div>
 
             <Tabs defaultValue="route" className="w-full">
@@ -1141,10 +1167,23 @@ const PlanTrip = () => {
               </TabsList>
 
               <TabsContent value="route" className="space-y-4">
-                <RoutePlanner 
-                  onRouteChange={handleRouteChange}
-                  initialWaypoints={waypoints}
-                />
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center">
+                      <MapPin className="h-5 w-5 mr-2" />
+                      Plan Your Route
+                    </CardTitle>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      Add destinations to create your perfect journey. Start with your starting point and ending destination.
+                    </p>
+                  </CardHeader>
+                  <CardContent>
+                    <RoutePlanner 
+                      onRouteChange={handleRouteChange}
+                      initialWaypoints={waypoints}
+                    />
+                  </CardContent>
+                </Card>
               </TabsContent>
               <TabsContent value="itinerary" className="space-y-4">
                 <DayByDay 
@@ -1157,12 +1196,43 @@ const PlanTrip = () => {
               <TabsContent value="ai-itinerary" className="space-y-4">
                 <Card>
                   <CardHeader>
-                    <CardTitle>AI-Generated Itinerary</CardTitle>
+                    <CardTitle className="flex items-center">
+                      <Sparkles className="h-5 w-5 mr-2" />
+                      AI-Generated Itinerary
+                    </CardTitle>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      Let AI create a detailed day-by-day plan with activities, timings, and recommendations based on your route.
+                    </p>
                   </CardHeader>
                   <CardContent>
-                    <Button onClick={generateAIItinerary} disabled={generatingItinerary} className="w-full mb-4">
-                      {generatingItinerary ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Generating...</> : <><Sparkles className="h-4 w-4 mr-2" />Generate Smart Itinerary</>}
+                    <Button 
+                      onClick={generateAIItinerary} 
+                      disabled={generatingItinerary || waypoints.length < 2 || !tripData.startDate || !tripData.endDate} 
+                      className="w-full mb-4 gradient-hero text-white border-0"
+                    >
+                      {generatingItinerary ? (
+                        <>
+                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                          Generating Smart Itinerary...
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles className="h-4 w-4 mr-2" />
+                          Generate Smart Itinerary
+                        </>
+                      )}
                     </Button>
+                    
+                    {!tripData.startDate || !tripData.endDate ? (
+                      <div className="p-4 bg-muted rounded-lg text-center text-sm text-muted-foreground">
+                        Please set start and end dates in Trip Settings to generate an itinerary
+                      </div>
+                    ) : waypoints.length < 2 ? (
+                      <div className="p-4 bg-muted rounded-lg text-center text-sm text-muted-foreground">
+                        Add at least start and end locations to generate an itinerary
+                      </div>
+                    ) : null}
+                    
                     {aiItinerary && (
                       <div className="space-y-4">
                         {aiItinerary.days?.map((day: any, idx: number) => (
@@ -1187,21 +1257,49 @@ const PlanTrip = () => {
               <TabsContent value="recommendations" className="space-y-4">
                 <Card>
                   <CardHeader>
-                    <CardTitle>AI Destination Recommendations</CardTitle>
+                    <CardTitle className="flex items-center">
+                      <Star className="h-5 w-5 mr-2" />
+                      AI Destination Recommendations
+                    </CardTitle>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      Get personalized destination suggestions based on your preferences, budget, and travel style.
+                    </p>
                   </CardHeader>
                   <CardContent>
-                    <Button onClick={getDestinationRecommendations} disabled={generatingRecommendations} className="w-full mb-4">
-                      {generatingRecommendations ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Finding...</> : <><Star className="h-4 w-4 mr-2" />Get Recommendations</>}
+                    <Button 
+                      onClick={getDestinationRecommendations} 
+                      disabled={generatingRecommendations} 
+                      className="w-full mb-4 gradient-hero text-white border-0"
+                    >
+                      {generatingRecommendations ? (
+                        <>
+                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                          Finding Best Destinations...
+                        </>
+                      ) : (
+                        <>
+                          <Star className="h-4 w-4 mr-2" />
+                          Get Recommendations
+                        </>
+                      )}
                     </Button>
                     {aiRecommendations?.recommendations && (
                       <div className="space-y-3">
                         {aiRecommendations.recommendations.map((rec: any, idx: number) => (
-                          <Card key={idx}>
+                          <Card key={idx} className="hover:border-primary/40 transition-colors">
                             <CardContent className="p-4">
-                              <h4 className="font-semibold">{rec.name}</h4>
-                              <p className="text-sm text-muted-foreground">{rec.location}</p>
+                              <div className="flex justify-between items-start mb-2">
+                                <h4 className="font-semibold">{rec.name}</h4>
+                                <Badge className="gradient-hero text-white border-0">{rec.match_score}% Match</Badge>
+                              </div>
+                              <p className="text-sm text-muted-foreground mb-2">{rec.location}, {rec.state}</p>
                               <p className="text-sm mt-2">{rec.description}</p>
-                              <Badge className="mt-2">{rec.match_score}% Match</Badge>
+                              {rec.why_recommended && (
+                                <p className="text-sm text-primary mt-2">💡 {rec.why_recommended}</p>
+                              )}
+                              {rec.best_time_to_visit && (
+                                <p className="text-xs text-muted-foreground mt-2">Best time: {rec.best_time_to_visit}</p>
+                              )}
                             </CardContent>
                           </Card>
                         ))}
@@ -1214,24 +1312,64 @@ const PlanTrip = () => {
               <TabsContent value="budget" className="space-y-4">
                 <Card>
                   <CardHeader>
-                    <CardTitle>AI Budget Breakdown</CardTitle>
+                    <CardTitle className="flex items-center">
+                      <Calculator className="h-5 w-5 mr-2" />
+                      AI Budget Breakdown
+                    </CardTitle>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      Get a detailed cost estimate for accommodation, food, fuel, and activities based on your trip details.
+                    </p>
                   </CardHeader>
                   <CardContent>
-                    <Button onClick={generateBudgetBreakdown} disabled={generatingBudget} className="w-full mb-4">
-                      {generatingBudget ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Calculating...</> : <><Calculator className="h-4 w-4 mr-2" />Generate Budget</>}
+                    <Button 
+                      onClick={generateBudgetBreakdown} 
+                      disabled={generatingBudget || waypoints.length < 1} 
+                      className="w-full mb-4 gradient-hero text-white border-0"
+                    >
+                      {generatingBudget ? (
+                        <>
+                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                          Calculating Budget...
+                        </>
+                      ) : (
+                        <>
+                          <Calculator className="h-4 w-4 mr-2" />
+                          Generate Budget Breakdown
+                        </>
+                      )}
                     </Button>
+                    
+                    {waypoints.length < 1 && (
+                      <div className="p-4 bg-muted rounded-lg text-center text-sm text-muted-foreground">
+                        Add destinations to generate a budget breakdown
+                      </div>
+                    )}
+                    
                     {aiBudget && (
                       <div className="space-y-4">
-                        <div className="p-4 bg-primary/10 rounded-lg">
-                          <div className="text-2xl font-bold">₹{aiBudget.total_estimated_cost?.toLocaleString()}</div>
-                          <div className="text-sm text-muted-foreground">Total Estimated Cost</div>
+                        <div className="p-4 bg-gradient-to-br from-primary/10 to-primary/5 rounded-lg border border-primary/20">
+                          <div className="text-3xl font-bold text-primary">₹{aiBudget.total_estimated_cost?.toLocaleString()}</div>
+                          <div className="text-sm text-muted-foreground mt-1">Total Estimated Cost</div>
                         </div>
                         {aiBudget.categories && (
                           <div className="space-y-2">
-                            <div className="flex justify-between p-2 border-b"><span>Accommodation</span><span className="font-semibold">₹{aiBudget.categories.accommodation?.total?.toLocaleString()}</span></div>
-                            <div className="flex justify-between p-2 border-b"><span>Food</span><span className="font-semibold">₹{aiBudget.categories.food?.total?.toLocaleString()}</span></div>
-                            <div className="flex justify-between p-2 border-b"><span>Fuel</span><span className="font-semibold">₹{aiBudget.categories.fuel?.total?.toLocaleString()}</span></div>
-                            <div className="flex justify-between p-2 border-b"><span>Activities</span><span className="font-semibold">₹{aiBudget.categories.activities?.total?.toLocaleString()}</span></div>
+                            <h4 className="font-medium text-sm mb-3">Category Breakdown</h4>
+                            <div className="flex justify-between p-3 border-b hover:bg-muted/50 transition-colors rounded">
+                              <span className="flex items-center gap-2"><Bed className="h-4 w-4" />Accommodation</span>
+                              <span className="font-semibold">₹{aiBudget.categories.accommodation?.total?.toLocaleString()}</span>
+                            </div>
+                            <div className="flex justify-between p-3 border-b hover:bg-muted/50 transition-colors rounded">
+                              <span className="flex items-center gap-2"><Utensils className="h-4 w-4" />Food</span>
+                              <span className="font-semibold">₹{aiBudget.categories.food?.total?.toLocaleString()}</span>
+                            </div>
+                            <div className="flex justify-between p-3 border-b hover:bg-muted/50 transition-colors rounded">
+                              <span className="flex items-center gap-2"><Fuel className="h-4 w-4" />Fuel</span>
+                              <span className="font-semibold">₹{aiBudget.categories.fuel?.total?.toLocaleString()}</span>
+                            </div>
+                            <div className="flex justify-between p-3 hover:bg-muted/50 transition-colors rounded">
+                              <span className="flex items-center gap-2"><Star className="h-4 w-4" />Activities</span>
+                              <span className="font-semibold">₹{aiBudget.categories.activities?.total?.toLocaleString()}</span>
+                            </div>
                           </div>
                         )}
                       </div>
@@ -1243,81 +1381,97 @@ const PlanTrip = () => {
               <TabsContent value="map" className="space-y-4">
                 <Card>
                   <CardContent className="p-4">
-                    <div className="flex items-center justify-between mb-4">
-                      <h3 className="text-lg font-semibold">Interactive Route Map</h3>
-                      <div className="flex gap-2">
-                        <Button
-                          variant={isPickerMode ? "default" : "outline"}
-                          size="sm"
-                          onClick={() => {
-                            if (isPickerMode) {
-                              setIsPickerMode(false);
-                              setPickingFor(null);
-                            } else {
-                              enablePickerMode('waypoint');
-                            }
-                          }}
-                        >
-                          <MapPin className="h-4 w-4 mr-1" />
-                          {isPickerMode ? 'Cancel Pick' : 'Pick on Map'}
-                        </Button>
-                        {isPickerMode && (
-                          <>
-                            <Button
-                              variant={pickingFor === 'start' ? "default" : "outline"}
-                              size="sm"
-                              onClick={() => enablePickerMode('start')}
-                            >
-                              Start
-                            </Button>
-                            <Button
-                              variant={pickingFor === 'waypoint' ? "default" : "outline"}
-                              size="sm"
-                              onClick={() => enablePickerMode('waypoint')}
-                            >
-                              Stop
-                            </Button>
-                            <Button
-                              variant={pickingFor === 'end' ? "default" : "outline"}
-                              size="sm"
-                              onClick={() => enablePickerMode('end')}
-                            >
-                              End
-                            </Button>
-                          </>
-                        )}
-                        {!isPickerMode && (
-                          <>
-                            <Button
-                              variant={showPOIs ? "default" : "outline"}
-                              size="sm"
-                              onClick={() => setShowPOIs(!showPOIs)}
-                            >
-                              <MapPin className="h-4 w-4 mr-1" />
-                              Show POIs
-                            </Button>
-                            {showPOIs && (
-                              <>
-                                <Button
-                                  variant={poiFilters.fuel ? "default" : "outline"}
-                                  size="sm"
-                                  onClick={() => setPoiFilters(prev => ({ ...prev, fuel: !prev.fuel }))}
-                                >
-                                  <Fuel className="h-4 w-4 mr-1" />
-                                  Fuel
-                                </Button>
-                                <Button
-                                  variant={poiFilters.food ? "default" : "outline"}
-                                  size="sm"
-                                  onClick={() => setPoiFilters(prev => ({ ...prev, food: !prev.food }))}
-                                >
-                                  Food
-                                </Button>
-                              </>
-                            )}
-                          </>
-                        )}
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-lg font-semibold">Interactive Route Map</h3>
+                        <div className="flex gap-2">
+                          {!isPickerMode ? (
+                            <>
+                              <Button
+                                variant="default"
+                                size="sm"
+                                onClick={() => enablePickerMode('waypoint')}
+                                className="gradient-hero text-white border-0"
+                              >
+                                <MapPin className="h-4 w-4 mr-1" />
+                                Add Location on Map
+                              </Button>
+                              <Button
+                                variant={showPOIs ? "default" : "outline"}
+                                size="sm"
+                                onClick={() => setShowPOIs(!showPOIs)}
+                              >
+                                <MapPin className="h-4 w-4 mr-1" />
+                                Points of Interest
+                              </Button>
+                            </>
+                          ) : (
+                            <>
+                              <div className="flex items-center gap-2 px-3 py-1 bg-primary/10 rounded-md text-sm font-medium">
+                                Click on the map to select {pickingFor === 'start' ? 'starting point' : pickingFor === 'end' ? 'ending point' : 'a stop'}
+                              </div>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => {
+                                  setIsPickerMode(false);
+                                  setPickingFor(null);
+                                }}
+                              >
+                                Cancel
+                              </Button>
+                            </>
+                          )}
+                        </div>
                       </div>
+                      
+                      {isPickerMode && (
+                        <div className="flex gap-2 p-3 bg-muted rounded-lg">
+                          <span className="text-sm font-medium">Select type:</span>
+                          <Button
+                            variant={pickingFor === 'start' ? "default" : "outline"}
+                            size="sm"
+                            onClick={() => enablePickerMode('start')}
+                          >
+                            Starting Point
+                          </Button>
+                          <Button
+                            variant={pickingFor === 'waypoint' ? "default" : "outline"}
+                            size="sm"
+                            onClick={() => enablePickerMode('waypoint')}
+                          >
+                            Stop/Waypoint
+                          </Button>
+                          <Button
+                            variant={pickingFor === 'end' ? "default" : "outline"}
+                            size="sm"
+                            onClick={() => enablePickerMode('end')}
+                          >
+                            Ending Point
+                          </Button>
+                        </div>
+                      )}
+                      
+                      {showPOIs && (
+                        <div className="flex gap-2 p-3 bg-muted rounded-lg">
+                          <span className="text-sm font-medium">Show:</span>
+                          <Button
+                            variant={poiFilters.fuel ? "default" : "outline"}
+                            size="sm"
+                            onClick={() => setPoiFilters(prev => ({ ...prev, fuel: !prev.fuel }))}
+                          >
+                            <Fuel className="h-4 w-4 mr-1" />
+                            Fuel Stations
+                          </Button>
+                          <Button
+                            variant={poiFilters.food ? "default" : "outline"}
+                            size="sm"
+                            onClick={() => setPoiFilters(prev => ({ ...prev, food: !prev.food }))}
+                          >
+                            Restaurants
+                          </Button>
+                        </div>
+                      )}
                     </div>
                     
                     <div className="h-[600px]">
