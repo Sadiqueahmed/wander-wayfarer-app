@@ -3,42 +3,8 @@ import { Loader } from '@googlemaps/js-api-loader';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Search, MapPin, Navigation, Layers, Settings } from 'lucide-react';
-
-// Google Maps token input component
-const GoogleMapsTokenInput = ({ onTokenSet }: { onTokenSet: (token: string) => void }) => {
-  const [token, setToken] = useState('');
-  
-  const handleSetToken = () => {
-    if (token.trim()) {
-      onTokenSet(token.trim());
-    }
-  };
-  
-  return (
-    <Card className="absolute top-4 left-4 right-4 z-10 p-4 bg-background/95 backdrop-blur">
-      <div className="space-y-3">
-        <h3 className="font-semibold">Google Maps Integration</h3>
-        <p className="text-sm text-muted-foreground">
-          Enter your Google Maps API key to initialize the map
-        </p>
-        <Input
-          type="text"
-          placeholder="Enter Google Maps API key..."
-          value={token}
-          onChange={(e) => setToken(e.target.value)}
-          className="w-full"
-        />
-        <Button onClick={handleSetToken} className="w-full gradient-hero text-white" disabled={!token.trim()}>
-          Initialize Map
-        </Button>
-        <p className="text-xs text-muted-foreground">
-          Get your API key from the Google Cloud Console
-        </p>
-      </div>
-    </Card>
-  );
-};
+import { Search, Navigation, Layers, Settings } from 'lucide-react';
+import { GOOGLE_MAPS_API_KEY, GOOGLE_MAPS_LIBRARIES } from '@/config/googleMaps';
 
 interface InteractiveMapProps {
   className?: string;
@@ -46,7 +12,6 @@ interface InteractiveMapProps {
   showControls?: boolean;
   initialCenter?: { lat: number; lng: number };
   initialZoom?: number;
-  apiKey?: string;
   waypoints?: Array<{
     id: string;
     name: string;
@@ -67,15 +32,12 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
   showControls = true,
   initialCenter = { lat: 20.5937, lng: 78.9629 }, // Center of India
   initialZoom = 4,
-  apiKey = 'AIzaSyBbJbSHj4dI5igT0K5WPFISHYNJuVy48oE',
   waypoints = [],
   routeData
 }) => {
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<google.maps.Map | null>(null);
-  const [googleMapsApiKey, setGoogleMapsApiKey] = useState<string>(apiKey);
   const [searchQuery, setSearchQuery] = useState('');
-  const [showTokenInput, setShowTokenInput] = useState(!apiKey);
   const [isMapLoaded, setIsMapLoaded] = useState(false);
   const waypointMarkers = useRef<google.maps.Marker[]>([]);
   const poiMarkers = useRef<google.maps.Marker[]>([]);
@@ -92,12 +54,12 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
   ];
 
   useEffect(() => {
-    if (!mapContainer.current || !googleMapsApiKey) return;
+    if (!mapContainer.current) return;
 
     const loader = new Loader({
-      apiKey: googleMapsApiKey,
+      apiKey: GOOGLE_MAPS_API_KEY,
       version: 'weekly',
-      libraries: ['places', 'geometry']
+      libraries: GOOGLE_MAPS_LIBRARIES as any
     });
 
     loader.load().then(() => {
@@ -160,7 +122,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
       waypointMarkers.current.forEach(marker => marker.setMap(null));
       waypointMarkers.current = [];
     };
-  }, [googleMapsApiKey, initialCenter, initialZoom, showControls]);
+  }, [initialCenter, initialZoom, showControls]);
 
   const updateWaypointMarkers = () => {
     if (!map.current || !isMapLoaded) return;
@@ -224,11 +186,6 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
     updateWaypointMarkers();
   }, [waypoints, isMapLoaded]);
 
-  const handleTokenSet = (token: string) => {
-    setGoogleMapsApiKey(token);
-    setShowTokenInput(false);
-  };
-
   const handleSearch = () => {
     if (!searchQuery.trim() || !map.current) return;
 
@@ -257,9 +214,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
   return (
     <div className={`relative ${className}`}>
-      {showTokenInput && <GoogleMapsTokenInput onTokenSet={handleTokenSet} />}
-      
-      {!showTokenInput && showSearch && isMapLoaded && (
+      {showSearch && isMapLoaded && (
         <Card className="absolute top-4 left-4 z-10 p-2 bg-background/95 backdrop-blur">
           <div className="flex gap-2">
             <Input
@@ -277,7 +232,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
         </Card>
       )}
 
-      {!showTokenInput && isMapLoaded && (
+      {isMapLoaded && (
         <div className="absolute top-4 right-4 z-10 flex flex-col gap-2">
           <Button variant="outline" size="sm" className="bg-background/95 backdrop-blur">
             <Layers className="h-4 w-4" />
@@ -293,7 +248,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
       <div ref={mapContainer} className="w-full h-full rounded-lg" />
       
-      {!isMapLoaded && !showTokenInput && (
+      {!isMapLoaded && (
         <div className="absolute inset-0 bg-muted/50 backdrop-blur-sm rounded-lg flex items-center justify-center">
           <div className="text-center">
             <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-2"></div>
