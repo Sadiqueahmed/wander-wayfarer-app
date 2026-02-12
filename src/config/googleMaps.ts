@@ -5,22 +5,11 @@
  * in client-side code. It should be protected by:
  * 1. HTTP referrer restrictions (set in Google Cloud Console)
  * 2. API restrictions (limit to Maps JavaScript API, Places API, Geocoding API)
- * 
- * To set up restrictions:
- * 1. Go to https://console.cloud.google.com/apis/credentials
- * 2. Click on your API key
- * 3. Under "Application restrictions", select "HTTP referrers"
- * 4. Add your domains (e.g., *.lovableproject.com, yourdomain.com)
- * 5. Under "API restrictions", select "Restrict key" and choose:
- *    - Maps JavaScript API
- *    - Places API
- *    - Geocoding API
- *    - Directions API
  */
 
+import { Loader } from '@googlemaps/js-api-loader';
+
 // Google Maps JavaScript API key (publishable/public key)
-// This key is meant to be visible in the browser and should be protected
-// via HTTP referrer restrictions in Google Cloud Console
 export const GOOGLE_MAPS_API_KEY = 'AIzaSyBbJbSHj4dI5igT0K5WPFISHYNJuVy48oE';
 
 // Default map center (India)
@@ -41,3 +30,20 @@ export const MAP_STYLES = {
     { elementType: 'labels.text.fill', stylers: [{ color: '#746855' }] }
   ]
 };
+
+// Singleton loader instance - ensures Google Maps is only loaded once
+let loaderInstance: Loader | null = null;
+let loadPromise: Promise<typeof google> | null = null;
+
+export function getGoogleMapsLoader(): Promise<typeof google> {
+  if (loadPromise) return loadPromise;
+
+  loaderInstance = new Loader({
+    apiKey: GOOGLE_MAPS_API_KEY,
+    version: 'weekly',
+    libraries: GOOGLE_MAPS_LIBRARIES as any,
+  });
+
+  loadPromise = loaderInstance.load();
+  return loadPromise;
+}

@@ -1,10 +1,9 @@
 import React, { useEffect, useRef, useCallback, useState } from 'react';
-import { Loader } from '@googlemaps/js-api-loader';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { MapPin, Star, Clock, Plus, ExternalLink } from 'lucide-react';
-import { GOOGLE_MAPS_API_KEY, GOOGLE_MAPS_LIBRARIES } from '@/config/googleMaps';
+import { getGoogleMapsLoader } from '@/config/googleMaps';
 
 interface POI {
   id: string;
@@ -113,13 +112,7 @@ const MapCanvas: React.FC<MapCanvasProps> = ({
   useEffect(() => {
     if (!mapContainer.current) return;
 
-    const loader = new Loader({
-      apiKey: GOOGLE_MAPS_API_KEY,
-      version: 'weekly',
-      libraries: GOOGLE_MAPS_LIBRARIES as any
-    });
-
-    loader.load().then(() => {
+    getGoogleMapsLoader().then(() => {
       if (!mapContainer.current) return;
 
       map.current = new google.maps.Map(mapContainer.current, {
