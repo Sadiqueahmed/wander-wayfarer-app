@@ -1,10 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Loader } from '@googlemaps/js-api-loader';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Search, Navigation, Layers, Settings } from 'lucide-react';
-import { GOOGLE_MAPS_API_KEY, GOOGLE_MAPS_LIBRARIES } from '@/config/googleMaps';
+import { getGoogleMapsLoader } from '@/config/googleMaps';
 
 interface InteractiveMapProps {
   className?: string;
@@ -56,13 +55,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
   useEffect(() => {
     if (!mapContainer.current) return;
 
-    const loader = new Loader({
-      apiKey: GOOGLE_MAPS_API_KEY,
-      version: 'weekly',
-      libraries: GOOGLE_MAPS_LIBRARIES as any
-    });
-
-    loader.load().then(() => {
+    getGoogleMapsLoader().then(() => {
       if (!mapContainer.current) return;
 
       map.current = new google.maps.Map(mapContainer.current, {

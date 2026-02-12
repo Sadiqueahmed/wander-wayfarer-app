@@ -3,7 +3,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { MapPin, Search, Clock } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { GOOGLE_MAPS_API_KEY } from '@/config/googleMaps';
+import { getGoogleMapsLoader } from '@/config/googleMaps';
 
 interface PlacesAutocompleteProps {
   value: string;
@@ -39,20 +39,8 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
   const placesService = useRef<google.maps.places.PlacesService | null>(null);
 
   useEffect(() => {
-    // Load Google Maps API if not already loaded
     const loadGoogleMaps = async () => {
-      if (typeof window !== 'undefined' && !window.google) {
-        const script = document.createElement('script');
-        script.src = `https://maps.googleapis.com/maps/api/js?key=${GOOGLE_MAPS_API_KEY}&libraries=places`;
-        script.async = true;
-        script.defer = true;
-        
-        await new Promise<void>((resolve, reject) => {
-          script.onload = () => resolve();
-          script.onerror = () => reject(new Error('Google Maps API failed to load'));
-          document.head.appendChild(script);
-        });
-      }
+      await getGoogleMapsLoader();
 
       if (window.google) {
         autocompleteService.current = new window.google.maps.places.AutocompleteService();
