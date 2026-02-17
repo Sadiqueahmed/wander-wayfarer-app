@@ -1,0 +1,126 @@
+import { useState, useRef } from "react";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Camera, MapPin, Send, X } from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { useCommunityPosts } from "@/hooks/useCommunityPosts";
+
+interface PostComposerProps {
+  initialText?: string;
+  onClear?: () => void;
+}
+
+const PostComposer = ({ initialText = "", onClear }: PostComposerProps) => {
+  const [content, setContent] = useState(initialText);
+  const [location, setLocation] = useState("");
+  const [showLocation, setShowLocation] = useState(false);
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [previews, setPreviews] = useState<string[]>([]);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const { createPost } = useCommunityPosts();
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    setSelectedFiles((prev) => [...prev, ...files]);
+    files.forEach((f) => {
+      const reader = new FileReader();
+      reader.onload = (ev) => setPreviews((p) => [...p, ev.target?.result as string]);
+      reader.readAsDataURL(f);
+    });
+  };
+
+  const removeFile = (idx: number) => {
+    setSelectedFiles((prev) => prev.filter((_, i) => i !== idx));
+    setPreviews((prev) => prev.filter((_, i) => i !== idx));
+  };
+
+  const handleSubmit = () => {
+    if (!content.trim()) return;
+    const tags = content.match(/#\w+/g)?.map((t) => t.slice(1)) || [];
+    createPost.mutate(
+      { content, location: location || undefined, tags, imageFiles: selectedFiles },
+      {
+        onSuccess: () => {
+          setContent("");
+          setLocation("");
+          setSelectedFiles([]);
+          setPreviews([]);
+          setShowLocation(false);
+          onClear?.();
+        },
+      }
+    );
+  };
+
+  return (
+    <Card className="p-6">
+      <div className="space-y-4">
+        <div className="flex gap-3 items-start">
+          <Avatar>
+            <AvatarImage src="/placeholder.svg" />
+            <AvatarFallback>YU</AvatarFallback>
+          </Avatar>
+          <div className="flex-1">
+            <Textarea
+              placeholder="Share your latest travel experience, tips, or ask questions..."
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+              className="min-h-[100px] resize-none border-0 bg-muted"
+            />
+          </div>
+        </div>
+
+        {previews.length > 0 && (
+          <div className="flex gap-2 flex-wrap">
+            {previews.map((src, i) => (
+              <div key={i} className="relative w-20 h-20">
+                <img src={src} alt="" className="w-full h-full object-cover rounded-lg" />
+                <button
+                  onClick={() => removeFile(i)}
+                  className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground rounded-full w-5 h-5 flex items-center justify-center text-xs"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {showLocation && (
+          <Input
+            placeholder="Add a location..."
+            value={location}
+            onChange={(e) => setLocation(e.target.value)}
+            className="max-w-xs"
+          />
+        )}
+
+        <div className="flex items-center justify-between">
+          <div className="flex gap-2">
+            <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={handleFileChange} />
+            <Button variant="ghost" size="sm" onClick={() => fileRef.current?.click()}>
+              <Camera className="h-4 w-4 mr-2" />
+              Photo
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => setShowLocation(!showLocation)}>
+              <MapPin className="h-4 w-4 mr-2" />
+              Location
+            </Button>
+          </div>
+          <Button
+            className="gradient-hero text-primary-foreground"
+            onClick={handleSubmit}
+            disabled={!content.trim() || createPost.isPending}
+          >
+            <Send className="h-4 w-4 mr-2" />
+            {createPost.isPending ? "Sharing..." : "Share"}
+          </Button>
+        </div>
+      </div>
+    </Card>
+  );
+};
+
+export default PostComposer;
