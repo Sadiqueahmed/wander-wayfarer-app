@@ -1,0 +1,66 @@
+import { useCommunityPosts } from "@/hooks/useCommunityPosts";
+import PostCard from "./PostCard";
+import PostComposer from "./PostComposer";
+import TrendingSidebar from "./TrendingSidebar";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+
+interface CommunityFeedProps {
+  composerInitialText?: string;
+  onComposerClear?: () => void;
+}
+
+const CommunityFeed = ({ composerInitialText, onComposerClear }: CommunityFeedProps) => {
+  const { postsQuery } = useCommunityPosts();
+  const posts = postsQuery.data?.pages.flat() || [];
+
+  return (
+    <div className="grid lg:grid-cols-4 gap-8">
+      <div className="lg:col-span-3 space-y-6">
+        <PostComposer initialText={composerInitialText} onClear={onComposerClear} />
+
+        {postsQuery.isLoading ? (
+          Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="space-y-4 p-6 border rounded-lg">
+              <div className="flex gap-3">
+                <Skeleton className="h-12 w-12 rounded-full" />
+                <div className="space-y-2 flex-1">
+                  <Skeleton className="h-4 w-32" />
+                  <Skeleton className="h-3 w-48" />
+                </div>
+              </div>
+              <Skeleton className="h-20 w-full" />
+              <Skeleton className="h-48 w-full rounded-lg" />
+            </div>
+          ))
+        ) : posts.length === 0 ? (
+          <div className="text-center py-16 text-muted-foreground">
+            <p className="text-lg font-medium mb-2">No posts yet</p>
+            <p>Be the first to share your travel experience!</p>
+          </div>
+        ) : (
+          <>
+            {posts.map((post) => (
+              <PostCard key={post.id} post={post} />
+            ))}
+            {postsQuery.hasNextPage && (
+              <div className="text-center">
+                <Button
+                  variant="outline"
+                  onClick={() => postsQuery.fetchNextPage()}
+                  disabled={postsQuery.isFetchingNextPage}
+                >
+                  {postsQuery.isFetchingNextPage ? "Loading..." : "Load More"}
+                </Button>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+
+      <TrendingSidebar />
+    </div>
+  );
+};
+
+export default CommunityFeed;

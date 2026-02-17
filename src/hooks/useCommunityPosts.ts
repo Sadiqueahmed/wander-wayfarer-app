@@ -1,0 +1,287 @@
+import { useQuery, useMutation, useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+
+// Note: These tables were created via migration. The generated types may not include them yet.
+// We use type assertions where needed to work with the new tables.
+import { useToast } from "@/hooks/use-toast";
+
+export interface CommunityPost {
+  id: string;
+  user_id: string;
+  content: string;
+  location: string | null;
+  tags: string[];
+  created_at: string;
+  updated_at: string;
+  profiles: { full_name: string | null; avatar_url: string | null } | null;
+  images: { id: string; image_url: string; display_order: number }[];
+  likes_count: number;
+  comments_count: number;
+  user_has_liked: boolean;
+  user_has_bookmarked: boolean;
+}
+
+const PAGE_SIZE = 10;
+
+export function useCommunityPosts() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  const postsQuery = useInfiniteQuery({
+    queryKey: ["community-posts"],
+    queryFn: async ({ pageParam = 0 }) => {
+      const { data: { user } } = await supabase.auth.getUser();
+      const from = pageParam * PAGE_SIZE;
+      const to = from + PAGE_SIZE - 1;
+
+      const { data: posts, error } = await (supabase as any)
+        .from("community_posts")
+        .select(`
+          *,
+          post_images(id, image_url, display_order),
+          post_likes(user_id),
+          post_comments(id)
+        `)
+        .order("created_at", { ascending: false })
+        .range(from, to);
+
+      if (error) throw error;
+
+      // Fetch profiles for all post authors
+      const userIds = [...new Set((posts || []).map((p: any) => p.user_id))];
+      const { data: profiles } = userIds.length
+        ? await supabase.from("profiles").select("user_id, full_name, avatar_url").in("user_id", userIds as string[])
+        : { data: [] };
+
+      const profileMap = new Map((profiles || []).map((p) => [p.user_id, p]));
+
+      return (posts || []).map((post: any) => ({
+        ...post,
+        profiles: profileMap.get(post.user_id) || null,
+        images: post.post_images || [],
+        likes_count: post.post_likes?.length || 0,
+        comments_count: post.post_comments?.length || 0,
+        user_has_liked: user ? post.post_likes?.some((l: any) => l.user_id === user.id) : false,
+        user_has_bookmarked: false,
+      }));
+    },
+    getNextPageParam: (lastPage, allPages) => {
+      return lastPage.length === PAGE_SIZE ? allPages.length : undefined;
+    },
+    initialPageParam: 0,
+  });
+
+  const createPost = useMutation({
+    mutationFn: async ({ content, location, tags, imageFiles }: {
+      content: string;
+      location?: string;
+      tags?: string[];
+      imageFiles?: File[];
+    }) => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
+
+      const { data: post, error } = await (supabase as any)
+        .from("community_posts")
+        .insert({ user_id: user.id, content, location: location || null, tags: tags || [] })
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      // Upload images
+      if (imageFiles?.length) {
+        for (let i = 0; i < imageFiles.length; i++) {
+          const file = imageFiles[i];
+          const filePath = `${user.id}/${post.id}/${Date.now()}_${i}.${file.name.split('.').pop()}`;
+          const { error: uploadError } = await supabase.storage
+            .from("community-images")
+            .upload(filePath, file);
+
+          if (!uploadError) {
+            const { data: { publicUrl } } = supabase.storage
+              .from("community-images")
+              .getPublicUrl(filePath);
+
+            await (supabase as any).from("post_images").insert({
+              post_id: post.id,
+              image_url: publicUrl,
+              display_order: i,
+            });
+          }
+        }
+      }
+
+      return post;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["community-posts"] });
+      toast({ title: "Post created!", description: "Your travel experience has been shared." });
+    },
+    onError: (err: any) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
+  return { postsQuery, createPost };
+}
+
+export function usePostInteractions() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  const toggleLike = useMutation({
+    mutationFn: async ({ postId, liked }: { postId: string; liked: boolean }) => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
+
+      if (liked) {
+        await (supabase as any).from("post_likes").delete().match({ post_id: postId, user_id: user.id });
+      } else {
+        await (supabase as any).from("post_likes").insert({ post_id: postId, user_id: user.id });
+      }
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["community-posts"] }),
+  });
+
+  const toggleBookmark = useMutation({
+    mutationFn: async ({ postId, bookmarked }: { postId: string; bookmarked: boolean }) => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
+
+      if (bookmarked) {
+        await (supabase as any).from("post_bookmarks").delete().match({ post_id: postId, user_id: user.id });
+      } else {
+        await (supabase as any).from("post_bookmarks").insert({ post_id: postId, user_id: user.id });
+      }
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["community-posts"] }),
+  });
+
+  const addComment = useMutation({
+    mutationFn: async ({ postId, content }: { postId: string; content: string }) => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
+
+      const { error } = await (supabase as any).from("post_comments").insert({
+        post_id: postId, user_id: user.id, content,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["community-posts"] });
+      queryClient.invalidateQueries({ queryKey: ["post-comments"] });
+    },
+  });
+
+  return { toggleLike, toggleBookmark, addComment };
+}
+
+export function usePostComments(postId: string) {
+  return useQuery({
+    queryKey: ["post-comments", postId],
+    queryFn: async () => {
+      const { data: comments, error } = await (supabase as any)
+        .from("post_comments")
+        .select("*")
+        .eq("post_id", postId)
+        .order("created_at", { ascending: true });
+      if (error) throw error;
+
+      const userIds = [...new Set((comments || []).map((c: any) => c.user_id))] as string[];
+      const { data: profiles } = userIds.length
+        ? await supabase.from("profiles").select("user_id, full_name, avatar_url").in("user_id", userIds)
+        : { data: [] };
+      const profileMap = new Map((profiles || []).map((p) => [p.user_id, p]));
+
+      return (comments || []).map((c: any) => ({
+        ...c,
+        profiles: profileMap.get(c.user_id) || null,
+      }));
+    },
+    enabled: !!postId,
+  });
+}
+
+export function useCommunityStats() {
+  return useQuery({
+    queryKey: ["community-stats"],
+    queryFn: async () => {
+      const [posts, profiles, groupTrips, images] = await Promise.all([
+        (supabase as any).from("community_posts").select("id", { count: "exact", head: true }),
+        supabase.from("profiles").select("id", { count: "exact", head: true }),
+        (supabase as any).from("group_trips").select("id", { count: "exact", head: true }),
+        (supabase as any).from("post_images").select("id", { count: "exact", head: true }),
+      ]);
+      return {
+        travelers: profiles.count || 0,
+        groupTrips: groupTrips.count || 0,
+        photos: images.count || 0,
+        posts: posts.count || 0,
+      };
+    },
+  });
+}
+
+export function useGroupTrips() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  const tripsQuery = useQuery({
+    queryKey: ["group-trips"],
+    queryFn: async () => {
+      const { data, error } = await (supabase as any)
+        .from("group_trips")
+        .select("*, group_trip_participants(user_id)")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+
+      const organizerIds = [...new Set((data || []).map((t: any) => t.organizer_id))] as string[];
+      const { data: profiles } = organizerIds.length
+        ? await supabase.from("profiles").select("user_id, full_name, avatar_url").in("user_id", organizerIds)
+        : { data: [] };
+      const profileMap = new Map((profiles || []).map((p) => [p.user_id, p]));
+
+      return (data || []).map((trip: any) => ({
+        ...trip,
+        participants_count: trip.group_trip_participants?.length || 0,
+        organizer: profileMap.get(trip.organizer_id) || null,
+      }));
+    },
+  });
+
+  const joinTrip = useMutation({
+    mutationFn: async (tripId: string) => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
+      const { error } = await (supabase as any).from("group_trip_participants").insert({ trip_id: tripId, user_id: user.id });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["group-trips"] });
+      toast({ title: "Joined!", description: "You've joined the group trip." });
+    },
+  });
+
+  return { tripsQuery, joinTrip };
+}
+
+export function useUserFollows() {
+  const queryClient = useQueryClient();
+
+  const toggleFollow = useMutation({
+    mutationFn: async ({ targetUserId, isFollowing }: { targetUserId: string; isFollowing: boolean }) => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
+
+      if (isFollowing) {
+        await (supabase as any).from("user_follows").delete().match({ follower_id: user.id, following_id: targetUserId });
+      } else {
+        await (supabase as any).from("user_follows").insert({ follower_id: user.id, following_id: targetUserId });
+      }
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["community-posts"] }),
+  });
+
+  return { toggleFollow };
+}
