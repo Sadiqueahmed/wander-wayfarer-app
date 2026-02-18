@@ -6,7 +6,7 @@
 
 @layer base {
   :root {
-    /* Core Brand Colors - India Inspired */
+    /* Core Brand Colors */
     --background: 0 0% 100%;
     --foreground: 220 13% 18%;
 
@@ -17,16 +17,16 @@
     --popover-foreground: 220 13% 18%;
 
     /* India Saffron & Deep Blue Theme */
-    --primary: 22 94% 50%; /* India Saffron */
+    --primary: 22 94% 50%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 221 39% 11%; /* Deep Navy */
+    --secondary: 221 39% 11%;
     --secondary-foreground: 0 0% 100%;
 
     --muted: 220 14% 96%;
     --muted-foreground: 220 8.9% 46.1%;
 
-    --accent: 142 76% 36%; /* Northeast Green */
+    --accent: 142 76% 36%;
     --accent-foreground: 0 0% 100%;
 
     --destructive: 0 84.2% 60.2%;
@@ -39,34 +39,42 @@
     --radius: 0.75rem;
 
     /* Travel-specific colors */
-    --travel-success: 142 71% 45%; /* Green for bookings */
-    --travel-warning: 38 92% 50%; /* Orange for alerts */
-    --travel-info: 217 91% 60%; /* Blue for info */
-    
-    /* Gradient definitions */
+    --travel-success: 142 71% 45%;
+    --travel-warning: 38 92% 50%;
+    --travel-info: 217 91% 60%;
+
+    /* Northeast Modern Palette */
+    --forest: 150 45% 22%;
+    --forest-light: 150 35% 35%;
+    --forest-foreground: 0 0% 100%;
+    --river: 205 72% 38%;
+    --river-light: 205 65% 52%;
+    --river-foreground: 0 0% 100%;
+    --earth: 28 55% 42%;
+    --earth-light: 28 45% 58%;
+    --earth-foreground: 0 0% 100%;
+    --permit-alert: 38 96% 54%;
+    --permit-foreground: 30 50% 15%;
+    --danger: 4 86% 53%;
+    --safe: 142 71% 38%;
+
+    /* Gradients */
     --gradient-hero: linear-gradient(135deg, hsl(22 94% 50%) 0%, hsl(221 39% 11%) 100%);
+    --gradient-ne: linear-gradient(135deg, hsl(150 45% 22%) 0%, hsl(205 72% 38%) 100%);
     --gradient-card: linear-gradient(145deg, hsl(0 0% 100%) 0%, hsl(220 14% 98%) 100%);
     --gradient-accent: linear-gradient(135deg, hsl(142 76% 36%) 0%, hsl(142 71% 45%) 100%);
 
     --sidebar-background: 0 0% 98%;
-
     --sidebar-foreground: 240 5.3% 26.1%;
-
     --sidebar-primary: 240 5.9% 10%;
-
     --sidebar-primary-foreground: 0 0% 98%;
-
     --sidebar-accent: 240 4.8% 95.9%;
-
     --sidebar-accent-foreground: 240 5.9% 10%;
-
     --sidebar-border: 220 13% 91%;
-
     --sidebar-ring: 217.2 91.2% 59.8%;
   }
 
   .dark {
-    /* Dark mode for travel website */
     --background: 220 13% 9%;
     --foreground: 0 0% 95%;
 
@@ -76,7 +84,7 @@
     --popover: 220 13% 12%;
     --popover-foreground: 0 0% 95%;
 
-    --primary: 22 94% 55%; /* Brighter saffron for dark mode */
+    --primary: 22 94% 55%;
     --primary-foreground: 220 13% 9%;
 
     --secondary: 220 13% 15%;
@@ -85,7 +93,7 @@
     --muted: 220 13% 15%;
     --muted-foreground: 220 8.9% 65%;
 
-    --accent: 142 76% 45%; /* Brighter green for dark mode */
+    --accent: 142 76% 45%;
     --accent-foreground: 220 13% 9%;
 
     --destructive: 0 84.2% 65%;
@@ -95,15 +103,29 @@
     --input: 220 13% 20%;
     --ring: 22 94% 55%;
 
-    /* Dark mode travel colors */
     --travel-success: 142 71% 50%;
     --travel-warning: 38 92% 55%;
     --travel-info: 217 91% 65%;
-    
-    /* Dark mode gradients */
+
+    --forest: 150 45% 30%;
+    --forest-light: 150 35% 42%;
+    --forest-foreground: 0 0% 100%;
+    --river: 205 72% 50%;
+    --river-light: 205 65% 62%;
+    --river-foreground: 0 0% 100%;
+    --earth: 28 55% 50%;
+    --earth-light: 28 45% 65%;
+    --earth-foreground: 0 0% 100%;
+    --permit-alert: 38 96% 60%;
+    --permit-foreground: 30 50% 10%;
+    --danger: 4 86% 60%;
+    --safe: 142 71% 45%;
+
     --gradient-hero: linear-gradient(135deg, hsl(22 94% 55%) 0%, hsl(220 13% 15%) 100%);
+    --gradient-ne: linear-gradient(135deg, hsl(150 45% 30%) 0%, hsl(205 72% 50%) 100%);
     --gradient-card: linear-gradient(145deg, hsl(220 13% 12%) 0%, hsl(220 13% 15%) 100%);
     --gradient-accent: linear-gradient(135deg, hsl(142 76% 45%) 0%, hsl(142 71% 50%) 100%);
+
     --sidebar-background: 240 5.9% 10%;
     --sidebar-foreground: 240 4.8% 95.9%;
     --sidebar-primary: 224.3 76.3% 48%;
@@ -130,51 +152,62 @@
 }
 
 @layer components {
-  /* Hero gradients */
-  .gradient-hero {
-    background: var(--gradient-hero);
-  }
-  
-  .gradient-card {
-    background: var(--gradient-card);
-  }
-  
-  .gradient-accent {
-    background: var(--gradient-accent);
-  }
+  /* Gradients */
+  .gradient-hero { background: var(--gradient-hero); }
+  .gradient-ne { background: var(--gradient-ne); }
+  .gradient-card { background: var(--gradient-card); }
+  .gradient-accent { background: var(--gradient-accent); }
 
-  /* Travel-specific utilities */
-  .text-travel-success {
-    color: hsl(var(--travel-success));
-  }
-  
-  .text-travel-warning {
-    color: hsl(var(--travel-warning));
-  }
-  
-  .text-travel-info {
-    color: hsl(var(--travel-info));
-  }
+  /* Travel utilities */
+  .text-travel-success { color: hsl(var(--travel-success)); }
+  .text-travel-warning { color: hsl(var(--travel-warning)); }
+  .text-travel-info { color: hsl(var(--travel-info)); }
+  .bg-travel-success { background-color: hsl(var(--travel-success)); }
+  .bg-travel-warning { background-color: hsl(var(--travel-warning)); }
+  .bg-travel-info { background-color: hsl(var(--travel-info)); }
 
-  .bg-travel-success {
-    background-color: hsl(var(--travel-success));
-  }
-  
-  .bg-travel-warning {
-    background-color: hsl(var(--travel-warning));
-  }
-  
-  .bg-travel-info {
-    background-color: hsl(var(--travel-info));
-  }
+  /* Northeast Modern colors */
+  .bg-forest { background-color: hsl(var(--forest)); }
+  .bg-forest-light { background-color: hsl(var(--forest-light)); }
+  .text-forest { color: hsl(var(--forest)); }
+  .border-forest { border-color: hsl(var(--forest)); }
+  .bg-river { background-color: hsl(var(--river)); }
+  .bg-river-light { background-color: hsl(var(--river-light)); }
+  .text-river { color: hsl(var(--river)); }
+  .border-river { border-color: hsl(var(--river)); }
+  .bg-earth { background-color: hsl(var(--earth)); }
+  .text-earth { color: hsl(var(--earth)); }
+  .bg-permit-alert { background-color: hsl(var(--permit-alert)); }
+  .text-permit-alert { color: hsl(var(--permit-alert)); }
+  .text-permit-foreground { color: hsl(var(--permit-foreground)); }
+  .bg-danger { background-color: hsl(var(--danger)); }
+  .text-danger { color: hsl(var(--danger)); }
+  .bg-safe { background-color: hsl(var(--safe)); }
+  .text-safe { color: hsl(var(--safe)); }
 
-  /* Map container styles */
+  /* Map container */
   .map-container {
     @apply rounded-lg overflow-hidden shadow-lg;
   }
 
-  /* Trip card animations */
+  /* Trip card */
   .trip-card {
     @apply transform transition-all duration-300 hover:scale-105 hover:shadow-xl;
   }
+
+  /* NE ethnic texture */
+  .ne-texture {
+    background-image:
+      radial-gradient(circle at 20% 50%, hsl(var(--forest) / 0.06) 0%, transparent 50%),
+      radial-gradient(circle at 80% 20%, hsl(var(--river) / 0.06) 0%, transparent 50%);
+  }
+}
+
+@keyframes permit-pulse {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 hsl(var(--permit-alert) / 0.4); }
+  50% { opacity: 0.85; box-shadow: 0 0 0 6px hsl(var(--permit-alert) / 0); }
+}
+
+.permit-pulse {
+  animation: permit-pulse 2s ease-in-out infinite;
 }

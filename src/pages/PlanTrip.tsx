@@ -1,9 +1,15 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import RoutePlanner from "@/components/planner/RoutePlanner";
 import DayByDay from "@/components/planner/DayByDay";
 import MapCanvas from "@/components/planner/MapCanvas";
+import PermitGate, { detectPermitStates } from "@/components/northeast/PermitGate";
+import RoadWatchDashboard from "@/components/northeast/RoadWatchDashboard";
+import IncidentReporter from "@/components/northeast/IncidentReporter";
+import SurvivalPDF from "@/components/northeast/SurvivalPDF";
+import LocalPilotCard, { SAMPLE_PILOTS } from "@/components/northeast/LocalPilotCard";
+import CulturalSpotlight, { CULTURAL_SPOTS } from "@/components/northeast/CulturalSpotlight";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -42,8 +48,13 @@ import {
   Play,
   Loader2,
   Bed,
-  Utensils
+  Utensils,
+  Mountain,
+  ShieldAlert,
+  Gem,
+  UserCheck,
 } from "lucide-react";
+
 
 interface Waypoint {
   id: string;
@@ -105,6 +116,26 @@ const PlanTrip = () => {
   const [poiFilters, setPoiFilters] = useState({ fuel: false, food: false });
   const [isPickerMode, setIsPickerMode] = useState(false);
   const [pickingFor, setPickingFor] = useState<'start' | 'end' | 'waypoint' | null>(null);
+
+  // Northeast-specific: detect permit requirements from waypoint names
+  const permitStates = useMemo(() => {
+    const names = waypoints.map(wp => wp.name + " " + (wp.address || ""));
+    return detectPermitStates(names);
+  }, [waypoints]);
+
+  // Northeast-specific: check if route passes through hill terrain for Mountain Buffer
+  const isHillRoute = useMemo(() => {
+    const hillKeywords = ["pass", "valley", "tawang", "sela", "shillong", "cherrapunji", "ziro", "kohima", "aizawl", "gangtok", "darjeeling", "sikkim", "arunachal", "nagaland", "meghalaya", "mizoram", "manipur", "tripura"];
+    const routeText = waypoints.map(wp => wp.name.toLowerCase() + " " + (wp.address || "").toLowerCase()).join(" ");
+    return hillKeywords.some(kw => routeText.includes(kw));
+  }, [waypoints]);
+
+  // Mountain Buffer: 1.5x for hill routes
+  const adjustedDuration = useMemo(() => {
+    if (!routeData.duration) return null;
+    return isHillRoute ? routeData.duration * 1.5 : routeData.duration;
+  }, [routeData.duration, isHillRoute]);
+
 
   // Check authentication status
   useEffect(() => {
@@ -1058,11 +1089,19 @@ const PlanTrip = () => {
                       {routeData.distance ? `₹${calculateFuelCost().toLocaleString()}` : '-'}
                     </span>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Total Duration</span>
-                    <span className="font-medium">
-                      {routeData.duration ? `${Math.floor(routeData.duration / 60)}h ${Math.floor(routeData.duration % 60)}m` : 'Not calculated'}
-                    </span>
+                  <div className="flex justify-between items-center">
+                    <span className="text-muted-foreground">Travel Time</span>
+                    <div className="text-right">
+                      <span className="font-medium">
+                        {adjustedDuration ? `${Math.floor(adjustedDuration / 60)}h ${Math.floor(adjustedDuration % 60)}m` : 'Not calculated'}
+                      </span>
+                      {isHillRoute && adjustedDuration && (
+                        <div className="flex items-center gap-1 text-xs text-travel-warning justify-end mt-0.5">
+                          <Mountain className="h-3 w-3" />
+                          1.5× Mountain Buffer
+                        </div>
+                      )}
+                    </div>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Stop Points</span>
@@ -1071,17 +1110,49 @@ const PlanTrip = () => {
                 </div>
               </CardContent>
             </Card>
+
+            {/* Permit Gate — auto-appears when NE restricted states are detected */}
+            {permitStates.length > 0 && (
+              <PermitGate detectedStates={permitStates} />
+            )}
+
+            {/* Road Watch Dashboard */}
+            <RoadWatchDashboard />
+
+            {/* Survival PDF */}
+            <Card>
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="font-semibold text-sm">Offline Survival Kit</p>
+                    <p className="text-xs text-muted-foreground">Itinerary + emergency contacts for offline use</p>
+                  </div>
+                  <SurvivalPDF
+                    tripTitle={tripData.title}
+                    waypoints={waypoints}
+                    tripData={{
+                      startDate: tripData.startDate,
+                      endDate: tripData.endDate,
+                      travelers: tripData.travelers,
+                      vehicleType: tripData.vehicleType,
+                    }}
+                    detectedStates={permitStates}
+                  />
+                </div>
+              </CardContent>
+            </Card>
           </div>
+
 
           {/* Center Panel - Trip Planner */}
           <div className="lg:col-span-2">
             <div className="flex flex-col gap-4 mb-6">
-              <div className="flex justify-between items-center">
+              <div className="flex justify-between items-center flex-wrap gap-3">
                 <div>
-                  <h1 className="text-3xl font-bold">Trip Planner</h1>
+                  <h1 className="text-3xl font-bold">Bespoke Itinerary</h1>
                   <p className="text-muted-foreground">{tripData.title}</p>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex gap-2 flex-wrap">
                   <Button 
                     variant="outline" 
                     size="sm" 
@@ -1107,7 +1178,6 @@ const PlanTrip = () => {
                     size="sm" 
                     onClick={exportTrip}
                     disabled={waypoints.filter(wp => wp.lat !== 0 && wp.lng !== 0).length < 2}
-                    className={waypoints.filter(wp => wp.lat !== 0 && wp.lng !== 0).length < 2 ? "cursor-not-allowed opacity-50" : ""}
                   >
                     <Download className="h-4 w-4 mr-2" />
                     Export
@@ -1117,7 +1187,7 @@ const PlanTrip = () => {
               
               {/* Quick Stats Bar */}
               {waypoints.length > 0 && (
-                <div className="grid grid-cols-4 gap-3 p-4 bg-muted/50 rounded-lg">
+                <div className="grid grid-cols-4 gap-3 p-4 bg-muted/50 rounded-lg ne-texture">
                   <div className="text-center">
                     <div className="text-2xl font-bold text-primary">{waypoints.filter(wp => wp.lat !== 0 && wp.lng !== 0).length}</div>
                     <div className="text-xs text-muted-foreground">Destinations</div>
@@ -1127,8 +1197,12 @@ const PlanTrip = () => {
                     <div className="text-xs text-muted-foreground">km Total</div>
                   </div>
                   <div className="text-center">
-                    <div className="text-2xl font-bold text-primary">{routeData.duration ? `${Math.floor(routeData.duration / 60)}` : '-'}</div>
-                    <div className="text-xs text-muted-foreground">hours</div>
+                    <div className="text-2xl font-bold text-primary">
+                      {adjustedDuration ? `${Math.floor(adjustedDuration / 60)}` : '-'}
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      {isHillRoute ? "hrs (w/ buffer)" : "hours"}
+                    </div>
                   </div>
                   <div className="text-center">
                     <div className="text-2xl font-bold text-primary">{routeData.distance ? `₹${Math.floor(calculateFuelCost() / 1000)}k` : '-'}</div>
@@ -1139,32 +1213,43 @@ const PlanTrip = () => {
             </div>
 
             <Tabs defaultValue="route" className="w-full">
-              <TabsList className="grid w-full grid-cols-6">
-                <TabsTrigger value="route" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-                  <Route className="h-4 w-4 mr-2" />
+              <TabsList className="grid w-full grid-cols-4 mb-1">
+                <TabsTrigger value="route">
+                  <Route className="h-4 w-4 mr-1.5" />
                   Route
                 </TabsTrigger>
-                <TabsTrigger value="itinerary" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-                  <Calendar className="h-4 w-4 mr-2" />
+                <TabsTrigger value="itinerary">
+                  <Calendar className="h-4 w-4 mr-1.5" />
                   Day by Day
                 </TabsTrigger>
-                <TabsTrigger value="map" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-                  <MapPin className="h-4 w-4 mr-2" />
+                <TabsTrigger value="map">
+                  <MapPin className="h-4 w-4 mr-1.5" />
                   Map
                 </TabsTrigger>
-                <TabsTrigger value="ai-itinerary" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-                  <Sparkles className="h-4 w-4 mr-2" />
+                <TabsTrigger value="ai-itinerary">
+                  <Sparkles className="h-4 w-4 mr-1.5" />
                   AI Plan
                 </TabsTrigger>
-                <TabsTrigger value="recommendations" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-                  <Star className="h-4 w-4 mr-2" />
+              </TabsList>
+              <TabsList className="grid w-full grid-cols-4">
+                <TabsTrigger value="recommendations">
+                  <Star className="h-4 w-4 mr-1.5" />
                   Suggest
                 </TabsTrigger>
-                <TabsTrigger value="budget" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-                  <Calculator className="h-4 w-4 mr-2" />
+                <TabsTrigger value="budget">
+                  <Calculator className="h-4 w-4 mr-1.5" />
                   Budget
                 </TabsTrigger>
+                <TabsTrigger value="pilots">
+                  <UserCheck className="h-4 w-4 mr-1.5" />
+                  Local Pilots
+                </TabsTrigger>
+                <TabsTrigger value="culture">
+                  <Gem className="h-4 w-4 mr-1.5" />
+                  Hidden Gems
+                </TabsTrigger>
               </TabsList>
+
 
               <TabsContent value="route" className="space-y-4">
                 <Card>
@@ -1494,10 +1579,57 @@ const PlanTrip = () => {
                   </CardContent>
                 </Card>
               </TabsContent>
+
+              {/* Local Pilots Tab */}
+              <TabsContent value="pilots" className="space-y-4">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <UserCheck className="h-5 w-5 text-forest" />
+                      Book a Local Pilot
+                    </CardTitle>
+                    <p className="text-sm text-muted-foreground">
+                      Verified hill-driving specialists with local knowledge. Not a standard taxi — these are certified mountain route experts.
+                    </p>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="rounded-lg bg-forest/5 border border-forest/20 p-3 text-sm text-muted-foreground">
+                      🏔️ <strong>Why a Local Pilot?</strong> Northeast roads demand local expertise. Our pilots know flash-flood timings, alternate passes, and which roadside dhabas to trust.
+                    </div>
+                    {SAMPLE_PILOTS.map(pilot => (
+                      <LocalPilotCard key={pilot.id} pilot={pilot} />
+                    ))}
+                  </CardContent>
+                </Card>
+              </TabsContent>
+
+              {/* Cultural Spotlights / Hidden Gems Tab */}
+              <TabsContent value="culture" className="space-y-4">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Gem className="h-5 w-5 text-forest" />
+                      Curated Experiences & Hidden Gems
+                    </CardTitle>
+                    <p className="text-sm text-muted-foreground">
+                      GI-tagged handicrafts, community homestays, and off-the-map cultural encounters along your route.
+                    </p>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    {CULTURAL_SPOTS.map(spot => (
+                      <CulturalSpotlight key={spot.id} spot={spot} />
+                    ))}
+                  </CardContent>
+                </Card>
+              </TabsContent>
+
             </Tabs>
           </div>
         </div>
       </main>
+
+      {/* Floating incident reporter */}
+      <IncidentReporter currentLocation={waypoints.find(wp => wp.type === 'start')?.name} />
 
       <Footer />
     </div>
