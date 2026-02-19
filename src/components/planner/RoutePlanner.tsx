@@ -111,16 +111,16 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
           description: `Found: ${result.formatted_address}`,
         });
       } else {
+        // Name stays in place from onChange handler — permit detection still works
         console.warn('No geocoding results found for:', query);
-        throw new Error('No results found');
+        toast({
+          title: "Location Saved (No Coordinates)",
+          description: "Coordinates unavailable — permit & buffer checks still active. Use map picker for route calculation.",
+        });
       }
     } catch (error) {
-      console.error('Geocoding error:', error);
-      toast({
-        title: "Location Not Found",
-        description: "Please try a more specific address or use the map picker.",
-        variant: "destructive"
-      });
+      // Graceful degradation: name is already synced, just log silently
+      console.warn('Geocoding unavailable:', error);
     }
   };
 
@@ -407,11 +407,15 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
     }
   }, [initialWaypoints]);
 
-  // Recalculate route when waypoints change
+  // Recalculate route when waypoints change, and always notify parent of name changes
   useEffect(() => {
     const validWaypoints = waypoints.filter(wp => wp.lat !== 0 && wp.lng !== 0);
     if (validWaypoints.length >= 2) {
       calculateRoute();
+    } else {
+      // Always propagate waypoint names to parent even without coordinates
+      // This enables permit detection and mountain buffer even before geocoding succeeds
+      onRouteChange(waypoints, routeData);
     }
   }, [waypoints]);
 
