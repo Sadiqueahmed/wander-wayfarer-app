@@ -71,6 +71,7 @@ const Header = () => {
     { name: "Destinations", href: "/destinations" },
     { name: "Campendium", href: "/campendium" },
     { name: "Northeast India", href: "/northeast" },
+    { name: "Transport", href: "/transport" },
     { name: "Guides", href: "/guides" },
     { name: "Community", href: "/community" },
   ];
