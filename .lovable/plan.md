@@ -1,91 +1,38 @@
 
 
-# Community Page Full Overhaul
+## Move Transport & Rentals into the Plan Trip Page
 
-## Overview
-Transform the community page from a static mockup into a fully functional social platform with real data, image uploads, user interactions, and improved visual design.
+### Overview
+The Transport & Rentals content will be embedded as a new tab inside the Plan Trip page's existing tab system, and the standalone `/transport` route and its nav link will be removed.
 
-## Phase 1: Database Schema
+### Changes
 
-Create new tables to support community features:
+**1. Create a reusable Transport component**
+- Extract the core content from `src/pages/TransportRentals.tsx` (vehicle cards, self-drive toggle, taxi union alert, booking CTA, trust strip) into a new component: `src/components/planner/TransportRentals.tsx`
+- Remove the `<Header />`, hero section, and outer page wrapper since it will live inside a tab
+- Keep all internal state (withDriver, selectedVehicle, destination, dates, WhatsApp booking)
 
-- **community_posts** - User-created posts with content, location, tags
-- **post_images** - References to uploaded images (stored in Supabase Storage)
-- **post_likes** - Track likes per user/post (unique constraint)
-- **post_comments** - Threaded comments on posts
-- **post_bookmarks** - Saved/bookmarked posts per user
-- **user_follows** - Follow relationships between users
-- **group_trips** - Community-organized group trips (separate from personal trips)
-- **group_trip_participants** - Join table for trip participants
+**2. Add "Transport" tab to PlanTrip.tsx**
+- Add a new `TabsTrigger` with a Car icon labeled "Transport" to the second row of tabs (making it a 5-column row, or reorganizing tabs into 2 rows of 4+5)
+- Add a corresponding `TabsContent value="transport"` that renders the new `TransportRentals` component
+- Import the Car icon (already imported) and the new component
 
-All tables will have RLS policies ensuring users can only modify their own data while allowing public reads for community content.
+**3. Remove standalone Transport page and nav link**
+- Delete `src/pages/TransportRentals.tsx` (the standalone page)
+- Remove the `/transport` route from `src/App.tsx`
+- Remove `{ name: "Transport", href: "/transport" }` from the navigation array in `src/components/Header.tsx`
 
-Create a **community-images** storage bucket (public) for post image uploads.
+### Technical Details
 
-## Phase 2: Component Architecture
+**Tab layout adjustment** (in `src/pages/PlanTrip.tsx`):
+- The current layout has two rows of 4 tabs each (8 total). Adding Transport makes 9 tabs.
+- The second `TabsList` will change from `grid-cols-4` to `grid-cols-5` to accommodate: Suggest, Budget, Local Pilots, Hidden Gems, and Transport.
 
-Break the monolithic 755-line `CommunityEnhanced.tsx` into focused components:
+**Files modified:**
+- `src/components/planner/TransportRentals.tsx` -- NEW (extracted component without page wrapper)
+- `src/pages/PlanTrip.tsx` -- Add Transport tab trigger and content
+- `src/App.tsx` -- Remove `/transport` route and import
+- `src/components/Header.tsx` -- Remove "Transport" from navigation array
 
-```text
-src/components/community/
-  CommunityHero.tsx        - Hero section with live stats from DB
-  CommunityFeed.tsx        - Main feed with real posts
-  PostCard.tsx             - Individual post with like/comment/share
-  PostComposer.tsx         - Create post with image upload
-  CommentSection.tsx       - Comments thread per post
-  GroupTripCard.tsx         - Group trip listing card
-  GroupTripsList.tsx        - Grid of group trips
-  ChallengesPanel.tsx      - Sidebar challenges widget
-  LeaderboardTab.tsx       - Top contributors from real data
-  PhotoGallery.tsx         - Community photo grid from storage
-  TrendingSidebar.tsx      - Trending destinations + stats
-```
-
-## Phase 3: Hooks for Data Fetching
-
-Create custom hooks using TanStack Query:
-
-- **useCommunityPosts** - Fetch, create, paginate posts
-- **usePostInteractions** - Like, bookmark, comment actions
-- **useGroupTrips** - Fetch and join group trips
-- **useUserFollows** - Follow/unfollow users
-- **useCommunityStats** - Aggregate stats for hero section
-
-## Phase 4: Key Features
-
-1. **Post Creation with Image Upload** - Upload images to Supabase Storage, attach to posts with location tagging
-2. **Real-time Like/Comment/Bookmark** - Optimistic updates with TanStack Query mutations
-3. **User Following** - Follow button on post cards and leaderboard
-4. **Photo Gallery** - Real community photos from storage bucket with masonry-style layout
-5. **Group Trips** - Create and join community trips with participant tracking
-6. **Leaderboard** - Calculated from real post counts, likes received, and follower counts
-7. **Infinite Scroll** - Paginated feed loading for performance
-8. **Community Stats** - Live counts from database aggregates
-
-## Phase 5: Visual Improvements
-
-- Add a Footer component (currently missing)
-- Smoother card animations and hover states
-- Better mobile responsiveness on the tab bar (horizontal scroll on small screens)
-- Skeleton loading states while data fetches
-- Empty states with illustrations for each tab
-- Image lightbox for photo viewing
-
-## Technical Details
-
-### Migration SQL (summary)
-- 6 new tables with appropriate foreign keys to `profiles.user_id`
-- RLS policies: public SELECT on posts/comments/likes, authenticated INSERT/UPDATE/DELETE on own data
-- Storage bucket creation with upload policies for authenticated users
-- Indexes on frequently queried columns (post `created_at`, `user_id`)
-
-### Authentication Requirement
-Since all write operations (posting, liking, commenting, following) require authentication, the UI will show login prompts for unauthenticated users attempting these actions, while still allowing browsing.
-
-### Sequencing
-1. Run database migration (tables + storage + RLS)
-2. Create hooks for data access
-3. Build individual components
-4. Assemble in updated `CommunityEnhanced.tsx`
-5. Test end-to-end
-
+**File deleted:**
+- `src/pages/TransportRentals.tsx`
