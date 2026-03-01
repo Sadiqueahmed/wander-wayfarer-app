@@ -8,6 +8,7 @@ import PermitGate, { detectPermitStates } from "@/components/northeast/PermitGat
 import RoadWatchDashboard from "@/components/northeast/RoadWatchDashboard";
 import IncidentReporter from "@/components/northeast/IncidentReporter";
 import SurvivalPDF from "@/components/northeast/SurvivalPDF";
+import TransportRentals from "@/components/planner/TransportRentals";
 import LocalPilotCard, { SAMPLE_PILOTS } from "@/components/northeast/LocalPilotCard";
 import CulturalSpotlight, { CULTURAL_SPOTS } from "@/components/northeast/CulturalSpotlight";
 import { Button } from "@/components/ui/button";
@@ -1231,7 +1232,7 @@ const PlanTrip = () => {
                   AI Plan
                 </TabsTrigger>
               </TabsList>
-              <TabsList className="grid w-full grid-cols-4">
+              <TabsList className="grid w-full grid-cols-5">
                 <TabsTrigger value="recommendations">
                   <Star className="h-4 w-4 mr-1.5" />
                   Suggest
@@ -1247,6 +1248,10 @@ const PlanTrip = () => {
                 <TabsTrigger value="culture">
                   <Gem className="h-4 w-4 mr-1.5" />
                   Hidden Gems
+                </TabsTrigger>
+                <TabsTrigger value="transport">
+                  <Car className="h-4 w-4 mr-1.5" />
+                  Transport
                 </TabsTrigger>
               </TabsList>
 
@@ -1621,6 +1626,11 @@ const PlanTrip = () => {
                     ))}
                   </CardContent>
                 </Card>
+              </TabsContent>
+
+              {/* Transport & Rentals Tab */}
+              <TabsContent value="transport" className="space-y-4">
+                <TransportRentals />
               </TabsContent>
 
             </Tabs>

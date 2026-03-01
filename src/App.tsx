@@ -13,7 +13,7 @@ import Guides from "./pages/Guides";
 import Community from "./pages/Community";
 import AuthPage from "./pages/AuthPage";
 import Profile from "./pages/Profile";
-import TransportRentals from "./pages/TransportRentals";
+
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -35,7 +35,7 @@ const App = () => (
           <Route path="/community" element={<Community />} />
           <Route path="/auth" element={<AuthPage />} />
           <Route path="/profile" element={<Profile />} />
-          <Route path="/transport" element={<TransportRentals />} />
+          
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
