@@ -76,3 +76,9 @@ verify_jwt = false
 
 [functions.places-nearby]
 verify_jwt = false
+
+[functions.road-traffic]
+verify_jwt = false
+
+[functions.road-scrape]
+verify_jwt = false
