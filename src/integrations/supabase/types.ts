@@ -349,6 +349,57 @@ export type Database = {
         }
         Relationships: []
       }
+      road_reports: {
+        Row: {
+          created_at: string
+          description: string | null
+          expires_at: string | null
+          id: string
+          is_active: boolean
+          lat: number | null
+          lng: number | null
+          location: string
+          report_type: string
+          route_name: string
+          severity: string
+          updated_at: string
+          upvotes: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean
+          lat?: number | null
+          lng?: number | null
+          location: string
+          report_type: string
+          route_name: string
+          severity?: string
+          updated_at?: string
+          upvotes?: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean
+          lat?: number | null
+          lng?: number | null
+          location?: string
+          report_type?: string
+          route_name?: string
+          severity?: string
+          updated_at?: string
+          upvotes?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       trip_reviews: {
         Row: {
           created_at: string

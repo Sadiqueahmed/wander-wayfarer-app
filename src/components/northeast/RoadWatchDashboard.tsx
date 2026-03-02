@@ -1,12 +1,15 @@
 /**
- * RoadWatchDashboard — Live Route Status widget with mock road condition data.
- * Shows status of key mountain passes and highways in Northeast India.
- * Designed to be swapped with a real API feed in production.
+ * RoadWatchDashboard — Live Route Status widget with three data sources:
+ * 1. Google Maps Traffic API (real-time congestion)
+ * 2. BRO/NHAI scraping via Firecrawl + AI parsing
+ * 3. Community-sourced reports from users
  */
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -15,77 +18,38 @@ import {
   MapPin,
   Navigation,
   Info,
+  Globe,
+  Users,
+  Satellite,
 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 
 export type RoadStatus = "clear" | "restricted" | "caution" | "unknown";
 
-export interface RoadCondition {
+interface TrafficCondition {
   id: string;
   name: string;
-  location: string;
+  location?: string;
   status: RoadStatus;
   statusText: string;
-  updatedAt: string;
-  elevation?: string;
-  alternateRoute?: string;
+  trafficDuration?: string;
+  normalDuration?: string;
+  distance?: string;
+  source?: string;
+  sourceUrl?: string;
+  updatedAt?: string;
 }
 
-// Mock data — replace with API call in production
-const MOCK_CONDITIONS: RoadCondition[] = [
-  {
-    id: "sela-pass",
-    name: "Sela Pass",
-    location: "Arunachal Pradesh (13,700 ft)",
-    status: "restricted",
-    statusText: "Heavy snowfall — 4WD vehicles only",
-    updatedAt: "2 hours ago",
-    elevation: "13,700 ft",
-    alternateRoute: "Bomdila alternate road via Tenga",
-  },
-  {
-    id: "shillong-bypass",
-    name: "Shillong Bypass",
-    location: "Meghalaya",
-    status: "clear",
-    statusText: "All clear — normal traffic",
-    updatedAt: "30 min ago",
-  },
-  {
-    id: "nathu-la-corridor",
-    name: "Nathu La Road",
-    location: "Sikkim",
-    status: "caution",
-    statusText: "Fog advisory — reduce speed",
-    updatedAt: "1 hour ago",
-    alternateRoute: "Gangtok via NH-10",
-  },
-  {
-    id: "kaziranga-nh37",
-    name: "NH-37 Kaziranga",
-    location: "Assam",
-    status: "clear",
-    statusText: "Open — wildlife safari season",
-    updatedAt: "15 min ago",
-  },
-  {
-    id: "imphal-jiribam",
-    name: "Imphal–Jiribam Rd",
-    location: "Manipur (NH-37)",
-    status: "caution",
-    statusText: "Landslide repair work underway",
-    updatedAt: "3 hours ago",
-    alternateRoute: "Moreh highway (longer route)",
-  },
-  {
-    id: "tawang-highway",
-    name: "Tawang Highway",
-    location: "Arunachal Pradesh",
-    status: "clear",
-    statusText: "Open — check local weather",
-    updatedAt: "1 hour ago",
-    elevation: "10,000–14,000 ft",
-  },
-];
+interface CommunityReport {
+  id: string;
+  report_type: string;
+  route_name: string;
+  location: string;
+  description: string | null;
+  severity: string;
+  created_at: string;
+  upvotes: number;
+}
 
 const STATUS_CONFIG: Record<RoadStatus, { label: string; icon: typeof CheckCircle2; colorClass: string; badgeClass: string }> = {
   clear: {
@@ -114,29 +78,180 @@ const STATUS_CONFIG: Record<RoadStatus, { label: string; icon: typeof CheckCircl
   },
 };
 
+const REPORT_TYPE_MAP: Record<string, RoadStatus> = {
+  landslide: "restricted",
+  road_closure: "restricted",
+  heavy_fog: "caution",
+  construction: "caution",
+  clear: "clear",
+  caution: "caution",
+};
+
 interface RoadWatchDashboardProps {
-  filterRoute?: string[]; // Optional: show only relevant passes
+  filterRoute?: string[];
 }
 
+const ConditionCard = ({ cond }: { cond: TrafficCondition }) => {
+  const cfg = STATUS_CONFIG[cond.status];
+  const Icon = cfg.icon;
+  return (
+    <div className="rounded-lg border border-border p-3 hover:bg-muted/30 transition-colors">
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex items-start gap-2 flex-1 min-w-0">
+          <Icon className={`h-4 w-4 mt-0.5 flex-shrink-0 ${cfg.colorClass}`} />
+          <div className="min-w-0">
+            <p className="text-sm font-semibold truncate">{cond.name}</p>
+            {cond.location && (
+              <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                <MapPin className="h-3 w-3 flex-shrink-0" />
+                <span className="truncate">{cond.location}</span>
+              </div>
+            )}
+            <p className="text-xs text-muted-foreground mt-0.5">{cond.statusText}</p>
+            {cond.trafficDuration && cond.normalDuration && (
+              <p className="text-xs text-muted-foreground mt-0.5">
+                🕐 {cond.trafficDuration} (normally {cond.normalDuration})
+              </p>
+            )}
+            {cond.source && (
+              <p className="text-xs text-river mt-0.5">
+                Source: {cond.sourceUrl ? (
+                  <a href={cond.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline">{cond.source}</a>
+                ) : cond.source}
+              </p>
+            )}
+          </div>
+        </div>
+        <div className="flex flex-col items-end gap-1 flex-shrink-0">
+          <Badge variant="outline" className={`text-xs ${cfg.badgeClass}`}>
+            {cfg.label}
+          </Badge>
+          {cond.updatedAt && <span className="text-xs text-muted-foreground">{cond.updatedAt}</span>}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const LoadingSkeleton = () => (
+  <div className="space-y-2">
+    {[1, 2, 3].map(i => (
+      <div key={i} className="rounded-lg border border-border p-3">
+        <div className="flex items-start gap-2">
+          <Skeleton className="h-4 w-4 mt-0.5 rounded-full" />
+          <div className="flex-1 space-y-1.5">
+            <Skeleton className="h-4 w-32" />
+            <Skeleton className="h-3 w-48" />
+            <Skeleton className="h-3 w-40" />
+          </div>
+          <Skeleton className="h-5 w-16 rounded-full" />
+        </div>
+      </div>
+    ))}
+  </div>
+);
+
 const RoadWatchDashboard = ({ filterRoute }: RoadWatchDashboardProps) => {
-  const [lastRefreshed, setLastRefreshed] = useState(new Date());
-  const [refreshing, setRefreshing] = useState(false);
+  const [activeTab, setActiveTab] = useState("traffic");
+  const [trafficData, setTrafficData] = useState<TrafficCondition[]>([]);
+  const [scrapeData, setScrapeData] = useState<TrafficCondition[]>([]);
+  const [communityData, setCommunityData] = useState<TrafficCondition[]>([]);
+  const [loadingTraffic, setLoadingTraffic] = useState(false);
+  const [loadingScrape, setLoadingScrape] = useState(false);
+  const [loadingCommunity, setLoadingCommunity] = useState(false);
+  const [lastRefreshed, setLastRefreshed] = useState<Date | null>(null);
 
-  const conditions = filterRoute
-    ? MOCK_CONDITIONS.filter(c =>
-        filterRoute.some(r => c.name.toLowerCase().includes(r.toLowerCase()) || c.location.toLowerCase().includes(r.toLowerCase()))
-      )
-    : MOCK_CONDITIONS;
+  const fetchTrafficData = useCallback(async () => {
+    setLoadingTraffic(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('road-traffic', {
+        body: filterRoute ? { routeIds: filterRoute } : {},
+      });
+      if (error) throw error;
+      if (data?.data) {
+        setTrafficData(data.data.map((item: any) => ({
+          ...item,
+          updatedAt: 'Just now',
+        })));
+      }
+    } catch (err) {
+      console.error('Failed to fetch traffic data:', err);
+    } finally {
+      setLoadingTraffic(false);
+    }
+  }, [filterRoute]);
 
-  const handleRefresh = async () => {
-    setRefreshing(true);
-    await new Promise(r => setTimeout(r, 1200));
+  const fetchScrapeData = useCallback(async () => {
+    setLoadingScrape(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('road-scrape', {
+        body: {},
+      });
+      if (error) throw error;
+      if (data?.data) {
+        setScrapeData(data.data.map((item: any) => ({
+          id: item.id || `scrape-${Math.random()}`,
+          name: item.name,
+          location: item.location,
+          status: item.status as RoadStatus,
+          statusText: item.statusText,
+          source: item.source,
+          sourceUrl: item.sourceUrl,
+          updatedAt: 'Via web scrape',
+        })));
+      }
+    } catch (err) {
+      console.error('Failed to fetch scraped data:', err);
+    } finally {
+      setLoadingScrape(false);
+    }
+  }, []);
+
+  const fetchCommunityData = useCallback(async () => {
+    setLoadingCommunity(true);
+    try {
+      const { data, error } = await supabase
+        .from('road_reports')
+        .select('*')
+        .eq('is_active', true)
+        .gte('created_at', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString())
+        .order('created_at', { ascending: false })
+        .limit(20);
+
+      if (error) throw error;
+      if (data) {
+        setCommunityData(data.map((report: CommunityReport) => ({
+          id: report.id,
+          name: report.route_name,
+          location: report.location,
+          status: REPORT_TYPE_MAP[report.report_type] || 'unknown',
+          statusText: `${report.report_type.replace('_', ' ')}${report.description ? ` — ${report.description}` : ''}`,
+          updatedAt: getRelativeTime(report.created_at),
+        })));
+      }
+    } catch (err) {
+      console.error('Failed to fetch community data:', err);
+    } finally {
+      setLoadingCommunity(false);
+    }
+  }, []);
+
+  const refreshAll = async () => {
+    await Promise.all([fetchTrafficData(), fetchScrapeData(), fetchCommunityData()]);
     setLastRefreshed(new Date());
-    setRefreshing(false);
   };
 
-  const restrictedCount = conditions.filter(c => c.status === "restricted").length;
-  const cautionCount = conditions.filter(c => c.status === "caution").length;
+  // Load data on mount
+  useEffect(() => {
+    fetchTrafficData();
+    fetchCommunityData();
+    // Don't auto-fetch scrape (it's slower/costly) — user triggers it
+  }, [fetchTrafficData, fetchCommunityData]);
+
+  const allConditions = [...trafficData, ...scrapeData, ...communityData];
+  const restrictedCount = allConditions.filter(c => c.status === "restricted").length;
+  const cautionCount = allConditions.filter(c => c.status === "caution").length;
+  const isRefreshing = loadingTraffic || loadingScrape || loadingCommunity;
 
   return (
     <Card className="border-2 border-river/20">
@@ -151,11 +266,11 @@ const RoadWatchDashboard = ({ filterRoute }: RoadWatchDashboardProps) => {
             variant="ghost"
             size="sm"
             className="h-7 px-2 text-xs"
-            onClick={handleRefresh}
-            disabled={refreshing}
+            onClick={refreshAll}
+            disabled={isRefreshing}
           >
-            <RefreshCw className={`h-3 w-3 mr-1 ${refreshing ? "animate-spin" : ""}`} />
-            Refresh
+            <RefreshCw className={`h-3 w-3 mr-1 ${isRefreshing ? "animate-spin" : ""}`} />
+            Refresh All
           </Button>
         </CardTitle>
 
@@ -173,59 +288,102 @@ const RoadWatchDashboard = ({ filterRoute }: RoadWatchDashboardProps) => {
               {cautionCount} Caution
             </span>
           )}
-          <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
-            <Clock className="h-3 w-3" />
-            Updated {lastRefreshed.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-          </span>
+          {lastRefreshed && (
+            <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
+              <Clock className="h-3 w-3" />
+              Updated {lastRefreshed.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+            </span>
+          )}
         </div>
       </CardHeader>
 
-      <CardContent className="space-y-2 pt-0">
-        {conditions.map((cond) => {
-          const cfg = STATUS_CONFIG[cond.status];
-          const Icon = cfg.icon;
-          return (
-            <div
-              key={cond.id}
-              className="rounded-lg border border-border p-3 hover:bg-muted/30 transition-colors"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-start gap-2 flex-1 min-w-0">
-                  <Icon className={`h-4 w-4 mt-0.5 flex-shrink-0 ${cfg.colorClass}`} />
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold truncate">{cond.name}</p>
-                    <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                      <MapPin className="h-3 w-3 flex-shrink-0" />
-                      <span className="truncate">{cond.location}</span>
-                    </div>
-                    <p className="text-xs text-muted-foreground mt-0.5">{cond.statusText}</p>
-                    {cond.alternateRoute && (
-                      <p className="text-xs text-river mt-0.5">
-                        Alt: {cond.alternateRoute}
-                      </p>
-                    )}
-                  </div>
-                </div>
-                <div className="flex flex-col items-end gap-1 flex-shrink-0">
-                  <Badge
-                    variant="outline"
-                    className={`text-xs ${cfg.badgeClass}`}
-                  >
-                    {cfg.label}
-                  </Badge>
-                  <span className="text-xs text-muted-foreground">{cond.updatedAt}</span>
-                </div>
-              </div>
-            </div>
-          );
-        })}
+      <CardContent className="pt-0">
+        <Tabs value={activeTab} onValueChange={setActiveTab}>
+          <TabsList className="grid w-full grid-cols-3 mb-3">
+            <TabsTrigger value="traffic" className="text-xs">
+              <Satellite className="h-3 w-3 mr-1" />
+              Google Traffic
+            </TabsTrigger>
+            <TabsTrigger value="scrape" className="text-xs">
+              <Globe className="h-3 w-3 mr-1" />
+              BRO/NHAI
+            </TabsTrigger>
+            <TabsTrigger value="community" className="text-xs">
+              <Users className="h-3 w-3 mr-1" />
+              Community
+            </TabsTrigger>
+          </TabsList>
 
-        <p className="text-xs text-muted-foreground text-center pt-1">
-          ℹ️ Mock data for demo. Production will integrate BRO / NHAI live feeds.
-        </p>
+          <TabsContent value="traffic" className="space-y-2 mt-0">
+            {loadingTraffic ? (
+              <LoadingSkeleton />
+            ) : trafficData.length > 0 ? (
+              trafficData.map(cond => <ConditionCard key={cond.id} cond={cond} />)
+            ) : (
+              <p className="text-xs text-muted-foreground text-center py-4">
+                No traffic data available. Click "Refresh All" to fetch live data.
+              </p>
+            )}
+            <p className="text-xs text-muted-foreground text-center pt-1">
+              📡 Real-time data from Google Maps Directions API
+            </p>
+          </TabsContent>
+
+          <TabsContent value="scrape" className="space-y-2 mt-0">
+            {loadingScrape ? (
+              <LoadingSkeleton />
+            ) : scrapeData.length > 0 ? (
+              scrapeData.map(cond => <ConditionCard key={cond.id} cond={cond} />)
+            ) : (
+              <div className="text-center py-4 space-y-2">
+                <p className="text-xs text-muted-foreground">
+                  Scrape BRO/NHAI websites for latest road advisories.
+                </p>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={fetchScrapeData}
+                  disabled={loadingScrape}
+                  className="text-xs"
+                >
+                  <Globe className="h-3 w-3 mr-1" />
+                  Fetch BRO/NHAI Updates
+                </Button>
+              </div>
+            )}
+            <p className="text-xs text-muted-foreground text-center pt-1">
+              🔍 AI-parsed from BRO & NHAI web sources via Firecrawl
+            </p>
+          </TabsContent>
+
+          <TabsContent value="community" className="space-y-2 mt-0">
+            {loadingCommunity ? (
+              <LoadingSkeleton />
+            ) : communityData.length > 0 ? (
+              communityData.map(cond => <ConditionCard key={cond.id} cond={cond} />)
+            ) : (
+              <p className="text-xs text-muted-foreground text-center py-4">
+                No community reports in the last 24 hours. Use the ⊕ button to report a road condition.
+              </p>
+            )}
+            <p className="text-xs text-muted-foreground text-center pt-1">
+              👥 Crowdsourced from travellers — reports expire after 24h
+            </p>
+          </TabsContent>
+        </Tabs>
       </CardContent>
     </Card>
   );
 };
+
+function getRelativeTime(dateStr: string): string {
+  const diff = Date.now() - new Date(dateStr).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return "Just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h ago`;
+  return `${Math.floor(hours / 24)}d ago`;
+}
 
 export default RoadWatchDashboard;
