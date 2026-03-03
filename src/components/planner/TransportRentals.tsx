@@ -26,7 +26,12 @@ import {
   Users,
   CheckCircle,
   Phone,
+  FileDown,
+  Loader2,
 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "@/hooks/use-toast";
+import { exportRentalVoucherPdf } from "@/utils/exportUtils";
 
 interface Vehicle {
   id: string;
@@ -105,18 +110,78 @@ const TransportRentals = () => {
   const [destination, setDestination] = useState("");
   const [pickupDate, setPickupDate] = useState("");
   const [returnDate, setReturnDate] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [lastBooking, setLastBooking] = useState<{ bookingId: string } | null>(null);
 
   const showTaxiAlert =
     destination.length > 0 &&
     TAXI_UNION_STATES.some((s) => destination.toLowerCase().includes(s));
 
-  const handleWhatsAppBook = () => {
+  const handleWhatsAppBook = async () => {
     const vName = selectedVehicle?.name ?? "Not selected";
-    const mode = withDriver ? "With Driver" : "Self-Drive";
-    const msg = encodeURIComponent(
-      `Hi, I'd like to book a vehicle via TripWeave:\n\n🚗 Vehicle: ${vName}\n📅 Pickup: ${pickupDate || "TBD"}\n📅 Return: ${returnDate || "TBD"}\n🗺️ Destination: ${destination || "TBD"}\n🧑‍✈️ Mode: ${mode}\n\nPlease confirm availability.`
-    );
-    window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`, "_blank");
+    const mode = withDriver ? "with-driver" : "self-drive";
+    const pricePerDay = selectedVehicle
+      ? withDriver ? selectedVehicle.pricePerDay + 800 : selectedVehicle.pricePerDay
+      : 0;
+
+    setIsSubmitting(true);
+    try {
+      // Get current user (optional — guests can also create leads)
+      const { data: { user } } = await supabase.auth.getUser();
+
+      const { data, error } = await supabase
+        .from("rental_leads" as any)
+        .insert({
+          user_id: user?.id ?? null,
+          vehicle_name: vName,
+          vehicle_id: selectedVehicle?.id ?? "unknown",
+          pickup_date: pickupDate || null,
+          return_date: returnDate || null,
+          destination: destination || null,
+          drive_mode: mode,
+          price_per_day: pricePerDay,
+        } as any)
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      const bookingId = (data as any).booking_id as string;
+      setLastBooking({ bookingId });
+
+      toast({
+        title: "Booking lead saved!",
+        description: `Your booking ID is ${bookingId}. Redirecting to WhatsApp...`,
+      });
+
+      // Open WhatsApp with booking ID
+      const msg = encodeURIComponent(
+        `Hi, I'd like to book a vehicle via TripWeave:\n\n🆔 Booking: ${bookingId}\n🚗 Vehicle: ${vName}\n📅 Pickup: ${pickupDate || "TBD"}\n📅 Return: ${returnDate || "TBD"}\n🗺️ Destination: ${destination || "TBD"}\n🧑‍✈️ Mode: ${mode === "with-driver" ? "With Driver" : "Self-Drive"}\n💰 ₹${pricePerDay}/day\n\nPlease confirm availability.`
+      );
+      window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`, "_blank");
+    } catch (err) {
+      console.error("Failed to save lead:", err);
+      toast({ title: "Something went wrong", description: "We still opened WhatsApp for you.", variant: "destructive" });
+      // Fallback: still open WhatsApp
+      const msg = encodeURIComponent(`Hi, I'd like to book ${vName} via TripWeave.`);
+      window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`, "_blank");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleDownloadVoucher = () => {
+    if (!lastBooking || !selectedVehicle) return;
+    exportRentalVoucherPdf({
+      bookingId: lastBooking.bookingId,
+      vehicleName: selectedVehicle.name,
+      pickupDate,
+      returnDate,
+      destination,
+      driveMode: withDriver ? "with-driver" : "self-drive",
+      pricePerDay: withDriver ? selectedVehicle.pricePerDay + 800 : selectedVehicle.pricePerDay,
+      createdAt: new Date().toISOString(),
+    });
   };
 
   return (
@@ -277,10 +342,25 @@ const TransportRentals = () => {
           <Button
             className="w-full bg-[hsl(142,71%,38%)] hover:bg-[hsl(142,71%,32%)] text-[hsl(var(--forest-foreground))] text-lg py-6"
             onClick={handleWhatsAppBook}
+            disabled={isSubmitting}
           >
-            <MessageCircle className="h-5 w-5 mr-2" />
-            Book via WhatsApp
+            {isSubmitting ? (
+              <Loader2 className="h-5 w-5 mr-2 animate-spin" />
+            ) : (
+              <MessageCircle className="h-5 w-5 mr-2" />
+            )}
+            {isSubmitting ? "Saving..." : "Book via WhatsApp"}
           </Button>
+          {lastBooking && (
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={handleDownloadVoucher}
+            >
+              <FileDown className="h-4 w-4 mr-2" />
+              Download Rental Voucher ({lastBooking.bookingId})
+            </Button>
+          )}
           <p className="text-xs text-center text-muted-foreground">
             Our team typically responds within 15 minutes during business hours.
           </p>

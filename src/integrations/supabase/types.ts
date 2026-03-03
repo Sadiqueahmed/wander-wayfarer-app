@@ -349,6 +349,54 @@ export type Database = {
         }
         Relationships: []
       }
+      rental_leads: {
+        Row: {
+          booking_id: string
+          created_at: string
+          destination: string | null
+          drive_mode: string
+          id: string
+          pickup_date: string | null
+          price_per_day: number | null
+          return_date: string | null
+          status: string
+          updated_at: string
+          user_id: string | null
+          vehicle_id: string
+          vehicle_name: string
+        }
+        Insert: {
+          booking_id?: string
+          created_at?: string
+          destination?: string | null
+          drive_mode?: string
+          id?: string
+          pickup_date?: string | null
+          price_per_day?: number | null
+          return_date?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+          vehicle_id: string
+          vehicle_name: string
+        }
+        Update: {
+          booking_id?: string
+          created_at?: string
+          destination?: string | null
+          drive_mode?: string
+          id?: string
+          pickup_date?: string | null
+          price_per_day?: number | null
+          return_date?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+          vehicle_id?: string
+          vehicle_name?: string
+        }
+        Relationships: []
+      }
       road_reports: {
         Row: {
           created_at: string

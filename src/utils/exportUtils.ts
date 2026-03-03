@@ -132,7 +132,6 @@ export const shareTripLink = async (tripId: string) => {
     }
   }
   
-  // Fallback to clipboard
   try {
     await navigator.clipboard.writeText(shareUrl);
     return true;
@@ -140,4 +139,89 @@ export const shareTripLink = async (tripId: string) => {
     console.error('Error copying to clipboard:', error);
     return false;
   }
+};
+
+export interface RentalVoucher {
+  bookingId: string;
+  vehicleName: string;
+  pickupDate: string;
+  returnDate: string;
+  destination: string;
+  driveMode: string;
+  pricePerDay: number;
+  createdAt: string;
+}
+
+export const exportRentalVoucherPdf = (voucher: RentalVoucher) => {
+  const pdf = new jsPDF();
+  const pageWidth = pdf.internal.pageSize.getWidth();
+  const margin = 20;
+  let y = margin;
+
+  // Header bar
+  pdf.setFillColor(34, 120, 69);
+  pdf.rect(0, 0, pageWidth, 40, 'F');
+  pdf.setTextColor(255, 255, 255);
+  pdf.setFontSize(22);
+  pdf.setFont('helvetica', 'bold');
+  pdf.text('TripWeave — Rental Voucher', margin, 27);
+
+  // Booking ID
+  pdf.setTextColor(0, 0, 0);
+  y = 55;
+  pdf.setFontSize(14);
+  pdf.setFont('helvetica', 'bold');
+  pdf.text(`Booking ID: ${voucher.bookingId}`, margin, y);
+  y += 12;
+
+  pdf.setFontSize(10);
+  pdf.setFont('helvetica', 'normal');
+  pdf.setTextColor(100, 100, 100);
+  pdf.text(`Generated on ${new Date(voucher.createdAt).toLocaleDateString('en-IN', { dateStyle: 'long' })}`, margin, y);
+  y += 18;
+
+  // Details table
+  pdf.setTextColor(0, 0, 0);
+  const rows: [string, string][] = [
+    ['Vehicle', voucher.vehicleName],
+    ['Mode', voucher.driveMode === 'with-driver' ? 'With Driver' : 'Self-Drive'],
+    ['Pickup Date', voucher.pickupDate || 'TBD'],
+    ['Return Date', voucher.returnDate || 'TBD'],
+    ['Destination', voucher.destination || 'TBD'],
+    ['Price / Day', `₹${voucher.pricePerDay.toLocaleString('en-IN')}`],
+  ];
+
+  rows.forEach(([label, value]) => {
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(11);
+    pdf.text(label, margin, y);
+    pdf.setFont('helvetica', 'normal');
+    pdf.text(value, margin + 50, y);
+    y += 10;
+  });
+
+  y += 10;
+  pdf.setDrawColor(200, 200, 200);
+  pdf.line(margin, y, pageWidth - margin, y);
+  y += 12;
+
+  pdf.setFontSize(9);
+  pdf.setTextColor(120, 120, 120);
+  const notes = [
+    '• Present this voucher at pickup.',
+    '• Cancellation is free up to 24 hours before pickup date.',
+    '• For support, contact us via WhatsApp or call +91-98765-43210.',
+  ];
+  notes.forEach((n) => { pdf.text(n, margin, y); y += 7; });
+
+  // Footer
+  pdf.setFontSize(8);
+  pdf.text(
+    'TripWeave — Your Northeast India Travel Companion',
+    pageWidth / 2,
+    pdf.internal.pageSize.getHeight() - 10,
+    { align: 'center' }
+  );
+
+  pdf.save(`TripWeave_Voucher_${voucher.bookingId}.pdf`);
 };
