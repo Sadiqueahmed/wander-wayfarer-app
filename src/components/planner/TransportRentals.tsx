@@ -32,6 +32,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { exportRentalVoucherPdf } from "@/utils/exportUtils";
+import UnionHelper from "./UnionHelper";
 
 interface Vehicle {
   id: string;
@@ -295,6 +296,9 @@ const TransportRentals = () => {
           </div>
         )}
       </div>
+
+      {/* Union Helper: Handover Alerts + Rate Card */}
+      <UnionHelper destination={destination} />
 
       {/* Booking CTA */}
       <Card className="max-w-lg mx-auto border-[hsl(var(--forest))]/20">
