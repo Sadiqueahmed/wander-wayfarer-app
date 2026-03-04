@@ -75,6 +75,22 @@ const HANDOVER_POINTS: HandoverPoint[] = [
     note: "Guwahati-registered vehicles are allowed. Jeep safaris inside the park use park-operated vehicles only.",
     parkingTip: "Park at your resort; safari jeeps depart from designated entry points.",
   },
+  {
+    id: "kohima-mon",
+    fromState: "Nagaland (Kohima)",
+    toState: "Mon District (Konyak territory)",
+    handoverTown: "Mokokchung / Mon Town",
+    note: "ILP required. Kohima taxis operate up to Mokokchung. Beyond Mokokchung, hire local cabs or shared Sumos to Mon. Roads are rough, especially post-monsoon.",
+    parkingTip: "Limited parking in Mon; use guesthouse or homestay parking.",
+  },
+  {
+    id: "itanagar-ziro",
+    fromState: "Arunachal Pradesh (Itanagar)",
+    toState: "Ziro Valley (Apatani plateau)",
+    handoverTown: "Itanagar Taxi Stand / Naharlagun",
+    note: "ILP required. Shared Sumos depart from Naharlagun. Private vehicles allowed but roads are narrow and winding. Local taxis available in Ziro for sightseeing.",
+    parkingTip: "Park at your homestay in Ziro; local sightseeing is best done on foot or hired two-wheelers.",
+  },
 ];
 
 /* ── Union Rate Card ─────────────────────────────────────────────── */
