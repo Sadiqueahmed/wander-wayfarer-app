@@ -98,6 +98,14 @@ const UNION_RATES: UnionRate[] = [
   { route: "Dimapur → Kohima", vehicleType: "Shared Sumo", estimatedFare: "₹300 – ₹500 /person", distance: "~74 km" },
   { route: "Tezpur → Tawang", vehicleType: "Shared Sumo", estimatedFare: "₹800 – ₹1,000 /person", distance: "~320 km", note: "12-14 hr journey; overnight halt at Bomdila common" },
   { route: "Shillong → Jowai (Krang Suri)", vehicleType: "Shared Sumo", estimatedFare: "₹250 – ₹400 /person", distance: "~65 km" },
+  { route: "Dimapur → Mon", vehicleType: "Shared Sumo", estimatedFare: "₹800 – ₹1,200 /person", distance: "~290 km", note: "10-12 hr journey; road conditions vary seasonally" },
+  { route: "Dimapur → Mon", vehicleType: "Reserved Taxi", estimatedFare: "₹8,000 – ₹10,000", distance: "~290 km", note: "ILP required; overnight halt at Mokokchung common" },
+  { route: "Kohima → Mokokchung", vehicleType: "Shared Sumo", estimatedFare: "₹500 – ₹700 /person", distance: "~150 km", note: "6-7 hr journey via Wokha" },
+  { route: "Kohima → Mokokchung", vehicleType: "Reserved Taxi", estimatedFare: "₹5,000 – ₹6,000", distance: "~150 km", note: "Road may be rough post-monsoon" },
+  { route: "Itanagar → Ziro", vehicleType: "Shared Sumo", estimatedFare: "₹400 – ₹600 /person", distance: "~115 km", note: "4-5 hr journey; ILP required" },
+  { route: "Itanagar → Ziro", vehicleType: "Reserved Taxi", estimatedFare: "₹4,000 – ₹5,000", distance: "~115 km", note: "Best during Ziro Music Festival (Sep)" },
+  { route: "Tezpur → Dirang", vehicleType: "Shared Sumo", estimatedFare: "₹500 – ₹700 /person", distance: "~150 km", note: "6-7 hr journey; ILP checked at Bhalukpong" },
+  { route: "Tezpur → Dirang", vehicleType: "Reserved Taxi", estimatedFare: "₹5,000 – ₹6,000", distance: "~150 km", note: "Scenic route via Bomdila; stop at Sela Pass" },
 ];
 
 /* ── Component ───────────────────────────────────────────────────── */
