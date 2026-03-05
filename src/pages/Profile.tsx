@@ -10,7 +10,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { User, Mail, MapPin, Calendar, Camera } from "lucide-react";
+import { User, Mail, MapPin, Calendar, Camera, ShieldAlert, FileText } from "lucide-react";
+import DocumentVault from "@/components/profile/DocumentVault";
+import PermitStatusTracker from "@/components/profile/PermitStatusTracker";
 import type { User as SupabaseUser } from '@supabase/supabase-js';
 
 const Profile = () => {
@@ -151,9 +153,11 @@ const Profile = () => {
 
           {/* Tabs */}
           <Tabs defaultValue="profile" className="space-y-6">
-            <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="profile">Profile Settings</TabsTrigger>
-              <TabsTrigger value="trips">My Trips ({trips.length})</TabsTrigger>
+            <TabsList className="grid w-full grid-cols-4">
+              <TabsTrigger value="profile">Profile</TabsTrigger>
+              <TabsTrigger value="trips">Trips ({trips.length})</TabsTrigger>
+              <TabsTrigger value="permits" className="gap-1"><ShieldAlert className="h-3.5 w-3.5" />Permits</TabsTrigger>
+              <TabsTrigger value="documents" className="gap-1"><FileText className="h-3.5 w-3.5" />Docs</TabsTrigger>
             </TabsList>
 
             {/* Profile Settings Tab */}
@@ -280,6 +284,15 @@ const Profile = () => {
                   ))
                 )}
               </div>
+            </TabsContent>
+            {/* Permits Tab */}
+            <TabsContent value="permits">
+              <PermitStatusTracker userId={user!.id} />
+            </TabsContent>
+
+            {/* Documents Tab */}
+            <TabsContent value="documents">
+              <DocumentVault userId={user!.id} />
             </TabsContent>
           </Tabs>
         </div>
