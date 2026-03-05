@@ -184,6 +184,78 @@ export type Database = {
         }
         Relationships: []
       }
+      permit_documents: {
+        Row: {
+          created_at: string
+          document_type: string
+          file_name: string
+          file_path: string
+          file_size: number | null
+          id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          document_type: string
+          file_name: string
+          file_path: string
+          file_size?: number | null
+          id?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          document_type?: string
+          file_name?: string
+          file_path?: string
+          file_size?: number | null
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      permit_status: {
+        Row: {
+          applied_date: string | null
+          created_at: string
+          expiry_date: string | null
+          id: string
+          notes: string | null
+          received_date: string | null
+          state: string
+          status: string
+          trip_date: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          applied_date?: string | null
+          created_at?: string
+          expiry_date?: string | null
+          id?: string
+          notes?: string | null
+          received_date?: string | null
+          state: string
+          status?: string
+          trip_date?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          applied_date?: string | null
+          created_at?: string
+          expiry_date?: string | null
+          id?: string
+          notes?: string | null
+          received_date?: string | null
+          state?: string
+          status?: string
+          trip_date?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       post_bookmarks: {
         Row: {
           created_at: string
