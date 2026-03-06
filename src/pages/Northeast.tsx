@@ -1,5 +1,5 @@
 import Header from "@/components/Header";
-import MapCanvas from "@/components/planner/MapCanvas";
+import NortheastCulturalMap from "@/components/northeast/NortheastCulturalMap";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -143,18 +143,14 @@ const Northeast = () => {
       <section className="py-16 bg-muted/30">
         <div className="container mx-auto px-4">
           <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold mb-4">Explore on Map</h2>
+            <h2 className="text-3xl font-bold mb-4">Cultural & Tribal Map</h2>
             <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-              Interactive map showing all major destinations across the seven sister states
+              Toggle tribal boundaries and discover live & upcoming festivals across the Seven Sisters and Sikkim
             </p>
           </div>
           
           <div className="bg-background rounded-xl shadow-lg overflow-hidden">
-            <MapCanvas
-              waypoints={[]}
-              routeData={{}}
-              className="h-96"
-            />
+            <NortheastCulturalMap className="h-[500px]" />
           </div>
         </div>
       </section>
