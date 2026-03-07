@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { MapPin, Layers, PartyPopper, Calendar, X } from 'lucide-react';
+import { MapPin, Layers, PartyPopper, Calendar, X, Route } from 'lucide-react';
 import { getGoogleMapsLoader } from '@/config/googleMaps';
 
 /* ─── Tribal regions: approximate polygon boundaries ─── */
@@ -253,6 +254,7 @@ interface NortheastCulturalMapProps {
 }
 
 const NortheastCulturalMap: React.FC<NortheastCulturalMapProps> = ({ className = '' }) => {
+  const navigate = useNavigate();
   const mapContainer = useRef<HTMLDivElement>(null);
   const mapRef = useRef<google.maps.Map | null>(null);
   const [isMapLoaded, setIsMapLoaded] = useState(false);
@@ -476,29 +478,54 @@ const NortheastCulturalMap: React.FC<NortheastCulturalMapProps> = ({ className =
                 const isActive = status === 'active';
 
                 return (
-                  <button
+                  <div
                     key={fest.name}
-                    onClick={() => {
-                      if (mapRef.current) {
-                        mapRef.current.panTo({ lat: fest.lat, lng: fest.lng });
-                        mapRef.current.setZoom(9);
-                      }
-                      setSelectedFestival(fest);
-                    }}
                     className={`w-full text-left p-2 rounded-md border transition-colors hover:bg-accent/50 ${
                       selectedFestival?.name === fest.name ? 'border-primary bg-accent/30' : 'border-transparent'
                     }`}
                   >
-                    <div className="flex items-start justify-between gap-1">
-                      <span className="text-xs font-medium text-foreground leading-tight">{fest.name}</span>
-                      {isActive ? (
-                        <Badge className="text-[10px] px-1.5 py-0 bg-green-600 text-white shrink-0">Live</Badge>
-                      ) : (
-                        <Badge variant="secondary" className="text-[10px] px-1.5 py-0 shrink-0">{days}d</Badge>
-                      )}
-                    </div>
-                    <p className="text-[10px] text-muted-foreground mt-0.5">{fest.state}</p>
-                  </button>
+                    <button
+                      onClick={() => {
+                        if (mapRef.current) {
+                          mapRef.current.panTo({ lat: fest.lat, lng: fest.lng });
+                          mapRef.current.setZoom(9);
+                        }
+                        setSelectedFestival(fest);
+                      }}
+                      className="w-full text-left"
+                    >
+                      <div className="flex items-start justify-between gap-1">
+                        <span className="text-xs font-medium text-foreground leading-tight">{fest.name}</span>
+                        {isActive ? (
+                          <Badge className="text-[10px] px-1.5 py-0 bg-green-600 text-white shrink-0">Live</Badge>
+                        ) : (
+                          <Badge variant="secondary" className="text-[10px] px-1.5 py-0 shrink-0">{days}d</Badge>
+                        )}
+                      </div>
+                      <p className="text-[10px] text-muted-foreground mt-0.5">{fest.state}</p>
+                    </button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="w-full mt-1 h-6 text-[10px] text-primary hover:text-primary-foreground hover:bg-primary gap-1"
+                      onClick={() => {
+                        const params = new URLSearchParams({
+                          festival: fest.name,
+                          lat: String(fest.lat),
+                          lng: String(fest.lng),
+                          state: fest.state,
+                          startMonth: String(fest.startMonth),
+                          startDay: String(fest.startDay),
+                          endMonth: String(fest.endMonth),
+                          endDay: String(fest.endDay),
+                        });
+                        navigate(`/plan-trip?${params.toString()}`);
+                      }}
+                    >
+                      <Route className="h-3 w-3" />
+                      Plan trip
+                    </Button>
+                  </div>
                 );
               })}
             </div>
