@@ -77,6 +77,7 @@ interface RouteData {
 
 // Trip planning component - no hardcoded API keys, all secure via edge functions
 const PlanTrip = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
   const { toast } = useToast();
   const { createTrip, updateTrip, trips, loading: tripsLoading } = useTrips();
   const { currentItinerary, updateWaypoints, saveItinerary } = useItineraryStore();
