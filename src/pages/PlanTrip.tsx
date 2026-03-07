@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import { useSearchParams } from "react-router-dom";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import RoutePlanner from "@/components/planner/RoutePlanner";
@@ -76,6 +77,7 @@ interface RouteData {
 
 // Trip planning component - no hardcoded API keys, all secure via edge functions
 const PlanTrip = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
   const { toast } = useToast();
   const { createTrip, updateTrip, trips, loading: tripsLoading } = useTrips();
   const { currentItinerary, updateWaypoints, saveItinerary } = useItineraryStore();
@@ -154,7 +156,58 @@ const PlanTrip = () => {
     return () => subscription.unsubscribe();
   }, []);
 
-  // Auto-save functionality
+  // Pre-fill from festival link (Northeast Cultural Map)
+  useEffect(() => {
+    const festival = searchParams.get('festival');
+    if (!festival) return;
+
+    const lat = parseFloat(searchParams.get('lat') || '0');
+    const lng = parseFloat(searchParams.get('lng') || '0');
+    const state = searchParams.get('state') || '';
+    const startMonth = parseInt(searchParams.get('startMonth') || '0');
+    const startDay = parseInt(searchParams.get('startDay') || '1');
+    const endMonth = parseInt(searchParams.get('endMonth') || '0');
+    const endDay = parseInt(searchParams.get('endDay') || '1');
+
+    // Calculate dates for this/next year
+    const now = new Date();
+    let year = now.getFullYear();
+    const festStart = new Date(year, startMonth - 1, startDay);
+    if (festStart < now) year += 1;
+
+    const start = new Date(year, startMonth - 1, startDay);
+    const end = new Date(year, endMonth - 1, endDay);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const fmtDate = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+    setTripData(prev => ({
+      ...prev,
+      title: `${festival} Trip`,
+      endLocation: `${festival}, ${state}`,
+      startDate: fmtDate(start),
+      endDate: fmtDate(end),
+    }));
+
+    setWaypoints(prev => {
+      const existing = prev.length > 0 ? prev : [
+        { id: 'start', name: '', lat: 0, lng: 0, type: 'start' as const },
+        { id: 'end', name: '', lat: 0, lng: 0, type: 'end' as const },
+      ];
+      return existing.map(wp =>
+        wp.type === 'end' ? { ...wp, name: `${festival}, ${state}`, lat, lng } : wp
+      );
+    });
+
+    // Clear params so refresh doesn't re-trigger
+    setSearchParams({}, { replace: true });
+
+    toast({
+      title: `🎉 ${festival}`,
+      description: `Trip pre-filled for ${fmtDate(start)} → ${fmtDate(end)} in ${state}. Set your starting point and plan your route!`,
+    });
+  }, []); // Run once on mount
+
+
   const triggerAutoSave = useCallback(() => {
     if (!autoSaveEnabled || !user || !currentTripId || saving) return;
     
