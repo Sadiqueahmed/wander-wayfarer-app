@@ -43,9 +43,9 @@ const Hero = () => {
       
 
       {/* Floating circle accents */}
-      <div className="absolute top-24 left-16 w-72 h-72 border border-white/10 rounded-full" />
-      <div className="absolute bottom-24 right-16 w-56 h-56 border border-white/10 rounded-full" />
-      <div className="absolute top-1/2 left-1/3 w-32 h-32 border border-white/10 rounded-full" />
+      <div className="absolute top-24 left-16 w-72 h-72 border border-white/10 rounded-full hidden sm:block" />
+      <div className="absolute bottom-24 right-16 w-56 h-56 border border-white/10 rounded-full hidden sm:block" />
+      <div className="absolute top-1/2 left-1/3 w-32 h-32 border border-white/10 rounded-full hidden md:block" />
 
       <div className="relative z-10 container mx-auto px-4 sm:px-6 lg:px-8 text-center">
         <div className="max-w-4xl mx-auto">
