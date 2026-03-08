@@ -441,14 +441,15 @@ const AIPlanner = () => {
                     <Button variant="outline" className="w-full">
                       Save Trip
                     </Button>
-                    <Button variant="outline" className="w-full">
+                   <Button variant="outline" className="w-full">
                       Share with Friends
                     </Button>
                   </div>
                 </div>
               </div>
             </div>
-          )}
+            );
+          })()}
         </div>
       </main>
 

@@ -171,8 +171,24 @@ const RoadWatchDashboard = ({ filterRoute }: RoadWatchDashboardProps) => {
   const cautionCount = allConditions.filter(c => c.status === "caution").length;
   const isRefreshing = loadingTraffic || loadingScrape || loadingCommunity || loadingHighways;
 
+  // Monsoon Advisory: June (5) through September (8)
+  const currentMonth = new Date().getMonth();
+  const isMonsoonSeason = currentMonth >= 5 && currentMonth <= 8;
+
   return (
     <Card className="border-2 border-river/20">
+      {/* Monsoon Advisory Banner */}
+      {isMonsoonSeason && (
+        <div className="mx-4 mt-4 flex items-start gap-3 p-3 rounded-lg bg-travel-warning/10 border border-travel-warning/30">
+          <CloudRain className="h-5 w-5 text-travel-warning mt-0.5 flex-shrink-0" />
+          <div>
+            <p className="text-sm font-semibold text-foreground">🌧️ Monsoon Advisory (June – September)</p>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Heavy rainfall may cause landslides, road blocks, and bridge closures across Northeast hill routes — especially NH-13 (Tawang), NH-6 (Shillong–Cherrapunji), and NH-2 (Kohima–Imphal). Check conditions before departing and carry emergency supplies.
+            </p>
+          </div>
+        </div>
+      )}
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center justify-between text-base">
           <div className="flex items-center gap-2">
