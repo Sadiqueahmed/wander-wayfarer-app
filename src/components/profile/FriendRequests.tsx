@@ -55,6 +55,12 @@ const FriendRequests = ({ userId }: FriendRequestsProps) => {
                         <MapPin className="h-2.5 w-2.5" />{req.profile.location}
                       </p>
                     )}
+                    {(req as any).message && (
+                      <p className="text-xs text-muted-foreground mt-1 italic flex items-start gap-1 bg-muted/50 rounded p-1.5">
+                        <MessageSquare className="h-3 w-3 mt-0.5 flex-shrink-0" />
+                        <span className="line-clamp-2">{(req as any).message}</span>
+                      </p>
+                    )}
                   </div>
                   <div className="flex gap-1.5">
                     <Button size="sm" className="h-8 gap-1" onClick={() => acceptRequest.mutate(req.id)}>

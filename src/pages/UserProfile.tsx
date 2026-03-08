@@ -409,6 +409,44 @@ const UserProfile = () => {
         </Tabs>
       </main>
 
+      {/* Add Friend Dialog */}
+      <Dialog open={showAddFriendDialog} onOpenChange={setShowAddFriendDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Send className="h-5 w-5 text-primary" />
+              Send Friend Request to {displayName}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 py-2">
+            <p className="text-sm text-muted-foreground">Add a personal note to introduce yourself (optional)</p>
+            <Textarea
+              placeholder="Hey! I saw your travel posts and would love to connect..."
+              value={friendMessage}
+              onChange={(e) => setFriendMessage(e.target.value.slice(0, 500))}
+              className="resize-none"
+              rows={3}
+            />
+            <p className="text-xs text-muted-foreground text-right">{friendMessage.length}/500</p>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setShowAddFriendDialog(false); setFriendMessage(""); }}>
+              Cancel
+            </Button>
+            <Button
+              className="gap-1.5"
+              onClick={() => {
+                friendHook.sendRequest.mutate({ receiverId: userId!, message: friendMessage });
+                setShowAddFriendDialog(false);
+                setFriendMessage("");
+              }}
+            >
+              <Send className="h-4 w-4" />Send Request
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <Footer />
     </div>
   );
