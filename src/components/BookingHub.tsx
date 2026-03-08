@@ -15,7 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Train, Bus, Hotel, ExternalLink, Calendar, MapPin, Users } from "lucide-react";
+import { Train, Bus, Hotel, Plane, ExternalLink, Calendar, MapPin, Users } from "lucide-react";
 import { format } from "date-fns";
 
 const POPULAR_CITIES = [
@@ -56,6 +56,14 @@ const BookingHub = () => {
     guests: "2",
   });
 
+  const [flightForm, setFlightForm] = useState({
+    from: "",
+    to: "",
+    date: "",
+    travelers: "1",
+    tripType: "oneway",
+  });
+
   const handleTrainSearch = () => {
     // IRCTC deep link format
     const dateFormatted = trainForm.date
@@ -84,6 +92,15 @@ const BookingHub = () => {
     window.open(url, "_blank", "noopener,noreferrer");
   };
 
+  const handleFlightSearch = () => {
+    // MakeMyTrip deep link format
+    const dateFormatted = flightForm.date
+      ? format(new Date(flightForm.date), "dd/MM/yyyy")
+      : format(new Date(), "dd/MM/yyyy");
+    const url = `https://www.makemytrip.com/flight/search?itinerary=${encodeURIComponent(flightForm.from)}-${encodeURIComponent(flightForm.to)}-${dateFormatted}&tripType=${flightForm.tripType === "roundtrip" ? "R" : "O"}&paxType=A-${flightForm.travelers}_C-0_I-0&cabinClass=E`;
+    window.open(url, "_blank", "noopener,noreferrer");
+  };
+
   const today = format(new Date(), "yyyy-MM-dd");
 
   return (
@@ -94,18 +111,26 @@ const BookingHub = () => {
             Book Your Travel
           </h2>
           <p className="text-muted-foreground max-w-2xl mx-auto">
-            Search and book trains, buses, and hotels directly from our trusted
-            partners — IRCTC, RedBus, and OYO.
+            Search and book flights, trains, buses, and hotels directly from our trusted
+            partners — MakeMyTrip, IRCTC, RedBus, and OYO.
           </p>
         </div>
 
         <Card className="max-w-4xl mx-auto shadow-xl border-0 bg-card/80 backdrop-blur-sm">
           <CardContent className="p-0">
-            <Tabs defaultValue="trains" className="w-full">
-              <TabsList className="w-full grid grid-cols-3 rounded-b-none h-14 bg-muted/50">
+            <Tabs defaultValue="flights" className="w-full">
+              <TabsList className="w-full grid grid-cols-4 rounded-b-none h-14 bg-muted/50">
+                <TabsTrigger
+                  value="flights"
+                  className="gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground rounded-none rounded-tl-lg h-full text-sm md:text-base"
+                >
+                  <Plane className="h-4 w-4" />
+                  <span className="hidden sm:inline">Flights</span>
+                  <span className="sm:hidden">✈️</span>
+                </TabsTrigger>
                 <TabsTrigger
                   value="trains"
-                  className="gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground rounded-none rounded-tl-lg h-full text-sm md:text-base"
+                  className="gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground rounded-none h-full text-sm md:text-base"
                 >
                   <Train className="h-4 w-4" />
                   <span className="hidden sm:inline">Trains</span>
@@ -128,6 +153,125 @@ const BookingHub = () => {
                   <span className="sm:hidden">🏨</span>
                 </TabsTrigger>
               </TabsList>
+
+              {/* Flights Tab */}
+              <TabsContent value="flights" className="p-6 mt-0">
+                <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+                  <div className="space-y-2">
+                    <Label className="text-xs font-medium flex items-center gap-1.5">
+                      <MapPin className="h-3 w-3 text-primary" /> From
+                    </Label>
+                    <Select
+                      value={flightForm.from}
+                      onValueChange={(v) =>
+                        setFlightForm({ ...flightForm, from: v })
+                      }
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select city" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {POPULAR_CITIES.map((city) => (
+                          <SelectItem key={city} value={city}>
+                            {city}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="text-xs font-medium flex items-center gap-1.5">
+                      <MapPin className="h-3 w-3 text-accent" /> To
+                    </Label>
+                    <Select
+                      value={flightForm.to}
+                      onValueChange={(v) =>
+                        setFlightForm({ ...flightForm, to: v })
+                      }
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select city" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {POPULAR_CITIES.map((city) => (
+                          <SelectItem key={city} value={city}>
+                            {city}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="text-xs font-medium flex items-center gap-1.5">
+                      <Calendar className="h-3 w-3" /> Departure
+                    </Label>
+                    <Input
+                      type="date"
+                      min={today}
+                      value={flightForm.date}
+                      onChange={(e) =>
+                        setFlightForm({ ...flightForm, date: e.target.value })
+                      }
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="text-xs font-medium flex items-center gap-1.5">
+                      <Users className="h-3 w-3" /> Travelers
+                    </Label>
+                    <Select
+                      value={flightForm.travelers}
+                      onValueChange={(v) =>
+                        setFlightForm({ ...flightForm, travelers: v })
+                      }
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="1">1 Adult</SelectItem>
+                        <SelectItem value="2">2 Adults</SelectItem>
+                        <SelectItem value="3">3 Adults</SelectItem>
+                        <SelectItem value="4">4 Adults</SelectItem>
+                        <SelectItem value="5">5 Adults</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="text-xs font-medium">Trip Type</Label>
+                    <Select
+                      value={flightForm.tripType}
+                      onValueChange={(v) =>
+                        setFlightForm({ ...flightForm, tripType: v })
+                      }
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="oneway">One Way</SelectItem>
+                        <SelectItem value="roundtrip">Round Trip</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                <Button
+                  className="w-full mt-6 gap-2 bg-[#eb5757] hover:bg-[#d94c4c] text-white"
+                  size="lg"
+                  onClick={handleFlightSearch}
+                  disabled={!flightForm.from || !flightForm.to}
+                >
+                  Search on MakeMyTrip
+                  <ExternalLink className="h-4 w-4" />
+                </Button>
+                <p className="text-xs text-center text-muted-foreground mt-2">
+                  You'll be redirected to MakeMyTrip to complete your booking
+                </p>
+              </TabsContent>
 
               {/* Trains Tab */}
               <TabsContent value="trains" className="p-6 mt-0">
@@ -398,19 +542,24 @@ const BookingHub = () => {
         </Card>
 
         {/* Partner Logos */}
-        <div className="flex items-center justify-center gap-8 mt-8 opacity-60">
+        <div className="flex flex-wrap items-center justify-center gap-6 md:gap-8 mt-8 opacity-60">
           <div className="text-center">
-            <div className="text-2xl font-bold text-[#e23744]">IRCTC</div>
+            <div className="text-xl md:text-2xl font-bold text-[#eb5757]">MakeMyTrip</div>
+            <span className="text-xs text-muted-foreground">Flights</span>
+          </div>
+          <div className="w-px h-8 bg-border hidden sm:block" />
+          <div className="text-center">
+            <div className="text-xl md:text-2xl font-bold text-[#e23744]">IRCTC</div>
             <span className="text-xs text-muted-foreground">Trains</span>
           </div>
-          <div className="w-px h-8 bg-border" />
+          <div className="w-px h-8 bg-border hidden sm:block" />
           <div className="text-center">
-            <div className="text-2xl font-bold text-[#d84e55]">redBus</div>
+            <div className="text-xl md:text-2xl font-bold text-[#d84e55]">redBus</div>
             <span className="text-xs text-muted-foreground">Buses</span>
           </div>
-          <div className="w-px h-8 bg-border" />
+          <div className="w-px h-8 bg-border hidden sm:block" />
           <div className="text-center">
-            <div className="text-2xl font-bold text-[#ee2e24]">OYO</div>
+            <div className="text-xl md:text-2xl font-bold text-[#ee2e24]">OYO</div>
             <span className="text-xs text-muted-foreground">Hotels</span>
           </div>
         </div>
