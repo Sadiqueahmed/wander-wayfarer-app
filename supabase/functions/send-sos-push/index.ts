@@ -267,7 +267,7 @@ Deno.serve(async (req) => {
     for (const sub of nearby) {
       const success = await sendWebPush(
         { endpoint: sub.endpoint, p256dh: sub.p256dh, auth: sub.auth },
-        payload,
+        pushPayload,
         VAPID_PUBLIC_KEY,
         VAPID_PRIVATE_KEY,
         "mailto:sos@tripweave.app"
