@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Camera, MapPin, Calendar, Route, BookHeart, ImagePlus, Loader2, Pencil } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { md5 } from "@/utils/md5";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 import type { Trip } from "@/hooks/useTrips";
 
@@ -30,7 +31,12 @@ function computeStats(trips: Trip[]) {
 
 const getDefaultAvatar = (email?: string, name?: string) => {
   const label = encodeURIComponent(name || email || "U");
-  return `https://ui-avatars.com/api/?name=${label}&background=random&color=fff&size=256&bold=true`;
+  const uiAvatar = `https://ui-avatars.com/api/?name=${label}&background=random&color=fff&size=256&bold=true`;
+  if (email) {
+    const hash = md5(email.trim().toLowerCase());
+    return `https://www.gravatar.com/avatar/${hash}?s=256&d=${encodeURIComponent(uiAvatar)}`;
+  }
+  return uiAvatar;
 };
 
 const ProfileHeader = ({ user, profile, trips, diaryCount, onProfileUpdate }: ProfileHeaderProps) => {
