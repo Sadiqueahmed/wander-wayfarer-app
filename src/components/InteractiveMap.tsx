@@ -526,6 +526,8 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
                 >
                   Mark as Resolved
                 </Button>
+
+                <SosChatThread sosId={selectedSos.id} requesterId={selectedSos.user_id} />
               </div>
             </>
           )}
