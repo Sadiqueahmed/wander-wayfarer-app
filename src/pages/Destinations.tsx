@@ -77,7 +77,7 @@ const Destinations = () => {
       category: "heritage",
       rating: 4.9,
       reviews: 984,
-      image: "/placeholder.svg",
+      image: "https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?q=80&w=2070",
       entryFee: "Free",
       bestTime: "Mar - Oct",
       duration: "1 day",
