@@ -128,12 +128,12 @@ const PermitStatusTracker = ({ userId }: PermitStatusTrackerProps) => {
       return;
     }
 
-    await supabase.from("permit_status" as any).insert({
+    await supabase.from("permit_status").insert({
       user_id: userId,
       state: newState,
       status: "not_applied",
       trip_date: tripDate || null,
-    } as any);
+    });
 
     toast.success(`${newState} ILP tracker added.`);
     setShowAdd(false);
