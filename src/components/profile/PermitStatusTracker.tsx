@@ -157,7 +157,7 @@ const PermitStatusTracker = ({ userId }: PermitStatusTrackerProps) => {
       }
     }
 
-    await supabase.from("permit_status" as any).update(updates).eq("id", permit.id);
+    await supabase.from("permit_status").update(updates).eq("id", permit.id);
     toast.success(`Status updated to "${STATUS_CONFIG[newStatus].label}".`);
     await fetchPermits();
   };
