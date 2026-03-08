@@ -1,32 +1,35 @@
 
 
-## Move Transport & Rentals into Plan Trip Page
+# Travel-Themed Splash Loader for TripWeave
 
-### What changes
-The Transport & Rentals page will become a tab inside the Plan Trip page, and will be removed from the navbar and routing.
+## What We'll Build
+A beautiful full-screen splash loader that displays on initial app load, featuring the TripWeave logo (Globe icon + text), a travel-themed animation (compass/route path), and smooth fade-out transition before revealing the app.
 
-### Changes
+## Design
+- **Full-screen overlay** with forest-green gradient background (`--forest` to `--river` tones)
+- **Centered TripWeave logo**: Globe icon + "TripWeave" text with subtle glow
+- **Animated route line**: A dashed path that draws itself (SVG stroke-dashoffset animation) — evokes a travel route on a map
+- **Pulsing compass ring** around the Globe icon
+- **"Planning your journey..."** tagline with typing/fade effect
+- **Smooth exit**: After ~2 seconds, the loader fades out and scales slightly, revealing the app underneath
 
-**1. Create `src/components/planner/TransportRentals.tsx`**
-- Extract all content from the current page (`src/pages/TransportRentals.tsx`), removing the `<Header />`, hero section, and outer `min-h-screen` wrapper
-- Keep all internal state and logic (vehicle cards, self-drive toggle, taxi union alert, booking CTA, trust strip)
+## Technical Plan
 
-**2. Add "Transport" tab in `src/pages/PlanTrip.tsx`**
-- Change the second `TabsList` from `grid-cols-4` to `grid-cols-5`
-- Add a new `TabsTrigger value="transport"` with the `Car` icon (already imported) after "Hidden Gems"
-- Add a `TabsContent value="transport"` rendering the new `TransportRentals` component
+### 1. Create `src/components/SplashLoader.tsx`
+- Full-screen fixed overlay with z-50
+- Globe icon from lucide-react centered with a rotating compass ring (CSS animation)
+- SVG animated dashed route path curving across the background
+- "TripWeave" brand text below the icon
+- Uses `useState` + `useEffect` with a ~2s timer → triggers fade-out animation → calls `onComplete` callback
+- All animations via CSS keyframes (no extra deps)
 
-**3. Remove standalone page and nav link**
-- Delete `src/pages/TransportRentals.tsx`
-- Remove the `/transport` route and import from `src/App.tsx`
-- Remove `{ name: "Transport", href: "/transport" }` from the navigation array in `src/components/Header.tsx`
+### 2. Update `src/App.tsx`
+- Add `showSplash` state, default `true`
+- Render `<SplashLoader onComplete={() => setShowSplash(false)} />` when true
+- Render main app content always (behind loader) so it loads in parallel
 
-### Files
-| File | Action |
-|------|--------|
-| `src/components/planner/TransportRentals.tsx` | Create (extracted component) |
-| `src/pages/PlanTrip.tsx` | Edit (add tab trigger + content) |
-| `src/App.tsx` | Edit (remove route) |
-| `src/components/Header.tsx` | Edit (remove nav link) |
-| `src/pages/TransportRentals.tsx` | Delete |
+### 3. Add keyframes to `src/index.css`
+- `@keyframes compass-spin` — slow rotation for compass ring
+- `@keyframes route-draw` — stroke-dashoffset for the SVG path
+- `@keyframes splash-fade-out` — opacity + scale exit transition
 
