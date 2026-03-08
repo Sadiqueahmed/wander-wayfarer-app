@@ -108,13 +108,11 @@ const CommunityEnhanced = () => {
               <PhotoGallery />
             </TabsContent>
 
-            <TabsContent value="challenges" className="mt-0">
-            
             <TabsContent value="badges" className="mt-0">
               <BadgeShowcase />
             </TabsContent>
 
-            <TabsContent value="challenges-content" className="mt-0">
+            <TabsContent value="challenges" className="mt-0">
               <div className="grid md:grid-cols-2 gap-6">
                 {travelChallenges.map((challenge, index) => (
                   <Card key={index} className="hover:shadow-lg transition-shadow">
