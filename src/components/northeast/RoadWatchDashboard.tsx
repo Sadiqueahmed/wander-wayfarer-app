@@ -234,7 +234,11 @@ const RoadWatchDashboard = ({ filterRoute }: RoadWatchDashboardProps) => {
           </TabsContent>
 
           <TabsContent value="infra" className="mt-0">
-            <InfrastructureHealthTab />
+            <InfrastructureHealthTab
+              liveData={highwayData}
+              loading={loadingHighways}
+              onRefresh={fetchHighwaysOnly}
+            />
           </TabsContent>
 
           <TabsContent value="traffic" className="space-y-2 mt-0">
