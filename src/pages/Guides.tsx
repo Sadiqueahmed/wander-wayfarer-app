@@ -219,7 +219,7 @@ const Guides = () => {
                   </div>
 
                   <div className="flex gap-2">
-                    <Button className="flex-1">Read Full Guide</Button>
+                    <Button className="flex-1" onClick={() => navigate(`/guides/${featured.slug}`)}>Read Full Guide</Button>
                     {featured.destination_preload && (
                       <Button variant="outline" className="gap-1.5" onClick={() => handleLoadItinerary(featured)}>
                         <ArrowRight className="h-4 w-4" /> Load Itinerary
