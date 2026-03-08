@@ -53,6 +53,8 @@ const UserProfile = () => {
   const [badges, setBadges] = useState<{ name: string; icon: string; color: string }[]>([]);
   const [tripsCount, setTripsCount] = useState(0);
   const [posts, setPosts] = useState<UserPost[]>([]);
+  const [showAddFriendDialog, setShowAddFriendDialog] = useState(false);
+  const [friendMessage, setFriendMessage] = useState("");
 
   const friendHook = useFriendRequests(currentUserId);
   const friendshipQuery = friendHook.useFriendshipStatus(userId);
