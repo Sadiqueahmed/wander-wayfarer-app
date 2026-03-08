@@ -119,7 +119,7 @@ const Destinations = () => {
       category: "heritage",
       rating: 4.8,
       reviews: 1234,
-      image: "/placeholder.svg",
+      image: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?q=80&w=2070",
       entryFee: "₹200",
       bestTime: "Dec 1-10",
       duration: "3-5 days",

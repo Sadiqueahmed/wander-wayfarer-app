@@ -79,7 +79,7 @@ const Northeast = () => {
       id: 6,
       name: "Kohima",
       state: "Nagaland",
-      image: "/placeholder.svg",
+      image: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?q=80&w=2070",
       rating: 4.5,
       reviews: 389,
       description: "Historical town with rich Naga heritage and war memorials",
