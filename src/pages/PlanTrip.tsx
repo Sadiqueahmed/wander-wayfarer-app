@@ -1278,7 +1278,7 @@ const PlanTrip = () => {
                     </div>
                   </div>
                   <div className="text-center">
-                    <div className="text-2xl font-bold text-primary">{routeData.distance ? `₹${Math.floor(calculateFuelCost() / 1000)}k` : '-'}</div>
+                    <div className="text-2xl font-bold text-primary">{routeData.distance ? (calculateFuelCost() >= 1000 ? `₹${(calculateFuelCost() / 1000).toFixed(1)}k` : `₹${calculateFuelCost()}`) : '-'}</div>
                     <div className="text-xs text-muted-foreground">Fuel Est.</div>
                   </div>
                 </div>
