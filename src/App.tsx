@@ -20,6 +20,7 @@ import Profile from "./pages/Profile";
 import UserProfile from "./pages/UserProfile";
 import Messages from "./pages/Messages";
 import VendorDashboard from "./pages/VendorDashboard";
+import Reputation from "./pages/Reputation";
 import { usePushSubscription } from "./hooks/usePushSubscription";
 import SplashLoader from "./components/SplashLoader";
 
@@ -65,6 +66,7 @@ const App = () => {
               <Route path="/user/:userId" element={<UserProfile />} />
               <Route path="/messages" element={<Messages />} />
               <Route path="/vendor-dashboard" element={<VendorDashboard />} />
+              <Route path="/reputation" element={<Reputation />} />
               
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
