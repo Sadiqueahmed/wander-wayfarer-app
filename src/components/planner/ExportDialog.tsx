@@ -76,6 +76,25 @@ const travelTips = [
   { icon: '🩺', text: 'Carry a basic first-aid kit and any prescribed medications.' },
 ];
 
+const emergencyContacts = [
+  { region: 'All India', contacts: [
+    { name: 'Police', number: '100', icon: '🚔' },
+    { name: 'Ambulance', number: '108', icon: '🚑' },
+    { name: 'Fire', number: '101', icon: '🚒' },
+    { name: 'Women Helpline', number: '1091', icon: '👩' },
+    { name: 'Tourist Helpline', number: '1363', icon: '🧳' },
+    { name: 'Road Accident', number: '1073', icon: '🛣️' },
+  ]},
+  { region: 'Northeast India', contacts: [
+    { name: 'BRO (Border Roads)', number: '1800-118-767', icon: '🏔️' },
+    { name: 'NHAI Helpline', number: '1033', icon: '🛣️' },
+    { name: 'Assam Police', number: '0361-2540138', icon: '🚔' },
+    { name: 'Meghalaya Police', number: '0364-2224105', icon: '🚔' },
+    { name: 'Arunachal Police', number: '0360-2212110', icon: '🚔' },
+    { name: 'Nagaland Police', number: '0370-2243013', icon: '🚔' },
+  ]},
+];
+
 /* ═══════════════ PDF Helpers ═══════════════ */
 function loadImage(url: string): Promise<string | null> {
   return new Promise((resolve) => {
