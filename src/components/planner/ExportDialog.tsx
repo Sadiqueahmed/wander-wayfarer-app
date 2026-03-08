@@ -521,6 +521,7 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
         });
       }
 
+      if (aiBudget || fuelCost) {
         h += `<h2>💰 Budget Breakdown</h2><table><tr><th>Category</th><th>Amount</th></tr>`;
         const cats = aiBudget?.categories || aiBudget?.breakdown || [];
         if (Array.isArray(cats)) cats.forEach((c: any) => { h += `<tr><td>${c.name || c.category || '—'}</td><td>${fmt(c.amount || c.estimated_cost)}</td></tr>`; });
