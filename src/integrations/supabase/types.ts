@@ -996,6 +996,7 @@ export type Database = {
           full_name: string | null
           hidden_gems_visited: number | null
           id: string
+          interest_tags: string[] | null
           is_verified: boolean
           location: string | null
           preferences: Json | null
@@ -1012,6 +1013,7 @@ export type Database = {
           full_name?: string | null
           hidden_gems_visited?: number | null
           id?: string
+          interest_tags?: string[] | null
           is_verified?: boolean
           location?: string | null
           preferences?: Json | null
@@ -1028,6 +1030,7 @@ export type Database = {
           full_name?: string | null
           hidden_gems_visited?: number | null
           id?: string
+          interest_tags?: string[] | null
           is_verified?: boolean
           location?: string | null
           preferences?: Json | null
@@ -1724,6 +1727,47 @@ export type Database = {
         }
         Relationships: []
       }
+      vibe_ratings: {
+        Row: {
+          comment: string | null
+          created_at: string
+          id: string
+          rated_user_id: string
+          rater_id: string
+          rating: number
+          trip_id: string
+          vibe_tags: string[] | null
+        }
+        Insert: {
+          comment?: string | null
+          created_at?: string
+          id?: string
+          rated_user_id: string
+          rater_id: string
+          rating: number
+          trip_id: string
+          vibe_tags?: string[] | null
+        }
+        Update: {
+          comment?: string | null
+          created_at?: string
+          id?: string
+          rated_user_id?: string
+          rater_id?: string
+          rating?: number
+          trip_id?: string
+          vibe_tags?: string[] | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vibe_ratings_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "trips"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       waypoints: {
         Row: {
           address: string | null
@@ -1782,6 +1826,14 @@ export type Database = {
       are_friends: {
         Args: { _user_id_1: string; _user_id_2: string }
         Returns: boolean
+      }
+      get_user_vibe_score: {
+        Args: { _user_id: string }
+        Returns: {
+          avg_rating: number
+          top_tags: string[]
+          total_ratings: number
+        }[]
       }
       is_conversation_participant: {
         Args: { _conversation_id: string; _user_id: string }
