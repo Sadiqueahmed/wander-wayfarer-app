@@ -349,7 +349,7 @@ const MapCanvas: React.FC<MapCanvasProps> = ({
       </div>
 
       {selectedPOI && !isPickerMode && (
-        <Card className="absolute top-4 right-4 w-80 z-10 shadow-lg">
+        <Card className="absolute top-4 right-4 left-4 sm:left-auto sm:w-80 z-10 shadow-lg">
           <CardContent className="p-4">
             <div className="flex items-start justify-between mb-2">
               <h4 className="font-semibold">{selectedPOI.name}</h4>
