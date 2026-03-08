@@ -52,13 +52,16 @@ const TransportRentals = () => {
     destination.length > 0 &&
     TAXI_UNION_STATES.some((s) => destination.toLowerCase().includes(s));
 
+  const driveMode = withDriver ? "with-driver" : "self-drive";
+
   const filteredAgencies = RENTAL_AGENCIES.filter((a) => {
     const matchesCategory = categoryFilter === "all" || a.category === categoryFilter || a.category === "both";
+    const matchesDrive = a.driveType === "both" || a.driveType === driveMode;
     const matchesSearch =
       searchQuery === "" ||
       a.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       a.description.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesCategory && matchesSearch;
+    return matchesCategory && matchesDrive && matchesSearch;
   });
 
   const handleWhatsAppBook = async () => {
