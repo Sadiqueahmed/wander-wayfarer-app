@@ -486,6 +486,27 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
             </>
           )}
 
+          {/* Pit Stops toggle */}
+          <Card className="p-2.5 bg-background/95 backdrop-blur flex items-center gap-2">
+            <Coffee className="h-4 w-4 text-amber-500" />
+            <Label className="text-xs font-medium cursor-pointer" htmlFor="pit-stops">Pit Stops</Label>
+            <Switch id="pit-stops" checked={showPitStops} onCheckedChange={setShowPitStops} />
+          </Card>
+
+          {showPitStops && pitStops.length > 0 && (
+            <Card className="p-2 bg-background/95 backdrop-blur space-y-1 text-xs max-w-[180px]">
+              <p className="font-semibold text-[11px] text-muted-foreground uppercase tracking-wide mb-1">Pit Stop Legend</p>
+              <div className="flex items-center gap-1.5"><span>☕</span> <span className="text-amber-500">Chai Stall</span></div>
+              <div className="flex items-center gap-1.5"><span>🍛</span> <span className="text-red-500">Dhaba</span></div>
+              <div className="flex items-center gap-1.5"><span>🥟</span> <span className="text-pink-500">Momo Point</span></div>
+              <div className="flex items-center gap-1.5"><span>🔧</span> <span className="text-lime-500">Mechanic</span></div>
+              <div className="flex items-center gap-1.5"><span>📸</span> <span className="text-violet-500">Viewpoint</span></div>
+              <div className="flex items-center gap-1.5"><span>⛽</span> <span className="text-blue-500">Fuel Station</span></div>
+              <div className="flex items-center gap-1.5"><span>⛺</span> <span className="text-emerald-500">Camping</span></div>
+              <p className="text-[10px] text-muted-foreground mt-1">{pitStops.length} stops loaded</p>
+            </Card>
+          )}
+
           <Button variant="outline" size="sm" className="bg-background/95 backdrop-blur">
             <Layers className="h-4 w-4" />
           </Button>
