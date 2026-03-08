@@ -380,14 +380,6 @@ const AIPlanner = () => {
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div className="lg:col-span-2 space-y-4">
                   {itineraryDays.map((day) => (
-                    { day: 1, title: "Arrival in Guwahati", activities: ["Kamakhya Temple", "Brahmaputra River Cruise", "Local Assamese dinner"] },
-                    { day: 2, title: "Kaziranga National Park", activities: ["Morning safari", "Elephant ride", "Bird watching"] },
-                    { day: 3, title: "Shillong - Scotland of East", activities: ["Shillong Peak", "Ward's Lake", "Local markets"] },
-                    { day: 4, title: "Cherrapunji Exploration", activities: ["Living Root Bridges", "Mawsmai Caves", "Nohkalikai Falls"] },
-                    { day: 5, title: "Dawki & Mawlynnong", activities: ["Crystal clear river", "Cleanest village", "Tree house experience"] },
-                    { day: 6, title: "Tawang Monastery", activities: ["Buddhist monastery", "War memorial", "Local cuisine"] },
-                    { day: 7, title: "Departure", activities: ["Shopping", "Airport transfer"] }
-                  ].map((day) => (
                     <Card key={day.day}>
                       <CardHeader>
                         <CardTitle className="flex items-center">
