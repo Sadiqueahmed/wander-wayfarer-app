@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Download, FileText, File, Loader2, CheckCircle } from 'lucide-react';
 import jsPDF from 'jspdf';
 import { useToast } from '@/hooks/use-toast';
+import { GOOGLE_MAPS_API_KEY } from '@/config/googleMaps';
 
 interface ExportDialogProps {
   tripData: {
