@@ -18,22 +18,32 @@ import {
 import { Train, Bus, Hotel, Plane, ExternalLink, Calendar, MapPin, Users } from "lucide-react";
 import { format } from "date-fns";
 
-const POPULAR_CITIES = [
-  "Guwahati",
-  "Shillong",
-  "Dimapur",
-  "Imphal",
-  "Agartala",
-  "Aizawl",
-  "Itanagar",
-  "Gangtok",
-  "Siliguri",
-  "Kolkata",
-  "Delhi",
-  "Mumbai",
-  "Bangalore",
-  "Chennai",
+// Northeast India cities organized by state
+const NORTHEAST_CITIES = [
+  // Assam
+  "Guwahati", "Jorhat", "Dibrugarh", "Tezpur", "Silchar", "Nagaon", "Tinsukia", "Bongaigaon", "Goalpara", "Majuli",
+  // Meghalaya
+  "Shillong", "Tura", "Cherrapunji", "Mawlynnong", "Dawki", "Nongpoh", "Jowai",
+  // Nagaland
+  "Dimapur", "Kohima", "Mokokchung", "Tuensang", "Mon", "Wokha", "Zunheboto",
+  // Manipur
+  "Imphal", "Churachandpur", "Thoubal", "Bishnupur", "Ukhrul", "Senapati", "Moirang",
+  // Mizoram
+  "Aizawl", "Lunglei", "Champhai", "Serchhip", "Kolasib", "Lawngtlai",
+  // Tripura
+  "Agartala", "Udaipur", "Dharmanagar", "Kailashahar", "Belonia", "Ambassa",
+  // Arunachal Pradesh
+  "Itanagar", "Tawang", "Ziro", "Pasighat", "Bomdila", "Along", "Tezu", "Naharlagun", "Dirang", "Roing",
+  // Sikkim
+  "Gangtok", "Pelling", "Namchi", "Ravangla", "Lachung", "Yuksom", "Mangan",
 ];
+
+// Major connecting cities
+const MAJOR_CITIES = [
+  "Siliguri", "Kolkata", "Delhi", "Mumbai", "Bangalore", "Chennai", "Hyderabad", "Patna",
+];
+
+const POPULAR_CITIES = [...NORTHEAST_CITIES, ...MAJOR_CITIES];
 
 const BookingHub = () => {
   const [trainForm, setTrainForm] = useState({
