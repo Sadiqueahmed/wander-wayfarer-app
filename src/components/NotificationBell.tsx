@@ -69,7 +69,15 @@ const NotificationBell = () => {
                 }`}
               >
                 <div className="flex-shrink-0 mt-0.5">
-                  {n.type === "trip-join-request" ? (
+                  {n.type === "friend-request" ? (
+                    <div className="h-8 w-8 rounded-full bg-primary/20 flex items-center justify-center">
+                      <UserPlus className="h-4 w-4 text-primary" />
+                    </div>
+                  ) : n.type === "friend-accepted" ? (
+                    <div className="h-8 w-8 rounded-full bg-green-500/20 flex items-center justify-center">
+                      <UserCheck className="h-4 w-4 text-green-600" />
+                    </div>
+                  ) : n.type === "trip-join-request" ? (
                     <div className="h-8 w-8 rounded-full bg-primary/20 flex items-center justify-center">
                       <Users className="h-4 w-4 text-primary" />
                     </div>
