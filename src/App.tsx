@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -15,6 +16,7 @@ import Community from "./pages/Community";
 import AuthPage from "./pages/AuthPage";
 import Profile from "./pages/Profile";
 import { usePushSubscription } from "./hooks/usePushSubscription";
+import SplashLoader from "./components/SplashLoader";
 
 import NotFound from "./pages/NotFound";
 
@@ -25,7 +27,10 @@ function PushSubscriptionManager() {
   return null;
 }
 
-const App = () => (
+const App = () => {
+  const [showSplash, setShowSplash] = useState(true);
+
+  return (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <PushSubscriptionManager />
