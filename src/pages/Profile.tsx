@@ -92,7 +92,7 @@ const Profile = () => {
           <ProfileHeader user={user!} profile={profile} trips={trips} diaryCount={diaryCount} onProfileUpdate={() => fetchProfile(user!.id)} />
 
           <Tabs defaultValue={defaultTab} className="space-y-6">
-            <TabsList className="grid w-full grid-cols-7">
+            <TabsList className="grid w-full grid-cols-8">
               <TabsTrigger value="trips" className="gap-1.5">
                 <Route className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">My</span> Trips
@@ -108,6 +108,10 @@ const Profile = () => {
               <TabsTrigger value="garage" className="gap-1.5">
                 <Bike className="h-3.5 w-3.5" />
                 Garage
+              </TabsTrigger>
+              <TabsTrigger value="interests" className="gap-1.5">
+                <Sparkles className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Match</span>
               </TabsTrigger>
               <TabsTrigger value="profile" className="gap-1.5">
                 <User className="h-3.5 w-3.5" />
