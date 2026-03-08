@@ -41,7 +41,6 @@ const PostCard = ({ post }: PostCardProps) => {
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setCurrentUserId(data.session?.user?.id ?? null));
   }, []);
-  const isTripInvite = post.tags.includes("trip-invite");
 
   // Track views via intersection observer
   useEffect(() => {
