@@ -333,6 +333,7 @@ const ILPDraftGenerator = ({
       pdf.text(`Processing time: ${permit.processingTime}`, margin, y);
 
       pdf.save(`ILP_Draft_${state.replace(/\s/g, "_")}_${details.fullName.replace(/\s/g, "_")}.pdf`);
+      setHasDownloaded(true);
       toast.success(`ILP draft for ${state} downloaded!`, {
         description: "Review, sign, and submit via the official portal.",
       });
