@@ -8,7 +8,8 @@ import { Separator } from '@/components/ui/separator';
 import {
   Download, FileText, File, Loader2, ArrowLeft, Edit3, Check,
   MapPin, Calendar, DollarSign, Route, Clock, Car, Users, Fuel,
-  Mountain, Lightbulb, Eye, Printer, X, ChevronDown, Globe
+  Mountain, Lightbulb, Eye, Printer, X, ChevronDown, Globe,
+  Bed, Camera, Navigation, Coffee, Wrench, ShieldCheck, Phone
 } from 'lucide-react';
 import jsPDF from 'jspdf';
 import { useToast } from '@/hooks/use-toast';
@@ -309,27 +310,58 @@ const ExportDialog: React.FC<ExportDialogProps> = ({
         y = divider(pdf, y, m);
       }
 
-      // Manual Day Plans
-      if (dayPlans?.length > 0 && !aiItinerary?.days?.length) {
+      // Manual Day Plans (always shown when available)
+      if (dayPlans?.length > 0) {
         y = checkPage(pdf, y, 40);
-        y = addSection(pdf, 'Day Plans', y, m);
+        y = addSection(pdf, aiItinerary?.days?.length ? 'Route Day Plans' : 'Day-by-Day Itinerary', y, m);
         dayPlans.forEach((dp: any, di: number) => {
-          y = checkPage(pdf, y, 22);
-          pdf.setFont('helvetica', 'bold').setFontSize(11);
-          pdf.text(`Day ${di + 1}${dp.date ? ` — ${dp.date}` : ''}`, m, y);
-          y += 8;
-          pdf.setFontSize(9).setFont('helvetica', 'normal');
-          (dp.items || []).forEach((item: any) => {
-            y = checkPage(pdf, y, 10);
-            const ic = item.type === 'leg' ? '🚗' : item.type === 'lodging' ? '🏨' : item.type === 'photo' ? '📸' : '📍';
-            pdf.text(`${ic}  ${item.title}${item.details ? ' — ' + item.details : ''}`, m + 4, y);
-            y += 6;
-          });
+          y = checkPage(pdf, y, 30);
+          // Day header
+          pdf.setFillColor(245, 247, 250);
+          pdf.roundedRect(m, y - 5, pw - 2 * m, 11, 2, 2, 'F');
+          pdf.setFillColor(...brandGreen);
+          pdf.rect(m, y - 5, 3, 11, 'F');
+          pdf.setFont('helvetica', 'bold').setFontSize(11).setTextColor(...brandGreen);
+          pdf.text(`Day ${di + 1}`, m + 7, y + 2);
+          pdf.setTextColor(...darkText).setFont('helvetica', 'normal').setFontSize(9);
+          if (dp.date) pdf.text(dp.date, m + 30, y + 2);
+          // Day summary on right
           if (dp.summary) {
-            pdf.setTextColor(...mutedText).setFontSize(8);
-            pdf.text(`${dp.summary.distanceKm?.toFixed(0) || 0} km  •  ${Math.round((dp.summary.durationMin || 0) / 60)}h  •  ${fmt(dp.summary.estimatedCost)}`, m + 4, y);
-            y += 7; pdf.setTextColor(...darkText);
+            const sumText = `${dp.summary.distanceKm?.toFixed(0) || 0} km • ${Math.floor((dp.summary.durationMin || 0) / 60)}h ${Math.round((dp.summary.durationMin || 0) % 60)}m • ${fmt(dp.summary.estimatedCost)}`;
+            pdf.setFontSize(8).setTextColor(...mutedText);
+            pdf.text(sumText, pw - m, y + 2, { align: 'right' });
+            pdf.setTextColor(...darkText);
           }
+          y += 14;
+          
+          // Items
+          pdf.setFontSize(9);
+          (dp.items || []).forEach((item: any) => {
+            y = checkPage(pdf, y, 14);
+            const iconMap: Record<string, string> = { leg: '🚗', poi: '📍', lodging: '🏨', photo: '📸', note: '📝', fuel: '⛽', food: '🍽️', rest: '☕' };
+            const ic = iconMap[item.type] || '📍';
+            pdf.setFont('helvetica', 'bold').text(`${ic}  ${item.title}`, m + 6, y);
+            y += 5;
+            if (item.details) {
+              pdf.setFont('helvetica', 'normal').setTextColor(...mutedText);
+              const dl = pdf.splitTextToSize(item.details, pw - 2 * m - 12);
+              pdf.text(dl, m + 14, y);
+              y += dl.length * 4 + 1;
+              pdf.setTextColor(...darkText);
+            }
+            // Meta info line
+            const meta: string[] = [];
+            if (item.time) meta.push(`⏱ ${item.time}`);
+            if (item.cost) meta.push(`💰 ${item.cost}`);
+            if (item.distanceKm) meta.push(`📏 ${item.distanceKm.toFixed(0)} km`);
+            if (meta.length) {
+              pdf.setFontSize(8).setTextColor(...mutedText);
+              pdf.text(meta.join('  •  '), m + 14, y);
+              y += 5;
+              pdf.setFontSize(9).setTextColor(...darkText);
+            }
+            y += 2;
+          });
           y += 4;
         });
         y = divider(pdf, y, m);
@@ -460,6 +492,31 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
           if (d.evening?.activity) h += `<li><b>🌙 Evening:</b> ${d.evening.activity}${d.evening.tips ? ` <span class="muted">(💡 ${d.evening.tips})</span>` : ''}</li>`;
           if (d.accommodation) h += `<li><b>🏨 Stay:</b> ${typeof d.accommodation === 'string' ? d.accommodation : d.accommodation.name || ''}</li>`;
           if (d.notes) h += `<li class="muted"><em>📝 ${d.notes}</em></li>`;
+          h += `</ul>`;
+        });
+      }
+
+      // Manual Day Plans in Word (always shown when available)
+      if (dayPlans?.length > 0) {
+        h += `<h2>🗺️ ${aiItinerary?.days?.length ? 'Route Day Plans' : 'Day-by-Day Itinerary'}</h2>`;
+        const iconMap: Record<string, string> = { leg: '🚗', poi: '📍', lodging: '🏨', photo: '📸', note: '📝', fuel: '⛽', food: '🍽️', rest: '☕' };
+        dayPlans.forEach((dp: any, di: number) => {
+          const sumParts: string[] = [];
+          if (dp.summary?.distanceKm) sumParts.push(`${dp.summary.distanceKm.toFixed(0)} km`);
+          if (dp.summary?.durationMin) sumParts.push(`${Math.floor(dp.summary.durationMin / 60)}h ${Math.round(dp.summary.durationMin % 60)}m`);
+          if (dp.summary?.estimatedCost) sumParts.push(fmt(dp.summary.estimatedCost));
+          h += `<div class="day-header"><strong>Day ${di + 1}</strong>${dp.date ? ` — ${dp.date}` : ''}${sumParts.length ? ` <span class="muted" style="float:right">${sumParts.join(' • ')}</span>` : ''}</div><ul>`;
+          (dp.items || []).forEach((item: any) => {
+            const ic = iconMap[item.type] || '📍';
+            h += `<li><b>${ic} ${item.title}</b>`;
+            if (item.details) h += `<br><span class="muted">${item.details}</span>`;
+            const meta: string[] = [];
+            if (item.time) meta.push(`⏱ ${item.time}`);
+            if (item.cost) meta.push(`💰 ${item.cost}`);
+            if (item.distanceKm) meta.push(`📏 ${item.distanceKm.toFixed(0)} km`);
+            if (meta.length) h += `<br><span class="muted" style="font-size:9pt">${meta.join(' &bull; ')}</span>`;
+            h += `</li>`;
+          });
           h += `</ul>`;
         });
       }
@@ -734,24 +791,61 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
                     </section>
                   )}
 
-                  {/* ── Manual Day Plans ── */}
-                  {dayPlans?.length > 0 && !aiItinerary?.days?.length && (
+                  {/* ── Manual Day Plans (shown always when available) ── */}
+                  {dayPlans?.length > 0 && (
                     <section>
                       <h2 className="text-base font-bold text-foreground flex items-center gap-2 mb-4">
                         <div className="h-6 w-6 rounded bg-primary/10 flex items-center justify-center"><Calendar className="h-3.5 w-3.5 text-primary" /></div>
-                        Day Plans
+                        {aiItinerary?.days?.length ? 'Route Day Plans' : 'Day-by-Day Itinerary'}
                       </h2>
-                      {dayPlans.map((dp: any, di: number) => (
-                        <div key={di} className="mb-4 rounded-lg border p-4">
-                          <p className="font-bold text-sm mb-2">Day {di + 1}{dp.date ? ` — ${dp.date}` : ''}</p>
-                          {(dp.items || []).map((item: any, ii: number) => (
-                            <p key={ii} className="text-sm ml-2">{item.type === 'leg' ? '🚗' : item.type === 'lodging' ? '🏨' : '📍'} {item.title}{item.details ? ` — ${item.details}` : ''}</p>
-                          ))}
-                          {dp.summary && (
-                            <p className="text-xs text-muted-foreground mt-2">{dp.summary.distanceKm?.toFixed(0) || 0} km • {Math.round((dp.summary.durationMin || 0) / 60)}h • {fmt(dp.summary.estimatedCost)}</p>
-                          )}
-                        </div>
-                      ))}
+                      <div className="space-y-4">
+                        {dayPlans.map((dp: any, di: number) => (
+                          <div key={di} className="rounded-lg border overflow-hidden">
+                            <div className="bg-muted/60 px-4 py-2.5 flex items-center justify-between border-b border-l-4 border-l-primary">
+                              <div className="flex items-center gap-2">
+                                <span className="text-sm font-bold text-primary">Day {di + 1}</span>
+                                {dp.date && <span className="text-xs text-muted-foreground">{new Date(dp.date).toLocaleDateString('en-IN', { weekday: 'short', month: 'short', day: 'numeric' })}</span>}
+                              </div>
+                              {dp.summary && (
+                                <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                                  <span className="flex items-center gap-1"><Navigation className="h-3 w-3" />{dp.summary.distanceKm?.toFixed(0) || 0} km</span>
+                                  <span className="flex items-center gap-1"><Clock className="h-3 w-3" />{Math.floor((dp.summary.durationMin || 0) / 60)}h {Math.round((dp.summary.durationMin || 0) % 60)}m</span>
+                                  <span className="flex items-center gap-1"><DollarSign className="h-3 w-3" />{fmt(dp.summary.estimatedCost)}</span>
+                                </div>
+                              )}
+                            </div>
+                            <div className="p-4 space-y-2">
+                              {(dp.items || []).map((item: any, ii: number) => {
+                                const iconMap: Record<string, { icon: string; color: string }> = {
+                                  leg: { icon: '🚗', color: 'text-blue-600' },
+                                  poi: { icon: '📍', color: 'text-primary' },
+                                  lodging: { icon: '🏨', color: 'text-purple-600' },
+                                  photo: { icon: '📸', color: 'text-pink-600' },
+                                  note: { icon: '📝', color: 'text-muted-foreground' },
+                                  fuel: { icon: '⛽', color: 'text-amber-600' },
+                                  food: { icon: '🍽️', color: 'text-orange-600' },
+                                  rest: { icon: '☕', color: 'text-brown-600' },
+                                };
+                                const { icon, color } = iconMap[item.type] || iconMap.poi;
+                                return (
+                                  <div key={ii} className="flex items-start gap-2.5 group">
+                                    <span className="text-sm mt-0.5 shrink-0">{icon}</span>
+                                    <div className="flex-1 min-w-0">
+                                      <p className="text-sm font-medium">{item.title}</p>
+                                      {item.details && <p className="text-xs text-muted-foreground">{item.details}</p>}
+                                      <div className="flex items-center gap-3 mt-0.5">
+                                        {item.time && <span className="text-[10px] text-muted-foreground flex items-center gap-0.5"><Clock className="h-2.5 w-2.5" />{item.time}</span>}
+                                        {item.cost && <span className="text-[10px] text-muted-foreground flex items-center gap-0.5"><DollarSign className="h-2.5 w-2.5" />{item.cost}</span>}
+                                        {item.distanceKm && <span className="text-[10px] text-muted-foreground flex items-center gap-0.5"><Navigation className="h-2.5 w-2.5" />{item.distanceKm.toFixed(0)} km</span>}
+                                      </div>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
                     </section>
                   )}
 
