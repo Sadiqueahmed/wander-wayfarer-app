@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router-dom";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Card, CardContent } from "@/components/ui/card";
@@ -43,6 +43,7 @@ interface UserPost {
 
 const UserProfile = () => {
   const { userId } = useParams<{ userId: string }>();
+  const navigate = useNavigate();
   const [profile, setProfile] = useState<PublicProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
@@ -267,6 +268,12 @@ const UserProfile = () => {
                   </Button>
                 )}
                 <FriendButton />
+                {!isOwnProfile && currentUserId && friendshipStatus?.status === "friends" && (
+                  <Button variant="outline" size="sm" className="gap-1.5"
+                    onClick={() => navigate(`/messages?with=${userId}`)}>
+                    <MessageSquare className="h-4 w-4" />Message
+                  </Button>
+                )}
                 {isOwnProfile && (
                   <Button variant="outline" size="sm" asChild>
                     <Link to="/profile">Edit Profile</Link>
