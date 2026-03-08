@@ -1199,7 +1199,9 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
                         </div>
                       ))}
                     </div>
-                  </section>
+                   </section>
+                    );
+                  })()}
 
                   {/* ── Footer ── */}
                   <div className="pt-6 pb-2 border-t mt-8">
