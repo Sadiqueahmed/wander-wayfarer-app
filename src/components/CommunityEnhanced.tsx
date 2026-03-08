@@ -84,7 +84,8 @@ const CommunityEnhanced = () => {
               <TabsTrigger value="leaderboard" className="gap-1.5">
                 <Trophy className="h-3.5 w-3.5" /> Rankings
               </TabsTrigger>
-            </TabsList>
+             </TabsList>
+            </div>
 
             <TabsContent value="feed" className="mt-0">
               <CommunityFeed
