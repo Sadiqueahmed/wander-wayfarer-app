@@ -8,7 +8,7 @@ import { Separator } from '@/components/ui/separator';
 import {
   Download, FileText, File, Loader2, ArrowLeft, Edit3, Check,
   MapPin, Calendar, DollarSign, Route, Clock, Car, Users, Fuel,
-  Mountain, Lightbulb, Eye, Printer, X, ChevronDown
+  Mountain, Lightbulb, Eye, Printer, X, ChevronDown, Globe
 } from 'lucide-react';
 import jsPDF from 'jspdf';
 import { useToast } from '@/hooks/use-toast';
@@ -580,8 +580,8 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
                   <div className="absolute inset-0 opacity-10" style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg width=\'40\' height=\'40\' viewBox=\'0 0 40 40\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cpath d=\'M20 20l20 20H0z\' fill=\'%23fff\' fill-opacity=\'0.1\'/%3E%3C/svg%3E")' }} />
                   <div className="relative z-10">
                     <div className="flex items-center gap-2 mb-4">
-                      <div className="h-8 w-8 rounded-lg bg-white/20 flex items-center justify-center text-sm font-bold">TW</div>
-                      <span className="text-xs font-medium tracking-widest uppercase opacity-80">TripWeave</span>
+                      <Globe className="h-8 w-8 text-white drop-shadow" />
+                      <span className="text-lg font-bold tracking-wide bg-gradient-to-r from-white to-white/80 bg-clip-text text-transparent">TripWeave</span>
                     </div>
                     <EditableText
                       field="title"
@@ -828,7 +828,7 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
                   <div className="pt-6 pb-2 border-t mt-8">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <div className="h-7 w-7 rounded-md bg-primary/10 flex items-center justify-center text-xs font-bold text-primary">TW</div>
+                        <Globe className="h-7 w-7 text-primary" />
                         <div>
                           <p className="text-xs font-bold text-foreground">TripWeave</p>
                           <p className="text-[10px] text-muted-foreground">Your Northeast India Travel Companion</p>
