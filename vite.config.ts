@@ -2,6 +2,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { componentTagger } from "lovable-tagger";
+import { VitePWA } from "vite-plugin-pwa";
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
@@ -11,8 +12,108 @@ export default defineConfig(({ mode }) => ({
   },
   plugins: [
     react(),
-    mode === 'development' &&
-    componentTagger(),
+    mode === 'development' && componentTagger(),
+    VitePWA({
+      registerType: "autoUpdate",
+      includeAssets: ["favicon.ico", "placeholder.svg", "robots.txt"],
+      manifest: {
+        name: "TripWeave — Northeast India Travel Planner",
+        short_name: "TripWeave",
+        description: "Plan, navigate, and survive your Northeast India road trip — even offline.",
+        theme_color: "#166534",
+        background_color: "#ffffff",
+        display: "standalone",
+        scope: "/",
+        start_url: "/",
+        icons: [
+          {
+            src: "/favicon.ico",
+            sizes: "64x64",
+            type: "image/x-icon",
+          },
+        ],
+      },
+      workbox: {
+        globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
+        runtimeCaching: [
+          // Cache AI Planner API calls (itinerary generation)
+          {
+            urlPattern: /\/functions\/v1\/ai-itinerary/,
+            handler: "NetworkFirst",
+            options: {
+              cacheName: "ai-itinerary-cache",
+              expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 7 }, // 7 days
+              cacheableResponse: { statuses: [0, 200] },
+              networkTimeoutSeconds: 10,
+            },
+          },
+          // Cache AI recommendations
+          {
+            urlPattern: /\/functions\/v1\/ai-recommend-destinations/,
+            handler: "NetworkFirst",
+            options: {
+              cacheName: "ai-recommendations-cache",
+              expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 7 },
+              cacheableResponse: { statuses: [0, 200] },
+              networkTimeoutSeconds: 10,
+            },
+          },
+          // Cache AI budget breakdowns
+          {
+            urlPattern: /\/functions\/v1\/ai-budget-breakdown/,
+            handler: "NetworkFirst",
+            options: {
+              cacheName: "ai-budget-cache",
+              expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 7 },
+              cacheableResponse: { statuses: [0, 200] },
+              networkTimeoutSeconds: 10,
+            },
+          },
+          // Cache Open-Meteo weather API for offline forecasts
+          {
+            urlPattern: /^https:\/\/api\.open-meteo\.com\//,
+            handler: "NetworkFirst",
+            options: {
+              cacheName: "weather-forecast-cache",
+              expiration: { maxEntries: 10, maxAgeSeconds: 60 * 60 * 6 }, // 6 hours
+              cacheableResponse: { statuses: [0, 200] },
+              networkTimeoutSeconds: 8,
+            },
+          },
+          // Cache Supabase data queries (trips, waypoints, destinations)
+          {
+            urlPattern: /\/rest\/v1\/(trips|waypoints|destinations)/,
+            handler: "NetworkFirst",
+            options: {
+              cacheName: "supabase-data-cache",
+              expiration: { maxEntries: 50, maxAgeSeconds: 60 * 60 * 24 * 3 }, // 3 days
+              cacheableResponse: { statuses: [0, 200] },
+              networkTimeoutSeconds: 10,
+            },
+          },
+          // Cache Unsplash / external images
+          {
+            urlPattern: /^https:\/\/images\.unsplash\.com\//,
+            handler: "CacheFirst",
+            options: {
+              cacheName: "unsplash-image-cache",
+              expiration: { maxEntries: 60, maxAgeSeconds: 60 * 60 * 24 * 30 }, // 30 days
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          // Cache Google Fonts
+          {
+            urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\//,
+            handler: "CacheFirst",
+            options: {
+              cacheName: "google-fonts-cache",
+              expiration: { maxEntries: 10, maxAgeSeconds: 60 * 60 * 24 * 365 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+        ],
+      },
+    }),
   ].filter(Boolean),
   resolve: {
     alias: {
