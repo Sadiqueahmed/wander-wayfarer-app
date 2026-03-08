@@ -207,7 +207,7 @@ const Northeast = () => {
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto mb-8">
             Explore responsibly and earn badges for visiting off-the-beaten-path locations. Use Local Pilots and village homestays to earn Eco-Points.
           </p>
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-4 max-w-3xl mx-auto mb-8">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 sm:gap-4 max-w-3xl mx-auto mb-8">
             {[
               { emoji: "💎", name: "Hidden Gem Hunter", desc: "Visit 5+ secret spots" },
               { emoji: "🌿", name: "Eco Warrior", desc: "100+ eco-points" },
