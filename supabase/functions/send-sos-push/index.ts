@@ -255,10 +255,10 @@ Deno.serve(async (req) => {
       flat_tire: "Flat Tire", lost: "Lost/Stranded", other: "Other",
     };
 
-    const payload = JSON.stringify({
+    const pushPayload = JSON.stringify({
       title: `⚡ SOS: ${typeLabels[sos_type] || sos_type}`,
       body: sos_message || "A fellow biker needs help nearby!",
-      data: { url: "/plan", lat: sos_lat, lng: sos_lng },
+      data: { url: "/plan", lat: sos_lat, lng: sos_lng, type: "sos" },
     });
 
     let sent = 0;
@@ -267,7 +267,7 @@ Deno.serve(async (req) => {
     for (const sub of nearby) {
       const success = await sendWebPush(
         { endpoint: sub.endpoint, p256dh: sub.p256dh, auth: sub.auth },
-        payload,
+        pushPayload,
         VAPID_PUBLIC_KEY,
         VAPID_PRIVATE_KEY,
         "mailto:sos@tripweave.app"
