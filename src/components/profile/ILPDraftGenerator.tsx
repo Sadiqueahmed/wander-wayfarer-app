@@ -14,7 +14,8 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { FileDown, CheckCircle2, AlertCircle, Loader2, ExternalLink, ScanSearch, Upload, ClipboardEdit, Download, Send } from "lucide-react";
+import { FileDown, CheckCircle2, AlertCircle, Loader2, ExternalLink, ScanSearch, Upload, ClipboardEdit, Download, Send, PartyPopper } from "lucide-react";
+import ConfettiBurst from "@/components/ui/confetti-burst";
 import { PERMIT_DATA, type PermitInfo } from "@/components/northeast/PermitGate";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
