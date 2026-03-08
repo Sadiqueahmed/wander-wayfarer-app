@@ -12,6 +12,7 @@ import { useTripInvites } from "@/hooks/useTripInvites";
 import { supabase } from "@/integrations/supabase/client";
 import CommentSection from "./CommentSection";
 import TripInviteChat from "./TripInviteChat";
+import CompatibilityBadge from "./CompatibilityBadge";
 
 interface PostCardProps {
   post: CommunityPost;
@@ -130,6 +131,7 @@ const PostCard = ({ post }: PostCardProps) => {
                   <Route className="h-2.5 w-2.5" /> Trip Invite
                 </Badge>
               )}
+              {isTripInvite && !isOwnPost && <CompatibilityBadge authorId={post.user_id} />}
               {post.location && (
                 <>
                   <MapPin className="h-3 w-3" />

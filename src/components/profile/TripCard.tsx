@@ -25,10 +25,12 @@ import {
   Trash2,
   Upload,
   Loader2,
+  Star,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import type { Trip } from "@/hooks/useTrips";
+import VibeRatingDialog from "@/components/profile/VibeRatingDialog";
 import {
   Collapsible,
   CollapsibleContent,
@@ -74,6 +76,9 @@ const TripCard = ({ trip, variant, userId, onUpdate }: TripCardProps) => {
   const [loadingDiary, setLoadingDiary] = useState(false);
   const [savingEntry, setSavingEntry] = useState<string | null>(null);
   const [uploadingPhoto, setUploadingPhoto] = useState<string | null>(null);
+  const [showVibeRating, setShowVibeRating] = useState(false);
+  const [vibeTargetUser, setVibeTargetUser] = useState<{ id: string; name: string } | null>(null);
+  const [tripParticipants, setTripParticipants] = useState<{ user_id: string; full_name: string }[]>([]);
 
   const tripDays = (() => {
     if (!trip.start_date || !trip.end_date) return 1;
@@ -305,6 +310,39 @@ const TripCard = ({ trip, variant, userId, onUpdate }: TripCardProps) => {
                   View Trip
                 </a>
               </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                className="gap-1.5"
+                onClick={async () => {
+                  // Fetch group trip participants
+                  const { data } = await (supabase as any)
+                    .from("group_trip_participants")
+                    .select("user_id")
+                    .eq("trip_id", trip.id);
+                  const participantIds = (data || []).map((p: any) => p.user_id).filter((id: string) => id !== userId);
+                  if (participantIds.length === 0) {
+                    toast({ title: "No participants", description: "No other participants to rate on this trip." });
+                    return;
+                  }
+                  const { data: profiles } = await (supabase as any)
+                    .from("profiles")
+                    .select("user_id, full_name")
+                    .in("user_id", participantIds);
+                  setTripParticipants(profiles || []);
+                  if (profiles?.length === 1) {
+                    setVibeTargetUser({ id: profiles[0].user_id, name: profiles[0].full_name || "Traveller" });
+                    setShowVibeRating(true);
+                  } else if (profiles?.length > 1) {
+                    // For multiple, rate first one — could expand to a picker
+                    setVibeTargetUser({ id: profiles[0].user_id, name: profiles[0].full_name || "Traveller" });
+                    setShowVibeRating(true);
+                  }
+                }}
+              >
+                <Star className="h-3.5 w-3.5" />
+                Rate Companion
+              </Button>
             </>
           )}
         </div>
@@ -448,6 +486,19 @@ const TripCard = ({ trip, variant, userId, onUpdate }: TripCardProps) => {
           </Collapsible>
         )}
       </CardContent>
+
+      {/* Vibe Rating Dialog */}
+      {vibeTargetUser && (
+        <VibeRatingDialog
+          open={showVibeRating}
+          onOpenChange={setShowVibeRating}
+          tripId={trip.id}
+          ratedUserId={vibeTargetUser.id}
+          ratedUserName={vibeTargetUser.name}
+          raterId={userId}
+          onRated={onUpdate}
+        />
+      )}
     </Card>
   );
 };

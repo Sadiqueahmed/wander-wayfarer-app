@@ -9,6 +9,7 @@ import { Camera, MapPin, Calendar, Route, BookHeart, ImagePlus, Loader2, Pencil 
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { md5 } from "@/utils/md5";
+import VibeScoreBadge from "@/components/profile/VibeScoreBadge";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 import type { Trip } from "@/hooks/useTrips";
 
@@ -207,6 +208,7 @@ const ProfileHeader = ({ user, profile, trips, diaryCount, onProfileUpdate }: Pr
             {profile?.eco_points > 0 && (
               <Badge variant="outline" className="text-xs">🌱 {profile.eco_points} Eco Points</Badge>
             )}
+            <VibeScoreBadge userId={user.id} compact />
           </div>
         </div>
       </div>
