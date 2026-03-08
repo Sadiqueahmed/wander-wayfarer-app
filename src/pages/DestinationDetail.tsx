@@ -105,6 +105,14 @@ const DestinationDetail = () => {
     if (data) setRelated(data as any);
   };
 
+  const fetchNearby = async (destId: string) => {
+    const { data } = await supabase.rpc("nearby_destinations", {
+      _destination_id: destId,
+      _radius_km: 100,
+    });
+    if (data) setNearby(data as any);
+  };
+
   // Load map once destination is ready
   useEffect(() => {
     if (!dest || !mapRef.current) return;
