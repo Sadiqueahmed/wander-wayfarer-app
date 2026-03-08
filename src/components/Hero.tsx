@@ -55,11 +55,11 @@ const Hero = () => {
             Northeast India's Premier Travel Intelligence Platform
           </div>
 
-          <div className="flex items-center justify-center mb-6">
-            <Compass className="h-10 w-10 text-white mr-4 opacity-90" />
-            <h1 className="text-5xl md:text-7xl font-bold text-white leading-tight">
+          <div className="flex items-center justify-center mb-4 sm:mb-6">
+            <Compass className="h-8 w-8 sm:h-10 sm:w-10 text-white mr-3 sm:mr-4 opacity-90 shrink-0" />
+            <h1 className="text-3xl sm:text-5xl md:text-7xl font-bold text-white leading-tight">
               Navigate
-              <span className="block text-4xl md:text-6xl mt-1 text-white/80 font-light tracking-wide">
+              <span className="block text-2xl sm:text-4xl md:text-6xl mt-1 text-white/80 font-light tracking-wide">
                 the Unexplored
               </span>
             </h1>
