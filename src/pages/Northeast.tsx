@@ -1,14 +1,16 @@
+import { useState } from "react";
 import Header from "@/components/Header";
 import NortheastCulturalMap from "@/components/northeast/NortheastCulturalMap";
 import LanguageEtiquetteHelper from "@/components/northeast/LanguageEtiquetteHelper";
-
+import ImageLightbox, { useLightbox, type LightboxImage } from "@/components/ui/image-lightbox";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Star, MapPin, Calendar, Users, Camera, Mountain, TreePine } from "lucide-react";
+import { Star, MapPin, Calendar, Users, Camera, Mountain, TreePine, ZoomIn } from "lucide-react";
 
 const Northeast = () => {
+  const { lightboxOpen, setLightboxOpen, lightboxIndex, openLightbox } = useLightbox();
   const destinations = [
     {
       id: 1,
@@ -192,14 +194,17 @@ const Northeast = () => {
           </div>
 
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {destinations.map((destination) => (
+            {destinations.map((destination, idx) => (
               <Card key={destination.id} className="overflow-hidden hover:shadow-lg transition-shadow group">
-                <div className="relative">
+                <div className="relative cursor-pointer" onClick={() => openLightbox(idx)}>
                   <img
                     src={destination.image}
                     alt={destination.name}
                     className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300"
                   />
+                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
+                    <ZoomIn className="h-8 w-8 text-white opacity-0 group-hover:opacity-100 transition-opacity drop-shadow-lg" />
+                  </div>
                   <Badge className="absolute top-3 right-3 bg-white/90 text-primary">
                     {destination.state}
                   </Badge>
@@ -311,6 +316,13 @@ const Northeast = () => {
           </div>
         </div>
       </section>
+      {/* Lightbox */}
+      <ImageLightbox
+        images={destinations.map((d) => ({ src: d.image, alt: d.name, caption: `${d.name}, ${d.state} — ${d.description}` }))}
+        initialIndex={lightboxIndex}
+        open={lightboxOpen}
+        onOpenChange={setLightboxOpen}
+      />
     </div>
   );
 };

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import ImageLightbox, { useLightbox, type LightboxImage } from "@/components/ui/image-lightbox";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
@@ -25,12 +26,14 @@ import {
   Mountain,
   TreePine,
   Building,
-  Utensils
+  Utensils,
+  ZoomIn
 } from "lucide-react";
 
 const Destinations = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
+  const { lightboxOpen, setLightboxOpen, lightboxIndex, openLightbox } = useLightbox();
 
   const categories = [
     { id: "all", name: "All", icon: MapPin },
@@ -212,15 +215,18 @@ const Destinations = () => {
           <TabsContent value="all" className="space-y-6">
             {/* Destinations Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredDestinations.map((destination) => (
+              {filteredDestinations.map((destination, idx) => (
                 <Card key={destination.id} className="group cursor-pointer hover:shadow-lg transition-all duration-300">
-                  <div className="relative overflow-hidden rounded-t-lg">
+                  <div className="relative overflow-hidden rounded-t-lg" onClick={() => openLightbox(idx)}>
                     <img
                       src={destination.image}
                       alt={destination.name}
                       className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300"
                     />
-                    <div className="absolute top-3 right-3 flex gap-2">
+                    <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
+                      <ZoomIn className="h-8 w-8 text-white opacity-0 group-hover:opacity-100 transition-opacity drop-shadow-lg" />
+                    </div>
+                    <div className="absolute top-3 right-3 flex gap-2" onClick={(e) => e.stopPropagation()}>
                       <Button size="sm" variant="secondary" className="h-8 w-8 p-0">
                         <Heart className="h-4 w-4" />
                       </Button>
@@ -405,6 +411,12 @@ const Destinations = () => {
         </div>
       </main>
 
+      <ImageLightbox
+        images={filteredDestinations.map((d) => ({ src: d.image, alt: d.name, caption: `${d.name} — ${d.location}` }))}
+        initialIndex={lightboxIndex}
+        open={lightboxOpen}
+        onOpenChange={setLightboxOpen}
+      />
       <Footer />
     </div>
   );
