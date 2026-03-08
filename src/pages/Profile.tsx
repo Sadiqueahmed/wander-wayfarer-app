@@ -150,6 +150,14 @@ const Profile = () => {
               <MyGarage userId={user!.id} />
             </TabsContent>
 
+            <TabsContent value="interests">
+              <InterestTagsEditor
+                userId={user!.id}
+                initialTags={profile?.interest_tags || []}
+                onUpdate={() => fetchProfile(user!.id)}
+              />
+            </TabsContent>
+
             <TabsContent value="profile">
               <ProfileSettings
                 user={user!}
