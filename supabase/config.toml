@@ -91,3 +91,6 @@ verify_jwt = false
 
 [functions.vapid-public-key]
 verify_jwt = false
+
+[functions.send-friend-push]
+verify_jwt = false
