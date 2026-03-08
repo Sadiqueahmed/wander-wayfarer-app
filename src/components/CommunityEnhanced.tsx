@@ -5,13 +5,14 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Search, Filter, MapIcon, Bike } from "lucide-react";
+import { Search, Filter, MapIcon, Bike, Users, Trophy, Image } from "lucide-react";
 import { useState } from "react";
 import CommunityHero from "./community/CommunityHero";
 import CommunityFeed from "./community/CommunityFeed";
 import GroupTripsList from "./community/GroupTripsList";
 import PhotoGallery from "./community/PhotoGallery";
-import LeaderboardTab from "./community/LeaderboardTab";
+import CommunitiesTab from "./community/CommunitiesTab";
+import ReachLeaderboard from "./community/ReachLeaderboard";
 import BikerhoodTab from "./community/bikerhood/BikerhoodTab";
 
 const travelChallenges = [
@@ -32,13 +33,13 @@ const CommunityEnhanced = () => {
       <CommunityHero onShareClick={() => setComposerText("What's your latest travel story?")} />
 
       {/* Search & Filter Bar */}
-      <section className="py-6 border-b">
+      <section className="py-4 border-b bg-muted/30">
         <div className="container mx-auto px-4">
           <div className="flex flex-col md:flex-row gap-4 items-center">
             <div className="relative flex-1 max-w-md">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Search posts, destinations, travelers..."
+                placeholder="Search posts, travelers, communities..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-10"
@@ -58,41 +59,52 @@ const CommunityEnhanced = () => {
         </div>
       </section>
 
-      {/* Main Content */}
-      <section className="py-8">
+      {/* Main Content — Social-first layout */}
+      <section className="py-6">
         <div className="container mx-auto px-4">
           <Tabs defaultValue="feed" className="w-full">
-            <TabsList className="w-full max-w-3xl mx-auto grid grid-cols-6 overflow-x-auto">
+            <TabsList className="w-full max-w-4xl mx-auto grid grid-cols-7 overflow-x-auto mb-6">
               <TabsTrigger value="feed">Feed</TabsTrigger>
+              <TabsTrigger value="communities" className="gap-1.5">
+                <Users className="h-3.5 w-3.5" /> Communities
+              </TabsTrigger>
               <TabsTrigger value="bikerhood" className="gap-1.5">
                 <Bike className="h-3.5 w-3.5" /> Bikerhood
               </TabsTrigger>
               <TabsTrigger value="trips">Group Trips</TabsTrigger>
-              <TabsTrigger value="photos">Photos</TabsTrigger>
+              <TabsTrigger value="photos" className="gap-1.5">
+                <Image className="h-3.5 w-3.5" /> Photos
+              </TabsTrigger>
               <TabsTrigger value="challenges">Challenges</TabsTrigger>
-              <TabsTrigger value="leaderboard">Leaderboard</TabsTrigger>
+              <TabsTrigger value="leaderboard" className="gap-1.5">
+                <Trophy className="h-3.5 w-3.5" /> Rankings
+              </TabsTrigger>
             </TabsList>
 
-            <TabsContent value="feed" className="mt-8">
+            <TabsContent value="feed" className="mt-0">
               <CommunityFeed
                 composerInitialText={composerText}
                 onComposerClear={() => setComposerText("")}
               />
             </TabsContent>
 
-            <TabsContent value="bikerhood" className="mt-8">
+            <TabsContent value="communities" className="mt-0">
+              <CommunitiesTab />
+            </TabsContent>
+
+            <TabsContent value="bikerhood" className="mt-0">
               <BikerhoodTab />
             </TabsContent>
 
-            <TabsContent value="trips" className="mt-8">
+            <TabsContent value="trips" className="mt-0">
               <GroupTripsList />
             </TabsContent>
 
-            <TabsContent value="photos" className="mt-8">
+            <TabsContent value="photos" className="mt-0">
               <PhotoGallery />
             </TabsContent>
 
-            <TabsContent value="challenges" className="mt-8">
+            <TabsContent value="challenges" className="mt-0">
               <div className="grid md:grid-cols-2 gap-6">
                 {travelChallenges.map((challenge, index) => (
                   <Card key={index} className="hover:shadow-lg transition-shadow">
@@ -115,9 +127,7 @@ const CommunityEnhanced = () => {
                           <span className="text-sm text-muted-foreground">Reward:</span>
                           <span className="font-medium text-primary">{challenge.reward}</span>
                         </div>
-                        <Button variant="outline" className="w-full">
-                          View Details
-                        </Button>
+                        <Button variant="outline" className="w-full">View Details</Button>
                       </div>
                     </CardContent>
                   </Card>
@@ -125,8 +135,8 @@ const CommunityEnhanced = () => {
               </div>
             </TabsContent>
 
-            <TabsContent value="leaderboard" className="mt-8">
-              <LeaderboardTab />
+            <TabsContent value="leaderboard" className="mt-0">
+              <ReachLeaderboard />
             </TabsContent>
           </Tabs>
         </div>

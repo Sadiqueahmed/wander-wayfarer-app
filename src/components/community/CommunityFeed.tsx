@@ -2,12 +2,14 @@ import { useState } from "react";
 import { useCommunityPosts } from "@/hooks/useCommunityPosts";
 import PostCard from "./PostCard";
 import PostComposer from "./PostComposer";
+import TripInviteComposer from "./TripInviteComposer";
+import GroupsSidebar from "./GroupsSidebar";
 import TrendingSidebar from "./TrendingSidebar";
 import DiaryFeed from "./DiaryFeed";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
-import { HandCoins, X } from "lucide-react";
+import { HandCoins, X, Users, Route } from "lucide-react";
 
 interface CommunityFeedProps {
   composerInitialText?: string;
@@ -16,6 +18,7 @@ interface CommunityFeedProps {
 
 const CommunityFeed = ({ composerInitialText, onComposerClear }: CommunityFeedProps) => {
   const [costSharingFilter, setCostSharingFilter] = useState(false);
+  const [showTripInvite, setShowTripInvite] = useState(false);
   const { postsQuery } = useCommunityPosts();
   const allPosts = postsQuery.data?.pages.flat() || [];
   const posts = costSharingFilter
@@ -23,12 +26,28 @@ const CommunityFeed = ({ composerInitialText, onComposerClear }: CommunityFeedPr
     : allPosts;
 
   return (
-    <div className="grid lg:grid-cols-4 gap-8">
+    <div className="grid lg:grid-cols-5 gap-6">
+      {/* Left Sidebar — Groups */}
+      <div className="hidden lg:block lg:col-span-1">
+        <GroupsSidebar />
+      </div>
+
+      {/* Center Feed */}
       <div className="lg:col-span-3 space-y-6">
         <PostComposer initialText={composerInitialText} onClear={onComposerClear} />
 
-        {/* Cost-sharing filter */}
-        <div className="flex items-center gap-2">
+        {/* Post type toggles */}
+        <div className="flex items-center gap-2 flex-wrap">
+          <Button
+            variant={showTripInvite ? "default" : "outline"}
+            size="sm"
+            onClick={() => setShowTripInvite(!showTripInvite)}
+            className="gap-1.5"
+          >
+            <Route className="h-3.5 w-3.5" />
+            Trip Invite
+            {showTripInvite && <X className="h-3 w-3 ml-1" />}
+          </Button>
           <Button
             variant={costSharingFilter ? "default" : "outline"}
             size="sm"
@@ -45,6 +64,8 @@ const CommunityFeed = ({ composerInitialText, onComposerClear }: CommunityFeedPr
             </span>
           )}
         </div>
+
+        {showTripInvite && <TripInviteComposer onClose={() => setShowTripInvite(false)} />}
 
         {postsQuery.isLoading ? (
           Array.from({ length: 3 }).map((_, i) => (
@@ -84,11 +105,13 @@ const CommunityFeed = ({ composerInitialText, onComposerClear }: CommunityFeedPr
           </>
         )}
 
-        {/* Published diary entries from other travellers */}
         <DiaryFeed />
       </div>
 
-      <TrendingSidebar />
+      {/* Right Sidebar — Leaderboard & Trending */}
+      <div className="hidden lg:block lg:col-span-1">
+        <TrendingSidebar />
+      </div>
     </div>
   );
 };

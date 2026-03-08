@@ -1,11 +1,12 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Heart, MessageSquare, Share2, MapPin, Bookmark, UserPlus, HandCoins } from "lucide-react";
+import { Heart, MessageSquare, Share2, MapPin, Bookmark, UserPlus, HandCoins, Eye, Route, Users, CheckCircle2 } from "lucide-react";
 import type { CommunityPost } from "@/hooks/useCommunityPosts";
 import { usePostInteractions } from "@/hooks/useCommunityPosts";
+import { usePostReach } from "@/hooks/usePostReach";
 import CommentSection from "./CommentSection";
 
 interface PostCardProps {
@@ -15,12 +16,32 @@ interface PostCardProps {
 const PostCard = ({ post }: PostCardProps) => {
   const [showComments, setShowComments] = useState(false);
   const { toggleLike, toggleBookmark } = usePostInteractions();
+  const { trackView } = usePostReach();
+  const viewTracked = useRef(false);
+  const cardRef = useRef<HTMLDivElement>(null);
 
   const authorName = post.profiles?.full_name || "Anonymous";
   const initials = authorName.substring(0, 2).toUpperCase();
+  const isTripInvite = post.tags.includes("trip-invite");
+
+  // Track views via intersection observer
+  useEffect(() => {
+    if (viewTracked.current || !cardRef.current) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && !viewTracked.current) {
+          viewTracked.current = true;
+          trackView.mutate(post.id);
+        }
+      },
+      { threshold: 0.5 }
+    );
+    observer.observe(cardRef.current);
+    return () => observer.disconnect();
+  }, [post.id]);
 
   return (
-    <Card className="overflow-hidden hover:shadow-lg transition-shadow">
+    <Card ref={cardRef} className={`overflow-hidden hover:shadow-lg transition-shadow ${isTripInvite ? "border-primary/20" : ""}`}>
       <CardHeader className="pb-3">
         <div className="flex items-center gap-3">
           <Avatar className="h-12 w-12">
@@ -30,11 +51,17 @@ const PostCard = ({ post }: PostCardProps) => {
           <div className="flex-1">
             <div className="flex items-center gap-2">
               <h4 className="font-semibold">{authorName}</h4>
-              <Button variant="ghost" size="sm">
+              {/* Verified badge placeholder — will show when is_verified is true */}
+              <Button variant="ghost" size="sm" className="h-6 w-6 p-0">
                 <UserPlus className="h-3 w-3" />
               </Button>
             </div>
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              {isTripInvite && (
+                <Badge variant="outline" className="text-[10px] gap-0.5 border-primary/30 text-primary mr-1">
+                  <Route className="h-2.5 w-2.5" /> Trip Invite
+                </Badge>
+              )}
               {post.location && (
                 <>
                   <MapPin className="h-3 w-3" />
@@ -82,7 +109,13 @@ const PostCard = ({ post }: PostCardProps) => {
                 Looking for Buddies to split costs
               </Badge>
             )}
-            {post.tags.filter(t => t !== "cost-sharing").map((tag) => (
+            {isTripInvite && (
+              <Button size="sm" className="gap-1.5 ml-auto">
+                <Users className="h-3.5 w-3.5" />
+                Ask to Join
+              </Button>
+            )}
+            {post.tags.filter(t => t !== "cost-sharing" && t !== "trip-invite").map((tag) => (
               <Badge key={tag} variant="secondary" className="text-xs cursor-pointer hover:bg-primary hover:text-primary-foreground">
                 #{tag}
               </Badge>
@@ -91,7 +124,7 @@ const PostCard = ({ post }: PostCardProps) => {
         )}
 
         <div className="flex items-center justify-between border-t pt-3">
-          <div className="flex gap-6">
+          <div className="flex gap-4">
             <Button
               variant="ghost"
               size="sm"
@@ -114,6 +147,11 @@ const PostCard = ({ post }: PostCardProps) => {
               <Share2 className="h-4 w-4 mr-1" />
             </Button>
           </div>
+          {/* Reach counter */}
+          <span className="text-xs text-muted-foreground flex items-center gap-1">
+            <Eye className="h-3 w-3" />
+            Reach
+          </span>
         </div>
 
         {showComments && <CommentSection postId={post.id} />}
