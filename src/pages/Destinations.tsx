@@ -411,6 +411,12 @@ const Destinations = () => {
         </div>
       </main>
 
+      <ImageLightbox
+        images={filteredDestinations.map((d) => ({ src: d.image, alt: d.name, caption: `${d.name} — ${d.location}` }))}
+        initialIndex={lightboxIndex}
+        open={lightboxOpen}
+        onOpenChange={setLightboxOpen}
+      />
       <Footer />
     </div>
   );
