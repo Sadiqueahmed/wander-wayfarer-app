@@ -20,6 +20,7 @@ import Profile from "./pages/Profile";
 import UserProfile from "./pages/UserProfile";
 import Messages from "./pages/Messages";
 import VendorDashboard from "./pages/VendorDashboard";
+import Reputation from "./pages/Reputation";
 import { usePushSubscription } from "./hooks/usePushSubscription";
 import SplashLoader from "./components/SplashLoader";
 
