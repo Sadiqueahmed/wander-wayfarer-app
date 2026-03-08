@@ -24,6 +24,9 @@ const PostCard = ({ post }: PostCardProps) => {
   const [joining, setJoining] = useState(false);
   const [following, setFollowing] = useState(post.user_is_following || false);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [translatedText, setTranslatedText] = useState<string | null>(null);
+  const [translating, setTranslating] = useState(false);
+  const [targetLang, setTargetLang] = useState<"en" | "as">("en");
   const { toggleLike, toggleBookmark } = usePostInteractions();
   const { toggleFollow } = useUserFollows();
   const { trackView } = usePostReach();
