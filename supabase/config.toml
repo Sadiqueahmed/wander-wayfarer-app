@@ -85,3 +85,6 @@ verify_jwt = false
 
 [functions.ocr-aadhaar]
 verify_jwt = false
+
+[functions.send-sos-push]
+verify_jwt = false
