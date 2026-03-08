@@ -49,6 +49,7 @@ const PermitStatusTracker = ({ userId }: PermitStatusTrackerProps) => {
   const [tripDate, setTripDate] = useState("");
   const [profileName, setProfileName] = useState("");
   const [vaultDocs, setVaultDocs] = useState<string[]>([]);
+  const [aadhaarFilePath, setAadhaarFilePath] = useState<string | null>(null);
 
   useEffect(() => {
     fetchPermits();
