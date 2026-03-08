@@ -93,11 +93,15 @@ const ImageLightbox = ({ images, initialIndex = 0, open, onOpenChange }: ImageLi
         )}
 
         {/* Image */}
-        <div className="flex items-center justify-center w-full h-[85vh] relative">
+        <div
+          className="flex items-center justify-center w-full h-[85vh] relative touch-pan-y"
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
+        >
           <img
             src={current.src}
             alt={current.alt}
-            className="max-w-full max-h-full object-contain select-none"
+            className="max-w-full max-h-full object-contain select-none pointer-events-none"
             draggable={false}
           />
         </div>
