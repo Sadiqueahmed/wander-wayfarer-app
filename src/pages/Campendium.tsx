@@ -312,6 +312,8 @@ const Campendium = () => {
           isSelected ? 'border-primary shadow-lg ring-2 ring-primary/20' : 'border-transparent hover:border-primary/30'
         }`}
         onClick={() => flyTo(dest)}
+        onMouseEnter={() => setHoveredDest(dest.id)}
+        onMouseLeave={() => setHoveredDest(null)}
       >
         {/* Image */}
         <div className="relative h-36 overflow-hidden">
