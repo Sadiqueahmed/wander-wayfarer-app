@@ -94,3 +94,6 @@ verify_jwt = false
 
 [functions.send-friend-push]
 verify_jwt = false
+
+[functions.translate]
+verify_jwt = false
