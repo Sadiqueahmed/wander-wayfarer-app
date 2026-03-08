@@ -66,14 +66,14 @@ const PermitStatusTracker = ({ userId }: PermitStatusTrackerProps) => {
     if (profile?.full_name) setProfileName(profile.full_name);
 
     const { data: docs } = await supabase
-      .from("permit_documents" as any)
+      .from("permit_documents")
       .select("document_type, file_path")
       .eq("user_id", userId);
     if (docs) {
-      setVaultDocs((docs as any[]).map((d: any) => d.document_type));
-      const aadhaarDoc = (docs as any[]).find((d: any) => d.document_type === "aadhaar");
+      setVaultDocs(docs.map((d) => d.document_type));
+      const aadhaarDoc = docs.find((d) => d.document_type === "aadhaar");
       setAadhaarFilePath(aadhaarDoc?.file_path || null);
-      const panDoc = (docs as any[]).find((d: any) => d.document_type === "pan");
+      const panDoc = docs.find((d) => d.document_type === "pan");
       setPanFilePath(panDoc?.file_path || null);
     }
   };
@@ -113,12 +113,12 @@ const PermitStatusTracker = ({ userId }: PermitStatusTrackerProps) => {
 
   const fetchPermits = async () => {
     const { data } = await supabase
-      .from("permit_status" as any)
+      .from("permit_status")
       .select("*")
       .eq("user_id", userId)
       .order("created_at", { ascending: false });
 
-    if (data) setPermits(data as any);
+    if (data) setPermits(data as PermitRecord[]);
   };
 
   const addPermit = async () => {
@@ -128,12 +128,12 @@ const PermitStatusTracker = ({ userId }: PermitStatusTrackerProps) => {
       return;
     }
 
-    await supabase.from("permit_status" as any).insert({
+    await supabase.from("permit_status").insert({
       user_id: userId,
       state: newState,
       status: "not_applied",
       trip_date: tripDate || null,
-    } as any);
+    });
 
     toast.success(`${newState} ILP tracker added.`);
     setShowAdd(false);
@@ -157,13 +157,13 @@ const PermitStatusTracker = ({ userId }: PermitStatusTrackerProps) => {
       }
     }
 
-    await supabase.from("permit_status" as any).update(updates).eq("id", permit.id);
+    await supabase.from("permit_status").update(updates).eq("id", permit.id);
     toast.success(`Status updated to "${STATUS_CONFIG[newStatus].label}".`);
     await fetchPermits();
   };
 
   const deletePermit = async (id: string) => {
-    await supabase.from("permit_status" as any).delete().eq("id", id);
+    await supabase.from("permit_status").delete().eq("id", id);
     toast.success("Tracker removed.");
     await fetchPermits();
   };
