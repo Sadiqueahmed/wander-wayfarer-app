@@ -50,6 +50,7 @@ const PermitStatusTracker = ({ userId }: PermitStatusTrackerProps) => {
   const [profileName, setProfileName] = useState("");
   const [vaultDocs, setVaultDocs] = useState<string[]>([]);
   const [aadhaarFilePath, setAadhaarFilePath] = useState<string | null>(null);
+  const [panFilePath, setPanFilePath] = useState<string | null>(null);
 
   useEffect(() => {
     fetchPermits();
@@ -72,6 +73,8 @@ const PermitStatusTracker = ({ userId }: PermitStatusTrackerProps) => {
       setVaultDocs((docs as any[]).map((d: any) => d.document_type));
       const aadhaarDoc = (docs as any[]).find((d: any) => d.document_type === "aadhaar");
       setAadhaarFilePath(aadhaarDoc?.file_path || null);
+      const panDoc = (docs as any[]).find((d: any) => d.document_type === "pan");
+      setPanFilePath(panDoc?.file_path || null);
     }
   };
 
@@ -256,6 +259,7 @@ const PermitStatusTracker = ({ userId }: PermitStatusTrackerProps) => {
                       hasPAN={vaultDocs.includes("pan")}
                       tripDate={permit.trip_date}
                       aadhaarFilePath={aadhaarFilePath}
+                      panFilePath={panFilePath}
                     />
                   )}
                 </div>

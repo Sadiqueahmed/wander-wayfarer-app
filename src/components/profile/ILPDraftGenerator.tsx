@@ -26,6 +26,7 @@ interface UserDetails {
   address: string;
   phone: string;
   aadhaarNumber: string;
+  panNumber: string;
   purpose: string;
   travelDates: string;
   placeToVisit: string;
@@ -39,6 +40,7 @@ interface ILPDraftGeneratorProps {
   hasPAN: boolean;
   tripDate?: string | null;
   aadhaarFilePath?: string | null;
+  panFilePath?: string | null;
 }
 
 const ILPDraftGenerator = ({
@@ -49,16 +51,19 @@ const ILPDraftGenerator = ({
   hasPAN,
   tripDate,
   aadhaarFilePath,
+  panFilePath,
 }: ILPDraftGeneratorProps) => {
   const [open, setOpen] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [scanning, setScanning] = useState(false);
+  const [scanningPAN, setScanningPAN] = useState(false);
   const [details, setDetails] = useState<UserDetails>({
     fullName: profileName || "",
     fatherName: "",
     address: "",
     phone: "",
     aadhaarNumber: "",
+    panNumber: "",
     purpose: "Tourism",
     travelDates: tripDate || "",
     placeToVisit: "",
@@ -93,6 +98,38 @@ const ILPDraftGenerator = ({
       toast.error(err?.message || "OCR scan failed. Please enter details manually.");
     } finally {
       setScanning(false);
+    }
+  };
+
+  const runPANOCR = async () => {
+    if (!panFilePath) {
+      toast.error("No PAN card found in your vault. Please upload one first.");
+      return;
+    }
+    setScanningPAN(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("ocr-aadhaar", {
+        body: { filePath: panFilePath, docType: "pan" },
+      });
+      if (error) throw error;
+      if (data?.panNumber) {
+        setDetails((prev) => ({
+          ...prev,
+          panNumber: data.panNumber,
+          ...(data.fullName && !prev.fullName ? { fullName: data.fullName } : {}),
+          ...(data.fatherName && !prev.fatherName ? { fatherName: data.fatherName } : {}),
+        }));
+        toast.success("PAN details extracted!", {
+          description: `PAN: ${data.panNumber}`,
+        });
+      } else {
+        toast.info("Could not detect a PAN number. Please enter it manually.");
+      }
+    } catch (err: any) {
+      console.error("PAN OCR error:", err);
+      toast.error(err?.message || "PAN scan failed. Please enter details manually.");
+    } finally {
+      setScanningPAN(false);
     }
   };
 
@@ -170,6 +207,7 @@ const ILPDraftGenerator = ({
       addField("Permanent Address", details.address);
       addField("Phone Number", details.phone);
       addField("Aadhaar Number", details.aadhaarNumber);
+      addField("PAN Number", details.panNumber);
       
       addSection("TRAVEL DETAILS");
       addField("Purpose of Visit", details.purpose);
@@ -343,6 +381,37 @@ const ILPDraftGenerator = ({
                     maxLength={14}
                   />
                 </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <Label className="text-xs flex items-center gap-1.5">
+                    PAN Number
+                    {hasPAN && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        className="h-5 px-1.5 text-xs gap-1 text-primary hover:text-primary/80"
+                        onClick={runPANOCR}
+                        disabled={scanningPAN}
+                      >
+                        {scanningPAN ? (
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                        ) : (
+                          <ScanSearch className="h-3 w-3" />
+                        )}
+                        {scanningPAN ? "Scanning…" : "Auto-detect"}
+                      </Button>
+                    )}
+                  </Label>
+                  <Input
+                    value={details.panNumber}
+                    onChange={(e) => setDetails({ ...details, panNumber: e.target.value.toUpperCase() })}
+                    placeholder={hasPAN ? "Click Auto-detect or type" : "ABCDE1234F"}
+                    maxLength={10}
+                  />
+                </div>
+                <div className="space-y-1" />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
