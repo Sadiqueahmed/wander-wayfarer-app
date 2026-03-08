@@ -570,6 +570,17 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
       }
 
       h += `<div class="notes-box"><strong>🧳 Travel Notes</strong><br><br>${travelTips.map(t => `${t.icon} ${t.text}`).join('<br>')}</div>`;
+
+      // Emergency Contacts in Word
+      h += `<h2>🚨 Emergency Contacts</h2>`;
+      emergencyContacts.forEach((group) => {
+        h += `<p><strong>${group.region}</strong></p><table><tr><th>Service</th><th>Number</th></tr>`;
+        group.contacts.forEach((c) => {
+          h += `<tr><td>${c.icon} ${c.name}</td><td><strong>${c.number}</strong></td></tr>`;
+        });
+        h += `</table>`;
+      });
+
       h += `<p class="footer">TripWeave — Your Northeast India Travel Companion</p></body></html>`;
 
       const blob = new Blob(['\ufeff', h], { type: 'application/msword' });
