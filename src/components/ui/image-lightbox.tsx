@@ -164,17 +164,57 @@ const ImageLightbox = ({ images, initialIndex = 0, open, onOpenChange }: ImageLi
           </div>
         )}
 
+        {/* Zoom controls */}
+        <div className="absolute top-3 left-1/2 -translate-x-1/2 z-50 flex items-center gap-1 bg-black/40 rounded-full px-1 py-0.5">
+          <Button
+            size="icon"
+            variant="ghost"
+            className="text-white/80 hover:text-white hover:bg-white/10 h-7 w-7"
+            onClick={() => setScale((s) => Math.max(1, s - 0.5))}
+            disabled={scale <= 1}
+          >
+            <ZoomOut className="h-3.5 w-3.5" />
+          </Button>
+          <span className="text-white/70 text-xs font-medium min-w-[3ch] text-center">
+            {Math.round(scale * 100)}%
+          </span>
+          <Button
+            size="icon"
+            variant="ghost"
+            className="text-white/80 hover:text-white hover:bg-white/10 h-7 w-7"
+            onClick={() => setScale((s) => Math.min(5, s + 0.5))}
+            disabled={scale >= 5}
+          >
+            <ZoomIn className="h-3.5 w-3.5" />
+          </Button>
+          {isZoomed && (
+            <Button
+              size="icon"
+              variant="ghost"
+              className="text-white/80 hover:text-white hover:bg-white/10 h-7 w-7"
+              onClick={resetZoom}
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+            </Button>
+          )}
+        </div>
+
         {/* Image */}
         <div
-          className="flex items-center justify-center w-full h-[85vh] relative touch-pan-y"
+          className="flex items-center justify-center w-full h-[85vh] relative overflow-hidden touch-none"
           onTouchStart={handleTouchStart}
+          onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
+          onDoubleClick={() => isZoomed ? resetZoom() : setScale(2.5)}
         >
           <img
             src={current.src}
             alt={current.alt}
-            className="max-w-full max-h-full object-contain select-none pointer-events-none"
+            className="max-w-full max-h-full object-contain select-none pointer-events-none transition-transform duration-100"
             draggable={false}
+            style={{
+              transform: `scale(${scale}) translate(${translate.x / scale}px, ${translate.y / scale}px)`,
+            }}
           />
         </div>
 
