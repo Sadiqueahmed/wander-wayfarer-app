@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
@@ -27,14 +28,16 @@ import {
 import PermitGate, { detectPermitStates } from "@/components/northeast/PermitGate";
 
 const AIPlanner = () => {
+  const [searchParams] = useSearchParams();
+  const prefilledDestination = searchParams.get("destination") || "";
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
-    destination: "",
+    destination: prefilledDestination,
     duration: "",
     budget: "",
     travelers: "",
-    interests: [],
+    interests: [] as string[],
     travelStyle: "",
     preferences: ""
   });
