@@ -132,8 +132,23 @@ const RoadWatchDashboard = ({ filterRoute }: RoadWatchDashboardProps) => {
   }, []);
 
   const refreshAll = async () => {
-    await Promise.all([fetchTrafficData(), fetchScrapeData(), fetchCommunityData()]);
+    await Promise.all([fetchTrafficData(true), fetchScrapeData(), fetchCommunityData()]);
     setLastRefreshed(new Date());
+  };
+
+  const fetchHighwaysOnly = async () => {
+    setLoadingHighways(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('road-traffic', {
+        body: { includeHighways: true, routeIds: [] },
+      });
+      if (error) throw error;
+      if (data?.highways) setHighwayData(data.highways);
+    } catch (err) {
+      console.error('Failed to fetch highway data:', err);
+    } finally {
+      setLoadingHighways(false);
+    }
   };
 
   useEffect(() => {
