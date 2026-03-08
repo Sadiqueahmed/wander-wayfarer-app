@@ -12,6 +12,7 @@ import { Separator } from "@/components/ui/separator";
 import { User, Mail, Camera, MapPin, FileText, Loader2, Save, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { md5 } from "@/utils/md5";
 
 interface ProfileSettingsProps {
   user: { id: string; email?: string };
