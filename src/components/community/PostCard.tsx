@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Heart, MessageSquare, Share2, MapPin, Bookmark, UserPlus, Eye } from "lucide-react";
+import { Heart, MessageSquare, Share2, MapPin, Bookmark, UserPlus, HandCoins } from "lucide-react";
 import type { CommunityPost } from "@/hooks/useCommunityPosts";
 import { usePostInteractions } from "@/hooks/useCommunityPosts";
 import CommentSection from "./CommentSection";
