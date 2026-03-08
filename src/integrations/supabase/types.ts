@@ -564,6 +564,42 @@ export type Database = {
         }
         Relationships: []
       }
+      testimonials: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          id: string
+          is_approved: boolean | null
+          location: string | null
+          message: string
+          name: string
+          rating: number
+          trip_name: string | null
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          id?: string
+          is_approved?: boolean | null
+          location?: string | null
+          message: string
+          name: string
+          rating?: number
+          trip_name?: string | null
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          id?: string
+          is_approved?: boolean | null
+          location?: string | null
+          message?: string
+          name?: string
+          rating?: number
+          trip_name?: string | null
+        }
+        Relationships: []
+      }
       trip_diary_entries: {
         Row: {
           created_at: string
