@@ -84,7 +84,7 @@ export function useCommunityPosts() {
 
       const { data: post, error } = await (supabase as any)
         .from("community_posts")
-        .insert({ user_id: user.id, content, location: location || null, tags: tags || [] })
+        .insert({ user_id: user.id, content, location: location || null, tags: tags || [], community_id: communityId || null })
         .select()
         .single();
 

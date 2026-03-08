@@ -262,7 +262,7 @@ const CommunityDetail = () => {
 
           <TabsContent value="feed" className="mt-6">
             <div className="max-w-2xl space-y-6">
-              {community.is_member && <PostComposer />}
+              {community.is_member && <PostComposer communityId={id} />}
               {postsLoading ? (
                 Array.from({ length: 3 }).map((_, i) => (
                   <div key={i} className="space-y-4 p-6 border rounded-lg">

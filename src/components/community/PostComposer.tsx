@@ -46,7 +46,7 @@ const PostComposer = ({ initialText = "", onClear, communityId }: PostComposerPr
     const tags = content.match(/#\w+/g)?.map((t) => t.slice(1)) || [];
     if (costSharing && !tags.includes("cost-sharing")) tags.push("cost-sharing");
     createPost.mutate(
-      { content, location: location || undefined, tags, imageFiles: selectedFiles },
+      { content, location: location || undefined, tags, imageFiles: selectedFiles, communityId },
       {
         onSuccess: () => {
           setContent("");
