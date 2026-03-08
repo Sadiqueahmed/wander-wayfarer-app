@@ -62,8 +62,11 @@ const CommunityEnhanced = () => {
       <section className="py-8">
         <div className="container mx-auto px-4">
           <Tabs defaultValue="feed" className="w-full">
-            <TabsList className="w-full max-w-2xl mx-auto grid grid-cols-5 overflow-x-auto">
+            <TabsList className="w-full max-w-3xl mx-auto grid grid-cols-6 overflow-x-auto">
               <TabsTrigger value="feed">Feed</TabsTrigger>
+              <TabsTrigger value="bikerhood" className="gap-1.5">
+                <Bike className="h-3.5 w-3.5" /> Bikerhood
+              </TabsTrigger>
               <TabsTrigger value="trips">Group Trips</TabsTrigger>
               <TabsTrigger value="photos">Photos</TabsTrigger>
               <TabsTrigger value="challenges">Challenges</TabsTrigger>
