@@ -1,7 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Users, Star, Heart, Plus } from "lucide-react";
+import { Users, Star, Heart, Plus, HandCoins } from "lucide-react";
 import { useGroupTrips } from "@/hooks/useCommunityPosts";
 import { Skeleton } from "@/components/ui/skeleton";
 
