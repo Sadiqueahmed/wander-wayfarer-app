@@ -1544,48 +1544,63 @@ const PlanTrip = () => {
                     <div className="space-y-4">
                       <div className="flex items-center justify-between">
                         <h3 className="text-lg font-semibold">Interactive Route Map</h3>
-                        <div className="flex gap-2">
-                          {!isPickerMode ? (
+                        <div className="flex items-center gap-3">
+                          {/* Biker Mode toggle */}
+                          <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg border bg-muted/50">
+                            <Bike className="h-4 w-4 text-neon-orange" />
+                            <Label className="text-xs font-medium cursor-pointer" htmlFor="plan-biker-mode">Biker Mode</Label>
+                            <Switch
+                              id="plan-biker-mode"
+                              checked={bikerMapMode}
+                              onCheckedChange={setBikerMapMode}
+                            />
+                          </div>
+
+                          {!bikerMapMode && (
                             <>
-                              <Button
-                                variant="default"
-                                size="sm"
-                                onClick={() => enablePickerMode('waypoint')}
-                                className="gradient-hero text-white border-0"
-                              >
-                                <MapPin className="h-4 w-4 mr-1" />
-                                Add Location on Map
-                              </Button>
-                              <Button
-                                variant={showPOIs ? "default" : "outline"}
-                                size="sm"
-                                onClick={() => setShowPOIs(!showPOIs)}
-                              >
-                                <MapPin className="h-4 w-4 mr-1" />
-                                Points of Interest
-                              </Button>
-                            </>
-                          ) : (
-                            <>
-                              <div className="flex items-center gap-2 px-3 py-1 bg-primary/10 rounded-md text-sm font-medium">
-                                Click on the map to select {pickingFor === 'start' ? 'starting point' : pickingFor === 'end' ? 'ending point' : 'a stop'}
-                              </div>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => {
-                                  setIsPickerMode(false);
-                                  setPickingFor(null);
-                                }}
-                              >
-                                Cancel
-                              </Button>
+                              {!isPickerMode ? (
+                                <>
+                                  <Button
+                                    variant="default"
+                                    size="sm"
+                                    onClick={() => enablePickerMode('waypoint')}
+                                    className="gradient-hero text-white border-0"
+                                  >
+                                    <MapPin className="h-4 w-4 mr-1" />
+                                    Add Location on Map
+                                  </Button>
+                                  <Button
+                                    variant={showPOIs ? "default" : "outline"}
+                                    size="sm"
+                                    onClick={() => setShowPOIs(!showPOIs)}
+                                  >
+                                    <MapPin className="h-4 w-4 mr-1" />
+                                    Points of Interest
+                                  </Button>
+                                </>
+                              ) : (
+                                <>
+                                  <div className="flex items-center gap-2 px-3 py-1 bg-primary/10 rounded-md text-sm font-medium">
+                                    Click on the map to select {pickingFor === 'start' ? 'starting point' : pickingFor === 'end' ? 'ending point' : 'a stop'}
+                                  </div>
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => {
+                                      setIsPickerMode(false);
+                                      setPickingFor(null);
+                                    }}
+                                  >
+                                    Cancel
+                                  </Button>
+                                </>
+                              )}
                             </>
                           )}
                         </div>
                       </div>
                       
-                      {isPickerMode && (
+                      {!bikerMapMode && isPickerMode && (
                         <div className="flex gap-2 p-3 bg-muted rounded-lg">
                           <span className="text-sm font-medium">Select type:</span>
                           <Button
@@ -1612,7 +1627,7 @@ const PlanTrip = () => {
                         </div>
                       )}
                       
-                      {showPOIs && (
+                      {!bikerMapMode && showPOIs && (
                         <div className="flex gap-2 p-3 bg-muted rounded-lg">
                           <span className="text-sm font-medium">Show:</span>
                           <Button
@@ -1635,21 +1650,32 @@ const PlanTrip = () => {
                     </div>
                     
                     <div className="h-[600px]">
-                      <MapCanvas
-                        waypoints={waypoints}
-                        routeData={routeData}
-                        isPickerMode={isPickerMode}
-                        onWaypointDrag={(waypointId, lat, lng) => {
-                          setWaypoints(prev => prev.map(wp => 
-                            wp.id === waypointId 
-                              ? { ...wp, lat, lng }
-                              : wp
-                          ));
-                        }}
-                        showPOIs={showPOIs}
-                        poiFilters={poiFilters}
-                        onLocationSelect={handleMapLocationSelect}
-                      />
+                      {bikerMapMode ? (
+                        <InteractiveMap
+                          className="h-full w-full"
+                          showSearch={true}
+                          showControls={true}
+                          initialCenter={{ lat: 26.0, lng: 92.5 }}
+                          initialZoom={7}
+                          waypoints={waypoints}
+                        />
+                      ) : (
+                        <MapCanvas
+                          waypoints={waypoints}
+                          routeData={routeData}
+                          isPickerMode={isPickerMode}
+                          onWaypointDrag={(waypointId, lat, lng) => {
+                            setWaypoints(prev => prev.map(wp => 
+                              wp.id === waypointId 
+                                ? { ...wp, lat, lng }
+                                : wp
+                            ));
+                          }}
+                          showPOIs={showPOIs}
+                          poiFilters={poiFilters}
+                          onLocationSelect={handleMapLocationSelect}
+                        />
+                      )}
                     </div>
                   </CardContent>
                 </Card>
