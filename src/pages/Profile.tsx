@@ -10,6 +10,7 @@ import ProfileSettings from "@/components/profile/ProfileSettings";
 import TripTabs from "@/components/profile/TripTabs";
 import DocumentVault from "@/components/profile/DocumentVault";
 import PermitStatusTracker from "@/components/profile/PermitStatusTracker";
+import MyGarage from "@/components/profile/MyGarage";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 
 const Profile = () => {
