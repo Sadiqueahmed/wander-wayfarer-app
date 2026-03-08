@@ -223,6 +223,30 @@ const WeatherWidget = ({ lat, lng, locationName }: WeatherWidgetProps) => {
                 </div>
               );
             })}
+            {/* Packing Suggestions */}
+            {(() => {
+              const suggestions = getPackingSuggestions(forecast);
+              if (suggestions.length === 0) return null;
+              return (
+                <div className="mt-3 pt-3 border-t border-border">
+                  <p className="text-xs font-semibold text-foreground mb-2 flex items-center gap-1.5">
+                    🎒 Pack This
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {suggestions.map((s, i) => (
+                      <Badge
+                        key={i}
+                        variant="outline"
+                        className="text-[11px] py-1 gap-1 bg-muted/50 border-border"
+                        title={s.reason}
+                      >
+                        {s.emoji} {s.item}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
             <p className="text-[10px] text-muted-foreground text-center pt-1">
               Powered by Open-Meteo • No API key required
             </p>
