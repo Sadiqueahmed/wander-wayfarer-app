@@ -38,6 +38,7 @@ interface ILPDraftGeneratorProps {
   hasPhoto: boolean;
   hasPAN: boolean;
   tripDate?: string | null;
+  aadhaarFilePath?: string | null;
 }
 
 const ILPDraftGenerator = ({
@@ -47,9 +48,11 @@ const ILPDraftGenerator = ({
   hasPhoto,
   hasPAN,
   tripDate,
+  aadhaarFilePath,
 }: ILPDraftGeneratorProps) => {
   const [open, setOpen] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [scanning, setScanning] = useState(false);
   const [details, setDetails] = useState<UserDetails>({
     fullName: profileName || "",
     fatherName: "",
@@ -60,6 +63,38 @@ const ILPDraftGenerator = ({
     travelDates: tripDate || "",
     placeToVisit: "",
   });
+
+  const runOCR = async () => {
+    if (!aadhaarFilePath) {
+      toast.error("No Aadhaar document found in your vault. Please upload one first.");
+      return;
+    }
+    setScanning(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("ocr-aadhaar", {
+        body: { filePath: aadhaarFilePath },
+      });
+      if (error) throw error;
+      if (data?.aadhaarNumber) {
+        setDetails((prev) => ({
+          ...prev,
+          aadhaarNumber: data.aadhaarNumber,
+          ...(data.fullName && !prev.fullName ? { fullName: data.fullName } : {}),
+          ...(data.address && !prev.address ? { address: data.address } : {}),
+        }));
+        toast.success("Aadhaar details extracted!", {
+          description: `Number: ${data.aadhaarNumber}`,
+        });
+      } else {
+        toast.info("Could not detect an Aadhaar number. Please enter it manually.");
+      }
+    } catch (err: any) {
+      console.error("OCR error:", err);
+      toast.error(err?.message || "OCR scan failed. Please enter details manually.");
+    } finally {
+      setScanning(false);
+    }
+  };
 
   const permit = PERMIT_DATA[state];
   if (!permit) return null;
