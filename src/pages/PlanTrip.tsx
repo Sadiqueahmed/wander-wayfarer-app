@@ -1305,7 +1305,7 @@ const PlanTrip = () => {
               
               {/* Quick Stats Bar */}
               {waypoints.length > 0 && (
-                <div className="grid grid-cols-4 gap-3 p-4 bg-muted/50 rounded-lg ne-texture">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 bg-muted/50 rounded-lg ne-texture">
                   <div className="text-center">
                     <div className="text-2xl font-bold text-primary">{waypoints.filter(wp => wp.lat !== 0 && wp.lng !== 0).length}</div>
                     <div className="text-xs text-muted-foreground">Destinations</div>
