@@ -57,6 +57,9 @@ const CommunityFeed = ({ composerInitialText, onComposerClear }: CommunityFeedPr
             )}
           </>
         )}
+
+        {/* Published diary entries from other travellers */}
+        <DiaryFeed />
       </div>
 
       <TrendingSidebar />
