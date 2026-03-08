@@ -10,6 +10,7 @@ import CommunityDetail from "./pages/CommunityDetail";
 import AIPlanner from "./pages/AIPlanner";
 import About from "./pages/About";
 import Destinations from "./pages/Destinations";
+import DestinationDetail from "./pages/DestinationDetail";
 import Campendium from "./pages/Campendium";
 import Northeast from "./pages/Northeast";
 import Guides from "./pages/Guides";
@@ -50,6 +51,7 @@ const App = () => {
               <Route path="/ai-planner" element={<AIPlanner />} />
               <Route path="/about" element={<About />} />
               <Route path="/destinations" element={<Destinations />} />
+              <Route path="/destinations/:id" element={<DestinationDetail />} />
               <Route path="/campendium" element={<Campendium />} />
               <Route path="/northeast" element={<Northeast />} />
               <Route path="/guides" element={<Guides />} />

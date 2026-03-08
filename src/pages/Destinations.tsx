@@ -265,7 +265,7 @@ const Destinations = () => {
                       <Button size="sm" className="flex-1" onClick={() => navigate(`/ai-planner?destination=${encodeURIComponent(dest.name)}`)}>
                         <Navigation className="h-3.5 w-3.5 mr-1" />Plan Visit
                       </Button>
-                      <Button size="sm" variant="outline" className="flex-1">
+                      <Button size="sm" variant="outline" className="flex-1" onClick={() => navigate(`/destinations/${dest.id}`)}>
                         <Eye className="h-3.5 w-3.5 mr-1" />Details
                       </Button>
                     </div>
