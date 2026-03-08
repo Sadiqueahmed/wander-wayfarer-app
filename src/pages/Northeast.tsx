@@ -40,7 +40,7 @@ const Northeast = () => {
       id: 3,
       name: "Tawang",
       state: "Arunachal Pradesh",
-      image: "/placeholder.svg",
+      image: "https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?q=80&w=2070",
       rating: 4.7,
       reviews: 634,
       description: "Mystical monastery town with breathtaking mountain views",
