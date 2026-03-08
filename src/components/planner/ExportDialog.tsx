@@ -70,24 +70,113 @@ const TRAVEL_TIPS = [
   { icon: '🧊', text: 'Pack warm layers for high-altitude passes (Sela, Bumla, Nathu La).' },
 ];
 
-const EMERGENCY_CONTACTS = [
-  { region: 'All India', contacts: [
-    { name: 'Police', number: '100', icon: '🚔' },
-    { name: 'Ambulance', number: '108', icon: '🚑' },
-    { name: 'Fire', number: '101', icon: '🚒' },
-    { name: 'Women Helpline', number: '1091', icon: '👩' },
-    { name: 'Tourist Helpline', number: '1363', icon: '🧳' },
-    { name: 'Road Accident', number: '1073', icon: '🛣️' },
-  ]},
-  { region: 'Northeast India', contacts: [
-    { name: 'BRO (Border Roads)', number: '1800-118-767', icon: '🏔️' },
-    { name: 'NHAI Helpline', number: '1033', icon: '🛣️' },
-    { name: 'Assam Police', number: '0361-2540138', icon: '🚔' },
-    { name: 'Meghalaya Police', number: '0364-2224105', icon: '🚔' },
-    { name: 'Arunachal Police', number: '0360-2212110', icon: '🚔' },
-    { name: 'Nagaland Police', number: '0370-2243013', icon: '🚔' },
-  ]},
+const ALL_INDIA_CONTACTS = [
+  { name: 'Police', number: '100', icon: '🚔' },
+  { name: 'Ambulance', number: '108', icon: '🚑' },
+  { name: 'Fire', number: '101', icon: '🚒' },
+  { name: 'Women Helpline', number: '1091', icon: '👩' },
+  { name: 'Tourist Helpline', number: '1363', icon: '🧳' },
+  { name: 'Road Accident', number: '1073', icon: '🛣️' },
 ];
+
+const NE_COMMON_CONTACTS = [
+  { name: 'BRO (Border Roads)', number: '1800-118-767', icon: '🏔️' },
+  { name: 'NHAI Helpline', number: '1033', icon: '🛣️' },
+];
+
+const STATE_CONTACTS: Record<string, { name: string; number: string; icon: string }[]> = {
+  'Assam': [
+    { name: 'Assam Police Control', number: '0361-2540138', icon: '🚔' },
+    { name: 'GMCH Guwahati', number: '0361-2529457', icon: '🏥' },
+    { name: 'Assam Tourism', number: '0361-2737833', icon: '🧳' },
+    { name: 'Disaster Helpline', number: '1070', icon: '⚠️' },
+  ],
+  'Meghalaya': [
+    { name: 'Meghalaya Police', number: '0364-2224105', icon: '🚔' },
+    { name: 'NEIGRIHMS Shillong', number: '0364-2538043', icon: '🏥' },
+    { name: 'Meghalaya Tourism', number: '0364-2226054', icon: '🧳' },
+  ],
+  'Arunachal Pradesh': [
+    { name: 'AP Police Control', number: '0360-2212110', icon: '🚔' },
+    { name: 'Itanagar Hospital', number: '0360-2212546', icon: '🏥' },
+    { name: 'AP Tourism', number: '0360-2217045', icon: '🧳' },
+    { name: 'ITBP Helpline', number: '0360-2292100', icon: '🛡️' },
+    { name: 'BRO Road Helpline', number: '1800-180-3478', icon: '🏔️' },
+  ],
+  'Nagaland': [
+    { name: 'Nagaland Police', number: '0370-2243013', icon: '🚔' },
+    { name: 'Kohima Hospital', number: '0370-2290172', icon: '🏥' },
+    { name: 'Nagaland Tourism', number: '0370-2221382', icon: '🧳' },
+  ],
+  'Mizoram': [
+    { name: 'Mizoram Police', number: '0389-2322429', icon: '🚔' },
+    { name: 'Civil Hospital Aizawl', number: '0389-2342273', icon: '🏥' },
+    { name: 'Mizoram Tourism', number: '0389-2341443', icon: '🧳' },
+  ],
+  'Manipur': [
+    { name: 'Manipur Police', number: '0385-2450199', icon: '🚔' },
+    { name: 'RIMS Imphal', number: '0385-2414654', icon: '🏥' },
+    { name: 'Manipur Tourism', number: '0385-2452069', icon: '🧳' },
+  ],
+  'Tripura': [
+    { name: 'Tripura Police', number: '0381-2324059', icon: '🚔' },
+    { name: 'GBP Hospital Agartala', number: '0381-2312346', icon: '🏥' },
+    { name: 'Tripura Tourism', number: '0381-2225930', icon: '🧳' },
+  ],
+  'Sikkim': [
+    { name: 'Sikkim Police', number: '0359-2202110', icon: '🚔' },
+    { name: 'STNM Hospital Gangtok', number: '0359-2222059', icon: '🏥' },
+    { name: 'Sikkim Tourism', number: '0359-2222634', icon: '🧳' },
+    { name: 'Nathu La Border Check', number: '0359-2203100', icon: '🛡️' },
+  ],
+  'West Bengal': [
+    { name: 'Kolkata Police', number: '033-22143230', icon: '🚔' },
+    { name: 'Siliguri Hospital', number: '0353-2432101', icon: '🏥' },
+    { name: 'WB Tourism', number: '033-22485917', icon: '🧳' },
+  ],
+};
+
+const NE_STATE_NAMES = Object.keys(STATE_CONTACTS);
+
+/** Detect NE states from waypoint names/addresses */
+function detectRouteStates(waypoints: any[]): string[] {
+  const text = waypoints
+    .map((w: any) => `${w.name || ''} ${w.address || ''}`)
+    .join(' ')
+    .toLowerCase();
+  return NE_STATE_NAMES.filter((s) => text.includes(s.toLowerCase()));
+}
+
+/** Build dynamic emergency contacts based on detected states */
+function buildEmergencyContacts(waypoints: any[]) {
+  const detected = detectRouteStates(waypoints);
+  const groups: { region: string; contacts: typeof ALL_INDIA_CONTACTS }[] = [
+    { region: 'All India', contacts: ALL_INDIA_CONTACTS },
+  ];
+
+  if (detected.length > 0) {
+    groups.push({ region: 'NE India — Common', contacts: NE_COMMON_CONTACTS });
+    detected.forEach((state) => {
+      if (STATE_CONTACTS[state]) {
+        groups.push({ region: state, contacts: STATE_CONTACTS[state] });
+      }
+    });
+  } else {
+    // If no NE states detected, show NE common + all state contacts as fallback
+    groups.push({
+      region: 'Northeast India',
+      contacts: [
+        ...NE_COMMON_CONTACTS,
+        { name: 'Assam Police', number: '0361-2540138', icon: '🚔' },
+        { name: 'Meghalaya Police', number: '0364-2224105', icon: '🚔' },
+        { name: 'Arunachal Police', number: '0360-2212110', icon: '🚔' },
+        { name: 'Nagaland Police', number: '0370-2243013', icon: '🚔' },
+      ],
+    });
+  }
+
+  return { groups, detectedStates: detected };
+}
 
 /* ══════════════════════════════════════════════════════
    Helpers
@@ -561,9 +650,10 @@ const ExportDialog: React.FC<ExportDialogProps> = ({
       });
 
       // ── Emergency Contacts ──
+      const { groups: emergencyGroups } = buildEmergencyContacts(waypoints);
       y = pdfCheckPage(pdf, y, 60);
       y = pdfSection(pdf, '🚨  Emergency Contacts', y, m);
-      EMERGENCY_CONTACTS.forEach((group) => {
+      emergencyGroups.forEach((group) => {
         y = pdfCheckPage(pdf, y, 20);
         pdf.setFont('helvetica', 'bold').setFontSize(10).setTextColor(...BRAND.green);
         pdf.text(group.region, m, y); y += 7;
@@ -702,9 +792,9 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
       // Tips
       h += `<div class="notes-box"><strong>🧳 Travel Notes</strong><br><br>${TRAVEL_TIPS.map(t => `${t.icon} ${t.text}`).join('<br>')}</div>`;
 
-      // Emergency
+      const { groups: wordEmergencyGroups } = buildEmergencyContacts(waypoints);
       h += `<h2>🚨 Emergency Contacts</h2>`;
-      EMERGENCY_CONTACTS.forEach((group) => {
+      wordEmergencyGroups.forEach((group) => {
         h += `<p><strong>${group.region}</strong></p><table><tr><th>Service</th><th>Number</th></tr>`;
         group.contacts.forEach((c) => { h += `<tr><td>${c.icon} ${c.name}</td><td><strong>${c.number}</strong></td></tr>`; });
         h += `</table>`;
@@ -1078,13 +1168,21 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
                   <Separator />
 
                   {/* ── Emergency Contacts ── */}
+                  {(() => {
+                    const { groups: uiEmergencyGroups, detectedStates } = buildEmergencyContacts(waypoints);
+                    return (
                   <section>
                     <h2 className="text-base font-bold text-foreground flex items-center gap-2 mb-4">
                       <div className="h-6 w-6 rounded bg-destructive/10 flex items-center justify-center"><Phone className="h-3.5 w-3.5 text-destructive" /></div>
                       Emergency Contacts
+                      {detectedStates.length > 0 && (
+                        <Badge variant="outline" className="ml-2 text-[10px]">
+                          {detectedStates.join(', ')} detected
+                        </Badge>
+                      )}
                     </h2>
                     <div className="space-y-4">
-                      {EMERGENCY_CONTACTS.map((group, gi) => (
+                      {uiEmergencyGroups.map((group, gi) => (
                         <div key={gi}>
                           <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2">{group.region}</p>
                           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -1101,7 +1199,9 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
                         </div>
                       ))}
                     </div>
-                  </section>
+                   </section>
+                    );
+                  })()}
 
                   {/* ── Footer ── */}
                   <div className="pt-6 pb-2 border-t mt-8">
