@@ -968,6 +968,34 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
                     </div>
                   </section>
 
+                  <Separator />
+
+                  {/* ── Emergency Contacts ── */}
+                  <section>
+                    <h2 className="text-base font-bold text-foreground flex items-center gap-2 mb-4">
+                      <div className="h-6 w-6 rounded bg-destructive/10 flex items-center justify-center"><Phone className="h-3.5 w-3.5 text-destructive" /></div>
+                      Emergency Contacts
+                    </h2>
+                    <div className="space-y-4">
+                      {emergencyContacts.map((group, gi) => (
+                        <div key={gi}>
+                          <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2">{group.region}</p>
+                          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                            {group.contacts.map((c, ci) => (
+                              <div key={ci} className="flex items-center gap-2 p-2 rounded-lg bg-muted/40 border border-transparent hover:border-border">
+                                <span className="text-sm">{c.icon}</span>
+                                <div className="min-w-0">
+                                  <p className="text-[10px] text-muted-foreground truncate">{c.name}</p>
+                                  <p className="text-xs font-bold text-foreground">{c.number}</p>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+
                   {/* ── Footer Branding ── */}
                   <div className="pt-6 pb-2 border-t mt-8">
                     <div className="flex items-center justify-between">
