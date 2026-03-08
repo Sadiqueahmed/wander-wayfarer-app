@@ -447,7 +447,7 @@ const ILPDraftGenerator = ({
           <PermitProgressBar
             hasDocuments={hasAadhaar || hasPhoto || hasPAN}
             hasFormFilled={!!details.fullName && !!details.address && !!details.phone}
-            hasDownloaded={false}
+            hasDownloaded={hasDownloaded}
           />
 
           <div className="space-y-4">
