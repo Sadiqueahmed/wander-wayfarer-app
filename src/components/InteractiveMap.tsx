@@ -67,6 +67,26 @@ const bikerPinColor: Record<string, string> = {
   'sos': '#ef4444',
 };
 
+const pitStopPinColor: Record<string, string> = {
+  'chai-stall': '#f59e0b',
+  'dhaba': '#ef4444',
+  'momo-point': '#ec4899',
+  'mechanic-shop': '#84cc16',
+  'viewpoint': '#8b5cf6',
+  'fuel-station': '#3b82f6',
+  'camping-spot': '#10b981',
+};
+
+const pitStopIcons: Record<string, string> = {
+  'chai-stall': '☕',
+  'dhaba': '🍛',
+  'momo-point': '🥟',
+  'mechanic-shop': '🔧',
+  'viewpoint': '📸',
+  'fuel-station': '⛽',
+  'camping-spot': '⛺',
+};
+
 const sosTypeLabels: Record<string, string> = {
   breakdown: '🔧 Breakdown',
   accident: '🚨 Accident',
