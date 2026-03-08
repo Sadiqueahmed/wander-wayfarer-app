@@ -98,7 +98,7 @@ const Guides = () => {
             <Badge className="mb-4 gap-1.5" variant="outline">
               <Sparkles className="h-3 w-3" /> TripWeave Guides
             </Badge>
-            <h1 className="text-4xl md:text-5xl font-bold mb-4">
+            <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-4">
               Northeast India Knowledge Base
             </h1>
             <p className="text-lg text-muted-foreground mb-8">
