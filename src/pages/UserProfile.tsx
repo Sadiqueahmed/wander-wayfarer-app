@@ -7,10 +7,13 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import {
-  MapPin, Calendar, CheckCircle2, Route, Users, UserPlus, UserCheck, Bike, Star
+  MapPin, Calendar, CheckCircle2, Users, UserPlus, UserCheck, Star,
+  Heart, MessageSquare, ImageIcon, UserMinus, Clock, Send
 } from "lucide-react";
+import { useFriendRequests } from "@/hooks/useFriendRequests";
 
 interface PublicProfile {
   user_id: string;
@@ -25,6 +28,17 @@ interface PublicProfile {
   created_at: string;
 }
 
+interface UserPost {
+  id: string;
+  content: string;
+  location: string | null;
+  tags: string[];
+  created_at: string;
+  images: { id: string; image_url: string }[];
+  likes_count: number;
+  comments_count: number;
+}
+
 const UserProfile = () => {
   const { userId } = useParams<{ userId: string }>();
   const [profile, setProfile] = useState<PublicProfile | null>(null);
@@ -36,6 +50,13 @@ const UserProfile = () => {
   const [mutualCommunities, setMutualCommunities] = useState<{ id: string; name: string }[]>([]);
   const [badges, setBadges] = useState<{ name: string; icon: string; color: string }[]>([]);
   const [tripsCount, setTripsCount] = useState(0);
+  const [posts, setPosts] = useState<UserPost[]>([]);
+
+  const friendHook = useFriendRequests(currentUserId);
+  const friendshipQuery = friendHook.useFriendshipStatus(userId);
+  const mutualFriendsQuery = friendHook.useMutualFriends(userId);
+  const friendshipStatus = friendshipQuery.data;
+  const mutualFriends = mutualFriendsQuery.data || [];
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setCurrentUserId(data.session?.user?.id ?? null));
@@ -48,18 +69,32 @@ const UserProfile = () => {
 
   const fetchAll = async () => {
     setLoading(true);
-    const [profileRes, followersRes, followingRes, badgesRes, tripsRes] = await Promise.all([
+    const [profileRes, followersRes, followingRes, badgesRes, tripsRes, postsRes] = await Promise.all([
       supabase.from("profiles").select("*").eq("user_id", userId!).single(),
       supabase.from("user_follows").select("id", { count: "exact", head: true }).eq("following_id", userId!),
       supabase.from("user_follows").select("id", { count: "exact", head: true }).eq("follower_id", userId!),
       supabase.from("user_badges").select("*, biker_badges(name, icon, color)").eq("user_id", userId!),
       supabase.from("trips").select("id", { count: "exact", head: true }).eq("user_id", userId!).eq("is_public", true),
+      (supabase as any).from("community_posts").select("*, post_images(id, image_url), post_likes(id), post_comments(id)").eq("user_id", userId!).order("created_at", { ascending: false }).limit(20),
     ]);
 
     if (profileRes.data) setProfile(profileRes.data as any);
     setFollowersCount(followersRes.count || 0);
     setFollowingCount(followingRes.count || 0);
     setTripsCount(tripsRes.count || 0);
+
+    if (postsRes.data) {
+      setPosts((postsRes.data as any[]).map((p: any) => ({
+        id: p.id,
+        content: p.content,
+        location: p.location,
+        tags: p.tags || [],
+        created_at: p.created_at,
+        images: p.post_images || [],
+        likes_count: p.post_likes?.length || 0,
+        comments_count: p.post_comments?.length || 0,
+      })));
+    }
 
     if (badgesRes.data) {
       setBadges((badgesRes.data as any[]).map((b: any) => ({
@@ -69,18 +104,13 @@ const UserProfile = () => {
       })));
     }
 
-    // Check follow status
     if (currentUserId && userId && currentUserId !== userId) {
       const { data: followData } = await supabase
-        .from("user_follows")
-        .select("id")
-        .eq("follower_id", currentUserId)
-        .eq("following_id", userId)
-        .maybeSingle();
+        .from("user_follows").select("id")
+        .eq("follower_id", currentUserId).eq("following_id", userId).maybeSingle();
       setIsFollowing(!!followData);
     }
 
-    // Fetch mutual communities
     if (currentUserId && userId && currentUserId !== userId) {
       const [myComms, theirComms] = await Promise.all([
         supabase.from("community_members").select("community_id").eq("user_id", currentUserId),
@@ -88,13 +118,11 @@ const UserProfile = () => {
       ]);
       const myIds = new Set((myComms.data || []).map((c) => c.community_id));
       const mutualIds = (theirComms.data || []).filter((c) => myIds.has(c.community_id)).map((c) => c.community_id);
-
       if (mutualIds.length > 0) {
         const { data: commData } = await supabase.from("communities").select("id, name").in("id", mutualIds);
         setMutualCommunities(commData || []);
       }
     }
-
     setLoading(false);
   };
 
@@ -138,6 +166,39 @@ const UserProfile = () => {
   const displayName = profile.full_name || "Traveller";
   const isOwnProfile = currentUserId === userId;
 
+  const FriendButton = () => {
+    if (isOwnProfile || !currentUserId || !friendshipStatus) return null;
+
+    if (friendshipStatus.status === "friends") {
+      return (
+        <Button variant="outline" size="sm" className="gap-1.5 text-destructive border-destructive/30"
+          onClick={() => friendHook.unfriend.mutate(friendshipStatus.id!)}>
+          <UserMinus className="h-4 w-4" />Unfriend
+        </Button>
+      );
+    }
+    if (friendshipStatus.status === "sent") {
+      return (
+        <Button variant="outline" size="sm" className="gap-1.5" disabled>
+          <Clock className="h-4 w-4" />Request Sent
+        </Button>
+      );
+    }
+    if (friendshipStatus.status === "received") {
+      return (
+        <Button size="sm" className="gap-1.5"
+          onClick={() => friendHook.acceptRequest.mutate(friendshipStatus.id!)}>
+          <CheckCircle2 className="h-4 w-4" />Accept Request
+        </Button>
+      );
+    }
+    return (
+      <Button size="sm" className="gap-1.5" onClick={() => friendHook.sendRequest.mutate(userId!)}>
+        <Send className="h-4 w-4" />Add Friend
+      </Button>
+    );
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <Header />
@@ -170,6 +231,11 @@ const UserProfile = () => {
                       <CheckCircle2 className="h-3 w-3" />Verified
                     </Badge>
                   )}
+                  {friendshipStatus?.status === "friends" && (
+                    <Badge variant="secondary" className="gap-1 text-xs">
+                      <Users className="h-3 w-3" />Friends
+                    </Badge>
+                  )}
                 </div>
                 {profile.location && (
                   <p className="text-sm text-muted-foreground flex items-center gap-1 mt-0.5">
@@ -182,39 +248,54 @@ const UserProfile = () => {
 
                 {/* Stats */}
                 <div className="flex gap-5 mt-3 text-sm">
-                  <div>
-                    <span className="font-bold">{followersCount}</span>{" "}
-                    <span className="text-muted-foreground">Followers</span>
-                  </div>
-                  <div>
-                    <span className="font-bold">{followingCount}</span>{" "}
-                    <span className="text-muted-foreground">Following</span>
-                  </div>
-                  <div>
-                    <span className="font-bold">{tripsCount}</span>{" "}
-                    <span className="text-muted-foreground">Trips</span>
-                  </div>
+                  <div><span className="font-bold">{followersCount}</span> <span className="text-muted-foreground">Followers</span></div>
+                  <div><span className="font-bold">{followingCount}</span> <span className="text-muted-foreground">Following</span></div>
+                  <div><span className="font-bold">{tripsCount}</span> <span className="text-muted-foreground">Trips</span></div>
                 </div>
               </div>
 
-              {/* Follow Button */}
-              {!isOwnProfile && currentUserId && (
-                <Button
-                  variant={isFollowing ? "outline" : "default"}
-                  size="sm"
-                  className="gap-1.5 mt-2 sm:mt-0"
-                  onClick={handleFollow}
-                >
-                  {isFollowing ? <UserCheck className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
-                  {isFollowing ? "Following" : "Follow"}
-                </Button>
-              )}
-              {isOwnProfile && (
-                <Button variant="outline" size="sm" asChild className="mt-2 sm:mt-0">
-                  <Link to="/profile">Edit Profile</Link>
-                </Button>
-              )}
+              {/* Action Buttons */}
+              <div className="flex gap-2 mt-2 sm:mt-0 flex-wrap">
+                {!isOwnProfile && currentUserId && (
+                  <Button variant={isFollowing ? "outline" : "default"} size="sm" className="gap-1.5" onClick={handleFollow}>
+                    {isFollowing ? <UserCheck className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
+                    {isFollowing ? "Following" : "Follow"}
+                  </Button>
+                )}
+                <FriendButton />
+                {isOwnProfile && (
+                  <Button variant="outline" size="sm" asChild>
+                    <Link to="/profile">Edit Profile</Link>
+                  </Button>
+                )}
+              </div>
             </div>
+
+            {/* Mutual Friends */}
+            {mutualFriends.length > 0 && (
+              <>
+                <Separator className="my-4" />
+                <div className="flex items-center gap-2 flex-wrap">
+                  <Users className="h-4 w-4 text-primary" />
+                  <span className="text-sm font-medium">{mutualFriends.length} mutual friend{mutualFriends.length > 1 ? "s" : ""}</span>
+                  <div className="flex -space-x-2 ml-1">
+                    {mutualFriends.slice(0, 5).map((f: any) => (
+                      <Link key={f.user_id} to={`/user/${f.user_id}`}>
+                        <Avatar className="h-7 w-7 border-2 border-background">
+                          <AvatarImage src={f.avatar_url || undefined} />
+                          <AvatarFallback className="text-[10px] bg-muted">{(f.full_name || "U")[0]}</AvatarFallback>
+                        </Avatar>
+                      </Link>
+                    ))}
+                  </div>
+                  {mutualFriends.length <= 3 && mutualFriends.map((f: any) => (
+                    <Link key={f.user_id} to={`/user/${f.user_id}`} className="text-xs text-muted-foreground hover:underline">
+                      {f.full_name}
+                    </Link>
+                  ))}
+                </div>
+              </>
+            )}
 
             {/* Mutual Communities */}
             {mutualCommunities.length > 0 && (
@@ -253,7 +334,6 @@ const UserProfile = () => {
               </>
             )}
 
-            {/* Member since */}
             <Separator className="my-4" />
             <p className="text-xs text-muted-foreground flex items-center gap-1">
               <Calendar className="h-3 w-3" />
@@ -261,6 +341,68 @@ const UserProfile = () => {
             </p>
           </CardContent>
         </Card>
+
+        {/* Tabs: Posts */}
+        <Tabs defaultValue="posts" className="mt-6">
+          <TabsList className="w-full grid grid-cols-2">
+            <TabsTrigger value="posts" className="gap-1.5">
+              <MessageSquare className="h-3.5 w-3.5" />Posts ({posts.length})
+            </TabsTrigger>
+            <TabsTrigger value="photos" className="gap-1.5">
+              <ImageIcon className="h-3.5 w-3.5" />Photos
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="posts" className="space-y-4 mt-4">
+            {posts.length === 0 ? (
+              <Card><CardContent className="py-8 text-center text-muted-foreground text-sm">No posts yet</CardContent></Card>
+            ) : (
+              posts.map((post) => (
+                <Card key={post.id}>
+                  <CardContent className="p-4">
+                    <p className="text-sm whitespace-pre-wrap">{post.content}</p>
+                    {post.images.length > 0 && (
+                      <div className="flex gap-2 mt-3 overflow-x-auto">
+                        {post.images.map((img) => (
+                          <img key={img.id} src={img.image_url} alt="" className="h-32 w-32 object-cover rounded-lg flex-shrink-0" />
+                        ))}
+                      </div>
+                    )}
+                    {post.tags.length > 0 && (
+                      <div className="flex gap-1.5 mt-2 flex-wrap">
+                        {post.tags.map((tag) => (
+                          <Badge key={tag} variant="secondary" className="text-xs">#{tag}</Badge>
+                        ))}
+                      </div>
+                    )}
+                    <div className="flex items-center gap-4 mt-3 text-xs text-muted-foreground">
+                      <span className="flex items-center gap-1"><Heart className="h-3 w-3" />{post.likes_count}</span>
+                      <span className="flex items-center gap-1"><MessageSquare className="h-3 w-3" />{post.comments_count}</span>
+                      {post.location && <span className="flex items-center gap-1"><MapPin className="h-3 w-3" />{post.location}</span>}
+                      <span className="ml-auto">{new Date(post.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</span>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))
+            )}
+          </TabsContent>
+
+          <TabsContent value="photos" className="mt-4">
+            {(() => {
+              const allPhotos = posts.flatMap((p) => p.images);
+              if (allPhotos.length === 0) return (
+                <Card><CardContent className="py-8 text-center text-muted-foreground text-sm">No photos yet</CardContent></Card>
+              );
+              return (
+                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                  {allPhotos.map((img) => (
+                    <img key={img.id} src={img.image_url} alt="" className="aspect-square object-cover rounded-lg" />
+                  ))}
+                </div>
+              );
+            })()}
+          </TabsContent>
+        </Tabs>
       </main>
 
       <Footer />

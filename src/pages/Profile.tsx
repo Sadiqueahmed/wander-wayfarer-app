@@ -4,7 +4,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
-import { User, Route, ShieldAlert, FileText, Bike, MapPin } from "lucide-react";
+import { User, Route, ShieldAlert, FileText, Bike, MapPin, Users } from "lucide-react";
 import ProfileHeader from "@/components/profile/ProfileHeader";
 import ProfileSettings from "@/components/profile/ProfileSettings";
 import TripTabs from "@/components/profile/TripTabs";
@@ -12,6 +12,7 @@ import DocumentVault from "@/components/profile/DocumentVault";
 import PermitStatusTracker from "@/components/profile/PermitStatusTracker";
 import MyGarage from "@/components/profile/MyGarage";
 import MyRides from "@/components/profile/MyRides";
+import FriendRequests from "@/components/profile/FriendRequests";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 
 const Profile = () => {
@@ -88,18 +89,22 @@ const Profile = () => {
           <ProfileHeader user={user!} profile={profile} trips={trips} diaryCount={diaryCount} onProfileUpdate={() => fetchProfile(user!.id)} />
 
           <Tabs defaultValue="trips" className="space-y-6">
-            <TabsList className="grid w-full grid-cols-6">
+            <TabsList className="grid w-full grid-cols-7">
               <TabsTrigger value="trips" className="gap-1.5">
                 <Route className="h-3.5 w-3.5" />
-                My Trips
+                <span className="hidden sm:inline">My</span> Trips
+              </TabsTrigger>
+              <TabsTrigger value="friends" className="gap-1.5">
+                <Users className="h-3.5 w-3.5" />
+                Friends
               </TabsTrigger>
               <TabsTrigger value="rides" className="gap-1.5">
                 <MapPin className="h-3.5 w-3.5" />
-                My Rides
+                Rides
               </TabsTrigger>
               <TabsTrigger value="garage" className="gap-1.5">
                 <Bike className="h-3.5 w-3.5" />
-                My Garage
+                Garage
               </TabsTrigger>
               <TabsTrigger value="profile" className="gap-1.5">
                 <User className="h-3.5 w-3.5" />
@@ -124,6 +129,10 @@ const Profile = () => {
                   fetchDiaryCount(user!.id);
                 }}
               />
+            </TabsContent>
+
+            <TabsContent value="friends">
+              <FriendRequests userId={user!.id} />
             </TabsContent>
 
             <TabsContent value="rides">
