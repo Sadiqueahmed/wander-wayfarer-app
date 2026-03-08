@@ -160,16 +160,36 @@ const TransportRentals = () => {
 
       {/* Search + Filters + Count — compact toolbar */}
       <div className="space-y-3">
-        <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Search agencies..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9"
-            />
+        <div className="flex flex-col gap-3">
+          {/* Row 1: Search + State dropdown */}
+          <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search agencies..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-9"
+              />
+            </div>
+            <Select value={stateFilter} onValueChange={(v) => setStateFilter(v as NEState | "all")}>
+              <SelectTrigger className="w-full sm:w-52">
+                <MapPin className="h-3.5 w-3.5 mr-1.5 text-muted-foreground" />
+                <SelectValue placeholder="All States" />
+              </SelectTrigger>
+              <SelectContent>
+                {NE_STATES.map((s) => {
+                  const count = RENTAL_AGENCIES.filter((a) => s.value === "all" || a.state === s.value).length;
+                  return (
+                    <SelectItem key={s.value} value={s.value}>
+                      {s.label} ({count})
+                    </SelectItem>
+                  );
+                })}
+              </SelectContent>
+            </Select>
           </div>
+          {/* Row 2: Vehicle category pills */}
           <div className="flex gap-1.5 flex-wrap">
             {(["all", "car", "bike", "both"] as const).map((cat) => (
               <Button
@@ -190,6 +210,11 @@ const TransportRentals = () => {
         <div className="flex items-center justify-between">
           <h3 className="text-lg font-bold text-foreground">
             {withDriver ? "With-Driver Agencies" : "Self-Drive Agencies"}
+            {stateFilter !== "all" && (
+              <span className="text-sm font-normal text-muted-foreground ml-2">
+                in {NE_STATES.find((s) => s.value === stateFilter)?.label}
+              </span>
+            )}
           </h3>
           <Badge variant="secondary" className="text-xs">
             {filteredAgencies.length} results
