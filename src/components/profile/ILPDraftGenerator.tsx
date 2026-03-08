@@ -14,7 +14,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { FileDown, CheckCircle2, AlertCircle, Loader2, ExternalLink, ScanSearch } from "lucide-react";
+import { FileDown, CheckCircle2, AlertCircle, Loader2, ExternalLink, ScanSearch, Upload, ClipboardEdit, Download, Send } from "lucide-react";
 import { PERMIT_DATA, type PermitInfo } from "@/components/northeast/PermitGate";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -43,6 +43,79 @@ interface ILPDraftGeneratorProps {
   panFilePath?: string | null;
 }
 
+const PROGRESS_STEPS = [
+  { label: "Upload Docs", icon: Upload },
+  { label: "Fill Form", icon: ClipboardEdit },
+  { label: "Download Draft", icon: Download },
+  { label: "Submit Online", icon: Send },
+] as const;
+
+const PermitProgressBar = ({
+  hasDocuments,
+  hasFormFilled,
+  hasDownloaded,
+}: {
+  hasDocuments: boolean;
+  hasFormFilled: boolean;
+  hasDownloaded: boolean;
+}) => {
+  // Determine completed step count
+  let completedSteps = 0;
+  if (hasDocuments) completedSteps = 1;
+  if (hasDocuments && hasFormFilled) completedSteps = 2;
+  if (hasDocuments && hasFormFilled && hasDownloaded) completedSteps = 3;
+
+  return (
+    <div className="rounded-lg border border-border bg-muted/30 p-3">
+      <div className="flex items-center justify-between relative">
+        {/* Connector line */}
+        <div className="absolute top-4 left-6 right-6 h-0.5 bg-border" />
+        <div
+          className="absolute top-4 left-6 h-0.5 bg-primary transition-all duration-500"
+          style={{ width: `calc(${(completedSteps / (PROGRESS_STEPS.length - 1)) * 100}% - 48px)` }}
+        />
+
+        {PROGRESS_STEPS.map((step, i) => {
+          const isCompleted = i < completedSteps;
+          const isCurrent = i === completedSteps;
+          const StepIcon = step.icon;
+
+          return (
+            <div key={step.label} className="flex flex-col items-center gap-1.5 relative z-10">
+              <div
+                className={`h-8 w-8 rounded-full flex items-center justify-center border-2 transition-all duration-300 ${
+                  isCompleted
+                    ? "bg-primary border-primary text-primary-foreground"
+                    : isCurrent
+                    ? "bg-background border-primary text-primary"
+                    : "bg-background border-border text-muted-foreground"
+                }`}
+              >
+                {isCompleted ? (
+                  <CheckCircle2 className="h-4 w-4" />
+                ) : (
+                  <StepIcon className="h-3.5 w-3.5" />
+                )}
+              </div>
+              <span
+                className={`text-[10px] font-medium text-center leading-tight ${
+                  isCompleted
+                    ? "text-primary"
+                    : isCurrent
+                    ? "text-foreground"
+                    : "text-muted-foreground"
+                }`}
+              >
+                {step.label}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
 const ILPDraftGenerator = ({
   state,
   profileName,
@@ -55,6 +128,7 @@ const ILPDraftGenerator = ({
 }: ILPDraftGeneratorProps) => {
   const [open, setOpen] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [hasDownloaded, setHasDownloaded] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [scanningPAN, setScanningPAN] = useState(false);
   const [details, setDetails] = useState<UserDetails>({
@@ -332,6 +406,7 @@ const ILPDraftGenerator = ({
       pdf.text(`Processing time: ${permit.processingTime}`, margin, y);
 
       pdf.save(`ILP_Draft_${state.replace(/\s/g, "_")}_${details.fullName.replace(/\s/g, "_")}.pdf`);
+      setHasDownloaded(true);
       toast.success(`ILP draft for ${state} downloaded!`, {
         description: "Review, sign, and submit via the official portal.",
       });
@@ -367,6 +442,13 @@ const ILPDraftGenerator = ({
               Auto-fill your details from your profile. Review and download as PDF.
             </DialogDescription>
           </DialogHeader>
+
+          {/* Progress Steps */}
+          <PermitProgressBar
+            hasDocuments={hasAadhaar || hasPhoto || hasPAN}
+            hasFormFilled={!!details.fullName && !!details.address && !!details.phone}
+            hasDownloaded={hasDownloaded}
+          />
 
           <div className="space-y-4">
             {/* Document checklist */}
