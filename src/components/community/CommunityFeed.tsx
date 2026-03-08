@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useCommunityPosts } from "@/hooks/useCommunityPosts";
 import PostCard from "./PostCard";
 import PostComposer from "./PostComposer";
@@ -5,6 +6,8 @@ import TrendingSidebar from "./TrendingSidebar";
 import DiaryFeed from "./DiaryFeed";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Badge } from "@/components/ui/badge";
+import { HandCoins, X } from "lucide-react";
 
 interface CommunityFeedProps {
   composerInitialText?: string;
@@ -12,13 +15,36 @@ interface CommunityFeedProps {
 }
 
 const CommunityFeed = ({ composerInitialText, onComposerClear }: CommunityFeedProps) => {
+  const [costSharingFilter, setCostSharingFilter] = useState(false);
   const { postsQuery } = useCommunityPosts();
-  const posts = postsQuery.data?.pages.flat() || [];
+  const allPosts = postsQuery.data?.pages.flat() || [];
+  const posts = costSharingFilter
+    ? allPosts.filter((p) => p.tags.includes("cost-sharing"))
+    : allPosts;
 
   return (
     <div className="grid lg:grid-cols-4 gap-8">
       <div className="lg:col-span-3 space-y-6">
         <PostComposer initialText={composerInitialText} onClear={onComposerClear} />
+
+        {/* Cost-sharing filter */}
+        <div className="flex items-center gap-2">
+          <Button
+            variant={costSharingFilter ? "default" : "outline"}
+            size="sm"
+            onClick={() => setCostSharingFilter(!costSharingFilter)}
+            className="gap-1.5"
+          >
+            <HandCoins className="h-3.5 w-3.5" />
+            Find Travel Buddies
+            {costSharingFilter && <X className="h-3 w-3 ml-1" />}
+          </Button>
+          {costSharingFilter && (
+            <span className="text-xs text-muted-foreground">
+              Showing {posts.length} cost-sharing post{posts.length !== 1 ? "s" : ""}
+            </span>
+          )}
+        </div>
 
         {postsQuery.isLoading ? (
           Array.from({ length: 3 }).map((_, i) => (
