@@ -128,6 +128,23 @@ const Destinations = () => {
     }
   ];
 
+  const bestTimeMap: Record<string, { months: number[]; label: string; reason: string }> = {
+    "Kaziranga National Park": { months: [10, 11, 0, 1, 2, 3], label: "Nov – Apr", reason: "Park open for safaris. Closed Jun–Oct due to flooding." },
+    "Shillong Peak": { months: [9, 10, 11, 0, 1, 2, 3, 4], label: "Oct – May", reason: "Clear skies, pleasant weather. Monsoon brings heavy rain." },
+    "Tawang Monastery": { months: [2, 3, 4, 8, 9], label: "Mar – May, Sep – Oct", reason: "Clear Himalayan views. Winter harsh; monsoon blocks roads." },
+    "Living Root Bridges": { months: [9, 10, 11, 0, 1, 2, 3], label: "Oct – Apr", reason: "Dry trails for trekking. Wettest place on Earth in monsoon." },
+    "Majuli Island": { months: [9, 10, 11, 0, 1, 2], label: "Oct – Mar", reason: "Dry season ideal for exploring. Monsoon causes flooding." },
+    "Hornbill Festival": { months: [11], label: "Dec 1–10", reason: "Annual festival showcasing all Naga tribal cultures." },
+  };
+
+  const currentMonth = new Date().getMonth();
+
+  const getBestTimeStatus = (name: string) => {
+    const data = bestTimeMap[name];
+    if (!data) return { isIdeal: true, label: "Year-round", reason: "Good to visit anytime." };
+    return { isIdeal: data.months.includes(currentMonth), label: data.label, reason: data.reason };
+  };
+
   const filteredDestinations = destinations.filter(dest => {
     const matchesSearch = dest.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          dest.location.toLowerCase().includes(searchTerm.toLowerCase());
