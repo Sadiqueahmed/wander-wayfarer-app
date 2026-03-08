@@ -1,15 +1,25 @@
 import { useEffect, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { toast } from "sonner";
-
-// The VAPID public key must be set as an env var (VITE_ prefix for client)
-const VAPID_PUBLIC_KEY = import.meta.env.VITE_VAPID_PUBLIC_KEY || "";
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
   const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
   const raw = atob(base64);
   return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+}
+
+let cachedVapidKey: string | null = null;
+
+async function getVapidPublicKey(): Promise<string | null> {
+  if (cachedVapidKey) return cachedVapidKey;
+  try {
+    const { data, error } = await supabase.functions.invoke("vapid-public-key");
+    if (error || !data?.publicKey) return null;
+    cachedVapidKey = data.publicKey;
+    return cachedVapidKey;
+  } catch {
+    return null;
+  }
 }
 
 export function usePushSubscription() {
@@ -21,18 +31,19 @@ export function usePushSubscription() {
       console.log("[Push] Not supported in this browser");
       return;
     }
-    if (!VAPID_PUBLIC_KEY) {
-      console.log("[Push] VAPID public key not configured");
-      return;
-    }
 
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
 
+      const vapidKey = await getVapidPublicKey();
+      if (!vapidKey) {
+        console.log("[Push] VAPID public key not available");
+        return;
+      }
+
       const registration = await navigator.serviceWorker.ready;
 
-      // Check existing subscription
       let sub = await registration.pushManager.getSubscription();
       if (!sub) {
         const permission = await Notification.requestPermission();
@@ -43,7 +54,7 @@ export function usePushSubscription() {
 
         sub = await registration.pushManager.subscribe({
           userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY).buffer as ArrayBuffer,
+          applicationServerKey: urlBase64ToUint8Array(vapidKey).buffer as ArrayBuffer,
         });
       }
 
@@ -65,11 +76,10 @@ export function usePushSubscription() {
           lat = pos.coords.latitude;
           lng = pos.coords.longitude;
         } catch {
-          // Location unavailable — still save subscription without coordinates
+          // Location unavailable
         }
       }
 
-      // Upsert to Supabase
       const { error } = await supabase.from("push_subscriptions" as any).upsert(
         {
           user_id: user.id,
@@ -94,10 +104,8 @@ export function usePushSubscription() {
     }
   }, []);
 
-  // Update location periodically (every 15 min)
   const updateLocation = useCallback(async () => {
     if (!("geolocation" in navigator)) return;
-
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
@@ -118,15 +126,12 @@ export function usePushSubscription() {
         } as any)
         .eq("user_id", user.id);
     } catch {
-      // Silently ignore location errors
+      // Silently ignore
     }
   }, []);
 
   useEffect(() => {
-    // Subscribe on mount
     subscribe();
-
-    // Update location every 15 minutes
     const interval = setInterval(updateLocation, 15 * 60 * 1000);
     return () => clearInterval(interval);
   }, [subscribe, updateLocation]);
@@ -135,7 +140,7 @@ export function usePushSubscription() {
 }
 
 /**
- * Call after creating an SOS to notify nearby bikers
+ * Trigger push notifications to nearby bikers after SOS creation
  */
 export async function triggerSosPush(params: {
   lat: number;
