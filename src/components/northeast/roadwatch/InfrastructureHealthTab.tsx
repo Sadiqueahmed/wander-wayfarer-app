@@ -66,12 +66,12 @@ const InfrastructureHealthTab = ({ liveData, loading, onRefresh }: Infrastructur
                     <p className="text-sm font-semibold">{hw.name}</p>
                     <p className="text-xs text-muted-foreground">
                       {hw.from} → {hw.to}
-                      {(hw as any).distance && ` · ${(hw as any).distance}`}
+                      {hw.distance && ` · ${hw.distance}`}
                     </p>
                     <p className="text-xs text-muted-foreground mt-0.5">{hw.statusText}</p>
-                    {(hw as any).trafficDuration && (hw as any).normalDuration && (
+                    {hw.trafficDuration && hw.normalDuration && (
                       <p className="text-xs text-muted-foreground mt-0.5">
-                        🕐 {(hw as any).trafficDuration} (normally {(hw as any).normalDuration})
+                        🕐 {hw.trafficDuration} (normally {hw.normalDuration})
                       </p>
                     )}
                     <div className="flex items-center gap-1 mt-1.5">
