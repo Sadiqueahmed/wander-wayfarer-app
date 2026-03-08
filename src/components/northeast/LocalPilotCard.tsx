@@ -258,9 +258,21 @@ const LocalPilotCard = ({ pilot, compact = false }: LocalPilotCardProps) => {
               </div>
             )}
 
-            <div className="flex items-center gap-1 mt-1 text-xs text-muted-foreground">
-              <Languages className="h-3 w-3 flex-shrink-0" />
-              <span>{pilot.languages.join(", ")}</span>
+            {/* Language badges */}
+            <div className="flex flex-wrap gap-1 mt-1.5">
+              {pilot.languages.map((lang) => {
+                const isNE = ["Assamese", "Khasi", "Nagamese", "Mizo", "Meitei", "Kokborok", "Monpa", "Nyishi", "Apatani", "Ao", "Sikkimese", "Tibetan"].includes(lang);
+                return (
+                  <Badge
+                    key={lang}
+                    variant="outline"
+                    className={`text-xs px-1.5 py-0.5 ${isNE ? "bg-river/10 text-river border-river/20 font-medium" : ""}`}
+                  >
+                    {isNE && <Languages className="h-3 w-3 mr-0.5" />}
+                    {lang}
+                  </Badge>
+                );
+              })}
             </div>
 
             <div className="flex items-center gap-1 mt-0.5 text-xs text-muted-foreground">

@@ -1,7 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Users, Star, Heart, Plus } from "lucide-react";
+import { Users, Star, Heart, Plus, HandCoins } from "lucide-react";
 import { useGroupTrips } from "@/hooks/useCommunityPosts";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -83,6 +83,10 @@ const GroupTripsList = () => {
                       <span className="text-sm text-muted-foreground">per person</span>
                     </div>
                   )}
+                  <Badge className="bg-accent/20 text-accent-foreground border border-accent/30 gap-1 text-xs w-fit">
+                    <HandCoins className="h-3 w-3" />
+                    Looking for Buddies to split costs
+                  </Badge>
                   {trip.highlights?.length > 0 && (
                     <div className="flex flex-wrap gap-1">
                       {trip.highlights.slice(0, 3).map((h: string, i: number) => (

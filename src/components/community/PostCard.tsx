@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Heart, MessageSquare, Share2, MapPin, Bookmark, UserPlus, Eye } from "lucide-react";
+import { Heart, MessageSquare, Share2, MapPin, Bookmark, UserPlus, HandCoins } from "lucide-react";
 import type { CommunityPost } from "@/hooks/useCommunityPosts";
 import { usePostInteractions } from "@/hooks/useCommunityPosts";
 import CommentSection from "./CommentSection";
@@ -76,7 +76,13 @@ const PostCard = ({ post }: PostCardProps) => {
 
         {post.tags.length > 0 && (
           <div className="flex flex-wrap gap-1 mb-4">
-            {post.tags.map((tag) => (
+            {post.tags.includes("cost-sharing") && (
+              <Badge className="bg-accent/20 text-accent-foreground border border-accent/30 gap-1 text-xs">
+                <HandCoins className="h-3 w-3" />
+                Looking for Buddies to split costs
+              </Badge>
+            )}
+            {post.tags.filter(t => t !== "cost-sharing").map((tag) => (
               <Badge key={tag} variant="secondary" className="text-xs cursor-pointer hover:bg-primary hover:text-primary-foreground">
                 #{tag}
               </Badge>

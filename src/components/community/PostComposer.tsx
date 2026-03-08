@@ -2,8 +2,11 @@ import { useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Camera, MapPin, Send, X } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { Camera, MapPin, Send, X, HandCoins } from "lucide-react";
 import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { useCommunityPosts } from "@/hooks/useCommunityPosts";
 
@@ -17,6 +20,7 @@ const PostComposer = ({ initialText = "", onClear }: PostComposerProps) => {
   const [location, setLocation] = useState("");
   const [showLocation, setShowLocation] = useState(false);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [costSharing, setCostSharing] = useState(false);
   const [previews, setPreviews] = useState<string[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
   const { createPost } = useCommunityPosts();
@@ -39,6 +43,7 @@ const PostComposer = ({ initialText = "", onClear }: PostComposerProps) => {
   const handleSubmit = () => {
     if (!content.trim()) return;
     const tags = content.match(/#\w+/g)?.map((t) => t.slice(1)) || [];
+    if (costSharing && !tags.includes("cost-sharing")) tags.push("cost-sharing");
     createPost.mutate(
       { content, location: location || undefined, tags, imageFiles: selectedFiles },
       {
@@ -47,6 +52,8 @@ const PostComposer = ({ initialText = "", onClear }: PostComposerProps) => {
           setLocation("");
           setSelectedFiles([]);
           setPreviews([]);
+          setShowLocation(false);
+          setCostSharing(false);
           setShowLocation(false);
           onClear?.();
         },
@@ -97,6 +104,13 @@ const PostComposer = ({ initialText = "", onClear }: PostComposerProps) => {
           />
         )}
 
+        {costSharing && (
+          <Badge className="bg-accent/20 text-accent-foreground border border-accent/30 gap-1.5">
+            <HandCoins className="h-3.5 w-3.5" />
+            Looking for Buddies to split costs
+          </Badge>
+        )}
+
         <div className="flex items-center justify-between">
           <div className="flex gap-2">
             <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={handleFileChange} />
@@ -108,6 +122,12 @@ const PostComposer = ({ initialText = "", onClear }: PostComposerProps) => {
               <MapPin className="h-4 w-4 mr-2" />
               Location
             </Button>
+            <div className="flex items-center gap-1.5 ml-2">
+              <Switch id="cost-share" checked={costSharing} onCheckedChange={setCostSharing} className="scale-75" />
+              <Label htmlFor="cost-share" className="text-xs text-muted-foreground cursor-pointer">
+                Split Costs
+              </Label>
+            </div>
           </div>
           <Button
             className="gradient-hero text-primary-foreground"
