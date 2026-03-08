@@ -1261,8 +1261,8 @@ const PlanTrip = () => {
           </div>
 
 
-          {/* Center Panel - Trip Planner */}
-          <div className="lg:col-span-2">
+          {/* Center Panel - Trip Planner (shown first on mobile) */}
+          <div className="order-1 lg:order-2 lg:col-span-2">
             <div className="flex flex-col gap-4 mb-6">
               <div className="flex justify-between items-center flex-wrap gap-3">
                 <div>

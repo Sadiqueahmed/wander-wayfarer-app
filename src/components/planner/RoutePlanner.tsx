@@ -602,7 +602,7 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
                               variant="ghost"
                               size="sm"
                               onClick={() => removeWaypoint(waypoint.id)}
-                              className="opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:text-destructive/80"
+                              className="sm:opacity-0 sm:group-hover:opacity-100 transition-opacity text-destructive hover:text-destructive/80"
                             >
                               <Trash2 className="h-4 w-4" />
                             </Button>
