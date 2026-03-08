@@ -255,6 +255,7 @@ const PermitStatusTracker = ({ userId }: PermitStatusTrackerProps) => {
                       hasPhoto={vaultDocs.includes("passport_photo")}
                       hasPAN={vaultDocs.includes("pan")}
                       tripDate={permit.trip_date}
+                      aadhaarFilePath={aadhaarFilePath}
                     />
                   )}
                 </div>
