@@ -196,110 +196,145 @@ const FeaturedDestinations = () => {
     }
   };
 
+  const [showAll, setShowAll] = useState(false);
+  const displayedDestinations = showAll ? destinations : destinations.slice(0, 6);
+
   return (
-    <section className="py-16 bg-muted/30">
+    <section className="py-20 bg-muted/30">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-12">
-          <h2 className="text-4xl md:text-5xl font-bold mb-4">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.5 }}
+          className="text-center mb-14"
+        >
+          <span className="inline-block px-4 py-1.5 rounded-full bg-primary/10 text-primary text-sm font-medium mb-4">
+            Explore Northeast
+          </span>
+          <h2 className="text-3xl md:text-4xl font-bold mb-4">
             Featured <span className="text-primary">Destinations</span>
           </h2>
-          <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+          <p className="text-muted-foreground max-w-2xl mx-auto">
             Discover the most breathtaking destinations across India, especially the unexplored Northeast
           </p>
-        </div>
+        </motion.div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {destinations.map((destination) => (
-            <Card key={destination.id} className="trip-card group overflow-hidden">
-              <div className="relative">
-                <img 
-                  src={destination.image}
-                  alt={destination.name}
-                  className="w-full h-64 object-cover group-hover:scale-110 transition-transform duration-500"
-                />
-                <div className="absolute top-4 left-4">
-                  <Badge className={getCategoryColor(destination.category)}>
-                    {destination.category}
-                  </Badge>
-                </div>
-                <div className="absolute top-4 right-4 bg-white/90 backdrop-blur-sm rounded-full px-3 py-1 flex items-center space-x-1">
-                  <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
-                  <span className="text-sm font-medium">{destination.rating}</span>
-                </div>
-              </div>
-
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className="text-xl font-bold">{destination.name}</h3>
-                  <div className="flex items-center text-muted-foreground text-sm">
-                    <MapPin className="h-4 w-4 mr-1" />
-                    {destination.state}
-                  </div>
-                </div>
-
-                <p className="text-muted-foreground mb-4 line-clamp-2">
-                  {destination.description}
-                </p>
-
-                {(() => {
-                  const status = getBestTimeStatus(destination.name);
-                  return (
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <div className={`flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-md mb-3 ${
-                            status.isIdeal
-                              ? "bg-accent/20 text-accent-foreground"
-                              : "bg-destructive/10 text-destructive"
-                          }`}>
-                            {status.isIdeal ? (
-                              <CalendarCheck className="h-3.5 w-3.5" />
-                            ) : (
-                              <AlertTriangle className="h-3.5 w-3.5" />
-                            )}
-                            <span>{status.isIdeal ? "Great time to visit" : "Off-season"}</span>
-                            <span className="text-muted-foreground ml-auto">{status.label}</span>
-                          </div>
-                        </TooltipTrigger>
-                        <TooltipContent side="top" className="max-w-[220px] text-xs">
-                          {status.reason}
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                  );
-                })()}
-
-                <div className="flex items-center justify-between mb-4">
-                  <div className="flex items-center text-sm text-muted-foreground">
-                    <Clock className="h-4 w-4 mr-1" />
-                    {destination.duration}
-                  </div>
-                  <div className="text-sm text-muted-foreground">
-                    {destination.reviews.toLocaleString()} reviews
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap gap-2 mb-4">
-                  {destination.highlights.slice(0, 2).map((highlight) => (
-                    <Badge key={highlight} variant="outline" className="text-xs">
-                      {highlight}
+          {displayedDestinations.map((destination, index) => (
+            <motion.div
+              key={destination.id}
+              initial={{ opacity: 0, y: 30 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.4, delay: index * 0.05 }}
+            >
+              <Card className="trip-card group overflow-hidden h-full">
+                <div className="relative">
+                  <img 
+                    src={destination.image}
+                    alt={destination.name}
+                    className="w-full h-64 object-cover group-hover:scale-110 transition-transform duration-500"
+                  />
+                  <div className="absolute top-4 left-4">
+                    <Badge className={getCategoryColor(destination.category)}>
+                      {destination.category}
                     </Badge>
-                  ))}
+                  </div>
+                  <div className="absolute top-4 right-4 bg-card/90 backdrop-blur-sm rounded-full px-3 py-1 flex items-center space-x-1">
+                    <Star className="h-4 w-4 fill-primary text-primary" />
+                    <span className="text-sm font-medium">{destination.rating}</span>
+                  </div>
                 </div>
 
-                <button className="w-full bg-primary hover:bg-primary/90 text-primary-foreground py-2 px-4 rounded-md transition-colors font-medium">
-                  Plan Trip to {destination.name}
-                </button>
-              </CardContent>
-            </Card>
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between mb-2">
+                    <h3 className="text-xl font-bold">{destination.name}</h3>
+                    <div className="flex items-center text-muted-foreground text-sm">
+                      <MapPin className="h-4 w-4 mr-1" />
+                      {destination.state}
+                    </div>
+                  </div>
+
+                  <p className="text-muted-foreground mb-4 line-clamp-2">
+                    {destination.description}
+                  </p>
+
+                  {(() => {
+                    const status = getBestTimeStatus(destination.name);
+                    return (
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <div className={`flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-md mb-3 ${
+                              status.isIdeal
+                                ? "bg-accent/20 text-accent-foreground"
+                                : "bg-destructive/10 text-destructive"
+                            }`}>
+                              {status.isIdeal ? (
+                                <CalendarCheck className="h-3.5 w-3.5" />
+                              ) : (
+                                <AlertTriangle className="h-3.5 w-3.5" />
+                              )}
+                              <span>{status.isIdeal ? "Great time to visit" : "Off-season"}</span>
+                              <span className="text-muted-foreground ml-auto">{status.label}</span>
+                            </div>
+                          </TooltipTrigger>
+                          <TooltipContent side="top" className="max-w-[220px] text-xs">
+                            {status.reason}
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    );
+                  })()}
+
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center text-sm text-muted-foreground">
+                      <Clock className="h-4 w-4 mr-1" />
+                      {destination.duration}
+                    </div>
+                    <div className="text-sm text-muted-foreground">
+                      {destination.reviews.toLocaleString()} reviews
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2 mb-4">
+                    {destination.highlights.slice(0, 2).map((highlight) => (
+                      <Badge key={highlight} variant="outline" className="text-xs">
+                        {highlight}
+                      </Badge>
+                    ))}
+                  </div>
+
+                  <Button className="w-full" asChild>
+                    <a href={`/plan?to=${encodeURIComponent(destination.name)}`}>
+                      Plan Trip to {destination.name}
+                    </a>
+                  </Button>
+                </CardContent>
+              </Card>
+            </motion.div>
           ))}
         </div>
 
-        <div className="text-center mt-12">
-          <button className="gradient-accent text-white px-8 py-3 rounded-lg font-medium hover:opacity-90 transition-opacity">
-            Explore All Northeast Destinations
-          </button>
-        </div>
+        {!showAll && destinations.length > 6 && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            whileInView={{ opacity: 1 }}
+            viewport={{ once: true }}
+            className="text-center mt-12"
+          >
+            <Button
+              variant="outline"
+              size="lg"
+              onClick={() => setShowAll(true)}
+              className="gap-2"
+            >
+              View All {destinations.length} Destinations
+              <ChevronDown className="h-4 w-4" />
+            </Button>
+          </motion.div>
+        )}
       </div>
     </section>
   );
