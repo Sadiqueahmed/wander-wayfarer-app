@@ -219,7 +219,7 @@ const Guides = () => {
                   </div>
 
                   <div className="flex gap-2">
-                    <Button className="flex-1">Read Full Guide</Button>
+                    <Button className="flex-1" onClick={() => navigate(`/guides/${featured.slug}`)}>Read Full Guide</Button>
                     {featured.destination_preload && (
                       <Button variant="outline" className="gap-1.5" onClick={() => handleLoadItinerary(featured)}>
                         <ArrowRight className="h-4 w-4" /> Load Itinerary
@@ -286,7 +286,7 @@ const Guides = () => {
             Convert your trip diary into a guide and help fellow travelers explore the Northeast
           </p>
           <div className="flex gap-3 justify-center flex-wrap">
-            <Button variant="secondary" size="lg" onClick={() => navigate("/profile")}>
+            <Button variant="secondary" size="lg" onClick={() => navigate("/guides/write")}>
               <BookOpen className="h-5 w-5 mr-2" /> Write a Guide
             </Button>
             <Button variant="outline" size="lg" className="border-primary-foreground/30 text-primary-foreground hover:bg-primary-foreground/10">
@@ -310,6 +310,7 @@ interface GuideCardProps {
 }
 
 const GuideCard = ({ guide, onLike, onLoadItinerary, AuthorBadge }: GuideCardProps) => {
+  const navigate = useNavigate();
   const catLabel = categories.find((c) => c.key === guide.category)?.label || guide.category;
   const CatIcon = categories.find((c) => c.key === guide.category)?.icon || BookOpen;
 
@@ -394,7 +395,7 @@ const GuideCard = ({ guide, onLike, onLoadItinerary, AuthorBadge }: GuideCardPro
         </div>
 
         <div className="flex gap-2">
-          <Button className="flex-1" variant="outline">Read Guide</Button>
+          <Button className="flex-1" variant="outline" onClick={() => navigate(`/guides/${guide.slug}`)}>Read Guide</Button>
           {guide.destination_preload && (
             <Button size="sm" className="gap-1" onClick={onLoadItinerary}>
               <ArrowRight className="h-3.5 w-3.5" /> Load Route

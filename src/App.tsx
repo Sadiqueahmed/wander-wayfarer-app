@@ -14,6 +14,8 @@ import DestinationDetail from "./pages/DestinationDetail";
 import Campendium from "./pages/Campendium";
 import Northeast from "./pages/Northeast";
 import Guides from "./pages/Guides";
+import GuideDetail from "./pages/GuideDetail";
+import WriteGuide from "./pages/WriteGuide";
 import Community from "./pages/Community";
 import AuthPage from "./pages/AuthPage";
 import Profile from "./pages/Profile";
@@ -59,6 +61,8 @@ const App = () => {
               <Route path="/campendium" element={<Campendium />} />
               <Route path="/northeast" element={<Northeast />} />
               <Route path="/guides" element={<Guides />} />
+              <Route path="/guides/write" element={<WriteGuide />} />
+              <Route path="/guides/:slug" element={<GuideDetail />} />
               <Route path="/community" element={<Community />} />
               <Route path="/community/:id" element={<CommunityDetail />} />
               <Route path="/auth" element={<AuthPage />} />
