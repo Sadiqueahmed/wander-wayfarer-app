@@ -236,8 +236,8 @@ const Guides = () => {
       {/* Grid */}
       <section className="py-12 bg-muted/30">
         <div className="container mx-auto px-4">
-          <div className="flex justify-between items-center mb-8">
-            <h2 className="text-3xl font-bold">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-8">
+            <h2 className="text-2xl sm:text-3xl font-bold">
               {activeCategory === "all" ? "Latest Guides" : categories.find(c => c.key === activeCategory)?.label}
             </h2>
             <span className="text-sm text-muted-foreground">{gridGuides.length} guide{gridGuides.length !== 1 ? "s" : ""}</span>
