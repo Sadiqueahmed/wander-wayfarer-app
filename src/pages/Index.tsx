@@ -19,7 +19,7 @@ const Index = () => {
       <Hero />
       
       {/* 2. Trust Banner - Quick social proof */}
-      <TrustBanner className="my-[15px]" />
+      <TrustBanner />
       
       {/* 3. How It Works - Explain the process */}
       <HowItWorks />

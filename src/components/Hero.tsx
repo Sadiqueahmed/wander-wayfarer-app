@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
@@ -16,8 +17,15 @@ const Hero = () => {
     setSearchData((prev) => ({ ...prev, [field]: value }));
   };
 
+  const navigate = useNavigate();
+
   const handleSearch = () => {
-    window.location.href = `/plan?from=${encodeURIComponent(searchData.from)}&to=${encodeURIComponent(searchData.to)}&date=${searchData.startDate}&travelers=${searchData.travelers}`;
+    const params = new URLSearchParams();
+    if (searchData.from) params.set("from", searchData.from);
+    if (searchData.to) params.set("to", searchData.to);
+    if (searchData.startDate) params.set("date", searchData.startDate);
+    if (searchData.travelers) params.set("travelers", searchData.travelers);
+    navigate(`/plan?${params.toString()}`);
   };
 
   return (
