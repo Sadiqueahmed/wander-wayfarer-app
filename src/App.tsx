@@ -64,6 +64,7 @@ const App = () => {
               <Route path="/profile" element={<Profile />} />
               <Route path="/user/:userId" element={<UserProfile />} />
               <Route path="/messages" element={<Messages />} />
+              <Route path="/vendor-dashboard" element={<VendorDashboard />} />
               
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />

@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Heart, MessageSquare, Share2, MapPin, Bookmark, UserPlus, UserCheck, HandCoins, Eye, Route, Users, CheckCircle2 } from "lucide-react";
+import { Heart, MessageSquare, Share2, MapPin, Bookmark, UserPlus, UserCheck, HandCoins, Eye, Route, Users, CheckCircle2, Languages, Loader2 } from "lucide-react";
 import type { CommunityPost } from "@/hooks/useCommunityPosts";
 import { usePostInteractions, useUserFollows } from "@/hooks/useCommunityPosts";
 import { usePostReach } from "@/hooks/usePostReach";
