@@ -390,6 +390,11 @@ const ExportDialog: React.FC<ExportDialogProps> = ({
 <h1>${tripData.title || 'Trip Itinerary'}</h1>
 <p class="muted">Generated on ${new Date().toLocaleDateString('en-IN', { dateStyle: 'long' })}</p>
 
+${(() => {
+        const mapImgUrl = staticMapUrl(validWps, 640, 300);
+        return mapImgUrl ? `<div style="margin:12px 0;"><img src="${mapImgUrl}" alt="Route Map" style="width:100%;max-width:640px;border-radius:6px;border:1px solid #e0e0e0;" /></div>` : '';
+      })()}
+
 <h2>📋 Trip Details</h2>
 <table>`;
 
