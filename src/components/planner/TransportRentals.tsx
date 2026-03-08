@@ -237,17 +237,21 @@ const TransportRentals = () => {
         </div>
       )}
 
-      {/* Two-column layout: Destination + Booking side by side on desktop */}
-      <div className="grid lg:grid-cols-2 gap-6">
-        {/* Left: Destination + Alerts */}
-        <div className="space-y-4">
-          <Card className="border-border/60">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-lg">Where are you headed?</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
+      {/* Booking & Planning Section — single card with clean sections */}
+      <Card className="border-[hsl(var(--forest))]/20">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-lg flex items-center gap-2">
+            <Sparkles className="h-4 w-4 text-[hsl(var(--earth))]" />
+            Book via TripWeave
+          </CardTitle>
+          <p className="text-xs text-muted-foreground">Fill in your trip details and we'll connect you with the agency.</p>
+        </CardHeader>
+        <CardContent>
+          <div className="grid md:grid-cols-2 gap-6">
+            {/* Left column: Trip details */}
+            <div className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="transport-dest">Destination</Label>
+                <Label htmlFor="transport-dest" className="text-xs font-medium">Destination</Label>
                 <Input
                   id="transport-dest"
                   placeholder="e.g. Shillong, Meghalaya"
@@ -256,88 +260,79 @@ const TransportRentals = () => {
                 />
               </div>
               {showTaxiAlert && (
-                <div className="flex items-start gap-3 p-3 rounded-lg bg-[hsl(var(--permit-alert))]/15 border border-[hsl(var(--permit-alert))]/30">
+                <div className="flex items-start gap-2.5 p-3 rounded-lg bg-[hsl(var(--permit-alert))]/15 border border-[hsl(var(--permit-alert))]/30">
                   <AlertTriangle className="h-4 w-4 text-[hsl(var(--permit-alert))] mt-0.5 shrink-0" />
-                  <div className="space-y-0.5">
+                  <div>
                     <p className="text-xs font-semibold text-[hsl(var(--permit-foreground))]">Taxi Union Advisory</p>
-                    <p className="text-xs text-muted-foreground">
-                      Local taxi unions in <strong>{destination}</strong> require visitors to hire local taxis for specific routes.
+                    <p className="text-[11px] text-muted-foreground">
+                      Local unions in <strong>{destination}</strong> require hiring local taxis for sightseeing routes.
                     </p>
                   </div>
                 </div>
               )}
-            </CardContent>
-          </Card>
-
-          {/* Union Helper */}
-          <UnionHelper destination={destination} />
-        </div>
-
-        {/* Right: Booking CTA */}
-        <Card className="border-[hsl(var(--forest))]/20 h-fit">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-lg flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-[hsl(var(--earth))]" />
-              Book via TripWeave
-            </CardTitle>
-            <p className="text-xs text-muted-foreground">Select an agency, fill in dates, and we'll help you connect.</p>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label>Rental Agency</Label>
-              <Select value={selectedAgency} onValueChange={setSelectedAgency}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select an agency" />
-                </SelectTrigger>
-                <SelectContent>
-                  {filteredAgencies.map((a) => (
-                    <SelectItem key={a.id} value={a.id}>
-                      {a.name} — ⭐ {a.rating}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="transport-pickup" className="text-xs">Pickup Date</Label>
-                <Input id="transport-pickup" type="date" value={pickupDate} onChange={(e) => setPickupDate(e.target.value)} />
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="transport-pickup" className="text-xs font-medium">Pickup Date</Label>
+                  <Input id="transport-pickup" type="date" value={pickupDate} onChange={(e) => setPickupDate(e.target.value)} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="transport-return" className="text-xs font-medium">Return Date</Label>
+                  <Input id="transport-return" type="date" value={returnDate} onChange={(e) => setReturnDate(e.target.value)} />
+                </div>
               </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="transport-return" className="text-xs">Return Date</Label>
-                <Input id="transport-return" type="date" value={returnDate} onChange={(e) => setReturnDate(e.target.value)} />
+              <div className="flex items-center gap-3 text-sm p-2.5 rounded-lg bg-muted/50">
+                <Label className="text-xs text-muted-foreground">Mode:</Label>
+                <span className={`text-xs ${!withDriver ? "font-semibold text-foreground" : "text-muted-foreground"}`}>Self-Drive</span>
+                <Switch checked={withDriver} onCheckedChange={setWithDriver} className="scale-90" />
+                <span className={`text-xs ${withDriver ? "font-semibold text-foreground" : "text-muted-foreground"}`}>With Driver</span>
               </div>
             </div>
-            <div className="flex items-center gap-3 text-sm p-2.5 rounded-lg bg-muted/50">
-              <Label className="text-xs text-muted-foreground">Mode:</Label>
-              <span className={`text-xs ${!withDriver ? "font-semibold text-foreground" : "text-muted-foreground"}`}>Self-Drive</span>
-              <Switch checked={withDriver} onCheckedChange={setWithDriver} className="scale-90" />
-              <span className={`text-xs ${withDriver ? "font-semibold text-foreground" : "text-muted-foreground"}`}>With Driver</span>
-            </div>
-            <Button
-              className="w-full bg-[hsl(142,71%,38%)] hover:bg-[hsl(142,71%,32%)] text-[hsl(var(--forest-foreground))] text-base py-5"
-              onClick={handleWhatsAppBook}
-              disabled={isSubmitting}
-            >
-              {isSubmitting ? (
-                <Loader2 className="h-5 w-5 mr-2 animate-spin" />
-              ) : (
-                <MessageCircle className="h-5 w-5 mr-2" />
-              )}
-              {isSubmitting ? "Saving..." : "Book via WhatsApp"}
-            </Button>
-            {lastBooking && (
-              <Button variant="outline" className="w-full" onClick={handleDownloadVoucher}>
-                <FileDown className="h-4 w-4 mr-2" />
-                Download Voucher ({lastBooking.bookingId})
+
+            {/* Right column: Agency select + CTA */}
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label className="text-xs font-medium">Rental Agency</Label>
+                <Select value={selectedAgency} onValueChange={setSelectedAgency}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select an agency" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {filteredAgencies.map((a) => (
+                      <SelectItem key={a.id} value={a.id}>
+                        {a.name} — ⭐ {a.rating}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <Button
+                className="w-full bg-[hsl(142,71%,38%)] hover:bg-[hsl(142,71%,32%)] text-[hsl(var(--forest-foreground))] text-base py-5"
+                onClick={handleWhatsAppBook}
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? (
+                  <Loader2 className="h-5 w-5 mr-2 animate-spin" />
+                ) : (
+                  <MessageCircle className="h-5 w-5 mr-2" />
+                )}
+                {isSubmitting ? "Saving..." : "Book via WhatsApp"}
               </Button>
-            )}
-            <p className="text-[10px] text-center text-muted-foreground">
-              Our team typically responds within 15 minutes during business hours.
-            </p>
-          </CardContent>
-        </Card>
-      </div>
+              {lastBooking && (
+                <Button variant="outline" className="w-full" onClick={handleDownloadVoucher}>
+                  <FileDown className="h-4 w-4 mr-2" />
+                  Download Voucher ({lastBooking.bookingId})
+                </Button>
+              )}
+              <p className="text-[10px] text-center text-muted-foreground">
+                Our team typically responds within 15 minutes during business hours.
+              </p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Union Helper — rate cards & handover info (separate section) */}
+      {destination && <UnionHelper destination={destination} />}
 
       {/* Trust strip */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-5 rounded-xl bg-[hsl(var(--forest))]">
