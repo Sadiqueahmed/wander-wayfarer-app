@@ -73,9 +73,9 @@ const Northeast = () => {
       </section>
 
       {/* Quick Jump Nav */}
-      <nav className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm border-b py-3">
+      <nav className="sticky top-16 z-30 bg-background/95 backdrop-blur-sm border-b py-2 sm:py-3">
         <div className="container mx-auto px-4">
-          <div className="flex gap-2 justify-center flex-wrap">
+          <div className="flex gap-1.5 sm:gap-2 justify-start sm:justify-center overflow-x-auto pb-1 -mx-4 px-4 sm:mx-0 sm:px-0">
             {sections.map((s) => {
               const Icon = s.icon;
               return (
@@ -83,7 +83,7 @@ const Northeast = () => {
                   key={s.id}
                   variant="ghost"
                   size="sm"
-                  className="gap-1.5 text-xs"
+                  className="gap-1 sm:gap-1.5 text-xs whitespace-nowrap shrink-0"
                   onClick={() => document.getElementById(s.id)?.scrollIntoView({ behavior: "smooth" })}
                 >
                   <Icon className="h-3.5 w-3.5" />
