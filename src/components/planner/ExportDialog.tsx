@@ -1251,6 +1251,77 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
                     </>
                   )}
 
+                  {/* ── ILP Permit Warnings ── */}
+                  {(() => {
+                    const ilpStates = detectILPStates(waypoints);
+                    if (ilpStates.length === 0) return null;
+                    return (
+                      <>
+                        <section className="rounded-xl border-2 border-destructive/30 bg-destructive/5 p-5">
+                          <h2 className="text-base font-bold text-destructive flex items-center gap-2 mb-3">
+                            <div className="h-6 w-6 rounded bg-destructive/10 flex items-center justify-center"><Shield className="h-3.5 w-3.5 text-destructive" /></div>
+                            Inner Line Permit (ILP) Required
+                            <Badge variant="destructive" className="text-[10px] ml-2">{ilpStates.length} {ilpStates.length === 1 ? 'state' : 'states'}</Badge>
+                          </h2>
+                          <p className="text-xs text-destructive/80 font-medium mb-4">
+                            ⚠️ Your route passes through <strong>{ilpStates.join(', ')}</strong> — ILP is mandatory for all Indian citizens. Entry without a valid permit is prohibited.
+                          </p>
+                          <div className="space-y-4">
+                            {ilpStates.map(state => {
+                              const info = ILP_STATES[state];
+                              return (
+                                <div key={state} className="rounded-lg bg-background border p-4 space-y-3">
+                                  <h3 className="font-bold text-sm flex items-center gap-2">
+                                    <Shield className="h-4 w-4 text-primary" />
+                                    {state}
+                                  </h3>
+                                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                    <div className="p-2 rounded bg-muted/50">
+                                      <p className="text-[10px] text-muted-foreground uppercase">Fee</p>
+                                      <p className="text-xs font-semibold">{info.fee}</p>
+                                    </div>
+                                    <div className="p-2 rounded bg-muted/50">
+                                      <p className="text-[10px] text-muted-foreground uppercase">Validity</p>
+                                      <p className="text-xs font-semibold">{info.validity}</p>
+                                    </div>
+                                    <div className="p-2 rounded bg-muted/50">
+                                      <p className="text-[10px] text-muted-foreground uppercase">Processing</p>
+                                      <p className="text-xs font-semibold">{info.processingDays}</p>
+                                    </div>
+                                    <div className="p-2 rounded bg-muted/50">
+                                      <p className="text-[10px] text-muted-foreground uppercase">Apply</p>
+                                      <a href={info.portalUrl} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-primary hover:underline truncate block">{info.portalUrl.replace('https://', '')}</a>
+                                    </div>
+                                  </div>
+                                  <div>
+                                    <p className="text-[10px] font-bold text-muted-foreground uppercase mb-1.5">Documents Required</p>
+                                    <div className="flex flex-wrap gap-1.5">
+                                      {info.docs.map((doc, i) => (
+                                        <Badge key={i} variant="outline" className="text-[10px]">{doc}</Badge>
+                                      ))}
+                                    </div>
+                                  </div>
+                                  <div>
+                                    <p className="text-[10px] font-bold text-muted-foreground uppercase mb-1.5">Tips</p>
+                                    <ul className="space-y-1">
+                                      {info.tips.map((tip, i) => (
+                                        <li key={i} className="text-xs text-muted-foreground flex items-start gap-1.5">
+                                          <AlertTriangle className="h-3 w-3 text-amber-500 mt-0.5 shrink-0" />
+                                          {tip}
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </section>
+                        <Separator />
+                      </>
+                    );
+                  })()}
+
                   {/* ── Travel Tips ── */}
                   <section>
                     <h2 className="text-base font-bold text-foreground flex items-center gap-2 mb-4">
