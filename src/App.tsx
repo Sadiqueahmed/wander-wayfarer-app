@@ -13,14 +13,21 @@ import Guides from "./pages/Guides";
 import Community from "./pages/Community";
 import AuthPage from "./pages/AuthPage";
 import Profile from "./pages/Profile";
+import { usePushSubscription } from "./hooks/usePushSubscription";
 
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
 
+function PushSubscriptionManager() {
+  usePushSubscription();
+  return null;
+}
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
+      <PushSubscriptionManager />
       <Toaster />
       <Sonner />
       <BrowserRouter>
