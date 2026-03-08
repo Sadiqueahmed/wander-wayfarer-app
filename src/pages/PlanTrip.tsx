@@ -1266,7 +1266,7 @@ const PlanTrip = () => {
             <div className="flex flex-col gap-4 mb-6">
               <div className="flex justify-between items-center flex-wrap gap-3">
                 <div>
-                  <h1 className="text-3xl font-bold">Bespoke Itinerary</h1>
+                  <h1 className="text-2xl sm:text-3xl font-bold">Bespoke Itinerary</h1>
                   <p className="text-muted-foreground">{tripData.title}</p>
                 </div>
                 <div className="flex gap-2 flex-wrap">
