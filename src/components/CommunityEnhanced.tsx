@@ -5,13 +5,14 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Search, Filter, MapIcon } from "lucide-react";
+import { Search, Filter, MapIcon, Bike } from "lucide-react";
 import { useState } from "react";
 import CommunityHero from "./community/CommunityHero";
 import CommunityFeed from "./community/CommunityFeed";
 import GroupTripsList from "./community/GroupTripsList";
 import PhotoGallery from "./community/PhotoGallery";
 import LeaderboardTab from "./community/LeaderboardTab";
+import BikerhoodTab from "./community/bikerhood/BikerhoodTab";
 
 const travelChallenges = [
   { title: "Northeast Explorer", description: "Visit all 8 Northeast states", progress: 60, reward: "₹5,000 voucher" },
@@ -61,8 +62,11 @@ const CommunityEnhanced = () => {
       <section className="py-8">
         <div className="container mx-auto px-4">
           <Tabs defaultValue="feed" className="w-full">
-            <TabsList className="w-full max-w-2xl mx-auto grid grid-cols-5 overflow-x-auto">
+            <TabsList className="w-full max-w-3xl mx-auto grid grid-cols-6 overflow-x-auto">
               <TabsTrigger value="feed">Feed</TabsTrigger>
+              <TabsTrigger value="bikerhood" className="gap-1.5">
+                <Bike className="h-3.5 w-3.5" /> Bikerhood
+              </TabsTrigger>
               <TabsTrigger value="trips">Group Trips</TabsTrigger>
               <TabsTrigger value="photos">Photos</TabsTrigger>
               <TabsTrigger value="challenges">Challenges</TabsTrigger>
@@ -74,6 +78,10 @@ const CommunityEnhanced = () => {
                 composerInitialText={composerText}
                 onComposerClear={() => setComposerText("")}
               />
+            </TabsContent>
+
+            <TabsContent value="bikerhood" className="mt-8">
+              <BikerhoodTab />
             </TabsContent>
 
             <TabsContent value="trips" className="mt-8">

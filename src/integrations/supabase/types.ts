@@ -513,6 +513,83 @@ export type Database = {
         }
         Relationships: []
       }
+      ride_participants: {
+        Row: {
+          id: string
+          joined_at: string
+          ride_id: string
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          joined_at?: string
+          ride_id: string
+          user_id: string
+        }
+        Update: {
+          id?: string
+          joined_at?: string
+          ride_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ride_participants_ride_id_fkey"
+            columns: ["ride_id"]
+            isOneToOne: false
+            referencedRelation: "ride_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ride_plans: {
+        Row: {
+          created_at: string
+          creator_id: string
+          description: string | null
+          difficulty: string
+          id: string
+          is_rain_ready: boolean | null
+          max_riders: number
+          ride_date: string
+          route: string
+          status: string
+          title: string
+          updated_at: string
+          vehicle_tags: string[] | null
+        }
+        Insert: {
+          created_at?: string
+          creator_id: string
+          description?: string | null
+          difficulty?: string
+          id?: string
+          is_rain_ready?: boolean | null
+          max_riders?: number
+          ride_date: string
+          route: string
+          status?: string
+          title: string
+          updated_at?: string
+          vehicle_tags?: string[] | null
+        }
+        Update: {
+          created_at?: string
+          creator_id?: string
+          description?: string | null
+          difficulty?: string
+          id?: string
+          is_rain_ready?: boolean | null
+          max_riders?: number
+          ride_date?: string
+          route?: string
+          status?: string
+          title?: string
+          updated_at?: string
+          vehicle_tags?: string[] | null
+        }
+        Relationships: []
+      }
       road_reports: {
         Row: {
           created_at: string
