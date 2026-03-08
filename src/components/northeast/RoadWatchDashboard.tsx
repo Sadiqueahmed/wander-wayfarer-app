@@ -156,6 +156,15 @@ const RoadWatchDashboard = ({ filterRoute }: RoadWatchDashboardProps) => {
     fetchCommunityData();
   }, [fetchTrafficData, fetchCommunityData]);
 
+  // Auto-refresh highways every 10 minutes when infra tab is active
+  useEffect(() => {
+    if (activeTab !== "infra") return;
+    // Fetch immediately if no data yet
+    if (!highwayData) fetchHighwaysOnly();
+    const interval = setInterval(fetchHighwaysOnly, 10 * 60 * 1000);
+    return () => clearInterval(interval);
+  }, [activeTab]);
+
   const allConditions = [...trafficData, ...scrapeData, ...communityData];
   const restrictedCount = allConditions.filter(c => c.status === "restricted").length;
   const cautionCount = allConditions.filter(c => c.status === "caution").length;
