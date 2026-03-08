@@ -507,7 +507,7 @@ const Header = () => {
             )}
           </div>
           <div className="border-t border-border px-4 py-2 flex items-center justify-between text-xs text-muted-foreground">
-            <span>{destinations.length} destinations indexed</span>
+            <span>{searching ? "Searching…" : searchQuery.trim() ? `${liveResults.length} results` : "Live search powered by Supabase"}</span>
             <div className="flex items-center gap-2">
               <kbd className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px]">↑↓</kbd>
               <span>navigate</span>
