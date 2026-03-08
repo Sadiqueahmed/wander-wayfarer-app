@@ -61,6 +61,8 @@ const App = () => {
               <Route path="/campendium" element={<Campendium />} />
               <Route path="/northeast" element={<Northeast />} />
               <Route path="/guides" element={<Guides />} />
+              <Route path="/guides/write" element={<WriteGuide />} />
+              <Route path="/guides/:slug" element={<GuideDetail />} />
               <Route path="/community" element={<Community />} />
               <Route path="/community/:id" element={<CommunityDetail />} />
               <Route path="/auth" element={<AuthPage />} />
