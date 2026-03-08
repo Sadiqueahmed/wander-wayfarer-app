@@ -24,6 +24,7 @@ import {
   ArrowRight,
   Zap
 } from "lucide-react";
+import PermitGate, { detectPermitStates } from "@/components/northeast/PermitGate";
 
 const AIPlanner = () => {
   const [step, setStep] = useState(1);
