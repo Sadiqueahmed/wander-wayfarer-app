@@ -64,7 +64,8 @@ const CommunityEnhanced = () => {
       <section className="py-6">
         <div className="container mx-auto px-4">
           <Tabs defaultValue="feed" className="w-full">
-            <TabsList className="w-full max-w-5xl mx-auto grid grid-cols-8 overflow-x-auto mb-6">
+            <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 mb-6">
+              <TabsList className="inline-flex w-max sm:grid sm:w-full sm:max-w-5xl sm:mx-auto sm:grid-cols-8 gap-0.5">
               <TabsTrigger value="feed">Feed</TabsTrigger>
               <TabsTrigger value="communities" className="gap-1.5">
                 <Users className="h-3.5 w-3.5" /> Communities

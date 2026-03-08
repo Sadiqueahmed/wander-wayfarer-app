@@ -157,21 +157,22 @@ const Destinations = () => {
 
       <main className="max-w-6xl mx-auto px-4 py-6">
         {/* Category + Biker Filter */}
-        <div className="flex flex-wrap items-center gap-2 mb-6">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mb-6">
           {CATEGORIES.map(c => {
             const Icon = c.icon;
             return (
               <Button key={c.id} variant={selectedCategory === c.id ? 'default' : 'outline'} size="sm"
+                className="text-xs sm:text-sm"
                 onClick={() => setSelectedCategory(c.id)}>
-                <Icon className="h-4 w-4 mr-1" />{c.label}
+                <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1" /><span className="hidden sm:inline">{c.label}</span><span className="sm:hidden">{c.label.split(' ')[0]}</span>
               </Button>
             );
           })}
-          <div className="ml-auto">
+          <div className="w-full sm:w-auto sm:ml-auto mt-1 sm:mt-0">
             <Button variant={showBikerOnly ? 'default' : 'outline'} size="sm"
               onClick={() => setShowBikerOnly(!showBikerOnly)}
-              className={showBikerOnly ? 'bg-secondary text-secondary-foreground' : ''}>
-              <Bike className="h-4 w-4 mr-1" />Biker-Friendly
+              className={`text-xs sm:text-sm ${showBikerOnly ? 'bg-secondary text-secondary-foreground' : ''}`}>
+              <Bike className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1" />Biker-Friendly
             </Button>
           </div>
         </div>

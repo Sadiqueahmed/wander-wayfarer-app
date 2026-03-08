@@ -125,7 +125,7 @@ const Hero = () => {
           </Card>
 
           {/* Stats */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mt-10 max-w-2xl mx-auto">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 mt-6 sm:mt-10 max-w-2xl mx-auto">
             {[
             { value: "8", label: "NE States Covered" },
             { value: "3", label: "Permit States" },
@@ -133,8 +133,8 @@ const Hero = () => {
             { value: "24/7", label: "AI Support" }].
             map((stat) =>
             <div key={stat.label} className="text-center">
-                <div className="text-3xl font-bold text-white">{stat.value}</div>
-                <div className="text-white/70 text-sm mt-0.5 my-[19px]">{stat.label}</div>
+                <div className="text-2xl sm:text-3xl font-bold text-white">{stat.value}</div>
+                <div className="text-white/70 text-xs sm:text-sm mt-0.5">{stat.label}</div>
               </div>
             )}
           </div>
