@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Menu, User, Search, Globe, LogOut, MapPin, BookOpen, Compass, Mountain, Users as UsersIcon, Clock, TrendingUp, Star, X } from "lucide-react";
