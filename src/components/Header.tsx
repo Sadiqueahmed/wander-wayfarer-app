@@ -137,9 +137,9 @@ const Header = () => {
                   {item.name}
                 </a>
               ))}
-              <a href="/ai-planner"
+              <a href="/about"
                 className="text-foreground hover:text-primary transition-colors duration-200 font-medium flex items-center">
-                AI Planner
+                About Us
               </a>
             </nav>
 
