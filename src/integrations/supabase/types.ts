@@ -520,6 +520,91 @@ export type Database = {
         }
         Relationships: []
       }
+      trip_diary_entries: {
+        Row: {
+          created_at: string
+          day_number: number
+          entry_date: string | null
+          id: string
+          is_published: boolean
+          mood: string | null
+          reflection: string | null
+          trip_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          day_number?: number
+          entry_date?: string | null
+          id?: string
+          is_published?: boolean
+          mood?: string | null
+          reflection?: string | null
+          trip_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          day_number?: number
+          entry_date?: string | null
+          id?: string
+          is_published?: boolean
+          mood?: string | null
+          reflection?: string | null
+          trip_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trip_diary_entries_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "trips"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      trip_diary_photos: {
+        Row: {
+          caption: string | null
+          created_at: string
+          diary_entry_id: string
+          display_order: number
+          id: string
+          image_url: string
+          user_id: string
+        }
+        Insert: {
+          caption?: string | null
+          created_at?: string
+          diary_entry_id: string
+          display_order?: number
+          id?: string
+          image_url: string
+          user_id: string
+        }
+        Update: {
+          caption?: string | null
+          created_at?: string
+          diary_entry_id?: string
+          display_order?: number
+          id?: string
+          image_url?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trip_diary_photos_diary_entry_id_fkey"
+            columns: ["diary_entry_id"]
+            isOneToOne: false
+            referencedRelation: "trip_diary_entries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       trip_reviews: {
         Row: {
           created_at: string
