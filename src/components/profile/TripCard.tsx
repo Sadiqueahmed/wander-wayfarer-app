@@ -486,6 +486,19 @@ const TripCard = ({ trip, variant, userId, onUpdate }: TripCardProps) => {
           </Collapsible>
         )}
       </CardContent>
+
+      {/* Vibe Rating Dialog */}
+      {vibeTargetUser && (
+        <VibeRatingDialog
+          open={showVibeRating}
+          onOpenChange={setShowVibeRating}
+          tripId={trip.id}
+          ratedUserId={vibeTargetUser.id}
+          ratedUserName={vibeTargetUser.name}
+          raterId={userId}
+          onRated={onUpdate}
+        />
+      )}
     </Card>
   );
 };
