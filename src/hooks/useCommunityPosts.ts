@@ -13,12 +13,20 @@ export interface CommunityPost {
   tags: string[];
   created_at: string;
   updated_at: string;
-  profiles: { full_name: string | null; avatar_url: string | null } | null;
+  profiles: {
+    full_name: string | null;
+    avatar_url: string | null;
+    is_verified?: boolean;
+    bio?: string | null;
+    location?: string | null;
+  } | null;
   images: { id: string; image_url: string; display_order: number }[];
   likes_count: number;
   comments_count: number;
   user_has_liked: boolean;
   user_has_bookmarked: boolean;
+  user_is_following?: boolean;
+  mutual_communities?: string[];
 }
 
 const PAGE_SIZE = 10;
