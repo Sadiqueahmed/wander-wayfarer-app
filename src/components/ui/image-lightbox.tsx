@@ -66,28 +66,80 @@ const ImageLightbox = ({ images, initialIndex = 0, open, onOpenChange }: ImageLi
     return () => window.removeEventListener("keydown", handleKey);
   }, [open, goNext, goPrev, onOpenChange]);
 
-  // Touch/swipe support
+  // Touch: swipe + pinch-to-zoom + pan
   const touchStartX = useRef<number | null>(null);
   const touchStartY = useRef<number | null>(null);
   const SWIPE_THRESHOLD = 50;
 
+  const getDistance = (t1: React.Touch, t2: React.Touch) =>
+    Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+
   const handleTouchStart = useCallback((e: React.TouchEvent) => {
-    touchStartX.current = e.touches[0].clientX;
-    touchStartY.current = e.touches[0].clientY;
-  }, []);
+    if (e.touches.length === 2) {
+      // Pinch start
+      pinchStartDist.current = getDistance(e.touches[0], e.touches[1]);
+      pinchStartScale.current = scale;
+      panStart.current = null;
+      touchStartX.current = null;
+    } else if (e.touches.length === 1) {
+      if (isZoomed) {
+        // Pan start
+        panStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        panStartTranslate.current = { ...translate };
+        touchStartX.current = null;
+      } else {
+        // Swipe start
+        touchStartX.current = e.touches[0].clientX;
+        touchStartY.current = e.touches[0].clientY;
+        panStart.current = null;
+      }
+    }
+  }, [scale, isZoomed, translate]);
+
+  const handleTouchMove = useCallback((e: React.TouchEvent) => {
+    if (e.touches.length === 2 && pinchStartDist.current !== null) {
+      // Pinch move
+      const dist = getDistance(e.touches[0], e.touches[1]);
+      const newScale = Math.min(5, Math.max(1, pinchStartScale.current * (dist / pinchStartDist.current)));
+      setScale(newScale);
+      if (newScale <= 1.05) setTranslate({ x: 0, y: 0 });
+      e.preventDefault();
+    } else if (e.touches.length === 1 && panStart.current && isZoomed) {
+      // Pan move
+      const dx = e.touches[0].clientX - panStart.current.x;
+      const dy = e.touches[0].clientY - panStart.current.y;
+      setTranslate({
+        x: panStartTranslate.current.x + dx,
+        y: panStartTranslate.current.y + dy,
+      });
+      e.preventDefault();
+    }
+  }, [isZoomed]);
 
   const handleTouchEnd = useCallback((e: React.TouchEvent) => {
-    if (touchStartX.current === null || touchStartY.current === null) return;
-    const dx = e.changedTouches[0].clientX - touchStartX.current;
-    const dy = e.changedTouches[0].clientY - touchStartY.current;
-    // Only trigger if horizontal swipe is dominant
-    if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > SWIPE_THRESHOLD) {
-      if (dx < 0) goNext();
-      else goPrev();
+    // End pinch
+    if (pinchStartDist.current !== null && e.touches.length < 2) {
+      pinchStartDist.current = null;
+      if (scale <= 1.05) resetZoom();
+      return;
+    }
+    // End pan (when zoomed)
+    if (panStart.current) {
+      panStart.current = null;
+      return;
+    }
+    // Swipe detection (only when not zoomed)
+    if (touchStartX.current !== null && touchStartY.current !== null && !isZoomed) {
+      const dx = e.changedTouches[0].clientX - touchStartX.current;
+      const dy = e.changedTouches[0].clientY - touchStartY.current;
+      if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > SWIPE_THRESHOLD) {
+        if (dx < 0) goNext();
+        else goPrev();
+      }
     }
     touchStartX.current = null;
     touchStartY.current = null;
-  }, [goNext, goPrev]);
+  }, [goNext, goPrev, isZoomed, scale, resetZoom]);
 
   if (!images.length) return null;
   const current = images[currentIndex];
