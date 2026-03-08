@@ -63,7 +63,7 @@ const Destinations = () => {
       category: "nature",
       rating: 4.6,
       reviews: 1523,
-      image: "/placeholder.svg",
+      image: "https://images.unsplash.com/photo-1598091383021-15ddea10925d?q=80&w=2070",
       entryFee: "Free",
       bestTime: "Oct - May",
       duration: "Half day",
