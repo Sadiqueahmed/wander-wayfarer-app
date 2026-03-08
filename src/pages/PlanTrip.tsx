@@ -121,6 +121,7 @@ const PlanTrip = () => {
   const [dayPlans, setDayPlans] = useState<any[]>([]);
   const [showPOIs, setShowPOIs] = useState(false);
   const [poiFilters, setPoiFilters] = useState({ fuel: false, food: false });
+  const [bikerMapMode, setBikerMapMode] = useState(false);
   const [isPickerMode, setIsPickerMode] = useState(false);
   const [pickingFor, setPickingFor] = useState<'start' | 'end' | 'waypoint' | null>(null);
 
