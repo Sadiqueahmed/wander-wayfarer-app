@@ -776,7 +776,9 @@ const PlanTrip = () => {
             duration: tripData.startDate && tripData.endDate ? 
               Math.ceil((new Date(tripData.endDate).getTime() - new Date(tripData.startDate).getTime()) / (1000 * 60 * 60 * 24)) : 
               undefined,
-            vehicleType: tripData.vehicleType
+            vehicleType: tripData.vehicleType,
+            interests: 'Northeast India unexplored hidden gems, biking, trekking, cultural heritage, tribal villages',
+            season: tripData.startDate ? new Date(tripData.startDate).toLocaleString('en', { month: 'long' }) : undefined,
           }
         }
       });
@@ -786,8 +788,8 @@ const PlanTrip = () => {
       if (data) {
         setAiRecommendations(data);
         toast({
-          title: "✨ Recommendations Ready!",
-          description: `Found ${data.recommendations?.length || 0} personalized destinations for you`,
+          title: "✨ NE Recommendations Ready!",
+          description: `Found ${data.recommendations?.length || 0} Northeast India destinations for you`,
         });
       }
     } catch (error) {
