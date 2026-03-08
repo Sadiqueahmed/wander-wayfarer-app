@@ -394,7 +394,7 @@ const GuideCard = ({ guide, onLike, onLoadItinerary, AuthorBadge }: GuideCardPro
         </div>
 
         <div className="flex gap-2">
-          <Button className="flex-1" variant="outline">Read Guide</Button>
+          <Button className="flex-1" variant="outline" onClick={() => navigate(`/guides/${guide.slug}`)}>Read Guide</Button>
           {guide.destination_preload && (
             <Button size="sm" className="gap-1" onClick={onLoadItinerary}>
               <ArrowRight className="h-3.5 w-3.5" /> Load Route
