@@ -113,12 +113,12 @@ const PermitStatusTracker = ({ userId }: PermitStatusTrackerProps) => {
 
   const fetchPermits = async () => {
     const { data } = await supabase
-      .from("permit_status" as any)
+      .from("permit_status")
       .select("*")
       .eq("user_id", userId)
       .order("created_at", { ascending: false });
 
-    if (data) setPermits(data as any);
+    if (data) setPermits(data as PermitRecord[]);
   };
 
   const addPermit = async () => {
