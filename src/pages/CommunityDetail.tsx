@@ -237,8 +237,17 @@ const CommunityDetail = () => {
             {community.description && (
               <p className="text-muted-foreground max-w-xl">{community.description}</p>
             )}
-            <div className="flex items-center gap-4 mt-2 text-sm text-muted-foreground">
+            <div className="flex items-center gap-4 mt-2 text-sm text-muted-foreground flex-wrap">
               <span className="flex items-center gap-1"><Users className="h-4 w-4" /> {members?.length || 0} members</span>
+              {community.city && (
+                <span className="flex items-center gap-1"><Building2 className="h-4 w-4" /> {community.city}</span>
+              )}
+              {community.formation_year && (
+                <span className="flex items-center gap-1"><Calendar className="h-4 w-4" /> Est. {community.formation_year}</span>
+              )}
+              {community.admin_name && (
+                <span>Admin: <strong>{community.admin_name}</strong></span>
+              )}
               <span>Created by {community.creator?.full_name || "Unknown"}</span>
             </div>
           </div>
