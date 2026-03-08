@@ -40,6 +40,7 @@ interface ILPDraftGeneratorProps {
   hasPAN: boolean;
   tripDate?: string | null;
   aadhaarFilePath?: string | null;
+  panFilePath?: string | null;
 }
 
 const ILPDraftGenerator = ({
