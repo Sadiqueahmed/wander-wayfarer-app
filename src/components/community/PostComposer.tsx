@@ -54,6 +54,8 @@ const PostComposer = ({ initialText = "", onClear }: PostComposerProps) => {
           setSelectedFiles([]);
           setPreviews([]);
           setShowLocation(false);
+          setCostSharing(false);
+          setShowLocation(false);
           onClear?.();
         },
       }
