@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -11,12 +11,18 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Star, MessageSquarePlus, Loader2 } from "lucide-react";
+import { Star, MessageSquarePlus, Loader2, LogIn } from "lucide-react";
 import { useSubmitTestimonial, testimonialSchema } from "@/hooks/useTestimonials";
 import { motion } from "framer-motion";
+import { supabase } from "@/integrations/supabase/client";
+import { useNavigate } from "react-router-dom";
+import type { User } from "@supabase/supabase-js";
 
 const TestimonialForm = () => {
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
+  const [checkingAuth, setCheckingAuth] = useState(true);
   const [rating, setRating] = useState(5);
   const [hoveredRating, setHoveredRating] = useState(0);
   const [formData, setFormData] = useState({
@@ -28,6 +34,45 @@ const TestimonialForm = () => {
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const { mutate: submitTestimonial, isPending } = useSubmitTestimonial();
+
+  useEffect(() => {
+    // Check auth state
+    const checkUser = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      setUser(session?.user ?? null);
+      
+      // Pre-fill name from profile if available
+      if (session?.user) {
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("full_name")
+          .eq("user_id", session.user.id)
+          .single();
+        
+        if (profile?.full_name) {
+          setFormData(prev => ({ ...prev, name: profile.full_name }));
+        }
+      }
+      setCheckingAuth(false);
+    };
+    
+    checkUser();
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  const handleOpenChange = (isOpen: boolean) => {
+    if (isOpen && !user) {
+      // Redirect to auth page if not logged in
+      navigate("/auth");
+      return;
+    }
+    setOpen(isOpen);
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -60,8 +105,31 @@ const TestimonialForm = () => {
     });
   };
 
+  // Show sign in button if not authenticated
+  if (checkingAuth) {
+    return (
+      <Button variant="outline" disabled className="gap-2">
+        <Loader2 className="h-4 w-4 animate-spin" />
+        Loading...
+      </Button>
+    );
+  }
+
+  if (!user) {
+    return (
+      <Button
+        variant="outline"
+        className="gap-2 border-primary/30 hover:border-primary hover:bg-primary/5"
+        onClick={() => navigate("/auth")}
+      >
+        <LogIn className="h-4 w-4" />
+        Sign in to Share Experience
+      </Button>
+    );
+  }
+
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         <Button
           variant="outline"
