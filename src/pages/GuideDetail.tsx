@@ -196,7 +196,7 @@ const GuideDetail = () => {
 
         {/* Author card */}
         <Card className="mb-8">
-          <CardContent className="flex items-center gap-4 p-4">
+          <CardContent className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4 p-4">
             <Avatar className="h-12 w-12">
               <AvatarImage src={guide.author?.avatar_url || "/placeholder.svg"} />
               <AvatarFallback>{(guide.author?.full_name || "A").substring(0, 2)}</AvatarFallback>
