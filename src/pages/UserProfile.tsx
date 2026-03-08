@@ -197,7 +197,7 @@ const UserProfile = () => {
       );
     }
     return (
-      <Button size="sm" className="gap-1.5" onClick={() => friendHook.sendRequest.mutate(userId!)}>
+      <Button size="sm" className="gap-1.5" onClick={() => setShowAddFriendDialog(true)}>
         <Send className="h-4 w-4" />Add Friend
       </Button>
     );
