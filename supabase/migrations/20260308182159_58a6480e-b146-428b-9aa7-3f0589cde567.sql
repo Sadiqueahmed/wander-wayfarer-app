@@ -1,0 +1,1 @@
+ALTER TABLE public.friend_requests ADD COLUMN message text DEFAULT NULL;
