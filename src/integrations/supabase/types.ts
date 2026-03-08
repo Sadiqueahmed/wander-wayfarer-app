@@ -367,6 +367,121 @@ export type Database = {
         }
         Relationships: []
       }
+      guide_likes: {
+        Row: {
+          created_at: string
+          guide_id: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          guide_id: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          guide_id?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "guide_likes_guide_id_fkey"
+            columns: ["guide_id"]
+            isOneToOne: false
+            referencedRelation: "guides"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      guides: {
+        Row: {
+          author_badge: string | null
+          author_id: string
+          category: string
+          content: string
+          cover_image: string | null
+          created_at: string
+          destination_preload: string | null
+          difficulty: string | null
+          excerpt: string | null
+          id: string
+          is_featured: boolean | null
+          is_published: boolean | null
+          likes_count: number | null
+          rating: number | null
+          read_time_min: number | null
+          route_data: Json | null
+          slug: string
+          source_diary_id: string | null
+          state: string | null
+          tags: string[] | null
+          title: string
+          updated_at: string
+          views_count: number | null
+        }
+        Insert: {
+          author_badge?: string | null
+          author_id: string
+          category?: string
+          content?: string
+          cover_image?: string | null
+          created_at?: string
+          destination_preload?: string | null
+          difficulty?: string | null
+          excerpt?: string | null
+          id?: string
+          is_featured?: boolean | null
+          is_published?: boolean | null
+          likes_count?: number | null
+          rating?: number | null
+          read_time_min?: number | null
+          route_data?: Json | null
+          slug: string
+          source_diary_id?: string | null
+          state?: string | null
+          tags?: string[] | null
+          title: string
+          updated_at?: string
+          views_count?: number | null
+        }
+        Update: {
+          author_badge?: string | null
+          author_id?: string
+          category?: string
+          content?: string
+          cover_image?: string | null
+          created_at?: string
+          destination_preload?: string | null
+          difficulty?: string | null
+          excerpt?: string | null
+          id?: string
+          is_featured?: boolean | null
+          is_published?: boolean | null
+          likes_count?: number | null
+          rating?: number | null
+          read_time_min?: number | null
+          route_data?: Json | null
+          slug?: string
+          source_diary_id?: string | null
+          state?: string | null
+          tags?: string[] | null
+          title?: string
+          updated_at?: string
+          views_count?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "guides_source_diary_id_fkey"
+            columns: ["source_diary_id"]
+            isOneToOne: false
+            referencedRelation: "trip_diary_entries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notifications: {
         Row: {
           actor_id: string | null
