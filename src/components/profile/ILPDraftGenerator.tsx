@@ -101,6 +101,38 @@ const ILPDraftGenerator = ({
     }
   };
 
+  const runPANOCR = async () => {
+    if (!panFilePath) {
+      toast.error("No PAN card found in your vault. Please upload one first.");
+      return;
+    }
+    setScanningPAN(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("ocr-aadhaar", {
+        body: { filePath: panFilePath, docType: "pan" },
+      });
+      if (error) throw error;
+      if (data?.panNumber) {
+        setDetails((prev) => ({
+          ...prev,
+          panNumber: data.panNumber,
+          ...(data.fullName && !prev.fullName ? { fullName: data.fullName } : {}),
+          ...(data.fatherName && !prev.fatherName ? { fatherName: data.fatherName } : {}),
+        }));
+        toast.success("PAN details extracted!", {
+          description: `PAN: ${data.panNumber}`,
+        });
+      } else {
+        toast.info("Could not detect a PAN number. Please enter it manually.");
+      }
+    } catch (err: any) {
+      console.error("PAN OCR error:", err);
+      toast.error(err?.message || "PAN scan failed. Please enter details manually.");
+    } finally {
+      setScanningPAN(false);
+    }
+  };
+
   const permit = PERMIT_DATA[state];
   if (!permit) return null;
 
