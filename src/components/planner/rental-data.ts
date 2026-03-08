@@ -1,3 +1,5 @@
+export type DriveType = "self-drive" | "with-driver" | "both";
+
 export interface RentalAgency {
   id: string;
   name: string;
@@ -11,6 +13,7 @@ export interface RentalAgency {
   highlight?: string;
   website?: string;
   category: "car" | "bike" | "both";
+  driveType: DriveType;
   sponsored?: boolean;
 }
 
@@ -27,6 +30,7 @@ export const RENTAL_AGENCIES: RentalAgency[] = [
     description: "Freedom, flexibility, and fantastic destinations — self-drive car rentals in Guwahati.",
     website: "#",
     category: "car",
+    driveType: "self-drive",
     sponsored: true,
   },
   {
@@ -42,6 +46,7 @@ export const RENTAL_AGENCIES: RentalAgency[] = [
     highlight: "The vehicle was clean, well-maintained, making my trip stress-free.",
     website: "#",
     category: "car",
+    driveType: "both",
     sponsored: true,
   },
   {
@@ -56,6 +61,7 @@ export const RENTAL_AGENCIES: RentalAgency[] = [
     description: "TT on Rent — includes Tolls, Parking, Fuel, Driver's Night Allowance, and Road Tax. 12–26 Seats.",
     website: "#",
     category: "car",
+    driveType: "with-driver",
     sponsored: true,
   },
   {
@@ -70,6 +76,7 @@ export const RENTAL_AGENCIES: RentalAgency[] = [
     description: "Rental bikes and scooties at very affordable prices.",
     highlight: "You can get rental bikes and scooties in a very affordable price.",
     category: "bike",
+    driveType: "self-drive",
   },
   {
     id: "rk-rentals",
@@ -83,6 +90,7 @@ export const RENTAL_AGENCIES: RentalAgency[] = [
     description: "Self-drive car and bike rental in Guwahati with on-site services.",
     website: "#",
     category: "both",
+    driveType: "self-drive",
   },
   {
     id: "ri-rides",
@@ -95,6 +103,7 @@ export const RENTAL_AGENCIES: RentalAgency[] = [
     hours: "Opens 7 am",
     description: "Self-drive car and bike rental with a large fleet and competitive pricing.",
     category: "both",
+    driveType: "self-drive",
   },
   {
     id: "country-wheels",
@@ -108,6 +117,7 @@ export const RENTAL_AGENCIES: RentalAgency[] = [
     description: "Bikes and cars rental with on-site services and website booking.",
     website: "#",
     category: "both",
+    driveType: "self-drive",
   },
   {
     id: "razzle-rides",
@@ -121,6 +131,7 @@ export const RENTAL_AGENCIES: RentalAgency[] = [
     description: "Prompt service and quite reasonable rates for self-drive rentals.",
     highlight: "Service is prompt and rates are quite reasonable.",
     category: "car",
+    driveType: "self-drive",
   },
   {
     id: "zoomera",
@@ -134,6 +145,7 @@ export const RENTAL_AGENCIES: RentalAgency[] = [
     description: "Self-drive cars and bikes with on-site services.",
     website: "#",
     category: "both",
+    driveType: "self-drive",
   },
   {
     id: "brozcars",
@@ -148,6 +160,7 @@ export const RENTAL_AGENCIES: RentalAgency[] = [
     highlight: "The vehicle was clean, well-maintained, and ready to go upon my arrival.",
     website: "#",
     category: "both",
+    driveType: "self-drive",
   },
   {
     id: "gear-up-now",
@@ -162,6 +175,7 @@ export const RENTAL_AGENCIES: RentalAgency[] = [
     highlight: "Great experience with reliable service and well-maintained vehicles!",
     website: "#",
     category: "car",
+    driveType: "self-drive",
   },
   {
     id: "happydrive",
@@ -175,6 +189,7 @@ export const RENTAL_AGENCIES: RentalAgency[] = [
     description: "Reasonable rates and perfect vehicles for your Northeast adventure.",
     highlight: "Reasonable rates and perfect vehicle.",
     category: "car",
+    driveType: "both",
   },
   {
     id: "nextgear",
@@ -189,6 +204,7 @@ export const RENTAL_AGENCIES: RentalAgency[] = [
     highlight: "Awesome service and well-maintained vehicles!",
     website: "#",
     category: "car",
+    driveType: "self-drive",
   },
   {
     id: "drive-guwahati",
@@ -203,6 +219,7 @@ export const RENTAL_AGENCIES: RentalAgency[] = [
     highlight: "Affordable rates, well maintained vehicles.",
     website: "#",
     category: "car",
+    driveType: "self-drive",
   },
   {
     id: "get-ride",
@@ -217,6 +234,7 @@ export const RENTAL_AGENCIES: RentalAgency[] = [
     highlight: "Well maintained car and very good service.",
     website: "#",
     category: "car",
+    driveType: "self-drive",
   },
   {
     id: "bhara-gari",
@@ -231,6 +249,7 @@ export const RENTAL_AGENCIES: RentalAgency[] = [
     highlight: "His bike was in great condition and the price was very reasonable.",
     website: "#",
     category: "both",
+    driveType: "both",
   },
   {
     id: "am-bike-car",
@@ -245,6 +264,7 @@ export const RENTAL_AGENCIES: RentalAgency[] = [
     highlight: "Well-maintained bikes made our trip stress-free.",
     website: "#",
     category: "both",
+    driveType: "self-drive",
   },
   {
     id: "zoom-ride",
@@ -258,6 +278,7 @@ export const RENTAL_AGENCIES: RentalAgency[] = [
     description: "Good service and good prices for car and bike rentals.",
     highlight: "Good service and good prices.",
     category: "both",
+    driveType: "self-drive",
   },
   {
     id: "sawari",
@@ -272,5 +293,6 @@ export const RENTAL_AGENCIES: RentalAgency[] = [
     highlight: "Clean vehicle and well maintained low rates.",
     website: "#",
     category: "both",
+    driveType: "both",
   },
 ];

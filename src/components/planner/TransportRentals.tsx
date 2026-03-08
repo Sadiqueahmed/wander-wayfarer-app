@@ -52,13 +52,16 @@ const TransportRentals = () => {
     destination.length > 0 &&
     TAXI_UNION_STATES.some((s) => destination.toLowerCase().includes(s));
 
+  const driveMode = withDriver ? "with-driver" : "self-drive";
+
   const filteredAgencies = RENTAL_AGENCIES.filter((a) => {
     const matchesCategory = categoryFilter === "all" || a.category === categoryFilter || a.category === "both";
+    const matchesDrive = a.driveType === "both" || a.driveType === driveMode;
     const matchesSearch =
       searchQuery === "" ||
       a.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       a.description.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesCategory && matchesSearch;
+    return matchesCategory && matchesDrive && matchesSearch;
   });
 
   const handleWhatsAppBook = async () => {
@@ -149,7 +152,7 @@ const TransportRentals = () => {
       {/* Filter & Search */}
       <div className="space-y-4">
         <h3 className="text-xl font-bold text-center">
-          Rental Agencies in Guwahati
+          {withDriver ? "Chauffeur / With-Driver Agencies" : "Self-Drive Rental Agencies"} in Guwahati
         </h3>
         <div className="flex flex-col sm:flex-row gap-3 items-center justify-center">
           <div className="relative w-full sm:w-72">
