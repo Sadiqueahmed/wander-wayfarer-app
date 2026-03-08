@@ -3,11 +3,14 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Heart, MessageSquare, Share2, MapPin, Bookmark, UserPlus, HandCoins, Eye, Route, Users, CheckCircle2 } from "lucide-react";
+import { Heart, MessageSquare, Share2, MapPin, Bookmark, UserPlus, HandCoins, Eye, Route, Users } from "lucide-react";
 import type { CommunityPost } from "@/hooks/useCommunityPosts";
 import { usePostInteractions } from "@/hooks/useCommunityPosts";
 import { usePostReach } from "@/hooks/usePostReach";
+import { useTripInvites } from "@/hooks/useTripInvites";
+import { supabase } from "@/integrations/supabase/client";
 import CommentSection from "./CommentSection";
+import TripInviteChat from "./TripInviteChat";
 
 interface PostCardProps {
   post: CommunityPost;
@@ -15,8 +18,12 @@ interface PostCardProps {
 
 const PostCard = ({ post }: PostCardProps) => {
   const [showComments, setShowComments] = useState(false);
+  const [showChat, setShowChat] = useState(false);
+  const [tripInviteId, setTripInviteId] = useState<string | null>(null);
+  const [joining, setJoining] = useState(false);
   const { toggleLike, toggleBookmark } = usePostInteractions();
   const { trackView } = usePostReach();
+  const { requestToJoin } = useTripInvites();
   const viewTracked = useRef(false);
   const cardRef = useRef<HTMLDivElement>(null);
 
@@ -40,6 +47,36 @@ const PostCard = ({ post }: PostCardProps) => {
     return () => observer.disconnect();
   }, [post.id]);
 
+  // Fetch trip_invite_id for this post if it's a trip invite
+  useEffect(() => {
+    if (!isTripInvite) return;
+    (supabase as any)
+      .from("trip_invites")
+      .select("id")
+      .eq("post_id", post.id)
+      .limit(1)
+      .then(({ data }: any) => {
+        if (data?.[0]) setTripInviteId(data[0].id);
+      });
+  }, [post.id, isTripInvite]);
+
+  const handleAskToJoin = async () => {
+    if (!tripInviteId) return;
+    setJoining(true);
+    try {
+      await requestToJoin.mutateAsync({ tripInviteId, message: "I'd love to join this trip!" });
+      setShowChat(true);
+    } catch {
+      // Error handled by mutation
+    } finally {
+      setJoining(false);
+    }
+  };
+
+  const handleOpenChat = () => {
+    setShowChat(!showChat);
+  };
+
   return (
     <Card ref={cardRef} className={`overflow-hidden hover:shadow-lg transition-shadow ${isTripInvite ? "border-primary/20" : ""}`}>
       <CardHeader className="pb-3">
@@ -51,7 +88,6 @@ const PostCard = ({ post }: PostCardProps) => {
           <div className="flex-1">
             <div className="flex items-center gap-2">
               <h4 className="font-semibold">{authorName}</h4>
-              {/* Verified badge placeholder — will show when is_verified is true */}
               <Button variant="ghost" size="sm" className="h-6 w-6 p-0">
                 <UserPlus className="h-3 w-3" />
               </Button>
@@ -102,24 +138,47 @@ const PostCard = ({ post }: PostCardProps) => {
         )}
 
         {post.tags.length > 0 && (
-          <div className="flex flex-wrap gap-1 mb-4">
+          <div className="flex flex-wrap gap-1 mb-4 items-center">
             {post.tags.includes("cost-sharing") && (
               <Badge className="bg-accent/20 text-accent-foreground border border-accent/30 gap-1 text-xs">
                 <HandCoins className="h-3 w-3" />
                 Looking for Buddies to split costs
               </Badge>
             )}
-            {isTripInvite && (
-              <Button size="sm" className="gap-1.5 ml-auto">
-                <Users className="h-3.5 w-3.5" />
-                Ask to Join
-              </Button>
+            {isTripInvite && tripInviteId && (
+              <div className="flex gap-2 ml-auto">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="gap-1.5"
+                  onClick={handleOpenChat}
+                >
+                  <MessageSquare className="h-3.5 w-3.5" />
+                  Chat
+                </Button>
+                <Button
+                  size="sm"
+                  className="gap-1.5"
+                  onClick={handleAskToJoin}
+                  disabled={joining}
+                >
+                  <Users className="h-3.5 w-3.5" />
+                  {joining ? "Sending..." : "Ask to Join"}
+                </Button>
+              </div>
             )}
             {post.tags.filter(t => t !== "cost-sharing" && t !== "trip-invite").map((tag) => (
               <Badge key={tag} variant="secondary" className="text-xs cursor-pointer hover:bg-primary hover:text-primary-foreground">
                 #{tag}
               </Badge>
             ))}
+          </div>
+        )}
+
+        {/* Trip Invite Real-time Chat */}
+        {showChat && tripInviteId && (
+          <div className="mb-4 animate-in slide-in-from-top-2 duration-300">
+            <TripInviteChat tripInviteId={tripInviteId} organizerName={authorName} />
           </div>
         )}
 
@@ -147,7 +206,6 @@ const PostCard = ({ post }: PostCardProps) => {
               <Share2 className="h-4 w-4 mr-1" />
             </Button>
           </div>
-          {/* Reach counter */}
           <span className="text-xs text-muted-foreground flex items-center gap-1">
             <Eye className="h-3 w-3" />
             Reach
