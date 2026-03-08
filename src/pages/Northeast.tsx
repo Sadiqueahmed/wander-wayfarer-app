@@ -49,19 +49,19 @@ const Northeast = () => {
       <Header />
 
       {/* Hero */}
-      <section className="relative h-96 bg-gradient-to-br from-forest/20 via-primary/10 to-accent/10 flex items-center justify-center overflow-hidden">
+      <section className="relative h-64 sm:h-80 lg:h-96 bg-gradient-to-br from-forest/20 via-primary/10 to-accent/10 flex items-center justify-center overflow-hidden">
         <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iODAiIGhlaWdodD0iODAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PHBhdHRlcm4gaWQ9ImEiIHBhdHRlcm5Vbml0cz0idXNlclNwYWNlT25Vc2UiIHdpZHRoPSI4MCIgaGVpZ2h0PSI4MCI+PHBhdGggZD0iTTAgMGg4MHY4MEgweiIgZmlsbD0ibm9uZSIvPjxjaXJjbGUgY3g9IjQwIiBjeT0iNDAiIHI9IjEuNSIgZmlsbD0icmdiYSgzNCw5Nyw1MSwwLjA4KSIvPjwvcGF0dGVybj48L2RlZnM+PHJlY3Qgd2lkdGg9IjEwMCUiIGhlaWdodD0iMTAwJSIgZmlsbD0idXJsKCNhKSIvPjwvc3ZnPg==')] opacity-50" />
         <div className="relative z-10 text-center max-w-4xl mx-auto px-4">
-          <Badge variant="outline" className="mb-4 gap-1.5 bg-background/50 backdrop-blur-sm">
+          <Badge variant="outline" className="mb-3 sm:mb-4 gap-1.5 bg-background/50 backdrop-blur-sm text-xs sm:text-sm">
             <Gem className="h-3 w-3" /> The Hidden Layers of Northeast India
           </Badge>
-          <h1 className="text-5xl font-bold text-foreground mb-4">
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-foreground mb-3 sm:mb-4">
             Discover Northeast India
           </h1>
-          <p className="text-xl text-foreground/80 mb-8">
+          <p className="text-base sm:text-lg lg:text-xl text-foreground/80 mb-6 sm:mb-8 px-2">
             Beyond tourist trails — experience the sounds, flavors, and secret paths of India's last frontier
           </p>
-          <div className="flex gap-4 justify-center flex-wrap">
+          <div className="flex gap-3 sm:gap-4 justify-center flex-wrap">
             <Button size="lg" className="gradient-hero text-white" onClick={() => navigate("/ai-planner")}>
               Plan Your Journey
             </Button>
