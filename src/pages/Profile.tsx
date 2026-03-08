@@ -90,7 +90,7 @@ const Profile = () => {
         <div className="max-w-4xl mx-auto">
           <ProfileHeader user={user!} profile={profile} trips={trips} diaryCount={diaryCount} onProfileUpdate={() => fetchProfile(user!.id)} />
 
-          <Tabs defaultValue="trips" className="space-y-6">
+          <Tabs defaultValue={defaultTab} className="space-y-6">
             <TabsList className="grid w-full grid-cols-7">
               <TabsTrigger value="trips" className="gap-1.5">
                 <Route className="h-3.5 w-3.5" />
