@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Star, MapPin, Calendar, Users, Camera, Mountain, TreePine, ZoomIn } from "lucide-react";
 
 const Northeast = () => {
+  const { lightboxOpen, setLightboxOpen, lightboxIndex, openLightbox } = useLightbox();
   const destinations = [
     {
       id: 1,
