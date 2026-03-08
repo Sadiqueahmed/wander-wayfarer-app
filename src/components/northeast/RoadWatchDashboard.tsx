@@ -49,12 +49,15 @@ const RoadWatchDashboard = ({ filterRoute }: RoadWatchDashboardProps) => {
   const [loadingHighways, setLoadingHighways] = useState(false);
   const [lastRefreshed, setLastRefreshed] = useState<Date | null>(null);
 
-  const fetchTrafficData = useCallback(async () => {
+  const fetchTrafficData = useCallback(async (includeHighways = false) => {
     setLoadingTraffic(true);
+    if (includeHighways) setLoadingHighways(true);
     try {
-      const { data, error } = await supabase.functions.invoke('road-traffic', {
-        body: filterRoute ? { routeIds: filterRoute } : {},
-      });
+      const body: any = {};
+      if (filterRoute) body.routeIds = filterRoute;
+      if (includeHighways) body.includeHighways = true;
+
+      const { data, error } = await supabase.functions.invoke('road-traffic', { body });
       if (error) throw error;
       if (data?.data) {
         setTrafficData(data.data.map((item: any) => ({
@@ -62,10 +65,14 @@ const RoadWatchDashboard = ({ filterRoute }: RoadWatchDashboardProps) => {
           updatedAt: 'Just now',
         })));
       }
+      if (data?.highways) {
+        setHighwayData(data.highways);
+      }
     } catch (err) {
       console.error('Failed to fetch traffic data:', err);
     } finally {
       setLoadingTraffic(false);
+      setLoadingHighways(false);
     }
   }, [filterRoute]);
 
