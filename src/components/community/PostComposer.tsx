@@ -8,7 +8,6 @@ import { Camera, MapPin, Send, X, HandCoins } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Input } from "@/components/ui/input";
 import { useCommunityPosts } from "@/hooks/useCommunityPosts";
 
 interface PostComposerProps {
