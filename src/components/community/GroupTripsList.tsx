@@ -83,6 +83,10 @@ const GroupTripsList = () => {
                       <span className="text-sm text-muted-foreground">per person</span>
                     </div>
                   )}
+                  <Badge className="bg-accent/20 text-accent-foreground border border-accent/30 gap-1 text-xs w-fit">
+                    <HandCoins className="h-3 w-3" />
+                    Looking for Buddies to split costs
+                  </Badge>
                   {trip.highlights?.length > 0 && (
                     <div className="flex flex-wrap gap-1">
                       {trip.highlights.slice(0, 3).map((h: string, i: number) => (

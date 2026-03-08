@@ -123,6 +123,12 @@ const PostComposer = ({ initialText = "", onClear }: PostComposerProps) => {
               <MapPin className="h-4 w-4 mr-2" />
               Location
             </Button>
+            <div className="flex items-center gap-1.5 ml-2">
+              <Switch id="cost-share" checked={costSharing} onCheckedChange={setCostSharing} className="scale-75" />
+              <Label htmlFor="cost-share" className="text-xs text-muted-foreground cursor-pointer">
+                Split Costs
+              </Label>
+            </div>
           </div>
           <Button
             className="gradient-hero text-primary-foreground"
