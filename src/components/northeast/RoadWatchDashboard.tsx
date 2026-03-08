@@ -1,158 +1,44 @@
 /**
- * RoadWatchDashboard — Live Route Status widget with three data sources:
+ * RoadWatchDashboard — "State of the Region" widget with five data tabs:
  * 1. Google Maps Traffic API (real-time congestion)
  * 2. BRO/NHAI scraping via Firecrawl + AI parsing
  * 3. Community-sourced reports from users
+ * 4. Seasonal "Northeast Outlook" monthly forecast
+ * 5. Infrastructure Health — major highway status
  */
 import { useState, useEffect, useCallback } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
   AlertTriangle,
-  CheckCircle2,
   Clock,
   RefreshCw,
-  MapPin,
   Navigation,
-  Info,
   Globe,
   Users,
   Satellite,
+  CalendarDays,
+  Route,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { REPORT_TYPE_MAP } from "./roadwatch/constants";
+import { getRelativeTime } from "./roadwatch/utils";
+import ConditionCard from "./roadwatch/ConditionCard";
+import LoadingSkeleton from "./roadwatch/LoadingSkeleton";
+import SeasonalOutlookTab from "./roadwatch/SeasonalOutlookTab";
+import InfrastructureHealthTab from "./roadwatch/InfrastructureHealthTab";
+import type { TrafficCondition, CommunityReport, RoadStatus } from "./roadwatch/types";
 
-export type RoadStatus = "clear" | "restricted" | "caution" | "unknown";
-
-interface TrafficCondition {
-  id: string;
-  name: string;
-  location?: string;
-  status: RoadStatus;
-  statusText: string;
-  trafficDuration?: string;
-  normalDuration?: string;
-  distance?: string;
-  source?: string;
-  sourceUrl?: string;
-  updatedAt?: string;
-}
-
-interface CommunityReport {
-  id: string;
-  report_type: string;
-  route_name: string;
-  location: string;
-  description: string | null;
-  severity: string;
-  created_at: string;
-  upvotes: number;
-}
-
-const STATUS_CONFIG: Record<RoadStatus, { label: string; icon: typeof CheckCircle2; colorClass: string; badgeClass: string }> = {
-  clear: {
-    label: "Clear",
-    icon: CheckCircle2,
-    colorClass: "text-safe",
-    badgeClass: "bg-safe/10 text-safe border-safe/30",
-  },
-  restricted: {
-    label: "Restricted",
-    icon: AlertTriangle,
-    colorClass: "text-danger",
-    badgeClass: "bg-danger/10 text-danger border-danger/30",
-  },
-  caution: {
-    label: "Caution",
-    icon: AlertTriangle,
-    colorClass: "text-travel-warning",
-    badgeClass: "bg-travel-warning/10 text-travel-warning border-travel-warning/30",
-  },
-  unknown: {
-    label: "Unknown",
-    icon: Info,
-    colorClass: "text-muted-foreground",
-    badgeClass: "bg-muted text-muted-foreground",
-  },
-};
-
-const REPORT_TYPE_MAP: Record<string, RoadStatus> = {
-  landslide: "restricted",
-  road_closure: "restricted",
-  heavy_fog: "caution",
-  construction: "caution",
-  clear: "clear",
-  caution: "caution",
-};
+export type { RoadStatus } from "./roadwatch/types";
 
 interface RoadWatchDashboardProps {
   filterRoute?: string[];
 }
 
-const ConditionCard = ({ cond }: { cond: TrafficCondition }) => {
-  const cfg = STATUS_CONFIG[cond.status];
-  const Icon = cfg.icon;
-  return (
-    <div className="rounded-lg border border-border p-3 hover:bg-muted/30 transition-colors">
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex items-start gap-2 flex-1 min-w-0">
-          <Icon className={`h-4 w-4 mt-0.5 flex-shrink-0 ${cfg.colorClass}`} />
-          <div className="min-w-0">
-            <p className="text-sm font-semibold truncate">{cond.name}</p>
-            {cond.location && (
-              <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                <MapPin className="h-3 w-3 flex-shrink-0" />
-                <span className="truncate">{cond.location}</span>
-              </div>
-            )}
-            <p className="text-xs text-muted-foreground mt-0.5">{cond.statusText}</p>
-            {cond.trafficDuration && cond.normalDuration && (
-              <p className="text-xs text-muted-foreground mt-0.5">
-                🕐 {cond.trafficDuration} (normally {cond.normalDuration})
-              </p>
-            )}
-            {cond.source && (
-              <p className="text-xs text-river mt-0.5">
-                Source: {cond.sourceUrl ? (
-                  <a href={cond.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline">{cond.source}</a>
-                ) : cond.source}
-              </p>
-            )}
-          </div>
-        </div>
-        <div className="flex flex-col items-end gap-1 flex-shrink-0">
-          <Badge variant="outline" className={`text-xs ${cfg.badgeClass}`}>
-            {cfg.label}
-          </Badge>
-          {cond.updatedAt && <span className="text-xs text-muted-foreground">{cond.updatedAt}</span>}
-        </div>
-      </div>
-    </div>
-  );
-};
-
-const LoadingSkeleton = () => (
-  <div className="space-y-2">
-    {[1, 2, 3].map(i => (
-      <div key={i} className="rounded-lg border border-border p-3">
-        <div className="flex items-start gap-2">
-          <Skeleton className="h-4 w-4 mt-0.5 rounded-full" />
-          <div className="flex-1 space-y-1.5">
-            <Skeleton className="h-4 w-32" />
-            <Skeleton className="h-3 w-48" />
-            <Skeleton className="h-3 w-40" />
-          </div>
-          <Skeleton className="h-5 w-16 rounded-full" />
-        </div>
-      </div>
-    ))}
-  </div>
-);
-
 const RoadWatchDashboard = ({ filterRoute }: RoadWatchDashboardProps) => {
-  const [activeTab, setActiveTab] = useState("traffic");
+  const [activeTab, setActiveTab] = useState("outlook");
   const [trafficData, setTrafficData] = useState<TrafficCondition[]>([]);
   const [scrapeData, setScrapeData] = useState<TrafficCondition[]>([]);
   const [communityData, setCommunityData] = useState<TrafficCondition[]>([]);
@@ -241,11 +127,9 @@ const RoadWatchDashboard = ({ filterRoute }: RoadWatchDashboardProps) => {
     setLastRefreshed(new Date());
   };
 
-  // Load data on mount
   useEffect(() => {
     fetchTrafficData();
     fetchCommunityData();
-    // Don't auto-fetch scrape (it's slower/costly) — user triggers it
   }, [fetchTrafficData, fetchCommunityData]);
 
   const allConditions = [...trafficData, ...scrapeData, ...communityData];
@@ -260,7 +144,7 @@ const RoadWatchDashboard = ({ filterRoute }: RoadWatchDashboardProps) => {
           <div className="flex items-center gap-2">
             <div className="w-2 h-2 rounded-full bg-safe animate-pulse" />
             <Navigation className="h-4 w-4 text-river" />
-            <span>Live Route Status</span>
+            <span>Northeast Outlook & Route Status</span>
           </div>
           <Button
             variant="ghost"
@@ -270,11 +154,10 @@ const RoadWatchDashboard = ({ filterRoute }: RoadWatchDashboardProps) => {
             disabled={isRefreshing}
           >
             <RefreshCw className={`h-3 w-3 mr-1 ${isRefreshing ? "animate-spin" : ""}`} />
-            Refresh All
+            Refresh
           </Button>
         </CardTitle>
 
-        {/* Summary pills */}
         <div className="flex gap-2 flex-wrap">
           {restrictedCount > 0 && (
             <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-danger/10 text-danger border border-danger/20">
@@ -299,20 +182,36 @@ const RoadWatchDashboard = ({ filterRoute }: RoadWatchDashboardProps) => {
 
       <CardContent className="pt-0">
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="grid w-full grid-cols-3 mb-3">
+          <TabsList className="grid w-full grid-cols-5 mb-3">
+            <TabsTrigger value="outlook" className="text-xs">
+              <CalendarDays className="h-3 w-3 mr-1" />
+              Seasonal
+            </TabsTrigger>
+            <TabsTrigger value="infra" className="text-xs">
+              <Route className="h-3 w-3 mr-1" />
+              Highways
+            </TabsTrigger>
             <TabsTrigger value="traffic" className="text-xs">
               <Satellite className="h-3 w-3 mr-1" />
-              Google Traffic
+              Live
             </TabsTrigger>
             <TabsTrigger value="scrape" className="text-xs">
               <Globe className="h-3 w-3 mr-1" />
-              BRO/NHAI
+              BRO
             </TabsTrigger>
             <TabsTrigger value="community" className="text-xs">
               <Users className="h-3 w-3 mr-1" />
-              Community
+              Reports
             </TabsTrigger>
           </TabsList>
+
+          <TabsContent value="outlook" className="mt-0">
+            <SeasonalOutlookTab />
+          </TabsContent>
+
+          <TabsContent value="infra" className="mt-0">
+            <InfrastructureHealthTab />
+          </TabsContent>
 
           <TabsContent value="traffic" className="space-y-2 mt-0">
             {loadingTraffic ? (
@@ -321,7 +220,7 @@ const RoadWatchDashboard = ({ filterRoute }: RoadWatchDashboardProps) => {
               trafficData.map(cond => <ConditionCard key={cond.id} cond={cond} />)
             ) : (
               <p className="text-xs text-muted-foreground text-center py-4">
-                No traffic data available. Click "Refresh All" to fetch live data.
+                No traffic data available. Click "Refresh" to fetch live data.
               </p>
             )}
             <p className="text-xs text-muted-foreground text-center pt-1">
@@ -375,15 +274,5 @@ const RoadWatchDashboard = ({ filterRoute }: RoadWatchDashboardProps) => {
     </Card>
   );
 };
-
-function getRelativeTime(dateStr: string): string {
-  const diff = Date.now() - new Date(dateStr).getTime();
-  const mins = Math.floor(diff / 60000);
-  if (mins < 1) return "Just now";
-  if (mins < 60) return `${mins}m ago`;
-  const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours}h ago`;
-  return `${Math.floor(hours / 24)}d ago`;
-}
 
 export default RoadWatchDashboard;
