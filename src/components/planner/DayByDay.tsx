@@ -382,6 +382,8 @@ const DayByDay: React.FC<DayByDayProps> = ({ waypoints, routeData, onDaysChange 
       case 'note': return Edit;
       case 'lodging': return Bed;
       case 'photo': return Camera;
+      case 'fuel': return Fuel;
+      case 'food': return Coffee;
       default: return Clock;
     }
   };
@@ -393,6 +395,8 @@ const DayByDay: React.FC<DayByDayProps> = ({ waypoints, routeData, onDaysChange 
       case 'note': return 'text-gray-500';
       case 'lodging': return 'text-purple-500';
       case 'photo': return 'text-pink-500';
+      case 'fuel': return 'text-amber-500';
+      case 'food': return 'text-orange-500';
       default: return 'text-gray-500';
     }
   };
