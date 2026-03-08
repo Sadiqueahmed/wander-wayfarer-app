@@ -4,6 +4,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { MessageSquare } from "lucide-react";
 import { UserPlus, Check, X, Users, MapPin, CheckCircle2 } from "lucide-react";
 import { useFriendRequests } from "@/hooks/useFriendRequests";
 
