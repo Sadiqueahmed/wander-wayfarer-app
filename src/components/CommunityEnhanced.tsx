@@ -14,6 +14,7 @@ import PhotoGallery from "./community/PhotoGallery";
 import CommunitiesTab from "./community/CommunitiesTab";
 import ReachLeaderboard from "./community/ReachLeaderboard";
 import BikerhoodTab from "./community/bikerhood/BikerhoodTab";
+import BadgeShowcase from "./community/BadgeShowcase";
 
 const travelChallenges = [
   { title: "Northeast Explorer", description: "Visit all 8 Northeast states", progress: 60, reward: "₹5,000 voucher" },
