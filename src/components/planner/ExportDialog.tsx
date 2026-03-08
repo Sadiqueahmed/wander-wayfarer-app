@@ -51,8 +51,7 @@ const staticMapUrl = (waypoints: any[], width = 640, height = 300) => {
     valid.length > 1
       ? `&path=color:0x227845ff|weight:4|${valid.map((w: any) => `${w.lat},${w.lng}`).join('|')}`
       : '';
-  // Uses unsigned URL — works for low-traffic / export-only usage
-  return `https://maps.googleapis.com/maps/api/staticmap?size=${width}x${height}&maptype=terrain&${markers}${path}&key=`;
+  return `https://maps.googleapis.com/maps/api/staticmap?size=${width}x${height}&maptype=terrain&${markers}${path}&key=${GOOGLE_MAPS_API_KEY}`;
 };
 
 /* ── PDF section helpers ── */
