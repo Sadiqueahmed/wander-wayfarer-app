@@ -70,6 +70,51 @@ function getWeatherInfo(code: number) {
   return WMO_CODES[code] || { label: "Unknown", icon: Cloud };
 }
 
+interface PackingSuggestion {
+  emoji: string;
+  item: string;
+  reason: string;
+}
+
+function getPackingSuggestions(forecast: DayForecast[]): PackingSuggestion[] {
+  if (forecast.length === 0) return [];
+  const suggestions: PackingSuggestion[] = [];
+  const maxTemp = Math.max(...forecast.map((d) => d.tempMax));
+  const minTemp = Math.min(...forecast.map((d) => d.tempMin));
+  const maxPrecip = Math.max(...forecast.map((d) => d.precipProbability));
+  const maxWind = Math.max(...forecast.map((d) => d.windSpeed));
+  const hasSnow = forecast.some((d) => [71, 73, 75, 77, 85, 86].includes(d.weatherCode));
+  const hasThunder = forecast.some((d) => [95, 96, 99].includes(d.weatherCode));
+  const hasFog = forecast.some((d) => [45, 48].includes(d.weatherCode));
+
+  if (maxPrecip > 40 || hasThunder) {
+    suggestions.push({ emoji: "☂️", item: "Umbrella & Rain Jacket", reason: `${maxPrecip}% rain chance` });
+  }
+  if (maxTemp > 30) {
+    suggestions.push({ emoji: "🧴", item: "Sunscreen & Hat", reason: `Up to ${maxTemp}°C expected` });
+  }
+  if (minTemp < 15) {
+    suggestions.push({ emoji: "🧥", item: "Warm Jacket & Layers", reason: `Lows of ${minTemp}°C` });
+  }
+  if (minTemp < 5 || hasSnow) {
+    suggestions.push({ emoji: "🧤", item: "Gloves & Thermals", reason: hasSnow ? "Snowfall expected" : `${minTemp}°C — very cold` });
+  }
+  if (maxWind > 30) {
+    suggestions.push({ emoji: "🧣", item: "Windbreaker", reason: `Gusts up to ${maxWind} km/h` });
+  }
+  if (hasFog) {
+    suggestions.push({ emoji: "🔦", item: "Torch / Fog Lights", reason: "Foggy conditions ahead" });
+  }
+  if (maxTemp > 25 && maxPrecip < 30) {
+    suggestions.push({ emoji: "🕶️", item: "Sunglasses", reason: "Bright & clear days" });
+  }
+  if (maxPrecip > 20) {
+    suggestions.push({ emoji: "👟", item: "Waterproof Shoes", reason: "Wet trails likely" });
+  }
+
+  return suggestions.slice(0, 5);
+}
+
 const WeatherWidget = ({ lat, lng, locationName }: WeatherWidgetProps) => {
   const [forecast, setForecast] = useState<DayForecast[]>([]);
   const [loading, setLoading] = useState(false);
@@ -178,6 +223,30 @@ const WeatherWidget = ({ lat, lng, locationName }: WeatherWidgetProps) => {
                 </div>
               );
             })}
+            {/* Packing Suggestions */}
+            {(() => {
+              const suggestions = getPackingSuggestions(forecast);
+              if (suggestions.length === 0) return null;
+              return (
+                <div className="mt-3 pt-3 border-t border-border">
+                  <p className="text-xs font-semibold text-foreground mb-2 flex items-center gap-1.5">
+                    🎒 Pack This
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {suggestions.map((s, i) => (
+                      <Badge
+                        key={i}
+                        variant="outline"
+                        className="text-[11px] py-1 gap-1 bg-muted/50 border-border"
+                        title={s.reason}
+                      >
+                        {s.emoji} {s.item}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
             <p className="text-[10px] text-muted-foreground text-center pt-1">
               Powered by Open-Meteo • No API key required
             </p>
