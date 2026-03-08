@@ -158,8 +158,23 @@ const Northeast = () => {
         </div>
       </section>
 
-      {/* Language & Etiquette Helper */}
-      <LanguageEtiquetteHelper />
+      {/* Language & Etiquette Helper — Collapsible */}
+      <section className="py-12">
+        <div className="container mx-auto px-4">
+          <details className="group">
+            <summary className="flex items-center justify-between cursor-pointer list-none rounded-lg border bg-card p-4 hover:bg-muted/50 transition-colors">
+              <div>
+                <h2 className="text-xl font-bold">Language & Etiquette Helper</h2>
+                <p className="text-sm text-muted-foreground mt-0.5">Essential phrases and cultural etiquette for responsible travel</p>
+              </div>
+              <span className="text-muted-foreground text-sm group-open:rotate-180 transition-transform">▼</span>
+            </summary>
+            <div className="mt-4">
+              <LanguageEtiquetteHelper />
+            </div>
+          </details>
+        </div>
+      </section>
 
 
 
