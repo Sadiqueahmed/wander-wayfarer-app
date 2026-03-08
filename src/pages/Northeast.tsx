@@ -2,7 +2,7 @@ import Header from "@/components/Header";
 import NortheastCulturalMap from "@/components/northeast/NortheastCulturalMap";
 import LanguageEtiquetteHelper from "@/components/northeast/LanguageEtiquetteHelper";
 
-import LocalPilotsSection from "@/components/northeast/LocalPilotsSection";
+
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -178,23 +178,8 @@ const Northeast = () => {
 
 
 
-      {/* Local Pilots & Guides — Collapsible */}
-      <section className="py-12">
-        <div className="container mx-auto px-4">
-          <details className="group">
-            <summary className="flex items-center justify-between cursor-pointer list-none rounded-lg border bg-card p-4 hover:bg-muted/50 transition-colors">
-              <div>
-                <h2 className="text-xl font-bold">Local Pilots & Guides</h2>
-                <p className="text-sm text-muted-foreground mt-0.5">Connect with experienced local guides for an authentic Northeast experience</p>
-              </div>
-              <span className="text-muted-foreground text-sm group-open:rotate-180 transition-transform">▼</span>
-            </summary>
-            <div className="mt-4">
-              <LocalPilotsSection />
-            </div>
-          </details>
-        </div>
-      </section>
+
+
 
       {/* Destinations Grid */}
       <section className="py-16">
