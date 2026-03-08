@@ -66,7 +66,7 @@ const Northeast = () => {
       id: 5,
       name: "Ziro Valley",
       state: "Arunachal Pradesh",
-      image: "/placeholder.svg",
+      image: "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?q=80&w=2070",
       rating: 4.8,
       reviews: 567,
       description: "UNESCO World Heritage Site with Apatani tribal culture",
