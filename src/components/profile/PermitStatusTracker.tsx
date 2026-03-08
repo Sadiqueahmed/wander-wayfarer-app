@@ -66,7 +66,7 @@ const PermitStatusTracker = ({ userId }: PermitStatusTrackerProps) => {
     if (profile?.full_name) setProfileName(profile.full_name);
 
     const { data: docs } = await supabase
-      .from("permit_documents" as any)
+      .from("permit_documents")
       .select("document_type, file_path")
       .eq("user_id", userId);
     if (docs) {
