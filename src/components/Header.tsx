@@ -1,11 +1,12 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Menu, User, Search, Globe, LogOut, MapPin, BookOpen, Compass, Mountain, Users as UsersIcon } from "lucide-react";
+import { Menu, User, Search, Globe, LogOut, MapPin, BookOpen, Compass, Mountain, Users as UsersIcon, Clock, TrendingUp, Star, X } from "lucide-react";
 import NotificationBell from "@/components/NotificationBell";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
 import { 
   DropdownMenu,
   DropdownMenuContent,
@@ -19,7 +20,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import type { User as SupabaseUser } from '@supabase/supabase-js';
 
-const SEARCHABLE_ITEMS = [
+type SearchItem = { label: string; href: string; icon: any; category: string; subtitle?: string; rating?: number };
+
+const STATIC_PAGES: SearchItem[] = [
   { label: "Plan a Trip", href: "/plan", icon: Compass, category: "Pages" },
   { label: "About Us", href: "/about", icon: Compass, category: "Pages" },
   { label: "Destinations", href: "/destinations", icon: MapPin, category: "Pages" },
@@ -28,22 +31,26 @@ const SEARCHABLE_ITEMS = [
   { label: "Guides", href: "/guides", icon: BookOpen, category: "Pages" },
   { label: "Community", href: "/community", icon: UsersIcon, category: "Pages" },
   { label: "Profile", href: "/profile", icon: User, category: "Pages" },
-  // Popular destinations
-  { label: "Tawang, Arunachal Pradesh", href: "/destinations?q=tawang", icon: MapPin, category: "Destinations" },
-  { label: "Kaziranga, Assam", href: "/destinations?q=kaziranga", icon: MapPin, category: "Destinations" },
-  { label: "Shillong, Meghalaya", href: "/destinations?q=shillong", icon: MapPin, category: "Destinations" },
-  { label: "Kohima, Nagaland", href: "/destinations?q=kohima", icon: MapPin, category: "Destinations" },
-  { label: "Ziro Valley, Arunachal Pradesh", href: "/destinations?q=ziro", icon: MapPin, category: "Destinations" },
-  { label: "Cherrapunji, Meghalaya", href: "/destinations?q=cherrapunji", icon: MapPin, category: "Destinations" },
-  { label: "Loktak Lake, Manipur", href: "/destinations?q=loktak", icon: MapPin, category: "Destinations" },
-  { label: "Mawlynnong, Meghalaya", href: "/destinations?q=mawlynnong", icon: MapPin, category: "Destinations" },
-  { label: "Majuli Island, Assam", href: "/destinations?q=majuli", icon: MapPin, category: "Destinations" },
-  { label: "Dzukou Valley, Nagaland", href: "/destinations?q=dzukou", icon: MapPin, category: "Destinations" },
-  // Quick actions
-  { label: "Plan trip to Tawang", href: "/plan?to=Tawang", icon: Compass, category: "Quick Actions" },
-  { label: "Plan trip to Shillong", href: "/plan?to=Shillong", icon: Compass, category: "Quick Actions" },
-  { label: "Plan trip to Kaziranga", href: "/plan?to=Kaziranga", icon: Compass, category: "Quick Actions" },
 ];
+
+const RECENT_SEARCHES_KEY = "tw_recent_searches";
+const MAX_RECENT = 5;
+
+function getRecentSearches(): { label: string; href: string }[] {
+  try {
+    return JSON.parse(localStorage.getItem(RECENT_SEARCHES_KEY) || "[]");
+  } catch { return []; }
+}
+
+function addRecentSearch(label: string, href: string) {
+  const recent = getRecentSearches().filter((r) => r.href !== href);
+  recent.unshift({ label, href });
+  localStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(recent.slice(0, MAX_RECENT)));
+}
+
+function clearRecentSearches() {
+  localStorage.removeItem(RECENT_SEARCHES_KEY);
+}
 
 const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -51,6 +58,8 @@ const Header = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [user, setUser] = useState<SupabaseUser | null>(null);
   const [profile, setProfile] = useState<any>(null);
+  const [destinations, setDestinations] = useState<SearchItem[]>([]);
+  const [recentSearches, setRecentSearches] = useState<{ label: string; href: string }[]>([]);
   const navigate = useNavigate();
   const { toast } = useToast();
 
@@ -65,6 +74,36 @@ const Header = () => {
     document.addEventListener("keydown", down);
     return () => document.removeEventListener("keydown", down);
   }, []);
+
+  // Fetch destinations from Supabase
+  useEffect(() => {
+    const fetchDestinations = async () => {
+      const { data } = await supabase
+        .from("destinations")
+        .select("id, name, state, category, rating, is_featured")
+        .order("is_featured", { ascending: false })
+        .order("rating", { ascending: false })
+        .limit(50);
+      if (data) {
+        setDestinations(
+          data.map((d) => ({
+            label: `${d.name}${d.state ? `, ${d.state}` : ""}`,
+            href: `/destinations?q=${encodeURIComponent(d.name)}`,
+            icon: MapPin,
+            category: "Destinations",
+            subtitle: d.category,
+            rating: d.rating ?? undefined,
+          }))
+        );
+      }
+    };
+    fetchDestinations();
+  }, []);
+
+  // Load recent searches when dialog opens
+  useEffect(() => {
+    if (searchOpen) setRecentSearches(getRecentSearches());
+  }, [searchOpen]);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -90,24 +129,51 @@ const Header = () => {
     navigate('/');
   };
 
-  const filteredItems = searchQuery.trim()
-    ? SEARCHABLE_ITEMS.filter((item) =>
-        item.label.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        item.category.toLowerCase().includes(searchQuery.toLowerCase())
-      )
-    : SEARCHABLE_ITEMS;
+  // Popular = featured/high-rated destinations (top 6)
+  const popularDestinations = useMemo(() => destinations.slice(0, 6), [destinations]);
 
-  const groupedItems = filteredItems.reduce<Record<string, typeof SEARCHABLE_ITEMS>>((acc, item) => {
-    if (!acc[item.category]) acc[item.category] = [];
-    acc[item.category].push(item);
-    return acc;
-  }, {});
+  // Quick actions from top 3 destinations
+  const quickActions: SearchItem[] = useMemo(
+    () => popularDestinations.slice(0, 3).map((d) => ({
+      label: `Plan trip to ${d.label.split(",")[0]}`,
+      href: `/plan?to=${encodeURIComponent(d.label.split(",")[0])}`,
+      icon: Compass,
+      category: "Quick Actions",
+    })),
+    [popularDestinations]
+  );
 
-  const handleSelect = useCallback((href: string) => {
+  const allItems = useMemo(() => [...STATIC_PAGES, ...destinations, ...quickActions], [destinations, quickActions]);
+
+  const filteredItems = useMemo(() => {
+    if (!searchQuery.trim()) return [];
+    const q = searchQuery.toLowerCase();
+    return allItems.filter(
+      (item) => item.label.toLowerCase().includes(q) || item.category.toLowerCase().includes(q) || item.subtitle?.toLowerCase().includes(q)
+    );
+  }, [searchQuery, allItems]);
+
+  const groupedItems = useMemo(() => {
+    return filteredItems.reduce<Record<string, SearchItem[]>>((acc, item) => {
+      if (!acc[item.category]) acc[item.category] = [];
+      acc[item.category].push(item);
+      return acc;
+    }, {});
+  }, [filteredItems]);
+
+  const handleSelect = useCallback((label: string, href: string) => {
+    addRecentSearch(label, href);
     setSearchOpen(false);
     setSearchQuery("");
     navigate(href);
   }, [navigate]);
+
+  const handleClearRecent = useCallback(() => {
+    clearRecentSearches();
+    setRecentSearches([]);
+  }, []);
+
+  const isEmptyState = !searchQuery.trim();
 
   const navigation = [
     { name: "Plan Trip", href: "/plan" },
@@ -267,7 +333,7 @@ const Header = () => {
 
       {/* Search Dialog */}
       <Dialog open={searchOpen} onOpenChange={setSearchOpen}>
-        <DialogContent className="sm:max-w-[520px] p-0 gap-0 overflow-hidden">
+        <DialogContent className="sm:max-w-[560px] p-0 gap-0 overflow-hidden">
           <div className="flex items-center border-b border-border px-4">
             <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
             <Input
@@ -277,11 +343,93 @@ const Header = () => {
               className="border-0 focus-visible:ring-0 focus-visible:ring-offset-0 h-12 text-sm"
               autoFocus
             />
+            {searchQuery && (
+              <button onClick={() => setSearchQuery("")} className="shrink-0 text-muted-foreground hover:text-foreground">
+                <X className="h-4 w-4" />
+              </button>
+            )}
           </div>
-          <div className="max-h-[360px] overflow-y-auto p-2">
-            {Object.keys(groupedItems).length === 0 ? (
+          <div className="max-h-[420px] overflow-y-auto p-2">
+            {isEmptyState ? (
+              <>
+                {/* Recent Searches */}
+                {recentSearches.length > 0 && (
+                  <div className="mb-3">
+                    <div className="flex items-center justify-between px-2 py-1.5">
+                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                        <Clock className="h-3 w-3" /> Recent
+                      </p>
+                      <button onClick={handleClearRecent} className="text-xs text-muted-foreground hover:text-foreground transition-colors">
+                        Clear
+                      </button>
+                    </div>
+                    {recentSearches.map((item) => (
+                      <button
+                        key={item.href}
+                        onClick={() => handleSelect(item.label, item.href)}
+                        className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-foreground hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer"
+                      >
+                        <Clock className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                        <span>{item.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {/* Popular Destinations */}
+                {popularDestinations.length > 0 && (
+                  <div className="mb-3">
+                    <p className="px-2 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                      <TrendingUp className="h-3 w-3" /> Popular Destinations
+                    </p>
+                    {popularDestinations.map((item) => (
+                      <button
+                        key={item.href}
+                        onClick={() => handleSelect(item.label, item.href)}
+                        className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-sm text-foreground hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer"
+                      >
+                        <MapPin className="h-4 w-4 text-primary shrink-0" />
+                        <div className="flex flex-col items-start min-w-0">
+                          <span className="truncate">{item.label}</span>
+                          <div className="flex items-center gap-2">
+                            {item.subtitle && (
+                              <span className="text-xs text-muted-foreground">{item.subtitle}</span>
+                            )}
+                            {item.rating != null && item.rating > 0 && (
+                              <span className="text-xs text-muted-foreground flex items-center gap-0.5">
+                                <Star className="h-3 w-3 fill-primary text-primary" /> {item.rating}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {/* Quick Actions */}
+                <div className="mb-2">
+                  <p className="px-2 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                    <Compass className="h-3 w-3" /> Quick Actions
+                  </p>
+                  {STATIC_PAGES.slice(0, 5).map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <button
+                        key={item.href}
+                        onClick={() => handleSelect(item.label, item.href)}
+                        className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-sm text-foreground hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer"
+                      >
+                        <Icon className="h-4 w-4 text-muted-foreground shrink-0" />
+                        <span>{item.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            ) : Object.keys(groupedItems).length === 0 ? (
               <div className="py-8 text-center text-sm text-muted-foreground">
-                No results found for "{searchQuery}"
+                No results found for "<span className="font-medium text-foreground">{searchQuery}</span>"
               </div>
             ) : (
               Object.entries(groupedItems).map(([category, items]) => (
@@ -294,17 +442,36 @@ const Header = () => {
                     return (
                       <button
                         key={item.href + item.label}
-                        onClick={() => handleSelect(item.href)}
+                        onClick={() => handleSelect(item.label, item.href)}
                         className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-sm text-foreground hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer"
                       >
                         <Icon className="h-4 w-4 text-muted-foreground shrink-0" />
-                        <span>{item.label}</span>
+                        <div className="flex flex-col items-start min-w-0">
+                          <span className="truncate">{item.label}</span>
+                          {item.subtitle && (
+                            <span className="text-xs text-muted-foreground">{item.subtitle}</span>
+                          )}
+                        </div>
+                        {item.rating != null && item.rating > 0 && (
+                          <Badge variant="secondary" className="ml-auto shrink-0 text-xs px-1.5 py-0">
+                            <Star className="h-3 w-3 fill-primary text-primary mr-0.5" />{item.rating}
+                          </Badge>
+                        )}
                       </button>
                     );
                   })}
                 </div>
               ))
             )}
+          </div>
+          <div className="border-t border-border px-4 py-2 flex items-center justify-between text-xs text-muted-foreground">
+            <span>{destinations.length} destinations indexed</span>
+            <div className="flex items-center gap-2">
+              <kbd className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px]">↑↓</kbd>
+              <span>navigate</span>
+              <kbd className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px]">esc</kbd>
+              <span>close</span>
+            </div>
           </div>
         </DialogContent>
       </Dialog>
