@@ -133,6 +133,76 @@ const ILPDraftGenerator = ({
     }
   };
 
+  const [scanningAll, setScanningAll] = useState(false);
+  const hasAnyDoc = hasAadhaar || hasPAN;
+
+  const runBulkScan = async () => {
+    if (!hasAnyDoc) {
+      toast.error("No documents in your vault to scan.");
+      return;
+    }
+    setScanningAll(true);
+    const results: string[] = [];
+
+    try {
+      // Run both scans in parallel
+      const promises: Promise<void>[] = [];
+
+      if (aadhaarFilePath) {
+        promises.push(
+          supabase.functions.invoke("ocr-aadhaar", {
+            body: { filePath: aadhaarFilePath, docType: "aadhaar" },
+          }).then(({ data, error }) => {
+            if (error) throw error;
+            if (data?.aadhaarNumber) {
+              setDetails((prev) => ({
+                ...prev,
+                aadhaarNumber: data.aadhaarNumber,
+                ...(data.fullName && !prev.fullName ? { fullName: data.fullName } : {}),
+                ...(data.address && !prev.address ? { address: data.address } : {}),
+              }));
+              results.push(`Aadhaar: ${data.aadhaarNumber}`);
+            }
+          })
+        );
+      }
+
+      if (panFilePath) {
+        promises.push(
+          supabase.functions.invoke("ocr-aadhaar", {
+            body: { filePath: panFilePath, docType: "pan" },
+          }).then(({ data, error }) => {
+            if (error) throw error;
+            if (data?.panNumber) {
+              setDetails((prev) => ({
+                ...prev,
+                panNumber: data.panNumber,
+                ...(data.fullName && !prev.fullName ? { fullName: data.fullName } : {}),
+                ...(data.fatherName && !prev.fatherName ? { fatherName: data.fatherName } : {}),
+              }));
+              results.push(`PAN: ${data.panNumber}`);
+            }
+          })
+        );
+      }
+
+      await Promise.all(promises);
+
+      if (results.length > 0) {
+        toast.success("Documents scanned!", {
+          description: results.join(" • "),
+        });
+      } else {
+        toast.info("Could not extract details from your documents. Please fill manually.");
+      }
+    } catch (err: any) {
+      console.error("Bulk OCR error:", err);
+      toast.error(err?.message || "Scan failed. Please try individual scans or enter manually.");
+    } finally {
+      setScanningAll(false);
+    }
+  };
+
   const permit = PERMIT_DATA[state];
   if (!permit) return null;
 
@@ -317,6 +387,23 @@ const ILPDraftGenerator = ({
                   )}
                 </div>
               ))}
+              {hasAnyDoc && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="w-full mt-2 gap-1.5 text-xs border-primary/30 text-primary hover:bg-primary/10"
+                  onClick={runBulkScan}
+                  disabled={scanningAll}
+                >
+                  {scanningAll ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <ScanSearch className="h-3.5 w-3.5" />
+                  )}
+                  {scanningAll ? "Scanning all documents…" : "Scan All Documents & Auto-fill"}
+                </Button>
+              )}
             </div>
 
             {/* Form fields */}
