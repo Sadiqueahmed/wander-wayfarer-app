@@ -88,3 +88,6 @@ verify_jwt = false
 
 [functions.send-sos-push]
 verify_jwt = false
+
+[functions.vapid-public-key]
+verify_jwt = false
