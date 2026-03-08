@@ -10,7 +10,7 @@ import {
   MapPin, Calendar, DollarSign, Route, Clock, Car, Users, Fuel,
   Mountain, Lightbulb, Eye, X, Globe, Bed, Camera, Navigation,
   Coffee, Wrench, ShieldCheck, Phone, AlertTriangle, Utensils,
-  TreePine, Info, ChevronRight
+  TreePine, Info, ChevronRight, Shield
 } from 'lucide-react';
 import jsPDF from 'jspdf';
 import { useToast } from '@/hooks/use-toast';
