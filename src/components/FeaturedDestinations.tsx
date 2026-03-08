@@ -1,6 +1,7 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Star, MapPin, Clock } from "lucide-react";
+import { Star, MapPin, Clock, CalendarCheck, AlertTriangle } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 const FeaturedDestinations = () => {
   const destinations = [
@@ -150,6 +151,33 @@ const FeaturedDestinations = () => {
     }
   ];
 
+  const bestTimeData: Record<string, { months: number[]; label: string; reason: string }> = {
+    "Shillong": { months: [9, 10, 11, 0, 1, 2, 3, 4], label: "Oct – May", reason: "Clear skies, pleasant weather. Monsoon (Jun–Sep) brings heavy rain." },
+    "Kaziranga National Park": { months: [10, 11, 0, 1, 2, 3], label: "Nov – Apr", reason: "Park open for safaris. Closed Jun–Oct due to flooding." },
+    "Tawang": { months: [2, 3, 4, 8, 9], label: "Mar – May, Sep – Oct", reason: "Clear Himalayan views. Winter is harsh; monsoon blocks roads." },
+    "Majuli Island": { months: [9, 10, 11, 0, 1, 2], label: "Oct – Mar", reason: "Dry season ideal for exploring. Monsoon causes flooding." },
+    "Darjeeling": { months: [2, 3, 4, 9, 10], label: "Mar – May, Oct – Nov", reason: "Best Kanchenjunga views. Monsoon brings landslides." },
+    "Kohima": { months: [9, 10, 11, 0, 1, 2], label: "Oct – Mar", reason: "Cool, dry weather. Dec hosts the famous Hornbill Festival." },
+    "Ziro Valley": { months: [2, 3, 4, 8, 9], label: "Mar – May, Sep – Oct", reason: "Lush greenery, music festival in Sep. Monsoon is very wet." },
+    "Mawlynnong": { months: [9, 10, 11, 0, 1, 2, 3], label: "Oct – Apr", reason: "Dry trails to root bridges. Wettest place on Earth in monsoon." },
+    "Dirang": { months: [2, 3, 4, 9, 10], label: "Mar – May, Sep – Oct", reason: "Apple blossoms in spring. Roads may close in winter/monsoon." },
+    "Mokokchung": { months: [9, 10, 11, 0, 1, 2], label: "Oct – Mar", reason: "Pleasant weather for cultural exploration. Monsoon is heavy." },
+    "Cherrapunji": { months: [9, 10, 11, 0, 1, 2, 3], label: "Oct – Apr", reason: "Waterfalls are spectacular post-monsoon. Avoid Jun–Sep peak rain." },
+    "Bomdila": { months: [2, 3, 4, 9, 10], label: "Mar – May, Sep – Oct", reason: "Clear mountain views. Heavy snow in winter, rain in monsoon." },
+  };
+
+  const currentMonth = new Date().getMonth();
+
+  const getBestTimeStatus = (name: string): { isIdeal: boolean; label: string; reason: string } => {
+    const data = bestTimeData[name];
+    if (!data) return { isIdeal: true, label: "Year-round", reason: "Good to visit anytime." };
+    return {
+      isIdeal: data.months.includes(currentMonth),
+      label: data.label,
+      reason: data.reason,
+    };
+  };
+
   const getCategoryColor = (category: string) => {
     switch (category) {
       case "Hill Station":
@@ -209,6 +237,34 @@ const FeaturedDestinations = () => {
                 <p className="text-muted-foreground mb-4 line-clamp-2">
                   {destination.description}
                 </p>
+
+                {(() => {
+                  const status = getBestTimeStatus(destination.name);
+                  return (
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <div className={`flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-md mb-3 ${
+                            status.isIdeal
+                              ? "bg-accent/20 text-accent-foreground"
+                              : "bg-destructive/10 text-destructive"
+                          }`}>
+                            {status.isIdeal ? (
+                              <CalendarCheck className="h-3.5 w-3.5" />
+                            ) : (
+                              <AlertTriangle className="h-3.5 w-3.5" />
+                            )}
+                            <span>{status.isIdeal ? "Great time to visit" : "Off-season"}</span>
+                            <span className="text-muted-foreground ml-auto">{status.label}</span>
+                          </div>
+                        </TooltipTrigger>
+                        <TooltipContent side="top" className="max-w-[220px] text-xs">
+                          {status.reason}
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  );
+                })()}
 
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center text-sm text-muted-foreground">
