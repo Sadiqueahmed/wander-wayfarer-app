@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.56.0";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -14,30 +15,46 @@ serve(async (req) => {
     const { preferences } = await req.json();
     
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
-    if (!LOVABLE_API_KEY) {
-      throw new Error('LOVABLE_API_KEY not configured');
-    }
+    if (!LOVABLE_API_KEY) throw new Error('LOVABLE_API_KEY not configured');
 
-    const systemPrompt = `You are a knowledgeable travel expert specializing in RV and road trip destinations. Recommend destinations that match the traveler's preferences, considering:
-- Travel style and interests
-- Seasonal factors
-- Budget constraints
-- Unique experiences
-- Hidden gems and popular spots`;
+    // Fetch real destinations from the database
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const supabase = createClient(supabaseUrl, supabaseKey);
 
-    const userPrompt = `Recommend the best destinations based on these preferences:
+    const { data: destinations } = await supabase
+      .from('destinations')
+      .select('name, location, state, category, description, highlights, best_time, entry_fee, rating, discovery_status, biker_friendly')
+      .order('rating', { ascending: false })
+      .limit(60);
+
+    const destSummary = (destinations || []).map(d =>
+      `${d.name} (${d.state}) — ${d.category}, ${d.discovery_status}, rating:${d.rating}, biker:${d.biker_friendly}, best_time:${d.best_time || 'year-round'}, highlights:${(d.highlights || []).join(',')}${d.description ? `, desc:${d.description.slice(0, 80)}` : ''}`
+    ).join('\n');
+
+    const systemPrompt = `You are an expert travel advisor for Northeast India. You have access to a real database of destinations. Recommend places from the provided database, prioritizing hidden gems and unexplored spots. Also suggest 2-3 places NOT in the database that are truly off-the-beaten-path in NE India.
+
+DATABASE DESTINATIONS:
+${destSummary}
+
+Guidelines:
+- Prioritize hidden_gem and off-the-beaten-path places
+- Match to user's budget, travel style, and interests
+- Include mix of iconic + hidden gems
+- For each place, explain WHY it matches the user's preferences
+- Include practical tips (best season, permits needed, etc.)`;
+
+    const userPrompt = `Recommend Northeast India destinations for this traveler:
 
 TRAVEL STYLE: ${preferences.travelStyle || 'Not specified'}
-BUDGET: $${preferences.budget || 'Flexible'}
+BUDGET: ₹${preferences.budget || 'Flexible'}
 TRAVELERS: ${preferences.travelers || 1} people
 SEASON: ${preferences.season || 'Current season'}
 DURATION: ${preferences.duration || 'Flexible'} days
-INTERESTS: ${preferences.interests || 'General sightseeing'}
-VEHICLE TYPE: ${preferences.vehicleType || 'RV'}
+INTERESTS: ${preferences.interests || 'General exploration'}
+VEHICLE TYPE: ${preferences.vehicleType || 'Car'}
 
-Provide 5-8 personalized destination recommendations with detailed explanations.`;
-
-    console.log('Calling Lovable AI for destination recommendations...');
+Provide 6-8 personalized destination recommendations, prioritizing unexplored Northeast gems.`;
 
     const aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
@@ -55,7 +72,7 @@ Provide 5-8 personalized destination recommendations with detailed explanations.
           type: "function",
           function: {
             name: "recommend_destinations",
-            description: "Provide personalized destination recommendations",
+            description: "Provide personalized NE India destination recommendations",
             parameters: {
               type: "object",
               properties: {
@@ -68,29 +85,19 @@ Provide 5-8 personalized destination recommendations with detailed explanations.
                       location: { type: "string" },
                       state: { type: "string" },
                       description: { type: "string" },
-                      best_for: {
-                        type: "array",
-                        items: { type: "string" }
-                      },
+                      best_for: { type: "array", items: { type: "string" } },
                       estimated_cost_per_day: { type: "number" },
                       best_time_to_visit: { type: "string" },
                       why_recommended: { type: "string" },
-                      match_score: { 
-                        type: "number",
-                        description: "Match percentage (0-100)"
-                      },
-                      highlights: {
-                        type: "array",
-                        items: { type: "string" }
-                      }
+                      match_score: { type: "number", description: "Match percentage (0-100)" },
+                      highlights: { type: "array", items: { type: "string" } },
+                      discovery_status: { type: "string", description: "iconic, hidden_gem, or off_the_map" },
+                      permit_required: { type: "boolean" }
                     },
-                    required: ["name", "location", "description", "why_recommended", "match_score"]
+                    required: ["name", "location", "state", "description", "why_recommended", "match_score"]
                   }
                 },
-                overall_tips: {
-                  type: "array",
-                  items: { type: "string" }
-                }
+                overall_tips: { type: "array", items: { type: "string" } }
               },
               required: ["recommendations"],
               additionalProperties: false
@@ -104,45 +111,26 @@ Provide 5-8 personalized destination recommendations with detailed explanations.
     if (!aiResponse.ok) {
       const errorText = await aiResponse.text();
       console.error('AI API error:', aiResponse.status, errorText);
-      
       if (aiResponse.status === 429) {
-        return new Response(
-          JSON.stringify({ error: 'Rate limit exceeded. Please try again later.' }),
-          { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
+        return new Response(JSON.stringify({ error: 'Rate limit exceeded. Please try again later.' }),
+          { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
       }
-      
       throw new Error(`AI API error: ${aiResponse.status}`);
     }
 
     const aiData = await aiResponse.json();
-    console.log('AI recommendations generated successfully');
-
     const toolCall = aiData.choices?.[0]?.message?.tool_calls?.[0];
-    if (!toolCall || !toolCall.function?.arguments) {
-      throw new Error('Invalid AI response format');
-    }
+    if (!toolCall || !toolCall.function?.arguments) throw new Error('Invalid AI response format');
 
     const recommendations = JSON.parse(toolCall.function.arguments);
 
-    return new Response(
-      JSON.stringify(recommendations),
-      { 
-        status: 200,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-      }
-    );
+    return new Response(JSON.stringify(recommendations),
+      { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
   } catch (error) {
-    console.error('Error in ai-recommend-destinations function:', error);
+    console.error('Error in ai-recommend-destinations:', error);
     return new Response(
-      JSON.stringify({ 
-        error: error instanceof Error ? error.message : 'Unknown error occurred' 
-      }),
-      { 
-        status: 500,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-      }
-    );
+      JSON.stringify({ error: error instanceof Error ? error.message : 'Unknown error' }),
+      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
   }
 });
