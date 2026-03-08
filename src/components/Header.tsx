@@ -260,6 +260,11 @@ const Header = () => {
                 </kbd>
               </Button>
 
+              {user && (
+                <Button variant="ghost" size="sm" onClick={() => navigate("/messages")} className="relative">
+                  <MessageSquare className="h-4 w-4" />
+                </Button>
+              )}
               {user && <NotificationBell />}
               
               {user ? (
