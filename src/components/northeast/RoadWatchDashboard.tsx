@@ -42,9 +42,11 @@ const RoadWatchDashboard = ({ filterRoute }: RoadWatchDashboardProps) => {
   const [trafficData, setTrafficData] = useState<TrafficCondition[]>([]);
   const [scrapeData, setScrapeData] = useState<TrafficCondition[]>([]);
   const [communityData, setCommunityData] = useState<TrafficCondition[]>([]);
+  const [highwayData, setHighwayData] = useState<HighwayStatus[] | null>(null);
   const [loadingTraffic, setLoadingTraffic] = useState(false);
   const [loadingScrape, setLoadingScrape] = useState(false);
   const [loadingCommunity, setLoadingCommunity] = useState(false);
+  const [loadingHighways, setLoadingHighways] = useState(false);
   const [lastRefreshed, setLastRefreshed] = useState<Date | null>(null);
 
   const fetchTrafficData = useCallback(async () => {
