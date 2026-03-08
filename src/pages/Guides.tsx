@@ -286,7 +286,7 @@ const Guides = () => {
             Convert your trip diary into a guide and help fellow travelers explore the Northeast
           </p>
           <div className="flex gap-3 justify-center flex-wrap">
-            <Button variant="secondary" size="lg" onClick={() => navigate("/profile")}>
+            <Button variant="secondary" size="lg" onClick={() => navigate("/guides/write")}>
               <BookOpen className="h-5 w-5 mr-2" /> Write a Guide
             </Button>
             <Button variant="outline" size="lg" className="border-primary-foreground/30 text-primary-foreground hover:bg-primary-foreground/10">
