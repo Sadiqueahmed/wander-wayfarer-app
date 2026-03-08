@@ -2,6 +2,7 @@ import Header from "@/components/Header";
 import NortheastCulturalMap from "@/components/northeast/NortheastCulturalMap";
 import LanguageEtiquetteHelper from "@/components/northeast/LanguageEtiquetteHelper";
 import RoadWatchDashboard from "@/components/northeast/RoadWatchDashboard";
+import LocalPilotsSection from "@/components/northeast/LocalPilotsSection";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -174,6 +175,9 @@ const Northeast = () => {
           </div>
         </div>
       </section>
+
+      {/* Local Pilots & Guides */}
+      <LocalPilotsSection />
 
       {/* Destinations Grid */}
       <section className="py-16">
