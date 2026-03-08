@@ -272,10 +272,12 @@ export type Database = {
       destinations: {
         Row: {
           best_time: string | null
+          biker_friendly: boolean | null
           category: string
           coordinates: unknown
           created_at: string
           description: string | null
+          discovery_status: string
           duration: string | null
           entry_fee: string | null
           highlights: string[] | null
@@ -291,10 +293,12 @@ export type Database = {
         }
         Insert: {
           best_time?: string | null
+          biker_friendly?: boolean | null
           category: string
           coordinates?: unknown
           created_at?: string
           description?: string | null
+          discovery_status?: string
           duration?: string | null
           entry_fee?: string | null
           highlights?: string[] | null
@@ -310,10 +314,12 @@ export type Database = {
         }
         Update: {
           best_time?: string | null
+          biker_friendly?: boolean | null
           category?: string
           coordinates?: unknown
           created_at?: string
           description?: string | null
+          discovery_status?: string
           duration?: string | null
           entry_fee?: string | null
           highlights?: string[] | null

@@ -1,422 +1,282 @@
-import { useState } from "react";
-import ImageLightbox, { useLightbox, type LightboxImage } from "@/components/ui/image-lightbox";
+import { useState, useEffect, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { 
-  Search, 
-  MapPin, 
-  Star, 
-  Clock, 
-  DollarSign, 
-  Camera, 
-  Filter,
-  Heart,
-  Share,
-  Navigation,
-  Calendar,
-  CalendarCheck,
-  AlertTriangle,
-  Users,
-  Mountain,
-  TreePine,
-  Building,
-  Utensils,
-  ZoomIn
+  Search, MapPin, Star, Clock, DollarSign, Filter, Heart, Navigation, Calendar,
+  Mountain, TreePine, Building, Droplets, Bike, Tent, Eye, Gem, AlertTriangle, Sparkles
 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+
+interface Destination {
+  id: string;
+  name: string;
+  description: string | null;
+  location: string;
+  state: string | null;
+  category: string;
+  rating: number | null;
+  review_count: number | null;
+  is_featured: boolean | null;
+  entry_fee: string | null;
+  best_time: string | null;
+  duration: string | null;
+  highlights: string[] | null;
+  images: string[] | null;
+  discovery_status: string;
+  biker_friendly: boolean;
+}
+
+const NE_STATES = [
+  { id: 'all', label: 'All States', emoji: '🗺️' },
+  { id: 'Assam', label: 'Assam', emoji: '🦏' },
+  { id: 'Meghalaya', label: 'Meghalaya', emoji: '🌧️' },
+  { id: 'Arunachal Pradesh', label: 'Arunachal', emoji: '🏔️' },
+  { id: 'Nagaland', label: 'Nagaland', emoji: '🎭' },
+  { id: 'Manipur', label: 'Manipur', emoji: '💃' },
+  { id: 'Mizoram', label: 'Mizoram', emoji: '⛪' },
+  { id: 'Tripura', label: 'Tripura', emoji: '🏛️' },
+  { id: 'Sikkim', label: 'Sikkim', emoji: '🙏' },
+];
+
+const CATEGORIES = [
+  { id: 'all', label: 'All', icon: MapPin },
+  { id: 'waterfall', label: 'Waterfalls', icon: Droplets },
+  { id: 'adventure', label: 'Treks & Adventure', icon: Mountain },
+  { id: 'nature', label: 'Nature & Parks', icon: TreePine },
+  { id: 'heritage', label: 'Heritage & Culture', icon: Building },
+  { id: 'homestay', label: 'Homestays', icon: Tent },
+];
+
+const DISCOVERY_BADGE: Record<string, { label: string; variant: 'default' | 'secondary' | 'destructive' | 'outline'; icon: typeof Star }> = {
+  'iconic': { label: 'Iconic', variant: 'default', icon: Star },
+  'hidden-gem': { label: 'Hidden Gem', variant: 'secondary', icon: Gem },
+  'temporarily-closed': { label: 'Temporarily Closed', variant: 'destructive', icon: AlertTriangle },
+};
 
 const Destinations = () => {
+  const navigate = useNavigate();
+  const [destinations, setDestinations] = useState<Destination[]>([]);
+  const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
+  const [selectedState, setSelectedState] = useState("all");
   const [selectedCategory, setSelectedCategory] = useState("all");
-  const { lightboxOpen, setLightboxOpen, lightboxIndex, openLightbox } = useLightbox();
+  const [showBikerOnly, setShowBikerOnly] = useState(false);
 
-  const categories = [
-    { id: "all", name: "All", icon: MapPin },
-    { id: "nature", name: "Nature", icon: TreePine },
-    { id: "heritage", name: "Heritage", icon: Building },
-    { id: "adventure", name: "Adventure", icon: Mountain },
-    { id: "food", name: "Food", icon: Utensils }
-  ];
+  useEffect(() => {
+    const fetch = async () => {
+      setLoading(true);
+      const { data } = await supabase
+        .from('destinations')
+        .select('*')
+        .order('rating', { ascending: false });
+      setDestinations((data as any) || []);
+      setLoading(false);
+    };
+    fetch();
+  }, []);
 
-  const destinations = [
-    {
-      id: 1,
-      name: "Kaziranga National Park",
-      location: "Assam",
-      category: "nature",
-      rating: 4.8,
-      reviews: 2847,
-      image: "https://images.unsplash.com/photo-1557050543-4d5f4e07ef46?q=80&w=2070",
-      entryFee: "₹300",
-      bestTime: "Nov - Apr",
-      duration: "2-3 days",
-      description: "Home to the world's largest population of one-horned rhinoceros",
-      highlights: ["One-horned rhino", "Tiger reserve", "Elephant safari", "Bird watching"],
-      featured: true
-    },
-    {
-      id: 2,
-      name: "Shillong Peak",
-      location: "Meghalaya",
-      category: "nature",
-      rating: 4.6,
-      reviews: 1523,
-      image: "https://images.unsplash.com/photo-1598091383021-15ddea10925d?q=80&w=2070",
-      entryFee: "Free",
-      bestTime: "Oct - May",
-      duration: "Half day",
-      description: "Highest point in Shillong offering panoramic views of the city",
-      highlights: ["Panoramic views", "Sunset point", "Photography", "Cool climate"]
-    },
-    {
-      id: 3,
-      name: "Tawang Monastery",
-      location: "Arunachal Pradesh",
-      category: "heritage",
-      rating: 4.9,
-      reviews: 984,
-      image: "https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?q=80&w=2070",
-      entryFee: "Free",
-      bestTime: "Mar - Oct",
-      duration: "1 day",
-      description: "Largest monastery in India and second largest in the world",
-      highlights: ["Buddhist architecture", "Ancient manuscripts", "Mountain views", "Peaceful ambiance"]
-    },
-    {
-      id: 4,
-      name: "Living Root Bridges",
-      location: "Meghalaya",
-      category: "adventure",
-      rating: 4.7,
-      reviews: 2156,
-      image: "https://images.unsplash.com/photo-1448375240586-882707db888b?q=80&w=2070",
-      entryFee: "₹50",
-      bestTime: "Oct - Mar",
-      duration: "1-2 days",
-      description: "Unique bridges made from living tree roots by the Khasi tribes",
-      highlights: ["Bio-engineering marvel", "Trekking", "Double decker bridge", "Natural pools"]
-    },
-    {
-      id: 5,
-      name: "Majuli Island",
-      location: "Assam",
-      category: "heritage",
-      rating: 4.5,
-      reviews: 876,
-      image: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?q=80&w=2070",
-      entryFee: "Free",
-      bestTime: "Nov - Mar",
-      duration: "2 days",
-      description: "World's largest river island and cultural hub of Assam",
-      highlights: ["Neo-Vaishnavite culture", "Satras (monasteries)", "Bird watching", "Traditional crafts"]
-    },
-    {
-      id: 6,
-      name: "Hornbill Festival",
-      location: "Nagaland",
-      category: "heritage",
-      rating: 4.8,
-      reviews: 1234,
-      image: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?q=80&w=2070",
-      entryFee: "₹200",
-      bestTime: "Dec 1-10",
-      duration: "3-5 days",
-      description: "Festival of festivals showcasing Naga tribal culture",
-      highlights: ["Traditional dances", "Local cuisine", "Handicrafts", "Rock concerts"]
-    }
-  ];
+  const filtered = useMemo(() => {
+    return destinations.filter(d => {
+      const matchSearch = !searchTerm || 
+        d.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (d.location || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (d.description || '').toLowerCase().includes(searchTerm.toLowerCase());
+      const matchState = selectedState === 'all' || d.state === selectedState;
+      const matchCat = selectedCategory === 'all' || d.category === selectedCategory;
+      const matchBiker = !showBikerOnly || d.biker_friendly;
+      return matchSearch && matchState && matchCat && matchBiker;
+    });
+  }, [destinations, searchTerm, selectedState, selectedCategory, showBikerOnly]);
 
-  const bestTimeMap: Record<string, { months: number[]; label: string; reason: string }> = {
-    "Kaziranga National Park": { months: [10, 11, 0, 1, 2, 3], label: "Nov – Apr", reason: "Park open for safaris. Closed Jun–Oct due to flooding." },
-    "Shillong Peak": { months: [9, 10, 11, 0, 1, 2, 3, 4], label: "Oct – May", reason: "Clear skies, pleasant weather. Monsoon brings heavy rain." },
-    "Tawang Monastery": { months: [2, 3, 4, 8, 9], label: "Mar – May, Sep – Oct", reason: "Clear Himalayan views. Winter harsh; monsoon blocks roads." },
-    "Living Root Bridges": { months: [9, 10, 11, 0, 1, 2, 3], label: "Oct – Apr", reason: "Dry trails for trekking. Wettest place on Earth in monsoon." },
-    "Majuli Island": { months: [9, 10, 11, 0, 1, 2], label: "Oct – Mar", reason: "Dry season ideal for exploring. Monsoon causes flooding." },
-    "Hornbill Festival": { months: [11], label: "Dec 1–10", reason: "Annual festival showcasing all Naga tribal cultures." },
-  };
-
-  const currentMonth = new Date().getMonth();
-
-  const getBestTimeStatus = (name: string) => {
-    const data = bestTimeMap[name];
-    if (!data) return { isIdeal: true, label: "Year-round", reason: "Good to visit anytime." };
-    return { isIdeal: data.months.includes(currentMonth), label: data.label, reason: data.reason };
-  };
-
-  const filteredDestinations = destinations.filter(dest => {
-    const matchesSearch = dest.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         dest.location.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesCategory = selectedCategory === "all" || dest.category === selectedCategory;
-    return matchesSearch && matchesCategory;
-  });
-
-  const featuredDestinations = destinations.filter(dest => dest.featured);
+  const featured = useMemo(() => destinations.filter(d => d.is_featured), [destinations]);
+  const stats = useMemo(() => ({
+    total: destinations.length,
+    hidden: destinations.filter(d => d.discovery_status === 'hidden-gem').length,
+    biker: destinations.filter(d => d.biker_friendly).length,
+    states: new Set(destinations.map(d => d.state).filter(Boolean)).size,
+  }), [destinations]);
 
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      
-      <main className="container mx-auto px-4 py-8">
-        {/* Hero Section */}
-        <div className="text-center mb-8">
-          <h1 className="text-4xl md:text-5xl font-bold mb-4">
-            Explore <span className="text-primary">Northeast India</span>
-          </h1>
-          <p className="text-xl text-muted-foreground max-w-3xl mx-auto">
-            Discover the hidden gems of India's Northeast - from mystical monasteries to breathtaking landscapes
-          </p>
-        </div>
 
-        {/* Search and Filters */}
-        <div className="mb-8">
-          <div className="flex flex-col md:flex-row gap-4 mb-6">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search destinations, locations..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10 h-12"
-              />
-            </div>
-            <Button variant="outline" className="h-12 px-6">
-              <Filter className="h-4 w-4 mr-2" />
-              Filters
-            </Button>
+      {/* Hero */}
+      <section className="relative py-16 px-4 bg-gradient-to-br from-[hsl(var(--forest))] via-[hsl(var(--forest-light))] to-[hsl(var(--river))]">
+        <div className="max-w-6xl mx-auto text-center">
+          <h1 className="text-4xl md:text-5xl font-bold text-white mb-3">
+            Discover <span className="text-primary">Northeast India</span>
+          </h1>
+          <p className="text-white/80 text-lg max-w-2xl mx-auto mb-6">
+            {stats.total}+ destinations across {stats.states} states — {stats.hidden} hidden gems waiting to be explored
+          </p>
+          <div className="relative max-w-xl mx-auto">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+            <Input
+              placeholder="Search waterfalls, treks, villages, passes..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="pl-12 h-12 rounded-full bg-white/95 border-0 text-foreground"
+            />
           </div>
 
-          {/* Category Tabs */}
-          <div className="flex flex-wrap gap-2">
-            {categories.map((category) => (
-              <Button
-                key={category.id}
-                variant={selectedCategory === category.id ? "default" : "outline"}
-                onClick={() => setSelectedCategory(category.id)}
-                className="h-10"
-              >
-                <category.icon className="h-4 w-4 mr-2" />
-                {category.name}
+          {/* Stats */}
+          <div className="flex justify-center gap-6 mt-6">
+            {[
+              { n: stats.total, l: 'Destinations' },
+              { n: stats.hidden, l: 'Hidden Gems' },
+              { n: stats.biker, l: 'Biker Routes' },
+              { n: stats.states, l: 'States' },
+            ].map(s => (
+              <div key={s.l} className="text-center">
+                <div className="text-2xl font-bold text-white">{s.n}+</div>
+                <div className="text-xs text-white/70">{s.l}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* State Filter */}
+      <section className="sticky top-0 z-30 bg-background border-b border-border">
+        <div className="max-w-6xl mx-auto px-4 py-3 overflow-x-auto">
+          <div className="flex gap-2 min-w-max">
+            {NE_STATES.map(s => (
+              <Button key={s.id} variant={selectedState === s.id ? 'default' : 'outline'} size="sm"
+                onClick={() => setSelectedState(s.id)}>
+                <span className="mr-1">{s.emoji}</span>{s.label}
               </Button>
             ))}
           </div>
         </div>
+      </section>
 
-        <Tabs defaultValue="all" className="w-full">
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="all">All Destinations</TabsTrigger>
-            <TabsTrigger value="featured">Featured</TabsTrigger>
-          </TabsList>
+      <main className="max-w-6xl mx-auto px-4 py-6">
+        {/* Category + Biker Filter */}
+        <div className="flex flex-wrap items-center gap-2 mb-6">
+          {CATEGORIES.map(c => {
+            const Icon = c.icon;
+            return (
+              <Button key={c.id} variant={selectedCategory === c.id ? 'default' : 'outline'} size="sm"
+                onClick={() => setSelectedCategory(c.id)}>
+                <Icon className="h-4 w-4 mr-1" />{c.label}
+              </Button>
+            );
+          })}
+          <div className="ml-auto">
+            <Button variant={showBikerOnly ? 'default' : 'outline'} size="sm"
+              onClick={() => setShowBikerOnly(!showBikerOnly)}
+              className={showBikerOnly ? 'bg-secondary text-secondary-foreground' : ''}>
+              <Bike className="h-4 w-4 mr-1" />Biker-Friendly
+            </Button>
+          </div>
+        </div>
 
-          <TabsContent value="all" className="space-y-6">
-            {/* Destinations Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredDestinations.map((destination, idx) => (
-                <Card key={destination.id} className="group cursor-pointer hover:shadow-lg transition-all duration-300">
-                  <div className="relative overflow-hidden rounded-t-lg" onClick={() => openLightbox(idx)}>
-                    <img
-                      src={destination.image}
-                      alt={destination.name}
-                      className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300"
-                    />
-                    <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
-                      <ZoomIn className="h-8 w-8 text-white opacity-0 group-hover:opacity-100 transition-opacity drop-shadow-lg" />
+        {/* Results count */}
+        <p className="text-sm text-muted-foreground mb-4">
+          Showing {filtered.length} destination{filtered.length !== 1 ? 's' : ''}
+          {selectedState !== 'all' && ` in ${NE_STATES.find(s => s.id === selectedState)?.label}`}
+        </p>
+
+        {loading ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[1,2,3,4,5,6].map(i => (
+              <Card key={i} className="h-72 animate-pulse bg-muted" />
+            ))}
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="text-center py-16">
+            <MapPin className="h-12 w-12 mx-auto mb-3 text-muted-foreground" />
+            <p className="text-lg font-semibold">No destinations found</p>
+            <p className="text-muted-foreground">Try adjusting your filters or search term.</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filtered.map(dest => {
+              const badge = DISCOVERY_BADGE[dest.discovery_status] || DISCOVERY_BADGE['iconic'];
+              const BadgeIcon = badge.icon;
+              return (
+                <Card key={dest.id} className="group hover:shadow-lg transition-all overflow-hidden">
+                  <div className="relative h-48 bg-muted overflow-hidden">
+                    <div className="absolute inset-0 bg-gradient-to-br from-[hsl(var(--forest))]/30 to-[hsl(var(--river))]/30 flex items-center justify-center">
+                      <MapPin className="h-12 w-12 text-white/40" />
                     </div>
-                    <div className="absolute top-3 right-3 flex gap-2" onClick={(e) => e.stopPropagation()}>
-                      <Button size="sm" variant="secondary" className="h-8 w-8 p-0">
-                        <Heart className="h-4 w-4" />
-                      </Button>
-                      <Button size="sm" variant="secondary" className="h-8 w-8 p-0">
-                        <Share className="h-4 w-4" />
-                      </Button>
-                    </div>
-                    {destination.featured && (
-                      <Badge className="absolute top-3 left-3 bg-primary">
-                        Featured
+                    {/* Discovery Badge */}
+                    <div className="absolute top-3 left-3 flex gap-1.5">
+                      <Badge variant={badge.variant} className="text-xs">
+                        <BadgeIcon className="h-3 w-3 mr-1" />{badge.label}
                       </Badge>
-                    )}
-                  </div>
-                  
-                  <CardContent className="p-4">
-                    <div className="flex items-start justify-between mb-2">
-                      <div>
-                        <h3 className="font-semibold text-lg group-hover:text-primary transition-colors">
-                          {destination.name}
-                        </h3>
-                        <p className="text-muted-foreground flex items-center">
-                          <MapPin className="h-4 w-4 mr-1" />
-                          {destination.location}
-                        </p>
-                      </div>
-                      <div className="flex items-center">
-                        <Star className="h-4 w-4 text-yellow-500 mr-1" />
-                        <span className="text-sm font-medium">{destination.rating}</span>
-                        <span className="text-xs text-muted-foreground ml-1">
-                          ({destination.reviews})
-                        </span>
-                      </div>
-                    </div>
-
-                    <p className="text-sm text-muted-foreground mb-3 line-clamp-2">
-                      {destination.description}
-                    </p>
-
-                    <div className="flex flex-wrap gap-1 mb-3">
-                      {destination.highlights.slice(0, 2).map((highlight, index) => (
-                        <Badge key={index} variant="secondary" className="text-xs">
-                          {highlight}
-                        </Badge>
-                      ))}
-                      {destination.highlights.length > 2 && (
-                        <Badge variant="outline" className="text-xs">
-                          +{destination.highlights.length - 2} more
+                      {dest.biker_friendly && (
+                        <Badge className="bg-secondary text-secondary-foreground text-xs">
+                          <Bike className="h-3 w-3 mr-1" />Biker
                         </Badge>
                       )}
                     </div>
-
-                    {(() => {
-                      const status = getBestTimeStatus(destination.name);
-                      return (
-                        <TooltipProvider>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <div className={`flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-md mb-3 cursor-help ${
-                                status.isIdeal
-                                  ? "bg-accent/20 text-accent-foreground"
-                                  : "bg-destructive/10 text-destructive"
-                              }`}>
-                                {status.isIdeal ? (
-                                  <CalendarCheck className="h-3.5 w-3.5" />
-                                ) : (
-                                  <AlertTriangle className="h-3.5 w-3.5" />
-                                )}
-                                <span>{status.isIdeal ? "Great time to visit" : "Off-season"}</span>
-                                <span className="text-muted-foreground ml-auto">{status.label}</span>
-                              </div>
-                            </TooltipTrigger>
-                            <TooltipContent side="top" className="max-w-[220px] text-xs">
-                              {status.reason}
-                            </TooltipContent>
-                          </Tooltip>
-                        </TooltipProvider>
-                      );
-                    })()}
-
-                    <div className="flex items-center justify-between text-sm">
-                      <div className="flex items-center text-muted-foreground">
-                        <DollarSign className="h-4 w-4 mr-1" />
-                        {destination.entryFee}
-                      </div>
-                      <div className="flex items-center text-muted-foreground">
-                        <Clock className="h-4 w-4 mr-1" />
-                        {destination.duration}
-                      </div>
-                      <div className="flex items-center text-muted-foreground">
-                        <Calendar className="h-4 w-4 mr-1" />
-                        {destination.bestTime}
-                      </div>
-                    </div>
-
-                    <div className="flex gap-2 mt-4">
-                      <Button size="sm" className="flex-1 gradient-hero text-white border-0">
-                        <Navigation className="h-4 w-4 mr-2" />
-                        Plan Visit
-                      </Button>
-                      <Button size="sm" variant="outline" className="flex-1">
-                        <Camera className="h-4 w-4 mr-2" />
-                        View Photos
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </TabsContent>
-
-          <TabsContent value="featured" className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {featuredDestinations.map((destination) => (
-                <Card key={destination.id} className="group cursor-pointer hover:shadow-lg transition-all duration-300">
-                  <div className="relative overflow-hidden rounded-t-lg">
-                    <img
-                      src={destination.image}
-                      alt={destination.name}
-                      className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300"
-                    />
-                    <Badge className="absolute top-3 left-3 bg-primary">
-                      Featured
-                    </Badge>
+                    {dest.is_featured && (
+                      <Badge className="absolute top-3 right-3 bg-primary text-primary-foreground text-xs">
+                        <Sparkles className="h-3 w-3 mr-1" />Featured
+                      </Badge>
+                    )}
                   </div>
-                  
+
                   <CardContent className="p-4">
-                    <div className="flex items-start justify-between mb-2">
-                      <div>
-                        <h3 className="font-semibold text-lg group-hover:text-primary transition-colors">
-                          {destination.name}
-                        </h3>
-                        <p className="text-muted-foreground flex items-center">
-                          <MapPin className="h-4 w-4 mr-1" />
-                          {destination.location}
-                        </p>
-                      </div>
-                      <div className="flex items-center">
-                        <Star className="h-4 w-4 text-yellow-500 mr-1" />
-                        <span className="text-sm font-medium">{destination.rating}</span>
-                      </div>
+                    <div className="flex items-start justify-between mb-1">
+                      <h3 className="font-semibold text-base group-hover:text-primary transition-colors line-clamp-1">
+                        {dest.name}
+                      </h3>
+                      {dest.rating && (
+                        <div className="flex items-center gap-1 flex-shrink-0 ml-2">
+                          <Star className="h-3.5 w-3.5 text-primary fill-primary" />
+                          <span className="text-sm font-medium">{dest.rating}</span>
+                        </div>
+                      )}
                     </div>
 
-                    <p className="text-sm text-muted-foreground mb-3">
-                      {destination.description}
+                    <p className="text-xs text-muted-foreground flex items-center mb-2">
+                      <MapPin className="h-3 w-3 mr-1" />{dest.location}
                     </p>
 
-                    <div className="flex gap-2 mt-4">
-                      <Button size="sm" className="flex-1 gradient-hero text-white border-0">
-                        Plan Visit
+                    {dest.description && (
+                      <p className="text-sm text-muted-foreground mb-3 line-clamp-2">{dest.description}</p>
+                    )}
+
+                    {dest.highlights && dest.highlights.length > 0 && (
+                      <div className="flex flex-wrap gap-1 mb-3">
+                        {dest.highlights.slice(0, 3).map((h, i) => (
+                          <Badge key={i} variant="outline" className="text-xs">{h}</Badge>
+                        ))}
+                        {dest.highlights.length > 3 && (
+                          <Badge variant="outline" className="text-xs">+{dest.highlights.length - 3}</Badge>
+                        )}
+                      </div>
+                    )}
+
+                    <div className="flex items-center gap-3 text-xs text-muted-foreground mb-3">
+                      {dest.entry_fee && <span className="flex items-center"><DollarSign className="h-3 w-3 mr-0.5" />{dest.entry_fee}</span>}
+                      {dest.duration && <span className="flex items-center"><Clock className="h-3 w-3 mr-0.5" />{dest.duration}</span>}
+                      {dest.best_time && <span className="flex items-center"><Calendar className="h-3 w-3 mr-0.5" />{dest.best_time}</span>}
+                    </div>
+
+                    <div className="flex gap-2">
+                      <Button size="sm" className="flex-1" onClick={() => navigate(`/ai-planner?destination=${encodeURIComponent(dest.name)}`)}>
+                        <Navigation className="h-3.5 w-3.5 mr-1" />Plan Visit
                       </Button>
-                      <Button size="sm" variant="outline">
-                        Learn More
+                      <Button size="sm" variant="outline" className="flex-1">
+                        <Eye className="h-3.5 w-3.5 mr-1" />Details
                       </Button>
                     </div>
                   </CardContent>
                 </Card>
-              ))}
-            </div>
-          </TabsContent>
-        </Tabs>
-
-        {/* Stats Section */}
-        <div className="mt-16 text-center">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 max-w-2xl mx-auto">
-            <div>
-              <div className="text-3xl font-bold text-primary">{destinations.length}+</div>
-              <div className="text-muted-foreground">Destinations</div>
-            </div>
-            <div>
-              <div className="text-3xl font-bold text-primary">8</div>
-              <div className="text-muted-foreground">States</div>
-            </div>
-            <div>
-              <div className="text-3xl font-bold text-primary">50k+</div>
-              <div className="text-muted-foreground">Travelers</div>
-            </div>
-            <div>
-              <div className="text-3xl font-bold text-primary">4.8★</div>
-              <div className="text-muted-foreground">Avg Rating</div>
-            </div>
+              );
+            })}
           </div>
-        </div>
+        )}
       </main>
 
-      <ImageLightbox
-        images={filteredDestinations.map((d) => ({ src: d.image, alt: d.name, caption: `${d.name} — ${d.location}` }))}
-        initialIndex={lightboxIndex}
-        open={lightboxOpen}
-        onOpenChange={setLightboxOpen}
-      />
       <Footer />
     </div>
   );
