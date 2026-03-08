@@ -29,7 +29,7 @@ import ConditionCard from "./roadwatch/ConditionCard";
 import LoadingSkeleton from "./roadwatch/LoadingSkeleton";
 import SeasonalOutlookTab from "./roadwatch/SeasonalOutlookTab";
 import InfrastructureHealthTab from "./roadwatch/InfrastructureHealthTab";
-import type { TrafficCondition, CommunityReport, RoadStatus } from "./roadwatch/types";
+import type { TrafficCondition, CommunityReport, RoadStatus, HighwayStatus } from "./roadwatch/types";
 
 export type { RoadStatus } from "./roadwatch/types";
 
@@ -42,17 +42,22 @@ const RoadWatchDashboard = ({ filterRoute }: RoadWatchDashboardProps) => {
   const [trafficData, setTrafficData] = useState<TrafficCondition[]>([]);
   const [scrapeData, setScrapeData] = useState<TrafficCondition[]>([]);
   const [communityData, setCommunityData] = useState<TrafficCondition[]>([]);
+  const [highwayData, setHighwayData] = useState<HighwayStatus[] | null>(null);
   const [loadingTraffic, setLoadingTraffic] = useState(false);
   const [loadingScrape, setLoadingScrape] = useState(false);
   const [loadingCommunity, setLoadingCommunity] = useState(false);
+  const [loadingHighways, setLoadingHighways] = useState(false);
   const [lastRefreshed, setLastRefreshed] = useState<Date | null>(null);
 
-  const fetchTrafficData = useCallback(async () => {
+  const fetchTrafficData = useCallback(async (includeHighways = false) => {
     setLoadingTraffic(true);
+    if (includeHighways) setLoadingHighways(true);
     try {
-      const { data, error } = await supabase.functions.invoke('road-traffic', {
-        body: filterRoute ? { routeIds: filterRoute } : {},
-      });
+      const body: any = {};
+      if (filterRoute) body.routeIds = filterRoute;
+      if (includeHighways) body.includeHighways = true;
+
+      const { data, error } = await supabase.functions.invoke('road-traffic', { body });
       if (error) throw error;
       if (data?.data) {
         setTrafficData(data.data.map((item: any) => ({
@@ -60,10 +65,14 @@ const RoadWatchDashboard = ({ filterRoute }: RoadWatchDashboardProps) => {
           updatedAt: 'Just now',
         })));
       }
+      if (data?.highways) {
+        setHighwayData(data.highways);
+      }
     } catch (err) {
       console.error('Failed to fetch traffic data:', err);
     } finally {
       setLoadingTraffic(false);
+      setLoadingHighways(false);
     }
   }, [filterRoute]);
 
@@ -123,8 +132,23 @@ const RoadWatchDashboard = ({ filterRoute }: RoadWatchDashboardProps) => {
   }, []);
 
   const refreshAll = async () => {
-    await Promise.all([fetchTrafficData(), fetchScrapeData(), fetchCommunityData()]);
+    await Promise.all([fetchTrafficData(true), fetchScrapeData(), fetchCommunityData()]);
     setLastRefreshed(new Date());
+  };
+
+  const fetchHighwaysOnly = async () => {
+    setLoadingHighways(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('road-traffic', {
+        body: { includeHighways: true, routeIds: [] },
+      });
+      if (error) throw error;
+      if (data?.highways) setHighwayData(data.highways);
+    } catch (err) {
+      console.error('Failed to fetch highway data:', err);
+    } finally {
+      setLoadingHighways(false);
+    }
   };
 
   useEffect(() => {
@@ -135,7 +159,7 @@ const RoadWatchDashboard = ({ filterRoute }: RoadWatchDashboardProps) => {
   const allConditions = [...trafficData, ...scrapeData, ...communityData];
   const restrictedCount = allConditions.filter(c => c.status === "restricted").length;
   const cautionCount = allConditions.filter(c => c.status === "caution").length;
-  const isRefreshing = loadingTraffic || loadingScrape || loadingCommunity;
+  const isRefreshing = loadingTraffic || loadingScrape || loadingCommunity || loadingHighways;
 
   return (
     <Card className="border-2 border-river/20">
@@ -210,7 +234,11 @@ const RoadWatchDashboard = ({ filterRoute }: RoadWatchDashboardProps) => {
           </TabsContent>
 
           <TabsContent value="infra" className="mt-0">
-            <InfrastructureHealthTab />
+            <InfrastructureHealthTab
+              liveData={highwayData}
+              loading={loadingHighways}
+              onRefresh={fetchHighwaysOnly}
+            />
           </TabsContent>
 
           <TabsContent value="traffic" className="space-y-2 mt-0">
