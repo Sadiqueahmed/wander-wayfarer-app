@@ -1704,28 +1704,28 @@ const PlanTrip = () => {
                       </div>
                       
                       {!bikerMapMode && isPickerMode && (
-                        <div className="flex gap-2 p-3 bg-muted rounded-lg">
+                      <div className="flex gap-2 p-3 bg-muted rounded-lg flex-wrap">
                           <span className="text-sm font-medium">Select type:</span>
                           <Button
                             variant={pickingFor === 'start' ? "default" : "outline"}
                             size="sm"
                             onClick={() => enablePickerMode('start')}
                           >
-                            Starting Point
+                            Start
                           </Button>
                           <Button
                             variant={pickingFor === 'waypoint' ? "default" : "outline"}
                             size="sm"
                             onClick={() => enablePickerMode('waypoint')}
                           >
-                            Stop/Waypoint
+                            Stop
                           </Button>
                           <Button
                             variant={pickingFor === 'end' ? "default" : "outline"}
                             size="sm"
                             onClick={() => enablePickerMode('end')}
                           >
-                            Ending Point
+                            End
                           </Button>
                         </div>
                       )}
