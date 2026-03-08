@@ -310,27 +310,58 @@ const ExportDialog: React.FC<ExportDialogProps> = ({
         y = divider(pdf, y, m);
       }
 
-      // Manual Day Plans
-      if (dayPlans?.length > 0 && !aiItinerary?.days?.length) {
+      // Manual Day Plans (always shown when available)
+      if (dayPlans?.length > 0) {
         y = checkPage(pdf, y, 40);
-        y = addSection(pdf, 'Day Plans', y, m);
+        y = addSection(pdf, aiItinerary?.days?.length ? 'Route Day Plans' : 'Day-by-Day Itinerary', y, m);
         dayPlans.forEach((dp: any, di: number) => {
-          y = checkPage(pdf, y, 22);
-          pdf.setFont('helvetica', 'bold').setFontSize(11);
-          pdf.text(`Day ${di + 1}${dp.date ? ` — ${dp.date}` : ''}`, m, y);
-          y += 8;
-          pdf.setFontSize(9).setFont('helvetica', 'normal');
-          (dp.items || []).forEach((item: any) => {
-            y = checkPage(pdf, y, 10);
-            const ic = item.type === 'leg' ? '🚗' : item.type === 'lodging' ? '🏨' : item.type === 'photo' ? '📸' : '📍';
-            pdf.text(`${ic}  ${item.title}${item.details ? ' — ' + item.details : ''}`, m + 4, y);
-            y += 6;
-          });
+          y = checkPage(pdf, y, 30);
+          // Day header
+          pdf.setFillColor(245, 247, 250);
+          pdf.roundedRect(m, y - 5, pw - 2 * m, 11, 2, 2, 'F');
+          pdf.setFillColor(...brandGreen);
+          pdf.rect(m, y - 5, 3, 11, 'F');
+          pdf.setFont('helvetica', 'bold').setFontSize(11).setTextColor(...brandGreen);
+          pdf.text(`Day ${di + 1}`, m + 7, y + 2);
+          pdf.setTextColor(...darkText).setFont('helvetica', 'normal').setFontSize(9);
+          if (dp.date) pdf.text(dp.date, m + 30, y + 2);
+          // Day summary on right
           if (dp.summary) {
-            pdf.setTextColor(...mutedText).setFontSize(8);
-            pdf.text(`${dp.summary.distanceKm?.toFixed(0) || 0} km  •  ${Math.round((dp.summary.durationMin || 0) / 60)}h  •  ${fmt(dp.summary.estimatedCost)}`, m + 4, y);
-            y += 7; pdf.setTextColor(...darkText);
+            const sumText = `${dp.summary.distanceKm?.toFixed(0) || 0} km • ${Math.floor((dp.summary.durationMin || 0) / 60)}h ${Math.round((dp.summary.durationMin || 0) % 60)}m • ${fmt(dp.summary.estimatedCost)}`;
+            pdf.setFontSize(8).setTextColor(...mutedText);
+            pdf.text(sumText, pw - m, y + 2, { align: 'right' });
+            pdf.setTextColor(...darkText);
           }
+          y += 14;
+          
+          // Items
+          pdf.setFontSize(9);
+          (dp.items || []).forEach((item: any) => {
+            y = checkPage(pdf, y, 14);
+            const iconMap: Record<string, string> = { leg: '🚗', poi: '📍', lodging: '🏨', photo: '📸', note: '📝', fuel: '⛽', food: '🍽️', rest: '☕' };
+            const ic = iconMap[item.type] || '📍';
+            pdf.setFont('helvetica', 'bold').text(`${ic}  ${item.title}`, m + 6, y);
+            y += 5;
+            if (item.details) {
+              pdf.setFont('helvetica', 'normal').setTextColor(...mutedText);
+              const dl = pdf.splitTextToSize(item.details, pw - 2 * m - 12);
+              pdf.text(dl, m + 14, y);
+              y += dl.length * 4 + 1;
+              pdf.setTextColor(...darkText);
+            }
+            // Meta info line
+            const meta: string[] = [];
+            if (item.time) meta.push(`⏱ ${item.time}`);
+            if (item.cost) meta.push(`💰 ${item.cost}`);
+            if (item.distanceKm) meta.push(`📏 ${item.distanceKm.toFixed(0)} km`);
+            if (meta.length) {
+              pdf.setFontSize(8).setTextColor(...mutedText);
+              pdf.text(meta.join('  •  '), m + 14, y);
+              y += 5;
+              pdf.setFontSize(9).setTextColor(...darkText);
+            }
+            y += 2;
+          });
           y += 4;
         });
         y = divider(pdf, y, m);
