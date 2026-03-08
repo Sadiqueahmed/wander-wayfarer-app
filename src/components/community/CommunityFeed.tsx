@@ -27,6 +27,25 @@ const CommunityFeed = ({ composerInitialText, onComposerClear }: CommunityFeedPr
       <div className="lg:col-span-3 space-y-6">
         <PostComposer initialText={composerInitialText} onClear={onComposerClear} />
 
+        {/* Cost-sharing filter */}
+        <div className="flex items-center gap-2">
+          <Button
+            variant={costSharingFilter ? "default" : "outline"}
+            size="sm"
+            onClick={() => setCostSharingFilter(!costSharingFilter)}
+            className="gap-1.5"
+          >
+            <HandCoins className="h-3.5 w-3.5" />
+            Find Travel Buddies
+            {costSharingFilter && <X className="h-3 w-3 ml-1" />}
+          </Button>
+          {costSharingFilter && (
+            <span className="text-xs text-muted-foreground">
+              Showing {posts.length} cost-sharing post{posts.length !== 1 ? "s" : ""}
+            </span>
+          )}
+        </div>
+
         {postsQuery.isLoading ? (
           Array.from({ length: 3 }).map((_, i) => (
             <div key={i} className="space-y-4 p-6 border rounded-lg">
