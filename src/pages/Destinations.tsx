@@ -125,7 +125,7 @@ const Destinations = () => {
           </div>
 
           {/* Stats */}
-          <div className="flex justify-center gap-6 mt-6">
+          <div className="flex justify-center gap-4 sm:gap-6 mt-6 flex-wrap">
             {[
               { n: stats.total, l: 'Destinations' },
               { n: stats.hidden, l: 'Hidden Gems' },
@@ -133,8 +133,8 @@ const Destinations = () => {
               { n: stats.states, l: 'States' },
             ].map(s => (
               <div key={s.l} className="text-center">
-                <div className="text-2xl font-bold text-white">{s.n}+</div>
-                <div className="text-xs text-white/70">{s.l}</div>
+                <div className="text-xl sm:text-2xl font-bold text-white">{s.n}+</div>
+                <div className="text-[10px] sm:text-xs text-white/70">{s.l}</div>
               </div>
             ))}
           </div>
