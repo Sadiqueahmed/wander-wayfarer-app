@@ -47,10 +47,28 @@ const PermitStatusTracker = ({ userId }: PermitStatusTrackerProps) => {
   const [showAdd, setShowAdd] = useState(false);
   const [newState, setNewState] = useState(PERMIT_STATES[0]);
   const [tripDate, setTripDate] = useState("");
+  const [profileName, setProfileName] = useState("");
+  const [vaultDocs, setVaultDocs] = useState<string[]>([]);
 
   useEffect(() => {
     fetchPermits();
+    fetchProfileAndDocs();
   }, [userId]);
+
+  const fetchProfileAndDocs = async () => {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("full_name")
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (profile?.full_name) setProfileName(profile.full_name);
+
+    const { data: docs } = await supabase
+      .from("permit_documents" as any)
+      .select("document_type")
+      .eq("user_id", userId);
+    if (docs) setVaultDocs((docs as any[]).map((d: any) => d.document_type));
+  };
 
   // Check for upcoming trips & expiry reminders
   useEffect(() => {
