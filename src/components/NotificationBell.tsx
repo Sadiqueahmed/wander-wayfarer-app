@@ -7,7 +7,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Bell, HandCoins, Check, CheckCheck, Users } from "lucide-react";
+import { Bell, HandCoins, Check, CheckCheck, Users, UserPlus, UserCheck } from "lucide-react";
 import { useNotifications, type Notification } from "@/hooks/useNotifications";
 import { formatDistanceToNow } from "date-fns";
 
