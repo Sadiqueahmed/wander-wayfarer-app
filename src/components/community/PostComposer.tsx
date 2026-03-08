@@ -21,6 +21,7 @@ const PostComposer = ({ initialText = "", onClear }: PostComposerProps) => {
   const [location, setLocation] = useState("");
   const [showLocation, setShowLocation] = useState(false);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [costSharing, setCostSharing] = useState(false);
   const [previews, setPreviews] = useState<string[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
   const { createPost } = useCommunityPosts();
