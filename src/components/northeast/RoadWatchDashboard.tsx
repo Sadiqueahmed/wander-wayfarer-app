@@ -21,6 +21,7 @@ import {
   Satellite,
   CalendarDays,
   Route,
+  CloudRain,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { REPORT_TYPE_MAP } from "./roadwatch/constants";
