@@ -682,6 +682,43 @@ const ExportDialog: React.FC<ExportDialogProps> = ({
         y = pdfDivider(pdf, y + 2, m);
       }
 
+      // ── ILP Permit Warnings ──
+      const ilpStates = detectILPStates(waypoints);
+      if (ilpStates.length > 0) {
+        y = pdfCheckPage(pdf, y, 60);
+        y = pdfSection(pdf, '🛡️  Inner Line Permit (ILP) Required', y, m);
+        pdf.setFontSize(9);
+        pdf.setFont('helvetica', 'bold').setTextColor(...BRAND.red);
+        const warnLines = pdf.splitTextToSize(`⚠️  Your route passes through ${ilpStates.join(', ')} — ILP is mandatory for all Indian citizens. Entry without a valid permit is prohibited.`, pw - 2 * m);
+        pdf.text(warnLines, m, y); y += warnLines.length * 4.5 + 4;
+        pdf.setTextColor(...BRAND.dark);
+
+        ilpStates.forEach(state => {
+          const info = ILP_STATES[state];
+          y = pdfCheckPage(pdf, y, 40);
+          pdf.setFont('helvetica', 'bold').setFontSize(10).setTextColor(...BRAND.green);
+          pdf.text(`📋  ${state}`, m, y); y += 6;
+          pdf.setFontSize(9).setTextColor(...BRAND.dark);
+          pdf.setFont('helvetica', 'normal');
+          y = pdfCheckPage(pdf, y, 7); pdf.text(`Fee: ${info.fee}`, m + 4, y); y += 5;
+          y = pdfCheckPage(pdf, y, 7); pdf.text(`Validity: ${info.validity}  |  Processing: ${info.processingDays}`, m + 4, y); y += 5;
+          y = pdfCheckPage(pdf, y, 7); pdf.text(`Apply Online: ${info.portalUrl}`, m + 4, y); y += 6;
+          pdf.setFont('helvetica', 'bold'); pdf.text('Documents Required:', m + 4, y); y += 5;
+          pdf.setFont('helvetica', 'normal');
+          info.docs.forEach(doc => { y = pdfCheckPage(pdf, y, 5); pdf.text(`• ${doc}`, m + 8, y); y += 4.5; });
+          y += 2;
+          pdf.setFont('helvetica', 'bold'); pdf.text('Tips:', m + 4, y); y += 5;
+          pdf.setFont('helvetica', 'normal').setTextColor(...BRAND.muted);
+          info.tips.forEach(tip => {
+            y = pdfCheckPage(pdf, y, 7);
+            const tl = pdf.splitTextToSize(`• ${tip}`, pw - 2 * m - 12);
+            pdf.text(tl, m + 8, y); y += tl.length * 4.5;
+          });
+          pdf.setTextColor(...BRAND.dark);
+          y += 6;
+        });
+      }
+
       // ── Travel Tips ──
       y = pdfCheckPage(pdf, y, 60);
       y = pdfSection(pdf, '🧳  Travel Notes & Tips', y, m);
