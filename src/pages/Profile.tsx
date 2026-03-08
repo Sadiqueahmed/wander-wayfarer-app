@@ -85,7 +85,7 @@ const Profile = () => {
 
       <main className="container mx-auto px-4 py-8 sm:py-12">
         <div className="max-w-4xl mx-auto">
-          <ProfileHeader user={user!} profile={profile} trips={trips} diaryCount={diaryCount} />
+          <ProfileHeader user={user!} profile={profile} trips={trips} diaryCount={diaryCount} onProfileUpdate={() => fetchProfile(user!.id)} />
 
           <Tabs defaultValue="trips" className="space-y-6">
             <TabsList className="grid w-full grid-cols-6">

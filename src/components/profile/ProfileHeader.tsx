@@ -1,10 +1,13 @@
 /**
- * ProfileHeader — Enhanced profile header with cover, avatar, and travel stats.
+ * ProfileHeader — Cover banner + avatar with image upload, travel stats bar.
  */
+import { useRef, useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Camera, MapPin, Calendar, Route, BookHeart } from "lucide-react";
+import { Camera, MapPin, Calendar, Route, BookHeart, ImagePlus, Loader2, Pencil } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 import type { Trip } from "@/hooks/useTrips";
 
@@ -13,42 +16,126 @@ interface ProfileHeaderProps {
   profile: any;
   trips: Trip[];
   diaryCount: number;
+  onProfileUpdate?: () => void;
 }
 
 function computeStats(trips: Trip[]) {
   const completed = trips.filter((t) => t.status === "completed").length;
   const totalDistance = trips.reduce((sum, t) => sum + (t.total_distance || 0), 0);
   const states = new Set(
-    trips
-      .map((t) => [t.start_location, t.end_location])
-      .flat()
-      .filter(Boolean)
+    trips.map((t) => [t.start_location, t.end_location]).flat().filter(Boolean)
   );
   return { completed, totalDistance: Math.round(totalDistance), statesVisited: Math.min(states.size, 8) };
 }
 
-const ProfileHeader = ({ user, profile, trips, diaryCount }: ProfileHeaderProps) => {
+const ProfileHeader = ({ user, profile, trips, diaryCount, onProfileUpdate }: ProfileHeaderProps) => {
   const stats = computeStats(trips);
+  const { toast } = useToast();
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+  const bannerInputRef = useRef<HTMLInputElement>(null);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [uploadingBanner, setUploadingBanner] = useState(false);
+
   const memberSince = new Date(user.created_at || "").toLocaleDateString("en-IN", {
     month: "long",
     year: "numeric",
   });
 
+  const uploadImage = async (file: File, type: "avatar" | "banner") => {
+    const isAvatar = type === "avatar";
+    const setter = isAvatar ? setUploadingAvatar : setUploadingBanner;
+    setter(true);
+
+    try {
+      const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
+      const filePath = `${user.id}/${type}_${Date.now()}.${ext}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from("profile-images")
+        .upload(filePath, file, { upsert: true });
+      if (uploadError) throw uploadError;
+
+      const { data: urlData } = supabase.storage
+        .from("profile-images")
+        .getPublicUrl(filePath);
+
+      const updateField = isAvatar ? "avatar_url" : "banner_url";
+      const { error: dbError } = await supabase
+        .from("profiles")
+        .update({ [updateField]: urlData.publicUrl, updated_at: new Date().toISOString() })
+        .eq("user_id", user.id);
+      if (dbError) throw dbError;
+
+      toast({ title: `${isAvatar ? "Avatar" : "Banner"} updated!` });
+      onProfileUpdate?.();
+    } catch (err: any) {
+      toast({ variant: "destructive", title: "Upload failed", description: err.message });
+    } finally {
+      setter(false);
+    }
+  };
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>, type: "avatar" | "banner") => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      toast({ variant: "destructive", title: "File too large", description: "Max 5MB allowed." });
+      return;
+    }
+    if (!file.type.startsWith("image/")) {
+      toast({ variant: "destructive", title: "Invalid file", description: "Please select an image." });
+      return;
+    }
+    uploadImage(file, type);
+    e.target.value = "";
+  };
+
   return (
     <div className="relative mb-8">
-      {/* Cover gradient */}
-      <div className="h-40 sm:h-48 rounded-2xl overflow-hidden bg-gradient-to-br from-primary/80 via-secondary/70 to-accent/60 relative">
-        <div className="absolute inset-0 bg-[url('data:image/svg+xml;charset=utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Cpath%20d%3D%22M20%2080%20Q30%2040%2050%2060%20Q70%2080%2080%2030%22%20fill%3D%22none%22%20stroke%3D%22rgba(255%2C255%2C255%2C0.08)%22%20stroke-width%3D%222%22%2F%3E%3C%2Fsvg%3E')] bg-repeat opacity-60" />
+      {/* Hidden file inputs */}
+      <input ref={avatarInputRef} type="file" accept="image/*" className="hidden"
+        onChange={(e) => handleFileSelect(e, "avatar")} />
+      <input ref={bannerInputRef} type="file" accept="image/*" className="hidden"
+        onChange={(e) => handleFileSelect(e, "banner")} />
+
+      {/* Cover banner */}
+      <div className="h-44 sm:h-56 rounded-2xl overflow-hidden relative group">
+        {profile?.banner_url ? (
+          <img src={profile.banner_url} alt="Profile banner"
+            className="w-full h-full object-cover" />
+        ) : (
+          <div className="w-full h-full bg-gradient-to-br from-primary/80 via-secondary/70 to-accent/60">
+            <div className="absolute inset-0 bg-[url('data:image/svg+xml;charset=utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Cpath%20d%3D%22M20%2080%20Q30%2040%2050%2060%20Q70%2080%2080%2030%22%20fill%3D%22none%22%20stroke%3D%22rgba(255%2C255%2C255%2C0.08)%22%20stroke-width%3D%222%22%2F%3E%3C%2Fsvg%3E')] bg-repeat opacity-60" />
+          </div>
+        )}
+        {/* Banner overlay on hover */}
+        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-center justify-center">
+          <Button
+            size="sm"
+            variant="secondary"
+            className="opacity-0 group-hover:opacity-100 transition-opacity backdrop-blur-sm"
+            onClick={() => bannerInputRef.current?.click()}
+            disabled={uploadingBanner}
+          >
+            {uploadingBanner ? <Loader2 className="h-4 w-4 animate-spin mr-1.5" /> : <ImagePlus className="h-4 w-4 mr-1.5" />}
+            {uploadingBanner ? "Uploading…" : "Change Banner"}
+          </Button>
+        </div>
         <div className="absolute bottom-3 right-4 flex gap-2">
+          {profile?.is_verified && (
+            <Badge variant="secondary" className="bg-background/20 backdrop-blur-sm text-primary-foreground border-0 text-xs">
+              ✅ Verified Traveller
+            </Badge>
+          )}
           <Badge variant="secondary" className="bg-background/20 backdrop-blur-sm text-primary-foreground border-0 text-xs">
             🌿 Northeast Explorer
           </Badge>
         </div>
       </div>
 
-      {/* Avatar + info overlapping cover */}
+      {/* Avatar + info */}
       <div className="flex flex-col sm:flex-row items-start sm:items-end gap-4 -mt-14 sm:-mt-16 px-4 sm:px-6">
-        <div className="relative flex-shrink-0">
+        <div className="relative flex-shrink-0 group/avatar">
           <Avatar className="h-28 w-28 sm:h-32 sm:w-32 border-4 border-background shadow-xl">
             <AvatarImage src={profile?.avatar_url} alt={profile?.full_name || user.email} />
             <AvatarFallback className="text-3xl font-bold bg-primary text-primary-foreground">
@@ -59,8 +146,10 @@ const ProfileHeader = ({ user, profile, trips, diaryCount }: ProfileHeaderProps)
             size="icon"
             variant="secondary"
             className="absolute bottom-1 right-1 h-8 w-8 rounded-full shadow-md"
+            onClick={() => avatarInputRef.current?.click()}
+            disabled={uploadingAvatar}
           >
-            <Camera className="h-4 w-4" />
+            {uploadingAvatar ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
           </Button>
         </div>
 
@@ -68,15 +157,28 @@ const ProfileHeader = ({ user, profile, trips, diaryCount }: ProfileHeaderProps)
           <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
             {profile?.full_name || "Traveller"}
           </h1>
+          {profile?.bio && (
+            <p className="text-sm text-muted-foreground mt-0.5 line-clamp-2">{profile.bio}</p>
+          )}
           <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground mt-1">
             <span className="flex items-center gap-1">
               <Calendar className="h-3.5 w-3.5" />
               Joined {memberSince}
             </span>
-            <span className="flex items-center gap-1">
-              <MapPin className="h-3.5 w-3.5" />
-              {user.email}
-            </span>
+            {profile?.location ? (
+              <span className="flex items-center gap-1">
+                <MapPin className="h-3.5 w-3.5" />
+                {profile.location}
+              </span>
+            ) : (
+              <span className="flex items-center gap-1">
+                <MapPin className="h-3.5 w-3.5" />
+                {user.email}
+              </span>
+            )}
+            {profile?.eco_points > 0 && (
+              <Badge variant="outline" className="text-xs">🌱 {profile.eco_points} Eco Points</Badge>
+            )}
           </div>
         </div>
       </div>

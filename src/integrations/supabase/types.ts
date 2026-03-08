@@ -899,6 +899,8 @@ export type Database = {
       profiles: {
         Row: {
           avatar_url: string | null
+          banner_url: string | null
+          bio: string | null
           completed_trips_count: number
           created_at: string
           eco_points: number | null
@@ -906,12 +908,15 @@ export type Database = {
           hidden_gems_visited: number | null
           id: string
           is_verified: boolean
+          location: string | null
           preferences: Json | null
           updated_at: string
           user_id: string
         }
         Insert: {
           avatar_url?: string | null
+          banner_url?: string | null
+          bio?: string | null
           completed_trips_count?: number
           created_at?: string
           eco_points?: number | null
@@ -919,12 +924,15 @@ export type Database = {
           hidden_gems_visited?: number | null
           id?: string
           is_verified?: boolean
+          location?: string | null
           preferences?: Json | null
           updated_at?: string
           user_id: string
         }
         Update: {
           avatar_url?: string | null
+          banner_url?: string | null
+          bio?: string | null
           completed_trips_count?: number
           created_at?: string
           eco_points?: number | null
@@ -932,6 +940,7 @@ export type Database = {
           hidden_gems_visited?: number | null
           id?: string
           is_verified?: boolean
+          location?: string | null
           preferences?: Json | null
           updated_at?: string
           user_id?: string
