@@ -352,16 +352,34 @@ const AIPlanner = () => {
           )}
 
           {/* Step 4: Generated Itinerary */}
-          {step === 4 && (
+          {step === 4 && (() => {
+            const itineraryDays = [
+                    { day: 1, title: "Arrival in Guwahati", activities: ["Kamakhya Temple", "Brahmaputra River Cruise", "Local Assamese dinner"] },
+                    { day: 2, title: "Kaziranga National Park", activities: ["Morning safari", "Elephant ride", "Bird watching"] },
+                    { day: 3, title: "Shillong - Scotland of East", activities: ["Shillong Peak", "Ward's Lake", "Local markets"] },
+                    { day: 4, title: "Cherrapunji Exploration", activities: ["Living Root Bridges", "Mawsmai Caves", "Nohkalikai Falls"] },
+                    { day: 5, title: "Dawki & Mawlynnong", activities: ["Crystal clear river", "Cleanest village", "Tree house experience"] },
+                    { day: 6, title: "Tawang Monastery", activities: ["Buddhist monastery", "War memorial", "Local cuisine"] },
+                    { day: 7, title: "Departure", activities: ["Shopping", "Airport transfer"] }
+                  ];
+            const destinationNames = itineraryDays.map(d => d.title);
+            const detectedPermitStates = detectPermitStates(destinationNames);
+
+            return (
             <div className="space-y-6">
               <div className="text-center">
                 <h2 className="text-3xl font-bold mb-2">Your Perfect Northeast India Adventure!</h2>
                 <p className="text-muted-foreground">7-day cultural and nature experience</p>
               </div>
 
+              {/* Proactive Permit Alert */}
+              {detectedPermitStates.length > 0 && (
+                <PermitGate detectedStates={detectedPermitStates} />
+              )}
+
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div className="lg:col-span-2 space-y-4">
-                  {[
+                  {itineraryDays.map((day) => (
                     { day: 1, title: "Arrival in Guwahati", activities: ["Kamakhya Temple", "Brahmaputra River Cruise", "Local Assamese dinner"] },
                     { day: 2, title: "Kaziranga National Park", activities: ["Morning safari", "Elephant ride", "Bird watching"] },
                     { day: 3, title: "Shillong - Scotland of East", activities: ["Shillong Peak", "Ward's Lake", "Local markets"] },
