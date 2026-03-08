@@ -998,6 +998,38 @@ export type Database = {
           },
         ]
       }
+      trip_invite_messages: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          sender_id: string
+          trip_invite_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          sender_id: string
+          trip_invite_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          sender_id?: string
+          trip_invite_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trip_invite_messages_trip_invite_id_fkey"
+            columns: ["trip_invite_id"]
+            isOneToOne: false
+            referencedRelation: "trip_invites"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       trip_invites: {
         Row: {
           created_at: string
@@ -1264,7 +1296,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      is_trip_invite_participant: {
+        Args: { _invite_id: string; _user_id: string }
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never
