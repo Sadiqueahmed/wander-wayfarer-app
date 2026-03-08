@@ -1,7 +1,7 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Star, MapPin, Phone, Clock, ExternalLink, MessageSquareQuote, Sparkles } from "lucide-react";
+import { Star, MapPin, Phone, Clock, ExternalLink, MessageSquareQuote, Sparkles, CarFront, UserCheck } from "lucide-react";
 import type { RentalAgency } from "./rental-data";
 
 interface Props {
