@@ -1247,15 +1247,15 @@ const PlanTrip = () => {
                     <Share className="h-4 w-4 mr-2" />
                     Share
                   </Button>
-                  <Button 
-                    variant="outline" 
-                    size="sm" 
-                    onClick={exportTrip}
+                  <ExportDialog
+                    tripData={tripData}
+                    waypoints={waypoints}
+                    routeData={routeData}
+                    dayPlans={dayPlans}
+                    aiItinerary={aiItinerary}
+                    fuelCost={calculateFuelCost()}
                     disabled={waypoints.filter(wp => wp.lat !== 0 && wp.lng !== 0).length < 2}
-                  >
-                    <Download className="h-4 w-4 mr-2" />
-                    Export
-                  </Button>
+                  />
                 </div>
               </div>
               
