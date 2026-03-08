@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Menu, User, Search, Globe, LogOut, MapPin, BookOpen, Compass, Mountain, Users as UsersIcon, Clock, TrendingUp, Star, X } from "lucide-react";
@@ -58,8 +58,11 @@ const Header = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [user, setUser] = useState<SupabaseUser | null>(null);
   const [profile, setProfile] = useState<any>(null);
-  const [destinations, setDestinations] = useState<SearchItem[]>([]);
+  const [popularDestinations, setPopularDestinations] = useState<SearchItem[]>([]);
+  const [liveResults, setLiveResults] = useState<SearchItem[]>([]);
+  const [searching, setSearching] = useState(false);
   const [recentSearches, setRecentSearches] = useState<{ label: string; href: string }[]>([]);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const navigate = useNavigate();
   const { toast } = useToast();
 
@@ -75,17 +78,53 @@ const Header = () => {
     return () => document.removeEventListener("keydown", down);
   }, []);
 
-  // Fetch destinations from Supabase
+  // Fetch popular destinations once (featured / top-rated)
   useEffect(() => {
-    const fetchDestinations = async () => {
+    const fetchPopular = async () => {
       const { data } = await supabase
         .from("destinations")
         .select("id, name, state, category, rating, is_featured")
-        .order("is_featured", { ascending: false })
+        .eq("is_featured", true)
         .order("rating", { ascending: false })
-        .limit(50);
+        .limit(6);
       if (data) {
-        setDestinations(
+        setPopularDestinations(
+          data.map((d) => ({
+            label: `${d.name}${d.state ? `, ${d.state}` : ""}`,
+            href: `/destinations?q=${encodeURIComponent(d.name)}`,
+            icon: MapPin,
+            category: "Popular Destinations",
+            subtitle: d.category,
+            rating: d.rating ?? undefined,
+          }))
+        );
+      }
+    };
+    fetchPopular();
+  }, []);
+
+  // Debounced live search against Supabase
+  useEffect(() => {
+    if (!searchQuery.trim()) {
+      setLiveResults([]);
+      setSearching(false);
+      return;
+    }
+
+    setSearching(true);
+
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(async () => {
+      const q = searchQuery.trim();
+      const { data } = await supabase
+        .from("destinations")
+        .select("id, name, state, category, rating")
+        .ilike("name", `%${q}%`)
+        .order("rating", { ascending: false })
+        .limit(15);
+
+      if (data) {
+        setLiveResults(
           data.map((d) => ({
             label: `${d.name}${d.state ? `, ${d.state}` : ""}`,
             href: `/destinations?q=${encodeURIComponent(d.name)}`,
@@ -96,9 +135,11 @@ const Header = () => {
           }))
         );
       }
-    };
-    fetchDestinations();
-  }, []);
+      setSearching(false);
+    }, 300);
+
+    return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
+  }, [searchQuery]);
 
   // Load recent searches when dialog opens
   useEffect(() => {
@@ -129,10 +170,7 @@ const Header = () => {
     navigate('/');
   };
 
-  // Popular = featured/high-rated destinations (top 6)
-  const popularDestinations = useMemo(() => destinations.slice(0, 6), [destinations]);
-
-  // Quick actions from top 3 destinations
+  // Quick actions from top popular destinations
   const quickActions: SearchItem[] = useMemo(
     () => popularDestinations.slice(0, 3).map((d) => ({
       label: `Plan trip to ${d.label.split(",")[0]}`,
@@ -143,15 +181,19 @@ const Header = () => {
     [popularDestinations]
   );
 
-  const allItems = useMemo(() => [...STATIC_PAGES, ...destinations, ...quickActions], [destinations, quickActions]);
-
+  // Combine static pages + live DB results when searching
   const filteredItems = useMemo(() => {
     if (!searchQuery.trim()) return [];
     const q = searchQuery.toLowerCase();
-    return allItems.filter(
-      (item) => item.label.toLowerCase().includes(q) || item.category.toLowerCase().includes(q) || item.subtitle?.toLowerCase().includes(q)
+    const staticMatches = STATIC_PAGES.filter(
+      (item) => item.label.toLowerCase().includes(q)
     );
-  }, [searchQuery, allItems]);
+    // Also filter quick actions
+    const actionMatches = quickActions.filter(
+      (item) => item.label.toLowerCase().includes(q)
+    );
+    return [...staticMatches, ...liveResults, ...actionMatches];
+  }, [searchQuery, liveResults, quickActions]);
 
   const groupedItems = useMemo(() => {
     return filteredItems.reduce<Record<string, SearchItem[]>>((acc, item) => {
@@ -465,7 +507,7 @@ const Header = () => {
             )}
           </div>
           <div className="border-t border-border px-4 py-2 flex items-center justify-between text-xs text-muted-foreground">
-            <span>{destinations.length} destinations indexed</span>
+            <span>{searching ? "Searching…" : searchQuery.trim() ? `${liveResults.length} results` : "Live search powered by Supabase"}</span>
             <div className="flex items-center gap-2">
               <kbd className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px]">↑↓</kbd>
               <span>navigate</span>
