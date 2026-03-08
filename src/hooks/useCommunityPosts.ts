@@ -13,12 +13,20 @@ export interface CommunityPost {
   tags: string[];
   created_at: string;
   updated_at: string;
-  profiles: { full_name: string | null; avatar_url: string | null } | null;
+  profiles: {
+    full_name: string | null;
+    avatar_url: string | null;
+    is_verified?: boolean;
+    bio?: string | null;
+    location?: string | null;
+  } | null;
   images: { id: string; image_url: string; display_order: number }[];
   likes_count: number;
   comments_count: number;
   user_has_liked: boolean;
   user_has_bookmarked: boolean;
+  user_is_following?: boolean;
+  mutual_communities?: string[];
 }
 
 const PAGE_SIZE = 10;
@@ -50,10 +58,34 @@ export function useCommunityPosts() {
       // Fetch profiles for all post authors
       const userIds = [...new Set((posts || []).map((p: any) => p.user_id))];
       const { data: profiles } = userIds.length
-        ? await supabase.from("profiles").select("user_id, full_name, avatar_url").in("user_id", userIds as string[])
+        ? await supabase.from("profiles").select("user_id, full_name, avatar_url, is_verified, bio, location").in("user_id", userIds as string[])
         : { data: [] };
 
       const profileMap = new Map((profiles || []).map((p) => [p.user_id, p]));
+
+      // Fetch follow status and mutual communities for current user
+      let followingSet = new Set<string>();
+      let myCommIds = new Set<string>();
+      let authorCommMap = new Map<string, string[]>();
+
+      if (user && userIds.length) {
+        const [followsRes, myCommsRes, authorCommsRes] = await Promise.all([
+          supabase.from("user_follows").select("following_id").eq("follower_id", user.id).in("following_id", userIds as string[]),
+          supabase.from("community_members").select("community_id").eq("user_id", user.id),
+          supabase.from("community_members").select("user_id, community_id").in("user_id", userIds as string[]),
+        ]);
+        followingSet = new Set((followsRes.data || []).map((f) => f.following_id));
+        myCommIds = new Set((myCommsRes.data || []).map((c) => c.community_id));
+
+        // Build per-author mutual communities
+        for (const row of (authorCommsRes.data || [])) {
+          if (myCommIds.has(row.community_id) && row.user_id !== user.id) {
+            const existing = authorCommMap.get(row.user_id) || [];
+            existing.push(row.community_id);
+            authorCommMap.set(row.user_id, existing);
+          }
+        }
+      }
 
       return (posts || []).map((post: any) => ({
         ...post,
@@ -63,6 +95,8 @@ export function useCommunityPosts() {
         comments_count: post.post_comments?.length || 0,
         user_has_liked: user ? post.post_likes?.some((l: any) => l.user_id === user.id) : false,
         user_has_bookmarked: false,
+        user_is_following: followingSet.has(post.user_id),
+        mutual_communities: authorCommMap.get(post.user_id) || [],
       }));
     },
     getNextPageParam: (lastPage, allPages) => {

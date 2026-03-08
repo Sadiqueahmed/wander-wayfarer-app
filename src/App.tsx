@@ -17,6 +17,7 @@ import Guides from "./pages/Guides";
 import Community from "./pages/Community";
 import AuthPage from "./pages/AuthPage";
 import Profile from "./pages/Profile";
+import UserProfile from "./pages/UserProfile";
 import { usePushSubscription } from "./hooks/usePushSubscription";
 import SplashLoader from "./components/SplashLoader";
 
@@ -59,6 +60,7 @@ const App = () => {
               <Route path="/community/:id" element={<CommunityDetail />} />
               <Route path="/auth" element={<AuthPage />} />
               <Route path="/profile" element={<Profile />} />
+              <Route path="/user/:userId" element={<UserProfile />} />
               
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
