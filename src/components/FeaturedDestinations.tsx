@@ -151,6 +151,33 @@ const FeaturedDestinations = () => {
     }
   ];
 
+  const bestTimeData: Record<string, { months: number[]; label: string; reason: string }> = {
+    "Shillong": { months: [9, 10, 11, 0, 1, 2, 3, 4], label: "Oct – May", reason: "Clear skies, pleasant weather. Monsoon (Jun–Sep) brings heavy rain." },
+    "Kaziranga National Park": { months: [10, 11, 0, 1, 2, 3], label: "Nov – Apr", reason: "Park open for safaris. Closed Jun–Oct due to flooding." },
+    "Tawang": { months: [2, 3, 4, 8, 9], label: "Mar – May, Sep – Oct", reason: "Clear Himalayan views. Winter is harsh; monsoon blocks roads." },
+    "Majuli Island": { months: [9, 10, 11, 0, 1, 2], label: "Oct – Mar", reason: "Dry season ideal for exploring. Monsoon causes flooding." },
+    "Darjeeling": { months: [2, 3, 4, 9, 10], label: "Mar – May, Oct – Nov", reason: "Best Kanchenjunga views. Monsoon brings landslides." },
+    "Kohima": { months: [9, 10, 11, 0, 1, 2], label: "Oct – Mar", reason: "Cool, dry weather. Dec hosts the famous Hornbill Festival." },
+    "Ziro Valley": { months: [2, 3, 4, 8, 9], label: "Mar – May, Sep – Oct", reason: "Lush greenery, music festival in Sep. Monsoon is very wet." },
+    "Mawlynnong": { months: [9, 10, 11, 0, 1, 2, 3], label: "Oct – Apr", reason: "Dry trails to root bridges. Wettest place on Earth in monsoon." },
+    "Dirang": { months: [2, 3, 4, 9, 10], label: "Mar – May, Sep – Oct", reason: "Apple blossoms in spring. Roads may close in winter/monsoon." },
+    "Mokokchung": { months: [9, 10, 11, 0, 1, 2], label: "Oct – Mar", reason: "Pleasant weather for cultural exploration. Monsoon is heavy." },
+    "Cherrapunji": { months: [9, 10, 11, 0, 1, 2, 3], label: "Oct – Apr", reason: "Waterfalls are spectacular post-monsoon. Avoid Jun–Sep peak rain." },
+    "Bomdila": { months: [2, 3, 4, 9, 10], label: "Mar – May, Sep – Oct", reason: "Clear mountain views. Heavy snow in winter, rain in monsoon." },
+  };
+
+  const currentMonth = new Date().getMonth();
+
+  const getBestTimeStatus = (name: string): { isIdeal: boolean; label: string; reason: string } => {
+    const data = bestTimeData[name];
+    if (!data) return { isIdeal: true, label: "Year-round", reason: "Good to visit anytime." };
+    return {
+      isIdeal: data.months.includes(currentMonth),
+      label: data.label,
+      reason: data.reason,
+    };
+  };
+
   const getCategoryColor = (category: string) => {
     switch (category) {
       case "Hill Station":
