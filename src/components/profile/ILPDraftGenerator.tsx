@@ -316,11 +316,30 @@ const ILPDraftGenerator = ({
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-xs">Aadhaar Number</Label>
+                  <Label className="text-xs flex items-center gap-1.5">
+                    Aadhaar Number
+                    {hasAadhaar && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        className="h-5 px-1.5 text-xs gap-1 text-primary hover:text-primary/80"
+                        onClick={runOCR}
+                        disabled={scanning}
+                      >
+                        {scanning ? (
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                        ) : (
+                          <ScanSearch className="h-3 w-3" />
+                        )}
+                        {scanning ? "Scanning…" : "Auto-detect"}
+                      </Button>
+                    )}
+                  </Label>
                   <Input
                     value={details.aadhaarNumber}
                     onChange={(e) => setDetails({ ...details, aadhaarNumber: e.target.value })}
-                    placeholder="XXXX XXXX XXXX"
+                    placeholder={hasAadhaar ? "Click Auto-detect or type manually" : "XXXX XXXX XXXX"}
                     maxLength={14}
                   />
                 </div>
