@@ -1075,6 +1075,8 @@ export type Database = {
       rental_leads: {
         Row: {
           booking_id: string
+          claimed_at: string | null
+          claimed_by: string | null
           created_at: string
           destination: string | null
           drive_mode: string
@@ -1087,9 +1089,12 @@ export type Database = {
           user_id: string | null
           vehicle_id: string
           vehicle_name: string
+          vendor_notes: string | null
         }
         Insert: {
           booking_id?: string
+          claimed_at?: string | null
+          claimed_by?: string | null
           created_at?: string
           destination?: string | null
           drive_mode?: string
@@ -1102,9 +1107,12 @@ export type Database = {
           user_id?: string | null
           vehicle_id: string
           vehicle_name: string
+          vendor_notes?: string | null
         }
         Update: {
           booking_id?: string
+          claimed_at?: string | null
+          claimed_by?: string | null
           created_at?: string
           destination?: string | null
           drive_mode?: string
@@ -1117,6 +1125,7 @@ export type Database = {
           user_id?: string | null
           vehicle_id?: string
           vehicle_name?: string
+          vendor_notes?: string | null
         }
         Relationships: []
       }
