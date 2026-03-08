@@ -74,8 +74,6 @@ const TestimonialForm = () => {
     setOpen(isOpen);
   };
 
-  const { mutate: submitTestimonial, isPending } = useSubmitTestimonial();
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setErrors({});
@@ -107,8 +105,31 @@ const TestimonialForm = () => {
     });
   };
 
+  // Show sign in button if not authenticated
+  if (checkingAuth) {
+    return (
+      <Button variant="outline" disabled className="gap-2">
+        <Loader2 className="h-4 w-4 animate-spin" />
+        Loading...
+      </Button>
+    );
+  }
+
+  if (!user) {
+    return (
+      <Button
+        variant="outline"
+        className="gap-2 border-primary/30 hover:border-primary hover:bg-primary/5"
+        onClick={() => navigate("/auth")}
+      >
+        <LogIn className="h-4 w-4" />
+        Sign in to Share Experience
+      </Button>
+    );
+  }
+
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         <Button
           variant="outline"
