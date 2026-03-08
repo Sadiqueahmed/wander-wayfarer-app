@@ -1,11 +1,17 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { Search, Navigation, Layers, Settings, Bike, ShieldCheck, Zap, ParkingCircle } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Search, Navigation, Layers, Bike, ShieldCheck, Zap, ParkingCircle, AlertTriangle, Crosshair, X, Phone } from 'lucide-react';
 import { getGoogleMapsLoader } from '@/config/googleMaps';
+import { useSosRequests, SosRequest } from '@/hooks/useSosRequests';
+import { formatDistanceToNow } from 'date-fns';
 
 interface InteractiveMapProps {
   className?: string;
@@ -40,8 +46,6 @@ const bikerPOIs: BikerPOI[] = [
   { name: "Tezpur Mechanic Garage", coordinates: { lat: 26.6338, lng: 92.8006 }, type: "mechanic", description: "All-brand bike repairs, spares available" },
   { name: "Dimapur Secure Bike Parking", coordinates: { lat: 25.7092, lng: 93.7269 }, type: "secure-parking", description: "Community-verified secure spot near railway station" },
   { name: "Imphal Two-Wheeler Workshop", coordinates: { lat: 24.8170, lng: 93.9368 }, type: "mechanic", description: "Specialist in adventure bikes & KTM" },
-  { name: "Nongpoh Emergency SOS Point", coordinates: { lat: 25.8973, lng: 91.8760 }, type: "sos", description: "Active help relay — call for tow or first aid" },
-  { name: "Kaziranga Highway SOS", coordinates: { lat: 26.5775, lng: 93.3712 }, type: "sos", description: "Biker SOS relay near Kaziranga gate" },
   { name: "Brahmaputra Trailhead Parking", coordinates: { lat: 26.1800, lng: 91.7500 }, type: "secure-parking", description: "River-side trail access, secure overnight parking" },
 ];
 
@@ -56,14 +60,18 @@ const generalPOIs = [
 ];
 
 const bikerPinColor: Record<string, string> = {
-  'secure-parking': '#22d3ee',   // cyan
-  'mechanic': '#84cc16',          // lime
-  'sos': '#ef4444',               // red
+  'secure-parking': '#22d3ee',
+  'mechanic': '#84cc16',
+  'sos': '#ef4444',
 };
-const bikerPinIcon: Record<string, string> = {
-  'secure-parking': 'P',
-  'mechanic': '🔧',
-  'sos': '⚡',
+
+const sosTypeLabels: Record<string, string> = {
+  breakdown: '🔧 Breakdown',
+  accident: '🚨 Accident',
+  fuel: '⛽ Out of Fuel',
+  flat_tire: '🛞 Flat Tire',
+  lost: '📍 Lost / Stranded',
+  other: '❓ Other',
 };
 
 const InteractiveMap: React.FC<InteractiveMapProps> = ({
@@ -83,7 +91,20 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
   const waypointMarkers = useRef<google.maps.Marker[]>([]);
   const poiMarkers = useRef<google.maps.Marker[]>([]);
   const bikerMarkers = useRef<google.maps.Marker[]>([]);
+  const sosMarkers = useRef<google.maps.Marker[]>([]);
 
+  // SOS state
+  const [sosDropMode, setSosDropMode] = useState(false);
+  const [sosPendingLatLng, setSosPendingLatLng] = useState<{ lat: number; lng: number } | null>(null);
+  const [sosType, setSosType] = useState('breakdown');
+  const [sosMessage, setSosMessage] = useState('');
+  const [selectedSos, setSelectedSos] = useState<SosRequest | null>(null);
+  const sosClickListener = useRef<google.maps.MapsEventListener | null>(null);
+
+  const { sosQuery, createSos, respondToSos, resolveSos } = useSosRequests();
+  const activeSos = sosQuery.data || [];
+
+  // Map init
   useEffect(() => {
     if (!mapContainer.current) return;
 
@@ -99,7 +120,6 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
         zoomControl: showControls,
       });
 
-      // General POIs
       generalPOIs.forEach((poi) => {
         const marker = new google.maps.Marker({
           position: poi.coordinates,
@@ -116,7 +136,6 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
             strokeWeight: 2
           }
         });
-
         const infoWindow = new google.maps.InfoWindow({
           content: `<div class="p-2"><h3 class="font-semibold">${poi.name}</h3><p class="text-sm text-gray-600 capitalize">${poi.type.replace('-', ' ')}</p></div>`
         });
@@ -137,14 +156,14 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
       waypointMarkers.current = [];
       bikerMarkers.current.forEach(marker => marker.setMap(null));
       bikerMarkers.current = [];
+      sosMarkers.current.forEach(marker => marker.setMap(null));
+      sosMarkers.current = [];
     };
   }, [initialCenter, initialZoom, showControls]);
 
-  // Toggle biker markers on bikerMode change
+  // Biker POI markers
   useEffect(() => {
     if (!map.current || !isMapLoaded) return;
-
-    // Clear existing biker markers
     bikerMarkers.current.forEach(m => m.setMap(null));
     bikerMarkers.current = [];
 
@@ -163,10 +182,8 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
             strokeWeight: 2,
           },
         });
-
         const typeLabel = poi.type === 'secure-parking' ? '🅿️ Secure Parking' :
                           poi.type === 'mechanic' ? '🔧 Verified Mechanic' : '⚡ SOS Point';
-
         const infoWindow = new google.maps.InfoWindow({
           content: `<div class="p-2"><h3 class="font-semibold">${poi.name}</h3><p class="text-xs font-medium" style="color:${bikerPinColor[poi.type]}">${typeLabel}</p><p class="text-sm text-gray-600 mt-1">${poi.description}</p></div>`
         });
@@ -174,11 +191,100 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
         bikerMarkers.current.push(marker);
       });
 
-      // Zoom to NE India when biker mode turns on
       map.current.setCenter({ lat: 26.0, lng: 92.5 });
       map.current.setZoom(7);
     }
   }, [bikerMode, isMapLoaded]);
+
+  // Live SOS markers
+  useEffect(() => {
+    if (!map.current || !isMapLoaded || !bikerMode) return;
+    sosMarkers.current.forEach(m => m.setMap(null));
+    sosMarkers.current = [];
+
+    activeSos.forEach(sos => {
+      const marker = new google.maps.Marker({
+        position: { lat: sos.lat, lng: sos.lng },
+        map: map.current!,
+        title: `SOS: ${sosTypeLabels[sos.sos_type] || sos.sos_type}`,
+        icon: {
+          path: google.maps.SymbolPath.CIRCLE,
+          scale: 14,
+          fillColor: '#ef4444',
+          fillOpacity: 0.9,
+          strokeColor: '#fbbf24',
+          strokeWeight: 3,
+        },
+        animation: google.maps.Animation.BOUNCE,
+      });
+
+      marker.addListener('click', () => setSelectedSos(sos));
+      sosMarkers.current.push(marker);
+    });
+  }, [activeSos, bikerMode, isMapLoaded]);
+
+  // SOS drop mode — click to place pin
+  useEffect(() => {
+    if (!map.current) return;
+
+    // Remove previous listener
+    if (sosClickListener.current) {
+      google.maps.event.removeListener(sosClickListener.current);
+      sosClickListener.current = null;
+    }
+
+    if (sosDropMode && bikerMode) {
+      map.current.setOptions({ draggableCursor: 'crosshair' });
+      sosClickListener.current = map.current.addListener('click', (e: google.maps.MapMouseEvent) => {
+        if (e.latLng) {
+          setSosPendingLatLng({ lat: e.latLng.lat(), lng: e.latLng.lng() });
+          setSosDropMode(false);
+        }
+      });
+    } else {
+      map.current.setOptions({ draggableCursor: undefined });
+    }
+
+    return () => {
+      if (sosClickListener.current) {
+        google.maps.event.removeListener(sosClickListener.current);
+        sosClickListener.current = null;
+      }
+    };
+  }, [sosDropMode, bikerMode]);
+
+  const handleSubmitSos = () => {
+    if (!sosPendingLatLng) return;
+    createSos.mutate({
+      lat: sosPendingLatLng.lat,
+      lng: sosPendingLatLng.lng,
+      sos_type: sosType,
+      message: sosMessage.trim() || undefined,
+    }, {
+      onSuccess: () => {
+        setSosPendingLatLng(null);
+        setSosMessage('');
+        setSosType('breakdown');
+      }
+    });
+  };
+
+  const handleSosCurrentLocation = () => {
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          setSosPendingLatLng({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+          map.current?.setCenter({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+          map.current?.setZoom(14);
+        },
+        () => {
+          setSosDropMode(true);
+        }
+      );
+    } else {
+      setSosDropMode(true);
+    }
+  };
 
   const updateWaypointMarkers = () => {
     if (!map.current || !isMapLoaded) return;
@@ -198,7 +304,6 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
             scaledSize: new google.maps.Size(32, 32)
           }
         });
-
         const infoWindow = new google.maps.InfoWindow({
           content: `<div style="padding: 8px;"><h3 style="margin: 0 0 4px 0; font-size: 14px; font-weight: bold;">${waypoint.name}</h3><p style="margin: 0; font-size: 12px; color: #666;">${waypoint.type.charAt(0).toUpperCase() + waypoint.type.slice(1)} point</p></div>`
         });
@@ -212,8 +317,8 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
       if (validWaypoints.length > 0) {
         const bounds = new google.maps.LatLngBounds();
         validWaypoints.forEach(waypoint => bounds.extend({ lat: waypoint.lat, lng: waypoint.lng }));
-        map.current.fitBounds(bounds);
-        google.maps.event.addListenerOnce(map.current, 'bounds_changed', () => {
+        map.current!.fitBounds(bounds);
+        google.maps.event.addListenerOnce(map.current!, 'bounds_changed', () => {
           if (map.current && map.current.getZoom()! > 15) map.current.setZoom(15);
         });
       }
@@ -263,11 +368,39 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
           </Card>
 
           {bikerMode && (
-            <Card className="p-2 bg-background/95 backdrop-blur space-y-1.5 text-xs">
-              <div className="flex items-center gap-1.5"><ParkingCircle className="h-3.5 w-3.5 text-neon-cyan" /> Secure Parking</div>
-              <div className="flex items-center gap-1.5"><ShieldCheck className="h-3.5 w-3.5 text-neon-lime" /> Verified Mechanic</div>
-              <div className="flex items-center gap-1.5"><Zap className="h-3.5 w-3.5 text-destructive" /> SOS Point</div>
-            </Card>
+            <>
+              <Card className="p-2 bg-background/95 backdrop-blur space-y-1.5 text-xs">
+                <div className="flex items-center gap-1.5"><ParkingCircle className="h-3.5 w-3.5 text-neon-cyan" /> Secure Parking</div>
+                <div className="flex items-center gap-1.5"><ShieldCheck className="h-3.5 w-3.5 text-neon-lime" /> Verified Mechanic</div>
+                <div className="flex items-center gap-1.5"><Zap className="h-3.5 w-3.5 text-destructive" /> SOS Point</div>
+                {activeSos.length > 0 && (
+                  <div className="flex items-center gap-1.5 text-destructive font-bold">
+                    <AlertTriangle className="h-3.5 w-3.5 animate-pulse" /> {activeSos.length} Active SOS
+                  </div>
+                )}
+              </Card>
+
+              {/* SOS Drop Button */}
+              {sosDropMode ? (
+                <Card className="p-2 bg-destructive/10 border-destructive/30 backdrop-blur">
+                  <div className="flex items-center gap-2 text-xs text-destructive font-medium">
+                    <Crosshair className="h-4 w-4 animate-pulse" />
+                    <span>Click map to drop SOS pin</span>
+                    <Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={() => setSosDropMode(false)}>
+                      <X className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                </Card>
+              ) : (
+                <Button
+                  onClick={handleSosCurrentLocation}
+                  className="bg-destructive hover:bg-destructive/90 text-destructive-foreground gap-1.5 font-bold text-xs"
+                  size="sm"
+                >
+                  <Zap className="h-4 w-4" /> Drop SOS
+                </Button>
+              )}
+            </>
           )}
 
           <Button variant="outline" size="sm" className="bg-background/95 backdrop-blur">
@@ -277,6 +410,155 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
             <Navigation className="h-4 w-4" />
           </Button>
         </div>
+      )}
+
+      {/* SOS Creation Dialog */}
+      <Dialog open={!!sosPendingLatLng} onOpenChange={(open) => { if (!open) setSosPendingLatLng(null); }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-destructive">
+              <Zap className="h-5 w-5" /> Send SOS Request
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 pt-2">
+            <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-sm">
+              <p className="font-medium text-destructive">📍 Pin location set</p>
+              <p className="text-xs text-muted-foreground mt-1">
+                {sosPendingLatLng?.lat.toFixed(4)}, {sosPendingLatLng?.lng.toFixed(4)}
+              </p>
+            </div>
+
+            <div>
+              <Label className="text-xs uppercase tracking-wide text-muted-foreground">What happened?</Label>
+              <Select value={sosType} onValueChange={setSosType}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {Object.entries(sosTypeLabels).map(([key, label]) => (
+                    <SelectItem key={key} value={key}>{label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div>
+              <Label className="text-xs uppercase tracking-wide text-muted-foreground">Details (optional)</Label>
+              <Textarea
+                value={sosMessage}
+                onChange={e => setSosMessage(e.target.value)}
+                placeholder="e.g., Chain broke near Nongpoh, need a tow..."
+                rows={3}
+              />
+            </div>
+
+            <div className="flex gap-2">
+              <Button variant="outline" className="flex-1" onClick={() => setSosPendingLatLng(null)}>Cancel</Button>
+              <Button
+                className="flex-1 bg-destructive hover:bg-destructive/90 text-destructive-foreground font-bold gap-1.5"
+                onClick={handleSubmitSos}
+                disabled={createSos.isPending}
+              >
+                <Zap className="h-4 w-4" />
+                {createSos.isPending ? "Sending..." : "Send SOS"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* SOS Detail Dialog (when clicking an active SOS marker) */}
+      <Dialog open={!!selectedSos} onOpenChange={(open) => { if (!open) setSelectedSos(null); }}>
+        <DialogContent className="sm:max-w-md">
+          {selectedSos && (
+            <>
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2 text-destructive">
+                  <AlertTriangle className="h-5 w-5 animate-pulse" />
+                  Active SOS — {sosTypeLabels[selectedSos.sos_type] || selectedSos.sos_type}
+                </DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4 pt-2">
+                <div className="p-4 rounded-lg bg-destructive/10 border border-destructive/20">
+                  <div className="flex items-center gap-3 mb-2">
+                    <div className="h-10 w-10 rounded-full bg-destructive/20 flex items-center justify-center text-destructive font-bold">
+                      {(selectedSos.profile?.full_name || "?")[0]?.toUpperCase()}
+                    </div>
+                    <div>
+                      <p className="font-semibold">{selectedSos.profile?.full_name || "Fellow Rider"}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {formatDistanceToNow(new Date(selectedSos.created_at), { addSuffix: true })}
+                      </p>
+                    </div>
+                  </div>
+                  {selectedSos.message && (
+                    <p className="text-sm mt-2">{selectedSos.message}</p>
+                  )}
+                  <p className="text-xs text-muted-foreground mt-2">
+                    📍 {selectedSos.lat.toFixed(4)}, {selectedSos.lng.toFixed(4)}
+                  </p>
+                </div>
+
+                {selectedSos.responder_id ? (
+                  <Badge className="bg-neon-lime text-asphalt w-full justify-center py-2">
+                    ✅ A rider is responding!
+                  </Badge>
+                ) : (
+                  <Button
+                    className="w-full bg-neon-orange hover:opacity-90 text-asphalt font-bold gap-2"
+                    onClick={() => {
+                      respondToSos.mutate(selectedSos.id);
+                      setSelectedSos(null);
+                    }}
+                    disabled={respondToSos.isPending}
+                  >
+                    <Phone className="h-4 w-4" />
+                    I'm on my way — Respond
+                  </Button>
+                )}
+
+                <Button
+                  variant="outline"
+                  className="w-full text-xs"
+                  onClick={() => {
+                    resolveSos.mutate(selectedSos.id);
+                    setSelectedSos(null);
+                  }}
+                >
+                  Mark as Resolved
+                </Button>
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Active SOS sidebar list (bottom-left) */}
+      {bikerMode && activeSos.length > 0 && isMapLoaded && (
+        <Card className="absolute bottom-4 left-4 z-10 p-3 bg-background/95 backdrop-blur max-w-xs max-h-48 overflow-y-auto space-y-2">
+          <p className="text-xs font-bold text-destructive flex items-center gap-1.5">
+            <Zap className="h-3.5 w-3.5" /> Live SOS ({activeSos.length})
+          </p>
+          {activeSos.map(sos => (
+            <button
+              key={sos.id}
+              onClick={() => {
+                setSelectedSos(sos);
+                map.current?.setCenter({ lat: sos.lat, lng: sos.lng });
+                map.current?.setZoom(13);
+              }}
+              className="w-full text-left p-2 rounded-md bg-destructive/5 hover:bg-destructive/10 border border-destructive/10 transition-colors"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium">{sosTypeLabels[sos.sos_type] || sos.sos_type}</span>
+                <span className="text-[10px] text-muted-foreground">
+                  {formatDistanceToNow(new Date(sos.created_at), { addSuffix: true })}
+                </span>
+              </div>
+              <p className="text-[10px] text-muted-foreground truncate mt-0.5">
+                {sos.profile?.full_name || "Rider"} • {sos.message || "No details"}
+              </p>
+            </button>
+          ))}
+        </Card>
       )}
 
       <div ref={mapContainer} className="w-full h-full rounded-lg" />
