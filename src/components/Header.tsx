@@ -114,6 +114,8 @@ const Header = () => {
               <Search className="h-4 w-4 mr-2" />
               Search
             </Button>
+
+            {user && <NotificationBell />}
             
             {user ? (
               <DropdownMenu>
