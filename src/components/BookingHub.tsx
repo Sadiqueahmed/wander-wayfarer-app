@@ -56,6 +56,14 @@ const BookingHub = () => {
     guests: "2",
   });
 
+  const [flightForm, setFlightForm] = useState({
+    from: "",
+    to: "",
+    date: "",
+    travelers: "1",
+    tripType: "oneway",
+  });
+
   const handleTrainSearch = () => {
     // IRCTC deep link format
     const dateFormatted = trainForm.date
