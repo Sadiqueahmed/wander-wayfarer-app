@@ -176,6 +176,9 @@ const Northeast = () => {
         </div>
       </section>
 
+      {/* Local Pilots & Guides */}
+      <LocalPilotsSection />
+
       {/* Destinations Grid */}
       <section className="py-16">
         <div className="container mx-auto px-4">
