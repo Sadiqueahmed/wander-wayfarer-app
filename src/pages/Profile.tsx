@@ -2,111 +2,65 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
-import { User, Mail, MapPin, Calendar, Camera, ShieldAlert, FileText } from "lucide-react";
+import { User, Route, ShieldAlert, FileText } from "lucide-react";
+import ProfileHeader from "@/components/profile/ProfileHeader";
+import ProfileSettings from "@/components/profile/ProfileSettings";
 import TripTabs from "@/components/profile/TripTabs";
 import DocumentVault from "@/components/profile/DocumentVault";
 import PermitStatusTracker from "@/components/profile/PermitStatusTracker";
-import type { User as SupabaseUser } from '@supabase/supabase-js';
+import type { User as SupabaseUser } from "@supabase/supabase-js";
 
 const Profile = () => {
   const navigate = useNavigate();
-  const { toast } = useToast();
   const [user, setUser] = useState<SupabaseUser | null>(null);
   const [profile, setProfile] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [trips, setTrips] = useState<any[]>([]);
-
-  const [formData, setFormData] = useState({
-    full_name: "",
-    avatar_url: "",
-  });
+  const [diaryCount, setDiaryCount] = useState(0);
 
   useEffect(() => {
     checkAuth();
   }, []);
 
   const checkAuth = async () => {
-    const { data: { session } } = await supabase.auth.getSession();
-    
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
     if (!session) {
-      navigate('/auth');
+      navigate("/auth");
       return;
     }
-
     setUser(session.user);
-    await fetchProfile(session.user.id);
-    await fetchTrips(session.user.id);
+    await Promise.all([
+      fetchProfile(session.user.id),
+      fetchTrips(session.user.id),
+      fetchDiaryCount(session.user.id),
+    ]);
     setLoading(false);
   };
 
   const fetchProfile = async (userId: string) => {
-    const { data, error } = await supabase
-      .from('profiles')
-      .select('*')
-      .eq('user_id', userId)
-      .single();
-
-    if (data) {
-      setProfile(data);
-      setFormData({
-        full_name: data.full_name || "",
-        avatar_url: data.avatar_url || "",
-      });
-    }
+    const { data } = await supabase.from("profiles").select("*").eq("user_id", userId).single();
+    if (data) setProfile(data);
   };
 
   const fetchTrips = async (userId: string) => {
     const { data } = await supabase
-      .from('trips')
-      .select('*')
-      .eq('user_id', userId)
-      .order('created_at', { ascending: false });
-
-    if (data) {
-      setTrips(data);
-    }
+      .from("trips")
+      .select("*")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false });
+    if (data) setTrips(data);
   };
 
-  const handleUpdateProfile = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSaving(true);
-
-    try {
-      const { error } = await supabase
-        .from('profiles')
-        .update({
-          full_name: formData.full_name,
-          avatar_url: formData.avatar_url,
-          updated_at: new Date().toISOString(),
-        })
-        .eq('user_id', user?.id);
-
-      if (error) throw error;
-
-      toast({
-        title: "Success!",
-        description: "Profile updated successfully.",
-      });
-
-      await fetchProfile(user!.id);
-    } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Update failed",
-        description: error.message || "Could not update profile.",
-      });
-    } finally {
-      setSaving(false);
-    }
+  const fetchDiaryCount = async (userId: string) => {
+    const { count } = await (supabase as any)
+      .from("trip_diary_entries")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId);
+    setDiaryCount(count || 0);
   };
 
   if (loading) {
@@ -114,7 +68,10 @@ const Profile = () => {
       <div className="min-h-screen bg-background">
         <Header />
         <div className="flex items-center justify-center h-96">
-          <p className="text-muted-foreground">Loading...</p>
+          <div className="flex flex-col items-center gap-3">
+            <div className="h-8 w-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+            <p className="text-muted-foreground text-sm">Loading your profile…</p>
+          </div>
         </div>
       </div>
     );
@@ -123,121 +80,54 @@ const Profile = () => {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      
-      <main className="container mx-auto px-4 py-16">
-        <div className="max-w-4xl mx-auto">
-          {/* Profile Header */}
-          <div className="flex items-center space-x-6 mb-8">
-            <div className="relative">
-              <Avatar className="h-24 w-24">
-                <AvatarImage src={profile?.avatar_url} alt={profile?.full_name || user?.email} />
-                <AvatarFallback className="text-2xl">
-                  {profile?.full_name?.charAt(0) || user?.email?.charAt(0).toUpperCase()}
-                </AvatarFallback>
-              </Avatar>
-              <Button
-                size="icon"
-                variant="secondary"
-                className="absolute bottom-0 right-0 h-8 w-8 rounded-full"
-              >
-                <Camera className="h-4 w-4" />
-              </Button>
-            </div>
-            <div>
-              <h1 className="text-3xl font-bold">{profile?.full_name || 'User'}</h1>
-              <p className="text-muted-foreground">{user?.email}</p>
-              <p className="text-sm text-muted-foreground mt-1">
-                Member since {new Date(user?.created_at || '').toLocaleDateString()}
-              </p>
-            </div>
-          </div>
 
-          {/* Tabs */}
-          <Tabs defaultValue="profile" className="space-y-6">
+      <main className="container mx-auto px-4 py-8 sm:py-12">
+        <div className="max-w-4xl mx-auto">
+          <ProfileHeader user={user!} profile={profile} trips={trips} diaryCount={diaryCount} />
+
+          <Tabs defaultValue="trips" className="space-y-6">
             <TabsList className="grid w-full grid-cols-4">
-              <TabsTrigger value="profile">Profile</TabsTrigger>
-              <TabsTrigger value="trips">Trips ({trips.length})</TabsTrigger>
-              <TabsTrigger value="permits" className="gap-1"><ShieldAlert className="h-3.5 w-3.5" />Permits</TabsTrigger>
-              <TabsTrigger value="documents" className="gap-1"><FileText className="h-3.5 w-3.5" />Docs</TabsTrigger>
+              <TabsTrigger value="trips" className="gap-1.5">
+                <Route className="h-3.5 w-3.5" />
+                My Trips
+              </TabsTrigger>
+              <TabsTrigger value="profile" className="gap-1.5">
+                <User className="h-3.5 w-3.5" />
+                Settings
+              </TabsTrigger>
+              <TabsTrigger value="permits" className="gap-1.5">
+                <ShieldAlert className="h-3.5 w-3.5" />
+                Permits
+              </TabsTrigger>
+              <TabsTrigger value="documents" className="gap-1.5">
+                <FileText className="h-3.5 w-3.5" />
+                Docs
+              </TabsTrigger>
             </TabsList>
 
-            {/* Profile Settings Tab */}
-            <TabsContent value="profile">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Profile Information</CardTitle>
-                  <CardDescription>
-                    Update your personal information and preferences
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <form onSubmit={handleUpdateProfile} className="space-y-6">
-                    <div className="space-y-2">
-                      <Label htmlFor="full_name">Full Name</Label>
-                      <div className="relative">
-                        <User className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input
-                          id="full_name"
-                          value={formData.full_name}
-                          onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
-                          className="pl-10"
-                          placeholder="Enter your full name"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor="email">Email</Label>
-                      <div className="relative">
-                        <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input
-                          id="email"
-                          value={user?.email || ''}
-                          disabled
-                          className="pl-10 bg-muted"
-                        />
-                      </div>
-                      <p className="text-xs text-muted-foreground">
-                        Email cannot be changed
-                      </p>
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor="avatar_url">Avatar URL</Label>
-                      <div className="relative">
-                        <Camera className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input
-                          id="avatar_url"
-                          value={formData.avatar_url}
-                          onChange={(e) => setFormData({ ...formData, avatar_url: e.target.value })}
-                          className="pl-10"
-                          placeholder="https://example.com/avatar.jpg"
-                        />
-                      </div>
-                    </div>
-
-                    <Button 
-                      type="submit" 
-                      className="w-full gradient-hero text-white border-0"
-                      disabled={saving}
-                    >
-                      {saving ? "Saving..." : "Save Changes"}
-                    </Button>
-                  </form>
-                </CardContent>
-              </Card>
-            </TabsContent>
-
-            {/* My Trips Tab — Digital Travel Diary */}
             <TabsContent value="trips">
-              <TripTabs trips={trips} userId={user!.id} onTripsChange={() => fetchTrips(user!.id)} />
+              <TripTabs
+                trips={trips}
+                userId={user!.id}
+                onTripsChange={() => {
+                  fetchTrips(user!.id);
+                  fetchDiaryCount(user!.id);
+                }}
+              />
             </TabsContent>
-            {/* Permits Tab */}
+
+            <TabsContent value="profile">
+              <ProfileSettings
+                user={user!}
+                profile={profile}
+                onProfileUpdate={() => fetchProfile(user!.id)}
+              />
+            </TabsContent>
+
             <TabsContent value="permits">
               <PermitStatusTracker userId={user!.id} />
             </TabsContent>
 
-            {/* Documents Tab */}
             <TabsContent value="documents">
               <DocumentVault userId={user!.id} />
             </TabsContent>
