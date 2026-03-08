@@ -1,3 +1,5 @@
+export type DriveType = "self-drive" | "with-driver" | "both";
+
 export interface RentalAgency {
   id: string;
   name: string;
@@ -11,6 +13,7 @@ export interface RentalAgency {
   highlight?: string;
   website?: string;
   category: "car" | "bike" | "both";
+  driveType: DriveType;
   sponsored?: boolean;
 }
 
