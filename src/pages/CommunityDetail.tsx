@@ -305,6 +305,7 @@ const CommunityDetail = () => {
                         {m.profile?.full_name || "Anonymous"}
                         {m.profile?.is_verified && <CheckCircle2 className="h-3.5 w-3.5 text-primary fill-primary/20" />}
                       </p>
+                      <BikerBadges userId={m.user_id} compact />
                       <div className="flex items-center gap-2">
                         {m.role === "admin" && (
                           <Badge variant="outline" className="text-[10px] gap-0.5">
