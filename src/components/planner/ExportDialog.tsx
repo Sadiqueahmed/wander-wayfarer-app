@@ -8,7 +8,8 @@ import { Separator } from '@/components/ui/separator';
 import {
   Download, FileText, File, Loader2, ArrowLeft, Edit3, Check,
   MapPin, Calendar, DollarSign, Route, Clock, Car, Users, Fuel,
-  Mountain, Lightbulb, Eye, Printer, X, ChevronDown, Globe
+  Mountain, Lightbulb, Eye, Printer, X, ChevronDown, Globe,
+  Bed, Camera, Navigation, Coffee, Wrench, ShieldCheck, Phone
 } from 'lucide-react';
 import jsPDF from 'jspdf';
 import { useToast } from '@/hooks/use-toast';
