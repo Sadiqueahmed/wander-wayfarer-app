@@ -1655,25 +1655,7 @@ const PlanTrip = () => {
 
               {/* Local Pilots Tab */}
               <TabsContent value="pilots" className="space-y-4">
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <UserCheck className="h-5 w-5 text-forest" />
-                      Book a Local Pilot
-                    </CardTitle>
-                    <p className="text-sm text-muted-foreground">
-                      Verified hill-driving specialists with local knowledge. Not a standard taxi — these are certified mountain route experts.
-                    </p>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="rounded-lg bg-forest/5 border border-forest/20 p-3 text-sm text-muted-foreground">
-                      🏔️ <strong>Why a Local Pilot?</strong> Northeast roads demand local expertise. Our pilots know flash-flood timings, alternate passes, and which roadside dhabas to trust.
-                    </div>
-                    {SAMPLE_PILOTS.map(pilot => (
-                      <LocalPilotCard key={pilot.id} pilot={pilot} />
-                    ))}
-                  </CardContent>
-                </Card>
+                <LocalPilotsSection />
               </TabsContent>
 
               {/* Cultural Spotlights / Hidden Gems Tab */}
