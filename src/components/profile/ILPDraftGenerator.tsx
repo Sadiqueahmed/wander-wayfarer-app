@@ -387,6 +387,23 @@ const ILPDraftGenerator = ({
                   )}
                 </div>
               ))}
+              {hasAnyDoc && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="w-full mt-2 gap-1.5 text-xs border-primary/30 text-primary hover:bg-primary/10"
+                  onClick={runBulkScan}
+                  disabled={scanningAll}
+                >
+                  {scanningAll ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <ScanSearch className="h-3.5 w-3.5" />
+                  )}
+                  {scanningAll ? "Scanning all documents…" : "Scan All Documents & Auto-fill"}
+                </Button>
+              )}
             </div>
 
             {/* Form fields */}
