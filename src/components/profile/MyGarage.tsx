@@ -52,9 +52,14 @@ const MyGarage = ({ userId }: MyGarageProps) => {
 
     const currentPrefs = (existing?.preferences && typeof existing.preferences === "object") ? existing.preferences as Record<string, any> : {};
 
+    const garageJson = {
+      bikes: updated.bikes.map(b => ({ name: b.name, type: b.type })),
+      km_logged: updated.km_logged,
+    };
+
     const { error } = await supabase
       .from("profiles")
-      .update({ preferences: { ...currentPrefs, garage: updated } })
+      .update({ preferences: { ...currentPrefs, garage: garageJson } as any })
       .eq("user_id", userId);
 
     setSaving(false);

@@ -225,7 +225,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
   const handleSearch = () => {
     if (!searchQuery.trim() || !map.current) return;
     const service = new google.maps.places.PlacesService(map.current);
-    service.textSearch({ query: searchQuery, fields: ['name', 'geometry'] }, (results, status) => {
+    service.textSearch({ query: searchQuery }, (results, status) => {
       if (status === google.maps.places.PlacesServiceStatus.OK && results?.[0]?.geometry?.location) {
         map.current?.setCenter(results[0].geometry.location);
         map.current?.setZoom(12);
