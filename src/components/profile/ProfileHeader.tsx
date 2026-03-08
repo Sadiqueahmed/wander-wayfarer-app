@@ -47,29 +47,46 @@ const ProfileHeader = ({ user, profile, trips, diaryCount, onProfileUpdate }: Pr
     setter(true);
 
     try {
+      // Verify user session is active
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        toast({ variant: "destructive", title: "Session expired", description: "Please sign in again." });
+        return;
+      }
+
       const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
       const filePath = `${user.id}/${type}_${Date.now()}.${ext}`;
 
+      // Upload without upsert to avoid UPDATE policy issues — unique filename each time
       const { error: uploadError } = await supabase.storage
         .from("profile-images")
-        .upload(filePath, file, { upsert: true });
-      if (uploadError) throw uploadError;
+        .upload(filePath, file, { cacheControl: "3600", upsert: false });
+      if (uploadError) {
+        console.error("Storage upload error:", uploadError);
+        throw uploadError;
+      }
 
       const { data: urlData } = supabase.storage
         .from("profile-images")
         .getPublicUrl(filePath);
 
+      const publicUrl = urlData.publicUrl;
+
       const updateField = isAvatar ? "avatar_url" : "banner_url";
       const { error: dbError } = await supabase
         .from("profiles")
-        .update({ [updateField]: urlData.publicUrl, updated_at: new Date().toISOString() })
+        .update({ [updateField]: publicUrl, updated_at: new Date().toISOString() })
         .eq("user_id", user.id);
-      if (dbError) throw dbError;
+      if (dbError) {
+        console.error("Profile update error:", dbError);
+        throw dbError;
+      }
 
       toast({ title: `${isAvatar ? "Avatar" : "Banner"} updated!` });
       onProfileUpdate?.();
     } catch (err: any) {
-      toast({ variant: "destructive", title: "Upload failed", description: err.message });
+      console.error("Upload failed:", err);
+      toast({ variant: "destructive", title: "Upload failed", description: err.message || "Something went wrong" });
     } finally {
       setter(false);
     }
