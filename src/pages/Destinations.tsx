@@ -48,7 +48,7 @@ const Destinations = () => {
       category: "nature",
       rating: 4.8,
       reviews: 2847,
-      image: "/placeholder.svg",
+      image: "https://images.unsplash.com/photo-1557050543-4d5f4e07ef46?q=80&w=2070",
       entryFee: "₹300",
       bestTime: "Nov - Apr",
       duration: "2-3 days",
