@@ -2,7 +2,7 @@
  * ImageLightbox — Fullscreen gallery modal for destination images.
  * Click an image to open, use arrows/keyboard to navigate, click outside to close.
  */
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight, X, ZoomIn } from "lucide-react";
