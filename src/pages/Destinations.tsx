@@ -91,7 +91,7 @@ const Destinations = () => {
       category: "adventure",
       rating: 4.7,
       reviews: 2156,
-      image: "/placeholder.svg",
+      image: "https://images.unsplash.com/photo-1588929132893-4a9c1e694553?q=80&w=2070",
       entryFee: "₹50",
       bestTime: "Oct - Mar",
       duration: "1-2 days",
