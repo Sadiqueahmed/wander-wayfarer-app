@@ -1685,6 +1685,36 @@ export type Database = {
         Args: { _invite_id: string; _user_id: string }
         Returns: boolean
       }
+      nearby_destinations: {
+        Args: { _destination_id: string; _radius_km?: number }
+        Returns: {
+          best_time: string | null
+          biker_friendly: boolean | null
+          category: string
+          coordinates: unknown
+          created_at: string
+          description: string | null
+          discovery_status: string
+          duration: string | null
+          entry_fee: string | null
+          highlights: string[] | null
+          id: string
+          images: string[] | null
+          is_featured: boolean | null
+          location: string
+          name: string
+          rating: number | null
+          review_count: number | null
+          state: string | null
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "destinations"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
     }
     Enums: {
       [_ in never]: never

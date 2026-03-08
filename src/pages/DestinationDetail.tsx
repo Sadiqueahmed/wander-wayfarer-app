@@ -66,6 +66,7 @@ const DestinationDetail = () => {
   const [submitting, setSubmitting] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const [related, setRelated] = useState<Destination[]>([]);
+  const [nearby, setNearby] = useState<Destination[]>([]);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setUserId(data.session?.user?.id ?? null));
@@ -90,6 +91,7 @@ const DestinationDetail = () => {
     }
     setDest(data as any);
     fetchRelated(data.state, data.category, data.id);
+    fetchNearby(data.id);
     setLoading(false);
   };
 
@@ -101,6 +103,14 @@ const DestinationDetail = () => {
       .or(`state.eq.${state},category.eq.${category}`)
       .limit(4);
     if (data) setRelated(data as any);
+  };
+
+  const fetchNearby = async (destId: string) => {
+    const { data } = await supabase.rpc("nearby_destinations", {
+      _destination_id: destId,
+      _radius_km: 100,
+    });
+    if (data) setNearby(data as any);
   };
 
   // Load map once destination is ready
@@ -432,6 +442,37 @@ const DestinationDetail = () => {
                 </div>
               )}
             </div>
+
+            {/* Nearby Destinations */}
+            {nearby.length > 0 && (
+              <div>
+                <h2 className="text-xl font-bold mb-1">Nearby Destinations</h2>
+                <p className="text-sm text-muted-foreground mb-4">Within 100 km of {dest.name}</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {nearby.map((n: any) => (
+                    <Link
+                      key={n.id}
+                      to={`/destinations/${n.id}`}
+                      className="flex items-center gap-3 p-3 rounded-lg border hover:bg-muted/50 transition-colors group"
+                    >
+                      <div className="h-12 w-12 rounded-lg bg-gradient-to-br from-[hsl(var(--forest))]/20 to-[hsl(var(--river))]/20 flex items-center justify-center flex-shrink-0">
+                        <Navigation className="h-5 w-5 text-muted-foreground group-hover:text-primary transition-colors" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-semibold truncate group-hover:text-primary transition-colors">{n.name}</p>
+                        <p className="text-xs text-muted-foreground truncate">{n.location}</p>
+                      </div>
+                      {n.rating && (
+                        <div className="flex items-center gap-0.5 flex-shrink-0">
+                          <Star className="h-3.5 w-3.5 text-primary fill-primary" />
+                          <span className="text-xs font-medium">{n.rating}</span>
+                        </div>
+                      )}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Right Sidebar */}
