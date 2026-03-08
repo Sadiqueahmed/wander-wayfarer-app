@@ -159,7 +159,7 @@ const ProfileHeader = ({ user, profile, trips, diaryCount, onProfileUpdate }: Pr
       <div className="flex flex-col sm:flex-row items-start sm:items-end gap-4 -mt-14 sm:-mt-16 px-4 sm:px-6">
         <div className="relative flex-shrink-0 group/avatar">
           <Avatar className="h-28 w-28 sm:h-32 sm:w-32 border-4 border-background shadow-xl">
-            <AvatarImage src={profile?.avatar_url} alt={profile?.full_name || user.email} />
+            <AvatarImage src={profile?.avatar_url || getDefaultAvatar(user.email, profile?.full_name)} alt={profile?.full_name || user.email} />
             <AvatarFallback className="text-3xl font-bold bg-primary text-primary-foreground">
               {profile?.full_name?.charAt(0) || user.email?.charAt(0)?.toUpperCase()}
             </AvatarFallback>
