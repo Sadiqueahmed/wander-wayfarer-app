@@ -61,11 +61,12 @@ const TransportRentals = () => {
   const filteredAgencies = RENTAL_AGENCIES.filter((a) => {
     const matchesCategory = categoryFilter === "all" || a.category === categoryFilter || a.category === "both";
     const matchesDrive = a.driveType === "both" || a.driveType === driveMode;
+    const matchesState = stateFilter === "all" || a.state === stateFilter;
     const matchesSearch =
       searchQuery === "" ||
       a.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       a.description.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesCategory && matchesDrive && matchesSearch;
+    return matchesCategory && matchesDrive && matchesState && matchesSearch;
   });
 
   const handleWhatsAppBook = async () => {
