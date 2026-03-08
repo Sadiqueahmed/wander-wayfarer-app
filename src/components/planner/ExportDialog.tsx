@@ -437,6 +437,26 @@ const ExportDialog: React.FC<ExportDialogProps> = ({
         pdf.setTextColor(...darkText);
       });
 
+      // Emergency Contacts
+      y = checkPage(pdf, y, 60);
+      y = addSection(pdf, 'Emergency Contacts', y, m);
+      pdf.setFontSize(9);
+      emergencyContacts.forEach((group) => {
+        y = checkPage(pdf, y, 20);
+        pdf.setFont('helvetica', 'bold').setFontSize(10).setTextColor(...brandGreen);
+        pdf.text(group.region, m, y); y += 7;
+        pdf.setTextColor(...darkText).setFontSize(9);
+        group.contacts.forEach((c) => {
+          y = checkPage(pdf, y, 7);
+          pdf.setFont('helvetica', 'normal');
+          pdf.text(`${c.icon}  ${c.name}`, m + 4, y);
+          pdf.setFont('helvetica', 'bold');
+          pdf.text(c.number, pw - m - 10, y, { align: 'right' });
+          y += 6;
+        });
+        y += 4;
+      });
+
       // Footer
       const pages = pdf.getNumberOfPages();
       for (let i = 1; i <= pages; i++) {
