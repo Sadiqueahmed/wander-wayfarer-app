@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Index from "./pages/Index";
 import PlanTrip from "./pages/PlanTrip";
+import CommunityDetail from "./pages/CommunityDetail";
 import AIPlanner from "./pages/AIPlanner";
 import Destinations from "./pages/Destinations";
 import Campendium from "./pages/Campendium";
