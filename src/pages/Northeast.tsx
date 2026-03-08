@@ -53,7 +53,7 @@ const Northeast = () => {
       id: 4,
       name: "Majuli Island",
       state: "Assam",
-      image: "/placeholder.svg",
+      image: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?q=80&w=2070",
       rating: 4.6,
       reviews: 423,
       description: "World's largest river island with unique Vaishnavite culture",
