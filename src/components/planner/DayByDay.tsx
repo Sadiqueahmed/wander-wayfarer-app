@@ -23,7 +23,7 @@ import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 
 interface DayItem {
   id: string;
-  type: 'leg' | 'poi' | 'note' | 'lodging' | 'photo';
+  type: 'leg' | 'poi' | 'note' | 'lodging' | 'photo' | 'fuel' | 'food';
   title: string;
   details?: string;
   time?: string;
