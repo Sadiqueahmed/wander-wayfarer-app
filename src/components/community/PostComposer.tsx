@@ -16,7 +16,7 @@ interface PostComposerProps {
   communityId?: string;
 }
 
-const PostComposer = ({ initialText = "", onClear }: PostComposerProps) => {
+const PostComposer = ({ initialText = "", onClear, communityId }: PostComposerProps) => {
   const [content, setContent] = useState(initialText);
   const [location, setLocation] = useState("");
   const [showLocation, setShowLocation] = useState(false);
