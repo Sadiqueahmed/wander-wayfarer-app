@@ -105,6 +105,13 @@ const PostComposer = ({ initialText = "", onClear }: PostComposerProps) => {
           />
         )}
 
+        {costSharing && (
+          <Badge className="bg-accent/20 text-accent-foreground border border-accent/30 gap-1.5">
+            <HandCoins className="h-3.5 w-3.5" />
+            Looking for Buddies to split costs
+          </Badge>
+        )}
+
         <div className="flex items-center justify-between">
           <div className="flex gap-2">
             <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={handleFileChange} />
