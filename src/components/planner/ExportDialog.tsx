@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Download, FileText, File, Loader2, CheckCircle } from 'lucide-react';
 import jsPDF from 'jspdf';
 import { useToast } from '@/hooks/use-toast';
+import { GOOGLE_MAPS_API_KEY } from '@/config/googleMaps';
 
 interface ExportDialogProps {
   tripData: {
@@ -50,8 +51,7 @@ const staticMapUrl = (waypoints: any[], width = 640, height = 300) => {
     valid.length > 1
       ? `&path=color:0x227845ff|weight:4|${valid.map((w: any) => `${w.lat},${w.lng}`).join('|')}`
       : '';
-  // Uses unsigned URL — works for low-traffic / export-only usage
-  return `https://maps.googleapis.com/maps/api/staticmap?size=${width}x${height}&maptype=terrain&${markers}${path}&key=`;
+  return `https://maps.googleapis.com/maps/api/staticmap?size=${width}x${height}&maptype=terrain&${markers}${path}&key=${GOOGLE_MAPS_API_KEY}`;
 };
 
 /* ── PDF section helpers ── */
@@ -389,6 +389,11 @@ const ExportDialog: React.FC<ExportDialogProps> = ({
 
 <h1>${tripData.title || 'Trip Itinerary'}</h1>
 <p class="muted">Generated on ${new Date().toLocaleDateString('en-IN', { dateStyle: 'long' })}</p>
+
+${(() => {
+        const mapImgUrl = staticMapUrl(validWps, 640, 300);
+        return mapImgUrl ? `<div style="margin:12px 0;"><img src="${mapImgUrl}" alt="Route Map" style="width:100%;max-width:640px;border-radius:6px;border:1px solid #e0e0e0;" /></div>` : '';
+      })()}
 
 <h2>📋 Trip Details</h2>
 <table>`;
