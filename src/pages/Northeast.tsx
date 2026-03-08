@@ -14,7 +14,7 @@ const Northeast = () => {
       id: 1,
       name: "Shillong",
       state: "Meghalaya",
-      image: "/placeholder.svg",
+      image: "https://images.unsplash.com/photo-1598091383021-15ddea10925d?q=80&w=2070",
       rating: 4.8,
       reviews: 1250,
       description: "Scotland of the East with rolling hills and cascading waterfalls",
