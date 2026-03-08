@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Users, Star, Heart, Plus, HandCoins } from "lucide-react";
 import { useGroupTrips } from "@/hooks/useCommunityPosts";
 import { Skeleton } from "@/components/ui/skeleton";
+import CompatibilityBadge from "./CompatibilityBadge";
 
 const GroupTripsList = () => {
   const { tripsQuery, joinTrip } = useGroupTrips();
@@ -58,9 +59,12 @@ const GroupTripsList = () => {
 
               <CardHeader>
                 <CardTitle className="text-lg">{trip.title}</CardTitle>
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Users className="h-4 w-4" />
-                  <span>by {trip.organizer?.full_name || "Anonymous"}</span>
+                <div className="flex items-center gap-2 text-sm text-muted-foreground flex-wrap">
+                  <div className="flex items-center gap-1">
+                    <Users className="h-4 w-4" />
+                    <span>by {trip.organizer?.full_name || "Anonymous"}</span>
+                  </div>
+                  {trip.organizer_id && <CompatibilityBadge authorId={trip.organizer_id} />}
                 </div>
               </CardHeader>
 

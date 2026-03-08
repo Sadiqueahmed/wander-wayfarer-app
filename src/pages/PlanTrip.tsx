@@ -904,9 +904,9 @@ const PlanTrip = () => {
       <Header />
       
       <main className="container mx-auto px-4 py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
           {/* Left Panel - Trip Settings */}
-          <div className="lg:col-span-1 space-y-6">
+          <div className="lg:col-span-1 space-y-4 lg:space-y-6">
             {/* Trip Management */}
             <Card>
               <CardHeader>
@@ -1266,7 +1266,7 @@ const PlanTrip = () => {
             <div className="flex flex-col gap-4 mb-6">
               <div className="flex justify-between items-center flex-wrap gap-3">
                 <div>
-                  <h1 className="text-3xl font-bold">Bespoke Itinerary</h1>
+                  <h1 className="text-2xl sm:text-3xl font-bold">Bespoke Itinerary</h1>
                   <p className="text-muted-foreground">{tripData.title}</p>
                 </div>
                 <div className="flex gap-2 flex-wrap">
@@ -1305,7 +1305,7 @@ const PlanTrip = () => {
               
               {/* Quick Stats Bar */}
               {waypoints.length > 0 && (
-                <div className="grid grid-cols-4 gap-3 p-4 bg-muted/50 rounded-lg ne-texture">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 bg-muted/50 rounded-lg ne-texture">
                   <div className="text-center">
                     <div className="text-2xl font-bold text-primary">{waypoints.filter(wp => wp.lat !== 0 && wp.lng !== 0).length}</div>
                     <div className="text-xs text-muted-foreground">Destinations</div>
@@ -1331,46 +1331,54 @@ const PlanTrip = () => {
             </div>
 
             <Tabs defaultValue="route" className="w-full">
-              <TabsList className="grid w-full grid-cols-4 mb-1">
-                <TabsTrigger value="route">
-                  <Route className="h-4 w-4 mr-1.5" />
-                  Route
-                </TabsTrigger>
-                <TabsTrigger value="itinerary">
-                  <Calendar className="h-4 w-4 mr-1.5" />
-                  Day by Day
-                </TabsTrigger>
-                <TabsTrigger value="map">
-                  <MapPin className="h-4 w-4 mr-1.5" />
-                  Map
-                </TabsTrigger>
-                <TabsTrigger value="ai-itinerary">
-                  <Sparkles className="h-4 w-4 mr-1.5" />
-                  AI Plan
-                </TabsTrigger>
-              </TabsList>
-              <TabsList className="grid w-full grid-cols-5">
-                <TabsTrigger value="recommendations">
-                  <Star className="h-4 w-4 mr-1.5" />
-                  Suggest
-                </TabsTrigger>
-                <TabsTrigger value="budget">
-                  <Calculator className="h-4 w-4 mr-1.5" />
-                  Budget
-                </TabsTrigger>
-                <TabsTrigger value="pilots">
-                  <UserCheck className="h-4 w-4 mr-1.5" />
-                  Local Pilots
-                </TabsTrigger>
-                <TabsTrigger value="culture">
-                  <Gem className="h-4 w-4 mr-1.5" />
-                  Hidden Gems
-                </TabsTrigger>
-                <TabsTrigger value="transport">
-                  <Car className="h-4 w-4 mr-1.5" />
-                  Transport
-                </TabsTrigger>
-              </TabsList>
+              <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 mb-1">
+                <TabsList className="inline-flex w-max sm:grid sm:w-full sm:grid-cols-4">
+                  <TabsTrigger value="route" className="gap-1.5">
+                    <Route className="h-4 w-4" />
+                    <span className="hidden sm:inline">Route</span>
+                  </TabsTrigger>
+                  <TabsTrigger value="itinerary" className="gap-1.5">
+                    <Calendar className="h-4 w-4" />
+                    <span className="hidden sm:inline">Day by Day</span>
+                    <span className="sm:hidden">Days</span>
+                  </TabsTrigger>
+                  <TabsTrigger value="map" className="gap-1.5">
+                    <MapPin className="h-4 w-4" />
+                    Map
+                  </TabsTrigger>
+                  <TabsTrigger value="ai-itinerary" className="gap-1.5">
+                    <Sparkles className="h-4 w-4" />
+                    <span className="hidden sm:inline">AI Plan</span>
+                    <span className="sm:hidden">AI</span>
+                  </TabsTrigger>
+                </TabsList>
+              </div>
+              <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
+                <TabsList className="inline-flex w-max sm:grid sm:w-full sm:grid-cols-5">
+                  <TabsTrigger value="recommendations" className="gap-1.5">
+                    <Star className="h-4 w-4" />
+                    Suggest
+                  </TabsTrigger>
+                  <TabsTrigger value="budget" className="gap-1.5">
+                    <Calculator className="h-4 w-4" />
+                    Budget
+                  </TabsTrigger>
+                  <TabsTrigger value="pilots" className="gap-1.5">
+                    <UserCheck className="h-4 w-4" />
+                    <span className="hidden sm:inline">Local Pilots</span>
+                    <span className="sm:hidden">Pilots</span>
+                  </TabsTrigger>
+                  <TabsTrigger value="culture" className="gap-1.5">
+                    <Gem className="h-4 w-4" />
+                    <span className="hidden sm:inline">Hidden Gems</span>
+                    <span className="sm:hidden">Gems</span>
+                  </TabsTrigger>
+                  <TabsTrigger value="transport" className="gap-1.5">
+                    <Car className="h-4 w-4" />
+                    Transport
+                  </TabsTrigger>
+                </TabsList>
+              </div>
 
 
               <TabsContent value="route" className="space-y-4">
@@ -1635,13 +1643,13 @@ const PlanTrip = () => {
                 <Card>
                   <CardContent className="p-4">
                     <div className="space-y-4">
-                      <div className="flex items-center justify-between">
+                      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                         <h3 className="text-lg font-semibold">Interactive Route Map</h3>
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-2 flex-wrap">
                           {/* Biker Mode toggle */}
                           <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg border bg-muted/50">
                             <Bike className="h-4 w-4 text-neon-orange" />
-                            <Label className="text-xs font-medium cursor-pointer" htmlFor="plan-biker-mode">Biker Mode</Label>
+                            <Label className="text-xs font-medium cursor-pointer" htmlFor="plan-biker-mode">Biker</Label>
                             <Switch
                               id="plan-biker-mode"
                               checked={bikerMapMode}
@@ -1660,7 +1668,8 @@ const PlanTrip = () => {
                                     className="gradient-hero text-white border-0"
                                   >
                                     <MapPin className="h-4 w-4 mr-1" />
-                                    Add Location on Map
+                                    <span className="hidden sm:inline">Add Location on Map</span>
+                                    <span className="sm:hidden">Add on Map</span>
                                   </Button>
                                   <Button
                                     variant={showPOIs ? "default" : "outline"}
@@ -1668,13 +1677,14 @@ const PlanTrip = () => {
                                     onClick={() => setShowPOIs(!showPOIs)}
                                   >
                                     <MapPin className="h-4 w-4 mr-1" />
-                                    Points of Interest
+                                    <span className="hidden sm:inline">Points of Interest</span>
+                                    <span className="sm:hidden">POIs</span>
                                   </Button>
                                 </>
                               ) : (
                                 <>
-                                  <div className="flex items-center gap-2 px-3 py-1 bg-primary/10 rounded-md text-sm font-medium">
-                                    Click on the map to select {pickingFor === 'start' ? 'starting point' : pickingFor === 'end' ? 'ending point' : 'a stop'}
+                                  <div className="flex items-center gap-2 px-3 py-1 bg-primary/10 rounded-md text-xs sm:text-sm font-medium">
+                                    Click map to select {pickingFor === 'start' ? 'start' : pickingFor === 'end' ? 'end' : 'stop'}
                                   </div>
                                   <Button
                                     variant="outline"
@@ -1694,28 +1704,28 @@ const PlanTrip = () => {
                       </div>
                       
                       {!bikerMapMode && isPickerMode && (
-                        <div className="flex gap-2 p-3 bg-muted rounded-lg">
+                      <div className="flex gap-2 p-3 bg-muted rounded-lg flex-wrap">
                           <span className="text-sm font-medium">Select type:</span>
                           <Button
                             variant={pickingFor === 'start' ? "default" : "outline"}
                             size="sm"
                             onClick={() => enablePickerMode('start')}
                           >
-                            Starting Point
+                            Start
                           </Button>
                           <Button
                             variant={pickingFor === 'waypoint' ? "default" : "outline"}
                             size="sm"
                             onClick={() => enablePickerMode('waypoint')}
                           >
-                            Stop/Waypoint
+                            Stop
                           </Button>
                           <Button
                             variant={pickingFor === 'end' ? "default" : "outline"}
                             size="sm"
                             onClick={() => enablePickerMode('end')}
                           >
-                            Ending Point
+                            End
                           </Button>
                         </div>
                       )}
@@ -1742,7 +1752,7 @@ const PlanTrip = () => {
                       )}
                     </div>
                     
-                    <div className="h-[600px]">
+                    <div className="h-[350px] sm:h-[450px] lg:h-[600px]">
                       {bikerMapMode ? (
                         <InteractiveMap
                           className="h-full w-full"

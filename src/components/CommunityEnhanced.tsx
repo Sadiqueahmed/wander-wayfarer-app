@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Search, Filter, MapIcon, Bike, Users, Trophy, Image, Award } from "lucide-react";
+import { Search, Filter, MapIcon, Bike, Users, Trophy, Image, Award, Sparkles } from "lucide-react";
 import { useState } from "react";
 import CommunityHero from "./community/CommunityHero";
 import CommunityFeed from "./community/CommunityFeed";
@@ -15,6 +15,7 @@ import CommunitiesTab from "./community/CommunitiesTab";
 import ReachLeaderboard from "./community/ReachLeaderboard";
 import BikerhoodTab from "./community/bikerhood/BikerhoodTab";
 import BadgeShowcase from "./community/BadgeShowcase";
+import MatchTab from "./community/MatchTab";
 
 const travelChallenges = [
   { title: "Northeast Explorer", description: "Visit all 8 Northeast states", progress: 60, reward: "₹5,000 voucher" },
@@ -65,8 +66,11 @@ const CommunityEnhanced = () => {
         <div className="container mx-auto px-4">
           <Tabs defaultValue="feed" className="w-full">
             <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 mb-6">
-              <TabsList className="inline-flex w-max sm:grid sm:w-full sm:max-w-5xl sm:mx-auto sm:grid-cols-8 gap-0.5">
+              <TabsList className="inline-flex w-max sm:grid sm:w-full sm:max-w-5xl sm:mx-auto sm:grid-cols-9 gap-0.5">
               <TabsTrigger value="feed">Feed</TabsTrigger>
+              <TabsTrigger value="match" className="gap-1.5">
+                <Sparkles className="h-3.5 w-3.5" /> Match
+              </TabsTrigger>
               <TabsTrigger value="communities" className="gap-1.5">
                 <Users className="h-3.5 w-3.5" /> Communities
               </TabsTrigger>
@@ -92,6 +96,10 @@ const CommunityEnhanced = () => {
                 composerInitialText={composerText}
                 onComposerClear={() => setComposerText("")}
               />
+            </TabsContent>
+
+            <TabsContent value="match" className="mt-0">
+              <MatchTab />
             </TabsContent>
 
             <TabsContent value="communities" className="mt-0">

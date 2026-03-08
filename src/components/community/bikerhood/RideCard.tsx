@@ -9,6 +9,7 @@ import { RidePlan } from "@/hooks/useRidePlans";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
 import { GOOGLE_MAPS_API_KEY } from "@/config/googleMaps";
+import CompatibilityBadge from "@/components/community/CompatibilityBadge";
 
 const difficultyColors: Record<string, string> = {
   easy: "bg-green-500/20 text-green-400 border-green-500/30",
@@ -73,9 +74,10 @@ const RideCard = ({ ride, onJoin, onLeave, isJoining }: RideCardProps) => {
                 </Badge>
               )}
             </div>
-            <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+            <div className="flex items-center gap-1.5 text-sm text-muted-foreground flex-wrap">
               <MapPin className="h-3.5 w-3.5 text-neon-orange" />
               <span className="truncate">{ride.route}</span>
+              <CompatibilityBadge authorId={ride.creator_id} />
             </div>
           </div>
           <Badge variant="outline" className={`${difficultyColors[ride.difficulty] || difficultyColors.moderate} text-xs shrink-0`}>
