@@ -177,6 +177,22 @@ export const SAMPLE_PILOTS: Pilot[] = [
     state: "Manipur",
     expertise: ["high-altitude", "local-history", "cultural-immersion"],
   },
+  {
+    id: "p9",
+    name: "Ujjwal Debnath",
+    rating: 4.6,
+    reviews: 48,
+    experience: "7 years",
+    hillCertified: false,
+    languages: ["Bengali", "Hindi", "English", "Kokborok"],
+    vehicleTypes: ["Sedan", "SUV"],
+    baseLocation: "Agartala, Tripura",
+    pricePerDay: 2000,
+    speciality: "Unakoti rock carvings, Neermahal water palace & tea estates",
+    available: true,
+    state: "Tripura",
+    expertise: ["local-history", "cultural-immersion", "photography-guide"],
+  },
 ];
 
 interface LocalPilotCardProps {
