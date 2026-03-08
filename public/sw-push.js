@@ -1,25 +1,43 @@
 // Push notification handler for TripWeave PWA
 // This file is injected into the service worker by vite-plugin-pwa
 
+// Urgent SOS vibration: three rapid bursts, pause, three rapid bursts (SOS morse pattern)
+const SOS_VIBRATE = [
+  100, 50, 100, 50, 100,   // S: three short
+  200,                       // pause
+  300, 100, 300, 100, 300,  // O: three long
+  200,                       // pause
+  100, 50, 100, 50, 100,   // S: three short
+];
+
 self.addEventListener("push", (event) => {
   if (!event.data) return;
 
   try {
     const payload = event.data.json();
+    const isSos = payload.data?.type === "sos" || (payload.title || "").includes("SOS");
     const title = payload.title || "⚡ SOS Alert";
     const options = {
       body: payload.body || "A biker nearby needs help!",
       icon: "/favicon.ico",
       badge: "/favicon.ico",
-      vibrate: [200, 100, 200, 100, 200],
-      tag: "sos-alert",
+      vibrate: isSos ? SOS_VIBRATE : [200, 100, 200],
+      tag: isSos ? "sos-alert-urgent" : "sos-alert",
       renotify: true,
-      requireInteraction: true,
-      data: payload.data || {},
-      actions: [
-        { action: "open", title: "View on Map" },
-        { action: "dismiss", title: "Dismiss" },
-      ],
+      requireInteraction: isSos, // SOS stays until dismissed
+      urgency: "high",
+      silent: false, // Allow the system notification sound to play
+      data: { ...(payload.data || {}), isSos },
+      actions: isSos
+        ? [
+            { action: "respond", title: "🏍️ Respond" },
+            { action: "open", title: "View on Map" },
+            { action: "dismiss", title: "Dismiss" },
+          ]
+        : [
+            { action: "open", title: "View on Map" },
+            { action: "dismiss", title: "Dismiss" },
+          ],
     };
 
     event.waitUntil(self.registration.showNotification(title, options));
@@ -33,11 +51,12 @@ self.addEventListener("notificationclick", (event) => {
 
   if (event.action === "dismiss") return;
 
-  const url = event.notification.data?.url || "/";
+  // For "respond" action, navigate to the map with biker mode
+  const baseUrl = event.notification.data?.url || "/plan";
+  const url = event.action === "respond" ? baseUrl : baseUrl;
 
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
-      // Focus existing window or open new
       for (const client of clients) {
         if (client.url.includes(self.location.origin) && "focus" in client) {
           return client.focus();
