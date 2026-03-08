@@ -496,7 +496,31 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
         });
       }
 
-      if (aiBudget || fuelCost) {
+      // Manual Day Plans in Word (always shown when available)
+      if (dayPlans?.length > 0) {
+        h += `<h2>🗺️ ${aiItinerary?.days?.length ? 'Route Day Plans' : 'Day-by-Day Itinerary'}</h2>`;
+        const iconMap: Record<string, string> = { leg: '🚗', poi: '📍', lodging: '🏨', photo: '📸', note: '📝', fuel: '⛽', food: '🍽️', rest: '☕' };
+        dayPlans.forEach((dp: any, di: number) => {
+          const sumParts: string[] = [];
+          if (dp.summary?.distanceKm) sumParts.push(`${dp.summary.distanceKm.toFixed(0)} km`);
+          if (dp.summary?.durationMin) sumParts.push(`${Math.floor(dp.summary.durationMin / 60)}h ${Math.round(dp.summary.durationMin % 60)}m`);
+          if (dp.summary?.estimatedCost) sumParts.push(fmt(dp.summary.estimatedCost));
+          h += `<div class="day-header"><strong>Day ${di + 1}</strong>${dp.date ? ` — ${dp.date}` : ''}${sumParts.length ? ` <span class="muted" style="float:right">${sumParts.join(' • ')}</span>` : ''}</div><ul>`;
+          (dp.items || []).forEach((item: any) => {
+            const ic = iconMap[item.type] || '📍';
+            h += `<li><b>${ic} ${item.title}</b>`;
+            if (item.details) h += `<br><span class="muted">${item.details}</span>`;
+            const meta: string[] = [];
+            if (item.time) meta.push(`⏱ ${item.time}`);
+            if (item.cost) meta.push(`💰 ${item.cost}`);
+            if (item.distanceKm) meta.push(`📏 ${item.distanceKm.toFixed(0)} km`);
+            if (meta.length) h += `<br><span class="muted" style="font-size:9pt">${meta.join(' &bull; ')}</span>`;
+            h += `</li>`;
+          });
+          h += `</ul>`;
+        });
+      }
+
         h += `<h2>💰 Budget Breakdown</h2><table><tr><th>Category</th><th>Amount</th></tr>`;
         const cats = aiBudget?.categories || aiBudget?.breakdown || [];
         if (Array.isArray(cats)) cats.forEach((c: any) => { h += `<tr><td>${c.name || c.category || '—'}</td><td>${fmt(c.amount || c.estimated_cost)}</td></tr>`; });
