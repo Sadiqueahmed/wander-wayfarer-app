@@ -103,8 +103,16 @@ const ProfileSettings = ({ user, profile, onProfileUpdate }: ProfileSettingsProp
     }
   };
 
-  const defaultAvatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(formData.full_name || user.email || "U")}&background=random&color=fff&size=256&bold=true`;
-  const displayAvatar = avatarPreview || formData.avatar_url || defaultAvatar;
+  const getSettingsAvatar = () => {
+    const label = encodeURIComponent(formData.full_name || user.email || "U");
+    const uiAvatar = `https://ui-avatars.com/api/?name=${label}&background=random&color=fff&size=256&bold=true`;
+    if (user.email) {
+      const hash = md5(user.email.trim().toLowerCase());
+      return `https://www.gravatar.com/avatar/${hash}?s=256&d=${encodeURIComponent(uiAvatar)}`;
+    }
+    return uiAvatar;
+  };
+  const displayAvatar = avatarPreview || formData.avatar_url || getSettingsAvatar();
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
