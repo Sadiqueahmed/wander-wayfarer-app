@@ -96,6 +96,11 @@ export function useFriendRequests(userId?: string | null) {
         .from("friend_requests")
         .insert({ sender_id: userId, receiver_id: receiverId });
       if (error) throw error;
+
+      // Fire-and-forget push notification
+      supabase.functions.invoke("send-friend-push", {
+        body: { target_user_id: receiverId, actor_user_id: userId, type: "friend-request" },
+      }).catch(() => {});
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["friendship-status"] });
