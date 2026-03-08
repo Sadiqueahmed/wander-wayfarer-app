@@ -316,6 +316,13 @@ const Northeast = () => {
           </div>
         </div>
       </section>
+      {/* Lightbox */}
+      <ImageLightbox
+        images={destinations.map((d) => ({ src: d.image, alt: d.name, caption: `${d.name}, ${d.state} — ${d.description}` }))}
+        initialIndex={lightboxIndex}
+        open={lightboxOpen}
+        onOpenChange={setLightboxOpen}
+      />
     </div>
   );
 };
