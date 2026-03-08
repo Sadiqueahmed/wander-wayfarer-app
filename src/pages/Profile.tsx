@@ -11,6 +11,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { User, Mail, MapPin, Calendar, Camera, ShieldAlert, FileText } from "lucide-react";
+import TripTabs from "@/components/profile/TripTabs";
 import DocumentVault from "@/components/profile/DocumentVault";
 import PermitStatusTracker from "@/components/profile/PermitStatusTracker";
 import type { User as SupabaseUser } from '@supabase/supabase-js';
@@ -227,63 +228,9 @@ const Profile = () => {
               </Card>
             </TabsContent>
 
-            {/* My Trips Tab */}
+            {/* My Trips Tab — Digital Travel Diary */}
             <TabsContent value="trips">
-              <div className="space-y-4">
-                {trips.length === 0 ? (
-                  <Card>
-                    <CardContent className="py-12 text-center">
-                      <MapPin className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-                      <h3 className="text-lg font-semibold mb-2">No trips yet</h3>
-                      <p className="text-muted-foreground mb-4">
-                        Start planning your first adventure!
-                      </p>
-                      <Button className="gradient-hero text-white border-0" asChild>
-                        <a href="/plan">Plan Your Trip</a>
-                      </Button>
-                    </CardContent>
-                  </Card>
-                ) : (
-                  trips.map((trip) => (
-                    <Card key={trip.id}>
-                      <CardHeader>
-                        <div className="flex justify-between items-start">
-                          <div>
-                            <CardTitle>{trip.title}</CardTitle>
-                            <CardDescription>{trip.description}</CardDescription>
-                          </div>
-                          <span className={`px-3 py-1 rounded-full text-xs font-medium ${
-                            trip.status === 'completed' ? 'bg-green-100 text-green-800' :
-                            trip.status === 'ongoing' ? 'bg-blue-100 text-blue-800' :
-                            'bg-gray-100 text-gray-800'
-                          }`}>
-                            {trip.status}
-                          </span>
-                        </div>
-                      </CardHeader>
-                      <CardContent>
-                        <div className="grid grid-cols-2 gap-4 text-sm">
-                          <div className="flex items-center text-muted-foreground">
-                            <MapPin className="h-4 w-4 mr-2" />
-                            <span>{trip.start_location} → {trip.end_location}</span>
-                          </div>
-                          {trip.start_date && (
-                            <div className="flex items-center text-muted-foreground">
-                              <Calendar className="h-4 w-4 mr-2" />
-                              <span>{new Date(trip.start_date).toLocaleDateString()}</span>
-                            </div>
-                          )}
-                        </div>
-                        <div className="mt-4 flex space-x-2">
-                          <Button variant="outline" size="sm" asChild>
-                            <a href={`/plan?trip=${trip.id}`}>View Trip</a>
-                          </Button>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))
-                )}
-              </div>
+              <TripTabs trips={trips} userId={user!.id} onTripsChange={() => fetchTrips(user!.id)} />
             </TabsContent>
             {/* Permits Tab */}
             <TabsContent value="permits">
