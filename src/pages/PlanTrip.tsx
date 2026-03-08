@@ -1503,6 +1503,15 @@ const PlanTrip = () => {
                                   </div>
                                 )}
                               </div>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="mt-3 w-full border-primary/30 hover:bg-primary/10 text-primary"
+                                onClick={() => addRecommendationAsWaypoint(rec)}
+                              >
+                                <Route className="h-4 w-4 mr-2" />
+                                Plan this route
+                              </Button>
                             </CardContent>
                           </Card>
                         ))}
