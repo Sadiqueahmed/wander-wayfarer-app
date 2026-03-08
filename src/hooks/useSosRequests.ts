@@ -80,9 +80,16 @@ export function useSosRequests() {
       } as any);
       if (error) throw error;
     },
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: ["sos-requests"] });
       toast.success("⚡ SOS sent! Nearby riders will see your pin.");
+      // Trigger push notifications to nearby bikers
+      triggerSosPush({
+        lat: variables.lat,
+        lng: variables.lng,
+        sos_type: variables.sos_type,
+        message: variables.message,
+      });
     },
     onError: (err: any) => toast.error(err.message),
   });
