@@ -51,6 +51,7 @@ const App = () => {
               <Route path="/ai-planner" element={<AIPlanner />} />
               <Route path="/about" element={<About />} />
               <Route path="/destinations" element={<Destinations />} />
+              <Route path="/destinations/:id" element={<DestinationDetail />} />
               <Route path="/campendium" element={<Campendium />} />
               <Route path="/northeast" element={<Northeast />} />
               <Route path="/guides" element={<Guides />} />
