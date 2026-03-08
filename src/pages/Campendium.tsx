@@ -89,7 +89,7 @@ const Campendium = () => {
       rating: 4.8,
       reviews: 156,
       price: "₹2,500/night",
-      image: "/placeholder.svg",
+      image: "https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?q=80&w=2070",
       amenities: ["wifi", "power", "water", "restrooms"],
       type: "RV Park",
       coordinates: [78.2676, 30.0869]
