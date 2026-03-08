@@ -32,6 +32,7 @@ import {
 const Destinations = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
+  const { lightboxOpen, setLightboxOpen, lightboxIndex, openLightbox } = useLightbox();
 
   const categories = [
     { id: "all", name: "All", icon: MapPin },
