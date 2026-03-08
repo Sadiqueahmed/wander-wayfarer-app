@@ -89,7 +89,7 @@ const Campendium = () => {
       rating: 4.8,
       reviews: 156,
       price: "₹2,500/night",
-      image: "/placeholder.svg",
+      image: "https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?q=80&w=2070",
       amenities: ["wifi", "power", "water", "restrooms"],
       type: "RV Park",
       coordinates: [78.2676, 30.0869]
@@ -101,7 +101,7 @@ const Campendium = () => {
       rating: 4.9,
       reviews: 89,
       price: "₹1,800/night",
-      image: "/placeholder.svg",
+      image: "https://images.unsplash.com/photo-1537905569824-f89f14cceb68?q=80&w=2070",
       amenities: ["mountain-view", "photography", "trekking"],
       type: "Wilderness",
       coordinates: [78.0322, 32.2466]
@@ -113,7 +113,7 @@ const Campendium = () => {
       rating: 4.7,
       reviews: 234,
       price: "₹3,200/night",
-      image: "/placeholder.svg",
+      image: "https://images.unsplash.com/photo-1445019980597-93fa8acb246c?q=80&w=2070",
       amenities: ["wildlife", "nature", "guided-tours"],
       type: "National Park",
       coordinates: [93.3712, 26.5775]
