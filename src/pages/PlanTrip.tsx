@@ -6,6 +6,7 @@ import RoutePlanner from "@/components/planner/RoutePlanner";
 import DayByDay from "@/components/planner/DayByDay";
 import MapCanvas from "@/components/planner/MapCanvas";
 import InteractiveMap from "@/components/InteractiveMap";
+import ExportDialog from "@/components/planner/ExportDialog";
 import PermitGate, { detectPermitStates } from "@/components/northeast/PermitGate";
 import RoadWatchDashboard from "@/components/northeast/RoadWatchDashboard";
 import WeatherWidget from "@/components/planner/WeatherWidget";
@@ -775,7 +776,9 @@ const PlanTrip = () => {
             duration: tripData.startDate && tripData.endDate ? 
               Math.ceil((new Date(tripData.endDate).getTime() - new Date(tripData.startDate).getTime()) / (1000 * 60 * 60 * 24)) : 
               undefined,
-            vehicleType: tripData.vehicleType
+            vehicleType: tripData.vehicleType,
+            interests: 'Northeast India unexplored hidden gems, biking, trekking, cultural heritage, tribal villages',
+            season: tripData.startDate ? new Date(tripData.startDate).toLocaleString('en', { month: 'long' }) : undefined,
           }
         }
       });
@@ -785,8 +788,8 @@ const PlanTrip = () => {
       if (data) {
         setAiRecommendations(data);
         toast({
-          title: "✨ Recommendations Ready!",
-          description: `Found ${data.recommendations?.length || 0} personalized destinations for you`,
+          title: "✨ NE Recommendations Ready!",
+          description: `Found ${data.recommendations?.length || 0} Northeast India destinations for you`,
         });
       }
     } catch (error) {
@@ -1246,15 +1249,15 @@ const PlanTrip = () => {
                     <Share className="h-4 w-4 mr-2" />
                     Share
                   </Button>
-                  <Button 
-                    variant="outline" 
-                    size="sm" 
-                    onClick={exportTrip}
+                  <ExportDialog
+                    tripData={tripData}
+                    waypoints={waypoints}
+                    routeData={routeData}
+                    dayPlans={dayPlans}
+                    aiItinerary={aiItinerary}
+                    fuelCost={calculateFuelCost()}
                     disabled={waypoints.filter(wp => wp.lat !== 0 && wp.lng !== 0).length < 2}
-                  >
-                    <Download className="h-4 w-4 mr-2" />
-                    Export
-                  </Button>
+                  />
                 </div>
               </div>
               
@@ -1421,10 +1424,10 @@ const PlanTrip = () => {
                   <CardHeader>
                     <CardTitle className="flex items-center">
                       <Star className="h-5 w-5 mr-2" />
-                      AI Destination Recommendations
+                      AI Northeast India Recommendations
                     </CardTitle>
                     <p className="text-sm text-muted-foreground mt-1">
-                      Get personalized destination suggestions based on your preferences, budget, and travel style.
+                      Discover unexplored Northeast India gems — personalized from our database of 50+ destinations plus AI-discovered hidden spots.
                     </p>
                   </CardHeader>
                   <CardContent>
@@ -1436,22 +1439,51 @@ const PlanTrip = () => {
                       {generatingRecommendations ? (
                         <>
                           <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                          Finding Best Destinations...
+                          Discovering Northeast Gems...
                         </>
                       ) : (
                         <>
                           <Star className="h-4 w-4 mr-2" />
-                          Get Recommendations
+                          Get NE Recommendations
                         </>
                       )}
                     </Button>
                     {aiRecommendations?.recommendations && (
                       <div className="space-y-3">
+                        {aiRecommendations.overall_tips && aiRecommendations.overall_tips.length > 0 && (
+                          <Card className="bg-muted/50 border-dashed">
+                            <CardContent className="p-4">
+                              <h4 className="font-semibold text-sm mb-2">💡 Travel Tips</h4>
+                              <ul className="text-sm text-muted-foreground space-y-1">
+                                {aiRecommendations.overall_tips.map((tip: string, i: number) => (
+                                  <li key={i}>• {tip}</li>
+                                ))}
+                              </ul>
+                            </CardContent>
+                          </Card>
+                        )}
                         {aiRecommendations.recommendations.map((rec: any, idx: number) => (
                           <Card key={idx} className="hover:border-primary/40 transition-colors">
                             <CardContent className="p-4">
                               <div className="flex justify-between items-start mb-2">
-                                <h4 className="font-semibold">{rec.name}</h4>
+                                <div className="flex items-center gap-2">
+                                  <h4 className="font-semibold">{rec.name}</h4>
+                                  {rec.discovery_status === 'hidden_gem' && (
+                                    <Badge variant="secondary" className="text-xs bg-emerald-500/10 text-emerald-600">
+                                      <Gem className="h-3 w-3 mr-1" />Hidden Gem
+                                    </Badge>
+                                  )}
+                                  {rec.discovery_status === 'off_the_map' && (
+                                    <Badge variant="secondary" className="text-xs bg-amber-500/10 text-amber-600">
+                                      🗺️ Off the Map
+                                    </Badge>
+                                  )}
+                                  {rec.permit_required && (
+                                    <Badge variant="outline" className="text-xs">
+                                      <ShieldAlert className="h-3 w-3 mr-1" />Permit
+                                    </Badge>
+                                  )}
+                                </div>
                                 <Badge className="gradient-hero text-white border-0">{rec.match_score}% Match</Badge>
                               </div>
                               <p className="text-sm text-muted-foreground mb-2">{rec.location}, {rec.state}</p>
@@ -1459,9 +1491,17 @@ const PlanTrip = () => {
                               {rec.why_recommended && (
                                 <p className="text-sm text-primary mt-2">💡 {rec.why_recommended}</p>
                               )}
-                              {rec.best_time_to_visit && (
-                                <p className="text-xs text-muted-foreground mt-2">Best time: {rec.best_time_to_visit}</p>
-                              )}
+                              <div className="flex items-center gap-3 mt-3 text-xs text-muted-foreground flex-wrap">
+                                {rec.best_time_to_visit && <span>📅 {rec.best_time_to_visit}</span>}
+                                {rec.estimated_cost_per_day && <span>💰 ₹{rec.estimated_cost_per_day}/day</span>}
+                                {rec.best_for && rec.best_for.length > 0 && (
+                                  <div className="flex gap-1">
+                                    {rec.best_for.slice(0, 3).map((tag: string, i: number) => (
+                                      <Badge key={i} variant="outline" className="text-xs">{tag}</Badge>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
                             </CardContent>
                           </Card>
                         ))}
