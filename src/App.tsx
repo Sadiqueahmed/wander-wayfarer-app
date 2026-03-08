@@ -8,6 +8,7 @@ import Index from "./pages/Index";
 import PlanTrip from "./pages/PlanTrip";
 import CommunityDetail from "./pages/CommunityDetail";
 import AIPlanner from "./pages/AIPlanner";
+import About from "./pages/About";
 import Destinations from "./pages/Destinations";
 import Campendium from "./pages/Campendium";
 import Northeast from "./pages/Northeast";
