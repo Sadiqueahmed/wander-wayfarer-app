@@ -31,31 +31,35 @@ const App = () => {
   const [showSplash, setShowSplash] = useState(true);
 
   return (
-  <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <PushSubscriptionManager />
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Index />} />
-          <Route path="/plan" element={<PlanTrip />} />
-          <Route path="/ai-planner" element={<AIPlanner />} />
-          <Route path="/destinations" element={<Destinations />} />
-          <Route path="/campendium" element={<Campendium />} />
-          <Route path="/northeast" element={<Northeast />} />
-          <Route path="/guides" element={<Guides />} />
-          <Route path="/community" element={<Community />} />
-          <Route path="/community/:id" element={<CommunityDetail />} />
-          <Route path="/auth" element={<AuthPage />} />
-          <Route path="/profile" element={<Profile />} />
-          
-          {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </BrowserRouter>
-    </TooltipProvider>
-  </QueryClientProvider>
-);
+    <>
+      {showSplash && <SplashLoader onComplete={() => setShowSplash(false)} />}
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <PushSubscriptionManager />
+          <Toaster />
+          <Sonner />
+          <BrowserRouter>
+            <Routes>
+              <Route path="/" element={<Index />} />
+              <Route path="/plan" element={<PlanTrip />} />
+              <Route path="/ai-planner" element={<AIPlanner />} />
+              <Route path="/destinations" element={<Destinations />} />
+              <Route path="/campendium" element={<Campendium />} />
+              <Route path="/northeast" element={<Northeast />} />
+              <Route path="/guides" element={<Guides />} />
+              <Route path="/community" element={<Community />} />
+              <Route path="/community/:id" element={<CommunityDetail />} />
+              <Route path="/auth" element={<AuthPage />} />
+              <Route path="/profile" element={<Profile />} />
+              
+              {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </BrowserRouter>
+        </TooltipProvider>
+      </QueryClientProvider>
+    </>
+  );
+};
 
 export default App;
