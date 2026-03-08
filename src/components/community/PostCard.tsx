@@ -12,6 +12,7 @@ import { useTripInvites } from "@/hooks/useTripInvites";
 import { supabase } from "@/integrations/supabase/client";
 import CommentSection from "./CommentSection";
 import TripInviteChat from "./TripInviteChat";
+import CompatibilityBadge from "./CompatibilityBadge";
 
 interface PostCardProps {
   post: CommunityPost;
