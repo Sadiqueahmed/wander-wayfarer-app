@@ -8,6 +8,7 @@ import { Bike, MapPin, Users, Calendar, CloudRain, ChevronRight, Mountain } from
 import { RidePlan } from "@/hooks/useRidePlans";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
+import { GOOGLE_MAPS_API_KEY } from "@/config/googleMaps";
 
 const difficultyColors: Record<string, string> = {
   easy: "bg-green-500/20 text-green-400 border-green-500/30",
