@@ -1,7 +1,14 @@
-import React, { useState } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import React, { useState, useMemo } from 'react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Download, FileText, File, Loader2, CheckCircle } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
+import { Separator } from '@/components/ui/separator';
+import {
+  Download, FileText, File, Loader2, CheckCircle, MapPin, Calendar,
+  DollarSign, Route, ClipboardList, Lightbulb, Map, Car, Users, ArrowRight
+} from 'lucide-react';
 import jsPDF from 'jspdf';
 import { useToast } from '@/hooks/use-toast';
 import { GOOGLE_MAPS_API_KEY } from '@/config/googleMaps';
@@ -28,16 +35,17 @@ interface ExportDialogProps {
   disabled?: boolean;
 }
 
-/* ── helpers ── */
+/* ── Color constants for PDF ── */
 const brandGreen = [34, 120, 69] as const;
 const lightGreen = [230, 245, 235] as const;
 const darkText = [30, 30, 30] as const;
 const mutedText = [120, 120, 120] as const;
 const dividerGray = [210, 210, 210] as const;
+const accentAmber = [255, 152, 0] as const;
 
 const fmt = (n: number | undefined | null) => (n ? `₹${n.toLocaleString('en-IN')}` : '—');
 
-const staticMapUrl = (waypoints: any[], width = 640, height = 300) => {
+const staticMapUrl = (waypoints: any[], width = 640, height = 320) => {
   const valid = waypoints.filter((w: any) => w.lat && w.lng);
   if (valid.length === 0) return null;
   const markers = valid
@@ -62,18 +70,21 @@ const addSectionTitle = (pdf: jsPDF, title: string, y: number, margin: number): 
   pdf.setFont('helvetica', 'bold');
   pdf.setFontSize(13);
   pdf.setTextColor(...brandGreen);
-  pdf.text(title, margin, y + 2);
+  pdf.text(title, margin + 2, y + 2);
   pdf.setTextColor(...darkText);
   return y + 16;
 };
 
-const addKeyValue = (pdf: jsPDF, key: string, value: string, y: number, margin: number): number => {
+const addKeyValue = (pdf: jsPDF, key: string, value: string, y: number, margin: number, pw: number): number => {
   pdf.setFont('helvetica', 'bold');
   pdf.setFontSize(10);
+  pdf.setTextColor(...mutedText);
   pdf.text(key, margin, y);
+  pdf.setTextColor(...darkText);
   pdf.setFont('helvetica', 'normal');
-  pdf.text(value, margin + 48, y);
-  return y + 7;
+  const valLines = pdf.splitTextToSize(value, pw - margin - 70);
+  pdf.text(valLines, margin + 52, y);
+  return y + Math.max(valLines.length * 5, 7);
 };
 
 const addDivider = (pdf: jsPDF, y: number, margin: number): number => {
@@ -89,141 +100,235 @@ const checkPage = (pdf: jsPDF, y: number, needed = 30): number => {
   return y;
 };
 
-/* ── Component ── */
+/* ── Load image helper ── */
+function loadImage(url: string): Promise<string | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.width;
+        canvas.height = img.height;
+        const ctx = canvas.getContext('2d');
+        ctx?.drawImage(img, 0, 0);
+        resolve(canvas.toDataURL('image/png'));
+      } catch { resolve(null); }
+    };
+    img.onerror = () => resolve(null);
+    img.src = url;
+  });
+}
+
+/* ══════════════════ Component ══════════════════ */
 const ExportDialog: React.FC<ExportDialogProps> = ({
   tripData, waypoints, routeData, dayPlans, aiItinerary, aiBudget, fuelCost, disabled
 }) => {
   const { toast } = useToast();
-  const [exporting, setExporting] = useState(false);
+  const [exporting, setExporting] = useState<'pdf' | 'word' | null>(null);
   const [open, setOpen] = useState(false);
+
+  // Section toggles
+  const [sections, setSections] = useState({
+    map: true,
+    details: true,
+    route: true,
+    itinerary: true,
+    budget: true,
+    tips: true,
+  });
+
+  const toggle = (key: keyof typeof sections) =>
+    setSections(prev => ({ ...prev, [key]: !prev[key] }));
 
   const validWaypoints = waypoints.filter((wp: any) => wp.lat !== 0 && wp.lng !== 0);
 
-  /* ────────── PDF Export ────────── */
+  // Content availability summary
+  const availability = useMemo(() => ({
+    map: validWaypoints.length >= 2,
+    details: true,
+    route: validWaypoints.length > 0,
+    itinerary: !!(aiItinerary?.days?.length || dayPlans?.length),
+    budget: !!(aiBudget || fuelCost),
+    tips: true,
+  }), [validWaypoints, aiItinerary, dayPlans, aiBudget, fuelCost]);
+
+  const sectionMeta: { key: keyof typeof sections; icon: React.ReactNode; label: string; desc: string }[] = [
+    { key: 'map', icon: <Map className="h-4 w-4" />, label: 'Route Map', desc: 'Static map with markers & path' },
+    { key: 'details', icon: <ClipboardList className="h-4 w-4" />, label: 'Trip Details', desc: 'Dates, budget, vehicle, distance' },
+    { key: 'route', icon: <Route className="h-4 w-4" />, label: 'Stops & Waypoints', desc: `${validWaypoints.length} locations on your route` },
+    { key: 'itinerary', icon: <Calendar className="h-4 w-4" />, label: 'Day-by-Day Plan', desc: aiItinerary?.days?.length ? `${aiItinerary.days.length} days planned` : 'Manual day plans' },
+    { key: 'budget', icon: <DollarSign className="h-4 w-4" />, label: 'Budget Breakdown', desc: 'Costs by category + fuel estimate' },
+    { key: 'tips', icon: <Lightbulb className="h-4 w-4" />, label: 'Travel Notes', desc: 'Practical tips & reminders' },
+  ];
+
+  /* ════════════════ PDF Export ════════════════ */
   const exportAsPDF = async () => {
-    setExporting(true);
+    setExporting('pdf');
     try {
       const pdf = new jsPDF();
       const margin = 18;
       const pw = pdf.internal.pageSize.getWidth();
+      const ph = pdf.internal.pageSize.getHeight();
       let y = 0;
 
-      /* ── Cover header ── */
+      // ── Cover header ──
       pdf.setFillColor(...brandGreen);
-      pdf.rect(0, 0, pw, 44, 'F');
+      pdf.rect(0, 0, pw, 46, 'F');
+      // Decorative accent line
+      pdf.setFillColor(...accentAmber);
+      pdf.rect(0, 46, pw, 2, 'F');
       pdf.setTextColor(255, 255, 255);
-      pdf.setFontSize(22);
+      pdf.setFontSize(24);
       pdf.setFont('helvetica', 'bold');
-      pdf.text(tripData.title || 'Trip Itinerary', margin, 20);
+      pdf.text(tripData.title || 'Trip Itinerary', margin, 22);
       pdf.setFontSize(10);
       pdf.setFont('helvetica', 'normal');
       const subtitle = [
-        tripData.startDate && tripData.endDate ? `${tripData.startDate} → ${tripData.endDate}` : null,
+        tripData.startDate && tripData.endDate ? `${tripData.startDate}  →  ${tripData.endDate}` : null,
         `${tripData.travelers} traveler${tripData.travelers > 1 ? 's' : ''}`,
-      ].filter(Boolean).join('  •  ');
-      pdf.text(subtitle, margin, 30);
+        tripData.vehicleType,
+      ].filter(Boolean).join('   •   ');
+      pdf.text(subtitle, margin, 32);
       pdf.setFontSize(8);
-      pdf.text(`Generated on ${new Date().toLocaleDateString('en-IN', { dateStyle: 'long' })}`, margin, 38);
+      pdf.setTextColor(220, 240, 220);
+      pdf.text(`Generated on ${new Date().toLocaleDateString('en-IN', { dateStyle: 'long' })}  •  TripWeave`, margin, 41);
 
-      y = 54;
+      y = 58;
       pdf.setTextColor(...darkText);
 
-      /* ── Static map image ── */
-      try {
-        const mapUrl = staticMapUrl(validWaypoints);
-        if (mapUrl) {
-          // Attempt to load map image
-          const img = await loadImage(mapUrl);
-          if (img) {
-            const imgW = pw - 2 * margin;
-            const imgH = imgW * 0.47;
-            pdf.addImage(img, 'PNG', margin, y, imgW, imgH);
-            y += imgH + 8;
+      // ── Static map image ──
+      if (sections.map && availability.map) {
+        try {
+          const mapUrl = staticMapUrl(validWaypoints);
+          if (mapUrl) {
+            const img = await loadImage(mapUrl);
+            if (img) {
+              const imgW = pw - 2 * margin;
+              const imgH = imgW * 0.5;
+              // Map border
+              pdf.setDrawColor(...brandGreen);
+              pdf.setLineWidth(0.5);
+              pdf.roundedRect(margin - 1, y - 1, imgW + 2, imgH + 2, 3, 3, 'S');
+              pdf.addImage(img, 'PNG', margin, y, imgW, imgH);
+              y += imgH + 10;
+              // Map legend
+              pdf.setFontSize(7);
+              pdf.setTextColor(...mutedText);
+              pdf.text('🟢 Start     📌 Stops     🔴 Destination     ─── Route path', margin, y);
+              y += 8;
+            }
           }
+        } catch { /* map optional */ }
+      }
+
+      // ── Trip details ──
+      if (sections.details) {
+        y = checkPage(pdf, y, 70);
+        y = addSectionTitle(pdf, 'Trip Details', y, margin);
+        if (tripData.startDate && tripData.endDate) y = addKeyValue(pdf, 'Dates', `${tripData.startDate}  →  ${tripData.endDate}`, y, margin, pw);
+        y = addKeyValue(pdf, 'Travelers', `${tripData.travelers}`, y, margin, pw);
+        y = addKeyValue(pdf, 'Budget', fmt(tripData.budget), y, margin, pw);
+        y = addKeyValue(pdf, 'Vehicle', `${tripData.vehicleType} (${tripData.fuelType})`, y, margin, pw);
+        y = addKeyValue(pdf, 'Mileage', `${tripData.mileage} km/l`, y, margin, pw);
+        if (routeData.distance) y = addKeyValue(pdf, 'Distance', `${routeData.distance.toFixed(1)} km`, y, margin, pw);
+        if (routeData.duration) {
+          const hrs = Math.floor(routeData.duration / 60);
+          const mins = Math.round(routeData.duration % 60);
+          y = addKeyValue(pdf, 'Est. Time', `${hrs}h ${mins}m`, y, margin, pw);
         }
-      } catch {
-        // Map image optional — continue without it
-      }
-
-      /* ── Trip details ── */
-      y = addSectionTitle(pdf, '📋  Trip Details', y, margin);
-      if (tripData.startDate && tripData.endDate) y = addKeyValue(pdf, 'Dates', `${tripData.startDate} → ${tripData.endDate}`, y, margin);
-      y = addKeyValue(pdf, 'Travelers', `${tripData.travelers}`, y, margin);
-      y = addKeyValue(pdf, 'Budget', fmt(tripData.budget), y, margin);
-      y = addKeyValue(pdf, 'Vehicle', `${tripData.vehicleType} (${tripData.fuelType})`, y, margin);
-      y = addKeyValue(pdf, 'Mileage', `${tripData.mileage} km/l`, y, margin);
-      if (routeData.distance) y = addKeyValue(pdf, 'Distance', `${routeData.distance.toFixed(1)} km`, y, margin);
-      if (fuelCost) y = addKeyValue(pdf, 'Fuel Est.', fmt(fuelCost), y, margin);
-      if (tripData.description) {
-        y += 2;
-        pdf.setFont('helvetica', 'italic');
-        pdf.setFontSize(9);
-        pdf.setTextColor(...mutedText);
-        const lines = pdf.splitTextToSize(tripData.description, pw - 2 * margin);
-        pdf.text(lines, margin, y);
-        y += lines.length * 5 + 4;
-        pdf.setTextColor(...darkText);
-      }
-      y = addDivider(pdf, y + 2, margin);
-
-      /* ── Route / Waypoints ── */
-      if (validWaypoints.length > 0) {
-        y = checkPage(pdf, y, 40);
-        y = addSectionTitle(pdf, '📍  Route & Stops', y, margin);
-        pdf.setFontSize(10);
-        validWaypoints.forEach((wp: any, i: number) => {
-          y = checkPage(pdf, y, 12);
-          const tag = wp.type === 'start' ? '🟢' : wp.type === 'end' ? '🔴' : '📌';
-          const label = wp.type === 'start' ? 'Start' : wp.type === 'end' ? 'Destination' : `Stop ${i}`;
-          pdf.setFont('helvetica', 'bold');
-          pdf.text(`${tag}  ${label}`, margin, y);
-          pdf.setFont('helvetica', 'normal');
-          const nameLines = pdf.splitTextToSize(wp.name || wp.address || 'Unnamed', pw - 2 * margin - 50);
-          pdf.text(nameLines, margin + 50, y);
-          y += Math.max(nameLines.length * 5, 7) + 3;
-        });
+        if (fuelCost) y = addKeyValue(pdf, 'Fuel Cost', fmt(fuelCost), y, margin, pw);
+        if (tripData.description) {
+          y += 3;
+          pdf.setFont('helvetica', 'italic');
+          pdf.setFontSize(9);
+          pdf.setTextColor(...mutedText);
+          const lines = pdf.splitTextToSize(tripData.description, pw - 2 * margin);
+          pdf.text(lines, margin, y);
+          y += lines.length * 5 + 4;
+          pdf.setTextColor(...darkText);
+        }
         y = addDivider(pdf, y + 2, margin);
       }
 
-      /* ── AI Day-by-Day Itinerary ── */
-      if (aiItinerary?.days?.length > 0) {
+      // ── Route / Waypoints ──
+      if (sections.route && validWaypoints.length > 0) {
+        y = checkPage(pdf, y, 40);
+        y = addSectionTitle(pdf, 'Route & Stops', y, margin);
+        pdf.setFontSize(10);
+        validWaypoints.forEach((wp: any, i: number) => {
+          y = checkPage(pdf, y, 14);
+          const isStart = wp.type === 'start';
+          const isEnd = wp.type === 'end';
+          // Colored dot
+          if (isStart) pdf.setFillColor(34, 163, 85);
+          else if (isEnd) pdf.setFillColor(229, 57, 53);
+          else pdf.setFillColor(...accentAmber);
+          pdf.circle(margin + 3, y - 1.5, 2.5, 'F');
+
+          const label = isStart ? 'Start' : isEnd ? 'Destination' : `Stop ${i}`;
+          pdf.setFont('helvetica', 'bold');
+          pdf.setFontSize(10);
+          pdf.text(label, margin + 10, y);
+          pdf.setFont('helvetica', 'normal');
+          pdf.setFontSize(9);
+          const nameLines = pdf.splitTextToSize(wp.name || wp.address || 'Unnamed', pw - margin - 60);
+          pdf.text(nameLines, margin + 46, y);
+          y += Math.max(nameLines.length * 5, 7) + 3;
+          // Connector line between stops
+          if (i < validWaypoints.length - 1) {
+            pdf.setDrawColor(...lightGreen);
+            pdf.setLineWidth(0.4);
+            pdf.line(margin + 3, y - 2, margin + 3, y + 2);
+            y += 2;
+          }
+        });
+        y = addDivider(pdf, y + 4, margin);
+      }
+
+      // ── AI Day-by-Day Itinerary ──
+      if (sections.itinerary && aiItinerary?.days?.length > 0) {
         y = checkPage(pdf, y, 50);
-        y = addSectionTitle(pdf, '🗓️  Day-by-Day Itinerary', y, margin);
+        y = addSectionTitle(pdf, 'Day-by-Day Itinerary', y, margin);
 
         aiItinerary.days.forEach((day: any) => {
-          y = checkPage(pdf, y, 50);
-          // Day header
-          pdf.setFillColor(245, 245, 245);
-          pdf.roundedRect(margin, y - 4, pw - 2 * margin, 9, 1.5, 1.5, 'F');
+          y = checkPage(pdf, y, 55);
+          // Day header bar
+          pdf.setFillColor(245, 247, 250);
+          pdf.roundedRect(margin, y - 5, pw - 2 * margin, 11, 2, 2, 'F');
+          pdf.setFillColor(...brandGreen);
+          pdf.rect(margin, y - 5, 3, 11, 'F'); // left accent bar
           pdf.setFont('helvetica', 'bold');
           pdf.setFontSize(11);
           pdf.setTextColor(...brandGreen);
-          pdf.text(`Day ${day.day_number}`, margin + 3, y + 2);
+          pdf.text(`Day ${day.day_number}`, margin + 7, y + 2);
           pdf.setTextColor(...darkText);
           pdf.setFont('helvetica', 'normal');
-          pdf.text(day.location || '', margin + 28, y + 2);
-          y += 12;
+          pdf.setFontSize(10);
+          pdf.text(day.location || '', margin + 32, y + 2);
+          y += 14;
 
           pdf.setFontSize(9);
           const timeSlots = [
-            { label: '🌅 Morning', data: day.morning },
-            { label: '☀️ Afternoon', data: day.afternoon },
-            { label: '🌙 Evening', data: day.evening },
+            { label: 'Morning', emoji: '🌅', data: day.morning },
+            { label: 'Afternoon', emoji: '☀️', data: day.afternoon },
+            { label: 'Evening', emoji: '🌙', data: day.evening },
           ];
-          timeSlots.forEach(({ label, data }) => {
+          timeSlots.forEach(({ label, emoji, data }) => {
             if (data?.activity) {
-              y = checkPage(pdf, y, 14);
+              y = checkPage(pdf, y, 16);
               pdf.setFont('helvetica', 'bold');
-              pdf.text(label, margin + 4, y);
+              pdf.setFontSize(9);
+              pdf.text(`${emoji} ${label}`, margin + 6, y);
               pdf.setFont('helvetica', 'normal');
-              const actLines = pdf.splitTextToSize(data.activity, pw - 2 * margin - 40);
-              pdf.text(actLines, margin + 34, y);
+              const actLines = pdf.splitTextToSize(data.activity, pw - 2 * margin - 44);
+              pdf.text(actLines, margin + 38, y);
               y += actLines.length * 4.5 + 3;
               if (data.tips) {
-                pdf.setTextColor(...mutedText);
+                pdf.setTextColor(180, 140, 60);
                 pdf.setFontSize(8);
-                const tipLines = pdf.splitTextToSize(`💡 ${data.tips}`, pw - 2 * margin - 40);
-                pdf.text(tipLines, margin + 34, y);
+                const tipLines = pdf.splitTextToSize(`💡 ${data.tips}`, pw - 2 * margin - 44);
+                pdf.text(tipLines, margin + 38, y);
                 y += tipLines.length * 4 + 2;
                 pdf.setTextColor(...darkText);
                 pdf.setFontSize(9);
@@ -231,41 +336,39 @@ const ExportDialog: React.FC<ExportDialogProps> = ({
             }
           });
 
+          if (day.accommodation) {
+            y = checkPage(pdf, y, 10);
+            pdf.setFont('helvetica', 'bold');
+            pdf.setFontSize(9);
+            pdf.text('🏨 Stay:', margin + 6, y);
+            pdf.setFont('helvetica', 'normal');
+            pdf.text(typeof day.accommodation === 'string' ? day.accommodation : day.accommodation.name || '', margin + 30, y);
+            y += 7;
+          }
           if (day.notes) {
             y = checkPage(pdf, y, 10);
             pdf.setTextColor(...mutedText);
             pdf.setFontSize(8);
-            const noteLines = pdf.splitTextToSize(`📝 ${day.notes}`, pw - 2 * margin - 8);
-            pdf.text(noteLines, margin + 4, y);
+            const noteLines = pdf.splitTextToSize(`📝 ${day.notes}`, pw - 2 * margin - 12);
+            pdf.text(noteLines, margin + 6, y);
             y += noteLines.length * 4 + 2;
             pdf.setTextColor(...darkText);
           }
-
-          if (day.accommodation) {
-            y = checkPage(pdf, y, 8);
-            pdf.setFontSize(9);
-            pdf.setFont('helvetica', 'bold');
-            pdf.text('🏨 Stay:', margin + 4, y);
-            pdf.setFont('helvetica', 'normal');
-            pdf.text(typeof day.accommodation === 'string' ? day.accommodation : day.accommodation.name || '', margin + 28, y);
-            y += 7;
-          }
-
-          y += 4;
+          y += 5;
         });
         y = addDivider(pdf, y, margin);
       }
 
-      /* ── Day Plans (manual) ── */
-      if (dayPlans?.length > 0 && !aiItinerary?.days?.length) {
+      // ── Day Plans (manual) ──
+      if (sections.itinerary && dayPlans?.length > 0 && !aiItinerary?.days?.length) {
         y = checkPage(pdf, y, 40);
-        y = addSectionTitle(pdf, '🗓️  Day Plans', y, margin);
+        y = addSectionTitle(pdf, 'Day Plans', y, margin);
         dayPlans.forEach((dp: any, dIdx: number) => {
-          y = checkPage(pdf, y, 20);
+          y = checkPage(pdf, y, 22);
           pdf.setFont('helvetica', 'bold');
           pdf.setFontSize(11);
           pdf.text(`Day ${dIdx + 1}${dp.date ? ` — ${dp.date}` : ''}`, margin, y);
-          y += 7;
+          y += 8;
           pdf.setFontSize(9);
           pdf.setFont('helvetica', 'normal');
           (dp.items || []).forEach((item: any) => {
@@ -281,42 +384,63 @@ const ExportDialog: React.FC<ExportDialogProps> = ({
             y += 7;
             pdf.setTextColor(...darkText);
           }
-          y += 3;
+          y += 4;
         });
         y = addDivider(pdf, y, margin);
       }
 
-      /* ── Budget Breakdown ── */
-      if (aiBudget) {
+      // ── Budget Breakdown ──
+      if (sections.budget && (aiBudget || fuelCost)) {
         y = checkPage(pdf, y, 60);
-        y = addSectionTitle(pdf, '💰  Budget Breakdown', y, margin);
+        y = addSectionTitle(pdf, 'Budget Breakdown', y, margin);
         pdf.setFontSize(10);
 
-        const cats = aiBudget.categories || aiBudget.breakdown || [];
-        if (Array.isArray(cats)) {
+        const cats = aiBudget?.categories || aiBudget?.breakdown || [];
+        if (Array.isArray(cats) && cats.length > 0) {
+          // Table header
+          pdf.setFillColor(245, 247, 250);
+          pdf.rect(margin, y - 4, pw - 2 * margin, 8, 'F');
+          pdf.setFont('helvetica', 'bold');
+          pdf.setFontSize(9);
+          pdf.text('Category', margin + 2, y);
+          pdf.text('Amount', pw - margin - 30, y);
+          y += 8;
+          pdf.setFont('helvetica', 'normal');
+          pdf.setFontSize(10);
           cats.forEach((c: any) => {
             y = checkPage(pdf, y, 8);
-            pdf.setFont('helvetica', 'bold');
-            pdf.text(c.name || c.category || '—', margin, y);
-            pdf.setFont('helvetica', 'normal');
-            pdf.text(fmt(c.amount || c.estimated_cost), margin + 70, y);
+            pdf.text(c.name || c.category || '—', margin + 2, y);
+            pdf.text(fmt(c.amount || c.estimated_cost), pw - margin - 30, y);
             y += 7;
           });
         }
-        if (aiBudget.total || fuelCost) {
-          y += 2;
-          pdf.setFont('helvetica', 'bold');
-          pdf.setFontSize(11);
-          pdf.text('Total Estimated:', margin, y);
-          pdf.text(fmt(aiBudget.total || fuelCost), margin + 70, y);
-          y += 8;
+        if (fuelCost && !cats.some?.((c: any) => (c.name || c.category || '').toLowerCase().includes('fuel'))) {
+          y = checkPage(pdf, y, 8);
+          pdf.text('Fuel (estimated)', margin + 2, y);
+          pdf.text(fmt(fuelCost), pw - margin - 30, y);
+          y += 7;
         }
-        if (aiBudget.tips) {
+        // Total row
+        if (aiBudget?.total || fuelCost) {
+          y += 2;
+          pdf.setDrawColor(...brandGreen);
+          pdf.setLineWidth(0.5);
+          pdf.line(margin, y - 1, pw - margin, y - 1);
+          y += 4;
+          pdf.setFont('helvetica', 'bold');
+          pdf.setFontSize(12);
+          pdf.setTextColor(...brandGreen);
+          pdf.text('Total Estimated', margin + 2, y);
+          pdf.text(fmt(aiBudget?.total || fuelCost), pw - margin - 30, y);
+          pdf.setTextColor(...darkText);
+          y += 10;
+        }
+        if (aiBudget?.tips) {
           pdf.setFontSize(8);
           pdf.setFont('helvetica', 'italic');
-          pdf.setTextColor(...mutedText);
+          pdf.setTextColor(180, 140, 60);
           const tipLines = pdf.splitTextToSize(
-            Array.isArray(aiBudget.tips) ? aiBudget.tips.join(' • ') : aiBudget.tips,
+            (Array.isArray(aiBudget.tips) ? aiBudget.tips : [aiBudget.tips]).map((t: string) => `💡 ${t}`).join('  •  '),
             pw - 2 * margin
           );
           pdf.text(tipLines, margin, y);
@@ -326,113 +450,148 @@ const ExportDialog: React.FC<ExportDialogProps> = ({
         y = addDivider(pdf, y + 2, margin);
       }
 
-      /* ── Packing / Notes ── */
-      y = checkPage(pdf, y, 30);
-      pdf.setFontSize(9);
-      pdf.setFont('helvetica', 'normal');
-      pdf.setTextColor(...mutedText);
-      const notes = [
-        '• Keep scanned copies of ID, driving licence & vehicle documents.',
-        '• Hill routes may need extra fuel buffer — plan refuelling stops.',
-        '• Carry cash for remote stretches without ATMs.',
-        '• Respect local customs — dress modestly near religious sites.',
-      ];
-      notes.forEach(n => { y = checkPage(pdf, y, 6); pdf.text(n, margin, y); y += 6; });
+      // ── Travel Notes ──
+      if (sections.tips) {
+        y = checkPage(pdf, y, 45);
+        y = addSectionTitle(pdf, 'Travel Notes & Tips', y, margin);
+        pdf.setFontSize(9);
+        pdf.setFont('helvetica', 'normal');
+        const notes = [
+          ['📄', 'Keep scanned copies of ID, driving licence & vehicle registration.'],
+          ['⛽', 'Hill routes consume more fuel — plan refuelling stops every 80-100 km.'],
+          ['💵', 'Carry cash for remote stretches without ATMs or card acceptance.'],
+          ['🏔️', 'Check road conditions before travelling through mountain passes, especially during monsoon.'],
+          ['🙏', 'Respect local customs — dress modestly near religious sites and tribal areas.'],
+          ['📱', 'Download offline maps — mobile network coverage is sparse in NE India interior.'],
+          ['🩺', 'Carry a basic first-aid kit and any prescribed medications.'],
+        ];
+        notes.forEach(([icon, text]) => {
+          y = checkPage(pdf, y, 10);
+          pdf.setFont('helvetica', 'bold');
+          pdf.text(icon as string, margin, y);
+          pdf.setFont('helvetica', 'normal');
+          pdf.setTextColor(...mutedText);
+          const lines = pdf.splitTextToSize(text as string, pw - 2 * margin - 12);
+          pdf.text(lines, margin + 10, y);
+          y += lines.length * 4.5 + 3;
+          pdf.setTextColor(...darkText);
+        });
+      }
 
-      /* ── Footer on every page ── */
+      // ── Footer on every page ──
       const pages = pdf.getNumberOfPages();
       for (let i = 1; i <= pages; i++) {
         pdf.setPage(i);
+        // Footer line
+        pdf.setDrawColor(...lightGreen);
+        pdf.setLineWidth(0.3);
+        pdf.line(margin, ph - 14, pw - margin, ph - 14);
         pdf.setFontSize(7);
         pdf.setTextColor(...mutedText);
         pdf.text(
-          `TripWeave — Your Northeast India Travel Companion  •  Page ${i} of ${pages}`,
-          pw / 2, pdf.internal.pageSize.getHeight() - 8, { align: 'center' }
+          `TripWeave — Your Northeast India Travel Companion`,
+          margin, ph - 9
         );
+        pdf.text(`Page ${i} of ${pages}`, pw - margin, ph - 9, { align: 'right' });
       }
 
       pdf.save(`${tripData.title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_itinerary.pdf`);
-      toast({ title: '✅ PDF Exported', description: 'Your complete itinerary has been saved.' });
+      toast({ title: '✅ PDF Exported', description: 'Your complete itinerary has been downloaded.' });
     } catch (err) {
       console.error('PDF export error', err);
       toast({ title: 'Export Failed', description: 'Could not generate PDF.', variant: 'destructive' });
     } finally {
-      setExporting(false);
+      setExporting(null);
       setOpen(false);
     }
   };
 
-  /* ────────── Word Export ────────── */
+  /* ════════════════ Word Export ════════════════ */
   const exportAsWord = () => {
-    setExporting(true);
+    setExporting('word');
     try {
       const validWps = waypoints.filter((wp: any) => wp.lat !== 0 && wp.lng !== 0);
 
       let html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
 <head><meta charset="utf-8"><title>${tripData.title}</title>
 <style>
-  body { font-family: Calibri, sans-serif; margin: 40px; color: #1e1e1e; }
-  h1 { color: #227845; margin-bottom: 4px; }
-  h2 { color: #227845; margin-top: 28px; border-bottom: 2px solid #e6f5eb; padding-bottom: 4px; }
-  h3 { color: #333; margin-top: 14px; }
-  table { border-collapse: collapse; width: 100%; margin-bottom: 12px; }
-  td, th { padding: 6px 12px; border-bottom: 1px solid #e6f5eb; text-align: left; }
-  th { background: #e6f5eb; font-weight: bold; }
+  @page { margin: 2cm; }
+  body { font-family: Calibri, Arial, sans-serif; margin: 0; padding: 0; color: #1e1e1e; line-height: 1.5; }
+  h1 { color: #227845; font-size: 26pt; margin-bottom: 2px; border-bottom: 3px solid #227845; padding-bottom: 8px; }
+  h2 { color: #227845; font-size: 14pt; margin-top: 24px; border-bottom: 2px solid #e6f5eb; padding-bottom: 4px; }
+  h3 { color: #333; font-size: 12pt; margin-top: 12px; }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0 16px 0; }
+  td, th { padding: 7px 14px; border-bottom: 1px solid #e6f5eb; text-align: left; font-size: 11pt; }
+  th { background: #e6f5eb; font-weight: bold; color: #227845; }
   .label { font-weight: bold; width: 140px; color: #555; }
-  .muted { color: #888; font-size: 11px; }
-  .tag { display: inline-block; padding: 2px 8px; background: #e6f5eb; border-radius: 4px; font-size: 11px; margin-right: 6px; }
-  .day-header { background: #f5f5f5; padding: 6px 12px; border-left: 4px solid #227845; margin-top: 16px; }
-  ul { margin: 4px 0; padding-left: 20px; }
-  .notes-box { background: #fffde7; padding: 8px 12px; border-left: 3px solid #ffc107; margin: 8px 0; font-size: 12px; }
+  .muted { color: #888; font-size: 10pt; }
+  .day-header { background: #f5f7fa; padding: 8px 14px; border-left: 4px solid #227845; margin-top: 18px; font-size: 12pt; }
+  ul { margin: 6px 0; padding-left: 24px; }
+  li { margin-bottom: 4px; }
+  .notes-box { background: #fffde7; padding: 10px 14px; border-left: 3px solid #ffc107; margin: 12px 0; font-size: 10pt; }
+  .badge { display: inline-block; padding: 2px 10px; background: #e6f5eb; border-radius: 4px; font-size: 9pt; margin-right: 6px; color: #227845; }
+  .total-row { font-weight: bold; font-size: 12pt; border-top: 2px solid #227845; }
+  .footer { color: #aaa; font-size: 9pt; text-align: center; margin-top: 30px; border-top: 1px solid #eee; padding-top: 8px; }
 </style>
 </head><body>
 
 <h1>${tripData.title || 'Trip Itinerary'}</h1>
-<p class="muted">Generated on ${new Date().toLocaleDateString('en-IN', { dateStyle: 'long' })}</p>
+<p class="muted">Generated on ${new Date().toLocaleDateString('en-IN', { dateStyle: 'long' })}  •  TripWeave</p>`;
 
-${(() => {
-        const mapImgUrl = staticMapUrl(validWps, 640, 300);
-        return mapImgUrl ? `<div style="margin:12px 0;"><img src="${mapImgUrl}" alt="Route Map" style="width:100%;max-width:640px;border-radius:6px;border:1px solid #e0e0e0;" /></div>` : '';
-      })()}
+      // Map
+      if (sections.map && availability.map) {
+        const mapImgUrl = staticMapUrl(validWps, 640, 320);
+        if (mapImgUrl) {
+          html += `<div style="margin:14px 0;"><img src="${mapImgUrl}" alt="Route Map" style="width:100%;max-width:640px;border-radius:6px;border:1px solid #ddd;" /></div>`;
+          html += `<p class="muted">🟢 Start &nbsp;&nbsp; 📌 Stops &nbsp;&nbsp; 🔴 Destination &nbsp;&nbsp; ─── Route path</p>`;
+        }
+      }
 
-<h2>📋 Trip Details</h2>
-<table>`;
+      // Details
+      if (sections.details) {
+        html += `<h2>📋 Trip Details</h2><table>`;
+        if (tripData.startDate && tripData.endDate) html += `<tr><td class="label">Dates</td><td>${tripData.startDate} → ${tripData.endDate}</td></tr>`;
+        html += `<tr><td class="label">Travelers</td><td>${tripData.travelers}</td></tr>`;
+        html += `<tr><td class="label">Budget</td><td>${fmt(tripData.budget)}</td></tr>`;
+        html += `<tr><td class="label">Vehicle</td><td>${tripData.vehicleType} (${tripData.fuelType}, ${tripData.mileage} km/l)</td></tr>`;
+        if (routeData.distance) html += `<tr><td class="label">Distance</td><td>${routeData.distance.toFixed(1)} km</td></tr>`;
+        if (routeData.duration) {
+          const hrs = Math.floor(routeData.duration / 60);
+          const mins = Math.round(routeData.duration % 60);
+          html += `<tr><td class="label">Est. Time</td><td>${hrs}h ${mins}m</td></tr>`;
+        }
+        if (fuelCost) html += `<tr><td class="label">Fuel Estimate</td><td>${fmt(fuelCost)}</td></tr>`;
+        html += `</table>`;
+        if (tripData.description) html += `<p class="muted" style="font-style:italic;">${tripData.description}</p>`;
+      }
 
-      if (tripData.startDate && tripData.endDate) html += `<tr><td class="label">Dates</td><td>${tripData.startDate} → ${tripData.endDate}</td></tr>`;
-      html += `<tr><td class="label">Travelers</td><td>${tripData.travelers}</td></tr>`;
-      html += `<tr><td class="label">Budget</td><td>${fmt(tripData.budget)}</td></tr>`;
-      html += `<tr><td class="label">Vehicle</td><td>${tripData.vehicleType} (${tripData.fuelType}, ${tripData.mileage} km/l)</td></tr>`;
-      if (routeData.distance) html += `<tr><td class="label">Distance</td><td>${routeData.distance.toFixed(1)} km</td></tr>`;
-      if (fuelCost) html += `<tr><td class="label">Fuel Estimate</td><td>${fmt(fuelCost)}</td></tr>`;
-      html += `</table>`;
-      if (tripData.description) html += `<p class="muted" style="font-style:italic;">${tripData.description}</p>`;
-
-      /* Route */
-      if (validWps.length > 0) {
+      // Route
+      if (sections.route && validWps.length > 0) {
         html += `<h2>📍 Route & Stops</h2><table><tr><th>#</th><th>Type</th><th>Location</th></tr>`;
         validWps.forEach((wp: any, i: number) => {
-          const tag = wp.type === 'start' ? '🟢 Start' : wp.type === 'end' ? '🔴 Destination' : `📌 Stop ${i}`;
-          html += `<tr><td>${i + 1}</td><td>${tag}</td><td>${wp.name || wp.address || 'Unnamed'}</td></tr>`;
+          const dot = wp.type === 'start' ? '🟢' : wp.type === 'end' ? '🔴' : '📌';
+          const label = wp.type === 'start' ? 'Start' : wp.type === 'end' ? 'Destination' : `Stop ${i}`;
+          html += `<tr><td>${i + 1}</td><td>${dot} ${label}</td><td>${wp.name || wp.address || 'Unnamed'}</td></tr>`;
         });
         html += `</table>`;
       }
 
-      /* AI Itinerary */
-      if (aiItinerary?.days?.length > 0) {
+      // AI Itinerary
+      if (sections.itinerary && aiItinerary?.days?.length > 0) {
         html += `<h2>🗓️ Day-by-Day Itinerary</h2>`;
         aiItinerary.days.forEach((day: any) => {
           html += `<div class="day-header"><strong>Day ${day.day_number}:</strong> ${day.location || ''}</div><ul>`;
-          if (day.morning?.activity) html += `<li><b>🌅 Morning:</b> ${day.morning.activity}${day.morning.tips ? ` <span class="muted">(${day.morning.tips})</span>` : ''}</li>`;
-          if (day.afternoon?.activity) html += `<li><b>☀️ Afternoon:</b> ${day.afternoon.activity}${day.afternoon.tips ? ` <span class="muted">(${day.afternoon.tips})</span>` : ''}</li>`;
-          if (day.evening?.activity) html += `<li><b>🌙 Evening:</b> ${day.evening.activity}${day.evening.tips ? ` <span class="muted">(${day.evening.tips})</span>` : ''}</li>`;
+          if (day.morning?.activity) html += `<li><b>🌅 Morning:</b> ${day.morning.activity}${day.morning.tips ? ` <span class="muted">(💡 ${day.morning.tips})</span>` : ''}</li>`;
+          if (day.afternoon?.activity) html += `<li><b>☀️ Afternoon:</b> ${day.afternoon.activity}${day.afternoon.tips ? ` <span class="muted">(💡 ${day.afternoon.tips})</span>` : ''}</li>`;
+          if (day.evening?.activity) html += `<li><b>🌙 Evening:</b> ${day.evening.activity}${day.evening.tips ? ` <span class="muted">(💡 ${day.evening.tips})</span>` : ''}</li>`;
           if (day.accommodation) html += `<li><b>🏨 Stay:</b> ${typeof day.accommodation === 'string' ? day.accommodation : day.accommodation.name || ''}</li>`;
           if (day.notes) html += `<li class="muted"><em>📝 ${day.notes}</em></li>`;
           html += `</ul>`;
         });
       }
 
-      /* Day Plans (manual) */
-      if (dayPlans?.length > 0 && !aiItinerary?.days?.length) {
+      // Manual day plans
+      if (sections.itinerary && dayPlans?.length > 0 && !aiItinerary?.days?.length) {
         html += `<h2>🗓️ Day Plans</h2>`;
         dayPlans.forEach((dp: any, dIdx: number) => {
           html += `<div class="day-header"><strong>Day ${dIdx + 1}</strong>${dp.date ? ` — ${dp.date}` : ''}</div><ul>`;
@@ -447,35 +606,43 @@ ${(() => {
         });
       }
 
-      /* Budget */
-      if (aiBudget) {
+      // Budget
+      if (sections.budget && (aiBudget || fuelCost)) {
         html += `<h2>💰 Budget Breakdown</h2><table><tr><th>Category</th><th>Amount</th></tr>`;
-        const cats = aiBudget.categories || aiBudget.breakdown || [];
+        const cats = aiBudget?.categories || aiBudget?.breakdown || [];
         if (Array.isArray(cats)) {
           cats.forEach((c: any) => {
             html += `<tr><td>${c.name || c.category || '—'}</td><td>${fmt(c.amount || c.estimated_cost)}</td></tr>`;
           });
         }
-        if (aiBudget.total || fuelCost) {
-          html += `<tr style="font-weight:bold;border-top:2px solid #227845;"><td>Total Estimated</td><td>${fmt(aiBudget.total || fuelCost)}</td></tr>`;
+        if (fuelCost && !cats.some?.((c: any) => (c.name || c.category || '').toLowerCase().includes('fuel'))) {
+          html += `<tr><td>Fuel (estimated)</td><td>${fmt(fuelCost)}</td></tr>`;
+        }
+        if (aiBudget?.total || fuelCost) {
+          html += `<tr class="total-row"><td>Total Estimated</td><td>${fmt(aiBudget?.total || fuelCost)}</td></tr>`;
         }
         html += `</table>`;
-        if (aiBudget.tips) {
+        if (aiBudget?.tips) {
           const tips = Array.isArray(aiBudget.tips) ? aiBudget.tips : [aiBudget.tips];
           html += `<div class="notes-box">${tips.map((t: string) => `💡 ${t}`).join('<br>')}</div>`;
         }
       }
 
-      /* Footer notes */
-      html += `<div class="notes-box">
-        <strong>Travel Notes</strong><br>
-        • Keep scanned copies of ID, driving licence & vehicle documents.<br>
-        • Hill routes may need extra fuel buffer — plan refuelling stops.<br>
-        • Carry cash for remote stretches without ATMs.<br>
-        • Respect local customs — dress modestly near religious sites.
-      </div>`;
+      // Tips
+      if (sections.tips) {
+        html += `<div class="notes-box">
+          <strong>🧳 Travel Notes & Tips</strong><br><br>
+          📄 Keep scanned copies of ID, driving licence & vehicle registration.<br>
+          ⛽ Hill routes consume more fuel — plan refuelling stops every 80-100 km.<br>
+          💵 Carry cash for remote stretches without ATMs or card acceptance.<br>
+          🏔️ Check road conditions before travelling through mountain passes.<br>
+          🙏 Respect local customs — dress modestly near religious sites and tribal areas.<br>
+          📱 Download offline maps — network coverage is sparse in NE India interior.<br>
+          🩺 Carry a basic first-aid kit and any prescribed medications.
+        </div>`;
+      }
 
-      html += `<hr><p class="muted" style="text-align:center;">TripWeave — Your Northeast India Travel Companion</p></body></html>`;
+      html += `<p class="footer">TripWeave — Your Northeast India Travel Companion</p></body></html>`;
 
       const blob = new Blob(['\ufeff', html], { type: 'application/msword' });
       const url = URL.createObjectURL(blob);
@@ -487,15 +654,18 @@ ${(() => {
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
 
-      toast({ title: '✅ Word Exported', description: 'Your complete itinerary has been saved as .doc.' });
+      toast({ title: '✅ Word Exported', description: 'Your complete itinerary has been downloaded.' });
     } catch (err) {
       console.error('Word export error', err);
       toast({ title: 'Export Failed', description: 'Could not generate Word document.', variant: 'destructive' });
     } finally {
-      setExporting(false);
+      setExporting(null);
       setOpen(false);
     }
   };
+
+  /* ════════════════ UI ════════════════ */
+  const enabledCount = Object.entries(sections).filter(([k, v]) => v && availability[k as keyof typeof availability]).length;
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -505,63 +675,146 @@ ${(() => {
           Export
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-sm">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Download className="h-5 w-5 text-primary" />
-            Export Itinerary
-          </DialogTitle>
-          <p className="text-sm text-muted-foreground">
-            Includes trip details, route, day-by-day plan, budget & travel notes.
-          </p>
-        </DialogHeader>
-        <div className="space-y-3 pt-2">
-          <Button onClick={exportAsPDF} disabled={exporting} className="w-full justify-start" variant="outline">
-            {exporting ? <Loader2 className="h-5 w-5 mr-3 animate-spin" /> : <FileText className="h-5 w-5 mr-3 text-red-500" />}
-            <div className="flex flex-col items-start">
-              <span>Export as PDF</span>
-              <span className="text-[10px] text-muted-foreground font-normal">Best for printing & sharing</span>
-            </div>
-            <span className="ml-auto text-xs text-muted-foreground">.pdf</span>
-          </Button>
-          <Button onClick={exportAsWord} disabled={exporting} className="w-full justify-start" variant="outline">
-            {exporting ? <Loader2 className="h-5 w-5 mr-3 animate-spin" /> : <File className="h-5 w-5 mr-3 text-blue-500" />}
-            <div className="flex flex-col items-start">
-              <span>Export as Word</span>
-              <span className="text-[10px] text-muted-foreground font-normal">Editable document format</span>
-            </div>
-            <span className="ml-auto text-xs text-muted-foreground">.doc</span>
-          </Button>
+      <DialogContent className="max-w-md p-0 overflow-hidden">
+        {/* Header */}
+        <div className="bg-primary/5 border-b px-6 pt-6 pb-4">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-lg">
+              <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center">
+                <Download className="h-5 w-5 text-primary" />
+              </div>
+              Export Itinerary
+            </DialogTitle>
+            <DialogDescription className="text-sm text-muted-foreground mt-1">
+              Choose format and customize what to include in your exported document.
+            </DialogDescription>
+          </DialogHeader>
+
+          {/* Quick stats */}
+          <div className="flex items-center gap-2 mt-3 flex-wrap">
+            {validWaypoints.length > 0 && (
+              <Badge variant="secondary" className="text-xs gap-1">
+                <MapPin className="h-3 w-3" /> {validWaypoints.length} stops
+              </Badge>
+            )}
+            {aiItinerary?.days?.length > 0 && (
+              <Badge variant="secondary" className="text-xs gap-1">
+                <Calendar className="h-3 w-3" /> {aiItinerary.days.length} days
+              </Badge>
+            )}
+            {routeData.distance && (
+              <Badge variant="secondary" className="text-xs gap-1">
+                <Route className="h-3 w-3" /> {routeData.distance.toFixed(0)} km
+              </Badge>
+            )}
+            {(aiBudget || fuelCost > 0) && (
+              <Badge variant="secondary" className="text-xs gap-1">
+                <DollarSign className="h-3 w-3" /> {fmt(aiBudget?.total || fuelCost)}
+              </Badge>
+            )}
+          </div>
         </div>
-        <div className="flex items-center gap-2 pt-2 text-xs text-muted-foreground">
-          <CheckCircle className="h-3.5 w-3.5 text-primary" />
-          All sections included: details, route, itinerary, budget
+
+        <div className="px-6 py-4 space-y-4 max-h-[60vh] overflow-y-auto">
+          {/* Section toggles */}
+          <div>
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
+              Include in export ({enabledCount} sections)
+            </p>
+            <div className="space-y-2">
+              {sectionMeta.map(({ key, icon, label, desc }) => {
+                const available = availability[key];
+                return (
+                  <div
+                    key={key}
+                    className={`flex items-center gap-3 p-2.5 rounded-lg border transition-colors ${
+                      sections[key] && available
+                        ? 'border-primary/20 bg-primary/5'
+                        : 'border-transparent bg-muted/30'
+                    } ${!available ? 'opacity-50' : ''}`}
+                  >
+                    <div className={`h-8 w-8 rounded-md flex items-center justify-center shrink-0 ${
+                      sections[key] && available ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'
+                    }`}>
+                      {icon}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium leading-tight">{label}</p>
+                      <p className="text-xs text-muted-foreground truncate">{available ? desc : 'No data yet — generate it first'}</p>
+                    </div>
+                    <Switch
+                      checked={sections[key] && available}
+                      onCheckedChange={() => toggle(key)}
+                      disabled={!available}
+                      className="shrink-0"
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <Separator />
+
+          {/* Export buttons */}
+          <div>
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
+              Choose format
+            </p>
+            <div className="grid grid-cols-2 gap-3">
+              <Button
+                onClick={exportAsPDF}
+                disabled={!!exporting || enabledCount === 0}
+                variant="outline"
+                className="h-auto py-4 flex-col items-center gap-2 hover:border-primary/40 hover:bg-primary/5 transition-all"
+              >
+                {exporting === 'pdf' ? (
+                  <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                ) : (
+                  <div className="h-10 w-10 rounded-lg bg-red-50 flex items-center justify-center">
+                    <FileText className="h-6 w-6 text-red-500" />
+                  </div>
+                )}
+                <div className="text-center">
+                  <p className="font-semibold text-sm">PDF</p>
+                  <p className="text-[10px] text-muted-foreground font-normal">Print & share</p>
+                </div>
+              </Button>
+              <Button
+                onClick={exportAsWord}
+                disabled={!!exporting || enabledCount === 0}
+                variant="outline"
+                className="h-auto py-4 flex-col items-center gap-2 hover:border-primary/40 hover:bg-primary/5 transition-all"
+              >
+                {exporting === 'word' ? (
+                  <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                ) : (
+                  <div className="h-10 w-10 rounded-lg bg-blue-50 flex items-center justify-center">
+                    <File className="h-6 w-6 text-blue-500" />
+                  </div>
+                )}
+                <div className="text-center">
+                  <p className="font-semibold text-sm">Word</p>
+                  <p className="text-[10px] text-muted-foreground font-normal">Editable doc</p>
+                </div>
+              </Button>
+            </div>
+          </div>
+        </div>
+
+        {/* Footer guidance */}
+        <div className="border-t bg-muted/30 px-6 py-3">
+          <div className="flex items-start gap-2 text-xs text-muted-foreground">
+            <CheckCircle className="h-3.5 w-3.5 text-primary mt-0.5 shrink-0" />
+            <span>
+              Your document will include all toggled sections with professional formatting, route map, and travel guidance. 
+              <strong className="text-foreground"> Tip:</strong> Generate AI itinerary & budget first for the most complete export.
+            </span>
+          </div>
         </div>
       </DialogContent>
     </Dialog>
   );
 };
-
-/* Helper to load an image as base64 for jsPDF */
-function loadImage(url: string): Promise<string | null> {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => {
-      try {
-        const canvas = document.createElement('canvas');
-        canvas.width = img.width;
-        canvas.height = img.height;
-        const ctx = canvas.getContext('2d');
-        ctx?.drawImage(img, 0, 0);
-        resolve(canvas.toDataURL('image/png'));
-      } catch {
-        resolve(null);
-      }
-    };
-    img.onerror = () => resolve(null);
-    img.src = url;
-  });
-}
 
 export default ExportDialog;
