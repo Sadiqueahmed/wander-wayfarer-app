@@ -159,37 +159,25 @@ const Footer = () => {
 
         {/* Social Links & Bottom */}
         <div className="border-t border-white/10 pt-8">
-          <div className="flex flex-col md:flex-row justify-between items-center gap-4">
+          <div className="flex flex-col items-center gap-4 md:flex-row md:justify-between">
             {/* Copyright */}
-            <div className="text-white/70 text-sm">
+            <div className="text-white/70 text-sm text-center md:text-left">
               © 2024 TripWeave. All rights reserved. Made with ❤️ for Indian travelers.
             </div>
 
             {/* Social Links */}
-            <div className="flex items-center space-x-4">
-              <a 
-                href="#" 
-                className="w-10 h-10 bg-white/10 rounded-full flex items-center justify-center hover:bg-primary/20 transition-colors"
-              >
-                <Facebook className="h-5 w-5 text-white" />
+            <div className="flex items-center space-x-3">
+              <a href="#" className="w-9 h-9 bg-white/10 rounded-full flex items-center justify-center hover:bg-primary/20 transition-colors">
+                <Facebook className="h-4 w-4 text-white" />
               </a>
-              <a 
-                href="#" 
-                className="w-10 h-10 bg-white/10 rounded-full flex items-center justify-center hover:bg-primary/20 transition-colors"
-              >
-                <Twitter className="h-5 w-5 text-white" />
+              <a href="#" className="w-9 h-9 bg-white/10 rounded-full flex items-center justify-center hover:bg-primary/20 transition-colors">
+                <Twitter className="h-4 w-4 text-white" />
               </a>
-              <a 
-                href="#" 
-                className="w-10 h-10 bg-white/10 rounded-full flex items-center justify-center hover:bg-primary/20 transition-colors"
-              >
-                <Instagram className="h-5 w-5 text-white" />
+              <a href="#" className="w-9 h-9 bg-white/10 rounded-full flex items-center justify-center hover:bg-primary/20 transition-colors">
+                <Instagram className="h-4 w-4 text-white" />
               </a>
-              <a 
-                href="#" 
-                className="w-10 h-10 bg-white/10 rounded-full flex items-center justify-center hover:bg-primary/20 transition-colors"
-              >
-                <Youtube className="h-5 w-5 text-white" />
+              <a href="#" className="w-9 h-9 bg-white/10 rounded-full flex items-center justify-center hover:bg-primary/20 transition-colors">
+                <Youtube className="h-4 w-4 text-white" />
               </a>
             </div>
 

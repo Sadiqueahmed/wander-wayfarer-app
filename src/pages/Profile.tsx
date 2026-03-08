@@ -92,40 +92,42 @@ const Profile = () => {
           <ProfileHeader user={user!} profile={profile} trips={trips} diaryCount={diaryCount} onProfileUpdate={() => fetchProfile(user!.id)} />
 
           <Tabs defaultValue={defaultTab} className="space-y-6">
-            <TabsList className="grid w-full grid-cols-8">
-              <TabsTrigger value="trips" className="gap-1.5">
-                <Route className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">My</span> Trips
-              </TabsTrigger>
-              <TabsTrigger value="friends" className="gap-1.5">
-                <Users className="h-3.5 w-3.5" />
-                Friends
-              </TabsTrigger>
-              <TabsTrigger value="rides" className="gap-1.5">
-                <MapPin className="h-3.5 w-3.5" />
-                Rides
-              </TabsTrigger>
-              <TabsTrigger value="garage" className="gap-1.5">
-                <Bike className="h-3.5 w-3.5" />
-                Garage
-              </TabsTrigger>
-              <TabsTrigger value="interests" className="gap-1.5">
-                <Sparkles className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Match</span>
-              </TabsTrigger>
-              <TabsTrigger value="profile" className="gap-1.5">
-                <User className="h-3.5 w-3.5" />
-                Settings
-              </TabsTrigger>
-              <TabsTrigger value="permits" className="gap-1.5">
-                <ShieldAlert className="h-3.5 w-3.5" />
-                Permits
-              </TabsTrigger>
-              <TabsTrigger value="documents" className="gap-1.5">
-                <FileText className="h-3.5 w-3.5" />
-                Docs
-              </TabsTrigger>
-            </TabsList>
+            <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
+              <TabsList className="inline-flex w-max sm:grid sm:w-full sm:grid-cols-8 gap-0.5">
+                <TabsTrigger value="trips" className="gap-1 text-xs sm:text-sm px-2 sm:px-3">
+                  <Route className="h-3.5 w-3.5 shrink-0" />
+                  <span className="hidden sm:inline">My</span> Trips
+                </TabsTrigger>
+                <TabsTrigger value="friends" className="gap-1 text-xs sm:text-sm px-2 sm:px-3">
+                  <Users className="h-3.5 w-3.5 shrink-0" />
+                  <span className="hidden xs:inline">Friends</span>
+                </TabsTrigger>
+                <TabsTrigger value="rides" className="gap-1 text-xs sm:text-sm px-2 sm:px-3">
+                  <MapPin className="h-3.5 w-3.5 shrink-0" />
+                  <span className="hidden xs:inline">Rides</span>
+                </TabsTrigger>
+                <TabsTrigger value="garage" className="gap-1 text-xs sm:text-sm px-2 sm:px-3">
+                  <Bike className="h-3.5 w-3.5 shrink-0" />
+                  <span className="hidden xs:inline">Garage</span>
+                </TabsTrigger>
+                <TabsTrigger value="interests" className="gap-1 text-xs sm:text-sm px-2 sm:px-3">
+                  <Sparkles className="h-3.5 w-3.5 shrink-0" />
+                  <span className="hidden sm:inline">Match</span>
+                </TabsTrigger>
+                <TabsTrigger value="profile" className="gap-1 text-xs sm:text-sm px-2 sm:px-3">
+                  <User className="h-3.5 w-3.5 shrink-0" />
+                  <span className="hidden xs:inline">Settings</span>
+                </TabsTrigger>
+                <TabsTrigger value="permits" className="gap-1 text-xs sm:text-sm px-2 sm:px-3">
+                  <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
+                  <span className="hidden xs:inline">Permits</span>
+                </TabsTrigger>
+                <TabsTrigger value="documents" className="gap-1 text-xs sm:text-sm px-2 sm:px-3">
+                  <FileText className="h-3.5 w-3.5 shrink-0" />
+                  <span className="hidden xs:inline">Docs</span>
+                </TabsTrigger>
+              </TabsList>
+            </div>
 
             <TabsContent value="trips">
               <TripTabs

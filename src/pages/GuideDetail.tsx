@@ -196,7 +196,7 @@ const GuideDetail = () => {
 
         {/* Author card */}
         <Card className="mb-8">
-          <CardContent className="flex items-center gap-4 p-4">
+          <CardContent className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4 p-4">
             <Avatar className="h-12 w-12">
               <AvatarImage src={guide.author?.avatar_url || "/placeholder.svg"} />
               <AvatarFallback>{(guide.author?.full_name || "A").substring(0, 2)}</AvatarFallback>
@@ -216,7 +216,7 @@ const GuideDetail = () => {
                 </span>
               )}
             </div>
-            <div className="flex gap-2">
+            <div className="flex gap-2 w-full sm:w-auto">
               <Button
                 variant="ghost"
                 size="sm"
@@ -248,14 +248,14 @@ const GuideDetail = () => {
         {/* Load Itinerary CTA */}
         {guide.destination_preload && (
           <Card className="mt-10 bg-primary/5 border-primary/20">
-            <CardContent className="flex items-center gap-4 p-6">
+            <CardContent className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4 p-4 sm:p-6">
               <div className="flex-1">
                 <h3 className="font-semibold text-foreground mb-1">Ready to ride this route?</h3>
                 <p className="text-sm text-muted-foreground">Load this guide into the AI Planner and customize it to your dates and preferences.</p>
               </div>
               <Button
                 onClick={() => navigate(`/ai-planner?destination=${encodeURIComponent(guide.destination_preload)}`)}
-                className="gap-1.5"
+                className="gap-1.5 w-full sm:w-auto shrink-0"
               >
                 <ArrowRight className="h-4 w-4" /> Load Itinerary
               </Button>
@@ -267,7 +267,7 @@ const GuideDetail = () => {
         {related && related.length > 0 && (
           <div className="mt-12">
             <h2 className="text-2xl font-bold text-foreground mb-6">Related Guides</h2>
-            <div className="grid md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
               {related.map((r: any) => (
                 <Card
                   key={r.id}

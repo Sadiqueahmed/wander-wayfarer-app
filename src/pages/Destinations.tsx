@@ -108,7 +108,7 @@ const Destinations = () => {
       {/* Hero */}
       <section className="relative py-16 px-4 bg-gradient-to-br from-[hsl(var(--forest))] via-[hsl(var(--forest-light))] to-[hsl(var(--river))]">
         <div className="max-w-6xl mx-auto text-center">
-          <h1 className="text-4xl md:text-5xl font-bold text-white mb-3">
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white mb-3">
             Discover <span className="text-primary">Northeast India</span>
           </h1>
           <p className="text-white/80 text-lg max-w-2xl mx-auto mb-6">
@@ -125,7 +125,7 @@ const Destinations = () => {
           </div>
 
           {/* Stats */}
-          <div className="flex justify-center gap-6 mt-6">
+          <div className="flex justify-center gap-4 sm:gap-6 mt-6 flex-wrap">
             {[
               { n: stats.total, l: 'Destinations' },
               { n: stats.hidden, l: 'Hidden Gems' },
@@ -133,8 +133,8 @@ const Destinations = () => {
               { n: stats.states, l: 'States' },
             ].map(s => (
               <div key={s.l} className="text-center">
-                <div className="text-2xl font-bold text-white">{s.n}+</div>
-                <div className="text-xs text-white/70">{s.l}</div>
+                <div className="text-xl sm:text-2xl font-bold text-white">{s.n}+</div>
+                <div className="text-[10px] sm:text-xs text-white/70">{s.l}</div>
               </div>
             ))}
           </div>
@@ -157,21 +157,22 @@ const Destinations = () => {
 
       <main className="max-w-6xl mx-auto px-4 py-6">
         {/* Category + Biker Filter */}
-        <div className="flex flex-wrap items-center gap-2 mb-6">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mb-6">
           {CATEGORIES.map(c => {
             const Icon = c.icon;
             return (
               <Button key={c.id} variant={selectedCategory === c.id ? 'default' : 'outline'} size="sm"
+                className="text-xs sm:text-sm"
                 onClick={() => setSelectedCategory(c.id)}>
-                <Icon className="h-4 w-4 mr-1" />{c.label}
+                <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1" /><span className="hidden sm:inline">{c.label}</span><span className="sm:hidden">{c.label.split(' ')[0]}</span>
               </Button>
             );
           })}
-          <div className="ml-auto">
+          <div className="w-full sm:w-auto sm:ml-auto mt-1 sm:mt-0">
             <Button variant={showBikerOnly ? 'default' : 'outline'} size="sm"
               onClick={() => setShowBikerOnly(!showBikerOnly)}
-              className={showBikerOnly ? 'bg-secondary text-secondary-foreground' : ''}>
-              <Bike className="h-4 w-4 mr-1" />Biker-Friendly
+              className={`text-xs sm:text-sm ${showBikerOnly ? 'bg-secondary text-secondary-foreground' : ''}`}>
+              <Bike className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1" />Biker-Friendly
             </Button>
           </div>
         </div>

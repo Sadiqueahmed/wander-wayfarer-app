@@ -98,7 +98,7 @@ const Guides = () => {
             <Badge className="mb-4 gap-1.5" variant="outline">
               <Sparkles className="h-3 w-3" /> TripWeave Guides
             </Badge>
-            <h1 className="text-4xl md:text-5xl font-bold mb-4">
+            <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-4">
               Northeast India Knowledge Base
             </h1>
             <p className="text-lg text-muted-foreground mb-8">
@@ -115,7 +115,7 @@ const Guides = () => {
               />
             </form>
 
-            <div className="flex justify-center gap-8 text-sm text-muted-foreground">
+            <div className="flex flex-wrap justify-center gap-4 sm:gap-8 text-sm text-muted-foreground">
               <div><span className="font-semibold text-foreground">{stats?.guides || 0}</span> Guides</div>
               <div><span className="font-semibold text-foreground">{stats?.authors || 0}</span> Authors</div>
               <div><span className="font-semibold text-foreground">8</span> NE States</div>
@@ -236,8 +236,8 @@ const Guides = () => {
       {/* Grid */}
       <section className="py-12 bg-muted/30">
         <div className="container mx-auto px-4">
-          <div className="flex justify-between items-center mb-8">
-            <h2 className="text-3xl font-bold">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-8">
+            <h2 className="text-2xl sm:text-3xl font-bold">
               {activeCategory === "all" ? "Latest Guides" : categories.find(c => c.key === activeCategory)?.label}
             </h2>
             <span className="text-sm text-muted-foreground">{gridGuides.length} guide{gridGuides.length !== 1 ? "s" : ""}</span>
