@@ -383,6 +383,37 @@ const ILPDraftGenerator = ({
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
+                  <Label className="text-xs flex items-center gap-1.5">
+                    PAN Number
+                    {hasPAN && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        className="h-5 px-1.5 text-xs gap-1 text-primary hover:text-primary/80"
+                        onClick={runPANOCR}
+                        disabled={scanningPAN}
+                      >
+                        {scanningPAN ? (
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                        ) : (
+                          <ScanSearch className="h-3 w-3" />
+                        )}
+                        {scanningPAN ? "Scanning…" : "Auto-detect"}
+                      </Button>
+                    )}
+                  </Label>
+                  <Input
+                    value={details.panNumber}
+                    onChange={(e) => setDetails({ ...details, panNumber: e.target.value.toUpperCase() })}
+                    placeholder={hasPAN ? "Click Auto-detect or type" : "ABCDE1234F"}
+                    maxLength={10}
+                  />
+                </div>
+                <div className="space-y-1" />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
                   <Label className="text-xs">Purpose of Visit</Label>
                   <Input
                     value={details.purpose}

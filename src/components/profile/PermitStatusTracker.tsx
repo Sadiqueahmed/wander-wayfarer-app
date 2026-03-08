@@ -73,6 +73,8 @@ const PermitStatusTracker = ({ userId }: PermitStatusTrackerProps) => {
       setVaultDocs((docs as any[]).map((d: any) => d.document_type));
       const aadhaarDoc = (docs as any[]).find((d: any) => d.document_type === "aadhaar");
       setAadhaarFilePath(aadhaarDoc?.file_path || null);
+      const panDoc = (docs as any[]).find((d: any) => d.document_type === "pan");
+      setPanFilePath(panDoc?.file_path || null);
     }
   };
 
