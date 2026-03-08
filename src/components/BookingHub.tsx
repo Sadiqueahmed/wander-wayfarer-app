@@ -111,8 +111,8 @@ const BookingHub = () => {
             Book Your Travel
           </h2>
           <p className="text-muted-foreground max-w-2xl mx-auto">
-            Search and book trains, buses, and hotels directly from our trusted
-            partners — IRCTC, RedBus, and OYO.
+            Search and book flights, trains, buses, and hotels directly from our trusted
+            partners — MakeMyTrip, IRCTC, RedBus, and OYO.
           </p>
         </div>
 
