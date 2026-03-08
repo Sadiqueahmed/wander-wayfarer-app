@@ -828,7 +828,7 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
                   <div className="pt-6 pb-2 border-t mt-8">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <div className="h-7 w-7 rounded-md bg-primary/10 flex items-center justify-center text-xs font-bold text-primary">TW</div>
+                        <Globe className="h-7 w-7 text-primary" />
                         <div>
                           <p className="text-xs font-bold text-foreground">TripWeave</p>
                           <p className="text-[10px] text-muted-foreground">Your Northeast India Travel Companion</p>
