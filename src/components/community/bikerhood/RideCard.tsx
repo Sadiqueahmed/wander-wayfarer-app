@@ -56,7 +56,7 @@ const RideCard = ({ ride, onJoin, onLeave, isJoining }: RideCardProps) => {
             (e.target as HTMLImageElement).style.display = 'none';
           }}
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[hsl(var(--asphalt))]/90 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-asphalt/90 to-transparent" />
       </div>
 
       {/* Neon accent bar */}
