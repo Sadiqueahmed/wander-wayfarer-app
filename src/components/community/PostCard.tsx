@@ -92,18 +92,36 @@ const PostCard = ({ post }: PostCardProps) => {
     <Card ref={cardRef} className={`overflow-hidden hover:shadow-lg transition-shadow ${isTripInvite ? "border-primary/20" : ""}`}>
       <CardHeader className="pb-3">
         <div className="flex items-center gap-3">
-          <Avatar className="h-12 w-12">
-            <AvatarImage src={post.profiles?.avatar_url || "/placeholder.svg"} />
-            <AvatarFallback>{initials}</AvatarFallback>
-          </Avatar>
-          <div className="flex-1">
-            <div className="flex items-center gap-2">
-              <h4 className="font-semibold">{authorName}</h4>
-              <Button variant="ghost" size="sm" className="h-6 w-6 p-0">
-                <UserPlus className="h-3 w-3" />
-              </Button>
+          <Link to={`/user/${post.user_id}`} className="flex-shrink-0">
+            <Avatar className="h-12 w-12 ring-2 ring-transparent hover:ring-primary/30 transition-all cursor-pointer">
+              <AvatarImage src={post.profiles?.avatar_url || "/placeholder.svg"} />
+              <AvatarFallback className="bg-primary/10 text-primary">{initials}</AvatarFallback>
+            </Avatar>
+          </Link>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <Link to={`/user/${post.user_id}`} className="font-semibold hover:text-primary transition-colors">
+                {authorName}
+              </Link>
+              {isVerified && (
+                <CheckCircle2 className="h-4 w-4 text-accent flex-shrink-0" />
+              )}
+              {!isOwnPost && currentUserId && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className={`h-6 px-2 text-xs gap-1 ${following ? "text-muted-foreground" : "text-primary"}`}
+                  onClick={() => {
+                    toggleFollow.mutate({ targetUserId: post.user_id, isFollowing: following });
+                    setFollowing(!following);
+                  }}
+                >
+                  {following ? <UserCheck className="h-3 w-3" /> : <UserPlus className="h-3 w-3" />}
+                  {following ? "Following" : "Follow"}
+                </Button>
+              )}
             </div>
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <div className="flex items-center gap-2 text-sm text-muted-foreground flex-wrap">
               {isTripInvite && (
                 <Badge variant="outline" className="text-[10px] gap-0.5 border-primary/30 text-primary mr-1">
                   <Route className="h-2.5 w-2.5" /> Trip Invite
@@ -112,11 +130,18 @@ const PostCard = ({ post }: PostCardProps) => {
               {post.location && (
                 <>
                   <MapPin className="h-3 w-3" />
-                  {post.location} •{" "}
+                  <span>{post.location}</span>
+                  <span>•</span>
                 </>
               )}
-              {new Date(post.created_at).toLocaleDateString()}
+              <span>{new Date(post.created_at).toLocaleDateString()}</span>
             </div>
+            {mutualCount > 0 && (
+              <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
+                <Users className="h-3 w-3" />
+                {mutualCount} mutual communit{mutualCount === 1 ? "y" : "ies"}
+              </p>
+            )}
           </div>
           <Button
             variant="ghost"
