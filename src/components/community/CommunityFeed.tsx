@@ -2,6 +2,7 @@ import { useCommunityPosts } from "@/hooks/useCommunityPosts";
 import PostCard from "./PostCard";
 import PostComposer from "./PostComposer";
 import TrendingSidebar from "./TrendingSidebar";
+import DiaryFeed from "./DiaryFeed";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
