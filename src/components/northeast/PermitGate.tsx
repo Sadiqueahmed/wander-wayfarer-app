@@ -87,6 +87,46 @@ export const PERMIT_DATA: Record<string, PermitInfo> = {
       "Required for all visits including Aizawl city.",
     ],
   },
+  "Manipur": {
+    state: "Manipur",
+    permitType: "Inner Line Permit (ILP)",
+    issuedBy: "Government of Manipur",
+    validFor: "15 days (extendable)",
+    requirements: [
+      "Valid government-issued photo ID (Aadhaar / Voter ID)",
+      "2 passport-size photographs",
+      "Completed ILP application form",
+      "Purpose of visit declaration",
+    ],
+    officialLink: "https://manipur.gov.in/ilp",
+    processingTime: "1–2 working days (online), same day (in-person at Imphal airport)",
+    cost: "₹50 per person",
+    notes: [
+      "ILP is mandatory for all non-Manipuri Indian nationals since January 2020.",
+      "Available at Manipur Bhawan offices in Delhi, Kolkata, and Guwahati.",
+      "Sangai Festival season (Nov) sees high demand — apply in advance.",
+    ],
+  },
+  "Sikkim": {
+    state: "Sikkim",
+    permitType: "Inner Line Permit / Protected Area Permit",
+    issuedBy: "Government of Sikkim",
+    validFor: "15 days (extendable up to 60 days)",
+    requirements: [
+      "Valid government-issued photo ID",
+      "2 passport-size photographs",
+      "Completed permit application form",
+      "Hotel booking confirmation (for restricted areas)",
+    ],
+    officialLink: "https://www.sikkimtourism.gov.in/Public/TravellerServices/permit",
+    processingTime: "Same day (at Rangpo / Melli checkpoints or online)",
+    cost: "Free for basic ILP / ₹200 for restricted areas",
+    notes: [
+      "Basic ILP is available free at Rangpo, Melli, and Jorethang checkpoints.",
+      "North Sikkim (Gurudongmar, Yumthang) and Nathula Pass require a separate Protected Area Permit via registered tour operator.",
+      "Foreign nationals need a Restricted Area Permit (RAP) for most of Sikkim.",
+    ],
+  },
 };
 
 // ─── Helper: detect permit states from destination names ─────────────────────
