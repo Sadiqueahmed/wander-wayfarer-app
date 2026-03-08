@@ -10,7 +10,7 @@ import {
   MapPin, Calendar, DollarSign, Route, Clock, Car, Users, Fuel,
   Mountain, Lightbulb, Eye, X, Globe, Bed, Camera, Navigation,
   Coffee, Wrench, ShieldCheck, Phone, AlertTriangle, Utensils,
-  TreePine, Info, ChevronRight
+  TreePine, Info, ChevronRight, Shield
 } from 'lucide-react';
 import jsPDF from 'jspdf';
 import { useToast } from '@/hooks/use-toast';
@@ -137,6 +137,53 @@ const STATE_CONTACTS: Record<string, { name: string; number: string; icon: strin
 };
 
 const NE_STATE_NAMES = Object.keys(STATE_CONTACTS);
+
+/** ILP (Inner Line Permit) requirement data */
+const ILP_STATES: Record<string, { portalUrl: string; fee: string; validity: string; processingDays: string; docs: string[]; tips: string[] }> = {
+  'Arunachal Pradesh': {
+    portalUrl: 'https://arunachalilp.com',
+    fee: '₹100 (Indian) / ₹500–₹2000 (Foreign)',
+    validity: '15–30 days',
+    processingDays: '2–7 working days',
+    docs: ['Aadhaar Card / Voter ID', 'Passport-size photos (2)', 'Travel itinerary with dates', 'Hotel booking confirmation'],
+    tips: ['Apply at least 2 weeks before travel', 'Carry 4+ printed copies — checkpoints retain them', 'Separate permits needed for different districts', 'Tawang requires additional Protected Area Permit for foreigners'],
+  },
+  'Nagaland': {
+    portalUrl: 'https://ilp.nagaland.gov.in',
+    fee: '₹100 (Indian) / ₹500 (Foreign)',
+    validity: '10 days (extendable)',
+    processingDays: '1–3 working days',
+    docs: ['Aadhaar Card / Passport', 'Passport-size photos (2)', 'Travel itinerary'],
+    tips: ['Can be obtained at Dimapur entry point', 'Hornbill Festival (Dec) may have streamlined permits', 'Keep copies for each checkpoint crossing'],
+  },
+  'Mizoram': {
+    portalUrl: 'https://mizoramilp.mizoram.gov.in',
+    fee: '₹100 (Indian)',
+    validity: '15 days (extendable)',
+    processingDays: '1–3 working days',
+    docs: ['Aadhaar Card / Voter ID', 'Passport-size photos (2)', 'Travel itinerary'],
+    tips: ['Available at Silchar (Assam) entry gate', 'Online application recommended for faster processing'],
+  },
+  'Manipur': {
+    portalUrl: 'https://manipurilp.mn.gov.in',
+    fee: '₹100 (Indian)',
+    validity: '15 days',
+    processingDays: '1–3 working days',
+    docs: ['Aadhaar Card / Voter ID', 'Passport-size photos (2)', 'Travel purpose declaration'],
+    tips: ['ILP mandatory since Jan 2020 for all Indian citizens', 'Can apply at Jiribam / Mao Gate entry points'],
+  },
+};
+
+const ILP_STATE_NAMES = Object.keys(ILP_STATES);
+
+/** Detect ILP-required states from waypoints */
+function detectILPStates(waypoints: any[]): string[] {
+  const text = waypoints
+    .map((w: any) => `${w.name || ''} ${w.address || ''}`)
+    .join(' ')
+    .toLowerCase();
+  return ILP_STATE_NAMES.filter((s) => text.includes(s.toLowerCase()));
+}
 
 /** Detect NE states from waypoint names/addresses */
 function detectRouteStates(waypoints: any[]): string[] {
@@ -635,6 +682,43 @@ const ExportDialog: React.FC<ExportDialogProps> = ({
         y = pdfDivider(pdf, y + 2, m);
       }
 
+      // ── ILP Permit Warnings ──
+      const ilpStates = detectILPStates(waypoints);
+      if (ilpStates.length > 0) {
+        y = pdfCheckPage(pdf, y, 60);
+        y = pdfSection(pdf, '🛡️  Inner Line Permit (ILP) Required', y, m);
+        pdf.setFontSize(9);
+        pdf.setFont('helvetica', 'bold').setTextColor(...BRAND.red);
+        const warnLines = pdf.splitTextToSize(`⚠️  Your route passes through ${ilpStates.join(', ')} — ILP is mandatory for all Indian citizens. Entry without a valid permit is prohibited.`, pw - 2 * m);
+        pdf.text(warnLines, m, y); y += warnLines.length * 4.5 + 4;
+        pdf.setTextColor(...BRAND.dark);
+
+        ilpStates.forEach(state => {
+          const info = ILP_STATES[state];
+          y = pdfCheckPage(pdf, y, 40);
+          pdf.setFont('helvetica', 'bold').setFontSize(10).setTextColor(...BRAND.green);
+          pdf.text(`📋  ${state}`, m, y); y += 6;
+          pdf.setFontSize(9).setTextColor(...BRAND.dark);
+          pdf.setFont('helvetica', 'normal');
+          y = pdfCheckPage(pdf, y, 7); pdf.text(`Fee: ${info.fee}`, m + 4, y); y += 5;
+          y = pdfCheckPage(pdf, y, 7); pdf.text(`Validity: ${info.validity}  |  Processing: ${info.processingDays}`, m + 4, y); y += 5;
+          y = pdfCheckPage(pdf, y, 7); pdf.text(`Apply Online: ${info.portalUrl}`, m + 4, y); y += 6;
+          pdf.setFont('helvetica', 'bold'); pdf.text('Documents Required:', m + 4, y); y += 5;
+          pdf.setFont('helvetica', 'normal');
+          info.docs.forEach(doc => { y = pdfCheckPage(pdf, y, 5); pdf.text(`• ${doc}`, m + 8, y); y += 4.5; });
+          y += 2;
+          pdf.setFont('helvetica', 'bold'); pdf.text('Tips:', m + 4, y); y += 5;
+          pdf.setFont('helvetica', 'normal').setTextColor(...BRAND.muted);
+          info.tips.forEach(tip => {
+            y = pdfCheckPage(pdf, y, 7);
+            const tl = pdf.splitTextToSize(`• ${tip}`, pw - 2 * m - 12);
+            pdf.text(tl, m + 8, y); y += tl.length * 4.5;
+          });
+          pdf.setTextColor(...BRAND.dark);
+          y += 6;
+        });
+      }
+
       // ── Travel Tips ──
       y = pdfCheckPage(pdf, y, 60);
       y = pdfSection(pdf, '🧳  Travel Notes & Tips', y, m);
@@ -787,6 +871,24 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
         if (fuelCost) h += `<tr><td>Fuel (estimated)</td><td>${fmt(fuelCost)}</td></tr>`;
         if (aiBudget?.total || fuelCost) h += `<tr class="total-row"><td>Total Estimated</td><td>${fmt(aiBudget?.total || fuelCost)}</td></tr>`;
         h += `</table>`;
+      }
+      // ILP Warnings in Word
+      const wordIlpStates = detectILPStates(waypoints);
+      if (wordIlpStates.length > 0) {
+        h += `<h2 style="color:#dc2626;">🛡️ Inner Line Permit (ILP) Required</h2>`;
+        h += `<p style="color:#dc2626;font-weight:600;">⚠️ Your route passes through ${wordIlpStates.join(', ')} — ILP is mandatory for all Indian citizens.</p>`;
+        wordIlpStates.forEach(state => {
+          const info = ILP_STATES[state];
+          h += `<h3>📋 ${state}</h3>`;
+          h += `<table><tr><th>Detail</th><th>Info</th></tr>`;
+          h += `<tr><td>Fee</td><td>${info.fee}</td></tr>`;
+          h += `<tr><td>Validity</td><td>${info.validity}</td></tr>`;
+          h += `<tr><td>Processing Time</td><td>${info.processingDays}</td></tr>`;
+          h += `<tr><td>Apply Online</td><td><a href="${info.portalUrl}">${info.portalUrl}</a></td></tr>`;
+          h += `</table>`;
+          h += `<p><strong>Documents:</strong> ${info.docs.join(' • ')}</p>`;
+          h += `<p><strong>Tips:</strong><br>${info.tips.map(t => `• ${t}`).join('<br>')}</p>`;
+        });
       }
 
       // Tips
@@ -1148,6 +1250,77 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
                       <Separator />
                     </>
                   )}
+
+                  {/* ── ILP Permit Warnings ── */}
+                  {(() => {
+                    const ilpStates = detectILPStates(waypoints);
+                    if (ilpStates.length === 0) return null;
+                    return (
+                      <>
+                        <section className="rounded-xl border-2 border-destructive/30 bg-destructive/5 p-5">
+                          <h2 className="text-base font-bold text-destructive flex items-center gap-2 mb-3">
+                            <div className="h-6 w-6 rounded bg-destructive/10 flex items-center justify-center"><Shield className="h-3.5 w-3.5 text-destructive" /></div>
+                            Inner Line Permit (ILP) Required
+                            <Badge variant="destructive" className="text-[10px] ml-2">{ilpStates.length} {ilpStates.length === 1 ? 'state' : 'states'}</Badge>
+                          </h2>
+                          <p className="text-xs text-destructive/80 font-medium mb-4">
+                            ⚠️ Your route passes through <strong>{ilpStates.join(', ')}</strong> — ILP is mandatory for all Indian citizens. Entry without a valid permit is prohibited.
+                          </p>
+                          <div className="space-y-4">
+                            {ilpStates.map(state => {
+                              const info = ILP_STATES[state];
+                              return (
+                                <div key={state} className="rounded-lg bg-background border p-4 space-y-3">
+                                  <h3 className="font-bold text-sm flex items-center gap-2">
+                                    <Shield className="h-4 w-4 text-primary" />
+                                    {state}
+                                  </h3>
+                                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                    <div className="p-2 rounded bg-muted/50">
+                                      <p className="text-[10px] text-muted-foreground uppercase">Fee</p>
+                                      <p className="text-xs font-semibold">{info.fee}</p>
+                                    </div>
+                                    <div className="p-2 rounded bg-muted/50">
+                                      <p className="text-[10px] text-muted-foreground uppercase">Validity</p>
+                                      <p className="text-xs font-semibold">{info.validity}</p>
+                                    </div>
+                                    <div className="p-2 rounded bg-muted/50">
+                                      <p className="text-[10px] text-muted-foreground uppercase">Processing</p>
+                                      <p className="text-xs font-semibold">{info.processingDays}</p>
+                                    </div>
+                                    <div className="p-2 rounded bg-muted/50">
+                                      <p className="text-[10px] text-muted-foreground uppercase">Apply</p>
+                                      <a href={info.portalUrl} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-primary hover:underline truncate block">{info.portalUrl.replace('https://', '')}</a>
+                                    </div>
+                                  </div>
+                                  <div>
+                                    <p className="text-[10px] font-bold text-muted-foreground uppercase mb-1.5">Documents Required</p>
+                                    <div className="flex flex-wrap gap-1.5">
+                                      {info.docs.map((doc, i) => (
+                                        <Badge key={i} variant="outline" className="text-[10px]">{doc}</Badge>
+                                      ))}
+                                    </div>
+                                  </div>
+                                  <div>
+                                    <p className="text-[10px] font-bold text-muted-foreground uppercase mb-1.5">Tips</p>
+                                    <ul className="space-y-1">
+                                      {info.tips.map((tip, i) => (
+                                        <li key={i} className="text-xs text-muted-foreground flex items-start gap-1.5">
+                                          <AlertTriangle className="h-3 w-3 text-amber-500 mt-0.5 shrink-0" />
+                                          {tip}
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </section>
+                        <Separator />
+                      </>
+                    );
+                  })()}
 
                   {/* ── Travel Tips ── */}
                   <section>
