@@ -4,6 +4,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { MessageSquare } from "lucide-react";
 import { UserPlus, Check, X, Users, MapPin, CheckCircle2 } from "lucide-react";
 import { useFriendRequests } from "@/hooks/useFriendRequests";
 
@@ -52,6 +53,12 @@ const FriendRequests = ({ userId }: FriendRequestsProps) => {
                     {req.profile?.location && (
                       <p className="text-xs text-muted-foreground flex items-center gap-0.5">
                         <MapPin className="h-2.5 w-2.5" />{req.profile.location}
+                      </p>
+                    )}
+                    {(req as any).message && (
+                      <p className="text-xs text-muted-foreground mt-1 italic flex items-start gap-1 bg-muted/50 rounded p-1.5">
+                        <MessageSquare className="h-3 w-3 mt-0.5 flex-shrink-0" />
+                        <span className="line-clamp-2">{(req as any).message}</span>
                       </p>
                     )}
                   </div>

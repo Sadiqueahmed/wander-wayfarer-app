@@ -3,6 +3,8 @@ import { useParams, Link } from "react-router-dom";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Card, CardContent } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -51,6 +53,8 @@ const UserProfile = () => {
   const [badges, setBadges] = useState<{ name: string; icon: string; color: string }[]>([]);
   const [tripsCount, setTripsCount] = useState(0);
   const [posts, setPosts] = useState<UserPost[]>([]);
+  const [showAddFriendDialog, setShowAddFriendDialog] = useState(false);
+  const [friendMessage, setFriendMessage] = useState("");
 
   const friendHook = useFriendRequests(currentUserId);
   const friendshipQuery = friendHook.useFriendshipStatus(userId);
@@ -193,7 +197,7 @@ const UserProfile = () => {
       );
     }
     return (
-      <Button size="sm" className="gap-1.5" onClick={() => friendHook.sendRequest.mutate(userId!)}>
+      <Button size="sm" className="gap-1.5" onClick={() => setShowAddFriendDialog(true)}>
         <Send className="h-4 w-4" />Add Friend
       </Button>
     );
@@ -404,6 +408,44 @@ const UserProfile = () => {
           </TabsContent>
         </Tabs>
       </main>
+
+      {/* Add Friend Dialog */}
+      <Dialog open={showAddFriendDialog} onOpenChange={setShowAddFriendDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Send className="h-5 w-5 text-primary" />
+              Send Friend Request to {displayName}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 py-2">
+            <p className="text-sm text-muted-foreground">Add a personal note to introduce yourself (optional)</p>
+            <Textarea
+              placeholder="Hey! I saw your travel posts and would love to connect..."
+              value={friendMessage}
+              onChange={(e) => setFriendMessage(e.target.value.slice(0, 500))}
+              className="resize-none"
+              rows={3}
+            />
+            <p className="text-xs text-muted-foreground text-right">{friendMessage.length}/500</p>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setShowAddFriendDialog(false); setFriendMessage(""); }}>
+              Cancel
+            </Button>
+            <Button
+              className="gap-1.5"
+              onClick={() => {
+                friendHook.sendRequest.mutate({ receiverId: userId!, message: friendMessage });
+                setShowAddFriendDialog(false);
+                setFriendMessage("");
+              }}
+            >
+              <Send className="h-4 w-4" />Send Request
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Footer />
     </div>

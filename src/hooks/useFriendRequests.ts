@@ -7,6 +7,7 @@ export interface FriendRequest {
   sender_id: string;
   receiver_id: string;
   status: string;
+  message: string | null;
   created_at: string;
   profile?: {
     full_name: string | null;
@@ -91,10 +92,11 @@ export function useFriendRequests(userId?: string | null) {
   };
 
   const sendRequest = useMutation({
-    mutationFn: async (receiverId: string) => {
+    mutationFn: async ({ receiverId, message }: { receiverId: string; message?: string }) => {
+      const trimmedMsg = message?.trim().slice(0, 500) || null;
       const { error } = await (supabase as any)
         .from("friend_requests")
-        .insert({ sender_id: userId, receiver_id: receiverId });
+        .insert({ sender_id: userId, receiver_id: receiverId, message: trimmedMsg });
       if (error) throw error;
 
       // Fire-and-forget push notification
