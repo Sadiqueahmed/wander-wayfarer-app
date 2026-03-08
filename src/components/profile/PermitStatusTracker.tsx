@@ -163,7 +163,7 @@ const PermitStatusTracker = ({ userId }: PermitStatusTrackerProps) => {
   };
 
   const deletePermit = async (id: string) => {
-    await supabase.from("permit_status" as any).delete().eq("id", id);
+    await supabase.from("permit_status").delete().eq("id", id);
     toast.success("Tracker removed.");
     await fetchPermits();
   };
