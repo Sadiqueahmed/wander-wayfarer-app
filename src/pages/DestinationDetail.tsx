@@ -91,6 +91,7 @@ const DestinationDetail = () => {
     }
     setDest(data as any);
     fetchRelated(data.state, data.category, data.id);
+    fetchNearby(data.id);
     setLoading(false);
   };
 
