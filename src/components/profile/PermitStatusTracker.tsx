@@ -225,26 +225,34 @@ const PermitStatusTracker = ({ userId }: PermitStatusTrackerProps) => {
                   )}
                 </div>
 
-                {/* Status transition buttons */}
-                {nextStatuses.length > 0 && (
-                  <div className="flex gap-2">
-                    {nextStatuses.map((ns) => {
-                      const nsConfig = STATUS_CONFIG[ns];
-                      return (
-                        <Button
-                          key={ns}
-                          size="sm"
-                          variant="outline"
-                          className="text-xs gap-1"
-                          onClick={() => updateStatus(permit, ns)}
-                        >
-                          <nsConfig.icon className="h-3 w-3" />
-                          Mark as {nsConfig.label}
-                        </Button>
-                      );
-                    })}
-                  </div>
-                )}
+                {/* Status transition buttons + Draft ILP */}
+                <div className="flex flex-wrap gap-2">
+                  {nextStatuses.map((ns) => {
+                    const nsConfig = STATUS_CONFIG[ns];
+                    return (
+                      <Button
+                        key={ns}
+                        size="sm"
+                        variant="outline"
+                        className="text-xs gap-1"
+                        onClick={() => updateStatus(permit, ns)}
+                      >
+                        <nsConfig.icon className="h-3 w-3" />
+                        Mark as {nsConfig.label}
+                      </Button>
+                    );
+                  })}
+                  {(permit.status === "not_applied" || permit.status === "applied") && (
+                    <ILPDraftGenerator
+                      state={permit.state}
+                      profileName={profileName}
+                      hasAadhaar={vaultDocs.includes("aadhaar")}
+                      hasPhoto={vaultDocs.includes("passport_photo")}
+                      hasPAN={vaultDocs.includes("pan")}
+                      tripDate={permit.trip_date}
+                    />
+                  )}
+                </div>
               </div>
             );
           })
