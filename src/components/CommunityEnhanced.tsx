@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Search, Filter, MapIcon, Bike, Users, Trophy, Image, Award } from "lucide-react";
+import { Search, Filter, MapIcon, Bike, Users, Trophy, Image, Award, Sparkles } from "lucide-react";
 import { useState } from "react";
 import CommunityHero from "./community/CommunityHero";
 import CommunityFeed from "./community/CommunityFeed";
@@ -15,6 +15,7 @@ import CommunitiesTab from "./community/CommunitiesTab";
 import ReachLeaderboard from "./community/ReachLeaderboard";
 import BikerhoodTab from "./community/bikerhood/BikerhoodTab";
 import BadgeShowcase from "./community/BadgeShowcase";
+import MatchTab from "./community/MatchTab";
 
 const travelChallenges = [
   { title: "Northeast Explorer", description: "Visit all 8 Northeast states", progress: 60, reward: "₹5,000 voucher" },
