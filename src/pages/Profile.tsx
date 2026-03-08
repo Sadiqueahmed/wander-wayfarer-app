@@ -131,6 +131,10 @@ const Profile = () => {
               />
             </TabsContent>
 
+            <TabsContent value="friends">
+              <FriendRequests userId={user!.id} />
+            </TabsContent>
+
             <TabsContent value="rides">
               <MyRides userId={user!.id} />
             </TabsContent>
