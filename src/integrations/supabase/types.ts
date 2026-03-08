@@ -641,6 +641,48 @@ export type Database = {
         }
         Relationships: []
       }
+      sos_requests: {
+        Row: {
+          created_at: string
+          id: string
+          is_active: boolean
+          lat: number
+          lng: number
+          message: string | null
+          resolved_at: string | null
+          responder_id: string | null
+          sos_type: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          lat: number
+          lng: number
+          message?: string | null
+          resolved_at?: string | null
+          responder_id?: string | null
+          sos_type?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          lat?: number
+          lng?: number
+          message?: string | null
+          resolved_at?: string | null
+          responder_id?: string | null
+          sos_type?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       testimonials: {
         Row: {
           avatar_url: string | null
