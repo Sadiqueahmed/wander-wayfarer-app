@@ -1331,46 +1331,54 @@ const PlanTrip = () => {
             </div>
 
             <Tabs defaultValue="route" className="w-full">
-              <TabsList className="grid w-full grid-cols-4 mb-1">
-                <TabsTrigger value="route">
-                  <Route className="h-4 w-4 mr-1.5" />
-                  Route
-                </TabsTrigger>
-                <TabsTrigger value="itinerary">
-                  <Calendar className="h-4 w-4 mr-1.5" />
-                  Day by Day
-                </TabsTrigger>
-                <TabsTrigger value="map">
-                  <MapPin className="h-4 w-4 mr-1.5" />
-                  Map
-                </TabsTrigger>
-                <TabsTrigger value="ai-itinerary">
-                  <Sparkles className="h-4 w-4 mr-1.5" />
-                  AI Plan
-                </TabsTrigger>
-              </TabsList>
-              <TabsList className="grid w-full grid-cols-5">
-                <TabsTrigger value="recommendations">
-                  <Star className="h-4 w-4 mr-1.5" />
-                  Suggest
-                </TabsTrigger>
-                <TabsTrigger value="budget">
-                  <Calculator className="h-4 w-4 mr-1.5" />
-                  Budget
-                </TabsTrigger>
-                <TabsTrigger value="pilots">
-                  <UserCheck className="h-4 w-4 mr-1.5" />
-                  Local Pilots
-                </TabsTrigger>
-                <TabsTrigger value="culture">
-                  <Gem className="h-4 w-4 mr-1.5" />
-                  Hidden Gems
-                </TabsTrigger>
-                <TabsTrigger value="transport">
-                  <Car className="h-4 w-4 mr-1.5" />
-                  Transport
-                </TabsTrigger>
-              </TabsList>
+              <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 mb-1">
+                <TabsList className="inline-flex w-max sm:grid sm:w-full sm:grid-cols-4">
+                  <TabsTrigger value="route" className="gap-1.5">
+                    <Route className="h-4 w-4" />
+                    <span className="hidden sm:inline">Route</span>
+                  </TabsTrigger>
+                  <TabsTrigger value="itinerary" className="gap-1.5">
+                    <Calendar className="h-4 w-4" />
+                    <span className="hidden sm:inline">Day by Day</span>
+                    <span className="sm:hidden">Days</span>
+                  </TabsTrigger>
+                  <TabsTrigger value="map" className="gap-1.5">
+                    <MapPin className="h-4 w-4" />
+                    Map
+                  </TabsTrigger>
+                  <TabsTrigger value="ai-itinerary" className="gap-1.5">
+                    <Sparkles className="h-4 w-4" />
+                    <span className="hidden sm:inline">AI Plan</span>
+                    <span className="sm:hidden">AI</span>
+                  </TabsTrigger>
+                </TabsList>
+              </div>
+              <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
+                <TabsList className="inline-flex w-max sm:grid sm:w-full sm:grid-cols-5">
+                  <TabsTrigger value="recommendations" className="gap-1.5">
+                    <Star className="h-4 w-4" />
+                    Suggest
+                  </TabsTrigger>
+                  <TabsTrigger value="budget" className="gap-1.5">
+                    <Calculator className="h-4 w-4" />
+                    Budget
+                  </TabsTrigger>
+                  <TabsTrigger value="pilots" className="gap-1.5">
+                    <UserCheck className="h-4 w-4" />
+                    <span className="hidden sm:inline">Local Pilots</span>
+                    <span className="sm:hidden">Pilots</span>
+                  </TabsTrigger>
+                  <TabsTrigger value="culture" className="gap-1.5">
+                    <Gem className="h-4 w-4" />
+                    <span className="hidden sm:inline">Hidden Gems</span>
+                    <span className="sm:hidden">Gems</span>
+                  </TabsTrigger>
+                  <TabsTrigger value="transport" className="gap-1.5">
+                    <Car className="h-4 w-4" />
+                    Transport
+                  </TabsTrigger>
+                </TabsList>
+              </div>
 
 
               <TabsContent value="route" className="space-y-4">
