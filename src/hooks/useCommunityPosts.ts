@@ -72,18 +72,19 @@ export function useCommunityPosts() {
   });
 
   const createPost = useMutation({
-    mutationFn: async ({ content, location, tags, imageFiles }: {
+    mutationFn: async ({ content, location, tags, imageFiles, communityId }: {
       content: string;
       location?: string;
       tags?: string[];
       imageFiles?: File[];
+      communityId?: string;
     }) => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
 
       const { data: post, error } = await (supabase as any)
         .from("community_posts")
-        .insert({ user_id: user.id, content, location: location || null, tags: tags || [] })
+        .insert({ user_id: user.id, content, location: location || null, tags: tags || [], community_id: communityId || null })
         .select()
         .single();
 

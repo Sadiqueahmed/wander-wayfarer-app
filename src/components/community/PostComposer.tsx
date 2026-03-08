@@ -13,9 +13,10 @@ import { useCommunityPosts } from "@/hooks/useCommunityPosts";
 interface PostComposerProps {
   initialText?: string;
   onClear?: () => void;
+  communityId?: string;
 }
 
-const PostComposer = ({ initialText = "", onClear }: PostComposerProps) => {
+const PostComposer = ({ initialText = "", onClear, communityId }: PostComposerProps) => {
   const [content, setContent] = useState(initialText);
   const [location, setLocation] = useState("");
   const [showLocation, setShowLocation] = useState(false);
@@ -45,7 +46,7 @@ const PostComposer = ({ initialText = "", onClear }: PostComposerProps) => {
     const tags = content.match(/#\w+/g)?.map((t) => t.slice(1)) || [];
     if (costSharing && !tags.includes("cost-sharing")) tags.push("cost-sharing");
     createPost.mutate(
-      { content, location: location || undefined, tags, imageFiles: selectedFiles },
+      { content, location: location || undefined, tags, imageFiles: selectedFiles, communityId },
       {
         onSuccess: () => {
           setContent("");

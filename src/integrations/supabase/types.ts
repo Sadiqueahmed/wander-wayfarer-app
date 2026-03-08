@@ -14,13 +14,56 @@ export type Database = {
   }
   public: {
     Tables: {
-      communities: {
+      biker_badges: {
         Row: {
           category: string
+          color: string
+          created_at: string
+          description: string | null
+          icon: string
+          id: string
+          name: string
+          requirement_type: string
+          requirement_value: number | null
+          slug: string
+        }
+        Insert: {
+          category?: string
+          color?: string
+          created_at?: string
+          description?: string | null
+          icon?: string
+          id?: string
+          name: string
+          requirement_type?: string
+          requirement_value?: number | null
+          slug: string
+        }
+        Update: {
+          category?: string
+          color?: string
+          created_at?: string
+          description?: string | null
+          icon?: string
+          id?: string
+          name?: string
+          requirement_type?: string
+          requirement_value?: number | null
+          slug?: string
+        }
+        Relationships: []
+      }
+      communities: {
+        Row: {
+          admin_name: string | null
+          category: string
+          city: string | null
+          community_type: string | null
           cover_image_url: string | null
           created_at: string
           creator_id: string
           description: string | null
+          formation_year: number | null
           id: string
           is_private: boolean
           member_count: number
@@ -28,11 +71,15 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          admin_name?: string | null
           category?: string
+          city?: string | null
+          community_type?: string | null
           cover_image_url?: string | null
           created_at?: string
           creator_id: string
           description?: string | null
+          formation_year?: number | null
           id?: string
           is_private?: boolean
           member_count?: number
@@ -40,11 +87,15 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          admin_name?: string | null
           category?: string
+          city?: string | null
+          community_type?: string | null
           cover_image_url?: string | null
           created_at?: string
           creator_id?: string
           description?: string | null
+          formation_year?: number | null
           id?: string
           is_private?: boolean
           member_count?: number
@@ -1260,6 +1311,35 @@ export type Database = {
           vehicle_type?: string | null
         }
         Relationships: []
+      }
+      user_badges: {
+        Row: {
+          awarded_at: string
+          badge_id: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          awarded_at?: string
+          badge_id: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          awarded_at?: string
+          badge_id?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_badges_badge_id_fkey"
+            columns: ["badge_id"]
+            isOneToOne: false
+            referencedRelation: "biker_badges"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_follows: {
         Row: {

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Search, Filter, MapIcon, Bike, Users, Trophy, Image } from "lucide-react";
+import { Search, Filter, MapIcon, Bike, Users, Trophy, Image, Award } from "lucide-react";
 import { useState } from "react";
 import CommunityHero from "./community/CommunityHero";
 import CommunityFeed from "./community/CommunityFeed";
@@ -14,6 +14,7 @@ import PhotoGallery from "./community/PhotoGallery";
 import CommunitiesTab from "./community/CommunitiesTab";
 import ReachLeaderboard from "./community/ReachLeaderboard";
 import BikerhoodTab from "./community/bikerhood/BikerhoodTab";
+import BadgeShowcase from "./community/BadgeShowcase";
 
 const travelChallenges = [
   { title: "Northeast Explorer", description: "Visit all 8 Northeast states", progress: 60, reward: "₹5,000 voucher" },
@@ -63,7 +64,7 @@ const CommunityEnhanced = () => {
       <section className="py-6">
         <div className="container mx-auto px-4">
           <Tabs defaultValue="feed" className="w-full">
-            <TabsList className="w-full max-w-4xl mx-auto grid grid-cols-7 overflow-x-auto mb-6">
+            <TabsList className="w-full max-w-5xl mx-auto grid grid-cols-8 overflow-x-auto mb-6">
               <TabsTrigger value="feed">Feed</TabsTrigger>
               <TabsTrigger value="communities" className="gap-1.5">
                 <Users className="h-3.5 w-3.5" /> Communities
@@ -74,6 +75,9 @@ const CommunityEnhanced = () => {
               <TabsTrigger value="trips">Group Trips</TabsTrigger>
               <TabsTrigger value="photos" className="gap-1.5">
                 <Image className="h-3.5 w-3.5" /> Photos
+              </TabsTrigger>
+              <TabsTrigger value="badges" className="gap-1.5">
+                <Award className="h-3.5 w-3.5" /> Badges
               </TabsTrigger>
               <TabsTrigger value="challenges">Challenges</TabsTrigger>
               <TabsTrigger value="leaderboard" className="gap-1.5">
@@ -102,6 +106,10 @@ const CommunityEnhanced = () => {
 
             <TabsContent value="photos" className="mt-0">
               <PhotoGallery />
+            </TabsContent>
+
+            <TabsContent value="badges" className="mt-0">
+              <BadgeShowcase />
             </TabsContent>
 
             <TabsContent value="challenges" className="mt-0">

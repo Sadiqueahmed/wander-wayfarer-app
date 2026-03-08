@@ -6,6 +6,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import PostCard from "@/components/community/PostCard";
 import PostComposer from "@/components/community/PostComposer";
+import BikerBadges from "@/components/community/BikerBadges";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -16,7 +17,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Users, Lock, Globe, ArrowLeft, Calendar, MapPin, Plus, Crown, CheckCircle2 } from "lucide-react";
+import { Users, Lock, Globe, ArrowLeft, Calendar, MapPin, Plus, Crown, CheckCircle2, Building2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import type { CommunityPost } from "@/hooks/useCommunityPosts";
 
@@ -236,8 +237,17 @@ const CommunityDetail = () => {
             {community.description && (
               <p className="text-muted-foreground max-w-xl">{community.description}</p>
             )}
-            <div className="flex items-center gap-4 mt-2 text-sm text-muted-foreground">
+            <div className="flex items-center gap-4 mt-2 text-sm text-muted-foreground flex-wrap">
               <span className="flex items-center gap-1"><Users className="h-4 w-4" /> {members?.length || 0} members</span>
+              {community.city && (
+                <span className="flex items-center gap-1"><Building2 className="h-4 w-4" /> {community.city}</span>
+              )}
+              {community.formation_year && (
+                <span className="flex items-center gap-1"><Calendar className="h-4 w-4" /> Est. {community.formation_year}</span>
+              )}
+              {community.admin_name && (
+                <span>Admin: <strong>{community.admin_name}</strong></span>
+              )}
               <span>Created by {community.creator?.full_name || "Unknown"}</span>
             </div>
           </div>
@@ -262,7 +272,7 @@ const CommunityDetail = () => {
 
           <TabsContent value="feed" className="mt-6">
             <div className="max-w-2xl space-y-6">
-              {community.is_member && <PostComposer />}
+              {community.is_member && <PostComposer communityId={id} />}
               {postsLoading ? (
                 Array.from({ length: 3 }).map((_, i) => (
                   <div key={i} className="space-y-4 p-6 border rounded-lg">
@@ -295,6 +305,7 @@ const CommunityDetail = () => {
                         {m.profile?.full_name || "Anonymous"}
                         {m.profile?.is_verified && <CheckCircle2 className="h-3.5 w-3.5 text-primary fill-primary/20" />}
                       </p>
+                      <BikerBadges userId={m.user_id} compact />
                       <div className="flex items-center gap-2">
                         {m.role === "admin" && (
                           <Badge variant="outline" className="text-[10px] gap-0.5">
