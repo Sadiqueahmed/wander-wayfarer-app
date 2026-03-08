@@ -18,7 +18,9 @@ import {
   Camera,
   Edit,
   Save,
-  X
+  X,
+  Fuel,
+  Coffee
 } from 'lucide-react';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 
