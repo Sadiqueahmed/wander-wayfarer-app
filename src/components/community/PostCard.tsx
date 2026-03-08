@@ -157,7 +157,50 @@ const PostCard = ({ post }: PostCardProps) => {
       </CardHeader>
 
       <CardContent className="pt-0">
-        <p className="mb-4 leading-relaxed whitespace-pre-wrap">{post.content}</p>
+        {/* Translate button */}
+        <div className="flex items-center gap-2 mb-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-xs text-muted-foreground hover:text-primary gap-1 h-7 px-2"
+            disabled={translating}
+            onClick={async () => {
+              if (translatedText) {
+                setTranslatedText(null);
+                return;
+              }
+              setTranslating(true);
+              try {
+                const { data, error } = await supabase.functions.invoke("translate", {
+                  body: { text: post.content, targetLang },
+                });
+                if (error) throw error;
+                setTranslatedText(data.translatedText);
+              } catch {
+                // silent fail
+              } finally {
+                setTranslating(false);
+              }
+            }}
+          >
+            {translating ? <Loader2 className="h-3 w-3 animate-spin" /> : <Languages className="h-3 w-3" />}
+            {translatedText ? "Show Original" : `Translate to ${targetLang === "en" ? "English" : "Assamese"}`}
+          </Button>
+          {!translatedText && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-[10px] h-6 px-1.5 text-muted-foreground"
+              onClick={() => setTargetLang(targetLang === "en" ? "as" : "en")}
+            >
+              {targetLang === "en" ? "🇮🇳 → 🇬🇧" : "🇬🇧 → 🇮🇳"}
+            </Button>
+          )}
+        </div>
+
+        <p className="mb-4 leading-relaxed whitespace-pre-wrap">
+          {translatedText || post.content}
+        </p>
 
         {post.images.length > 0 && (
           <div
