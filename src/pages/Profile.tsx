@@ -87,10 +87,14 @@ const Profile = () => {
           <ProfileHeader user={user!} profile={profile} trips={trips} diaryCount={diaryCount} />
 
           <Tabs defaultValue="trips" className="space-y-6">
-            <TabsList className="grid w-full grid-cols-4">
+            <TabsList className="grid w-full grid-cols-5">
               <TabsTrigger value="trips" className="gap-1.5">
                 <Route className="h-3.5 w-3.5" />
                 My Trips
+              </TabsTrigger>
+              <TabsTrigger value="garage" className="gap-1.5">
+                <Bike className="h-3.5 w-3.5" />
+                My Garage
               </TabsTrigger>
               <TabsTrigger value="profile" className="gap-1.5">
                 <User className="h-3.5 w-3.5" />
