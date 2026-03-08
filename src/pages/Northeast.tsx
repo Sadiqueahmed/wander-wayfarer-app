@@ -156,6 +156,9 @@ const Northeast = () => {
         </div>
       </section>
 
+      {/* Language & Etiquette Helper */}
+      <LanguageEtiquetteHelper />
+
       {/* Destinations Grid */}
       <section className="py-16">
         <div className="container mx-auto px-4">
