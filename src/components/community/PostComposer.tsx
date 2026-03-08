@@ -13,6 +13,7 @@ import { useCommunityPosts } from "@/hooks/useCommunityPosts";
 interface PostComposerProps {
   initialText?: string;
   onClear?: () => void;
+  communityId?: string;
 }
 
 const PostComposer = ({ initialText = "", onClear }: PostComposerProps) => {
