@@ -12,6 +12,7 @@ import IncidentReporter from "@/components/northeast/IncidentReporter";
 import SurvivalPDF from "@/components/northeast/SurvivalPDF";
 import TransportRentals from "@/components/planner/TransportRentals";
 import LocalPilotCard, { SAMPLE_PILOTS } from "@/components/northeast/LocalPilotCard";
+import LocalPilotsSection from "@/components/northeast/LocalPilotsSection";
 import CulturalSpotlight, { CULTURAL_SPOTS } from "@/components/northeast/CulturalSpotlight";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
