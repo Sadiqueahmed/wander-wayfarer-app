@@ -282,7 +282,7 @@ const ExportDialog: React.FC<ExportDialogProps> = ({
   const title = editTitle || tripData.title || 'Trip Itinerary';
   const desc = editDesc || tripData.description;
   const mapUrl = staticMapUrl(validWps);
-  const unifiedDays = useMemo(() => buildUnifiedDays(dayPlans, aiItinerary), [dayPlans, aiItinerary]);
+  const unifiedDays = useMemo(() => buildUnifiedDays(dayPlans, aiItinerary, waypoints, routeData), [dayPlans, aiItinerary, waypoints, routeData]);
 
   const durationText = useMemo(() => {
     if (!routeData.duration) return null;
