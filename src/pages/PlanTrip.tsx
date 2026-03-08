@@ -58,6 +58,7 @@ import {
   ShieldAlert,
   Gem,
   UserCheck,
+  Bike,
 } from "lucide-react";
 
 
