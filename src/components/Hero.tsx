@@ -65,7 +65,7 @@ const Hero = () => {
             </h1>
           </div>
 
-          <p className="text-lg md:text-xl text-white/85 mb-10 max-w-2xl mx-auto leading-relaxed font-light">
+          <p className="text-sm sm:text-lg md:text-xl text-white/85 mb-6 sm:mb-10 max-w-2xl mx-auto leading-relaxed font-light px-2">
             AI-powered trip intelligence built for Northeast India — with terrain-aware ETAs, 
             permit detection, and verified local pilots for every mountain road.
           </p>
