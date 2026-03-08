@@ -50,7 +50,7 @@ const Hero = () => {
       <div className="relative z-10 container mx-auto px-4 sm:px-6 lg:px-8 text-center">
         <div className="max-w-4xl mx-auto">
           {/* Badge */}
-          <div className="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/20 text-white/90 text-sm font-medium mb-8 backdrop-blur-sm py-[6px] px-[16px] my-[16px]">
+          <div className="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/20 text-white/90 text-xs sm:text-sm font-medium mb-6 sm:mb-8 backdrop-blur-sm py-[6px] px-[12px] sm:px-[16px] my-[8px] sm:my-[16px]">
             <Mountain className="h-4 w-4" />
             Northeast India's Premier Travel Intelligence Platform
           </div>
