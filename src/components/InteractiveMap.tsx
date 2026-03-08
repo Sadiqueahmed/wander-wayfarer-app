@@ -84,7 +84,8 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
             scale: 8,
             fillColor: poi.type === 'nature' ? '#22c55e' : 
                       poi.type === 'heritage' ? '#f59e0b' :
-                      poi.type === 'religious' ? '#8b5cf6' : '#3b82f6',
+                      poi.type === 'religious' ? '#8b5cf6' :
+                      poi.type === 'biker-friendly' ? '#ea580c' : '#3b82f6',
             fillOpacity: 1,
             strokeColor: '#ffffff',
             strokeWeight: 2

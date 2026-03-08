@@ -80,6 +80,10 @@ const CommunityEnhanced = () => {
               />
             </TabsContent>
 
+            <TabsContent value="bikerhood" className="mt-8">
+              <BikerhoodTab />
+            </TabsContent>
+
             <TabsContent value="trips" className="mt-8">
               <GroupTripsList />
             </TabsContent>
