@@ -64,7 +64,7 @@ const CommunityEnhanced = () => {
       <section className="py-6">
         <div className="container mx-auto px-4">
           <Tabs defaultValue="feed" className="w-full">
-            <TabsList className="w-full max-w-4xl mx-auto grid grid-cols-7 overflow-x-auto mb-6">
+            <TabsList className="w-full max-w-5xl mx-auto grid grid-cols-8 overflow-x-auto mb-6">
               <TabsTrigger value="feed">Feed</TabsTrigger>
               <TabsTrigger value="communities" className="gap-1.5">
                 <Users className="h-3.5 w-3.5" /> Communities
@@ -75,6 +75,9 @@ const CommunityEnhanced = () => {
               <TabsTrigger value="trips">Group Trips</TabsTrigger>
               <TabsTrigger value="photos" className="gap-1.5">
                 <Image className="h-3.5 w-3.5" /> Photos
+              </TabsTrigger>
+              <TabsTrigger value="badges" className="gap-1.5">
+                <Award className="h-3.5 w-3.5" /> Badges
               </TabsTrigger>
               <TabsTrigger value="challenges">Challenges</TabsTrigger>
               <TabsTrigger value="leaderboard" className="gap-1.5">
