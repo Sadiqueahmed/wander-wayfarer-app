@@ -872,6 +872,24 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
         if (aiBudget?.total || fuelCost) h += `<tr class="total-row"><td>Total Estimated</td><td>${fmt(aiBudget?.total || fuelCost)}</td></tr>`;
         h += `</table>`;
       }
+      // ILP Warnings in Word
+      const wordIlpStates = detectILPStates(waypoints);
+      if (wordIlpStates.length > 0) {
+        h += `<h2 style="color:#dc2626;">🛡️ Inner Line Permit (ILP) Required</h2>`;
+        h += `<p style="color:#dc2626;font-weight:600;">⚠️ Your route passes through ${wordIlpStates.join(', ')} — ILP is mandatory for all Indian citizens.</p>`;
+        wordIlpStates.forEach(state => {
+          const info = ILP_STATES[state];
+          h += `<h3>📋 ${state}</h3>`;
+          h += `<table><tr><th>Detail</th><th>Info</th></tr>`;
+          h += `<tr><td>Fee</td><td>${info.fee}</td></tr>`;
+          h += `<tr><td>Validity</td><td>${info.validity}</td></tr>`;
+          h += `<tr><td>Processing Time</td><td>${info.processingDays}</td></tr>`;
+          h += `<tr><td>Apply Online</td><td><a href="${info.portalUrl}">${info.portalUrl}</a></td></tr>`;
+          h += `</table>`;
+          h += `<p><strong>Documents:</strong> ${info.docs.join(' • ')}</p>`;
+          h += `<p><strong>Tips:</strong><br>${info.tips.map(t => `• ${t}`).join('<br>')}</p>`;
+        });
+      }
 
       // Tips
       h += `<div class="notes-box"><strong>🧳 Travel Notes</strong><br><br>${TRAVEL_TIPS.map(t => `${t.icon} ${t.text}`).join('<br>')}</div>`;
