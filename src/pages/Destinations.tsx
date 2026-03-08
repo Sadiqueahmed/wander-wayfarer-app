@@ -272,6 +272,34 @@ const Destinations = () => {
                       )}
                     </div>
 
+                    {(() => {
+                      const status = getBestTimeStatus(destination.name);
+                      return (
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <div className={`flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-md mb-3 cursor-help ${
+                                status.isIdeal
+                                  ? "bg-accent/20 text-accent-foreground"
+                                  : "bg-destructive/10 text-destructive"
+                              }`}>
+                                {status.isIdeal ? (
+                                  <CalendarCheck className="h-3.5 w-3.5" />
+                                ) : (
+                                  <AlertTriangle className="h-3.5 w-3.5" />
+                                )}
+                                <span>{status.isIdeal ? "Great time to visit" : "Off-season"}</span>
+                                <span className="text-muted-foreground ml-auto">{status.label}</span>
+                              </div>
+                            </TooltipTrigger>
+                            <TooltipContent side="top" className="max-w-[220px] text-xs">
+                              {status.reason}
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                      );
+                    })()}
+
                     <div className="flex items-center justify-between text-sm">
                       <div className="flex items-center text-muted-foreground">
                         <DollarSign className="h-4 w-4 mr-1" />
