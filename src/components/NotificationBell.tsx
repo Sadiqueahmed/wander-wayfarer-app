@@ -66,7 +66,11 @@ const NotificationBell = () => {
                 }`}
               >
                 <div className="flex-shrink-0 mt-0.5">
-                  {n.type === "cost-sharing-reply" ? (
+                  {n.type === "trip-join-request" ? (
+                    <div className="h-8 w-8 rounded-full bg-primary/20 flex items-center justify-center">
+                      <Users className="h-4 w-4 text-primary" />
+                    </div>
+                  ) : n.type === "cost-sharing-reply" ? (
                     <div className="h-8 w-8 rounded-full bg-accent/20 flex items-center justify-center">
                       <HandCoins className="h-4 w-4 text-accent-foreground" />
                     </div>
