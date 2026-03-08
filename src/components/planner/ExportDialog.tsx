@@ -650,9 +650,10 @@ const ExportDialog: React.FC<ExportDialogProps> = ({
       });
 
       // ── Emergency Contacts ──
+      const { groups: emergencyGroups } = buildEmergencyContacts(waypoints);
       y = pdfCheckPage(pdf, y, 60);
       y = pdfSection(pdf, '🚨  Emergency Contacts', y, m);
-      EMERGENCY_CONTACTS.forEach((group) => {
+      emergencyGroups.forEach((group) => {
         y = pdfCheckPage(pdf, y, 20);
         pdf.setFont('helvetica', 'bold').setFontSize(10).setTextColor(...BRAND.green);
         pdf.text(group.region, m, y); y += 7;
