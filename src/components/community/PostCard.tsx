@@ -22,7 +22,10 @@ const PostCard = ({ post }: PostCardProps) => {
   const [showChat, setShowChat] = useState(false);
   const [tripInviteId, setTripInviteId] = useState<string | null>(null);
   const [joining, setJoining] = useState(false);
+  const [following, setFollowing] = useState(post.user_is_following || false);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const { toggleLike, toggleBookmark } = usePostInteractions();
+  const { toggleFollow } = useUserFollows();
   const { trackView } = usePostReach();
   const { requestToJoin } = useTripInvites();
   const viewTracked = useRef(false);
@@ -30,6 +33,14 @@ const PostCard = ({ post }: PostCardProps) => {
 
   const authorName = post.profiles?.full_name || "Anonymous";
   const initials = authorName.substring(0, 2).toUpperCase();
+  const isTripInvite = post.tags.includes("trip-invite");
+  const isVerified = post.profiles?.is_verified || false;
+  const mutualCount = post.mutual_communities?.length || 0;
+  const isOwnPost = currentUserId === post.user_id;
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setCurrentUserId(data.session?.user?.id ?? null));
+  }, []);
   const isTripInvite = post.tags.includes("trip-invite");
 
   // Track views via intersection observer
