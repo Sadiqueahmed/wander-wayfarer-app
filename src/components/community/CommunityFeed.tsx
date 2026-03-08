@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useCommunityPosts } from "@/hooks/useCommunityPosts";
 import PostCard from "./PostCard";
 import PostComposer from "./PostComposer";
@@ -5,6 +6,8 @@ import TrendingSidebar from "./TrendingSidebar";
 import DiaryFeed from "./DiaryFeed";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Badge } from "@/components/ui/badge";
+import { HandCoins, X } from "lucide-react";
 
 interface CommunityFeedProps {
   composerInitialText?: string;
@@ -12,8 +15,12 @@ interface CommunityFeedProps {
 }
 
 const CommunityFeed = ({ composerInitialText, onComposerClear }: CommunityFeedProps) => {
+  const [costSharingFilter, setCostSharingFilter] = useState(false);
   const { postsQuery } = useCommunityPosts();
-  const posts = postsQuery.data?.pages.flat() || [];
+  const allPosts = postsQuery.data?.pages.flat() || [];
+  const posts = costSharingFilter
+    ? allPosts.filter((p) => p.tags.includes("cost-sharing"))
+    : allPosts;
 
   return (
     <div className="grid lg:grid-cols-4 gap-8">
