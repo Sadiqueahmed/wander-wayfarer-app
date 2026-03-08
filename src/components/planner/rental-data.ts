@@ -1,5 +1,19 @@
 export type DriveType = "self-drive" | "with-driver" | "both";
 
+export type NEState = "assam" | "meghalaya" | "arunachal-pradesh" | "nagaland" | "manipur" | "mizoram" | "tripura" | "sikkim";
+
+export const NE_STATES: { value: NEState | "all"; label: string }[] = [
+  { value: "all", label: "All States" },
+  { value: "assam", label: "Assam" },
+  { value: "meghalaya", label: "Meghalaya" },
+  { value: "arunachal-pradesh", label: "Arunachal Pradesh" },
+  { value: "nagaland", label: "Nagaland" },
+  { value: "manipur", label: "Manipur" },
+  { value: "mizoram", label: "Mizoram" },
+  { value: "tripura", label: "Tripura" },
+  { value: "sikkim", label: "Sikkim" },
+];
+
 export interface RentalAgency {
   id: string;
   name: string;
@@ -14,6 +28,7 @@ export interface RentalAgency {
   website?: string;
   category: "car" | "bike" | "both";
   driveType: DriveType;
+  state: NEState;
   sponsored?: boolean;
 }
 
