@@ -26,7 +26,8 @@ import {
   Mountain,
   TreePine,
   Building,
-  Utensils
+  Utensils,
+  ZoomIn
 } from "lucide-react";
 
 const Destinations = () => {
