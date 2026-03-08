@@ -17,8 +17,11 @@ const NotificationBell = () => {
 
   const handleClick = (n: Notification) => {
     if (!n.is_read) markAsRead(n.id);
-    // For trip join requests, navigate to community with a hash to signal chat open
-    if (n.type === "trip-join-request" && n.post_id) {
+    if (n.type === "friend-request") {
+      navigate("/profile?tab=friends");
+    } else if (n.type === "friend-accepted" && n.actor_id) {
+      navigate(`/user/${n.actor_id}`);
+    } else if (n.type === "trip-join-request" && n.post_id) {
       navigate(`/community#post-${n.post_id}`);
     } else if (n.post_id) {
       navigate("/community");
