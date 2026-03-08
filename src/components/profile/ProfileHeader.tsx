@@ -28,6 +28,11 @@ function computeStats(trips: Trip[]) {
   return { completed, totalDistance: Math.round(totalDistance), statesVisited: Math.min(states.size, 8) };
 }
 
+const getDefaultAvatar = (email?: string, name?: string) => {
+  const label = encodeURIComponent(name || email || "U");
+  return `https://ui-avatars.com/api/?name=${label}&background=random&color=fff&size=256&bold=true`;
+};
+
 const ProfileHeader = ({ user, profile, trips, diaryCount, onProfileUpdate }: ProfileHeaderProps) => {
   const stats = computeStats(trips);
   const { toast } = useToast();
