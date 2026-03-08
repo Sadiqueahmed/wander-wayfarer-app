@@ -14,6 +14,7 @@ import {
 import { toast } from "sonner";
 import { ShieldAlert, Plus, CheckCircle2, Clock, AlertTriangle, Trash2, CalendarDays } from "lucide-react";
 import { PERMIT_DATA } from "@/components/northeast/PermitGate";
+import ILPDraftGenerator from "./ILPDraftGenerator";
 
 type PermitStatusValue = "not_applied" | "applied" | "received" | "expired";
 
