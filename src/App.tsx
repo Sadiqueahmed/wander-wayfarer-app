@@ -28,7 +28,11 @@ function PushSubscriptionManager() {
 }
 
 const App = () => {
-  const [showSplash, setShowSplash] = useState(true);
+  const [showSplash, setShowSplash] = useState(() => {
+    if (sessionStorage.getItem("tw_splash_shown")) return false;
+    sessionStorage.setItem("tw_splash_shown", "1");
+    return true;
+  });
 
   return (
     <>
