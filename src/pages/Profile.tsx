@@ -4,7 +4,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
-import { User, Route, ShieldAlert, FileText, Bike, MapPin } from "lucide-react";
+import { User, Route, ShieldAlert, FileText, Bike, MapPin, Users } from "lucide-react";
 import ProfileHeader from "@/components/profile/ProfileHeader";
 import ProfileSettings from "@/components/profile/ProfileSettings";
 import TripTabs from "@/components/profile/TripTabs";
