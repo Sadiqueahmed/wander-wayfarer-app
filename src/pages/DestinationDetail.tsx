@@ -66,6 +66,7 @@ const DestinationDetail = () => {
   const [submitting, setSubmitting] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const [related, setRelated] = useState<Destination[]>([]);
+  const [nearby, setNearby] = useState<Destination[]>([]);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setUserId(data.session?.user?.id ?? null));
