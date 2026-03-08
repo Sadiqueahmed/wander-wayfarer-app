@@ -19,7 +19,7 @@ const Index = () => {
       <Hero />
       
       {/* 2. Trust Banner - Quick social proof */}
-      <TrustBanner />
+      <TrustBanner className="my-[15px]" />
       
       {/* 3. How It Works - Explain the process */}
       <HowItWorks />
@@ -41,8 +41,8 @@ const Index = () => {
       
       {/* 9. Footer */}
       <Footer />
-    </div>
-  );
+    </div>);
+
 };
 
 export default Index;

@@ -126,7 +126,7 @@ const Hero = () => {
             map((stat) =>
             <div key={stat.label} className="text-center">
                 <div className="text-3xl font-bold text-white">{stat.value}</div>
-                <div className="text-white/70 text-sm mt-0.5">{stat.label}</div>
+                <div className="text-white/70 text-sm mt-0.5 my-[19px]">{stat.label}</div>
               </div>
             )}
           </div>
