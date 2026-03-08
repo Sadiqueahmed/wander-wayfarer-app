@@ -114,6 +114,7 @@ const Campendium = () => {
   const [sort, setSort] = useState('Popularity');
   const [saved, setSaved] = useState<Set<string>>(new Set());
   const [selectedDest, setSelectedDest] = useState<Destination | null>(null);
+  const [hoveredDest, setHoveredDest] = useState<string | null>(null);
   const [panelCollapsed, setPanelCollapsed] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
 
