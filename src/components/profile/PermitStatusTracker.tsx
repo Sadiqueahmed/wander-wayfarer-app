@@ -14,6 +14,7 @@ import {
 import { toast } from "sonner";
 import { ShieldAlert, Plus, CheckCircle2, Clock, AlertTriangle, Trash2, CalendarDays } from "lucide-react";
 import { PERMIT_DATA } from "@/components/northeast/PermitGate";
+import ILPDraftGenerator from "./ILPDraftGenerator";
 
 type PermitStatusValue = "not_applied" | "applied" | "received" | "expired";
 
@@ -46,10 +47,28 @@ const PermitStatusTracker = ({ userId }: PermitStatusTrackerProps) => {
   const [showAdd, setShowAdd] = useState(false);
   const [newState, setNewState] = useState(PERMIT_STATES[0]);
   const [tripDate, setTripDate] = useState("");
+  const [profileName, setProfileName] = useState("");
+  const [vaultDocs, setVaultDocs] = useState<string[]>([]);
 
   useEffect(() => {
     fetchPermits();
+    fetchProfileAndDocs();
   }, [userId]);
+
+  const fetchProfileAndDocs = async () => {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("full_name")
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (profile?.full_name) setProfileName(profile.full_name);
+
+    const { data: docs } = await supabase
+      .from("permit_documents" as any)
+      .select("document_type")
+      .eq("user_id", userId);
+    if (docs) setVaultDocs((docs as any[]).map((d: any) => d.document_type));
+  };
 
   // Check for upcoming trips & expiry reminders
   useEffect(() => {
@@ -206,26 +225,34 @@ const PermitStatusTracker = ({ userId }: PermitStatusTrackerProps) => {
                   )}
                 </div>
 
-                {/* Status transition buttons */}
-                {nextStatuses.length > 0 && (
-                  <div className="flex gap-2">
-                    {nextStatuses.map((ns) => {
-                      const nsConfig = STATUS_CONFIG[ns];
-                      return (
-                        <Button
-                          key={ns}
-                          size="sm"
-                          variant="outline"
-                          className="text-xs gap-1"
-                          onClick={() => updateStatus(permit, ns)}
-                        >
-                          <nsConfig.icon className="h-3 w-3" />
-                          Mark as {nsConfig.label}
-                        </Button>
-                      );
-                    })}
-                  </div>
-                )}
+                {/* Status transition buttons + Draft ILP */}
+                <div className="flex flex-wrap gap-2">
+                  {nextStatuses.map((ns) => {
+                    const nsConfig = STATUS_CONFIG[ns];
+                    return (
+                      <Button
+                        key={ns}
+                        size="sm"
+                        variant="outline"
+                        className="text-xs gap-1"
+                        onClick={() => updateStatus(permit, ns)}
+                      >
+                        <nsConfig.icon className="h-3 w-3" />
+                        Mark as {nsConfig.label}
+                      </Button>
+                    );
+                  })}
+                  {(permit.status === "not_applied" || permit.status === "applied") && (
+                    <ILPDraftGenerator
+                      state={permit.state}
+                      profileName={profileName}
+                      hasAadhaar={vaultDocs.includes("aadhaar")}
+                      hasPhoto={vaultDocs.includes("passport_photo")}
+                      hasPAN={vaultDocs.includes("pan")}
+                      tripDate={permit.trip_date}
+                    />
+                  )}
+                </div>
               </div>
             );
           })

@@ -17,6 +17,7 @@ interface Document {
 
 const DOC_TYPES = [
   { value: "aadhaar", label: "Aadhaar Card", icon: ShieldCheck },
+  { value: "pan", label: "PAN Card", icon: FileText },
   { value: "passport_photo", label: "Passport Photo", icon: Image },
   { value: "ilp_copy", label: "ILP Copy", icon: FileText },
   { value: "other", label: "Other Document", icon: FileText },
