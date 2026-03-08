@@ -84,7 +84,7 @@ const Hero = () => {
           </div>
 
           {/* Search Card */}
-          <Card className="max-w-4xl mx-auto p-6 md:p-8 bg-white/97 backdrop-blur-sm shadow-2xl border-0">
+          <Card className="max-w-4xl mx-auto p-4 sm:p-6 md:p-8 bg-white/97 backdrop-blur-sm shadow-2xl border-0">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide flex items-center">
