@@ -3,7 +3,6 @@ import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { triggerSosPush } from "./usePushSubscription";
-import { toast } from "sonner";
 
 export interface SosRequest {
   id: string;
