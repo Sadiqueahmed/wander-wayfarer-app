@@ -7,7 +7,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Bell, HandCoins, Check, CheckCheck } from "lucide-react";
+import { Bell, HandCoins, Check, CheckCheck, Users } from "lucide-react";
 import { useNotifications, type Notification } from "@/hooks/useNotifications";
 import { formatDistanceToNow } from "date-fns";
 
@@ -17,7 +17,12 @@ const NotificationBell = () => {
 
   const handleClick = (n: Notification) => {
     if (!n.is_read) markAsRead(n.id);
-    if (n.post_id) navigate("/community");
+    // For trip join requests, navigate to community with a hash to signal chat open
+    if (n.type === "trip-join-request" && n.post_id) {
+      navigate(`/community#post-${n.post_id}`);
+    } else if (n.post_id) {
+      navigate("/community");
+    }
   };
 
   return (
@@ -61,7 +66,11 @@ const NotificationBell = () => {
                 }`}
               >
                 <div className="flex-shrink-0 mt-0.5">
-                  {n.type === "cost-sharing-reply" ? (
+                  {n.type === "trip-join-request" ? (
+                    <div className="h-8 w-8 rounded-full bg-primary/20 flex items-center justify-center">
+                      <Users className="h-4 w-4 text-primary" />
+                    </div>
+                  ) : n.type === "cost-sharing-reply" ? (
                     <div className="h-8 w-8 rounded-full bg-accent/20 flex items-center justify-center">
                       <HandCoins className="h-4 w-4 text-accent-foreground" />
                     </div>
