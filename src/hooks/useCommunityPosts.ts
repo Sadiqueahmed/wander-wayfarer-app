@@ -72,11 +72,12 @@ export function useCommunityPosts() {
   });
 
   const createPost = useMutation({
-    mutationFn: async ({ content, location, tags, imageFiles }: {
+    mutationFn: async ({ content, location, tags, imageFiles, communityId }: {
       content: string;
       location?: string;
       tags?: string[];
       imageFiles?: File[];
+      communityId?: string;
     }) => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
