@@ -53,6 +53,12 @@ const ConfettiBurst = ({ trigger, className = "" }: ConfettiBurstProps) => {
     if (trigger) {
       setParticles(generateParticles());
       setVisible(true);
+
+      // Haptic feedback on supported devices
+      if (navigator.vibrate) {
+        navigator.vibrate([50, 30, 80]);
+      }
+
       const timer = setTimeout(() => setVisible(false), 1400);
       return () => clearTimeout(timer);
     }
