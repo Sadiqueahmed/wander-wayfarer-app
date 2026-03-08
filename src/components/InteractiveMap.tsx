@@ -8,11 +8,12 @@ import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Search, Navigation, Layers, Bike, ShieldCheck, Zap, ParkingCircle, AlertTriangle, Crosshair, X, Phone } from 'lucide-react';
+import { Search, Navigation, Layers, Bike, ShieldCheck, Zap, ParkingCircle, AlertTriangle, Crosshair, X, Phone, Coffee, Fuel, UtensilsCrossed, Tent, Star } from 'lucide-react';
 import { getGoogleMapsLoader } from '@/config/googleMaps';
 import { useSosRequests, SosRequest } from '@/hooks/useSosRequests';
 import { formatDistanceToNow } from 'date-fns';
 import SosChatThread from '@/components/SosChatThread';
+import { supabase } from '@/integrations/supabase/client';
 
 interface InteractiveMapProps {
   className?: string;
@@ -66,6 +67,26 @@ const bikerPinColor: Record<string, string> = {
   'sos': '#ef4444',
 };
 
+const pitStopPinColor: Record<string, string> = {
+  'chai-stall': '#f59e0b',
+  'dhaba': '#ef4444',
+  'momo-point': '#ec4899',
+  'mechanic-shop': '#84cc16',
+  'viewpoint': '#8b5cf6',
+  'fuel-station': '#3b82f6',
+  'camping-spot': '#10b981',
+};
+
+const pitStopIcons: Record<string, string> = {
+  'chai-stall': '☕',
+  'dhaba': '🍛',
+  'momo-point': '🥟',
+  'mechanic-shop': '🔧',
+  'viewpoint': '📸',
+  'fuel-station': '⛽',
+  'camping-spot': '⛺',
+};
+
 const sosTypeLabels: Record<string, string> = {
   breakdown: '🔧 Breakdown',
   accident: '🚨 Accident',
@@ -93,6 +114,12 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
   const poiMarkers = useRef<google.maps.Marker[]>([]);
   const bikerMarkers = useRef<google.maps.Marker[]>([]);
   const sosMarkers = useRef<google.maps.Marker[]>([]);
+  const pitStopMarkersRef = useRef<google.maps.Marker[]>([]);
+
+  // Pit stop state
+  const [showPitStops, setShowPitStops] = useState(false);
+  const [pitStops, setPitStops] = useState<any[]>([]);
+  const [selectedPitStop, setSelectedPitStop] = useState<any | null>(null);
 
   // SOS state
   const [sosDropMode, setSosDropMode] = useState(false);
@@ -104,6 +131,61 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
   const { sosQuery, createSos, respondToSos, resolveSos } = useSosRequests();
   const activeSos = sosQuery.data || [];
+
+  // Fetch pit stops from Supabase
+  useEffect(() => {
+    if (!showPitStops) return;
+    const fetchPitStops = async () => {
+      const { data } = await supabase.from('pit_stops').select('*').limit(100);
+      if (data) setPitStops(data);
+    };
+    fetchPitStops();
+  }, [showPitStops]);
+
+  // Render pit stop markers
+  useEffect(() => {
+    if (!map.current || !isMapLoaded) return;
+    pitStopMarkersRef.current.forEach(m => m.setMap(null));
+    pitStopMarkersRef.current = [];
+
+    if (!showPitStops || pitStops.length === 0) return;
+
+    pitStops.forEach(stop => {
+      const color = pitStopPinColor[stop.category] || '#f59e0b';
+      const icon = pitStopIcons[stop.category] || '📍';
+      const marker = new google.maps.Marker({
+        position: { lat: Number(stop.lat), lng: Number(stop.lng) },
+        map: map.current!,
+        title: stop.name,
+        icon: {
+          path: google.maps.SymbolPath.CIRCLE,
+          scale: 10,
+          fillColor: color,
+          fillOpacity: 0.9,
+          strokeColor: '#ffffff',
+          strokeWeight: 2,
+        },
+      });
+
+      const crowdBadge = stop.crowd_status === 'peaceful' ? '🟢 Peaceful' :
+                          stop.crowd_status === 'moderate' ? '🟡 Moderate' :
+                          stop.crowd_status === 'crowded' ? '🔴 Crowded' : '';
+
+      const infoWindow = new google.maps.InfoWindow({
+        content: `<div style="padding:8px;max-width:220px;">
+          <div style="font-size:16px;margin-bottom:4px;">${icon} <strong>${stop.name}</strong></div>
+          <div style="font-size:11px;color:#888;text-transform:capitalize;margin-bottom:4px;">${stop.category.replace('-', ' ')}${stop.route_name ? ` • ${stop.route_name}` : ''}</div>
+          ${stop.must_try ? `<div style="font-size:12px;margin-bottom:4px;">⭐ Must try: <em>${stop.must_try}</em></div>` : ''}
+          ${crowdBadge ? `<div style="font-size:11px;">${crowdBadge}</div>` : ''}
+          ${stop.description ? `<div style="font-size:12px;color:#666;margin-top:4px;">${stop.description}</div>` : ''}
+          ${stop.upvotes ? `<div style="font-size:11px;color:#888;margin-top:4px;">👍 ${stop.upvotes} upvotes</div>` : ''}
+        </div>`
+      });
+
+      marker.addListener('click', () => infoWindow.open(map.current!, marker));
+      pitStopMarkersRef.current.push(marker);
+    });
+  }, [showPitStops, pitStops, isMapLoaded]);
 
   // Map init
   useEffect(() => {
@@ -159,6 +241,8 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
       bikerMarkers.current = [];
       sosMarkers.current.forEach(marker => marker.setMap(null));
       sosMarkers.current = [];
+      pitStopMarkersRef.current.forEach(marker => marker.setMap(null));
+      pitStopMarkersRef.current = [];
     };
   }, [initialCenter, initialZoom, showControls]);
 
@@ -402,6 +486,27 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
                 </Button>
               )}
             </>
+          )}
+
+          {/* Pit Stops toggle */}
+          <Card className="p-2.5 bg-background/95 backdrop-blur flex items-center gap-2">
+            <Coffee className="h-4 w-4 text-amber-500" />
+            <Label className="text-xs font-medium cursor-pointer" htmlFor="pit-stops">Pit Stops</Label>
+            <Switch id="pit-stops" checked={showPitStops} onCheckedChange={setShowPitStops} />
+          </Card>
+
+          {showPitStops && pitStops.length > 0 && (
+            <Card className="p-2 bg-background/95 backdrop-blur space-y-1 text-xs max-w-[180px]">
+              <p className="font-semibold text-[11px] text-muted-foreground uppercase tracking-wide mb-1">Pit Stop Legend</p>
+              <div className="flex items-center gap-1.5"><span>☕</span> <span className="text-amber-500">Chai Stall</span></div>
+              <div className="flex items-center gap-1.5"><span>🍛</span> <span className="text-red-500">Dhaba</span></div>
+              <div className="flex items-center gap-1.5"><span>🥟</span> <span className="text-pink-500">Momo Point</span></div>
+              <div className="flex items-center gap-1.5"><span>🔧</span> <span className="text-lime-500">Mechanic</span></div>
+              <div className="flex items-center gap-1.5"><span>📸</span> <span className="text-violet-500">Viewpoint</span></div>
+              <div className="flex items-center gap-1.5"><span>⛽</span> <span className="text-blue-500">Fuel Station</span></div>
+              <div className="flex items-center gap-1.5"><span>⛺</span> <span className="text-emerald-500">Camping</span></div>
+              <p className="text-[10px] text-muted-foreground mt-1">{pitStops.length} stops loaded</p>
+            </Card>
           )}
 
           <Button variant="outline" size="sm" className="bg-background/95 backdrop-blur">
