@@ -51,16 +51,19 @@ const ILPDraftGenerator = ({
   hasPAN,
   tripDate,
   aadhaarFilePath,
+  panFilePath,
 }: ILPDraftGeneratorProps) => {
   const [open, setOpen] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [scanning, setScanning] = useState(false);
+  const [scanningPAN, setScanningPAN] = useState(false);
   const [details, setDetails] = useState<UserDetails>({
     fullName: profileName || "",
     fatherName: "",
     address: "",
     phone: "",
     aadhaarNumber: "",
+    panNumber: "",
     purpose: "Tourism",
     travelDates: tripDate || "",
     placeToVisit: "",
