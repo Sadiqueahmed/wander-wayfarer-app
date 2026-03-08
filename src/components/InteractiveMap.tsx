@@ -50,6 +50,12 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
     { name: "Shillong", coordinates: { lat: 25.5788, lng: 91.8933 }, type: "hill-station" },
     { name: "Tawang Monastery", coordinates: { lat: 27.5856, lng: 91.8622 }, type: "religious" },
     { name: "Majuli Island", coordinates: { lat: 27.0530, lng: 94.2037 }, type: "nature" },
+    // Biker-Friendly POIs
+    { name: "Guwahati Bike Parking Hub", coordinates: { lat: 26.1445, lng: 91.7362 }, type: "biker-friendly" },
+    { name: "Shillong Royal Enfield Service", coordinates: { lat: 25.5788, lng: 91.8933 }, type: "biker-friendly" },
+    { name: "Tezpur Mechanic Garage", coordinates: { lat: 26.6338, lng: 92.8006 }, type: "biker-friendly" },
+    { name: "Dimapur Secure Bike Parking", coordinates: { lat: 25.7092, lng: 93.7269 }, type: "biker-friendly" },
+    { name: "Imphal Two-Wheeler Workshop", coordinates: { lat: 24.8170, lng: 93.9368 }, type: "biker-friendly" },
   ];
 
   useEffect(() => {
