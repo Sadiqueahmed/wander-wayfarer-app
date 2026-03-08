@@ -22,10 +22,30 @@ interface ImageLightboxProps {
 
 const ImageLightbox = ({ images, initialIndex = 0, open, onOpenChange }: ImageLightboxProps) => {
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
+  const [scale, setScale] = useState(1);
+  const [translate, setTranslate] = useState({ x: 0, y: 0 });
+  const pinchStartDist = useRef<number | null>(null);
+  const pinchStartScale = useRef(1);
+  const panStart = useRef<{ x: number; y: number } | null>(null);
+  const panStartTranslate = useRef({ x: 0, y: 0 });
+  const isZoomed = scale > 1.05;
+
+  const resetZoom = useCallback(() => {
+    setScale(1);
+    setTranslate({ x: 0, y: 0 });
+  }, []);
 
   useEffect(() => {
-    if (open) setCurrentIndex(initialIndex);
-  }, [open, initialIndex]);
+    if (open) {
+      setCurrentIndex(initialIndex);
+      resetZoom();
+    }
+  }, [open, initialIndex, resetZoom]);
+
+  // Reset zoom on image change
+  useEffect(() => {
+    resetZoom();
+  }, [currentIndex, resetZoom]);
 
   const goNext = useCallback(() => {
     setCurrentIndex((i) => (i + 1) % images.length);
