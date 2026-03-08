@@ -55,6 +55,7 @@ const ILPDraftGenerator = ({
 }: ILPDraftGeneratorProps) => {
   const [open, setOpen] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [hasDownloaded, setHasDownloaded] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [scanningPAN, setScanningPAN] = useState(false);
   const [details, setDetails] = useState<UserDetails>({
