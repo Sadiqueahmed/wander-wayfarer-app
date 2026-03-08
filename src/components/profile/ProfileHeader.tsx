@@ -208,6 +208,7 @@ const ProfileHeader = ({ user, profile, trips, diaryCount, onProfileUpdate }: Pr
             {profile?.eco_points > 0 && (
               <Badge variant="outline" className="text-xs">🌱 {profile.eco_points} Eco Points</Badge>
             )}
+            <VibeScoreBadge userId={user.id} compact />
           </div>
         </div>
       </div>

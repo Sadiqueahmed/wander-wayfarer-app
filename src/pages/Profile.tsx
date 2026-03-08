@@ -13,6 +13,7 @@ import PermitStatusTracker from "@/components/profile/PermitStatusTracker";
 import MyGarage from "@/components/profile/MyGarage";
 import MyRides from "@/components/profile/MyRides";
 import FriendRequests from "@/components/profile/FriendRequests";
+import InterestTagsEditor from "@/components/profile/InterestTagsEditor";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 
 const Profile = () => {
