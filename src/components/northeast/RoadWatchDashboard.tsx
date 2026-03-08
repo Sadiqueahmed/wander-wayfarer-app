@@ -29,7 +29,7 @@ import ConditionCard from "./roadwatch/ConditionCard";
 import LoadingSkeleton from "./roadwatch/LoadingSkeleton";
 import SeasonalOutlookTab from "./roadwatch/SeasonalOutlookTab";
 import InfrastructureHealthTab from "./roadwatch/InfrastructureHealthTab";
-import type { TrafficCondition, CommunityReport, RoadStatus } from "./roadwatch/types";
+import type { TrafficCondition, CommunityReport, RoadStatus, HighwayStatus } from "./roadwatch/types";
 
 export type { RoadStatus } from "./roadwatch/types";
 
