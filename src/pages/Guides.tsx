@@ -115,7 +115,7 @@ const Guides = () => {
               />
             </form>
 
-            <div className="flex justify-center gap-8 text-sm text-muted-foreground">
+            <div className="flex flex-wrap justify-center gap-4 sm:gap-8 text-sm text-muted-foreground">
               <div><span className="font-semibold text-foreground">{stats?.guides || 0}</span> Guides</div>
               <div><span className="font-semibold text-foreground">{stats?.authors || 0}</span> Authors</div>
               <div><span className="font-semibold text-foreground">8</span> NE States</div>
