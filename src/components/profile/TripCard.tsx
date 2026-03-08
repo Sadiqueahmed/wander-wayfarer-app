@@ -25,10 +25,12 @@ import {
   Trash2,
   Upload,
   Loader2,
+  Star,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import type { Trip } from "@/hooks/useTrips";
+import VibeRatingDialog from "@/components/profile/VibeRatingDialog";
 import {
   Collapsible,
   CollapsibleContent,
