@@ -1168,13 +1168,21 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
                   <Separator />
 
                   {/* ── Emergency Contacts ── */}
+                  {(() => {
+                    const { groups: uiEmergencyGroups, detectedStates } = buildEmergencyContacts(waypoints);
+                    return (
                   <section>
                     <h2 className="text-base font-bold text-foreground flex items-center gap-2 mb-4">
                       <div className="h-6 w-6 rounded bg-destructive/10 flex items-center justify-center"><Phone className="h-3.5 w-3.5 text-destructive" /></div>
                       Emergency Contacts
+                      {detectedStates.length > 0 && (
+                        <Badge variant="outline" className="ml-2 text-[10px]">
+                          {detectedStates.join(', ')} detected
+                        </Badge>
+                      )}
                     </h2>
                     <div className="space-y-4">
-                      {EMERGENCY_CONTACTS.map((group, gi) => (
+                      {uiEmergencyGroups.map((group, gi) => (
                         <div key={gi}>
                           <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2">{group.region}</p>
                           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
