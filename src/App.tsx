@@ -10,6 +10,7 @@ import CommunityDetail from "./pages/CommunityDetail";
 import AIPlanner from "./pages/AIPlanner";
 import About from "./pages/About";
 import Destinations from "./pages/Destinations";
+import DestinationDetail from "./pages/DestinationDetail";
 import Campendium from "./pages/Campendium";
 import Northeast from "./pages/Northeast";
 import Guides from "./pages/Guides";
