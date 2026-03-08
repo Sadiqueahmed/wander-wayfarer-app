@@ -267,7 +267,7 @@ const GuideDetail = () => {
         {related && related.length > 0 && (
           <div className="mt-12">
             <h2 className="text-2xl font-bold text-foreground mb-6">Related Guides</h2>
-            <div className="grid md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
               {related.map((r: any) => (
                 <Card
                   key={r.id}

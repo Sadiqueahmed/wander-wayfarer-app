@@ -108,7 +108,7 @@ const Destinations = () => {
       {/* Hero */}
       <section className="relative py-16 px-4 bg-gradient-to-br from-[hsl(var(--forest))] via-[hsl(var(--forest-light))] to-[hsl(var(--river))]">
         <div className="max-w-6xl mx-auto text-center">
-          <h1 className="text-4xl md:text-5xl font-bold text-white mb-3">
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white mb-3">
             Discover <span className="text-primary">Northeast India</span>
           </h1>
           <p className="text-white/80 text-lg max-w-2xl mx-auto mb-6">
