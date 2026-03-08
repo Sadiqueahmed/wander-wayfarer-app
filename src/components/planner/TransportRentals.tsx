@@ -50,6 +50,7 @@ const TransportRentals = () => {
   const [selectedAgency, setSelectedAgency] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [stateFilter, setStateFilter] = useState<NEState | "all">("all");
 
   const showTaxiAlert =
     destination.length > 0 &&
