@@ -1752,7 +1752,7 @@ const PlanTrip = () => {
                       )}
                     </div>
                     
-                    <div className="h-[600px]">
+                    <div className="h-[350px] sm:h-[450px] lg:h-[600px]">
                       {bikerMapMode ? (
                         <InteractiveMap
                           className="h-full w-full"
