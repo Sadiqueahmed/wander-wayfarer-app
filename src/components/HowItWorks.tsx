@@ -1,4 +1,5 @@
 import { MapPin, Brain, Route, Ticket, CheckCircle2 } from "lucide-react";
+import { motion } from "framer-motion";
 
 const steps = [
   {
@@ -31,6 +32,19 @@ const steps = [
   },
 ];
 
+const containerVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: { staggerChildren: 0.15 },
+  },
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 30 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.5 } },
+};
+
 const HowItWorks = () => {
   return (
     <section className="py-20 bg-muted/20 relative">
@@ -43,7 +57,13 @@ const HowItWorks = () => {
       />
 
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        <div className="text-center mb-16">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.5 }}
+          className="text-center mb-16"
+        >
           <span className="inline-block px-4 py-1.5 rounded-full bg-accent/10 text-accent text-sm font-medium mb-4">
             Simple Process
           </span>
@@ -53,11 +73,17 @@ const HowItWorks = () => {
           <p className="text-muted-foreground max-w-xl mx-auto">
             From inspiration to exploration — our AI-powered platform handles the complexity so you can focus on the adventure.
           </p>
-        </div>
+        </motion.div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+        <motion.div
+          variants={containerVariants}
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true }}
+          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8"
+        >
           {steps.map((step, index) => (
-            <div key={step.step} className="relative group">
+            <motion.div key={step.step} variants={itemVariants} className="relative group">
               {/* Connector line */}
               {index < steps.length - 1 && (
                 <div className="hidden lg:block absolute top-12 left-[60%] w-full h-0.5 bg-gradient-to-r from-border to-transparent z-0" />
@@ -65,9 +91,13 @@ const HowItWorks = () => {
 
               <div className="relative z-10 text-center">
                 {/* Icon container */}
-                <div className={`inline-flex items-center justify-center w-24 h-24 rounded-2xl ${step.color} text-white mb-6 shadow-lg group-hover:scale-110 transition-transform duration-300`}>
+                <motion.div
+                  whileHover={{ scale: 1.1 }}
+                  transition={{ type: "spring", stiffness: 300 }}
+                  className={`inline-flex items-center justify-center w-24 h-24 rounded-2xl ${step.color} text-white mb-6 shadow-lg`}
+                >
                   <step.icon className="h-10 w-10" />
-                </div>
+                </motion.div>
 
                 {/* Step number */}
                 <div className="absolute -top-2 -right-2 w-8 h-8 rounded-full bg-background border-2 border-primary flex items-center justify-center text-xs font-bold text-primary">
@@ -79,12 +109,18 @@ const HowItWorks = () => {
                   {step.description}
                 </p>
               </div>
-            </div>
+            </motion.div>
           ))}
-        </div>
+        </motion.div>
 
         {/* CTA */}
-        <div className="text-center mt-14">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.5, delay: 0.4 }}
+          className="text-center mt-14"
+        >
           <a
             href="/ai-planner"
             className="inline-flex items-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground px-8 py-3.5 rounded-lg font-semibold transition-colors shadow-lg shadow-primary/20"
@@ -92,7 +128,7 @@ const HowItWorks = () => {
             <CheckCircle2 className="h-5 w-5" />
             Start Planning Now — It's Free
           </a>
-        </div>
+        </motion.div>
       </div>
     </section>
   );
