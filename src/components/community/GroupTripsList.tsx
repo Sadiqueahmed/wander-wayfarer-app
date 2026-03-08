@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Users, Star, Heart, Plus, HandCoins } from "lucide-react";
 import { useGroupTrips } from "@/hooks/useCommunityPosts";
 import { Skeleton } from "@/components/ui/skeleton";
+import CompatibilityBadge from "./CompatibilityBadge";
 
 const GroupTripsList = () => {
   const { tripsQuery, joinTrip } = useGroupTrips();
