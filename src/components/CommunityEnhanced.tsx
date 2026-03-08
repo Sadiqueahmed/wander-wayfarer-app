@@ -98,6 +98,10 @@ const CommunityEnhanced = () => {
               />
             </TabsContent>
 
+            <TabsContent value="match" className="mt-0">
+              <MatchTab />
+            </TabsContent>
+
             <TabsContent value="communities" className="mt-0">
               <CommunitiesTab />
             </TabsContent>
