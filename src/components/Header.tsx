@@ -21,7 +21,7 @@ import type { User as SupabaseUser } from '@supabase/supabase-js';
 
 const SEARCHABLE_ITEMS = [
   { label: "Plan a Trip", href: "/plan", icon: Compass, category: "Pages" },
-  { label: "AI Planner", href: "/ai-planner", icon: Compass, category: "Pages" },
+  { label: "About Us", href: "/about", icon: Compass, category: "Pages" },
   { label: "Destinations", href: "/destinations", icon: MapPin, category: "Pages" },
   { label: "Campendium", href: "/campendium", icon: Mountain, category: "Pages" },
   { label: "Northeast India", href: "/northeast", icon: Mountain, category: "Pages" },
