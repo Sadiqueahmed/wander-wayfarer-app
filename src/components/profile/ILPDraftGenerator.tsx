@@ -26,6 +26,7 @@ interface UserDetails {
   address: string;
   phone: string;
   aadhaarNumber: string;
+  panNumber: string;
   purpose: string;
   travelDates: string;
   placeToVisit: string;
