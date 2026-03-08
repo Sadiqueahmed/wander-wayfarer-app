@@ -66,13 +66,26 @@ const PermitProgressBar = ({
   if (hasDocuments && hasFormFilled) completedSteps = 2;
   if (hasDocuments && hasFormFilled && hasDownloaded) completedSteps = 3;
 
+  const allDone = completedSteps >= 3;
+
   return (
-    <div className="rounded-lg border border-border bg-muted/30 p-3">
+    <div className="rounded-lg border border-border bg-muted/30 p-3 relative overflow-hidden">
+      <ConfettiBurst trigger={allDone} />
+
+      {allDone && (
+        <div className="flex items-center gap-2 mb-3 px-2 py-1.5 rounded-md bg-primary/10 text-primary text-xs font-semibold animate-fade-in">
+          <PartyPopper className="h-4 w-4" />
+          All steps complete! Submit your application online.
+        </div>
+      )}
+
       <div className="flex items-center justify-between relative">
         {/* Connector line */}
         <div className="absolute top-4 left-6 right-6 h-0.5 bg-border" />
         <div
-          className="absolute top-4 left-6 h-0.5 bg-primary transition-all duration-500"
+          className={`absolute top-4 left-6 h-0.5 transition-all duration-500 ${
+            allDone ? "bg-primary animate-pulse" : "bg-primary"
+          }`}
           style={{ width: `calc(${(completedSteps / (PROGRESS_STEPS.length - 1)) * 100}% - 48px)` }}
         />
 
@@ -90,7 +103,7 @@ const PermitProgressBar = ({
                     : isCurrent
                     ? "bg-background border-primary text-primary"
                     : "bg-background border-border text-muted-foreground"
-                }`}
+                } ${allDone && i === PROGRESS_STEPS.length - 1 ? "ring-2 ring-primary/30 ring-offset-1" : ""}`}
               >
                 {isCompleted ? (
                   <CheckCircle2 className="h-4 w-4" />
