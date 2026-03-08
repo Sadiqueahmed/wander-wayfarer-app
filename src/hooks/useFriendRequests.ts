@@ -7,6 +7,7 @@ export interface FriendRequest {
   sender_id: string;
   receiver_id: string;
   status: string;
+  message: string | null;
   created_at: string;
   profile?: {
     full_name: string | null;
