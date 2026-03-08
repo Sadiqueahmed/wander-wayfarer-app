@@ -4,7 +4,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { Camera, MapPin, Send, X, HandCoins } from "lucide-react";
+import { Camera, MapPin, Send, X, HandCoins, Route } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -54,7 +54,6 @@ const PostComposer = ({ initialText = "", onClear }: PostComposerProps) => {
           setPreviews([]);
           setShowLocation(false);
           setCostSharing(false);
-          setShowLocation(false);
           onClear?.();
         },
       }
@@ -62,10 +61,10 @@ const PostComposer = ({ initialText = "", onClear }: PostComposerProps) => {
   };
 
   return (
-    <Card className="p-6">
+    <Card className="p-5">
       <div className="space-y-4">
         <div className="flex gap-3 items-start">
-          <Avatar>
+          <Avatar className="h-10 w-10">
             <AvatarImage src="/placeholder.svg" />
             <AvatarFallback>YU</AvatarFallback>
           </Avatar>
@@ -74,7 +73,7 @@ const PostComposer = ({ initialText = "", onClear }: PostComposerProps) => {
               placeholder="Share your latest travel experience, tips, or ask questions..."
               value={content}
               onChange={(e) => setContent(e.target.value)}
-              className="min-h-[100px] resize-none border-0 bg-muted"
+              className="min-h-[80px] resize-none border-0 bg-muted"
             />
           </div>
         </div>
@@ -112,17 +111,17 @@ const PostComposer = ({ initialText = "", onClear }: PostComposerProps) => {
         )}
 
         <div className="flex items-center justify-between">
-          <div className="flex gap-2">
+          <div className="flex gap-1.5 flex-wrap">
             <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={handleFileChange} />
             <Button variant="ghost" size="sm" onClick={() => fileRef.current?.click()}>
-              <Camera className="h-4 w-4 mr-2" />
+              <Camera className="h-4 w-4 mr-1.5" />
               Photo
             </Button>
             <Button variant="ghost" size="sm" onClick={() => setShowLocation(!showLocation)}>
-              <MapPin className="h-4 w-4 mr-2" />
+              <MapPin className="h-4 w-4 mr-1.5" />
               Location
             </Button>
-            <div className="flex items-center gap-1.5 ml-2">
+            <div className="flex items-center gap-1.5 ml-1">
               <Switch id="cost-share" checked={costSharing} onCheckedChange={setCostSharing} className="scale-75" />
               <Label htmlFor="cost-share" className="text-xs text-muted-foreground cursor-pointer">
                 Split Costs

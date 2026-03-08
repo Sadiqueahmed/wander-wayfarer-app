@@ -14,35 +14,126 @@ export type Database = {
   }
   public: {
     Tables: {
+      communities: {
+        Row: {
+          category: string
+          cover_image_url: string | null
+          created_at: string
+          creator_id: string
+          description: string | null
+          id: string
+          is_private: boolean
+          member_count: number
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          category?: string
+          cover_image_url?: string | null
+          created_at?: string
+          creator_id: string
+          description?: string | null
+          id?: string
+          is_private?: boolean
+          member_count?: number
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          cover_image_url?: string | null
+          created_at?: string
+          creator_id?: string
+          description?: string | null
+          id?: string
+          is_private?: boolean
+          member_count?: number
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      community_members: {
+        Row: {
+          community_id: string
+          id: string
+          joined_at: string
+          role: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          community_id: string
+          id?: string
+          joined_at?: string
+          role?: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          community_id?: string
+          id?: string
+          joined_at?: string
+          role?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "community_members_community_id_fkey"
+            columns: ["community_id"]
+            isOneToOne: false
+            referencedRelation: "communities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       community_posts: {
         Row: {
+          community_id: string | null
           content: string
           created_at: string
           id: string
           location: string | null
+          post_type: string
+          share_count: number
           tags: string[] | null
           updated_at: string
           user_id: string
         }
         Insert: {
+          community_id?: string | null
           content: string
           created_at?: string
           id?: string
           location?: string | null
+          post_type?: string
+          share_count?: number
           tags?: string[] | null
           updated_at?: string
           user_id: string
         }
         Update: {
+          community_id?: string | null
           content?: string
           created_at?: string
           id?: string
           location?: string | null
+          post_type?: string
+          share_count?: number
           tags?: string[] | null
           updated_at?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "community_posts_community_id_fkey"
+            columns: ["community_id"]
+            isOneToOne: false
+            referencedRelation: "communities"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       destinations: {
         Row: {
@@ -435,30 +526,65 @@ export type Database = {
           },
         ]
       }
+      post_views: {
+        Row: {
+          id: string
+          post_id: string
+          user_id: string | null
+          viewed_at: string
+        }
+        Insert: {
+          id?: string
+          post_id: string
+          user_id?: string | null
+          viewed_at?: string
+        }
+        Update: {
+          id?: string
+          post_id?: string
+          user_id?: string | null
+          viewed_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "post_views_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "community_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
+          completed_trips_count: number
           created_at: string
           full_name: string | null
           id: string
+          is_verified: boolean
           preferences: Json | null
           updated_at: string
           user_id: string
         }
         Insert: {
           avatar_url?: string | null
+          completed_trips_count?: number
           created_at?: string
           full_name?: string | null
           id?: string
+          is_verified?: boolean
           preferences?: Json | null
           updated_at?: string
           user_id: string
         }
         Update: {
           avatar_url?: string | null
+          completed_trips_count?: number
           created_at?: string
           full_name?: string | null
           id?: string
+          is_verified?: boolean
           preferences?: Json | null
           updated_at?: string
           user_id?: string
@@ -868,6 +994,86 @@ export type Database = {
             columns: ["diary_entry_id"]
             isOneToOne: false
             referencedRelation: "trip_diary_entries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      trip_invites: {
+        Row: {
+          created_at: string
+          id: string
+          member_limit: number
+          post_id: string
+          route_summary: string | null
+          start_date: string | null
+          trip_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          member_limit?: number
+          post_id: string
+          route_summary?: string | null
+          start_date?: string | null
+          trip_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          member_limit?: number
+          post_id?: string
+          route_summary?: string | null
+          start_date?: string | null
+          trip_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trip_invites_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "community_posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "trip_invites_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "trips"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      trip_join_requests: {
+        Row: {
+          created_at: string
+          id: string
+          message: string | null
+          requester_id: string
+          status: string
+          trip_invite_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          message?: string | null
+          requester_id: string
+          status?: string
+          trip_invite_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          message?: string | null
+          requester_id?: string
+          status?: string
+          trip_invite_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trip_join_requests_trip_invite_id_fkey"
+            columns: ["trip_invite_id"]
+            isOneToOne: false
+            referencedRelation: "trip_invites"
             referencedColumns: ["id"]
           },
         ]
