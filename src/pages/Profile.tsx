@@ -4,13 +4,14 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
-import { User, Route, ShieldAlert, FileText, Bike } from "lucide-react";
+import { User, Route, ShieldAlert, FileText, Bike, MapPin } from "lucide-react";
 import ProfileHeader from "@/components/profile/ProfileHeader";
 import ProfileSettings from "@/components/profile/ProfileSettings";
 import TripTabs from "@/components/profile/TripTabs";
 import DocumentVault from "@/components/profile/DocumentVault";
 import PermitStatusTracker from "@/components/profile/PermitStatusTracker";
 import MyGarage from "@/components/profile/MyGarage";
+import MyRides from "@/components/profile/MyRides";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 
 const Profile = () => {
@@ -87,10 +88,14 @@ const Profile = () => {
           <ProfileHeader user={user!} profile={profile} trips={trips} diaryCount={diaryCount} />
 
           <Tabs defaultValue="trips" className="space-y-6">
-            <TabsList className="grid w-full grid-cols-5">
+            <TabsList className="grid w-full grid-cols-6">
               <TabsTrigger value="trips" className="gap-1.5">
                 <Route className="h-3.5 w-3.5" />
                 My Trips
+              </TabsTrigger>
+              <TabsTrigger value="rides" className="gap-1.5">
+                <MapPin className="h-3.5 w-3.5" />
+                My Rides
               </TabsTrigger>
               <TabsTrigger value="garage" className="gap-1.5">
                 <Bike className="h-3.5 w-3.5" />
@@ -119,6 +124,10 @@ const Profile = () => {
                   fetchDiaryCount(user!.id);
                 }}
               />
+            </TabsContent>
+
+            <TabsContent value="rides">
+              <MyRides userId={user!.id} />
             </TabsContent>
 
             <TabsContent value="garage">

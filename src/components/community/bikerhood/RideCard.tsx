@@ -8,6 +8,7 @@ import { Bike, MapPin, Users, Calendar, CloudRain, ChevronRight, Mountain } from
 import { RidePlan } from "@/hooks/useRidePlans";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
+import { GOOGLE_MAPS_API_KEY } from "@/config/googleMaps";
 
 const difficultyColors: Record<string, string> = {
   easy: "bg-green-500/20 text-green-400 border-green-500/30",
@@ -44,6 +45,20 @@ const RideCard = ({ ride, onJoin, onLeave, isJoining }: RideCardProps) => {
 
   return (
     <Card className="gradient-asphalt border-border/30 hover:border-neon-orange/50 transition-all duration-300 overflow-hidden text-foreground">
+      {/* Route map preview */}
+      <div className="relative h-28 w-full overflow-hidden bg-muted/20">
+        <img
+          src={`https://maps.googleapis.com/maps/api/staticmap?size=600x200&scale=2&maptype=terrain&style=feature:all|element:labels|visibility:simplified&markers=size:small|color:0xff6b00|${encodeURIComponent(ride.route.split(/→|->|–|-|to/i)[0]?.trim() || ride.route)}&markers=size:small|color:0x22c55e|${encodeURIComponent(ride.route.split(/→|->|–|-|to/i).pop()?.trim() || ride.route)}&path=color:0xff6b00ff|weight:3|${ride.route.split(/→|->|–|-|to/i).map(s => encodeURIComponent(s.trim())).join("|")}&key=${GOOGLE_MAPS_API_KEY}`}
+          alt={`Route: ${ride.route}`}
+          className="w-full h-full object-cover opacity-80"
+          loading="lazy"
+          onError={(e) => {
+            (e.target as HTMLImageElement).style.display = 'none';
+          }}
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-asphalt/90 to-transparent" />
+      </div>
+
       {/* Neon accent bar */}
       <div className="h-1 bg-gradient-to-r from-neon-orange via-red-500 to-neon-lime" />
 
