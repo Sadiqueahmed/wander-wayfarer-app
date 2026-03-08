@@ -1166,6 +1166,20 @@ const PlanTrip = () => {
               </CardContent>
             </Card>
 
+            {/* Weather Widget — shows forecast for destination */}
+            {(() => {
+              const endWp = waypoints.find(wp => wp.type === 'end' && wp.lat !== 0);
+              const startWp = waypoints.find(wp => wp.type === 'start' && wp.lat !== 0);
+              const targetWp = endWp || startWp;
+              return targetWp ? (
+                <WeatherWidget
+                  lat={targetWp.lat}
+                  lng={targetWp.lng}
+                  locationName={targetWp.name}
+                />
+              ) : null;
+            })()}
+
             {/* Permit Gate — auto-appears when NE restricted states are detected */}
             {permitStates.length > 0 && (
               <PermitGate detectedStates={permitStates} />
