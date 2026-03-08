@@ -15,7 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Train, Bus, Hotel, ExternalLink, Calendar, MapPin, Users } from "lucide-react";
+import { Train, Bus, Hotel, Plane, ExternalLink, Calendar, MapPin, Users } from "lucide-react";
 import { format } from "date-fns";
 
 const POPULAR_CITIES = [
