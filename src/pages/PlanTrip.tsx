@@ -7,6 +7,7 @@ import DayByDay from "@/components/planner/DayByDay";
 import MapCanvas from "@/components/planner/MapCanvas";
 import PermitGate, { detectPermitStates } from "@/components/northeast/PermitGate";
 import RoadWatchDashboard from "@/components/northeast/RoadWatchDashboard";
+import WeatherWidget from "@/components/planner/WeatherWidget";
 import IncidentReporter from "@/components/northeast/IncidentReporter";
 import SurvivalPDF from "@/components/northeast/SurvivalPDF";
 import TransportRentals from "@/components/planner/TransportRentals";
