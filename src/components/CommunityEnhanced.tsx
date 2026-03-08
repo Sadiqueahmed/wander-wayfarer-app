@@ -66,8 +66,11 @@ const CommunityEnhanced = () => {
         <div className="container mx-auto px-4">
           <Tabs defaultValue="feed" className="w-full">
             <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 mb-6">
-              <TabsList className="inline-flex w-max sm:grid sm:w-full sm:max-w-5xl sm:mx-auto sm:grid-cols-8 gap-0.5">
+              <TabsList className="inline-flex w-max sm:grid sm:w-full sm:max-w-5xl sm:mx-auto sm:grid-cols-9 gap-0.5">
               <TabsTrigger value="feed">Feed</TabsTrigger>
+              <TabsTrigger value="match" className="gap-1.5">
+                <Sparkles className="h-3.5 w-3.5" /> Match
+              </TabsTrigger>
               <TabsTrigger value="communities" className="gap-1.5">
                 <Users className="h-3.5 w-3.5" /> Communities
               </TabsTrigger>
