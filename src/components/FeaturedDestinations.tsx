@@ -1,7 +1,10 @@
+import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Star, MapPin, Clock, CalendarCheck, AlertTriangle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Star, MapPin, Clock, CalendarCheck, AlertTriangle, ChevronDown } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { motion } from "framer-motion";
 
 const FeaturedDestinations = () => {
   const destinations = [
