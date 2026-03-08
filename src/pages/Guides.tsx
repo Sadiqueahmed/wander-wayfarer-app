@@ -310,6 +310,7 @@ interface GuideCardProps {
 }
 
 const GuideCard = ({ guide, onLike, onLoadItinerary, AuthorBadge }: GuideCardProps) => {
+  const navigate = useNavigate();
   const catLabel = categories.find((c) => c.key === guide.category)?.label || guide.category;
   const CatIcon = categories.find((c) => c.key === guide.category)?.icon || BookOpen;
 
