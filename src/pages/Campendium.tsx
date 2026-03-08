@@ -183,17 +183,34 @@ const Campendium = () => {
     if (!map) return;
 
     // Clear old markers
-    markersRef.current.forEach(m => m.map = null);
-    markersRef.current = [];
+    markersRef.current.forEach(({ marker }) => { marker.map = null; });
+    markersRef.current.clear();
+
+    // Create info window if not exists
+    if (!infoWindowRef.current) {
+      infoWindowRef.current = new google.maps.InfoWindow({ disableAutoPan: true });
+    }
 
     filtered.forEach(dest => {
       const color = CATEGORY_COLORS[dest.category] || '#227845';
 
       const pin = document.createElement('div');
-      pin.style.cssText = `width:32px;height:32px;background:${color};border:3px solid white;border-radius:50%;box-shadow:0 2px 8px rgba(0,0,0,0.3);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;transition:transform 0.2s;`;
+      pin.style.cssText = `width:32px;height:32px;background:${color};border:3px solid white;border-radius:50%;box-shadow:0 2px 8px rgba(0,0,0,0.3);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;transition:all 0.25s ease;`;
       pin.textContent = dest.rating >= 4.7 ? '⭐' : '📍';
-      pin.addEventListener('mouseenter', () => { pin.style.transform = 'scale(1.3)'; });
-      pin.addEventListener('mouseleave', () => { pin.style.transform = 'scale(1)'; });
+
+      // Hover on pin → show InfoWindow popup
+      pin.addEventListener('mouseenter', () => {
+        pin.style.transform = 'scale(1.4)';
+        pin.style.zIndex = '999';
+        setHoveredDest(dest.id);
+        showInfoPopup(dest);
+      });
+      pin.addEventListener('mouseleave', () => {
+        pin.style.transform = 'scale(1)';
+        pin.style.zIndex = '';
+        setHoveredDest(null);
+        infoWindowRef.current?.close();
+      });
 
       try {
         const marker = new google.maps.marker.AdvancedMarkerElement({
@@ -208,7 +225,7 @@ const Campendium = () => {
           setPanelCollapsed(false);
         });
 
-        markersRef.current.push(marker);
+        markersRef.current.set(dest.id, { marker, pin });
       } catch {
         // Fallback for older API
         const marker = new google.maps.Marker({
@@ -223,6 +240,58 @@ const Campendium = () => {
       }
     });
   }, [filtered]);
+
+  // Show InfoWindow popup helper
+  const showInfoPopup = useCallback((dest: Destination) => {
+    const map = mapInstanceRef.current;
+    const iw = infoWindowRef.current;
+    if (!map || !iw) return;
+
+    const catColor = CATEGORY_COLORS[dest.category] || '#227845';
+    iw.setContent(`
+      <div style="min-width:220px;max-width:280px;font-family:system-ui,sans-serif;padding:2px;">
+        <img src="${dest.image}" alt="${dest.name}" style="width:100%;height:100px;object-fit:cover;border-radius:8px;margin-bottom:8px;" />
+        <div style="font-weight:700;font-size:13px;margin-bottom:2px;">${dest.name}</div>
+        <div style="font-size:11px;color:#888;margin-bottom:6px;">${dest.state}${dest.altitude ? ' · ' + dest.altitude : ''}</div>
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">
+          <span style="background:${catColor};color:#fff;font-size:9px;padding:2px 7px;border-radius:10px;font-weight:600;text-transform:uppercase;">${dest.category}</span>
+          <span style="font-size:12px;">⭐ ${dest.rating}</span>
+          <span style="font-size:10px;color:#999;">(${dest.reviews})</span>
+          ${dest.permitRequired ? '<span style="color:#ef4444;font-size:10px;font-weight:600;">🛡️ ILP</span>' : ''}
+        </div>
+        <div style="font-size:11px;color:#666;line-height:1.4;">${dest.description.slice(0, 120)}${dest.description.length > 120 ? '…' : ''}</div>
+      </div>
+    `);
+    iw.setPosition({ lat: dest.lat, lng: dest.lng });
+    iw.open(map);
+  }, []);
+
+  // ── Highlight marker when hovering card in list ──
+  useEffect(() => {
+    markersRef.current.forEach(({ pin }, id) => {
+      if (id === hoveredDest) {
+        pin.style.transform = 'scale(1.5)';
+        pin.style.zIndex = '999';
+        pin.style.boxShadow = '0 0 0 4px rgba(34,120,69,0.4), 0 4px 12px rgba(0,0,0,0.4)';
+      } else {
+        pin.style.transform = 'scale(1)';
+        pin.style.zIndex = '';
+        pin.style.boxShadow = '0 2px 8px rgba(0,0,0,0.3)';
+      }
+    });
+
+    // Show popup for hovered card
+    if (hoveredDest) {
+      const dest = DESTINATIONS.find(d => d.id === hoveredDest);
+      if (dest) {
+        showInfoPopup(dest);
+        // Soft pan map toward hovered item
+        mapInstanceRef.current?.panTo({ lat: dest.lat, lng: dest.lng });
+      }
+    } else {
+      infoWindowRef.current?.close();
+    }
+  }, [hoveredDest, showInfoPopup]);
 
   // Fly to destination
   const flyTo = useCallback((dest: Destination) => {
