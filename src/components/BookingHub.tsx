@@ -92,6 +92,15 @@ const BookingHub = () => {
     window.open(url, "_blank", "noopener,noreferrer");
   };
 
+  const handleFlightSearch = () => {
+    // MakeMyTrip deep link format
+    const dateFormatted = flightForm.date
+      ? format(new Date(flightForm.date), "dd/MM/yyyy")
+      : format(new Date(), "dd/MM/yyyy");
+    const url = `https://www.makemytrip.com/flight/search?itinerary=${encodeURIComponent(flightForm.from)}-${encodeURIComponent(flightForm.to)}-${dateFormatted}&tripType=${flightForm.tripType === "roundtrip" ? "R" : "O"}&paxType=A-${flightForm.travelers}_C-0_I-0&cabinClass=E`;
+    window.open(url, "_blank", "noopener,noreferrer");
+  };
+
   const today = format(new Date(), "yyyy-MM-dd");
 
   return (
