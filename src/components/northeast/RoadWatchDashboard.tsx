@@ -159,7 +159,7 @@ const RoadWatchDashboard = ({ filterRoute }: RoadWatchDashboardProps) => {
   const allConditions = [...trafficData, ...scrapeData, ...communityData];
   const restrictedCount = allConditions.filter(c => c.status === "restricted").length;
   const cautionCount = allConditions.filter(c => c.status === "caution").length;
-  const isRefreshing = loadingTraffic || loadingScrape || loadingCommunity;
+  const isRefreshing = loadingTraffic || loadingScrape || loadingCommunity || loadingHighways;
 
   return (
     <Card className="border-2 border-river/20">
