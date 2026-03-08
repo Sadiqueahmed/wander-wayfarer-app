@@ -7,7 +7,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Bell, HandCoins, Check, CheckCheck, Users } from "lucide-react";
+import { Bell, HandCoins, Check, CheckCheck, Users, UserPlus, UserCheck } from "lucide-react";
 import { useNotifications, type Notification } from "@/hooks/useNotifications";
 import { formatDistanceToNow } from "date-fns";
 
@@ -17,8 +17,11 @@ const NotificationBell = () => {
 
   const handleClick = (n: Notification) => {
     if (!n.is_read) markAsRead(n.id);
-    // For trip join requests, navigate to community with a hash to signal chat open
-    if (n.type === "trip-join-request" && n.post_id) {
+    if (n.type === "friend-request") {
+      navigate("/profile?tab=friends");
+    } else if (n.type === "friend-accepted" && n.actor_id) {
+      navigate(`/user/${n.actor_id}`);
+    } else if (n.type === "trip-join-request" && n.post_id) {
       navigate(`/community#post-${n.post_id}`);
     } else if (n.post_id) {
       navigate("/community");
@@ -66,7 +69,15 @@ const NotificationBell = () => {
                 }`}
               >
                 <div className="flex-shrink-0 mt-0.5">
-                  {n.type === "trip-join-request" ? (
+                  {n.type === "friend-request" ? (
+                    <div className="h-8 w-8 rounded-full bg-primary/20 flex items-center justify-center">
+                      <UserPlus className="h-4 w-4 text-primary" />
+                    </div>
+                  ) : n.type === "friend-accepted" ? (
+                    <div className="h-8 w-8 rounded-full bg-green-500/20 flex items-center justify-center">
+                      <UserCheck className="h-4 w-4 text-green-600" />
+                    </div>
+                  ) : n.type === "trip-join-request" ? (
                     <div className="h-8 w-8 rounded-full bg-primary/20 flex items-center justify-center">
                       <Users className="h-4 w-4 text-primary" />
                     </div>
