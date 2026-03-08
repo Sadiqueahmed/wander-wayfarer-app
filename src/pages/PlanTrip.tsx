@@ -904,9 +904,9 @@ const PlanTrip = () => {
       <Header />
       
       <main className="container mx-auto px-4 py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
-          {/* Left Panel - Trip Settings */}
-          <div className="lg:col-span-1 space-y-4 lg:space-y-6">
+        <div className="flex flex-col lg:grid lg:grid-cols-3 gap-6 lg:gap-8">
+          {/* Left Panel - Trip Settings (moved below main content on mobile) */}
+          <div className="order-2 lg:order-1 lg:col-span-1 space-y-4 lg:space-y-6">
             {/* Trip Management */}
             <Card>
               <CardHeader>
