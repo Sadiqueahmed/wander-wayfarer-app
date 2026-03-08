@@ -542,19 +542,24 @@ const BookingHub = () => {
         </Card>
 
         {/* Partner Logos */}
-        <div className="flex items-center justify-center gap-8 mt-8 opacity-60">
+        <div className="flex flex-wrap items-center justify-center gap-6 md:gap-8 mt-8 opacity-60">
           <div className="text-center">
-            <div className="text-2xl font-bold text-[#e23744]">IRCTC</div>
+            <div className="text-xl md:text-2xl font-bold text-[#eb5757]">MakeMyTrip</div>
+            <span className="text-xs text-muted-foreground">Flights</span>
+          </div>
+          <div className="w-px h-8 bg-border hidden sm:block" />
+          <div className="text-center">
+            <div className="text-xl md:text-2xl font-bold text-[#e23744]">IRCTC</div>
             <span className="text-xs text-muted-foreground">Trains</span>
           </div>
-          <div className="w-px h-8 bg-border" />
+          <div className="w-px h-8 bg-border hidden sm:block" />
           <div className="text-center">
-            <div className="text-2xl font-bold text-[#d84e55]">redBus</div>
+            <div className="text-xl md:text-2xl font-bold text-[#d84e55]">redBus</div>
             <span className="text-xs text-muted-foreground">Buses</span>
           </div>
-          <div className="w-px h-8 bg-border" />
+          <div className="w-px h-8 bg-border hidden sm:block" />
           <div className="text-center">
-            <div className="text-2xl font-bold text-[#ee2e24]">OYO</div>
+            <div className="text-xl md:text-2xl font-bold text-[#ee2e24]">OYO</div>
             <span className="text-xs text-muted-foreground">Hotels</span>
           </div>
         </div>
