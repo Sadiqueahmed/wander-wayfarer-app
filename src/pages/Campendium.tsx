@@ -105,7 +105,8 @@ const Campendium = () => {
   const navigate = useNavigate();
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<google.maps.Map | null>(null);
-  const markersRef = useRef<google.maps.marker.AdvancedMarkerElement[]>([]);
+  const markersRef = useRef<Map<string, { marker: google.maps.marker.AdvancedMarkerElement; pin: HTMLDivElement }>>(new Map());
+  const infoWindowRef = useRef<google.maps.InfoWindow | null>(null);
 
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('all');
