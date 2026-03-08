@@ -1,4 +1,5 @@
 import { useState } from "react";
+import ImageLightbox, { useLightbox, type LightboxImage } from "@/components/ui/image-lightbox";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";

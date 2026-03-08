@@ -1,12 +1,13 @@
+import { useState } from "react";
 import Header from "@/components/Header";
 import NortheastCulturalMap from "@/components/northeast/NortheastCulturalMap";
 import LanguageEtiquetteHelper from "@/components/northeast/LanguageEtiquetteHelper";
-
+import ImageLightbox, { useLightbox, type LightboxImage } from "@/components/ui/image-lightbox";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Star, MapPin, Calendar, Users, Camera, Mountain, TreePine } from "lucide-react";
+import { Star, MapPin, Calendar, Users, Camera, Mountain, TreePine, ZoomIn } from "lucide-react";
 
 const Northeast = () => {
   const destinations = [
