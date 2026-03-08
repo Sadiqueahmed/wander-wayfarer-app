@@ -53,6 +53,48 @@ export type Database = {
         }
         Relationships: []
       }
+      border_checkpoints: {
+        Row: {
+          avg_wait_minutes: number | null
+          created_at: string
+          documents_required: string[] | null
+          from_state: string
+          id: string
+          is_active: boolean | null
+          lat: number
+          lng: number
+          name: string
+          tips: string | null
+          to_state: string
+        }
+        Insert: {
+          avg_wait_minutes?: number | null
+          created_at?: string
+          documents_required?: string[] | null
+          from_state: string
+          id?: string
+          is_active?: boolean | null
+          lat: number
+          lng: number
+          name: string
+          tips?: string | null
+          to_state: string
+        }
+        Update: {
+          avg_wait_minutes?: number | null
+          created_at?: string
+          documents_required?: string[] | null
+          from_state?: string
+          id?: string
+          is_active?: boolean | null
+          lat?: number
+          lng?: number
+          name?: string
+          tips?: string | null
+          to_state?: string
+        }
+        Relationships: []
+      }
       communities: {
         Row: {
           admin_name: string | null
@@ -598,6 +640,92 @@ export type Database = {
         }
         Relationships: []
       }
+      pit_stop_votes: {
+        Row: {
+          created_at: string
+          id: string
+          pit_stop_id: string
+          user_id: string
+          vote_type: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          pit_stop_id: string
+          user_id: string
+          vote_type: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          pit_stop_id?: string
+          user_id?: string
+          vote_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pit_stop_votes_pit_stop_id_fkey"
+            columns: ["pit_stop_id"]
+            isOneToOne: false
+            referencedRelation: "pit_stops"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pit_stops: {
+        Row: {
+          category: string
+          created_at: string
+          crowd_status: string | null
+          crowd_updated_at: string | null
+          description: string | null
+          id: string
+          is_verified: boolean | null
+          lat: number
+          lng: number
+          must_try: string | null
+          name: string
+          route_name: string | null
+          state: string | null
+          upvotes: number | null
+          user_id: string
+        }
+        Insert: {
+          category?: string
+          created_at?: string
+          crowd_status?: string | null
+          crowd_updated_at?: string | null
+          description?: string | null
+          id?: string
+          is_verified?: boolean | null
+          lat: number
+          lng: number
+          must_try?: string | null
+          name: string
+          route_name?: string | null
+          state?: string | null
+          upvotes?: number | null
+          user_id: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          crowd_status?: string | null
+          crowd_updated_at?: string | null
+          description?: string | null
+          id?: string
+          is_verified?: boolean | null
+          lat?: number
+          lng?: number
+          must_try?: string | null
+          name?: string
+          route_name?: string | null
+          state?: string | null
+          upvotes?: number | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       post_bookmarks: {
         Row: {
           created_at: string
@@ -767,7 +895,9 @@ export type Database = {
           avatar_url: string | null
           completed_trips_count: number
           created_at: string
+          eco_points: number | null
           full_name: string | null
+          hidden_gems_visited: number | null
           id: string
           is_verified: boolean
           preferences: Json | null
@@ -778,7 +908,9 @@ export type Database = {
           avatar_url?: string | null
           completed_trips_count?: number
           created_at?: string
+          eco_points?: number | null
           full_name?: string | null
+          hidden_gems_visited?: number | null
           id?: string
           is_verified?: boolean
           preferences?: Json | null
@@ -789,7 +921,9 @@ export type Database = {
           avatar_url?: string | null
           completed_trips_count?: number
           created_at?: string
+          eco_points?: number | null
           full_name?: string | null
+          hidden_gems_visited?: number | null
           id?: string
           is_verified?: boolean
           preferences?: Json | null
