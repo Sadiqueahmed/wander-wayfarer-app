@@ -2,7 +2,7 @@
  * ImageLightbox — Fullscreen gallery modal for destination images.
  * Click an image to open, use arrows/keyboard to navigate, click outside to close.
  */
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight, X, ZoomIn } from "lucide-react";
@@ -46,6 +46,29 @@ const ImageLightbox = ({ images, initialIndex = 0, open, onOpenChange }: ImageLi
     return () => window.removeEventListener("keydown", handleKey);
   }, [open, goNext, goPrev, onOpenChange]);
 
+  // Touch/swipe support
+  const touchStartX = useRef<number | null>(null);
+  const touchStartY = useRef<number | null>(null);
+  const SWIPE_THRESHOLD = 50;
+
+  const handleTouchStart = useCallback((e: React.TouchEvent) => {
+    touchStartX.current = e.touches[0].clientX;
+    touchStartY.current = e.touches[0].clientY;
+  }, []);
+
+  const handleTouchEnd = useCallback((e: React.TouchEvent) => {
+    if (touchStartX.current === null || touchStartY.current === null) return;
+    const dx = e.changedTouches[0].clientX - touchStartX.current;
+    const dy = e.changedTouches[0].clientY - touchStartY.current;
+    // Only trigger if horizontal swipe is dominant
+    if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > SWIPE_THRESHOLD) {
+      if (dx < 0) goNext();
+      else goPrev();
+    }
+    touchStartX.current = null;
+    touchStartY.current = null;
+  }, [goNext, goPrev]);
+
   if (!images.length) return null;
   const current = images[currentIndex];
 
@@ -70,11 +93,15 @@ const ImageLightbox = ({ images, initialIndex = 0, open, onOpenChange }: ImageLi
         )}
 
         {/* Image */}
-        <div className="flex items-center justify-center w-full h-[85vh] relative">
+        <div
+          className="flex items-center justify-center w-full h-[85vh] relative touch-pan-y"
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
+        >
           <img
             src={current.src}
             alt={current.alt}
-            className="max-w-full max-h-full object-contain select-none"
+            className="max-w-full max-h-full object-contain select-none pointer-events-none"
             draggable={false}
           />
         </div>
