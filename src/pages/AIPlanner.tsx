@@ -137,12 +137,29 @@ const AIPlanner = () => {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
                     <label className="text-sm font-medium mb-2 block">Destination Region</label>
+                    {prefilledDestination && (
+                      <div className="mb-2 flex items-center gap-2 px-3 py-1.5 rounded-md bg-primary/10 border border-primary/20 text-sm">
+                        <MapPin className="h-3.5 w-3.5 text-primary flex-shrink-0" />
+                        <span className="font-medium text-primary truncate">{prefilledDestination}</span>
+                        <button
+                          type="button"
+                          className="ml-auto text-muted-foreground hover:text-foreground"
+                          onClick={() => {
+                            setFormData({ ...formData, destination: "" });
+                            // Clear prefilled by navigating without param
+                            window.history.replaceState({}, "", "/ai-planner");
+                          }}
+                        >×</button>
+                      </div>
+                    )}
                     <select
-                      value={formData.destination}
+                      value={prefilledDestination ? "custom" : formData.destination}
                       onChange={(e) => setFormData({...formData, destination: e.target.value})}
                       className="w-full h-10 rounded-md border border-input bg-background px-3 py-2"
+                      disabled={!!prefilledDestination}
                     >
                       <option value="">Select a region</option>
+                      {prefilledDestination && <option value="custom">{prefilledDestination}</option>}
                       <option value="northeast">Northeast India</option>
                       <option value="himalayas">Himalayas</option>
                       <option value="rajasthan">Rajasthan</option>
