@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Menu, User, Search, Globe, LogOut } from "lucide-react";
+import NotificationBell from "@/components/NotificationBell";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { 
   DropdownMenu,
@@ -113,6 +114,8 @@ const Header = () => {
               <Search className="h-4 w-4 mr-2" />
               Search
             </Button>
+
+            {user && <NotificationBell />}
             
             {user ? (
               <DropdownMenu>
