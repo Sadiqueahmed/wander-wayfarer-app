@@ -368,6 +368,13 @@ const ILPDraftGenerator = ({
             </DialogDescription>
           </DialogHeader>
 
+          {/* Progress Steps */}
+          <PermitProgressBar
+            hasDocuments={hasAadhaar || hasPhoto || hasPAN}
+            hasFormFilled={!!details.fullName && !!details.address && !!details.phone}
+            hasDownloaded={false}
+          />
+
           <div className="space-y-4">
             {/* Document checklist */}
             <div className="rounded-lg bg-muted/50 p-3 space-y-1.5">
