@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Camera, MapPin, Calendar, Route, BookHeart, ImagePlus, Loader2, Pencil } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { md5 } from "@/utils/md5";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 import type { Trip } from "@/hooks/useTrips";
 
@@ -32,11 +33,8 @@ const getDefaultAvatar = (email?: string, name?: string) => {
   const label = encodeURIComponent(name || email || "U");
   const uiAvatar = `https://ui-avatars.com/api/?name=${label}&background=random&color=fff&size=256&bold=true`;
   if (email) {
-    // Gravatar with UI Avatars as fallback via `d` param
-    const hash = Array.from(new TextEncoder().encode(email.trim().toLowerCase()))
-      .reduce((h, b) => ((h << 5) - h + b) | 0, 0);
-    const md5Placeholder = Math.abs(hash).toString(16).padStart(32, '0');
-    return `https://www.gravatar.com/avatar/${md5Placeholder}?s=256&d=${encodeURIComponent(uiAvatar)}`;
+    const hash = md5(email.trim().toLowerCase());
+    return `https://www.gravatar.com/avatar/${hash}?s=256&d=${encodeURIComponent(uiAvatar)}`;
   }
   return uiAvatar;
 };
