@@ -27,6 +27,7 @@ function PushSubscriptionManager() {
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
+      <PushSubscriptionManager />
       <Toaster />
       <Sonner />
       <BrowserRouter>
