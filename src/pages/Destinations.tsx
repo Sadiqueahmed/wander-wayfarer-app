@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { 
   Search, 
   MapPin, 
@@ -18,6 +19,8 @@ import {
   Share,
   Navigation,
   Calendar,
+  CalendarCheck,
+  AlertTriangle,
   Users,
   Mountain,
   TreePine,
@@ -124,6 +127,23 @@ const Destinations = () => {
       highlights: ["Traditional dances", "Local cuisine", "Handicrafts", "Rock concerts"]
     }
   ];
+
+  const bestTimeMap: Record<string, { months: number[]; label: string; reason: string }> = {
+    "Kaziranga National Park": { months: [10, 11, 0, 1, 2, 3], label: "Nov – Apr", reason: "Park open for safaris. Closed Jun–Oct due to flooding." },
+    "Shillong Peak": { months: [9, 10, 11, 0, 1, 2, 3, 4], label: "Oct – May", reason: "Clear skies, pleasant weather. Monsoon brings heavy rain." },
+    "Tawang Monastery": { months: [2, 3, 4, 8, 9], label: "Mar – May, Sep – Oct", reason: "Clear Himalayan views. Winter harsh; monsoon blocks roads." },
+    "Living Root Bridges": { months: [9, 10, 11, 0, 1, 2, 3], label: "Oct – Apr", reason: "Dry trails for trekking. Wettest place on Earth in monsoon." },
+    "Majuli Island": { months: [9, 10, 11, 0, 1, 2], label: "Oct – Mar", reason: "Dry season ideal for exploring. Monsoon causes flooding." },
+    "Hornbill Festival": { months: [11], label: "Dec 1–10", reason: "Annual festival showcasing all Naga tribal cultures." },
+  };
+
+  const currentMonth = new Date().getMonth();
+
+  const getBestTimeStatus = (name: string) => {
+    const data = bestTimeMap[name];
+    if (!data) return { isIdeal: true, label: "Year-round", reason: "Good to visit anytime." };
+    return { isIdeal: data.months.includes(currentMonth), label: data.label, reason: data.reason };
+  };
 
   const filteredDestinations = destinations.filter(dest => {
     const matchesSearch = dest.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -251,6 +271,34 @@ const Destinations = () => {
                         </Badge>
                       )}
                     </div>
+
+                    {(() => {
+                      const status = getBestTimeStatus(destination.name);
+                      return (
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <div className={`flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-md mb-3 cursor-help ${
+                                status.isIdeal
+                                  ? "bg-accent/20 text-accent-foreground"
+                                  : "bg-destructive/10 text-destructive"
+                              }`}>
+                                {status.isIdeal ? (
+                                  <CalendarCheck className="h-3.5 w-3.5" />
+                                ) : (
+                                  <AlertTriangle className="h-3.5 w-3.5" />
+                                )}
+                                <span>{status.isIdeal ? "Great time to visit" : "Off-season"}</span>
+                                <span className="text-muted-foreground ml-auto">{status.label}</span>
+                              </div>
+                            </TooltipTrigger>
+                            <TooltipContent side="top" className="max-w-[220px] text-xs">
+                              {status.reason}
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                      );
+                    })()}
 
                     <div className="flex items-center justify-between text-sm">
                       <div className="flex items-center text-muted-foreground">
