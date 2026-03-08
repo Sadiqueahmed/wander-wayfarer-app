@@ -53,6 +53,47 @@ export type Database = {
         }
         Relationships: []
       }
+      community_events: {
+        Row: {
+          community_id: string
+          created_at: string
+          creator_id: string
+          description: string | null
+          event_date: string | null
+          id: string
+          location: string | null
+          title: string
+        }
+        Insert: {
+          community_id: string
+          created_at?: string
+          creator_id: string
+          description?: string | null
+          event_date?: string | null
+          id?: string
+          location?: string | null
+          title: string
+        }
+        Update: {
+          community_id?: string
+          created_at?: string
+          creator_id?: string
+          description?: string | null
+          event_date?: string | null
+          id?: string
+          location?: string | null
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "community_events_community_id_fkey"
+            columns: ["community_id"]
+            isOneToOne: false
+            referencedRelation: "communities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       community_members: {
         Row: {
           community_id: string
