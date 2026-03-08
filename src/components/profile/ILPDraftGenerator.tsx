@@ -207,6 +207,7 @@ const ILPDraftGenerator = ({
       addField("Permanent Address", details.address);
       addField("Phone Number", details.phone);
       addField("Aadhaar Number", details.aadhaarNumber);
+      addField("PAN Number", details.panNumber);
       
       addSection("TRAVEL DETAILS");
       addField("Purpose of Visit", details.purpose);
