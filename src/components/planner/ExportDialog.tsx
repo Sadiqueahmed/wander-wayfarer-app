@@ -792,9 +792,9 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
       // Tips
       h += `<div class="notes-box"><strong>🧳 Travel Notes</strong><br><br>${TRAVEL_TIPS.map(t => `${t.icon} ${t.text}`).join('<br>')}</div>`;
 
-      // Emergency
+      const { groups: wordEmergencyGroups } = buildEmergencyContacts(waypoints);
       h += `<h2>🚨 Emergency Contacts</h2>`;
-      EMERGENCY_CONTACTS.forEach((group) => {
+      wordEmergencyGroups.forEach((group) => {
         h += `<p><strong>${group.region}</strong></p><table><tr><th>Service</th><th>Number</th></tr>`;
         group.contacts.forEach((c) => { h += `<tr><td>${c.icon} ${c.name}</td><td><strong>${c.number}</strong></td></tr>`; });
         h += `</table>`;
