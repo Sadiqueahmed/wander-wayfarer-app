@@ -27,7 +27,7 @@ const Northeast = () => {
       id: 2,
       name: "Kaziranga National Park",
       state: "Assam",
-      image: "/placeholder.svg",
+      image: "https://images.unsplash.com/photo-1557050543-4d5f4e07ef46?q=80&w=2070",
       rating: 4.9,
       reviews: 856,
       description: "Home to the one-horned rhinoceros and rich biodiversity",
