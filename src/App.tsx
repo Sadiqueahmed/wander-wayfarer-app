@@ -14,6 +14,8 @@ import DestinationDetail from "./pages/DestinationDetail";
 import Campendium from "./pages/Campendium";
 import Northeast from "./pages/Northeast";
 import Guides from "./pages/Guides";
+import GuideDetail from "./pages/GuideDetail";
+import WriteGuide from "./pages/WriteGuide";
 import Community from "./pages/Community";
 import AuthPage from "./pages/AuthPage";
 import Profile from "./pages/Profile";
