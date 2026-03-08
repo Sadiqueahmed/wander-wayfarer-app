@@ -248,14 +248,14 @@ const GuideDetail = () => {
         {/* Load Itinerary CTA */}
         {guide.destination_preload && (
           <Card className="mt-10 bg-primary/5 border-primary/20">
-            <CardContent className="flex items-center gap-4 p-6">
+            <CardContent className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4 p-4 sm:p-6">
               <div className="flex-1">
                 <h3 className="font-semibold text-foreground mb-1">Ready to ride this route?</h3>
                 <p className="text-sm text-muted-foreground">Load this guide into the AI Planner and customize it to your dates and preferences.</p>
               </div>
               <Button
                 onClick={() => navigate(`/ai-planner?destination=${encodeURIComponent(guide.destination_preload)}`)}
-                className="gap-1.5"
+                className="gap-1.5 w-full sm:w-auto shrink-0"
               >
                 <ArrowRight className="h-4 w-4" /> Load Itinerary
               </Button>
