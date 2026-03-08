@@ -41,16 +41,20 @@ const TestimonialForm = () => {
       const { data: { session } } = await supabase.auth.getSession();
       setUser(session?.user ?? null);
       
-      // Pre-fill name from profile if available
+      // Pre-fill name from profile or user metadata
       if (session?.user) {
+        // Try profile first
         const { data: profile } = await supabase
           .from("profiles")
           .select("full_name")
           .eq("user_id", session.user.id)
-          .single();
+          .maybeSingle(); // Use maybeSingle to avoid 406 error when no row exists
         
         if (profile?.full_name) {
           setFormData(prev => ({ ...prev, name: profile.full_name }));
+        } else if (session.user.user_metadata?.full_name) {
+          // Fallback to user metadata
+          setFormData(prev => ({ ...prev, name: session.user.user_metadata.full_name }));
         }
       }
       setCheckingAuth(false);
