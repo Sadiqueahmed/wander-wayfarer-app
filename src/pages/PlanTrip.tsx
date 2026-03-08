@@ -346,6 +346,47 @@ const PlanTrip = () => {
     return Math.round(fuelNeeded * tripData.fuelPrice);
   }, [routeData.distance, tripData.mileage, tripData.fuelPrice]);
 
+  const addRecommendationAsWaypoint = useCallback(async (rec: any) => {
+    const query = `${rec.name}, ${rec.location}, ${rec.state}`;
+    toast({ title: '📍 Adding to route...', description: query });
+
+    try {
+      const geocoder = new google.maps.Geocoder();
+      const result = await new Promise<google.maps.GeocoderResult | null>((resolve) => {
+        geocoder.geocode({ address: query }, (results, status) => {
+          resolve(status === 'OK' && results?.[0] ? results[0] : null);
+        });
+      });
+
+      const lat = result?.geometry.location.lat() || 0;
+      const lng = result?.geometry.location.lng() || 0;
+
+      const newWp: Waypoint = {
+        id: Date.now().toString(),
+        name: rec.name,
+        lat,
+        lng,
+        type: 'waypoint',
+        address: result?.formatted_address || query,
+      };
+
+      setWaypoints(prev => {
+        const endIdx = prev.findIndex(wp => wp.type === 'end');
+        const updated = [...prev];
+        if (endIdx !== -1) {
+          updated.splice(endIdx, 0, newWp);
+        } else {
+          updated.push(newWp);
+        }
+        return updated;
+      });
+
+      toast({ title: '✅ Added to route', description: `${rec.name} added as a waypoint` });
+    } catch {
+      toast({ title: 'Could not geocode', description: 'Add the location manually.', variant: 'destructive' });
+    }
+  }, [toast]);
+
   const validateTripData = useCallback(() => {
     const errors: string[] = [];
     
