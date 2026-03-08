@@ -76,6 +76,25 @@ const travelTips = [
   { icon: '🩺', text: 'Carry a basic first-aid kit and any prescribed medications.' },
 ];
 
+const emergencyContacts = [
+  { region: 'All India', contacts: [
+    { name: 'Police', number: '100', icon: '🚔' },
+    { name: 'Ambulance', number: '108', icon: '🚑' },
+    { name: 'Fire', number: '101', icon: '🚒' },
+    { name: 'Women Helpline', number: '1091', icon: '👩' },
+    { name: 'Tourist Helpline', number: '1363', icon: '🧳' },
+    { name: 'Road Accident', number: '1073', icon: '🛣️' },
+  ]},
+  { region: 'Northeast India', contacts: [
+    { name: 'BRO (Border Roads)', number: '1800-118-767', icon: '🏔️' },
+    { name: 'NHAI Helpline', number: '1033', icon: '🛣️' },
+    { name: 'Assam Police', number: '0361-2540138', icon: '🚔' },
+    { name: 'Meghalaya Police', number: '0364-2224105', icon: '🚔' },
+    { name: 'Arunachal Police', number: '0360-2212110', icon: '🚔' },
+    { name: 'Nagaland Police', number: '0370-2243013', icon: '🚔' },
+  ]},
+];
+
 /* ═══════════════ PDF Helpers ═══════════════ */
 function loadImage(url: string): Promise<string | null> {
   return new Promise((resolve) => {
@@ -418,6 +437,26 @@ const ExportDialog: React.FC<ExportDialogProps> = ({
         pdf.setTextColor(...darkText);
       });
 
+      // Emergency Contacts
+      y = checkPage(pdf, y, 60);
+      y = addSection(pdf, 'Emergency Contacts', y, m);
+      pdf.setFontSize(9);
+      emergencyContacts.forEach((group) => {
+        y = checkPage(pdf, y, 20);
+        pdf.setFont('helvetica', 'bold').setFontSize(10).setTextColor(...brandGreen);
+        pdf.text(group.region, m, y); y += 7;
+        pdf.setTextColor(...darkText).setFontSize(9);
+        group.contacts.forEach((c) => {
+          y = checkPage(pdf, y, 7);
+          pdf.setFont('helvetica', 'normal');
+          pdf.text(`${c.icon}  ${c.name}`, m + 4, y);
+          pdf.setFont('helvetica', 'bold');
+          pdf.text(c.number, pw - m - 10, y, { align: 'right' });
+          y += 6;
+        });
+        y += 4;
+      });
+
       // Footer
       const pages = pdf.getNumberOfPages();
       for (let i = 1; i <= pages; i++) {
@@ -531,6 +570,17 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
       }
 
       h += `<div class="notes-box"><strong>🧳 Travel Notes</strong><br><br>${travelTips.map(t => `${t.icon} ${t.text}`).join('<br>')}</div>`;
+
+      // Emergency Contacts in Word
+      h += `<h2>🚨 Emergency Contacts</h2>`;
+      emergencyContacts.forEach((group) => {
+        h += `<p><strong>${group.region}</strong></p><table><tr><th>Service</th><th>Number</th></tr>`;
+        group.contacts.forEach((c) => {
+          h += `<tr><td>${c.icon} ${c.name}</td><td><strong>${c.number}</strong></td></tr>`;
+        });
+        h += `</table>`;
+      });
+
       h += `<p class="footer">TripWeave — Your Northeast India Travel Companion</p></body></html>`;
 
       const blob = new Blob(['\ufeff', h], { type: 'application/msword' });
@@ -913,6 +963,34 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
                         <div key={i} className="flex items-start gap-2 p-2.5 rounded-lg bg-muted/40 text-sm">
                           <span className="text-base">{tip.icon}</span>
                           <span className="text-muted-foreground text-xs leading-relaxed">{tip.text}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+
+                  <Separator />
+
+                  {/* ── Emergency Contacts ── */}
+                  <section>
+                    <h2 className="text-base font-bold text-foreground flex items-center gap-2 mb-4">
+                      <div className="h-6 w-6 rounded bg-destructive/10 flex items-center justify-center"><Phone className="h-3.5 w-3.5 text-destructive" /></div>
+                      Emergency Contacts
+                    </h2>
+                    <div className="space-y-4">
+                      {emergencyContacts.map((group, gi) => (
+                        <div key={gi}>
+                          <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2">{group.region}</p>
+                          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                            {group.contacts.map((c, ci) => (
+                              <div key={ci} className="flex items-center gap-2 p-2 rounded-lg bg-muted/40 border border-transparent hover:border-border">
+                                <span className="text-sm">{c.icon}</span>
+                                <div className="min-w-0">
+                                  <p className="text-[10px] text-muted-foreground truncate">{c.name}</p>
+                                  <p className="text-xs font-bold text-foreground">{c.number}</p>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
                         </div>
                       ))}
                     </div>
