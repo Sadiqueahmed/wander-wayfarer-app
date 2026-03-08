@@ -519,7 +519,7 @@ const NortheastCulturalMap: React.FC<NortheastCulturalMapProps> = ({ className =
                           endMonth: String(fest.endMonth),
                           endDay: String(fest.endDay),
                         });
-                        navigate(`/plan-trip?${params.toString()}`);
+                        navigate(`/plan?${params.toString()}`);
                       }}
                     >
                       <Route className="h-3 w-3" />
