@@ -70,10 +70,10 @@ const PermitStatusTracker = ({ userId }: PermitStatusTrackerProps) => {
       .select("document_type, file_path")
       .eq("user_id", userId);
     if (docs) {
-      setVaultDocs((docs as any[]).map((d: any) => d.document_type));
-      const aadhaarDoc = (docs as any[]).find((d: any) => d.document_type === "aadhaar");
+      setVaultDocs(docs.map((d) => d.document_type));
+      const aadhaarDoc = docs.find((d) => d.document_type === "aadhaar");
       setAadhaarFilePath(aadhaarDoc?.file_path || null);
-      const panDoc = (docs as any[]).find((d: any) => d.document_type === "pan");
+      const panDoc = docs.find((d) => d.document_type === "pan");
       setPanFilePath(panDoc?.file_path || null);
     }
   };
