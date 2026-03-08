@@ -677,6 +677,38 @@ export type Database = {
         }
         Relationships: []
       }
+      sos_chat_messages: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          sos_id: string
+          user_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          sos_id: string
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          sos_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sos_chat_messages_sos_id_fkey"
+            columns: ["sos_id"]
+            isOneToOne: false
+            referencedRelation: "sos_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sos_requests: {
         Row: {
           created_at: string
