@@ -23,8 +23,8 @@ const SplashLoader = ({ onComplete }: SplashLoaderProps) => {
         phase === "exit" ? "opacity-0 pointer-events-none" : "opacity-100"
       }`}
     >
-      <div className="flex flex-col items-center gap-4 animate-[pulse_2s_ease-in-out_infinite]">
-        <Globe size={48} className="text-primary" strokeWidth={1.5} />
+      <div className="flex flex-col items-center gap-4">
+        <Globe size={48} className="text-primary animate-spin" style={{ animationDuration: '2s' }} strokeWidth={1.5} />
         <h1 className="text-2xl font-bold tracking-wide text-foreground">
           Trip<span className="text-primary">Weave</span>
         </h1>
