@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Star, MapPin, Phone, Clock, ExternalLink, MessageSquareQuote, Sparkles, CarFront, UserCheck } from "lucide-react";
 import type { RentalAgency } from "./rental-data";
+import { NE_STATES } from "./rental-data";
 
 interface Props {
   agency: RentalAgency;
@@ -33,7 +34,9 @@ const RentalAgencyCard = ({ agency }: Props) => {
                 </Badge>
               )}
             </div>
-            <p className="text-xs text-muted-foreground mt-0.5">{agency.type}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              {agency.type} · {NE_STATES.find((s) => s.value === agency.state)?.label}
+            </p>
           </div>
           <div className="flex items-center gap-1 shrink-0 bg-[hsl(var(--forest))]/10 px-2 py-1 rounded-full">
             <Star className="h-3 w-3 fill-[hsl(var(--earth))] text-[hsl(var(--earth))]" />

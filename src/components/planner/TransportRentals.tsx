@@ -33,7 +33,7 @@ import { toast } from "@/hooks/use-toast";
 import { exportRentalVoucherPdf } from "@/utils/exportUtils";
 import UnionHelper from "./UnionHelper";
 import RentalAgencyCard from "./RentalAgencyCard";
-import { RENTAL_AGENCIES } from "./rental-data";
+import { RENTAL_AGENCIES, NE_STATES, type NEState } from "./rental-data";
 
 const TAXI_UNION_STATES = ["meghalaya", "arunachal pradesh", "arunachal"];
 const WHATSAPP_NUMBER = "919876543210";
@@ -50,6 +50,7 @@ const TransportRentals = () => {
   const [selectedAgency, setSelectedAgency] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [stateFilter, setStateFilter] = useState<NEState | "all">("all");
 
   const showTaxiAlert =
     destination.length > 0 &&
@@ -60,11 +61,12 @@ const TransportRentals = () => {
   const filteredAgencies = RENTAL_AGENCIES.filter((a) => {
     const matchesCategory = categoryFilter === "all" || a.category === categoryFilter || a.category === "both";
     const matchesDrive = a.driveType === "both" || a.driveType === driveMode;
+    const matchesState = stateFilter === "all" || a.state === stateFilter;
     const matchesSearch =
       searchQuery === "" ||
       a.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       a.description.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesCategory && matchesDrive && matchesSearch;
+    return matchesCategory && matchesDrive && matchesState && matchesSearch;
   });
 
   const handleWhatsAppBook = async () => {
@@ -158,16 +160,36 @@ const TransportRentals = () => {
 
       {/* Search + Filters + Count — compact toolbar */}
       <div className="space-y-3">
-        <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Search agencies..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9"
-            />
+        <div className="flex flex-col gap-3">
+          {/* Row 1: Search + State dropdown */}
+          <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search agencies..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-9"
+              />
+            </div>
+            <Select value={stateFilter} onValueChange={(v) => setStateFilter(v as NEState | "all")}>
+              <SelectTrigger className="w-full sm:w-52">
+                <MapPin className="h-3.5 w-3.5 mr-1.5 text-muted-foreground" />
+                <SelectValue placeholder="All States" />
+              </SelectTrigger>
+              <SelectContent>
+                {NE_STATES.map((s) => {
+                  const count = RENTAL_AGENCIES.filter((a) => s.value === "all" || a.state === s.value).length;
+                  return (
+                    <SelectItem key={s.value} value={s.value}>
+                      {s.label} ({count})
+                    </SelectItem>
+                  );
+                })}
+              </SelectContent>
+            </Select>
           </div>
+          {/* Row 2: Vehicle category pills */}
           <div className="flex gap-1.5 flex-wrap">
             {(["all", "car", "bike", "both"] as const).map((cat) => (
               <Button
@@ -188,6 +210,11 @@ const TransportRentals = () => {
         <div className="flex items-center justify-between">
           <h3 className="text-lg font-bold text-foreground">
             {withDriver ? "With-Driver Agencies" : "Self-Drive Agencies"}
+            {stateFilter !== "all" && (
+              <span className="text-sm font-normal text-muted-foreground ml-2">
+                in {NE_STATES.find((s) => s.value === stateFilter)?.label}
+              </span>
+            )}
           </h3>
           <Badge variant="secondary" className="text-xs">
             {filteredAgencies.length} results
