@@ -14,9 +14,10 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { FileDown, CheckCircle2, AlertCircle, Loader2, ExternalLink } from "lucide-react";
+import { FileDown, CheckCircle2, AlertCircle, Loader2, ExternalLink, ScanSearch } from "lucide-react";
 import { PERMIT_DATA, type PermitInfo } from "@/components/northeast/PermitGate";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 import jsPDF from "jspdf";
 
 interface UserDetails {
@@ -37,6 +38,7 @@ interface ILPDraftGeneratorProps {
   hasPhoto: boolean;
   hasPAN: boolean;
   tripDate?: string | null;
+  aadhaarFilePath?: string | null;
 }
 
 const ILPDraftGenerator = ({
@@ -46,9 +48,11 @@ const ILPDraftGenerator = ({
   hasPhoto,
   hasPAN,
   tripDate,
+  aadhaarFilePath,
 }: ILPDraftGeneratorProps) => {
   const [open, setOpen] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [scanning, setScanning] = useState(false);
   const [details, setDetails] = useState<UserDetails>({
     fullName: profileName || "",
     fatherName: "",
@@ -59,6 +63,38 @@ const ILPDraftGenerator = ({
     travelDates: tripDate || "",
     placeToVisit: "",
   });
+
+  const runOCR = async () => {
+    if (!aadhaarFilePath) {
+      toast.error("No Aadhaar document found in your vault. Please upload one first.");
+      return;
+    }
+    setScanning(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("ocr-aadhaar", {
+        body: { filePath: aadhaarFilePath },
+      });
+      if (error) throw error;
+      if (data?.aadhaarNumber) {
+        setDetails((prev) => ({
+          ...prev,
+          aadhaarNumber: data.aadhaarNumber,
+          ...(data.fullName && !prev.fullName ? { fullName: data.fullName } : {}),
+          ...(data.address && !prev.address ? { address: data.address } : {}),
+        }));
+        toast.success("Aadhaar details extracted!", {
+          description: `Number: ${data.aadhaarNumber}`,
+        });
+      } else {
+        toast.info("Could not detect an Aadhaar number. Please enter it manually.");
+      }
+    } catch (err: any) {
+      console.error("OCR error:", err);
+      toast.error(err?.message || "OCR scan failed. Please enter details manually.");
+    } finally {
+      setScanning(false);
+    }
+  };
 
   const permit = PERMIT_DATA[state];
   if (!permit) return null;
@@ -280,11 +316,30 @@ const ILPDraftGenerator = ({
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-xs">Aadhaar Number</Label>
+                  <Label className="text-xs flex items-center gap-1.5">
+                    Aadhaar Number
+                    {hasAadhaar && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        className="h-5 px-1.5 text-xs gap-1 text-primary hover:text-primary/80"
+                        onClick={runOCR}
+                        disabled={scanning}
+                      >
+                        {scanning ? (
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                        ) : (
+                          <ScanSearch className="h-3 w-3" />
+                        )}
+                        {scanning ? "Scanning…" : "Auto-detect"}
+                      </Button>
+                    )}
+                  </Label>
                   <Input
                     value={details.aadhaarNumber}
                     onChange={(e) => setDetails({ ...details, aadhaarNumber: e.target.value })}
-                    placeholder="XXXX XXXX XXXX"
+                    placeholder={hasAadhaar ? "Click Auto-detect or type manually" : "XXXX XXXX XXXX"}
                     maxLength={14}
                   />
                 </div>

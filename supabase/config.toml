@@ -82,3 +82,6 @@ verify_jwt = false
 
 [functions.road-scrape]
 verify_jwt = false
+
+[functions.ocr-aadhaar]
+verify_jwt = false

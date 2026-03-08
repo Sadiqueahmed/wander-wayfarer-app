@@ -49,6 +49,7 @@ const PermitStatusTracker = ({ userId }: PermitStatusTrackerProps) => {
   const [tripDate, setTripDate] = useState("");
   const [profileName, setProfileName] = useState("");
   const [vaultDocs, setVaultDocs] = useState<string[]>([]);
+  const [aadhaarFilePath, setAadhaarFilePath] = useState<string | null>(null);
 
   useEffect(() => {
     fetchPermits();
@@ -65,9 +66,13 @@ const PermitStatusTracker = ({ userId }: PermitStatusTrackerProps) => {
 
     const { data: docs } = await supabase
       .from("permit_documents" as any)
-      .select("document_type")
+      .select("document_type, file_path")
       .eq("user_id", userId);
-    if (docs) setVaultDocs((docs as any[]).map((d: any) => d.document_type));
+    if (docs) {
+      setVaultDocs((docs as any[]).map((d: any) => d.document_type));
+      const aadhaarDoc = (docs as any[]).find((d: any) => d.document_type === "aadhaar");
+      setAadhaarFilePath(aadhaarDoc?.file_path || null);
+    }
   };
 
   // Check for upcoming trips & expiry reminders
@@ -250,6 +255,7 @@ const PermitStatusTracker = ({ userId }: PermitStatusTrackerProps) => {
                       hasPhoto={vaultDocs.includes("passport_photo")}
                       hasPAN={vaultDocs.includes("pan")}
                       tripDate={permit.trip_date}
+                      aadhaarFilePath={aadhaarFilePath}
                     />
                   )}
                 </div>
