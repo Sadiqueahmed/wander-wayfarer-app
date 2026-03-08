@@ -66,9 +66,13 @@ const PermitStatusTracker = ({ userId }: PermitStatusTrackerProps) => {
 
     const { data: docs } = await supabase
       .from("permit_documents" as any)
-      .select("document_type")
+      .select("document_type, file_path")
       .eq("user_id", userId);
-    if (docs) setVaultDocs((docs as any[]).map((d: any) => d.document_type));
+    if (docs) {
+      setVaultDocs((docs as any[]).map((d: any) => d.document_type));
+      const aadhaarDoc = (docs as any[]).find((d: any) => d.document_type === "aadhaar");
+      setAadhaarFilePath(aadhaarDoc?.file_path || null);
+    }
   };
 
   // Check for upcoming trips & expiry reminders
