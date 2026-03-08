@@ -1255,6 +1255,7 @@ const PlanTrip = () => {
                     routeData={routeData}
                     dayPlans={dayPlans}
                     aiItinerary={aiItinerary}
+                    aiBudget={aiBudget}
                     fuelCost={calculateFuelCost()}
                     disabled={waypoints.filter(wp => wp.lat !== 0 && wp.lng !== 0).length < 2}
                   />
