@@ -43,4 +43,7 @@ export interface HighwayStatus {
   status: RoadStatus;
   statusText: string;
   recommendation: string;
+  trafficDuration?: string;
+  normalDuration?: string;
+  distance?: string;
 }
