@@ -17,7 +17,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Users, Lock, Globe, ArrowLeft, Calendar, MapPin, Plus, Crown, CheckCircle2 } from "lucide-react";
+import { Users, Lock, Globe, ArrowLeft, Calendar, MapPin, Plus, Crown, CheckCircle2, Building2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import type { CommunityPost } from "@/hooks/useCommunityPosts";
 
