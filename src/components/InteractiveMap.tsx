@@ -12,6 +12,7 @@ import { Search, Navigation, Layers, Bike, ShieldCheck, Zap, ParkingCircle, Aler
 import { getGoogleMapsLoader } from '@/config/googleMaps';
 import { useSosRequests, SosRequest } from '@/hooks/useSosRequests';
 import { formatDistanceToNow } from 'date-fns';
+import SosChatThread from '@/components/SosChatThread';
 
 interface InteractiveMapProps {
   className?: string;
