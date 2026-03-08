@@ -126,6 +126,10 @@ const Profile = () => {
               />
             </TabsContent>
 
+            <TabsContent value="rides">
+              <MyRides userId={user!.id} />
+            </TabsContent>
+
             <TabsContent value="garage">
               <MyGarage userId={user!.id} />
             </TabsContent>
