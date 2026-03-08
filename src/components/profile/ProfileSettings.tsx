@@ -102,7 +102,8 @@ const ProfileSettings = ({ user, profile, onProfileUpdate }: ProfileSettingsProp
     }
   };
 
-  const displayAvatar = avatarPreview || formData.avatar_url;
+  const defaultAvatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(formData.full_name || user.email || "U")}&background=random&color=fff&size=256&bold=true`;
+  const displayAvatar = avatarPreview || formData.avatar_url || defaultAvatar;
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
