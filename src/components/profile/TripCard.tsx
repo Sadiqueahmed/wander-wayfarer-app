@@ -76,6 +76,9 @@ const TripCard = ({ trip, variant, userId, onUpdate }: TripCardProps) => {
   const [loadingDiary, setLoadingDiary] = useState(false);
   const [savingEntry, setSavingEntry] = useState<string | null>(null);
   const [uploadingPhoto, setUploadingPhoto] = useState<string | null>(null);
+  const [showVibeRating, setShowVibeRating] = useState(false);
+  const [vibeTargetUser, setVibeTargetUser] = useState<{ id: string; name: string } | null>(null);
+  const [tripParticipants, setTripParticipants] = useState<{ user_id: string; full_name: string }[]>([]);
 
   const tripDays = (() => {
     if (!trip.start_date || !trip.end_date) return 1;
