@@ -138,6 +138,53 @@ const STATE_CONTACTS: Record<string, { name: string; number: string; icon: strin
 
 const NE_STATE_NAMES = Object.keys(STATE_CONTACTS);
 
+/** ILP (Inner Line Permit) requirement data */
+const ILP_STATES: Record<string, { portalUrl: string; fee: string; validity: string; processingDays: string; docs: string[]; tips: string[] }> = {
+  'Arunachal Pradesh': {
+    portalUrl: 'https://arunachalilp.com',
+    fee: '₹100 (Indian) / ₹500–₹2000 (Foreign)',
+    validity: '15–30 days',
+    processingDays: '2–7 working days',
+    docs: ['Aadhaar Card / Voter ID', 'Passport-size photos (2)', 'Travel itinerary with dates', 'Hotel booking confirmation'],
+    tips: ['Apply at least 2 weeks before travel', 'Carry 4+ printed copies — checkpoints retain them', 'Separate permits needed for different districts', 'Tawang requires additional Protected Area Permit for foreigners'],
+  },
+  'Nagaland': {
+    portalUrl: 'https://ilp.nagaland.gov.in',
+    fee: '₹100 (Indian) / ₹500 (Foreign)',
+    validity: '10 days (extendable)',
+    processingDays: '1–3 working days',
+    docs: ['Aadhaar Card / Passport', 'Passport-size photos (2)', 'Travel itinerary'],
+    tips: ['Can be obtained at Dimapur entry point', 'Hornbill Festival (Dec) may have streamlined permits', 'Keep copies for each checkpoint crossing'],
+  },
+  'Mizoram': {
+    portalUrl: 'https://mizoramilp.mizoram.gov.in',
+    fee: '₹100 (Indian)',
+    validity: '15 days (extendable)',
+    processingDays: '1–3 working days',
+    docs: ['Aadhaar Card / Voter ID', 'Passport-size photos (2)', 'Travel itinerary'],
+    tips: ['Available at Silchar (Assam) entry gate', 'Online application recommended for faster processing'],
+  },
+  'Manipur': {
+    portalUrl: 'https://manipurilp.mn.gov.in',
+    fee: '₹100 (Indian)',
+    validity: '15 days',
+    processingDays: '1–3 working days',
+    docs: ['Aadhaar Card / Voter ID', 'Passport-size photos (2)', 'Travel purpose declaration'],
+    tips: ['ILP mandatory since Jan 2020 for all Indian citizens', 'Can apply at Jiribam / Mao Gate entry points'],
+  },
+};
+
+const ILP_STATE_NAMES = Object.keys(ILP_STATES);
+
+/** Detect ILP-required states from waypoints */
+function detectILPStates(waypoints: any[]): string[] {
+  const text = waypoints
+    .map((w: any) => `${w.name || ''} ${w.address || ''}`)
+    .join(' ')
+    .toLowerCase();
+  return ILP_STATE_NAMES.filter((s) => text.includes(s.toLowerCase()));
+}
+
 /** Detect NE states from waypoint names/addresses */
 function detectRouteStates(waypoints: any[]): string[] {
   const text = waypoints
