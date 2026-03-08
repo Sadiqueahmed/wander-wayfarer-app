@@ -8,7 +8,7 @@ const stats = [
   { icon: Award, value: "4.9★", label: "User Rating" },
 ];
 
-const TrustBanner = () => {
+const TrustBanner = ({ className }: { className?: string }) => {
   return (
     <section className="py-12 bg-muted/50 border-y border-border/50">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
