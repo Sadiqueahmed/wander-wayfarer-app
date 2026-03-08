@@ -33,7 +33,7 @@ import { toast } from "@/hooks/use-toast";
 import { exportRentalVoucherPdf } from "@/utils/exportUtils";
 import UnionHelper from "./UnionHelper";
 import RentalAgencyCard from "./RentalAgencyCard";
-import { RENTAL_AGENCIES } from "./rental-data";
+import { RENTAL_AGENCIES, NE_STATES, type NEState } from "./rental-data";
 
 const TAXI_UNION_STATES = ["meghalaya", "arunachal pradesh", "arunachal"];
 const WHATSAPP_NUMBER = "919876543210";
