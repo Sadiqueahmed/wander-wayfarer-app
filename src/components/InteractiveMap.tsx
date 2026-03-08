@@ -241,6 +241,8 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
       bikerMarkers.current = [];
       sosMarkers.current.forEach(marker => marker.setMap(null));
       sosMarkers.current = [];
+      pitStopMarkersRef.current.forEach(marker => marker.setMap(null));
+      pitStopMarkersRef.current = [];
     };
   }, [initialCenter, initialZoom, showControls]);
 
