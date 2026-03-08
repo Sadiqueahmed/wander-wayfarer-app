@@ -71,15 +71,15 @@ const Hero = () => {
           </p>
 
           {/* Trust badges */}
-          <div className="flex items-center justify-center gap-4 mb-8 flex-wrap">
-            <span className="inline-flex items-center gap-1.5 text-xs text-white/80 bg-white/10 px-3 py-1.5 rounded-full backdrop-blur-sm">
-              <ShieldCheck className="h-3.5 w-3.5" /> ILP Permit Detection
+          <div className="flex items-center justify-center gap-2 sm:gap-4 mb-6 sm:mb-8 flex-wrap px-2">
+            <span className="inline-flex items-center gap-1 sm:gap-1.5 text-[10px] sm:text-xs text-white/80 bg-white/10 px-2 sm:px-3 py-1 sm:py-1.5 rounded-full backdrop-blur-sm">
+              <ShieldCheck className="h-3 w-3 sm:h-3.5 sm:w-3.5" /> ILP Permit Detection
             </span>
-            <span className="inline-flex items-center gap-1.5 text-xs text-white/80 bg-white/10 px-3 py-1.5 rounded-full backdrop-blur-sm">
-              <Mountain className="h-3.5 w-3.5" /> 1.5× Mountain Buffer ETA
+            <span className="inline-flex items-center gap-1 sm:gap-1.5 text-[10px] sm:text-xs text-white/80 bg-white/10 px-2 sm:px-3 py-1 sm:py-1.5 rounded-full backdrop-blur-sm">
+              <Mountain className="h-3 w-3 sm:h-3.5 sm:w-3.5" /> 1.5× Mountain Buffer
             </span>
-            <span className="inline-flex items-center gap-1.5 text-xs text-white/80 bg-white/10 px-3 py-1.5 rounded-full backdrop-blur-sm">
-              <MapPin className="h-3.5 w-3.5" /> Live Road Status
+            <span className="inline-flex items-center gap-1 sm:gap-1.5 text-[10px] sm:text-xs text-white/80 bg-white/10 px-2 sm:px-3 py-1 sm:py-1.5 rounded-full backdrop-blur-sm">
+              <MapPin className="h-3 w-3 sm:h-3.5 sm:w-3.5" /> Live Road Status
             </span>
           </div>
 
