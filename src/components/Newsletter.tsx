@@ -102,8 +102,10 @@ const Newsletter = () => {
                 type="submit"
                 size="lg"
                 className="h-12 px-8 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold"
+                disabled={isLoading}
               >
-                Subscribe
+                {isLoading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+                {isLoading ? "Subscribing..." : "Subscribe"}
               </Button>
             </form>
           )}
