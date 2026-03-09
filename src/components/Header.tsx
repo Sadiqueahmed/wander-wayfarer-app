@@ -248,7 +248,7 @@ const Header = () => {
               ))}
             </nav>
 
-            <div className="hidden md:flex items-center space-x-4">
+            <div className="hidden lg:flex items-center space-x-3">
               <Button variant="ghost" size="sm" onClick={() => setSearchOpen(true)}>
                 <Search className="h-4 w-4 mr-2" />
                 Search
