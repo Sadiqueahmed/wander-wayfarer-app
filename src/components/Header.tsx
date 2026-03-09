@@ -224,6 +224,7 @@ const Header = () => {
     { name: "Northeast India", href: "/northeast" },
     { name: "Guides", href: "/guides" },
     { name: "Community", href: "/community" },
+    { name: "About Us", href: "/about" },
   ];
 
   return (
@@ -238,20 +239,16 @@ const Header = () => {
               </span>
             </a>
 
-            <nav className="hidden md:flex items-center space-x-8">
+            <nav className="hidden lg:flex items-center space-x-6 xl:space-x-8">
               {navigation.map((item) => (
                 <a key={item.name} href={item.href}
-                  className="text-foreground hover:text-primary transition-colors duration-200 font-medium">
+                  className="text-foreground hover:text-primary transition-colors duration-200 font-medium text-sm xl:text-base whitespace-nowrap">
                   {item.name}
                 </a>
               ))}
-              <a href="/about"
-                className="text-foreground hover:text-primary transition-colors duration-200 font-medium flex items-center">
-                About Us
-              </a>
             </nav>
 
-            <div className="hidden md:flex items-center space-x-4">
+            <div className="hidden lg:flex items-center space-x-3">
               <Button variant="ghost" size="sm" onClick={() => setSearchOpen(true)}>
                 <Search className="h-4 w-4 mr-2" />
                 Search
@@ -312,7 +309,7 @@ const Header = () => {
             </div>
 
             {/* Mobile: search + menu */}
-            <div className="flex md:hidden items-center space-x-2">
+            <div className="flex lg:hidden items-center space-x-2">
               <Button variant="ghost" size="icon" onClick={() => setSearchOpen(true)}>
                 <Search className="h-5 w-5" />
               </Button>
