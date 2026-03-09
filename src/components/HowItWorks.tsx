@@ -122,9 +122,8 @@ const HowItWorks = () => {
           className="text-center mt-14"
         >
           <a
-            href="/ai-planner"
-            className="inline-flex items-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground px-8 py-3.5 rounded-lg font-semibold transition-colors shadow-lg shadow-primary/20"
             href="/plan"
+            className="inline-flex items-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground px-8 py-3.5 rounded-lg font-semibold transition-colors shadow-lg shadow-primary/20"
           >
             <CheckCircle2 className="h-5 w-5" />
             Start Planning Now — It's Free
