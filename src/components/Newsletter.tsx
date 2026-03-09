@@ -1,18 +1,43 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Mail, CheckCircle, Sparkles } from "lucide-react";
+import { Mail, CheckCircle, Sparkles, Loader2 } from "lucide-react";
 import { motion } from "framer-motion";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "@/hooks/use-toast";
 
 const Newsletter = () => {
   const [email, setEmail] = useState("");
   const [isSubscribed, setIsSubscribed] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (email) {
-      setIsSubscribed(true);
+    if (!email) return;
+
+    setIsLoading(true);
+    try {
+      const { error } = await supabase
+        .from("newsletter_subscribers" as any)
+        .insert({ email: email.trim().toLowerCase() } as any);
+
+      if (error) {
+        if (error.code === "23505") {
+          toast({ title: "You're already subscribed!", description: "This email is already on our list." });
+          setIsSubscribed(true);
+        } else {
+          throw error;
+        }
+      } else {
+        setIsSubscribed(true);
+        toast({ title: "Subscribed!", description: "Welcome to the TripWeave newsletter." });
+      }
       setEmail("");
+    } catch (err) {
+      console.error("Newsletter subscribe error:", err);
+      toast({ title: "Something went wrong", description: "Please try again later.", variant: "destructive" });
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -77,8 +102,10 @@ const Newsletter = () => {
                 type="submit"
                 size="lg"
                 className="h-12 px-8 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold"
+                disabled={isLoading}
               >
-                Subscribe
+                {isLoading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+                {isLoading ? "Subscribing..." : "Subscribe"}
               </Button>
             </form>
           )}
