@@ -224,6 +224,7 @@ const Header = () => {
     { name: "Northeast India", href: "/northeast" },
     { name: "Guides", href: "/guides" },
     { name: "Community", href: "/community" },
+    { name: "About Us", href: "/about" },
   ];
 
   return (
