@@ -213,6 +213,39 @@ const PlanTrip = () => {
     });
   }, []); // Run once on mount
 
+  // Pre-fill from Hero search card
+  useEffect(() => {
+    const from = searchParams.get('from');
+    const to = searchParams.get('to');
+    const date = searchParams.get('date');
+    const travelers = searchParams.get('travelers');
+
+    if (!from && !to) return;
+
+    setTripData(prev => ({
+      ...prev,
+      startLocation: from || prev.startLocation,
+      endLocation: to || prev.endLocation,
+      startDate: date || prev.startDate,
+      travelers: travelers ? parseInt(travelers.replace('+', '')) || prev.travelers : prev.travelers,
+    }));
+
+    // Also update waypoints with names
+    setWaypoints(prev => {
+      const existing = prev.length > 0 ? prev : [
+        { id: 'start', name: '', lat: 0, lng: 0, type: 'start' as const },
+        { id: 'end', name: '', lat: 0, lng: 0, type: 'end' as const },
+      ];
+      return existing.map(wp => {
+        if (wp.type === 'start' && from) return { ...wp, name: from };
+        if (wp.type === 'end' && to) return { ...wp, name: to };
+        return wp;
+      });
+    });
+
+    setSearchParams({}, { replace: true });
+  }, []);
+
 
   const triggerAutoSave = useCallback(() => {
     if (!autoSaveEnabled || !user || !currentTripId || saving) return;
