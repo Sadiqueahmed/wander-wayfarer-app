@@ -239,17 +239,13 @@ const Header = () => {
               </span>
             </a>
 
-            <nav className="hidden md:flex items-center space-x-8">
+            <nav className="hidden lg:flex items-center space-x-6 xl:space-x-8">
               {navigation.map((item) => (
                 <a key={item.name} href={item.href}
-                  className="text-foreground hover:text-primary transition-colors duration-200 font-medium">
+                  className="text-foreground hover:text-primary transition-colors duration-200 font-medium text-sm xl:text-base whitespace-nowrap">
                   {item.name}
                 </a>
               ))}
-              <a href="/about"
-                className="text-foreground hover:text-primary transition-colors duration-200 font-medium flex items-center">
-                About Us
-              </a>
             </nav>
 
             <div className="hidden md:flex items-center space-x-4">
