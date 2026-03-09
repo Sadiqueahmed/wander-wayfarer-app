@@ -1,118 +1,10 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
-import { Search, MapPin, Calendar, Users, Compass, Mountain, ShieldCheck, Loader2 } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
-
-interface DestinationSuggestion {
-  id: string;
-  name: string;
-  location: string;
-  state: string | null;
-}
-
-const useSuggestions = (query: string) => {
-  const [suggestions, setSuggestions] = useState<DestinationSuggestion[]>([]);
-  const [loading, setLoading] = useState(false);
-  const timerRef = useRef<ReturnType<typeof setTimeout>>();
-
-  useEffect(() => {
-    if (query.length < 2) {
-      setSuggestions([]);
-      return;
-    }
-    clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(async () => {
-      setLoading(true);
-      const { data } = await supabase
-        .from("destinations")
-        .select("id, name, location, state")
-        .or(`name.ilike.%${query}%,location.ilike.%${query}%,state.ilike.%${query}%`)
-        .order("rating", { ascending: false })
-        .limit(6);
-      setSuggestions((data as DestinationSuggestion[]) || []);
-      setLoading(false);
-    }, 300);
-    return () => clearTimeout(timerRef.current);
-  }, [query]);
-
-  return { suggestions, loading };
-};
-
-interface AutocompleteInputProps {
-  placeholder: string;
-  value: string;
-  onChange: (v: string) => void;
-  icon: React.ReactNode;
-  label: string;
-}
-
-const AutocompleteInput = ({ placeholder, value, onChange, icon, label }: AutocompleteInputProps) => {
-  const [focused, setFocused] = useState(false);
-  const { suggestions, loading } = useSuggestions(value);
-  const wrapperRef = useRef<HTMLDivElement>(null);
-
-  const handleSelect = (name: string, location: string) => {
-    onChange(`${name}, ${location}`);
-    setFocused(false);
-  };
-
-  // Close on outside click
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) {
-        setFocused(false);
-      }
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, []);
-
-  const showDropdown = focused && value.length >= 2 && (suggestions.length > 0 || loading);
-
-  return (
-    <div className="space-y-1.5" ref={wrapperRef}>
-      <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide flex items-center">
-        {icon} {label}
-      </label>
-      <div className="relative">
-        <Input
-          placeholder={placeholder}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          onFocus={() => setFocused(true)}
-          className="h-11"
-        />
-        {showDropdown && (
-          <div className="absolute z-50 top-full left-0 right-0 mt-1 bg-background border border-border rounded-lg shadow-lg overflow-hidden max-h-60 overflow-y-auto">
-            {loading ? (
-              <div className="flex items-center gap-2 px-3 py-3 text-sm text-muted-foreground">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" /> Searching…
-              </div>
-            ) : (
-              suggestions.map((d) => (
-                <button
-                  key={d.id}
-                  type="button"
-                  className="w-full text-left px-3 py-2.5 hover:bg-muted/60 transition-colors flex items-start gap-2.5"
-                  onMouseDown={() => handleSelect(d.name, d.location)}
-                >
-                  <MapPin className="h-4 w-4 text-primary mt-0.5 shrink-0" />
-                  <div>
-                    <p className="text-sm font-medium text-foreground">{d.name}</p>
-                    <p className="text-xs text-muted-foreground">{d.location}{d.state ? ` · ${d.state}` : ""}</p>
-                  </div>
-                </button>
-              ))
-            )}
-          </div>
-        )}
-      </div>
-    </div>
-  );
-};
+import { Search, MapPin, Calendar, Users, Compass, Mountain, ShieldCheck } from "lucide-react";
+import PlacesAutocomplete from "@/components/planner/PlacesAutocomplete";
 
 const Hero = () => {
   const [searchData, setSearchData] = useState({
@@ -202,20 +94,35 @@ const Hero = () => {
               }}
             >
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
-                <AutocompleteInput
-                  placeholder="Delhi, Kolkata, Guwahati…"
-                  value={searchData.from}
-                  onChange={(v) => handleInputChange("from", v)}
-                  icon={<MapPin className="h-3.5 w-3.5 mr-1.5 text-primary" />}
-                  label="From"
-                />
-                <AutocompleteInput
-                  placeholder="Tawang, Ziro, Kohima…"
-                  value={searchData.to}
-                  onChange={(v) => handleInputChange("to", v)}
-                  icon={<MapPin className="h-3.5 w-3.5 mr-1.5 text-forest" />}
-                  label="To"
-                />
+                {/* From — Google Places */}
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide flex items-center">
+                    <MapPin className="h-3.5 w-3.5 mr-1.5 text-primary" /> From
+                  </label>
+                  <PlacesAutocomplete
+                    value={searchData.from}
+                    onChange={(v) => handleInputChange("from", v)}
+                    onPlaceSelect={(place) => handleInputChange("from", place.address)}
+                    placeholder="Delhi, Kolkata, Guwahati…"
+                    className="h-11"
+                  />
+                </div>
+
+                {/* To — Google Places */}
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide flex items-center">
+                    <MapPin className="h-3.5 w-3.5 mr-1.5 text-forest" /> To
+                  </label>
+                  <PlacesAutocomplete
+                    value={searchData.to}
+                    onChange={(v) => handleInputChange("to", v)}
+                    onPlaceSelect={(place) => handleInputChange("to", place.address)}
+                    placeholder="Tawang, Ziro, Kohima…"
+                    className="h-11"
+                  />
+                </div>
+
+                {/* Departure */}
                 <div className="space-y-1.5">
                   <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide flex items-center">
                     <Calendar className="h-3.5 w-3.5 mr-1.5 text-river" /> Departure
@@ -227,6 +134,8 @@ const Hero = () => {
                     className="h-11"
                   />
                 </div>
+
+                {/* Travellers */}
                 <div className="space-y-1.5">
                   <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide flex items-center">
                     <Users className="h-3.5 w-3.5 mr-1.5 text-travel-warning" /> Travellers
