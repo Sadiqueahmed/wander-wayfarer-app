@@ -145,6 +145,24 @@ const PlanTrip = () => {
     return isHillRoute ? routeData.duration * 1.5 : routeData.duration;
   }, [routeData.duration, isHillRoute]);
 
+  const hasValidCoordinates = useCallback((waypoint: Waypoint) => waypoint.lat !== 0 && waypoint.lng !== 0, []);
+
+  const unresolvedWaypoints = useMemo(
+    () => waypoints.filter((wp) => wp.name.trim() && !hasValidCoordinates(wp)),
+    [waypoints, hasValidCoordinates]
+  );
+
+  const validWaypointCount = useMemo(
+    () => waypoints.filter(hasValidCoordinates).length,
+    [waypoints, hasValidCoordinates]
+  );
+
+  const canOptimizeRoute = useMemo(() => {
+    const hasStart = waypoints.some((wp) => wp.type === 'start' && hasValidCoordinates(wp));
+    const hasEnd = waypoints.some((wp) => wp.type === 'end' && hasValidCoordinates(wp));
+    return unresolvedWaypoints.length === 0 && validWaypointCount >= 3 && hasStart && hasEnd;
+  }, [waypoints, unresolvedWaypoints.length, validWaypointCount, hasValidCoordinates]);
+
 
   // Check authentication status
   useEffect(() => {
@@ -707,6 +725,16 @@ const PlanTrip = () => {
   };
 
   const optimizeRoute = async () => {
+    if (unresolvedWaypoints.length > 0) {
+      const pending = unresolvedWaypoints[0];
+      toast({
+        title: "Coordinates required",
+        description: `Add a confirmed map result for ${pending.name} before optimizing the route.`,
+        variant: "destructive"
+      });
+      return;
+    }
+
     const validWaypoints = waypoints.filter(wp => wp.lat !== 0 && wp.lng !== 0);
     
     if (validWaypoints.length < 3) {
@@ -774,6 +802,29 @@ const PlanTrip = () => {
     } finally {
       setOptimizing(false);
     }
+  };
+
+  const handleOptimizeRouteClick = () => {
+    if (!canOptimizeRoute) {
+      if (unresolvedWaypoints.length > 0) {
+        const pendingNames = unresolvedWaypoints.slice(0, 2).map((wp) => wp.name).join(', ');
+        toast({
+          title: "Confirm all stop coordinates",
+          description: `Please select a map suggestion for ${pendingNames}${unresolvedWaypoints.length > 2 ? ' and the remaining stops' : ''} before using AI Optimize Route.`,
+          variant: "destructive"
+        });
+        return;
+      }
+
+      toast({
+        title: "More waypoints needed",
+        description: "Add valid start, end, and at least one stop with coordinates to optimize the route.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    void optimizeRoute();
   };
 
   const generateAIItinerary = async () => {
@@ -1165,10 +1216,11 @@ const PlanTrip = () => {
 
                 <div className="flex gap-2">
                   <Button 
-                    onClick={optimizeRoute}
-                    disabled={optimizing || saving || waypoints.filter(wp => wp.lat !== 0 && wp.lng !== 0).length < 3}
-                    className="flex-1 gradient-hero text-white border-0"
-                    title="AI-powered route optimization for efficiency"
+                    onClick={handleOptimizeRouteClick}
+                    disabled={optimizing || saving}
+                    aria-disabled={!canOptimizeRoute}
+                    className={`flex-1 gradient-hero text-white border-0 ${!canOptimizeRoute ? 'opacity-50 cursor-not-allowed' : ''}`}
+                    title={!canOptimizeRoute ? "All selected stops need valid coordinates before optimization" : "AI-powered route optimization for efficiency"}
                   >
                     {optimizing ? (
                       <>
