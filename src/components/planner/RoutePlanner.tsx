@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
@@ -46,6 +46,7 @@ interface RoutePlannerProps {
 // Route planner - uses edge functions for geocoding and directions
 const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypoints }) => {
   const { toast } = useToast();
+  const geocodeRequestRef = useRef<Record<string, number>>({});
   const [waypoints, setWaypoints] = useState<Waypoint[]>(
     initialWaypoints && initialWaypoints.length > 0 
       ? initialWaypoints 
@@ -62,6 +63,8 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
   const [routeData, setRouteData] = useState<RouteData>({});
   const [nearbyPOIs, setNearbyPOIs] = useState<any[]>([]);
 
+  const hasValidCoordinates = useCallback((waypoint: Waypoint) => waypoint.lat !== 0 && waypoint.lng !== 0, []);
+
   // Debounced geocoding
   const debounceGeocoding = useCallback(
     (() => {
@@ -76,56 +79,97 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
     []
   );
 
-  const geocodeLocation = async (query: string, waypointId: string) => {
-    if (!query.trim()) return;
+  const geocodeLocation = async (
+    query: string,
+    waypointId: string,
+    options?: { placeId?: string; silent?: boolean; preferPlaceId?: boolean }
+  ) => {
+    if (!query.trim() && !options?.placeId) return false;
+
+    const requestId = Date.now();
+    geocodeRequestRef.current[waypointId] = requestId;
 
     console.log('Starting geocoding for:', query, waypointId);
     
     try {
-      const { data, error } = await supabase.functions.invoke('geocoding', {
-        body: { address: query }
-      });
-      
-      console.log('Geocoding response:', { data, error });
-      
-      if (error) {
-        console.error('Supabase function error:', error);
-        throw error;
-      }
-      
-      if (data && data.results && data.results.length > 0) {
-        const result = data.results[0];
-        const lat = result.geometry.location.lat;
-        const lng = result.geometry.location.lng;
-        
-        console.log('Geocoding successful:', { lat, lng, address: result.formatted_address });
-        
-        setWaypoints(prev => prev.map(wp => 
-          wp.id === waypointId 
-            ? { ...wp, lat, lng, address: result.formatted_address, placeId: result.place_id }
-            : wp
-        ));
-        
-        toast({
-          title: "Location Found",
-          description: `Found: ${result.formatted_address}`,
+      const attempts = options?.preferPlaceId && options.placeId
+        ? [{ placeId: options.placeId, address: query }, { address: query }]
+        : [{ address: query }, ...(options?.placeId ? [{ placeId: options.placeId, address: query }] : [])];
+
+      for (const attempt of attempts) {
+        const { data, error } = await supabase.functions.invoke('geocoding', {
+          body: attempt
         });
-      } else {
-        // Name stays in place from onChange handler — permit detection still works
-        console.warn('No geocoding results found for:', query);
+        
+        console.log('Geocoding response:', { data, error, attempt });
+        
+        if (error) {
+          console.error('Supabase function error:', error);
+          continue;
+        }
+
+        if (geocodeRequestRef.current[waypointId] !== requestId) {
+          return false;
+        }
+        
+        if (data && data.results && data.results.length > 0) {
+          const result = data.results[0];
+          const lat = result.geometry.location.lat;
+          const lng = result.geometry.location.lng;
+          
+          console.log('Geocoding successful:', { lat, lng, address: result.formatted_address });
+          
+          setWaypoints(prev => prev.map(wp => 
+            wp.id === waypointId 
+              ? {
+                  ...wp,
+                  name: options?.preferPlaceId ? (result.formatted_address || wp.name) : wp.name,
+                  lat,
+                  lng,
+                  address: result.formatted_address || wp.address || query,
+                  placeId: result.place_id || options?.placeId || wp.placeId
+                }
+              : wp
+          ));
+          
+          if (!options?.silent) {
+            toast({
+              title: "Location Found",
+              description: `Found: ${result.formatted_address}`,
+            });
+          }
+
+          return true;
+        }
+      }
+
+      console.warn('No geocoding results found for:', query);
+      if (!options?.silent) {
         toast({
-          title: "Location Saved (No Coordinates)",
-          description: "Coordinates unavailable — permit & buffer checks still active. Use map picker for route calculation.",
+          title: "Coordinates unavailable",
+          description: options?.placeId
+            ? "We couldn't confirm this place automatically. Try selecting the suggestion again or use the map picker."
+            : "We couldn't find coordinates for that location yet. Pick a suggestion or use the map picker.",
+          variant: 'destructive'
         });
       }
+
+      return false;
     } catch (error) {
-      // Graceful degradation: name is already synced, just log silently
       console.warn('Geocoding unavailable:', error);
+      if (!options?.silent) {
+        toast({
+          title: "Geocoding failed",
+          description: "We couldn't fetch coordinates for this location. Please try again or use the map picker.",
+          variant: 'destructive'
+        });
+      }
+      return false;
     }
   };
 
   const calculateRoute = async () => {
-    const validWaypoints = waypoints.filter(wp => wp.lat !== 0 && wp.lng !== 0);
+    const validWaypoints = waypoints.filter(hasValidCoordinates);
     console.log('Calculating route with waypoints:', validWaypoints);
     
     if (validWaypoints.length < 2) {
@@ -409,7 +453,7 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
 
   // Recalculate route when waypoints change, and always notify parent of name changes
   useEffect(() => {
-    const validWaypoints = waypoints.filter(wp => wp.lat !== 0 && wp.lng !== 0);
+    const validWaypoints = waypoints.filter(hasValidCoordinates);
     if (validWaypoints.length >= 2) {
       calculateRoute();
     } else {
@@ -544,10 +588,12 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
                            <div className="flex-1 relative">
                              <PlacesAutocomplete
                                value={waypoint.name}
-                               onChange={(newName) => {
-                                 setWaypoints(prev => prev.map(wp => 
-                                   wp.id === waypoint.id ? { ...wp, name: newName } : wp
-                                 ));
+                                onChange={(newName) => {
+                                  setWaypoints(prev => prev.map(wp => 
+                                    wp.id === waypoint.id
+                                      ? { ...wp, name: newName, lat: 0, lng: 0, address: undefined, placeId: undefined }
+                                      : wp
+                                  ));
                                  // Trigger debounced geocoding for manual input
                                  if (newName.trim() && newName.length > 2) {
                                    debounceGeocoding(newName, waypoint.id);
@@ -559,6 +605,12 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
                                      ? { ...wp, name: place.address, lat: place.lat, lng: place.lng, address: place.address, placeId: place.placeId }
                                      : wp
                                  ));
+
+                                  void geocodeLocation(place.address, waypoint.id, {
+                                    placeId: place.placeId,
+                                    silent: true,
+                                    preferPlaceId: true,
+                                  });
                                }}
                                 placeholder={
                                   waypoint.type === 'start' ? 'Starting location (e.g., Delhi)' :
@@ -570,7 +622,7 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
                              
                              {/* Location status indicator */}
                              <div className="absolute right-8 top-1/2 transform -translate-y-1/2">
-                               {waypoint.lat !== 0 && waypoint.lng !== 0 ? (
+                                {hasValidCoordinates(waypoint) ? (
                                  <div className="w-2 h-2 bg-green-500 rounded-full"></div>
                                ) : waypoint.name.trim() ? (
                                  <div className="w-2 h-2 bg-yellow-500 rounded-full animate-pulse"></div>
