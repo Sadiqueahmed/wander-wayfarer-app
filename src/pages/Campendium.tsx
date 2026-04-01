@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
-import { getGoogleMapsLoader } from "@/config/googleMaps";
+import { getGoogleMapsLoader, GoogleMapsConfigError } from "@/config/googleMaps";
 import {
   Search, Shield, Heart, Leaf, MapPin, Volume2,
   Snowflake, Sun, CloudRain, Mountain, Bird, Star,
@@ -92,6 +92,17 @@ const NE_STATES = [
 
 const SORT_OPTIONS = ['Popularity', 'Rating', 'Name A–Z'];
 
+const NE_STATE_VIEWPORTS: Record<string, { center: { lat: number; lng: number }; zoom: number }> = {
+  Assam: { center: { lat: 26.2, lng: 92.9 }, zoom: 7 },
+  Meghalaya: { center: { lat: 25.5, lng: 91.3 }, zoom: 8 },
+  'Arunachal Pradesh': { center: { lat: 28.1, lng: 94.5 }, zoom: 7 },
+  Nagaland: { center: { lat: 26.1, lng: 94.3 }, zoom: 8 },
+  Manipur: { center: { lat: 24.8, lng: 93.9 }, zoom: 8 },
+  Mizoram: { center: { lat: 23.2, lng: 92.8 }, zoom: 8 },
+  Tripura: { center: { lat: 23.9, lng: 91.8 }, zoom: 8 },
+  Sikkim: { center: { lat: 27.5, lng: 88.5 }, zoom: 8 },
+};
+
 const CATEGORY_COLORS: Record<string, string> = {
   campground: '#22A355', trek: '#F59E0B', viewpoint: '#3B82F6', cultural: '#EC4899',
   wildlife: '#10B981', waterfall: '#06B6D4', pass: '#EF4444', lake: '#6366F1',
@@ -117,6 +128,8 @@ const Campendium = () => {
   const [hoveredDest, setHoveredDest] = useState<string | null>(null);
   const [panelCollapsed, setPanelCollapsed] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
+  const [isMapLoaded, setIsMapLoaded] = useState(false);
+  const [mapError, setMapError] = useState<string | null>(null);
 
   // Filter & sort
   const filtered = useMemo(() => {
@@ -151,6 +164,7 @@ const Campendium = () => {
     let cancelled = false;
     const initMap = async () => {
       try {
+        setMapError(null);
         const google = await getGoogleMapsLoader();
         if (cancelled || !mapRef.current) return;
 
@@ -169,7 +183,14 @@ const Campendium = () => {
           ],
         });
         mapInstanceRef.current = map;
+        setIsMapLoaded(true);
       } catch (e) {
+        setIsMapLoaded(false);
+        setMapError(
+          e instanceof GoogleMapsConfigError
+            ? e.message
+            : 'We could not load the Northeast explorer map. Please verify the Google Maps API configuration.'
+        );
         console.error('Map init error:', e);
       }
     };
@@ -180,7 +201,7 @@ const Campendium = () => {
   // ── Update markers ──
   useEffect(() => {
     const map = mapInstanceRef.current;
-    if (!map) return;
+    if (!map || !isMapLoaded) return;
 
     // Clear old markers
     markersRef.current.forEach(({ marker }) => { marker.map = null; });
@@ -239,7 +260,29 @@ const Campendium = () => {
         });
       }
     });
-  }, [filtered]);
+  }, [filtered, isMapLoaded]);
+
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map || !isMapLoaded || selectedDest) return;
+
+    if (stateFilter !== 'All States') {
+      const viewport = NE_STATE_VIEWPORTS[stateFilter];
+      if (viewport) {
+        map.panTo(viewport.center);
+        map.setZoom(viewport.zoom);
+      }
+    }
+
+    if (filtered.length > 0) {
+      const bounds = new google.maps.LatLngBounds();
+      filtered.forEach((dest) => bounds.extend({ lat: dest.lat, lng: dest.lng }));
+      map.fitBounds(bounds, 48);
+      google.maps.event.addListenerOnce(map, 'bounds_changed', () => {
+        if (map.getZoom() && map.getZoom()! > 10) map.setZoom(10);
+      });
+    }
+  }, [filtered, isMapLoaded, selectedDest, stateFilter]);
 
   // Show InfoWindow popup helper
   const showInfoPopup = useCallback((dest: Destination) => {
@@ -609,11 +652,29 @@ const Campendium = () => {
       </button>
 
       {/* ── Map ── */}
-      <div className="flex-1 relative">
-        <div ref={mapRef} className="w-full h-full" />
+      <div className="relative min-h-[500px] flex-1">
+        <div ref={mapRef} className="h-full min-h-[500px] w-full" />
+
+        {mapError && (
+          <div className="absolute inset-0 flex items-center justify-center bg-background/95 p-6 text-center">
+            <div className="max-w-md space-y-2">
+              <p className="text-base font-semibold text-foreground">Map unavailable</p>
+              <p className="text-sm text-muted-foreground">{mapError}</p>
+            </div>
+          </div>
+        )}
+
+        {!isMapLoaded && !mapError && (
+          <div className="absolute inset-0 flex items-center justify-center bg-muted/40 backdrop-blur-sm">
+            <div className="text-center">
+              <div className="mx-auto mb-2 h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+              <p className="text-sm text-muted-foreground">Loading explorer map...</p>
+            </div>
+          </div>
+        )}
 
         {/* Map overlay controls */}
-        <div className="absolute top-4 left-4 z-10">
+        <div className="absolute left-4 top-4 z-10">
           <div className="bg-background/90 backdrop-blur-sm rounded-lg shadow-lg px-3 py-2 flex items-center gap-2">
             <Compass className="h-4 w-4 text-primary" />
             <span className="text-xs font-bold">Northeast India Explorer</span>

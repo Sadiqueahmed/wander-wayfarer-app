@@ -9,7 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Search, Navigation, Layers, Bike, ShieldCheck, Zap, ParkingCircle, AlertTriangle, Crosshair, X, Phone, Coffee, Fuel, UtensilsCrossed, Tent, Star } from 'lucide-react';
-import { getGoogleMapsLoader } from '@/config/googleMaps';
+import { getGoogleMapsLoader, GoogleMapsConfigError } from '@/config/googleMaps';
 import { useSosRequests, SosRequest } from '@/hooks/useSosRequests';
 import { formatDistanceToNow } from 'date-fns';
 import SosChatThread from '@/components/SosChatThread';
@@ -109,6 +109,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
   const map = useRef<google.maps.Map | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [isMapLoaded, setIsMapLoaded] = useState(false);
+  const [mapError, setMapError] = useState<string | null>(null);
   const [bikerMode, setBikerMode] = useState(false);
   const waypointMarkers = useRef<google.maps.Marker[]>([]);
   const poiMarkers = useRef<google.maps.Marker[]>([]);
@@ -191,10 +192,12 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
   useEffect(() => {
     if (!mapContainer.current) return;
 
-    getGoogleMapsLoader().then(() => {
+    setMapError(null);
+
+    getGoogleMapsLoader().then((googleMaps) => {
       if (!mapContainer.current) return;
 
-      map.current = new google.maps.Map(mapContainer.current, {
+      map.current = new googleMaps.maps.Map(mapContainer.current, {
         center: initialCenter,
         zoom: initialZoom,
         mapTypeControl: showControls,
@@ -229,6 +232,12 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
       setIsMapLoaded(true);
       updateWaypointMarkers();
     }).catch((error) => {
+      setIsMapLoaded(false);
+      setMapError(
+        error instanceof GoogleMapsConfigError
+          ? error.message
+          : 'We could not load Google Maps. Please verify the API key and enabled Google Maps libraries.'
+      );
       console.error('Error loading Google Maps:', error);
     });
 
@@ -245,6 +254,15 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
       pitStopMarkersRef.current = [];
     };
   }, [initialCenter, initialZoom, showControls]);
+
+  useEffect(() => {
+    if (!map.current || !isMapLoaded) return;
+
+    if (waypoints.some((waypoint) => waypoint.lat !== 0 && waypoint.lng !== 0)) return;
+
+    map.current.setCenter(initialCenter);
+    map.current.setZoom(initialZoom);
+  }, [initialCenter, initialZoom, isMapLoaded, waypoints]);
 
   // Biker POI markers
   useEffect(() => {
@@ -283,9 +301,11 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
   // Live SOS markers
   useEffect(() => {
-    if (!map.current || !isMapLoaded || !bikerMode) return;
+    if (!map.current || !isMapLoaded) return;
     sosMarkers.current.forEach(m => m.setMap(null));
     sosMarkers.current = [];
+
+    if (!bikerMode) return;
 
     activeSos.forEach(sos => {
       const marker = new google.maps.Marker({
@@ -424,7 +444,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
   };
 
   return (
-    <div className={`relative ${className}`}>
+    <div className={`relative min-h-[500px] w-full ${className}`}>
       {showSearch && isMapLoaded && (
         <Card className="absolute top-4 left-4 z-10 p-2 bg-background/95 backdrop-blur">
           <div className="flex gap-2">
@@ -669,9 +689,18 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
         </Card>
       )}
 
-      <div ref={mapContainer} className="w-full h-full rounded-lg" />
+      <div ref={mapContainer} className="h-full min-h-[500px] w-full rounded-lg" />
+
+      {mapError && (
+        <div className="absolute inset-0 flex items-center justify-center rounded-lg border bg-background/95 p-6 text-center">
+          <div className="max-w-md space-y-2">
+            <p className="text-base font-semibold text-foreground">Map unavailable</p>
+            <p className="text-sm text-muted-foreground">{mapError}</p>
+          </div>
+        </div>
+      )}
       
-      {!isMapLoaded && (
+      {!isMapLoaded && !mapError && (
         <div className="absolute inset-0 bg-muted/50 backdrop-blur-sm rounded-lg flex items-center justify-center">
           <div className="text-center">
             <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-2"></div>
