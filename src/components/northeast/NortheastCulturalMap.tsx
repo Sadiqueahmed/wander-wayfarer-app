@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { MapPin, Layers, PartyPopper, Calendar, X, Route } from 'lucide-react';
-import { getGoogleMapsLoader } from '@/config/googleMaps';
+import { getGoogleMapsLoader, GoogleMapsConfigError } from '@/config/googleMaps';
 
 /* ─── Tribal regions: approximate polygon boundaries ─── */
 const TRIBAL_REGIONS = [
@@ -258,6 +258,7 @@ const NortheastCulturalMap: React.FC<NortheastCulturalMapProps> = ({ className =
   const mapContainer = useRef<HTMLDivElement>(null);
   const mapRef = useRef<google.maps.Map | null>(null);
   const [isMapLoaded, setIsMapLoaded] = useState(false);
+  const [mapError, setMapError] = useState<string | null>(null);
 
   const [showTribes, setShowTribes] = useState(false);
   const [showFestivals, setShowFestivals] = useState(true);
@@ -273,11 +274,13 @@ const NortheastCulturalMap: React.FC<NortheastCulturalMapProps> = ({ className =
   useEffect(() => {
     if (!mapContainer.current) return;
 
+    setMapError(null);
+
     getGoogleMapsLoader()
-      .then(() => {
+      .then((googleMaps) => {
         if (!mapContainer.current) return;
 
-        mapRef.current = new google.maps.Map(mapContainer.current, {
+        mapRef.current = new googleMaps.maps.Map(mapContainer.current, {
           center: { lat: 26.2, lng: 92.5 },
           zoom: 7,
           mapTypeControl: false,
@@ -286,10 +289,18 @@ const NortheastCulturalMap: React.FC<NortheastCulturalMapProps> = ({ className =
           zoomControl: true,
         });
 
-        infoWindowRef.current = new google.maps.InfoWindow();
+        infoWindowRef.current = new googleMaps.maps.InfoWindow();
         setIsMapLoaded(true);
       })
-      .catch(console.error);
+      .catch((error) => {
+        setIsMapLoaded(false);
+        setMapError(
+          error instanceof GoogleMapsConfigError
+            ? error.message
+            : 'We could not load the Northeast cultural map. Please verify the Google Maps API configuration.'
+        );
+        console.error(error);
+      });
 
     return () => {
       polygonsRef.current.forEach((p) => p.setMap(null));
@@ -437,7 +448,7 @@ const NortheastCulturalMap: React.FC<NortheastCulturalMapProps> = ({ className =
   });
 
   return (
-    <div className={`relative ${className}`}>
+    <div className={`relative min-h-[500px] w-full ${className}`}>
       {/* ── Toggle controls ── */}
       <Card className="absolute top-4 left-4 z-10 bg-background/95 backdrop-blur shadow-lg">
         <CardContent className="p-3 space-y-3">
@@ -534,10 +545,19 @@ const NortheastCulturalMap: React.FC<NortheastCulturalMapProps> = ({ className =
       )}
 
       {/* ── Map container ── */}
-      <div ref={mapContainer} className="w-full h-full rounded-lg" />
+      <div ref={mapContainer} className="h-full min-h-[500px] w-full rounded-lg" />
+
+      {mapError && (
+        <div className="absolute inset-0 flex items-center justify-center rounded-lg border bg-background/95 p-6 text-center">
+          <div className="max-w-md space-y-2">
+            <p className="text-base font-semibold text-foreground">Map unavailable</p>
+            <p className="text-sm text-muted-foreground">{mapError}</p>
+          </div>
+        </div>
+      )}
 
       {/* ── Loading state ── */}
-      {!isMapLoaded && (
+      {!isMapLoaded && !mapError && (
         <div className="absolute inset-0 bg-muted/50 backdrop-blur-sm rounded-lg flex items-center justify-center">
           <div className="text-center">
             <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-2" />

@@ -13,8 +13,17 @@ function base64UrlDecode(str: string): Uint8Array {
   return Uint8Array.from(raw, (c) => c.charCodeAt(0));
 }
 
-function base64UrlEncode(buffer: ArrayBuffer): string {
-  const bytes = new Uint8Array(buffer);
+function toArrayBuffer(value: ArrayBuffer | Uint8Array): ArrayBuffer {
+  if (value instanceof ArrayBuffer) return value;
+  return value.slice().buffer;
+}
+
+function getErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : 'Unknown error';
+}
+
+function base64UrlEncode(buffer: ArrayBuffer | Uint8Array): string {
+  const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
   let binary = "";
   bytes.forEach((b) => (binary += String.fromCharCode(b)));
   return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -36,7 +45,7 @@ async function sendWebPush(
     );
 
     const subscriberKey = await crypto.subtle.importKey(
-      "raw", p256dhRaw, { name: "ECDH", namedCurve: "P-256" }, false, []
+      "raw", toArrayBuffer(p256dhRaw), { name: "ECDH", namedCurve: "P-256" }, false, []
     );
 
     const sharedSecret = await crypto.subtle.deriveBits(
@@ -50,7 +59,7 @@ async function sendWebPush(
     const authInfo = encoder.encode("Content-Encoding: auth\0");
     const prkKey = await crypto.subtle.importKey("raw", sharedSecret, { name: "HKDF" }, false, ["deriveBits"]);
     const ikm = await crypto.subtle.deriveBits(
-      { name: "HKDF", hash: "SHA-256", salt: authRaw, info: authInfo }, prkKey, 256
+      { name: "HKDF", hash: "SHA-256", salt: toArrayBuffer(authRaw), info: toArrayBuffer(authInfo) }, prkKey, 256
     );
 
     const keyLabel = encoder.encode("P-256");
@@ -67,12 +76,12 @@ async function sendWebPush(
     const salt = crypto.getRandomValues(new Uint8Array(16));
     const ikmKey = await crypto.subtle.importKey("raw", ikm, { name: "HKDF" }, false, ["deriveBits"]);
     const cekBits = await crypto.subtle.deriveBits(
-      { name: "HKDF", hash: "SHA-256", salt, info: cekInfo }, ikmKey, 128
+      { name: "HKDF", hash: "SHA-256", salt: toArrayBuffer(salt), info: toArrayBuffer(cekInfo) }, ikmKey, 128
     );
 
     const nonceInfo = new Uint8Array([...encoder.encode("Content-Encoding: nonce\0"), ...context]);
     const nonceBits = await crypto.subtle.deriveBits(
-      { name: "HKDF", hash: "SHA-256", salt, info: nonceInfo }, ikmKey, 96
+      { name: "HKDF", hash: "SHA-256", salt: toArrayBuffer(salt), info: toArrayBuffer(nonceInfo) }, ikmKey, 96
     );
 
     const cek = await crypto.subtle.importKey("raw", cekBits, { name: "AES-GCM" }, false, ["encrypt"]);
@@ -226,7 +235,7 @@ Deno.serve(async (req) => {
   } catch (err) {
     console.error("send-friend-push error:", err);
     return new Response(
-      JSON.stringify({ error: err.message }),
+      JSON.stringify({ error: getErrorMessage(err) }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
