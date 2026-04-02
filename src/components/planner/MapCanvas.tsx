@@ -2,8 +2,8 @@ import React, { useEffect, useRef, useCallback, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { MapPin, Star, Clock, Plus, ExternalLink } from 'lucide-react';
-import { getGoogleMapsLoader } from '@/config/googleMaps';
+import { MapPin, Star, Clock, Plus, ExternalLink, RefreshCw, AlertCircle } from 'lucide-react';
+import { getGoogleMapsLoader, isGoogleMapsConfigured } from '@/config/googleMaps';
 import { decode } from '@googlemaps/polyline-codec';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -61,21 +61,19 @@ const MapCanvas: React.FC<MapCanvasProps> = ({
   const poiMarkersRef = useRef<google.maps.Marker[]>([]);
   
   const [isMapLoaded, setIsMapLoaded] = useState(false);
+  const [mapError, setMapError] = useState<string | null>(null);
   const [selectedPOI, setSelectedPOI] = useState<POI | null>(null);
   const [nearbyPOIs, setNearbyPOIs] = useState<POI[]>([]);
   const [pickerMarker, setPickerMarker] = useState<google.maps.Marker | null>(null);
   const [routeLoading, setRouteLoading] = useState(false);
 
-  // Handle map clicks for location selection
   const handleMapClick = useCallback((e: google.maps.MapMouseEvent) => {
     if (!isPickerMode || !e.latLng || !onLocationSelect || !map.current) return;
     
     const lat = e.latLng.lat();
     const lng = e.latLng.lng();
     
-    if (pickerMarker) {
-      pickerMarker.setMap(null);
-    }
+    if (pickerMarker) pickerMarker.setMap(null);
     
     const marker = new google.maps.Marker({
       position: { lat, lng },
@@ -96,7 +94,7 @@ const MapCanvas: React.FC<MapCanvasProps> = ({
     
     const geocoder = new google.maps.Geocoder();
     geocoder.geocode({ location: { lat, lng } }, (results, status) => {
-      if (status === 'OK' && results && results[0]) {
+      if (status === 'OK' && results?.[0]) {
         onLocationSelect(lat, lng, results[0].formatted_address);
       } else {
         onLocationSelect(lat, lng, `${lat.toFixed(4)}, ${lng.toFixed(4)}`);
@@ -104,9 +102,16 @@ const MapCanvas: React.FC<MapCanvasProps> = ({
     });
   }, [isPickerMode, onLocationSelect, pickerMarker]);
 
-  // Initialize map
-  useEffect(() => {
+  // Initialize map with health check
+  const initMap = useCallback(() => {
     if (!mapContainer.current) return;
+
+    if (!isGoogleMapsConfigured) {
+      setMapError('Google Maps API key is not configured. Please add VITE_GOOGLE_MAPS_API_KEY in project settings.');
+      return;
+    }
+
+    setMapError(null);
 
     getGoogleMapsLoader().then(() => {
       if (!mapContainer.current) return;
@@ -127,7 +132,12 @@ const MapCanvas: React.FC<MapCanvasProps> = ({
       setIsMapLoaded(true);
     }).catch((error) => {
       console.error('Error loading Google Maps:', error);
+      setMapError('Failed to load Google Maps. The API key may be invalid or restricted.');
     });
+  }, [handleMapClick]);
+
+  useEffect(() => {
+    initMap();
 
     return () => {
       markersRef.current.forEach(marker => marker.setMap(null));
@@ -135,9 +145,9 @@ const MapCanvas: React.FC<MapCanvasProps> = ({
       if (pickerMarker) pickerMarker.setMap(null);
       if (routePolyline.current) routePolyline.current.setMap(null);
     };
-  }, [handleMapClick]);
+  }, [initMap]);
 
-  // Update map markers when waypoints change
+  // Update markers & auto-fit bounds when waypoints change
   useEffect(() => {
     if (!map.current || !isMapLoaded) return;
 
@@ -172,7 +182,7 @@ const MapCanvas: React.FC<MapCanvasProps> = ({
       });
 
       if (onWaypointDrag) {
-        marker.addListener('dragend', async (e: google.maps.MapMouseEvent) => {
+        marker.addListener('dragend', (e: google.maps.MapMouseEvent) => {
           if (!e.latLng) return;
           onWaypointDrag(waypoint.id, e.latLng.lat(), e.latLng.lng());
         });
@@ -181,10 +191,11 @@ const MapCanvas: React.FC<MapCanvasProps> = ({
       markersRef.current.push(marker);
     });
 
+    // Auto re-center & fit bounds
     if (validWaypoints.length > 0) {
       const bounds = new google.maps.LatLngBounds();
       validWaypoints.forEach(wp => bounds.extend({ lat: wp.lat, lng: wp.lng }));
-      map.current.fitBounds(bounds);
+      map.current.fitBounds(bounds, { top: 50, right: 50, bottom: 50, left: 50 });
       
       google.maps.event.addListenerOnce(map.current, 'bounds_changed', () => {
         if (map.current && map.current.getZoom()! > 15) {
@@ -194,7 +205,7 @@ const MapCanvas: React.FC<MapCanvasProps> = ({
     }
   }, [waypoints, isMapLoaded, onWaypointDrag]);
 
-  // Fetch route from Routes API via edge function and draw polyline
+  // Fetch route and draw polyline
   useEffect(() => {
     if (!map.current || !isMapLoaded) return;
 
@@ -203,7 +214,6 @@ const MapCanvas: React.FC<MapCanvasProps> = ({
     const end = validWaypoints.find(wp => wp.type === 'end');
 
     if (!start || !end) {
-      // Clear existing polyline if route is incomplete
       if (routePolyline.current) {
         routePolyline.current.setMap(null);
         routePolyline.current = null;
@@ -227,16 +237,11 @@ const MapCanvas: React.FC<MapCanvasProps> = ({
         if (error) throw error;
         if (!data?.encodedPolyline) return;
 
-        // Decode the polyline
         const decoded = decode(data.encodedPolyline);
         const path = decoded.map(([lat, lng]: [number, number]) => ({ lat, lng }));
 
-        // Remove old polyline
-        if (routePolyline.current) {
-          routePolyline.current.setMap(null);
-        }
+        if (routePolyline.current) routePolyline.current.setMap(null);
 
-        // Draw new polyline
         routePolyline.current = new google.maps.Polyline({
           path,
           geodesic: true,
@@ -255,7 +260,7 @@ const MapCanvas: React.FC<MapCanvasProps> = ({
     fetchRoute();
   }, [waypoints, isMapLoaded]);
 
-  // Handle POI display
+  // POI display
   useEffect(() => {
     if (!map.current || !showPOIs || (!poiFilters.fuel && !poiFilters.food)) {
       poiMarkersRef.current.forEach(marker => marker.setMap(null));
@@ -324,10 +329,29 @@ const MapCanvas: React.FC<MapCanvasProps> = ({
     }
   };
 
+  // Error state with Reload button
+  if (mapError) {
+    return (
+      <div className="relative h-full min-h-[400px]">
+        <div className="w-full h-full rounded-lg overflow-hidden border bg-muted/30 flex items-center justify-center">
+          <div className="text-center p-6 max-w-sm">
+            <AlertCircle className="h-12 w-12 mx-auto mb-3 text-destructive" />
+            <h3 className="font-semibold mb-2">Map Unavailable</h3>
+            <p className="text-sm text-muted-foreground mb-4">{mapError}</p>
+            <Button onClick={initMap} variant="outline" size="sm">
+              <RefreshCw className="h-4 w-4 mr-2" />
+              Reload Map
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="relative h-full">
       <div className="w-full h-full rounded-lg overflow-hidden border">
-        <div ref={mapContainer} className="w-full h-full" />
+        <div ref={mapContainer} className="w-full h-full min-h-[400px]" />
         
         {!isMapLoaded && (
           <div className="absolute inset-0 bg-muted/50 backdrop-blur-sm rounded-lg flex items-center justify-center">

@@ -600,17 +600,13 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
                                  }
                                }}
                                onPlaceSelect={(place) => {
+                                 // PlacesAutocomplete already resolved geometry (with fallback)
+                                 // so we can trust place.lat/lng directly
                                  setWaypoints(prev => prev.map(wp => 
                                    wp.id === waypoint.id 
                                      ? { ...wp, name: place.address, lat: place.lat, lng: place.lng, address: place.address, placeId: place.placeId }
                                      : wp
                                  ));
-
-                                  void geocodeLocation(place.address, waypoint.id, {
-                                    placeId: place.placeId,
-                                    silent: true,
-                                    preferPlaceId: true,
-                                  });
                                }}
                                 placeholder={
                                   waypoint.type === 'start' ? 'Starting location (e.g., Delhi)' :
