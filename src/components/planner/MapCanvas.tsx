@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { MapPin, Star, Clock, Plus, ExternalLink, RefreshCw, AlertCircle } from 'lucide-react';
-import { getGoogleMapsLoader, isGoogleMapsConfigured } from '@/config/googleMaps';
+import { getGoogleMapsLoader, isGoogleMapsConfigured, resetGoogleMapsLoader } from '@/config/googleMaps';
 import { decode } from '@googlemaps/polyline-codec';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -112,6 +112,7 @@ const MapCanvas: React.FC<MapCanvasProps> = ({
     }
 
     setMapError(null);
+    setIsMapLoaded(false);
 
     getGoogleMapsLoader().then(() => {
       if (!mapContainer.current) return;
@@ -135,6 +136,11 @@ const MapCanvas: React.FC<MapCanvasProps> = ({
       setMapError('Failed to load Google Maps. The API key may be invalid or restricted.');
     });
   }, [handleMapClick]);
+
+  const handleReloadMap = useCallback(() => {
+    resetGoogleMapsLoader();
+    initMap();
+  }, [initMap]);
 
   useEffect(() => {
     initMap();
@@ -338,7 +344,7 @@ const MapCanvas: React.FC<MapCanvasProps> = ({
             <AlertCircle className="h-12 w-12 mx-auto mb-3 text-destructive" />
             <h3 className="font-semibold mb-2">Map Unavailable</h3>
             <p className="text-sm text-muted-foreground mb-4">{mapError}</p>
-            <Button onClick={initMap} variant="outline" size="sm">
+            <Button onClick={handleReloadMap} variant="outline" size="sm">
               <RefreshCw className="h-4 w-4 mr-2" />
               Reload Map
             </Button>
