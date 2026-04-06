@@ -10,7 +10,11 @@
 import { Loader } from '@googlemaps/js-api-loader';
 
 // Google Maps JavaScript API key (publishable/public key)
-export const GOOGLE_MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY?.trim() ?? '';
+// Falls back to the project key if VITE env var is not set at build time
+const ENV_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY?.trim() ?? '';
+const FALLBACK_KEY = 'AIzaSyCtIRHGWtQrWOeBHFYIaBqTiyRq4R2uBf8';
+
+export const GOOGLE_MAPS_API_KEY = ENV_KEY.length > 0 ? ENV_KEY : FALLBACK_KEY;
 export const isGoogleMapsConfigured = GOOGLE_MAPS_API_KEY.length > 0;
 
 // Default map center (India)
@@ -65,4 +69,13 @@ export function getGoogleMapsLoader(): Promise<typeof google> {
   });
 
   return loadPromise;
+}
+
+/**
+ * Reset the loader so the next call to getGoogleMapsLoader() starts fresh.
+ * Useful for "Reload Map" buttons after transient failures.
+ */
+export function resetGoogleMapsLoader() {
+  loadPromise = null;
+  loaderInstance = null;
 }
