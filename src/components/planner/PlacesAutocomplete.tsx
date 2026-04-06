@@ -49,8 +49,11 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
       return;
     }
 
+    let cancelled = false;
+
     getGoogleMapsLoader()
       .then(() => {
+        if (cancelled) return;
         if (window.google) {
           autocompleteService.current = new window.google.maps.places.AutocompleteService();
           const mapDiv = document.createElement('div');
@@ -58,12 +61,17 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
           placesService.current = new window.google.maps.places.PlacesService(map);
           geocoderRef.current = new window.google.maps.Geocoder();
           setMapsReady(true);
+          setMapsError(false);
         }
       })
-      .catch(() => setMapsError(true));
+      .catch(() => {
+        if (!cancelled) setMapsError(true);
+      });
 
     const stored = localStorage.getItem('recentLocationSearches');
     if (stored) setRecentSearches(JSON.parse(stored));
+
+    return () => { cancelled = true; };
   }, []);
 
   const saveRecentSearch = useCallback((description: string) => {
