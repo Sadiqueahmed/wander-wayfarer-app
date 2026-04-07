@@ -65,20 +65,6 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
 
   const hasValidCoordinates = useCallback((waypoint: Waypoint) => waypoint.lat !== 0 && waypoint.lng !== 0, []);
 
-  // Debounced geocoding
-  const debounceGeocoding = useCallback(
-    (() => {
-      let timeoutId: NodeJS.Timeout;
-      return (query: string, waypointId: string) => {
-        clearTimeout(timeoutId);
-        timeoutId = setTimeout(() => {
-          geocodeLocation(query, waypointId);
-        }, 600);
-      };
-    })(),
-    []
-  );
-
   const geocodeLocation = async (
     query: string,
     waypointId: string,
@@ -589,16 +575,16 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
                              <PlacesAutocomplete
                                value={waypoint.name}
                                 onChange={(newName) => {
-                                  setWaypoints(prev => prev.map(wp => 
-                                    wp.id === waypoint.id
-                                      ? { ...wp, name: newName, lat: 0, lng: 0, address: undefined, placeId: undefined }
-                                      : wp
-                                  ));
-                                 // Trigger debounced geocoding for manual input
-                                 if (newName.trim() && newName.length > 2) {
-                                   debounceGeocoding(newName, waypoint.id);
-                                 }
-                               }}
+                                   setWaypoints(prev => prev.map(wp => {
+                                     if (wp.id !== waypoint.id) return wp;
+                                     // Only reset coordinates if field is cleared entirely
+                                     if (!newName.trim()) {
+                                       return { ...wp, name: newName, lat: 0, lng: 0, address: undefined, placeId: undefined };
+                                     }
+                                     // Otherwise just update the name — keep existing coords until a new place is selected
+                                     return { ...wp, name: newName };
+                                   }));
+                                }}
                                onPlaceSelect={(place) => {
                                  // PlacesAutocomplete already resolved geometry (with fallback)
                                  // so we can trust place.lat/lng directly
