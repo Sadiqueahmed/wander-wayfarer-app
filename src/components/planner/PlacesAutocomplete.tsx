@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-import { MapPin, Search, Clock, Loader2, AlertCircle, RefreshCw } from 'lucide-react';
+import { MapPin, Search, Clock, Loader2, AlertCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { getGoogleMapsLoader, isGoogleMapsConfigured } from '@/config/googleMaps';
+import { supabase } from '@/integrations/supabase/client';
 
 interface PlacesAutocompleteProps {
   value: string;
@@ -80,13 +80,35 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
     localStorage.setItem('recentLocationSearches', JSON.stringify(updated));
   }, [recentSearches]);
 
-  // Fallback geocoding using Geocoder when PlacesService fails
+  // Edge-function geocoding fallback (server-side Google key)
+  const edgeFunctionGeocode = useCallback((placeId: string, description: string) => {
+    supabase.functions.invoke('geocoding', { body: { placeId } })
+      .then(({ data, error }) => {
+        setResolving(false);
+        if (!error && data?.results?.[0]?.geometry?.location) {
+          const { lat, lng } = data.results[0].geometry.location;
+          const address = data.results[0].formatted_address || description;
+          onPlaceSelect({ placeId, address, lat, lng });
+          saveRecentSearch(description);
+          setShowPredictions(false);
+        } else {
+          console.error('Edge-function geocode failed:', error || data?.status);
+        }
+      })
+      .catch(() => setResolving(false));
+  }, [onPlaceSelect, saveRecentSearch]);
+
+  // Fallback geocoding using client-side Geocoder
   const fallbackGeocode = useCallback((placeId: string, description: string) => {
-    if (!geocoderRef.current) return;
+    if (!geocoderRef.current) {
+      // No client geocoder — try edge function
+      edgeFunctionGeocode(placeId, description);
+      return;
+    }
 
     geocoderRef.current.geocode({ placeId }, (results, status) => {
-      setResolving(false);
       if (status === 'OK' && results?.[0]?.geometry?.location) {
+        setResolving(false);
         const lat = results[0].geometry.location.lat();
         const lng = results[0].geometry.location.lng();
         const address = results[0].formatted_address || description;
@@ -94,16 +116,17 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
         saveRecentSearch(description);
         setShowPredictions(false);
       } else {
-        console.error('Fallback geocode failed for placeId:', placeId, status);
+        // Client geocoder failed — try edge function as last resort
+        console.warn('Client Geocoder failed, trying edge function');
+        edgeFunctionGeocode(placeId, description);
       }
     });
-  }, [onPlaceSelect, saveRecentSearch]);
+  }, [onPlaceSelect, saveRecentSearch, edgeFunctionGeocode]);
 
   const getPlaceDetails = useCallback((placeId: string, description: string) => {
     setResolving(true);
 
     if (!placesService.current) {
-      // No PlacesService, go straight to Geocoder fallback
       fallbackGeocode(placeId, description);
       return;
     }
@@ -121,8 +144,7 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
           saveRecentSearch(description);
           setShowPredictions(false);
         } else {
-          // geometry missing — fallback to Geocoder
-          console.warn('PlacesService returned no geometry, falling back to Geocoder');
+          console.warn('PlacesService failed, falling back');
           fallbackGeocode(placeId, description);
         }
       }
@@ -228,7 +250,7 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
           onKeyDown={handleKeyDown}
           onFocus={handleFocus}
           onBlur={handleBlur}
-          placeholder={mapsError ? "Maps unavailable — use map picker" : placeholder}
+          placeholder={mapsError ? "Type & select, or use map picker" : placeholder}
           className={cn("pl-10", isLoading && "pr-8 animate-pulse", className)}
           disabled={isLoading}
         />

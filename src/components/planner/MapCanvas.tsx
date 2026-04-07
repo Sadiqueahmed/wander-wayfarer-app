@@ -133,7 +133,12 @@ const MapCanvas: React.FC<MapCanvasProps> = ({
       setIsMapLoaded(true);
     }).catch((error) => {
       console.error('Error loading Google Maps:', error);
-      setMapError('Failed to load Google Maps. The API key may be invalid or restricted.');
+      const msg = String(error?.message || error || '');
+      if (msg.includes('ApiNotActivatedMapError') || msg.includes('not activated')) {
+        setMapError('The Maps JavaScript API is not enabled for this project. Please enable it in Google Cloud Console → APIs & Services → Library.');
+      } else {
+        setMapError('Failed to load Google Maps. Please check that Maps JavaScript API, Places API, and Geocoding API are enabled in Google Cloud Console.');
+      }
     });
   }, [handleMapClick]);
 
