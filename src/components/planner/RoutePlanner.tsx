@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
@@ -10,7 +9,6 @@ import {
   Plus, 
   GripVertical, 
   Trash2, 
-  Search,
   Navigation,
   Fuel,
   Utensils,
@@ -44,9 +42,9 @@ interface RoutePlannerProps {
 }
 
 const LOCATION_COLORS = {
-  start: 'bg-green-500',
-  end: 'bg-red-500',
-  waypoint: 'bg-blue-500'
+  start: 'bg-travel-success',
+  end: 'bg-destructive',
+  waypoint: 'bg-travel-info'
 } as const;
 
 // Route planner - uses edge functions for geocoding and directions
@@ -71,7 +69,7 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
 
   const hasValidCoordinates = useCallback((waypoint: Waypoint) => waypoint.lat !== 0 && waypoint.lng !== 0, []);
 
-  const geocodeLocation = async (
+  const geocodeLocation = useCallback(async (
     query: string,
     waypointId: string,
     options?: { placeId?: string; silent?: boolean; preferPlaceId?: boolean }
@@ -163,7 +161,7 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
       setResolvingWaypointId((current) => (current === waypointId ? null : current));
       return false;
     }
-  };
+  }, [toast]);
 
   const resolveTypedLocation = useCallback(async (waypoint: Waypoint) => {
     const query = waypoint.name.trim();
@@ -181,7 +179,7 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
       placeId: waypoint.placeId,
       preferPlaceId: Boolean(waypoint.placeId),
     });
-  }, []);
+  }, [geocodeLocation]);
 
   const handleWaypointInputChange = useCallback((waypointId: string, newName: string) => {
     setWaypoints(prev => prev.map(wp => {
@@ -618,7 +616,7 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
                             </div>
                           )}
                           
-                           <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold text-white ${LOCATION_COLORS[waypoint.type]}`}>
+                           <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold text-primary-foreground ${LOCATION_COLORS[waypoint.type]}`}>
                             {waypoint.type === 'start' ? 'S' : 
                              waypoint.type === 'end' ? 'E' : 
                              String.fromCharCode(65 + waypoints.filter((wp, i) => i < index && wp.type === 'waypoint').length)}
@@ -637,6 +635,7 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
                                      : wp
                                  ));
                                }}
+                                onManualResolve={() => handleManualResolve(waypoint)}
                                 placeholder={
                                   waypoint.type === 'start' ? 'Starting location (e.g., Delhi)' :
                                   waypoint.type === 'end' ? 'End location (e.g., Shillong)' :
@@ -668,12 +667,12 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
                              <div className="absolute right-8 top-1/2 transform -translate-y-1/2">
                                  {resolvingWaypointId === waypoint.id ? (
                                   <div className="w-2 h-2 bg-primary rounded-full animate-pulse"></div>
-                                ) : hasValidCoordinates(waypoint) ? (
-                                 <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                                 ) : hasValidCoordinates(waypoint) ? (
+                                  <div className="w-2 h-2 bg-travel-success rounded-full"></div>
                                ) : waypoint.name.trim() ? (
-                                 <div className="w-2 h-2 bg-yellow-500 rounded-full animate-pulse"></div>
+                                  <div className="w-2 h-2 bg-travel-warning rounded-full animate-pulse"></div>
                                ) : (
-                                 <div className="w-2 h-2 bg-gray-300 rounded-full"></div>
+                                  <div className="w-2 h-2 bg-muted-foreground/30 rounded-full"></div>
                                )}
                              </div>
                              
@@ -737,9 +736,9 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
                 <div key={poi.id} className="flex items-center justify-between p-2 rounded border hover:border-primary/40 transition-colors">
                   <div className="flex items-center space-x-3">
                     {poi.type === 'fuel' ? (
-                      <Fuel className="h-4 w-4 text-blue-500" />
+                      <Fuel className="h-4 w-4 text-travel-info" />
                     ) : (
-                      <Utensils className="h-4 w-4 text-orange-500" />
+                      <Utensils className="h-4 w-4 text-travel-warning" />
                     )}
                     <div>
                       <p className="font-medium text-sm">{poi.name}</p>
