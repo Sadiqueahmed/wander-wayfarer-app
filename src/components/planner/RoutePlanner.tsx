@@ -43,6 +43,12 @@ interface RoutePlannerProps {
   initialWaypoints?: Waypoint[];
 }
 
+const LOCATION_COLORS = {
+  start: 'bg-green-500',
+  end: 'bg-red-500',
+  waypoint: 'bg-blue-500'
+} as const;
+
 // Route planner - uses edge functions for geocoding and directions
 const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypoints }) => {
   const { toast } = useToast();
@@ -59,9 +65,9 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
   const [activeWaypoint, setActiveWaypoint] = useState<string | null>(null);
   const [showFilters, setShowFilters] = useState(false);
   const [filters, setFilters] = useState({ fuel: false, food: false });
-  const [searchQuery, setSearchQuery] = useState('');
   const [routeData, setRouteData] = useState<RouteData>({});
   const [nearbyPOIs, setNearbyPOIs] = useState<any[]>([]);
+  const [resolvingWaypointId, setResolvingWaypointId] = useState<string | null>(null);
 
   const hasValidCoordinates = useCallback((waypoint: Waypoint) => waypoint.lat !== 0 && waypoint.lng !== 0, []);
 
@@ -74,6 +80,7 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
 
     const requestId = Date.now();
     geocodeRequestRef.current[waypointId] = requestId;
+    setResolvingWaypointId(waypointId);
 
     console.log('Starting geocoding for:', query, waypointId);
     
@@ -95,6 +102,7 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
         }
 
         if (geocodeRequestRef.current[waypointId] !== requestId) {
+          setResolvingWaypointId((current) => (current === waypointId ? null : current));
           return false;
         }
         
@@ -125,6 +133,7 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
             });
           }
 
+          setResolvingWaypointId((current) => (current === waypointId ? null : current));
           return true;
         }
       }
@@ -140,6 +149,7 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
         });
       }
 
+      setResolvingWaypointId((current) => (current === waypointId ? null : current));
       return false;
     } catch (error) {
       console.warn('Geocoding unavailable:', error);
@@ -150,9 +160,56 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
           variant: 'destructive'
         });
       }
+      setResolvingWaypointId((current) => (current === waypointId ? null : current));
       return false;
     }
   };
+
+  const resolveTypedLocation = useCallback(async (waypoint: Waypoint) => {
+    const query = waypoint.name.trim();
+
+    if (!query) {
+      setWaypoints(prev => prev.map(wp =>
+        wp.id === waypoint.id
+          ? { ...wp, lat: 0, lng: 0, address: undefined, placeId: undefined }
+          : wp
+      ));
+      return;
+    }
+
+    await geocodeLocation(query, waypoint.id, {
+      placeId: waypoint.placeId,
+      preferPlaceId: Boolean(waypoint.placeId),
+    });
+  }, []);
+
+  const handleWaypointInputChange = useCallback((waypointId: string, newName: string) => {
+    setWaypoints(prev => prev.map(wp => {
+      if (wp.id !== waypointId) return wp;
+      if (!newName.trim()) {
+        return { ...wp, name: newName, lat: 0, lng: 0, address: undefined, placeId: undefined };
+      }
+
+      const locationChanged = wp.address && newName.trim() !== wp.address;
+
+      return {
+        ...wp,
+        name: newName,
+        ...(locationChanged ? { lat: 0, lng: 0, placeId: undefined } : {})
+      };
+    }));
+  }, []);
+
+  const handleManualResolve = useCallback((waypoint: Waypoint) => {
+    void resolveTypedLocation(waypoint);
+  }, [resolveTypedLocation]);
+
+  const handleManualKeyDown = useCallback((event: React.KeyboardEvent, waypoint: Waypoint) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      void resolveTypedLocation(waypoint);
+    }
+  }, [resolveTypedLocation]);
 
   const calculateRoute = async () => {
     const validWaypoints = waypoints.filter(hasValidCoordinates);
@@ -561,11 +618,7 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
                             </div>
                           )}
                           
-                          <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold text-white ${
-                            waypoint.type === 'start' ? 'bg-green-500' :
-                            waypoint.type === 'end' ? 'bg-red-500' :
-                            'bg-blue-500'
-                          }`}>
+                           <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold text-white ${LOCATION_COLORS[waypoint.type]}`}>
                             {waypoint.type === 'start' ? 'S' : 
                              waypoint.type === 'end' ? 'E' : 
                              String.fromCharCode(65 + waypoints.filter((wp, i) => i < index && wp.type === 'waypoint').length)}
@@ -574,17 +627,7 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
                            <div className="flex-1 relative">
                              <PlacesAutocomplete
                                value={waypoint.name}
-                                onChange={(newName) => {
-                                   setWaypoints(prev => prev.map(wp => {
-                                     if (wp.id !== waypoint.id) return wp;
-                                     // Only reset coordinates if field is cleared entirely
-                                     if (!newName.trim()) {
-                                       return { ...wp, name: newName, lat: 0, lng: 0, address: undefined, placeId: undefined };
-                                     }
-                                     // Otherwise just update the name — keep existing coords until a new place is selected
-                                     return { ...wp, name: newName };
-                                   }));
-                                }}
+                                 onChange={(newName) => handleWaypointInputChange(waypoint.id, newName)}
                                onPlaceSelect={(place) => {
                                  // PlacesAutocomplete already resolved geometry (with fallback)
                                  // so we can trust place.lat/lng directly
@@ -600,11 +643,32 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
                                   'Stop location'
                                 }
                                 className="border-0 bg-transparent focus:bg-background transition-colors pr-12"
+                                 isGeocoding={resolvingWaypointId === waypoint.id}
                               />
+
+                              {waypoint.name.trim() && !hasValidCoordinates(waypoint) && (
+                                <div className="mt-2 flex items-center gap-2 px-3">
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => handleManualResolve(waypoint)}
+                                    onKeyDown={(event) => handleManualKeyDown(event, waypoint)}
+                                    disabled={resolvingWaypointId === waypoint.id}
+                                  >
+                                    {resolvingWaypointId === waypoint.id ? 'Resolving…' : 'Use typed location'}
+                                  </Button>
+                                  <span className="text-xs text-muted-foreground">
+                                    Press Enter or resolve this text if suggestions don’t appear.
+                                  </span>
+                                </div>
+                              )}
                              
                              {/* Location status indicator */}
                              <div className="absolute right-8 top-1/2 transform -translate-y-1/2">
-                                {hasValidCoordinates(waypoint) ? (
+                                 {resolvingWaypointId === waypoint.id ? (
+                                  <div className="w-2 h-2 bg-primary rounded-full animate-pulse"></div>
+                                ) : hasValidCoordinates(waypoint) ? (
                                  <div className="w-2 h-2 bg-green-500 rounded-full"></div>
                                ) : waypoint.name.trim() ? (
                                  <div className="w-2 h-2 bg-yellow-500 rounded-full animate-pulse"></div>
