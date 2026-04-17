@@ -9,6 +9,7 @@ interface PlacesAutocompleteProps {
   value: string;
   onChange: (value: string) => void;
   onPlaceSelect: (place: { placeId: string; address: string; lat: number; lng: number }) => void;
+  onManualResolve?: () => void;
   placeholder?: string;
   className?: string;
   isGeocoding?: boolean;
@@ -27,6 +28,7 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
   value,
   onChange,
   onPlaceSelect,
+  onManualResolve,
   placeholder = "Search for a location...",
   className,
   isGeocoding = false
@@ -183,7 +185,13 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (!showPredictions) return;
+    if (!showPredictions) {
+      if (e.key === 'Enter' && value.trim()) {
+        e.preventDefault();
+        onManualResolve?.();
+      }
+      return;
+    }
 
     switch (e.key) {
       case 'ArrowDown':
@@ -200,6 +208,8 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
           const prediction = predictions[selectedIndex];
           onChange(prediction.description);
           getPlaceDetails(prediction.place_id, prediction.description);
+        } else if (value.trim()) {
+          onManualResolve?.();
         }
         break;
       case 'Escape':
