@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { useCommunityPosts } from "@/hooks/useCommunityPosts";
+import { supabase } from "@/integrations/supabase/client";
 
 interface PostComposerProps {
   initialText?: string;
@@ -25,6 +26,23 @@ const PostComposer = ({ initialText = "", onClear, communityId }: PostComposerPr
   const [previews, setPreviews] = useState<string[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
   const { createPost } = useCommunityPosts();
+  const [me, setMe] = useState<{ name: string; avatar: string | null }>({ name: "You", avatar: null });
+
+  useEffect(() => {
+    (async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("full_name, avatar_url")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      setMe({
+        name: profile?.full_name || user.user_metadata?.full_name || user.email?.split("@")[0] || "You",
+        avatar: profile?.avatar_url || user.user_metadata?.avatar_url || null,
+      });
+    })();
+  }, []);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
@@ -66,8 +84,10 @@ const PostComposer = ({ initialText = "", onClear, communityId }: PostComposerPr
       <div className="space-y-4">
         <div className="flex gap-3 items-start">
           <Avatar className="h-10 w-10">
-            <AvatarImage src="/placeholder.svg" />
-            <AvatarFallback>YU</AvatarFallback>
+            {me.avatar && <AvatarImage src={me.avatar} alt={me.name} />}
+            <AvatarFallback className="bg-primary/10 text-primary">
+              {me.name.substring(0, 2).toUpperCase()}
+            </AvatarFallback>
           </Avatar>
           <div className="flex-1">
             <Textarea
