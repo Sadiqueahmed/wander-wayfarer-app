@@ -102,7 +102,8 @@ const AuthPage = () => {
           toast({
             variant: "destructive",
             title: "Login Failed",
-            description: "Invalid email or password. Please try again.",
+            description:
+              "Invalid email or password. If you originally signed up with Google, use the “Continue with Google” button below instead.",
           });
         } else if (error.message.includes("Email not confirmed")) {
           toast({
