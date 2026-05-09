@@ -13,6 +13,7 @@ import { User, Mail, Camera, MapPin, FileText, Loader2, Save, Trash2 } from "luc
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { md5 } from "@/utils/md5";
+import { useQueryClient } from "@tanstack/react-query";
 
 interface ProfileSettingsProps {
   user: { id: string; email?: string };
@@ -22,6 +23,7 @@ interface ProfileSettingsProps {
 
 const ProfileSettings = ({ user, profile, onProfileUpdate }: ProfileSettingsProps) => {
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const [saving, setSaving] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
@@ -96,6 +98,11 @@ const ProfileSettings = ({ user, profile, onProfileUpdate }: ProfileSettingsProp
       toast({ title: "Profile saved!", description: "Your changes have been applied." });
       setAvatarPreview(null);
       onProfileUpdate();
+      // Refresh any feed/list that embeds this user's name or avatar
+      queryClient.invalidateQueries({ queryKey: ["community-posts"] });
+      queryClient.invalidateQueries({ queryKey: ["post-comments"] });
+      queryClient.invalidateQueries({ queryKey: ["community-photos"] });
+      queryClient.invalidateQueries({ queryKey: ["group-trips"] });
     } catch (error: any) {
       toast({ variant: "destructive", title: "Update failed", description: error.message });
     } finally {
