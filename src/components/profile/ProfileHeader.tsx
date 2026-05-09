@@ -9,6 +9,7 @@ import { Camera, MapPin, Calendar, Route, BookHeart, ImagePlus, Loader2, Pencil 
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { md5 } from "@/utils/md5";
+import { useQueryClient } from "@tanstack/react-query";
 import VibeScoreBadge from "@/components/profile/VibeScoreBadge";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 import type { Trip } from "@/hooks/useTrips";
@@ -43,6 +44,7 @@ const getDefaultAvatar = (email?: string, name?: string) => {
 const ProfileHeader = ({ user, profile, trips, diaryCount, onProfileUpdate }: ProfileHeaderProps) => {
   const stats = computeStats(trips);
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const bannerInputRef = useRef<HTMLInputElement>(null);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
@@ -103,6 +105,11 @@ const ProfileHeader = ({ user, profile, trips, diaryCount, onProfileUpdate }: Pr
 
       toast({ title: `${isAvatar ? "Avatar" : "Banner"} updated!` });
       onProfileUpdate?.();
+      // Refresh feeds that embed this user's avatar/name
+      queryClient.invalidateQueries({ queryKey: ["community-posts"] });
+      queryClient.invalidateQueries({ queryKey: ["post-comments"] });
+      queryClient.invalidateQueries({ queryKey: ["community-photos"] });
+      queryClient.invalidateQueries({ queryKey: ["group-trips"] });
     } catch (err: any) {
       console.error("Upload failed:", err);
       toast({ variant: "destructive", title: "Upload failed", description: err.message || "Something went wrong" });
