@@ -85,10 +85,17 @@ const ProfileHeader = ({ user, profile, trips, diaryCount, onProfileUpdate }: Pr
       const publicUrl = urlData.publicUrl;
 
       const updateField = isAvatar ? "avatar_url" : "banner_url";
+      // Upsert in case the profile row is missing (e.g. legacy users created before signup trigger existed)
       const { error: dbError } = await supabase
         .from("profiles")
-        .update({ [updateField]: publicUrl, updated_at: new Date().toISOString() })
-        .eq("user_id", user.id);
+        .upsert(
+          {
+            user_id: user.id,
+            [updateField]: publicUrl,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "user_id" }
+        );
       if (dbError) {
         console.error("Profile update error:", dbError);
         throw dbError;
