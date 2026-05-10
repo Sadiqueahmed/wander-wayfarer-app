@@ -26,6 +26,9 @@ const emailSchema = z.string().email("Please enter a valid email address").max(2
 const passwordSchema = z.string().min(6, "Password must be at least 6 characters").max(100);
 const nameSchema = z.string().min(2, "Name must be at least 2 characters").max(100);
 
+const getErrorMessage = (error: unknown, fallback: string) =>
+  error instanceof Error ? error.message : fallback;
+
 const AuthPage = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -123,11 +126,11 @@ const AuthPage = () => {
         description: "You've been logged in successfully.",
       });
       navigate('/');
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         variant: "destructive",
         title: "Login failed",
-        description: error.message || "An unexpected error occurred.",
+        description: getErrorMessage(error, "An unexpected error occurred."),
       });
     } finally {
       setLoading(false);
@@ -157,11 +160,11 @@ const AuthPage = () => {
         title: "Password reset sent",
         description: "Check your email for a secure link to set a new password.",
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         variant: "destructive",
         title: "Reset failed",
-        description: error.message || "Could not send the password reset email.",
+        description: getErrorMessage(error, "Could not send the password reset email."),
       });
     } finally {
       setResetLoading(false);
