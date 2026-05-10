@@ -13,6 +13,9 @@ import { z } from "zod";
 
 const passwordSchema = z.string().min(6, "Password must be at least 6 characters").max(100);
 
+const getErrorMessage = (error: unknown, fallback: string) =>
+  error instanceof Error ? error.message : fallback;
+
 const ResetPassword = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -63,11 +66,11 @@ const ResetPassword = () => {
         description: "You can now sign in with your new password.",
       });
       navigate("/auth");
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         variant: "destructive",
         title: "Update failed",
-        description: error.message || "Could not update your password.",
+        description: getErrorMessage(error, "Could not update your password."),
       });
     } finally {
       setLoading(false);
