@@ -248,11 +248,11 @@ const AuthPage = () => {
         const loginTab = document.querySelector('[value="login"]') as HTMLElement;
         loginTab?.click();
       }, 500);
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         variant: "destructive",
         title: "Signup failed",
-        description: error.message || "Could not create account. Please try again.",
+        description: getErrorMessage(error, "Could not create account. Please try again."),
       });
     } finally {
       setLoading(false);
@@ -269,11 +269,11 @@ const AuthPage = () => {
       });
 
       if (error) throw error;
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         variant: "destructive",
         title: "Authentication failed",
-        description: error.message || "Could not authenticate with Google.",
+        description: getErrorMessage(error, "Could not authenticate with Google."),
       });
     }
   };
@@ -288,11 +288,11 @@ const AuthPage = () => {
       });
 
       if (error) throw error;
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         variant: "destructive",
         title: "Authentication failed",
-        description: error.message || "Could not authenticate with Facebook.",
+        description: getErrorMessage(error, "Could not authenticate with Facebook."),
       });
     }
   };
