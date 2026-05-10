@@ -26,10 +26,14 @@ const emailSchema = z.string().email("Please enter a valid email address").max(2
 const passwordSchema = z.string().min(6, "Password must be at least 6 characters").max(100);
 const nameSchema = z.string().min(2, "Name must be at least 2 characters").max(100);
 
+const getErrorMessage = (error: unknown, fallback: string) =>
+  error instanceof Error ? error.message : fallback;
+
 const AuthPage = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
+  const [resetLoading, setResetLoading] = useState(false);
   const [errors, setErrors] = useState<{ email?: string; password?: string; name?: string; confirmPassword?: string }>({});
   
   const [loginForm, setLoginForm] = useState({
@@ -122,14 +126,48 @@ const AuthPage = () => {
         description: "You've been logged in successfully.",
       });
       navigate('/');
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         variant: "destructive",
         title: "Login failed",
-        description: error.message || "An unexpected error occurred.",
+        description: getErrorMessage(error, "An unexpected error occurred."),
       });
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleForgotPassword = async () => {
+    try {
+      emailSchema.parse(loginForm.email);
+    } catch (error) {
+      setErrors((current) => ({
+        ...current,
+        email: "Enter your account email first, then tap Forgot password.",
+      }));
+      return;
+    }
+
+    setResetLoading(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(loginForm.email.trim(), {
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
+
+      if (error) throw error;
+
+      toast({
+        title: "Password reset sent",
+        description: "Check your email for a secure link to set a new password.",
+      });
+    } catch (error: unknown) {
+      toast({
+        variant: "destructive",
+        title: "Reset failed",
+        description: getErrorMessage(error, "Could not send the password reset email."),
+      });
+    } finally {
+      setResetLoading(false);
     }
   };
 
@@ -210,11 +248,11 @@ const AuthPage = () => {
         const loginTab = document.querySelector('[value="login"]') as HTMLElement;
         loginTab?.click();
       }, 500);
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         variant: "destructive",
         title: "Signup failed",
-        description: error.message || "Could not create account. Please try again.",
+        description: getErrorMessage(error, "Could not create account. Please try again."),
       });
     } finally {
       setLoading(false);
@@ -231,11 +269,11 @@ const AuthPage = () => {
       });
 
       if (error) throw error;
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         variant: "destructive",
         title: "Authentication failed",
-        description: error.message || "Could not authenticate with Google.",
+        description: getErrorMessage(error, "Could not authenticate with Google."),
       });
     }
   };
@@ -250,11 +288,11 @@ const AuthPage = () => {
       });
 
       if (error) throw error;
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         variant: "destructive",
         title: "Authentication failed",
-        description: error.message || "Could not authenticate with Facebook.",
+        description: getErrorMessage(error, "Could not authenticate with Facebook."),
       });
     }
   };
@@ -310,7 +348,19 @@ const AuthPage = () => {
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="login-password">Password</Label>
+                      <div className="flex items-center justify-between gap-3">
+                        <Label htmlFor="login-password">Password</Label>
+                        <Button
+                          type="button"
+                          variant="link"
+                          size="sm"
+                          className="h-auto px-0 text-primary"
+                          onClick={handleForgotPassword}
+                          disabled={loading || resetLoading}
+                        >
+                          {resetLoading ? "Sending..." : "Forgot password?"}
+                        </Button>
+                      </div>
                       <div className="relative">
                         <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                         <Input

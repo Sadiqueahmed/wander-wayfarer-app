@@ -18,6 +18,7 @@ import GuideDetail from "./pages/GuideDetail";
 import WriteGuide from "./pages/WriteGuide";
 import Community from "./pages/Community";
 import AuthPage from "./pages/AuthPage";
+import ResetPassword from "./pages/ResetPassword";
 import Profile from "./pages/Profile";
 import UserProfile from "./pages/UserProfile";
 import Messages from "./pages/Messages";
@@ -66,6 +67,7 @@ const App = () => {
               <Route path="/community" element={<Community />} />
               <Route path="/community/:id" element={<CommunityDetail />} />
               <Route path="/auth" element={<AuthPage />} />
+              <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/profile" element={<Profile />} />
               <Route path="/user/:userId" element={<UserProfile />} />
               <Route path="/messages" element={<Messages />} />
