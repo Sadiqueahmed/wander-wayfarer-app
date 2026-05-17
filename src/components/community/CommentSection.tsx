@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Send } from "lucide-react";
 import { usePostComments, usePostInteractions } from "@/hooks/useCommunityPosts";
 import { Skeleton } from "@/components/ui/skeleton";
+import { getDefaultAvatar } from "@/utils/defaultAvatar";
 
 interface CommentSectionProps {
   postId: string;
@@ -31,7 +32,7 @@ const CommentSection = ({ postId }: CommentSectionProps) => {
         comments?.map((c: any) => (
           <div key={c.id} className="flex gap-2">
             <Avatar className="h-8 w-8">
-              <AvatarImage src={c.profiles?.avatar_url || "/placeholder.svg"} />
+              <AvatarImage src={c.profiles?.avatar_url || getDefaultAvatar({ name: c.profiles?.full_name })} />
               <AvatarFallback>{(c.profiles?.full_name || "A").substring(0, 2)}</AvatarFallback>
             </Avatar>
             <div className="bg-muted rounded-lg px-3 py-2 flex-1">
