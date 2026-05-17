@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Camera, MapPin, Calendar, Route, BookHeart, ImagePlus, Loader2, Pencil } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { md5 } from "@/utils/md5";
+import { getDefaultAvatar } from "@/utils/defaultAvatar";
 import { useQueryClient } from "@tanstack/react-query";
 import VibeScoreBadge from "@/components/profile/VibeScoreBadge";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
@@ -30,16 +30,6 @@ function computeStats(trips: Trip[]) {
   );
   return { completed, totalDistance: Math.round(totalDistance), statesVisited: Math.min(states.size, 8) };
 }
-
-const getDefaultAvatar = (email?: string, name?: string) => {
-  const label = encodeURIComponent(name || email || "U");
-  const uiAvatar = `https://ui-avatars.com/api/?name=${label}&background=random&color=fff&size=256&bold=true`;
-  if (email) {
-    const hash = md5(email.trim().toLowerCase());
-    return `https://www.gravatar.com/avatar/${hash}?s=256&d=${encodeURIComponent(uiAvatar)}`;
-  }
-  return uiAvatar;
-};
 
 const ProfileHeader = ({ user, profile, trips, diaryCount, onProfileUpdate }: ProfileHeaderProps) => {
   const stats = computeStats(trips);
@@ -180,7 +170,7 @@ const ProfileHeader = ({ user, profile, trips, diaryCount, onProfileUpdate }: Pr
       <div className="flex flex-col sm:flex-row items-start sm:items-end gap-4 -mt-14 sm:-mt-16 px-4 sm:px-6">
         <div className="relative flex-shrink-0 group/avatar">
           <Avatar className="h-28 w-28 sm:h-32 sm:w-32 border-4 border-background shadow-xl">
-            <AvatarImage src={profile?.avatar_url || getDefaultAvatar(user.email, profile?.full_name)} alt={profile?.full_name || user.email} />
+            <AvatarImage src={profile?.avatar_url || getDefaultAvatar({ email: user.email, name: profile?.full_name })} alt={profile?.full_name || user.email} />
             <AvatarFallback className="text-3xl font-bold bg-primary text-primary-foreground">
               {profile?.full_name?.charAt(0) || user.email?.charAt(0)?.toUpperCase()}
             </AvatarFallback>
