@@ -13,6 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import CommentSection from "./CommentSection";
 import TripInviteChat from "./TripInviteChat";
 import CompatibilityBadge from "./CompatibilityBadge";
+import { getDefaultAvatar } from "@/utils/defaultAvatar";
 
 interface PostCardProps {
   post: CommunityPost;
@@ -98,7 +99,7 @@ const PostCard = ({ post }: PostCardProps) => {
         <div className="flex items-center gap-3">
           <Link to={`/user/${post.user_id}`} className="flex-shrink-0">
             <Avatar className="h-12 w-12 ring-2 ring-transparent hover:ring-primary/30 transition-all cursor-pointer">
-              <AvatarImage src={post.profiles?.avatar_url || "/placeholder.svg"} />
+              <AvatarImage src={post.profiles?.avatar_url || getDefaultAvatar({ name: authorName })} />
               <AvatarFallback className="bg-primary/10 text-primary">{initials}</AvatarFallback>
             </Avatar>
           </Link>
