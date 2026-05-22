@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Heart, MessageSquare, Share2, MapPin, Bookmark, UserPlus, UserCheck, HandCoins, Eye, Route, Users, CheckCircle2, Languages, Loader2 } from "lucide-react";
+import { MessageSquare, Share2, MapPin, Bookmark, UserPlus, UserCheck, HandCoins, Eye, Route, Users, CheckCircle2, Languages, Loader2 } from "lucide-react";
 import type { CommunityPost } from "@/hooks/useCommunityPosts";
 import { usePostInteractions, useUserFollows } from "@/hooks/useCommunityPosts";
 import { usePostReach } from "@/hooks/usePostReach";
@@ -13,6 +13,8 @@ import { supabase } from "@/integrations/supabase/client";
 import CommentSection from "./CommentSection";
 import TripInviteChat from "./TripInviteChat";
 import CompatibilityBadge from "./CompatibilityBadge";
+import ReactionBar from "./ReactionBar";
+import PollBlock from "./PollBlock";
 import { getDefaultAvatar } from "@/utils/defaultAvatar";
 
 interface PostCardProps {
@@ -29,7 +31,7 @@ const PostCard = ({ post }: PostCardProps) => {
   const [translatedText, setTranslatedText] = useState<string | null>(null);
   const [translating, setTranslating] = useState(false);
   const [targetLang, setTargetLang] = useState<"en" | "as">("en");
-  const { toggleLike, toggleBookmark } = usePostInteractions();
+  const { toggleBookmark } = usePostInteractions();
   const { toggleFollow } = useUserFollows();
   const { trackView } = usePostReach();
   const { requestToJoin } = useTripInvites();
@@ -39,6 +41,7 @@ const PostCard = ({ post }: PostCardProps) => {
   const authorName = post.profiles?.full_name || "Anonymous";
   const initials = authorName.substring(0, 2).toUpperCase();
   const isTripInvite = post.tags.includes("trip-invite");
+  const hasPoll = post.tags.includes("poll");
   const isVerified = post.profiles?.is_verified || false;
   const mutualCount = post.mutual_communities?.length || 0;
   const isOwnPost = currentUserId === post.user_id;
@@ -205,6 +208,8 @@ const PostCard = ({ post }: PostCardProps) => {
           {translatedText || post.content}
         </p>
 
+        {hasPoll && <PollBlock postId={post.id} />}
+
         {post.images.length > 0 && (
           <div
             className={`grid gap-2 mb-4 rounded-lg overflow-hidden ${
@@ -269,15 +274,7 @@ const PostCard = ({ post }: PostCardProps) => {
 
         <div className="flex items-center justify-between border-t pt-3">
           <div className="flex gap-4">
-            <Button
-              variant="ghost"
-              size="sm"
-              className={post.user_has_liked ? "text-destructive" : "text-muted-foreground hover:text-destructive"}
-              onClick={() => toggleLike.mutate({ postId: post.id, liked: post.user_has_liked })}
-            >
-              <Heart className={`h-4 w-4 mr-1 ${post.user_has_liked ? "fill-current" : ""}`} />
-              {post.likes_count}
-            </Button>
+            <ReactionBar postId={post.id} />
             <Button
               variant="ghost"
               size="sm"
