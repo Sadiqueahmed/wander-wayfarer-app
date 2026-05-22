@@ -1,61 +1,120 @@
-## Goal
+# Community Page — Engagement Upgrade Ideas
 
-Every signed-in/signed-up user gets a profile picture by default and can change it from their profile. Their current name + avatar appears on every community surface, and posts stay publicly viewable.
+Your community already has Feed, Match, Communities, Bikerhood, Group Trips, Photos, Badges, Challenges, Rankings. Below are new features grouped by impact. Pick any combination and I'll build them.
 
-## Current state (already good — no changes needed)
+---
 
-- `profiles` RLS: viewable by everyone — name/avatar visible to all visitors.
-- `community_posts` RLS: viewable by everyone (including logged-out visitors). ✓
-- `handle_new_user` trigger auto-creates a profile row on signup (with OAuth avatar if provided).
-- `ProfileSettings` and `ProfileHeader` already upload avatars and invalidate `community-posts` / `post-comments` query caches on save.
+## Tier 1 — Highest engagement lift (recommended first)
 
-## What's missing
+### 1. Live Travel Stories (24h ephemeral)
+Instagram/WhatsApp-style story ring at the top of the Feed.
+- Users post photo/video that auto-expires in 24h
+- Tap-through viewer with progress bars
+- "Seen by" list, quick reactions (🔥❤️😍)
+- Great for "I'm in Tawang right now" moments
 
-1. Email signups have no avatar → `profiles.avatar_url` is null → community shows generic `/placeholder.svg`.
-2. `PostCard`, `CommentSection`, `GroupTripsList`, `PhotoGallery`, `ReachLeaderboard`, `MatchTab`, `BikerhoodTab` fall back to `/placeholder.svg` or initials instead of a nice Gravatar / UI-Avatars default.
-3. No single shared helper for the default-avatar URL — duplicated in `ProfileHeader` and `ProfileSettings`.
+### 2. Live "Who's Travelling Now" Map
+A mini-map widget showing pins of users currently on a trip (opt-in).
+- Tap a pin → see their live itinerary + "Say hi" button
+- Filter: bikers, solo travellers, friends only
+- Boosts spontaneous meetups in the Northeast
 
-## Changes
+### 3. Polls & Questions in Posts
+Let the composer create polls ("Bike or shared cab to Tawang?") and Q&A posts ("Best homestay in Ziro?").
+- Real-time vote counts
+- Pinned "Best answer" for Q&A
+- Hugely increases comment volume
 
-### 1. New shared helper: `src/utils/defaultAvatar.ts`
-Export `getDefaultAvatar(opts: { email?: string; name?: string; userId?: string; size?: number })` that returns:
-- Gravatar URL when email is known (with UI-Avatars fallback `d=` based on name).
-- UI-Avatars URL when only name is known.
-- Generic UI-Avatars with the user's first initial otherwise.
+### 4. Real-time Reactions (beyond Like)
+Replace single Like with 6 reactions: ❤️ 🔥 😍 🙏 😂 🤯
+- Animated bursts on tap
+- Reaction summary on post card
 
-Replace the local helpers in `ProfileHeader.tsx` and `ProfileSettings.tsx` with this util.
+---
 
-### 2. Community surfaces use the helper
-Update these components so `<AvatarImage src=…>` uses `profile.avatar_url ?? getDefaultAvatar({ name: profile.full_name, userId })` instead of `/placeholder.svg`:
-- `src/components/community/PostCard.tsx`
-- `src/components/community/CommentSection.tsx`
-- `src/components/community/GroupTripsList.tsx`
-- `src/components/community/PhotoGallery.tsx`
-- `src/components/community/ReachLeaderboard.tsx`
-- `src/components/community/MatchTab.tsx`
-- `src/components/community/bikerhood/RideCard.tsx`
-- `src/components/community/TrendingSidebar.tsx` (if it shows avatars)
-- `src/components/community/DiaryFeed.tsx`
-- `src/pages/UserProfile.tsx` (public profile page)
-- `src/components/profile/FriendRequests.tsx`
+## Tier 2 — Community depth
 
-Initials remain as the `<AvatarFallback>` for the brief moment before the image loads or if the network blocks it.
+### 5. Weekly Travel Challenges with Submissions
+Auto-generated weekly themes ("Sunrise shots", "Local food plate").
+- Users submit a post tagged to the challenge
+- Community votes → winner gets a badge + leaderboard boost
+- Recurring engagement hook
 
-### 3. Signup hardening
-In `AuthPage.handleSignup`, also pass the trimmed name into `options.data.full_name` (already done) and add `avatar_url: null` so the trigger record is consistent. No DB migration needed — the existing `handle_new_user` trigger already inserts a profile row, and the new frontend default-avatar helper covers display until the user uploads one.
+### 6. Travel Buddy Speed-Match
+A swipeable Tinder-style card stack inside the Match tab.
+- Swipe right on travel buddies with matching dates/destinations
+- Mutual match opens a chat
+- More playful than the current list view
 
-### 4. Verify post visibility for guests
-No code change needed — `community_posts`, `post_images`, `post_likes`, `post_comments`, and `profiles` already have public `SELECT` policies. Confirm `CommunityFeed` does not gate rendering on `user` being present (quick read-through).
+### 7. Audio Rooms / Voice Notes
+- 60-second voice notes on posts ("Listen to monastery bells")
+- Optional scheduled "Travel Talks" audio rooms (host + listeners)
 
-## Out of scope
+### 8. Local Pilot AMAs
+Verified locals host scheduled "Ask Me Anything" threads.
+- Calendar of upcoming AMAs
+- Push notification when one starts
+- Builds trust + connects travellers to locals
 
-- No database migration. RLS and the signup trigger are already correct.
-- No changes to OAuth/Google config (separate "disabled_client" issue already explained).
-- No new storage bucket — `profile-images` already exists and is public.
+---
 
-## Files touched
+## Tier 3 — Gamification & retention
 
-- new: `src/utils/defaultAvatar.ts`
-- edit: `src/components/profile/ProfileHeader.tsx`, `src/components/profile/ProfileSettings.tsx`
-- edit: community + profile components listed in §2
-- edit: `src/pages/AuthPage.tsx` (minor)
+### 9. Streaks & Daily Check-in
+- Daily login streak counter with milestone badges
+- "Post a photo today" / "Comment on 3 posts" micro-quests
+- XP bar visible in header
+
+### 10. Trip Diary → Auto-Reel
+When a trip ends, auto-generate a shareable highlight reel (collage + map route + stats) the user can post in one tap.
+
+### 11. Reputation Tiers + Perks
+Convert reach points into tiers (Explorer → Trailblazer → Legend) with real perks:
+- Priority in Local Pilot matching
+- Discount codes from rental partners
+- Custom profile frame
+
+### 12. Following Feed vs Discover Feed
+Two-tab feed switcher: "Following" (people you follow) vs "Discover" (algorithmic).
+Critical once user count grows.
+
+---
+
+## Tier 4 — Useful side-features
+
+### 13. Saved Collections
+Let users save posts into named collections ("Meghalaya monsoon ideas", "Bike trip prep") — like Pinterest boards. Sharable.
+
+### 14. Trip Cost Splitter Widget
+Inside Group Trips: a Splitwise-style expense tracker so participants log costs and settle up. Pulls people into the trip thread daily.
+
+### 15. Event Calendar
+Festivals, group rides, AMAs, meetups in one calendar with RSVP + reminders.
+
+### 16. Mentions & Hashtag Pages
+- @mention people in posts/comments (notification)
+- #hashtag → dedicated feed page (e.g. #TawangDiaries)
+
+### 17. Post Translations
+You already have a translate edge function — add a "Translate" button on posts so Assamese/Hindi/English posts mix freely.
+
+### 18. Notifications Inbox Page
+Full page (not just bell dropdown) grouping likes, comments, follows, friend requests, AMAs, challenges.
+
+---
+
+## My recommendation if you want max engagement with minimum scope
+
+Start with this bundle (1 sprint):
+- **Stories ring** (#1)
+- **Polls + Reactions** (#3, #4)
+- **Following/Discover feed split** (#12)
+- **Streaks + daily quests** (#9)
+
+These four together usually 2–3× daily active sessions because they create reasons to open the app *every day* and reasons to react/respond on every visit.
+
+---
+
+## Tell me which to build
+
+Reply with the numbers you want (e.g. "1, 3, 4, 9") or say "go with your recommendation" and I'll start implementing.
