@@ -31,18 +31,30 @@ export interface CommunityPost {
 
 const PAGE_SIZE = 10;
 
-export function useCommunityPosts() {
+export function useCommunityPosts(feedType: "discover" | "following" = "discover") {
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
   const postsQuery = useInfiniteQuery({
-    queryKey: ["community-posts"],
+    queryKey: ["community-posts", feedType],
     queryFn: async ({ pageParam = 0 }) => {
       const { data: { user } } = await supabase.auth.getUser();
       const from = pageParam * PAGE_SIZE;
       const to = from + PAGE_SIZE - 1;
 
-      const { data: posts, error } = await (supabase as any)
+      // For "following" feed, fetch the list of authors first
+      let followingIds: string[] | null = null;
+      if (feedType === "following") {
+        if (!user) return [];
+        const { data: follows } = await (supabase as any)
+          .from("user_follows")
+          .select("following_id")
+          .eq("follower_id", user.id);
+        followingIds = (follows || []).map((f: any) => f.following_id);
+        if (!followingIds.length) return [];
+      }
+
+      let query = (supabase as any)
         .from("community_posts")
         .select(`
           *,
@@ -52,6 +64,8 @@ export function useCommunityPosts() {
         `)
         .order("created_at", { ascending: false })
         .range(from, to);
+      if (followingIds) query = query.in("user_id", followingIds);
+      const { data: posts, error } = await query;
 
       if (error) throw error;
 

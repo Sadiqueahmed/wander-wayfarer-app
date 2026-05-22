@@ -1,0 +1,54 @@
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+
+export type ReactionType = "heart" | "fire" | "wow" | "pray" | "laugh" | "mind";
+
+export const REACTION_META: Record<ReactionType, { emoji: string; label: string; color: string }> = {
+  heart: { emoji: "❤️", label: "Love", color: "text-red-500" },
+  fire:  { emoji: "🔥", label: "Fire", color: "text-orange-500" },
+  wow:   { emoji: "😍", label: "Wow", color: "text-pink-500" },
+  pray:  { emoji: "🙏", label: "Thanks", color: "text-amber-500" },
+  laugh: { emoji: "😂", label: "Haha", color: "text-yellow-500" },
+  mind:  { emoji: "🤯", label: "Mind-blown", color: "text-purple-500" },
+};
+
+export function usePostReactions(postId: string) {
+  const queryClient = useQueryClient();
+
+  const reactionsQuery = useQuery({
+    queryKey: ["post-reactions", postId],
+    queryFn: async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      const { data, error } = await (supabase as any)
+        .from("post_reactions")
+        .select("user_id, reaction_type")
+        .eq("post_id", postId);
+      if (error) throw error;
+      const counts: Record<ReactionType, number> = { heart: 0, fire: 0, wow: 0, pray: 0, laugh: 0, mind: 0 };
+      let mine: ReactionType | null = null;
+      for (const r of data || []) {
+        counts[r.reaction_type as ReactionType] = (counts[r.reaction_type as ReactionType] || 0) + 1;
+        if (user && r.user_id === user.id) mine = r.reaction_type;
+      }
+      return { counts, mine, total: data?.length || 0 };
+    },
+    enabled: !!postId,
+  });
+
+  const setReaction = useMutation({
+    mutationFn: async (type: ReactionType | null) => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
+      if (type === null) {
+        await (supabase as any).from("post_reactions").delete().match({ post_id: postId, user_id: user.id });
+      } else {
+        await (supabase as any)
+          .from("post_reactions")
+          .upsert({ post_id: postId, user_id: user.id, reaction_type: type }, { onConflict: "post_id,user_id" });
+      }
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["post-reactions", postId] }),
+  });
+
+  return { reactionsQuery, setReaction };
+}

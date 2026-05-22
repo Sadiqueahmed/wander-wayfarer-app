@@ -4,11 +4,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { Camera, MapPin, Send, X, HandCoins, Route } from "lucide-react";
+import { Camera, MapPin, Send, X, HandCoins, BarChart3, Plus } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { useCommunityPosts } from "@/hooks/useCommunityPosts";
+import { createPollForPost } from "@/hooks/usePolls";
 import { supabase } from "@/integrations/supabase/client";
 
 interface PostComposerProps {
@@ -24,6 +25,9 @@ const PostComposer = ({ initialText = "", onClear, communityId }: PostComposerPr
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [costSharing, setCostSharing] = useState(false);
   const [previews, setPreviews] = useState<string[]>([]);
+  const [pollOpen, setPollOpen] = useState(false);
+  const [pollQ, setPollQ] = useState("");
+  const [pollOptions, setPollOptions] = useState<string[]>(["", ""]);
   const fileRef = useRef<HTMLInputElement>(null);
   const { createPost } = useCommunityPosts();
   const [me, setMe] = useState<{ name: string; avatar: string | null }>({ name: "You", avatar: null });
@@ -63,16 +67,28 @@ const PostComposer = ({ initialText = "", onClear, communityId }: PostComposerPr
     if (!content.trim()) return;
     const tags = content.match(/#\w+/g)?.map((t) => t.slice(1)) || [];
     if (costSharing && !tags.includes("cost-sharing")) tags.push("cost-sharing");
+    const hasPoll = pollOpen && pollQ.trim() && pollOptions.filter((o) => o.trim()).length >= 2;
+    if (hasPoll && !tags.includes("poll")) tags.push("poll");
     createPost.mutate(
       { content, location: location || undefined, tags, imageFiles: selectedFiles, communityId },
       {
-        onSuccess: () => {
+        onSuccess: async (post: any) => {
+          if (hasPoll && post?.id) {
+            try {
+              await createPollForPost(post.id, pollQ.trim(), pollOptions);
+            } catch {
+              // ignore
+            }
+          }
           setContent("");
           setLocation("");
           setSelectedFiles([]);
           setPreviews([]);
           setShowLocation(false);
           setCostSharing(false);
+          setPollOpen(false);
+          setPollQ("");
+          setPollOptions(["", ""]);
           onClear?.();
         },
       }
@@ -131,6 +147,54 @@ const PostComposer = ({ initialText = "", onClear, communityId }: PostComposerPr
           </Badge>
         )}
 
+        {pollOpen && (
+          <div className="rounded-lg border bg-muted/30 p-3 space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-medium flex items-center gap-1.5">
+                <BarChart3 className="h-4 w-4" /> Poll
+              </span>
+              <Button variant="ghost" size="sm" onClick={() => setPollOpen(false)}>
+                <X className="h-3 w-3" />
+              </Button>
+            </div>
+            <Input
+              placeholder="Ask a question..."
+              value={pollQ}
+              onChange={(e) => setPollQ(e.target.value)}
+            />
+            {pollOptions.map((opt, i) => (
+              <div key={i} className="flex gap-2">
+                <Input
+                  placeholder={`Option ${i + 1}`}
+                  value={opt}
+                  onChange={(e) =>
+                    setPollOptions((p) => p.map((o, idx) => (idx === i ? e.target.value : o)))
+                  }
+                />
+                {pollOptions.length > 2 && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setPollOptions((p) => p.filter((_, idx) => idx !== i))}
+                  >
+                    <X className="h-3 w-3" />
+                  </Button>
+                )}
+              </div>
+            ))}
+            {pollOptions.length < 5 && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="gap-1"
+                onClick={() => setPollOptions((p) => [...p, ""])}
+              >
+                <Plus className="h-3 w-3" /> Add option
+              </Button>
+            )}
+          </div>
+        )}
+
         <div className="flex items-center justify-between">
           <div className="flex gap-1.5 flex-wrap">
             <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={handleFileChange} />
@@ -141,6 +205,10 @@ const PostComposer = ({ initialText = "", onClear, communityId }: PostComposerPr
             <Button variant="ghost" size="sm" onClick={() => setShowLocation(!showLocation)}>
               <MapPin className="h-4 w-4 mr-1.5" />
               Location
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => setPollOpen((o) => !o)}>
+              <BarChart3 className="h-4 w-4 mr-1.5" />
+              Poll
             </Button>
             <div className="flex items-center gap-1.5 ml-1">
               <Switch id="cost-share" checked={costSharing} onCheckedChange={setCostSharing} className="scale-75" />

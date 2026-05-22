@@ -6,10 +6,12 @@ import TripInviteComposer from "./TripInviteComposer";
 import GroupsSidebar from "./GroupsSidebar";
 import TrendingSidebar from "./TrendingSidebar";
 import DiaryFeed from "./DiaryFeed";
+import StoriesRing from "./StoriesRing";
+import StreakBadge from "./StreakBadge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Badge } from "@/components/ui/badge";
-import { HandCoins, X, Users, Route } from "lucide-react";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { HandCoins, X, Route, Sparkles, UserCheck } from "lucide-react";
 
 interface CommunityFeedProps {
   composerInitialText?: string;
@@ -19,7 +21,8 @@ interface CommunityFeedProps {
 const CommunityFeed = ({ composerInitialText, onComposerClear }: CommunityFeedProps) => {
   const [costSharingFilter, setCostSharingFilter] = useState(false);
   const [showTripInvite, setShowTripInvite] = useState(false);
-  const { postsQuery } = useCommunityPosts();
+  const [feedType, setFeedType] = useState<"discover" | "following">("discover");
+  const { postsQuery } = useCommunityPosts(feedType);
   const allPosts = postsQuery.data?.pages.flat() || [];
   const posts = costSharingFilter
     ? allPosts.filter((p) => p.tags.includes("cost-sharing"))
@@ -34,7 +37,21 @@ const CommunityFeed = ({ composerInitialText, onComposerClear }: CommunityFeedPr
 
       {/* Center Feed */}
       <div className="lg:col-span-3 space-y-6">
+        <StreakBadge />
+        <StoriesRing />
         <PostComposer initialText={composerInitialText} onClear={onComposerClear} />
+
+        {/* Discover / Following tabs */}
+        <Tabs value={feedType} onValueChange={(v) => setFeedType(v as "discover" | "following")}>
+          <TabsList className="grid grid-cols-2 w-full max-w-xs">
+            <TabsTrigger value="discover" className="gap-1.5">
+              <Sparkles className="h-3.5 w-3.5" /> Discover
+            </TabsTrigger>
+            <TabsTrigger value="following" className="gap-1.5">
+              <UserCheck className="h-3.5 w-3.5" /> Following
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
 
         {/* Post type toggles */}
         <div className="flex items-center gap-2 flex-wrap">
@@ -83,8 +100,17 @@ const CommunityFeed = ({ composerInitialText, onComposerClear }: CommunityFeedPr
           ))
         ) : posts.length === 0 ? (
           <div className="text-center py-16 text-muted-foreground">
-            <p className="text-lg font-medium mb-2">No posts yet</p>
-            <p>Be the first to share your travel experience!</p>
+            {feedType === "following" ? (
+              <>
+                <p className="text-lg font-medium mb-2">Your following feed is empty</p>
+                <p>Follow other travellers to see their posts here.</p>
+              </>
+            ) : (
+              <>
+                <p className="text-lg font-medium mb-2">No posts yet</p>
+                <p>Be the first to share your travel experience!</p>
+              </>
+            )}
           </div>
         ) : (
           <>
