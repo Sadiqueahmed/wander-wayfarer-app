@@ -46,7 +46,7 @@ const CommunityRightSidebar = () => {
       const in14 = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString();
       const { data } = await (supabase as any)
         .from("group_trips")
-        .select("id, title, start_date, destination")
+        .select("id, title, start_date")
         .gte("start_date", new Date().toISOString())
         .lte("start_date", in14)
         .order("start_date", { ascending: true })
@@ -183,7 +183,6 @@ const CommunityRightSidebar = () => {
                 <p className="text-sm font-medium truncate">{t.title}</p>
                 <p className="text-xs text-muted-foreground">
                   {new Date(t.start_date).toLocaleDateString(undefined, { day: "numeric", month: "short" })}
-                  {t.destination ? ` · ${t.destination}` : ""}
                 </p>
               </div>
             ))}
