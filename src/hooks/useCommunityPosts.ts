@@ -72,7 +72,7 @@ export function useCommunityPosts(feedType: "discover" | "following" = "discover
       // Fetch profiles for all post authors
       const userIds = [...new Set((posts || []).map((p: any) => p.user_id))];
       const { data: profiles } = userIds.length
-        ? await supabase.from("profiles").select("user_id, full_name, avatar_url, is_verified, bio, location").in("user_id", userIds as string[])
+        ? await supabase.from("profiles").select("user_id, full_name, avatar_url, is_verified, bio, location, last_seen_at").in("user_id", userIds as string[])
         : { data: [] };
 
       const profileMap = new Map((profiles || []).map((p) => [p.user_id, p]));
