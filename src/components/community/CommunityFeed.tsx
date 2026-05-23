@@ -1,17 +1,16 @@
 import { useState } from "react";
 import { useCommunityPosts } from "@/hooks/useCommunityPosts";
 import PostCard from "./PostCard";
-import PostComposer from "./PostComposer";
+import RichComposerTrigger from "./RichComposerTrigger";
 import TripInviteComposer from "./TripInviteComposer";
-import GroupsSidebar from "./GroupsSidebar";
-import TrendingSidebar from "./TrendingSidebar";
-import DiaryFeed from "./DiaryFeed";
 import StoriesRing from "./StoriesRing";
 import StreakBadge from "./StreakBadge";
+import NewPostsPill from "./NewPostsPill";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { HandCoins, X, Route, Sparkles, UserCheck } from "lucide-react";
+import { useNewPostsListener } from "@/hooks/useNewPostsListener";
 
 interface CommunityFeedProps {
   composerInitialText?: string;
@@ -23,23 +22,28 @@ const CommunityFeed = ({ composerInitialText, onComposerClear }: CommunityFeedPr
   const [showTripInvite, setShowTripInvite] = useState(false);
   const [feedType, setFeedType] = useState<"discover" | "following">("discover");
   const { postsQuery } = useCommunityPosts(feedType);
+  const newPosts = useNewPostsListener();
   const allPosts = postsQuery.data?.pages.flat() || [];
   const posts = costSharingFilter
     ? allPosts.filter((p) => p.tags.includes("cost-sharing"))
     : allPosts;
 
   return (
-    <div className="grid lg:grid-cols-5 gap-6">
-      {/* Left Sidebar — Groups */}
-      <div className="hidden lg:block lg:col-span-1">
-        <GroupsSidebar />
-      </div>
-
-      {/* Center Feed */}
-      <div className="lg:col-span-3 space-y-6">
-        <StreakBadge />
-        <StoriesRing />
-        <PostComposer initialText={composerInitialText} onClear={onComposerClear} />
+    <div className="space-y-5">
+      <NewPostsPill
+        count={newPosts.count}
+        onClick={() => {
+          newPosts.reset();
+          postsQuery.refetch();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }}
+      />
+      <StreakBadge />
+      <StoriesRing />
+      <RichComposerTrigger
+        composerInitialText={composerInitialText}
+        onComposerClear={onComposerClear}
+      />
 
         {/* Discover / Following tabs */}
         <Tabs value={feedType} onValueChange={(v) => setFeedType(v as "discover" | "following")}>
@@ -113,7 +117,7 @@ const CommunityFeed = ({ composerInitialText, onComposerClear }: CommunityFeedPr
             )}
           </div>
         ) : (
-          <>
+          <div className="space-y-5">
             {posts.map((post) => (
               <PostCard key={post.id} post={post} />
             ))}
@@ -128,16 +132,8 @@ const CommunityFeed = ({ composerInitialText, onComposerClear }: CommunityFeedPr
                 </Button>
               </div>
             )}
-          </>
+          </div>
         )}
-
-        <DiaryFeed />
-      </div>
-
-      {/* Right Sidebar — Leaderboard & Trending */}
-      <div className="hidden lg:block lg:col-span-1">
-        <TrendingSidebar />
-      </div>
     </div>
   );
 };
