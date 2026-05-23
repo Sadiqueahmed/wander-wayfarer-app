@@ -1135,6 +1135,7 @@ export type Database = {
           id: string
           interest_tags: string[] | null
           is_verified: boolean
+          last_seen_at: string | null
           location: string | null
           preferences: Json | null
           updated_at: string
@@ -1152,6 +1153,7 @@ export type Database = {
           id?: string
           interest_tags?: string[] | null
           is_verified?: boolean
+          last_seen_at?: string | null
           location?: string | null
           preferences?: Json | null
           updated_at?: string
@@ -1169,6 +1171,7 @@ export type Database = {
           id?: string
           interest_tags?: string[] | null
           is_verified?: boolean
+          last_seen_at?: string | null
           location?: string | null
           preferences?: Json | null
           updated_at?: string
