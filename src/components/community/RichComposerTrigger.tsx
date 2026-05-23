@@ -1,0 +1,103 @@
+import { useEffect, useState } from "react";
+import { Card } from "@/components/ui/card";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Image as ImageIcon, BarChart3, MapPin, Smile, Route, ShieldAlert } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import PostComposer from "./PostComposer";
+import TripInviteComposer from "./TripInviteComposer";
+import { getDefaultAvatar } from "@/utils/defaultAvatar";
+import { Link } from "react-router-dom";
+
+interface Props {
+  composerInitialText?: string;
+  onComposerClear?: () => void;
+}
+
+const RichComposerTrigger = ({ composerInitialText, onComposerClear }: Props) => {
+  const [open, setOpen] = useState(false);
+  const [tripOpen, setTripOpen] = useState(false);
+  const [me, setMe] = useState<{ name: string; avatar: string | null }>({ name: "You", avatar: null });
+
+  useEffect(() => {
+    (async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("full_name, avatar_url")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      setMe({
+        name: profile?.full_name || user.email?.split("@")[0] || "You",
+        avatar: profile?.avatar_url || null,
+      });
+    })();
+  }, []);
+
+  // Auto-open when an initial text is requested from outside
+  useEffect(() => {
+    if (composerInitialText && composerInitialText.length > 0) setOpen(true);
+  }, [composerInitialText]);
+
+  return (
+    <>
+      <Card className="p-3 sm:p-4">
+        <div className="flex items-center gap-3">
+          <Avatar className="h-10 w-10">
+            <AvatarImage src={me.avatar || getDefaultAvatar({ name: me.name })} />
+            <AvatarFallback className="bg-primary/10 text-primary">
+              {me.name.substring(0, 2).toUpperCase()}
+            </AvatarFallback>
+          </Avatar>
+          <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) onComposerClear?.(); }}>
+            <DialogTrigger asChild>
+              <button className="flex-1 text-left rounded-full bg-muted hover:bg-muted/80 transition px-4 py-2.5 text-sm text-muted-foreground">
+                What's on your mind, {me.name.split(" ")[0]}?
+              </button>
+            </DialogTrigger>
+            <DialogContent className="max-w-2xl">
+              <DialogHeader>
+                <DialogTitle>Create post</DialogTitle>
+              </DialogHeader>
+              <PostComposer
+                initialText={composerInitialText}
+                onClear={() => { setOpen(false); onComposerClear?.(); }}
+              />
+            </DialogContent>
+          </Dialog>
+        </div>
+
+        <div className="mt-3 grid grid-cols-3 sm:grid-cols-6 gap-1 border-t pt-2">
+          <QuickAction icon={<ImageIcon className="h-4 w-4 text-emerald-500" />} label="Photo" onClick={() => setOpen(true)} />
+          <QuickAction icon={<BarChart3 className="h-4 w-4 text-amber-500" />} label="Poll" onClick={() => setOpen(true)} />
+          <QuickAction icon={<MapPin className="h-4 w-4 text-rose-500" />} label="Location" onClick={() => setOpen(true)} />
+          <QuickAction icon={<Smile className="h-4 w-4 text-yellow-500" />} label="Feeling" onClick={() => setOpen(true)} />
+          <QuickAction icon={<Route className="h-4 w-4 text-primary" />} label="Trip" onClick={() => setTripOpen(true)} />
+          <Link to="/profile?tab=safety" className="contents">
+            <QuickAction icon={<ShieldAlert className="h-4 w-4 text-destructive" />} label="SOS" />
+          </Link>
+        </div>
+      </Card>
+
+      {tripOpen && (
+        <div className="mt-3">
+          <TripInviteComposer onClose={() => setTripOpen(false)} />
+        </div>
+      )}
+    </>
+  );
+};
+
+const QuickAction = ({ icon, label, onClick }: { icon: React.ReactNode; label: string; onClick?: () => void }) => (
+  <button
+    onClick={onClick}
+    className="flex items-center justify-center gap-1.5 rounded-md hover:bg-muted transition px-2 py-2 text-xs sm:text-sm font-medium text-muted-foreground hover:text-foreground"
+    type="button"
+  >
+    {icon}
+    <span className="hidden sm:inline">{label}</span>
+  </button>
+);
+
+export default RichComposerTrigger;

@@ -15,7 +15,9 @@ import TripInviteChat from "./TripInviteChat";
 import CompatibilityBadge from "./CompatibilityBadge";
 import ReactionBar from "./ReactionBar";
 import PollBlock from "./PollBlock";
+import PresenceDot from "./PresenceDot";
 import { getDefaultAvatar } from "@/utils/defaultAvatar";
+import { useToast } from "@/hooks/use-toast";
 
 interface PostCardProps {
   post: CommunityPost;
@@ -35,6 +37,7 @@ const PostCard = ({ post }: PostCardProps) => {
   const { toggleFollow } = useUserFollows();
   const { trackView } = usePostReach();
   const { requestToJoin } = useTripInvites();
+  const { toast } = useToast();
   const viewTracked = useRef(false);
   const cardRef = useRef<HTMLDivElement>(null);
 
@@ -101,10 +104,16 @@ const PostCard = ({ post }: PostCardProps) => {
       <CardHeader className="pb-3">
         <div className="flex items-center gap-3">
           <Link to={`/user/${post.user_id}`} className="flex-shrink-0">
-            <Avatar className="h-12 w-12 ring-2 ring-transparent hover:ring-primary/30 transition-all cursor-pointer">
-              <AvatarImage src={post.profiles?.avatar_url || getDefaultAvatar({ name: authorName })} />
-              <AvatarFallback className="bg-primary/10 text-primary">{initials}</AvatarFallback>
-            </Avatar>
+            <div className="relative">
+              <Avatar className="h-12 w-12 ring-2 ring-transparent hover:ring-primary/30 transition-all cursor-pointer">
+                <AvatarImage src={post.profiles?.avatar_url || getDefaultAvatar({ name: authorName })} />
+                <AvatarFallback className="bg-primary/10 text-primary">{initials}</AvatarFallback>
+              </Avatar>
+              <PresenceDot
+                lastSeenAt={(post.profiles as any)?.last_seen_at}
+                className="absolute bottom-0 right-0"
+              />
+            </div>
           </Link>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-1.5 flex-wrap">
@@ -284,8 +293,26 @@ const PostCard = ({ post }: PostCardProps) => {
               <MessageSquare className="h-4 w-4 mr-1" />
               {post.comments_count}
             </Button>
-            <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-primary">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-muted-foreground hover:text-primary"
+              onClick={async () => {
+                const url = `${window.location.origin}/community#feed`;
+                try {
+                  if (navigator.share) {
+                    await navigator.share({ title: authorName + " on TripWeave", text: post.content.slice(0, 80), url });
+                  } else {
+                    await navigator.clipboard.writeText(url);
+                    toast({ title: "Link copied", description: "Share it anywhere." });
+                  }
+                } catch {
+                  // user cancelled
+                }
+              }}
+            >
               <Share2 className="h-4 w-4 mr-1" />
+              Share
             </Button>
           </div>
           <span className="text-xs text-muted-foreground flex items-center gap-1">
