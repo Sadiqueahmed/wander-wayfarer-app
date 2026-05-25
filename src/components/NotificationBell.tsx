@@ -7,7 +7,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Bell, HandCoins, Check, CheckCheck, Users, UserPlus, UserCheck } from "lucide-react";
+import { Bell, HandCoins, CheckCheck, Users, UserPlus, UserCheck, AtSign, MessageSquare, Sparkles } from "lucide-react";
 import { useNotifications, type Notification } from "@/hooks/useNotifications";
 import { formatDistanceToNow } from "date-fns";
 
@@ -23,6 +23,8 @@ const NotificationBell = () => {
       navigate(`/user/${n.actor_id}`);
     } else if (n.type === "trip-join-request" && n.post_id) {
       navigate(`/community#post-${n.post_id}`);
+    } else if (n.type === "mention" || n.type === "comment" || n.type === "new-post") {
+      navigate(n.post_id ? `/community#post-${n.post_id}` : "/community");
     } else if (n.post_id) {
       navigate("/community");
     }
@@ -84,6 +86,18 @@ const NotificationBell = () => {
                   ) : n.type === "cost-sharing-reply" ? (
                     <div className="h-8 w-8 rounded-full bg-accent/20 flex items-center justify-center">
                       <HandCoins className="h-4 w-4 text-accent-foreground" />
+                    </div>
+                  ) : n.type === "mention" ? (
+                    <div className="h-8 w-8 rounded-full bg-amber-500/20 flex items-center justify-center">
+                      <AtSign className="h-4 w-4 text-amber-600" />
+                    </div>
+                  ) : n.type === "comment" ? (
+                    <div className="h-8 w-8 rounded-full bg-blue-500/20 flex items-center justify-center">
+                      <MessageSquare className="h-4 w-4 text-blue-600" />
+                    </div>
+                  ) : n.type === "new-post" ? (
+                    <div className="h-8 w-8 rounded-full bg-primary/15 flex items-center justify-center">
+                      <Sparkles className="h-4 w-4 text-primary" />
                     </div>
                   ) : (
                     <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center">
