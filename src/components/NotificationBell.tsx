@@ -87,6 +87,18 @@ const NotificationBell = () => {
                     <div className="h-8 w-8 rounded-full bg-accent/20 flex items-center justify-center">
                       <HandCoins className="h-4 w-4 text-accent-foreground" />
                     </div>
+                  ) : n.type === "mention" ? (
+                    <div className="h-8 w-8 rounded-full bg-amber-500/20 flex items-center justify-center">
+                      <AtSign className="h-4 w-4 text-amber-600" />
+                    </div>
+                  ) : n.type === "comment" ? (
+                    <div className="h-8 w-8 rounded-full bg-blue-500/20 flex items-center justify-center">
+                      <MessageSquare className="h-4 w-4 text-blue-600" />
+                    </div>
+                  ) : n.type === "new-post" ? (
+                    <div className="h-8 w-8 rounded-full bg-primary/15 flex items-center justify-center">
+                      <Sparkles className="h-4 w-4 text-primary" />
+                    </div>
                   ) : (
                     <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center">
                       <Bell className="h-4 w-4 text-primary" />
