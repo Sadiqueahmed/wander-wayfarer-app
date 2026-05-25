@@ -9,19 +9,21 @@ import NewPostsPill from "./NewPostsPill";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { HandCoins, X, Route, Sparkles, UserCheck } from "lucide-react";
+import { HandCoins, X, Route, Sparkles, UserCheck, Hash } from "lucide-react";
 import { useNewPostsListener } from "@/hooks/useNewPostsListener";
 
 interface CommunityFeedProps {
   composerInitialText?: string;
   onComposerClear?: () => void;
+  tagFilter?: string | null;
+  onClearTag?: () => void;
 }
 
-const CommunityFeed = ({ composerInitialText, onComposerClear }: CommunityFeedProps) => {
+const CommunityFeed = ({ composerInitialText, onComposerClear, tagFilter, onClearTag }: CommunityFeedProps) => {
   const [costSharingFilter, setCostSharingFilter] = useState(false);
   const [showTripInvite, setShowTripInvite] = useState(false);
   const [feedType, setFeedType] = useState<"discover" | "following">("discover");
-  const { postsQuery } = useCommunityPosts(feedType);
+  const { postsQuery } = useCommunityPosts(feedType, tagFilter);
   const newPosts = useNewPostsListener();
   const allPosts = postsQuery.data?.pages.flat() || [];
   const posts = costSharingFilter
@@ -44,6 +46,26 @@ const CommunityFeed = ({ composerInitialText, onComposerClear }: CommunityFeedPr
         composerInitialText={composerInitialText}
         onComposerClear={onComposerClear}
       />
+
+        {tagFilter && (
+          <div className="flex items-center gap-2 rounded-lg border bg-primary/5 px-3 py-2">
+            <Hash className="h-4 w-4 text-primary" />
+            <span className="text-sm">
+              Filtering by <span className="font-semibold text-primary">#{tagFilter}</span>
+            </span>
+            <span className="text-xs text-muted-foreground">
+              · {posts.length} post{posts.length !== 1 ? "s" : ""}
+            </span>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="ml-auto h-7 gap-1 text-xs"
+              onClick={onClearTag}
+            >
+              <X className="h-3 w-3" /> Clear
+            </Button>
+          </div>
+        )}
 
         {/* Discover / Following tabs */}
         <Tabs value={feedType} onValueChange={(v) => setFeedType(v as "discover" | "following")}>

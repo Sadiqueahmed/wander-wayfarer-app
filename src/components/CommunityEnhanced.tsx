@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Menu } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import CommunityFeed from "./community/CommunityFeed";
 import GroupTripsList from "./community/GroupTripsList";
 import PhotoGallery from "./community/PhotoGallery";
@@ -42,6 +43,8 @@ const isSection = (v: string): v is CommunitySection =>
 
 const CommunityEnhanced = () => {
   const [composerText, setComposerText] = useState("");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tagFilter = searchParams.get("tag");
   const [section, setSection] = useState<CommunitySection>(() => {
     if (typeof window === "undefined") return "feed";
     const hash = window.location.hash.replace("#", "");
@@ -60,11 +63,28 @@ const CommunityEnhanced = () => {
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
 
+  // When a tag filter is set via URL, ensure the Feed section is shown.
+  useEffect(() => {
+    if (tagFilter && section !== "feed") {
+      setSection("feed");
+      if (typeof window !== "undefined") {
+        window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}#feed`);
+      }
+    }
+  }, [tagFilter, section]);
+
+  const clearTag = () => {
+    const next = new URLSearchParams(searchParams);
+    next.delete("tag");
+    setSearchParams(next, { replace: true });
+  };
+
   const changeSection = (s: CommunitySection) => {
     setSection(s);
     setMobileNavOpen(false);
     if (typeof window !== "undefined") {
-      window.history.replaceState(null, "", `#${s}`);
+      const search = window.location.search;
+      window.history.replaceState(null, "", `${window.location.pathname}${search}#${s}`);
     }
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -76,6 +96,8 @@ const CommunityEnhanced = () => {
           <CommunityFeed
             composerInitialText={composerText}
             onComposerClear={() => setComposerText("")}
+            tagFilter={tagFilter}
+            onClearTag={clearTag}
           />
         );
       case "match": return <MatchTab />;
