@@ -31,12 +31,15 @@ export interface CommunityPost {
 
 const PAGE_SIZE = 10;
 
-export function useCommunityPosts(feedType: "discover" | "following" = "discover") {
+export function useCommunityPosts(
+  feedType: "discover" | "following" = "discover",
+  tagFilter?: string | null,
+) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
   const postsQuery = useInfiniteQuery({
-    queryKey: ["community-posts", feedType],
+    queryKey: ["community-posts", feedType, tagFilter || null],
     queryFn: async ({ pageParam = 0 }) => {
       const { data: { user } } = await supabase.auth.getUser();
       const from = pageParam * PAGE_SIZE;
@@ -65,6 +68,7 @@ export function useCommunityPosts(feedType: "discover" | "following" = "discover
         .order("created_at", { ascending: false })
         .range(from, to);
       if (followingIds) query = query.in("user_id", followingIds);
+      if (tagFilter) query = query.contains("tags", [tagFilter]);
       const { data: posts, error } = await query;
 
       if (error) throw error;
