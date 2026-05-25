@@ -7,7 +7,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Bell, HandCoins, Check, CheckCheck, Users, UserPlus, UserCheck } from "lucide-react";
+import { Bell, HandCoins, CheckCheck, Users, UserPlus, UserCheck, AtSign, MessageSquare, Sparkles } from "lucide-react";
 import { useNotifications, type Notification } from "@/hooks/useNotifications";
 import { formatDistanceToNow } from "date-fns";
 
@@ -23,6 +23,8 @@ const NotificationBell = () => {
       navigate(`/user/${n.actor_id}`);
     } else if (n.type === "trip-join-request" && n.post_id) {
       navigate(`/community#post-${n.post_id}`);
+    } else if (n.type === "mention" || n.type === "comment" || n.type === "new-post") {
+      navigate(n.post_id ? `/community#post-${n.post_id}` : "/community");
     } else if (n.post_id) {
       navigate("/community");
     }
