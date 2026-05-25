@@ -9,13 +9,15 @@ import { useOnlineFriends } from "@/hooks/useOnlineFriends";
 import { useTrendingTags } from "@/hooks/useTrendingTags";
 import { getDefaultAvatar } from "@/utils/defaultAvatar";
 import PresenceDot from "./PresenceDot";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Skeleton } from "@/components/ui/skeleton";
 
 const CommunityRightSidebar = () => {
   const [userId, setUserId] = useState<string | null>(null);
   const [suggestions, setSuggestions] = useState<any[]>([]);
   const [upcoming, setUpcoming] = useState<any[]>([]);
+  const [searchParams] = useSearchParams();
+  const activeTag = searchParams.get("tag");
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => setUserId(data.user?.id ?? null));
@@ -158,15 +160,24 @@ const CommunityRightSidebar = () => {
             <TrendingUp className="h-4 w-4" /> Trending in Northeast
           </h3>
           <div className="flex flex-wrap gap-1.5">
-            {trending.map(({ tag, count }) => (
-              <span
-                key={tag}
-                className="inline-flex items-center gap-1 rounded-full bg-muted hover:bg-primary/10 hover:text-primary transition px-2.5 py-1 text-xs cursor-pointer"
-              >
-                #{tag}
-                <span className="text-[10px] text-muted-foreground">{count}</span>
-              </span>
-            ))}
+            {trending.map(({ tag, count }) => {
+              const isActive = activeTag === tag;
+              return (
+                <Link
+                  key={tag}
+                  to={`/community?tag=${encodeURIComponent(tag)}#feed`}
+                  aria-pressed={isActive}
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs transition ${
+                    isActive
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-muted hover:bg-primary/10 hover:text-primary"
+                  }`}
+                >
+                  #{tag}
+                  <span className={`text-[10px] ${isActive ? "text-primary-foreground/80" : "text-muted-foreground"}`}>{count}</span>
+                </Link>
+              );
+            })}
           </div>
         </Card>
       )}
