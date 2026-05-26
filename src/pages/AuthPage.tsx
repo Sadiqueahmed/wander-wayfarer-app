@@ -23,17 +23,19 @@ import {
 
 // Validation schemas
 const emailSchema = z.string().email("Please enter a valid email address").max(255);
-const passwordSchema = z.string().min(6, "Password must be at least 6 characters").max(100);
+const passwordSchema = z.string()
+  .min(8, "Password must be at least 8 characters")
+  .max(100)
+  .regex(/[a-z]/, "Password must contain at least one lowercase letter")
+  .regex(/[A-Z]/, "Password must contain at least one uppercase letter")
+  .regex(/[0-9]/, "Password must contain at least one number")
+  .regex(/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?`~]/, "Password must contain at least one special character");
 const nameSchema = z.string().min(2, "Name must be at least 2 characters").max(100);
-
-const getErrorMessage = (error: unknown, fallback: string) =>
-  error instanceof Error ? error.message : fallback;
 
 const AuthPage = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
-  const [resetLoading, setResetLoading] = useState(false);
   const [errors, setErrors] = useState<{ email?: string; password?: string; name?: string; confirmPassword?: string }>({});
   
   const [loginForm, setLoginForm] = useState({
@@ -60,8 +62,25 @@ const AuthPage = () => {
     checkAuth();
 
     // Listen for auth state changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (session && event === 'SIGNED_IN') {
+        // Auto-create profile for OAuth users (or users missing profiles)
+        const { data: existingProfile } = await supabase
+          .from('profiles')
+          .select('id')
+          .eq('user_id', session.user.id)
+          .maybeSingle();
+
+        if (!existingProfile) {
+          await supabase.from('profiles').insert({
+            user_id: session.user.id,
+            full_name: session.user.user_metadata?.full_name || 
+                       session.user.user_metadata?.name || 
+                       session.user.email?.split('@')[0] || 'User',
+            avatar_url: session.user.user_metadata?.avatar_url || null,
+          });
+        }
+
         navigate('/');
       }
     });
@@ -102,22 +121,11 @@ const AuthPage = () => {
       });
 
       if (error) {
-        if (error.message.includes("Invalid login credentials")) {
-          toast({
-            variant: "destructive",
-            title: "Login Failed",
-            description:
-              "Invalid email or password. If you originally signed up with Google, use the “Continue with Google” button below instead.",
-          });
-        } else if (error.message.includes("Email not confirmed")) {
-          toast({
-            variant: "destructive",
-            title: "Email Not Confirmed",
-            description: "Please check your email and confirm your account.",
-          });
-        } else {
-          throw error;
-        }
+        toast({
+          variant: "destructive",
+          title: "Login Failed",
+          description: error.message || "Invalid email or password. Please try again.",
+        });
         return;
       }
 
@@ -126,48 +134,14 @@ const AuthPage = () => {
         description: "You've been logged in successfully.",
       });
       navigate('/');
-    } catch (error: unknown) {
+    } catch (error: any) {
       toast({
         variant: "destructive",
         title: "Login failed",
-        description: getErrorMessage(error, "An unexpected error occurred."),
+        description: error.message || "An unexpected error occurred.",
       });
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleForgotPassword = async () => {
-    try {
-      emailSchema.parse(loginForm.email);
-    } catch (error) {
-      setErrors((current) => ({
-        ...current,
-        email: "Enter your account email first, then tap Forgot password.",
-      }));
-      return;
-    }
-
-    setResetLoading(true);
-    try {
-      const { error } = await supabase.auth.resetPasswordForEmail(loginForm.email.trim(), {
-        redirectTo: `${window.location.origin}/reset-password`,
-      });
-
-      if (error) throw error;
-
-      toast({
-        title: "Password reset sent",
-        description: "Check your email for a secure link to set a new password.",
-      });
-    } catch (error: unknown) {
-      toast({
-        variant: "destructive",
-        title: "Reset failed",
-        description: getErrorMessage(error, "Could not send the password reset email."),
-      });
-    } finally {
-      setResetLoading(false);
     }
   };
 
@@ -208,7 +182,7 @@ const AuthPage = () => {
     setLoading(true);
 
     try {
-      const { error } = await supabase.auth.signUp({
+      const { data, error } = await supabase.auth.signUp({
         email: signupForm.email.trim(),
         password: signupForm.password,
         options: {
@@ -220,21 +194,26 @@ const AuthPage = () => {
       });
 
       if (error) {
-        if (error.message.includes("User already registered")) {
-          toast({
-            variant: "destructive",
-            title: "Account Exists",
-            description: "An account with this email already exists. Please log in instead.",
-          });
-          // Switch to login tab
-          setTimeout(() => {
-            const loginTab = document.querySelector('[value="login"]') as HTMLElement;
-            loginTab?.click();
-          }, 500);
-        } else {
-          throw error;
-        }
+        toast({
+          variant: "destructive",
+          title: "Signup Failed",
+          description: error.message || "Could not create account. Please try again.",
+        });
         return;
+      }
+
+      // Auto-create profile row if user was created successfully
+      if (data.user) {
+        const { error: profileError } = await supabase
+          .from('profiles')
+          .upsert({
+            user_id: data.user.id,
+            full_name: signupForm.name.trim(),
+          }, { onConflict: 'user_id' });
+
+        if (profileError) {
+          console.warn('[TripWeave] Could not auto-create profile:', profileError.message);
+        }
       }
 
       toast({
@@ -248,11 +227,11 @@ const AuthPage = () => {
         const loginTab = document.querySelector('[value="login"]') as HTMLElement;
         loginTab?.click();
       }, 500);
-    } catch (error: unknown) {
+    } catch (error: any) {
       toast({
         variant: "destructive",
         title: "Signup failed",
-        description: getErrorMessage(error, "Could not create account. Please try again."),
+        description: error.message || "Could not create account. Please try again.",
       });
     } finally {
       setLoading(false);
@@ -269,11 +248,11 @@ const AuthPage = () => {
       });
 
       if (error) throw error;
-    } catch (error: unknown) {
+    } catch (error: any) {
       toast({
         variant: "destructive",
         title: "Authentication failed",
-        description: getErrorMessage(error, "Could not authenticate with Google."),
+        description: error.message || "Could not authenticate with Google.",
       });
     }
   };
@@ -288,11 +267,11 @@ const AuthPage = () => {
       });
 
       if (error) throw error;
-    } catch (error: unknown) {
+    } catch (error: any) {
       toast({
         variant: "destructive",
         title: "Authentication failed",
-        description: getErrorMessage(error, "Could not authenticate with Facebook."),
+        description: error.message || "Could not authenticate with Facebook.",
       });
     }
   };
@@ -348,19 +327,7 @@ const AuthPage = () => {
                     </div>
 
                     <div className="space-y-2">
-                      <div className="flex items-center justify-between gap-3">
-                        <Label htmlFor="login-password">Password</Label>
-                        <Button
-                          type="button"
-                          variant="link"
-                          size="sm"
-                          className="h-auto px-0 text-primary"
-                          onClick={handleForgotPassword}
-                          disabled={loading || resetLoading}
-                        >
-                          {resetLoading ? "Sending..." : "Forgot password?"}
-                        </Button>
-                      </div>
+                      <Label htmlFor="login-password">Password</Label>
                       <div className="relative">
                         <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                         <Input
@@ -469,7 +436,7 @@ const AuthPage = () => {
                         <Input
                           id="signup-password"
                           type="password"
-                          placeholder="Create a password (min. 6 characters)"
+                          placeholder="Min. 8 chars, upper+lower+digit+symbol"
                           value={signupForm.password}
                           onChange={(e) => {
                             setSignupForm({...signupForm, password: e.target.value});
