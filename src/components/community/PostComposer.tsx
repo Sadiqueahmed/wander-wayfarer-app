@@ -4,7 +4,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { Camera, MapPin, Send, X, HandCoins, BarChart3, Plus } from "lucide-react";
+import { Camera, MapPin, Send, X, HandCoins, BarChart3, Plus, Smile, Video, Play } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -12,23 +12,46 @@ import { useCommunityPosts } from "@/hooks/useCommunityPosts";
 import { createPollForPost } from "@/hooks/usePolls";
 import { supabase } from "@/integrations/supabase/client";
 
+export type ComposerMode = "photo" | "video" | "location" | "feeling" | "poll";
+
+const FEELINGS: { emoji: string; label: string }[] = [
+  { emoji: "😊", label: "happy" },
+  { emoji: "🥰", label: "loved" },
+  { emoji: "🤩", label: "excited" },
+  { emoji: "😎", label: "cool" },
+  { emoji: "🥳", label: "celebrating" },
+  { emoji: "😌", label: "relaxed" },
+  { emoji: "🤔", label: "thoughtful" },
+  { emoji: "😴", label: "tired" },
+  { emoji: "🥾", label: "adventurous" },
+  { emoji: "🏔️", label: "in the mountains" },
+  { emoji: "🌊", label: "by the sea" },
+  { emoji: "🍜", label: "hungry" },
+];
+
 interface PostComposerProps {
   initialText?: string;
   onClear?: () => void;
   communityId?: string;
+  initialMode?: ComposerMode;
 }
 
-const PostComposer = ({ initialText = "", onClear, communityId }: PostComposerProps) => {
+const PostComposer = ({ initialText = "", onClear, communityId, initialMode }: PostComposerProps) => {
   const [content, setContent] = useState(initialText);
   const [location, setLocation] = useState("");
   const [showLocation, setShowLocation] = useState(false);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [videoFiles, setVideoFiles] = useState<File[]>([]);
+  const [videoPreviews, setVideoPreviews] = useState<string[]>([]);
   const [costSharing, setCostSharing] = useState(false);
   const [previews, setPreviews] = useState<string[]>([]);
   const [pollOpen, setPollOpen] = useState(false);
   const [pollQ, setPollQ] = useState("");
   const [pollOptions, setPollOptions] = useState<string[]>(["", ""]);
+  const [feeling, setFeeling] = useState<{ emoji: string; label: string } | null>(null);
+  const [showFeelings, setShowFeelings] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLInputElement>(null);
   const { createPost } = useCommunityPosts();
   const [me, setMe] = useState<{ name: string; avatar: string | null }>({ name: "You", avatar: null });
 
@@ -48,6 +71,24 @@ const PostComposer = ({ initialText = "", onClear, communityId }: PostComposerPr
     })();
   }, []);
 
+  // Auto-activate UI per initialMode
+  useEffect(() => {
+    if (!initialMode) return;
+    if (initialMode === "photo") {
+      // Trigger file picker shortly after mount
+      setTimeout(() => fileRef.current?.click(), 100);
+    } else if (initialMode === "video") {
+      setTimeout(() => videoRef.current?.click(), 100);
+    } else if (initialMode === "location") {
+      setShowLocation(true);
+    } else if (initialMode === "poll") {
+      setPollOpen(true);
+    } else if (initialMode === "feeling") {
+      setShowFeelings(true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialMode]);
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     setSelectedFiles((prev) => [...prev, ...files]);
@@ -58,19 +99,45 @@ const PostComposer = ({ initialText = "", onClear, communityId }: PostComposerPr
     });
   };
 
+  const handleVideoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    setVideoFiles((prev) => [...prev, ...files]);
+    files.forEach((f) => {
+      const url = URL.createObjectURL(f);
+      setVideoPreviews((p) => [...p, url]);
+    });
+  };
+
   const removeFile = (idx: number) => {
     setSelectedFiles((prev) => prev.filter((_, i) => i !== idx));
     setPreviews((prev) => prev.filter((_, i) => i !== idx));
   };
 
+  const removeVideo = (idx: number) => {
+    setVideoFiles((prev) => prev.filter((_, i) => i !== idx));
+    setVideoPreviews((prev) => {
+      const url = prev[idx];
+      if (url) URL.revokeObjectURL(url);
+      return prev.filter((_, i) => i !== idx);
+    });
+  };
+
   const handleSubmit = () => {
-    if (!content.trim()) return;
-    const tags = content.match(/#\w+/g)?.map((t) => t.slice(1)) || [];
+    const hasMedia = selectedFiles.length > 0 || videoFiles.length > 0;
+    if (!content.trim() && !hasMedia) return;
+    let finalContent = content;
+    if (feeling) {
+      finalContent = `${feeling.emoji} feeling ${feeling.label}${content ? "\n\n" + content : ""}`;
+    }
+    const tags = finalContent.match(/#\w+/g)?.map((t) => t.slice(1)) || [];
     if (costSharing && !tags.includes("cost-sharing")) tags.push("cost-sharing");
+    if (feeling && !tags.includes("feeling")) tags.push("feeling");
+    if (videoFiles.length && !tags.includes("video")) tags.push("video");
     const hasPoll = pollOpen && pollQ.trim() && pollOptions.filter((o) => o.trim()).length >= 2;
     if (hasPoll && !tags.includes("poll")) tags.push("poll");
+    const allMedia = [...selectedFiles, ...videoFiles];
     createPost.mutate(
-      { content, location: location || undefined, tags, imageFiles: selectedFiles, communityId },
+      { content: finalContent, location: location || undefined, tags, imageFiles: allMedia, communityId },
       {
         onSuccess: async (post: any) => {
           if (hasPoll && post?.id) {
@@ -84,11 +151,16 @@ const PostComposer = ({ initialText = "", onClear, communityId }: PostComposerPr
           setLocation("");
           setSelectedFiles([]);
           setPreviews([]);
+          videoPreviews.forEach((u) => URL.revokeObjectURL(u));
+          setVideoFiles([]);
+          setVideoPreviews([]);
           setShowLocation(false);
           setCostSharing(false);
           setPollOpen(false);
           setPollQ("");
           setPollOptions(["", ""]);
+          setFeeling(null);
+          setShowFeelings(false);
           onClear?.();
         },
       }
@@ -106,6 +178,15 @@ const PostComposer = ({ initialText = "", onClear, communityId }: PostComposerPr
             </AvatarFallback>
           </Avatar>
           <div className="flex-1">
+            {feeling && (
+              <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-accent/20 px-2.5 py-1 text-xs">
+                <span>{feeling.emoji}</span>
+                <span>is feeling <strong>{feeling.label}</strong></span>
+                <button onClick={() => setFeeling(null)} className="ml-1 text-muted-foreground hover:text-foreground">
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+            )}
             <Textarea
               placeholder="Share your latest travel experience, tips, or ask questions..."
               value={content}
@@ -128,6 +209,51 @@ const PostComposer = ({ initialText = "", onClear, communityId }: PostComposerPr
                 </button>
               </div>
             ))}
+          </div>
+        )}
+
+        {videoPreviews.length > 0 && (
+          <div className="flex gap-2 flex-wrap">
+            {videoPreviews.map((src, i) => (
+              <div key={i} className="relative w-32 h-20 rounded-lg overflow-hidden bg-black">
+                <video src={src} className="w-full h-full object-cover" muted />
+                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                  <Play className="h-6 w-6 text-white/90 drop-shadow" />
+                </div>
+                <button
+                  onClick={() => removeVideo(i)}
+                  className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground rounded-full w-5 h-5 flex items-center justify-center text-xs"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {showFeelings && (
+          <div className="rounded-lg border bg-muted/30 p-3 space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-medium flex items-center gap-1.5">
+                <Smile className="h-4 w-4" /> How are you feeling?
+              </span>
+              <Button variant="ghost" size="sm" onClick={() => setShowFeelings(false)}>
+                <X className="h-3 w-3" />
+              </Button>
+            </div>
+            <div className="grid grid-cols-3 sm:grid-cols-4 gap-1.5">
+              {FEELINGS.map((f) => (
+                <button
+                  key={f.label}
+                  type="button"
+                  onClick={() => { setFeeling(f); setShowFeelings(false); }}
+                  className={`flex items-center gap-1.5 rounded-md border bg-background px-2 py-1.5 text-xs hover:bg-accent/20 transition ${feeling?.label === f.label ? "border-primary bg-accent/30" : ""}`}
+                >
+                  <span className="text-base">{f.emoji}</span>
+                  <span className="truncate">{f.label}</span>
+                </button>
+              ))}
+            </div>
           </div>
         )}
 
@@ -198,13 +324,22 @@ const PostComposer = ({ initialText = "", onClear, communityId }: PostComposerPr
         <div className="flex items-center justify-between">
           <div className="flex gap-1.5 flex-wrap">
             <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={handleFileChange} />
+            <input ref={videoRef} type="file" accept="video/*" multiple className="hidden" onChange={handleVideoChange} />
             <Button variant="ghost" size="sm" onClick={() => fileRef.current?.click()}>
               <Camera className="h-4 w-4 mr-1.5" />
               Photo
             </Button>
+            <Button variant="ghost" size="sm" onClick={() => videoRef.current?.click()}>
+              <Video className="h-4 w-4 mr-1.5" />
+              Video
+            </Button>
             <Button variant="ghost" size="sm" onClick={() => setShowLocation(!showLocation)}>
               <MapPin className="h-4 w-4 mr-1.5" />
               Location
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => setShowFeelings((s) => !s)}>
+              <Smile className="h-4 w-4 mr-1.5" />
+              Feeling
             </Button>
             <Button variant="ghost" size="sm" onClick={() => setPollOpen((o) => !o)}>
               <BarChart3 className="h-4 w-4 mr-1.5" />
@@ -220,7 +355,7 @@ const PostComposer = ({ initialText = "", onClear, communityId }: PostComposerPr
           <Button
             className="gradient-hero text-primary-foreground"
             onClick={handleSubmit}
-            disabled={!content.trim() || createPost.isPending}
+            disabled={(!content.trim() && selectedFiles.length === 0 && videoFiles.length === 0) || createPost.isPending}
           >
             <Send className="h-4 w-4 mr-2" />
             {createPost.isPending ? "Sharing..." : "Share"}

@@ -225,14 +225,25 @@ const PostCard = ({ post }: PostCardProps) => {
               post.images.length === 1 ? "grid-cols-1" : post.images.length === 2 ? "grid-cols-2" : "grid-cols-3"
             }`}
           >
-            {post.images.map((img) => (
-              <img
-                key={img.id}
-                src={img.image_url}
-                alt=""
-                className="w-full h-48 object-cover hover:scale-105 transition-transform cursor-pointer"
-              />
-            ))}
+            {post.images.map((img) => {
+              const isVideo = /\.(mp4|webm|mov|m4v|ogg)(\?|$)/i.test(img.image_url);
+              return isVideo ? (
+                <video
+                  key={img.id}
+                  src={img.image_url}
+                  controls
+                  playsInline
+                  className="w-full h-48 object-cover bg-black"
+                />
+              ) : (
+                <img
+                  key={img.id}
+                  src={img.image_url}
+                  alt=""
+                  className="w-full h-48 object-cover hover:scale-105 transition-transform cursor-pointer"
+                />
+              );
+            })}
           </div>
         )}
 

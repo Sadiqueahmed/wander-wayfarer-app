@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Image as ImageIcon, BarChart3, MapPin, Smile, Route, ShieldAlert } from "lucide-react";
+import { Image as ImageIcon, BarChart3, MapPin, Smile, Route, ShieldAlert, Video } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import PostComposer from "./PostComposer";
+import PostComposer, { type ComposerMode } from "./PostComposer";
 import TripInviteComposer from "./TripInviteComposer";
 import { getDefaultAvatar } from "@/utils/defaultAvatar";
 import { Link } from "react-router-dom";
@@ -17,6 +17,7 @@ interface Props {
 const RichComposerTrigger = ({ composerInitialText, onComposerClear }: Props) => {
   const [open, setOpen] = useState(false);
   const [tripOpen, setTripOpen] = useState(false);
+  const [mode, setMode] = useState<ComposerMode | undefined>(undefined);
   const [me, setMe] = useState<{ name: string; avatar: string | null }>({ name: "You", avatar: null });
 
   useEffect(() => {
@@ -40,6 +41,11 @@ const RichComposerTrigger = ({ composerInitialText, onComposerClear }: Props) =>
     if (composerInitialText && composerInitialText.length > 0) setOpen(true);
   }, [composerInitialText]);
 
+  const openWith = (m?: ComposerMode) => {
+    setMode(m);
+    setOpen(true);
+  };
+
   return (
     <>
       <Card className="p-3 sm:p-4">
@@ -50,9 +56,12 @@ const RichComposerTrigger = ({ composerInitialText, onComposerClear }: Props) =>
               {me.name.substring(0, 2).toUpperCase()}
             </AvatarFallback>
           </Avatar>
-          <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) onComposerClear?.(); }}>
+          <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) { setMode(undefined); onComposerClear?.(); } }}>
             <DialogTrigger asChild>
-              <button className="flex-1 text-left rounded-full bg-muted hover:bg-muted/80 transition px-4 py-2.5 text-sm text-muted-foreground">
+              <button
+                onClick={() => setMode(undefined)}
+                className="flex-1 text-left rounded-full bg-muted hover:bg-muted/80 transition px-4 py-2.5 text-sm text-muted-foreground"
+              >
                 What's on your mind, {me.name.split(" ")[0]}?
               </button>
             </DialogTrigger>
@@ -62,17 +71,19 @@ const RichComposerTrigger = ({ composerInitialText, onComposerClear }: Props) =>
               </DialogHeader>
               <PostComposer
                 initialText={composerInitialText}
-                onClear={() => { setOpen(false); onComposerClear?.(); }}
+                initialMode={mode}
+                onClear={() => { setOpen(false); setMode(undefined); onComposerClear?.(); }}
               />
             </DialogContent>
           </Dialog>
         </div>
 
-        <div className="mt-3 grid grid-cols-3 sm:grid-cols-6 gap-1 border-t pt-2">
-          <QuickAction icon={<ImageIcon className="h-4 w-4 text-emerald-500" />} label="Photo" onClick={() => setOpen(true)} />
-          <QuickAction icon={<BarChart3 className="h-4 w-4 text-amber-500" />} label="Poll" onClick={() => setOpen(true)} />
-          <QuickAction icon={<MapPin className="h-4 w-4 text-rose-500" />} label="Location" onClick={() => setOpen(true)} />
-          <QuickAction icon={<Smile className="h-4 w-4 text-yellow-500" />} label="Feeling" onClick={() => setOpen(true)} />
+        <div className="mt-3 grid grid-cols-3 sm:grid-cols-7 gap-1 border-t pt-2">
+          <QuickAction icon={<ImageIcon className="h-4 w-4 text-emerald-500" />} label="Photo" onClick={() => openWith("photo")} />
+          <QuickAction icon={<Video className="h-4 w-4 text-sky-500" />} label="Video" onClick={() => openWith("video")} />
+          <QuickAction icon={<BarChart3 className="h-4 w-4 text-amber-500" />} label="Poll" onClick={() => openWith("poll")} />
+          <QuickAction icon={<MapPin className="h-4 w-4 text-rose-500" />} label="Location" onClick={() => openWith("location")} />
+          <QuickAction icon={<Smile className="h-4 w-4 text-yellow-500" />} label="Feeling" onClick={() => openWith("feeling")} />
           <QuickAction icon={<Route className="h-4 w-4 text-primary" />} label="Trip" onClick={() => setTripOpen(true)} />
           <Link to="/profile?tab=safety" className="contents">
             <QuickAction icon={<ShieldAlert className="h-4 w-4 text-destructive" />} label="SOS" />
