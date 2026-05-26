@@ -39,11 +39,30 @@ export const MAP_STYLES = {
   ]
 };
 
+// Whether the API key is configured
+export const isGoogleMapsConfigured = !!GOOGLE_MAPS_API_KEY;
+
+// Custom error class for Google Maps configuration issues
+export class GoogleMapsConfigError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'GoogleMapsConfigError';
+  }
+}
+
 // Singleton loader instance - ensures Google Maps is only loaded once
 let loaderInstance: Loader | null = null;
 let loadPromise: Promise<typeof google> | null = null;
 
 export function getGoogleMapsLoader(): Promise<typeof google> {
+  if (!isGoogleMapsConfigured) {
+    return Promise.reject(
+      new GoogleMapsConfigError(
+        'Google Maps API key is not configured. Please add VITE_GOOGLE_MAPS_API_KEY to your .env file.'
+      )
+    );
+  }
+
   if (loadPromise) return loadPromise;
 
   loaderInstance = new Loader({
@@ -54,4 +73,10 @@ export function getGoogleMapsLoader(): Promise<typeof google> {
 
   loadPromise = loaderInstance.load();
   return loadPromise;
+}
+
+// Reset the loader (useful for retrying after config changes or errors)
+export function resetGoogleMapsLoader(): void {
+  loaderInstance = null;
+  loadPromise = null;
 }
