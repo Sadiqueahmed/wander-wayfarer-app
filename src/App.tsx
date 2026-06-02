@@ -1,33 +1,37 @@
-import { useState } from "react";
+import { useState, lazy, Suspense } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Index from "./pages/Index";
-import PlanTrip from "./pages/PlanTrip";
-import CommunityDetail from "./pages/CommunityDetail";
-import AIPlanner from "./pages/AIPlanner";
-import About from "./pages/About";
-import Destinations from "./pages/Destinations";
-import DestinationDetail from "./pages/DestinationDetail";
-import Campendium from "./pages/Campendium";
-import Northeast from "./pages/Northeast";
-import Guides from "./pages/Guides";
-import GuideDetail from "./pages/GuideDetail";
-import WriteGuide from "./pages/WriteGuide";
-import Community from "./pages/Community";
-import AuthPage from "./pages/AuthPage";
-import ResetPassword from "./pages/ResetPassword";
-import Profile from "./pages/Profile";
-import UserProfile from "./pages/UserProfile";
-import Messages from "./pages/Messages";
-import VendorDashboard from "./pages/VendorDashboard";
-import Reputation from "./pages/Reputation";
 import { usePushSubscription } from "./hooks/usePushSubscription";
 import SplashLoader from "./components/SplashLoader";
 
-import NotFound from "./pages/NotFound";
+const PlanTrip = lazy(() => import("./pages/PlanTrip"));
+const CommunityDetail = lazy(() => import("./pages/CommunityDetail"));
+const AIPlanner = lazy(() => import("./pages/AIPlanner"));
+const About = lazy(() => import("./pages/About"));
+const Destinations = lazy(() => import("./pages/Destinations"));
+const DestinationDetail = lazy(() => import("./pages/DestinationDetail"));
+const Campendium = lazy(() => import("./pages/Campendium"));
+const Northeast = lazy(() => import("./pages/Northeast"));
+const Guides = lazy(() => import("./pages/Guides"));
+const GuideDetail = lazy(() => import("./pages/GuideDetail"));
+const WriteGuide = lazy(() => import("./pages/WriteGuide"));
+const Community = lazy(() => import("./pages/Community"));
+const AuthPage = lazy(() => import("./pages/AuthPage"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
+const Profile = lazy(() => import("./pages/Profile"));
+const UserProfile = lazy(() => import("./pages/UserProfile"));
+const Messages = lazy(() => import("./pages/Messages"));
+const VendorDashboard = lazy(() => import("./pages/VendorDashboard"));
+const Reputation = lazy(() => import("./pages/Reputation"));
+const NotFound = lazy(() => import("./pages/NotFound"));
+
+const RouteFallback = () => (
+  <div className="min-h-screen w-full bg-background" aria-busy="true" aria-label="Loading" />
+);
 
 const queryClient = new QueryClient();
 
@@ -52,7 +56,8 @@ const App = () => {
           <Toaster />
           <Sonner />
           <BrowserRouter>
-            <Routes>
+            <Suspense fallback={<RouteFallback />}>
+              <Routes>
               <Route path="/" element={<Index />} />
               <Route path="/plan" element={<PlanTrip />} />
               <Route path="/ai-planner" element={<AIPlanner />} />
@@ -76,7 +81,8 @@ const App = () => {
               
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
-            </Routes>
+              </Routes>
+            </Suspense>
           </BrowserRouter>
         </TooltipProvider>
       </QueryClientProvider>
