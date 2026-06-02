@@ -27,6 +27,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useTrips } from "@/hooks/useTrips";
 import { useItineraryStore } from "@/store/itineraryStore";
 import { supabase } from "@/integrations/supabase/client";
+import { streamAIItinerary } from "@/lib/streamAIItinerary";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { 
@@ -847,45 +848,45 @@ const PlanTrip = () => {
     }
 
     setGeneratingItinerary(true);
-    
-    try {
-      const { data, error } = await supabase.functions.invoke('ai-itinerary', {
-        body: { 
-          waypoints: waypoints.map(wp => ({
-            id: wp.id,
-            name: wp.name,
-            address: wp.address,
-            type: wp.type
-          })),
-          tripData: {
-            start_date: tripData.startDate,
-            end_date: tripData.endDate,
-            budget: tripData.budget,
-            travelers: tripData.travelers,
-            vehicle_type: tripData.vehicleType
-          }
-        }
-      });
+    setAiItinerary({ days: [] });
 
-      if (error) throw error;
-
-      if (data) {
-        setAiItinerary(data);
-        toast({
-          title: "✨ Itinerary Generated!",
-          description: `Created a ${data.days?.length || 0}-day detailed plan for your trip`,
-        });
+    await streamAIItinerary(
+      waypoints.map(wp => ({
+        id: wp.id,
+        name: wp.name,
+        address: wp.address,
+        type: wp.type,
+      })),
+      {
+        start_date: tripData.startDate,
+        end_date: tripData.endDate,
+        budget: tripData.budget,
+        travelers: tripData.travelers,
+        vehicle_type: tripData.vehicleType,
+      },
+      {
+        onPartial: (partial) => {
+          setAiItinerary({ ...partial });
+        },
+        onDone: (final) => {
+          setAiItinerary(final);
+          setGeneratingItinerary(false);
+          toast({
+            title: "✨ Itinerary Generated!",
+            description: `Created a ${final.days?.length || 0}-day detailed plan for your trip`,
+          });
+        },
+        onError: (err) => {
+          console.error('Itinerary generation error:', err);
+          setGeneratingItinerary(false);
+          toast({
+            title: "Generation Failed",
+            description: err.message || "Failed to generate itinerary",
+            variant: "destructive",
+          });
+        },
       }
-    } catch (error) {
-      console.error('Itinerary generation error:', error);
-      toast({
-        title: "Generation Failed",
-        description: error instanceof Error ? error.message : "Failed to generate itinerary",
-        variant: "destructive"
-      });
-    } finally {
-      setGeneratingItinerary(false);
-    }
+    );
   };
 
   const getDestinationRecommendations = async () => {
