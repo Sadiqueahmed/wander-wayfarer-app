@@ -219,7 +219,7 @@ const StoryViewer = ({
       {story.media_type === "video" ? (
         <video src={story.media_url} className="w-full h-full object-contain" autoPlay muted playsInline />
       ) : (
-        <img src={story.media_url} alt="" className="w-full h-full object-contain" />
+        <img src={story.media_url} alt="" className="w-full h-full object-contain" loading="lazy" decoding="async" />
       )}
       {story.caption && (
         <div className="absolute bottom-4 left-2 right-2 z-20 text-white text-sm bg-black/40 backdrop-blur-sm rounded p-2">

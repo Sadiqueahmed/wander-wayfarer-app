@@ -135,7 +135,7 @@ const ProfileHeader = ({ user, profile, trips, diaryCount, onProfileUpdate }: Pr
       <div className="h-44 sm:h-56 rounded-2xl overflow-hidden relative group">
         {profile?.banner_url ? (
           <img src={profile.banner_url} alt="Profile banner"
-            className="w-full h-full object-cover" />
+            className="w-full h-full object-cover" loading="lazy" decoding="async" />
         ) : (
           <div className="w-full h-full bg-gradient-to-br from-primary/80 via-secondary/70 to-accent/60">
             <div className="absolute inset-0 bg-[url('data:image/svg+xml;charset=utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Cpath%20d%3D%22M20%2080%20Q30%2040%2050%2060%20Q70%2080%2080%2030%22%20fill%3D%22none%22%20stroke%3D%22rgba(255%2C255%2C255%2C0.08)%22%20stroke-width%3D%222%22%2F%3E%3C%2Fsvg%3E')] bg-repeat opacity-60" />

@@ -153,7 +153,7 @@ const GuideDetail = () => {
           src={guide.cover_image || "/placeholder.svg"}
           alt={guide.title}
           className="w-full h-full object-cover"
-        />
+        loading="lazy" decoding="async" />
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent" />
         <div className="absolute bottom-0 left-0 right-0 p-6">
           <div className="container mx-auto max-w-4xl">
@@ -274,7 +274,7 @@ const GuideDetail = () => {
                   className="overflow-hidden cursor-pointer hover:shadow-md transition-shadow"
                   onClick={() => navigate(`/guides/${r.slug}`)}
                 >
-                  <img src={r.cover_image || "/placeholder.svg"} alt={r.title} className="w-full h-36 object-cover" />
+                  <img src={r.cover_image || "/placeholder.svg"} alt={r.title} className="w-full h-36 object-cover" loading="lazy" decoding="async" />
                   <CardContent className="p-4">
                     <div className="flex items-center gap-2 mb-2">
                       {r.difficulty && (

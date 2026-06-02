@@ -43,7 +43,7 @@ const GroupTripsList = () => {
           {trips.map((trip: any) => (
             <Card key={trip.id} className={`overflow-hidden hover:shadow-xl transition-all duration-300 ${trip.is_featured ? "ring-2 ring-primary/20" : ""}`}>
               <div className="relative">
-                <img src={trip.image_url || "/placeholder.svg"} alt={trip.title} className="w-full h-48 object-cover" />
+                <img src={trip.image_url || "/placeholder.svg"} alt={trip.title} className="w-full h-48 object-cover" loading="lazy" decoding="async" />
                 <div className="absolute top-3 left-3">
                   <Badge className={trip.difficulty === "Easy" ? "bg-accent text-accent-foreground" : trip.difficulty === "Challenging" ? "bg-destructive" : "bg-primary"}>
                     {trip.difficulty}

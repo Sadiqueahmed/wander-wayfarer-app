@@ -143,7 +143,7 @@ const CommunityLeftRail = ({ active, onChange }: Props) => {
                 className="flex items-center gap-2.5 px-1.5 py-1.5 rounded-md hover:bg-muted transition text-sm"
               >
                 {c.cover_image_url ? (
-                  <img src={c.cover_image_url} alt="" className="h-7 w-7 rounded-md object-cover flex-shrink-0" />
+                  <img src={c.cover_image_url} alt="" className="h-7 w-7 rounded-md object-cover flex-shrink-0" loading="lazy" decoding="async" />
                 ) : (
                   <div className="h-7 w-7 rounded-md bg-primary/10 flex items-center justify-center flex-shrink-0">
                     <Users className="h-3.5 w-3.5 text-primary" />

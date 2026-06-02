@@ -235,7 +235,7 @@ const FeaturedDestinations = () => {
                     src={destination.image}
                     alt={destination.name}
                     className="w-full h-64 object-cover group-hover:scale-110 transition-transform duration-500"
-                  />
+                  loading="lazy" decoding="async" />
                   <div className="absolute top-4 left-4">
                     <Badge className={getCategoryColor(destination.category)}>
                       {destination.category}

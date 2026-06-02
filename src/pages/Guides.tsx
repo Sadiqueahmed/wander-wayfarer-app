@@ -172,7 +172,7 @@ const Guides = () => {
             <Card className="max-w-4xl mx-auto overflow-hidden hover:shadow-lg transition-shadow">
               <div className="md:flex">
                 <div className="md:w-1/2 relative">
-                  <img src={featured.cover_image || "/placeholder.svg"} alt={featured.title} className="w-full h-64 md:h-full object-cover" />
+                  <img src={featured.cover_image || "/placeholder.svg"} alt={featured.title} className="w-full h-64 md:h-full object-cover" loading="lazy" decoding="async" />
                   {featured.difficulty && (
                     <Badge className={`absolute top-3 left-3 ${difficultyColors[featured.difficulty] || ""}`}>
                       {featured.difficulty}
