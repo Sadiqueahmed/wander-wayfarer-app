@@ -44,7 +44,7 @@ const GroupsSidebar = () => {
               >
                 <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center overflow-hidden shrink-0">
                   {c.cover_image_url ? (
-                    <img src={c.cover_image_url} alt="" className="w-full h-full object-cover" />
+                    <img src={c.cover_image_url} alt="" className="w-full h-full object-cover" loading="lazy" decoding="async" />
                   ) : (
                     <span className="text-sm font-bold text-primary">#{i + 1}</span>
                   )}
@@ -80,7 +80,7 @@ const GroupsSidebar = () => {
               >
                 <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center overflow-hidden shrink-0">
                   {c.cover_image_url ? (
-                    <img src={c.cover_image_url} alt="" className="w-full h-full object-cover" />
+                    <img src={c.cover_image_url} alt="" className="w-full h-full object-cover" loading="lazy" decoding="async" />
                   ) : (
                     <Users className="h-4 w-4 text-primary" />
                   )}

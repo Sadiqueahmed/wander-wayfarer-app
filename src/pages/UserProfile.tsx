@@ -211,7 +211,7 @@ const UserProfile = () => {
       {/* Banner */}
       <div className="relative h-48 md:h-56 bg-gradient-to-br from-[hsl(var(--forest))] via-[hsl(var(--forest-light))] to-[hsl(var(--river))]">
         {profile.banner_url && (
-          <img src={profile.banner_url} alt="Banner" className="absolute inset-0 w-full h-full object-cover" />
+          <img src={profile.banner_url} alt="Banner" className="absolute inset-0 w-full h-full object-cover" loading="lazy" decoding="async" />
         )}
         <div className="absolute inset-0 bg-black/20" />
       </div>
@@ -375,7 +375,7 @@ const UserProfile = () => {
                     {post.images.length > 0 && (
                       <div className="flex gap-2 mt-3 overflow-x-auto">
                         {post.images.map((img) => (
-                          <img key={img.id} src={img.image_url} alt="" className="h-32 w-32 object-cover rounded-lg flex-shrink-0" />
+                          <img key={img.id} src={img.image_url} alt="" className="h-32 w-32 object-cover rounded-lg flex-shrink-0" loading="lazy" decoding="async" />
                         ))}
                       </div>
                     )}
@@ -407,7 +407,7 @@ const UserProfile = () => {
               return (
                 <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                   {allPhotos.map((img) => (
-                    <img key={img.id} src={img.image_url} alt="" className="aspect-square object-cover rounded-lg" />
+                    <img key={img.id} src={img.image_url} alt="" className="aspect-square object-cover rounded-lg" loading="lazy" decoding="async" />
                   ))}
                 </div>
               );

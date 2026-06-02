@@ -77,7 +77,7 @@ const CommunitiesTab = () => {
             <div className="space-y-4">
               {coverPreview ? (
                 <div className="relative h-32 rounded-lg overflow-hidden">
-                  <img src={coverPreview} alt="" className="w-full h-full object-cover" />
+                  <img src={coverPreview} alt="" className="w-full h-full object-cover" loading="lazy" decoding="async" />
                   <Button
                     variant="secondary"
                     size="sm"
@@ -193,7 +193,7 @@ function CommunityCard({
     <Card className="overflow-hidden hover:shadow-lg transition-shadow group">
       <div className="h-32 bg-gradient-to-br from-primary/20 to-accent/20 relative">
         {community.cover_image_url && (
-          <img src={community.cover_image_url} alt="" className="w-full h-full object-cover" />
+          <img src={community.cover_image_url} alt="" className="w-full h-full object-cover" loading="lazy" decoding="async" />
         )}
         <div className="absolute top-2 right-2 flex gap-1.5">
           <Badge variant="secondary" className="text-xs">

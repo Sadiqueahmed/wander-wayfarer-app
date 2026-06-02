@@ -218,7 +218,7 @@ const CommunityDetail = () => {
       {/* Cover / Header */}
       <div className="relative h-48 md:h-64 bg-gradient-to-br from-primary/20 to-accent/20">
         {community.cover_image_url && (
-          <img src={community.cover_image_url} alt="" className="w-full h-full object-cover" />
+          <img src={community.cover_image_url} alt="" className="w-full h-full object-cover" loading="lazy" decoding="async" />
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-background/80 to-transparent" />
       </div>
