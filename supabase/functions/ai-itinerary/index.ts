@@ -2,7 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
 };
 
 interface Waypoint {
@@ -18,7 +18,7 @@ serve(async (req) => {
   }
 
   try {
-    const { waypoints, tripData } = await req.json();
+    const { waypoints, tripData, stream: wantStream } = await req.json();
     
     if (!waypoints || waypoints.length < 2) {
       return new Response(
@@ -32,7 +32,7 @@ serve(async (req) => {
       throw new Error('LOVABLE_API_KEY not configured');
     }
 
-    const waypointsList = waypoints.map((wp: Waypoint, idx: number) => 
+    const waypointsList = waypoints.map((wp: Waypoint, idx: number) =>
       `${idx + 1}. ${wp.name}${wp.address ? ` (${wp.address})` : ''}`
     ).join('\n');
 
@@ -58,7 +58,7 @@ TRIP DETAILS:
 
 Create a comprehensive day-by-day plan with morning, afternoon, and evening activities. Include estimated costs and timing.`;
 
-    console.log('Calling Lovable AI for itinerary generation...');
+    console.log('Calling Lovable AI for itinerary generation (stream=', !!wantStream, ')');
 
     const aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
@@ -68,6 +68,7 @@ Create a comprehensive day-by-day plan with morning, afternoon, and evening acti
       },
       body: JSON.stringify({
         model: 'google/gemini-2.5-flash',
+        stream: !!wantStream,
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: userPrompt }
@@ -143,15 +144,33 @@ Create a comprehensive day-by-day plan with morning, afternoon, and evening acti
     if (!aiResponse.ok) {
       const errorText = await aiResponse.text();
       console.error('AI API error:', aiResponse.status, errorText);
-      
+
       if (aiResponse.status === 429) {
         return new Response(
           JSON.stringify({ error: 'Rate limit exceeded. Please try again later.' }),
           { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
-      
+      if (aiResponse.status === 402) {
+        return new Response(
+          JSON.stringify({ error: 'Payment required, please add funds to your Lovable AI workspace.' }),
+          { status: 402, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
       throw new Error(`AI API error: ${aiResponse.status}`);
+    }
+
+    // Streaming: pass the SSE body straight through to the client.
+    if (wantStream && aiResponse.body) {
+      return new Response(aiResponse.body, {
+        headers: {
+          ...corsHeaders,
+          'Content-Type': 'text/event-stream',
+          'Cache-Control': 'no-cache',
+          'Connection': 'keep-alive',
+        },
+      });
     }
 
     const aiData = await aiResponse.json();
