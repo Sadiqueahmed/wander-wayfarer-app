@@ -17,6 +17,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { useTrips } from "@/hooks/useTrips";
 import { useToast } from "@/hooks/use-toast";
+import SEO from "@/components/SEO";
 import { 
   Search, 
   Filter, 
@@ -473,6 +474,10 @@ const Campendium = () => {
   return (
     <SidebarProvider>
       <div className="min-h-screen bg-background w-full">
+        <SEO
+          title="Campendium — Campsite & Route Planner for Northeast India"
+          description="Plan your Northeast India camping route: explore campsites, biker pit stops, and overlanding routes with a split-screen map and itinerary."
+        />
         <Header />
         
         <div className="flex h-[calc(100vh-4rem)]">

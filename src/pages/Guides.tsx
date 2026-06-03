@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useGuides, useGuideInteractions, useGuideStats } from "@/hooks/useGuides";
 import type { Guide } from "@/hooks/useGuides";
+import SEO from "@/components/SEO";
 
 const categories = [
   { key: "all", label: "All Guides", icon: BookOpen },
@@ -88,6 +89,10 @@ const Guides = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <SEO
+        title="Travel Guides — Northeast India Bikers, Permits & Itineraries"
+        description="In-depth Northeast India guides on bike expeditions, permits, food, photography, and survival tips written by verified locals and veteran riders."
+      />
       <Header />
 
       {/* Hero */}

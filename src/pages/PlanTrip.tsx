@@ -28,6 +28,7 @@ import { useTrips } from "@/hooks/useTrips";
 import { useItineraryStore } from "@/store/itineraryStore";
 import { supabase } from "@/integrations/supabase/client";
 import { streamAIItinerary } from "@/lib/streamAIItinerary";
+import SEO from "@/components/SEO";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { 
@@ -986,6 +987,10 @@ const PlanTrip = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <SEO
+        title="Plan Your Northeast India Trip — Routes, Permits & Survival"
+        description="Drag-and-drop trip planner for Northeast India with biker mode, pit stops, permits, weather, and AI-generated day-by-day itineraries."
+      />
       <Header />
       
       <main className="container mx-auto px-4 py-8">
