@@ -11,6 +11,7 @@ import {
   Mountain, TreePine, Building, Droplets, Bike, Tent, Eye, Gem, AlertTriangle, Sparkles
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import SEO from "@/components/SEO";
 
 interface Destination {
   id: string;
