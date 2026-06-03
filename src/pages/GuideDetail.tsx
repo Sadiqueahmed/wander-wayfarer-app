@@ -13,6 +13,7 @@ import {
   ArrowRight, CheckCircle2, Bike, Shield, Eye,
 } from "lucide-react";
 import { useGuideInteractions } from "@/hooks/useGuides";
+import SEO from "@/components/SEO";
 
 const badgeConfig: Record<string, { label: string; color: string; icon: React.ElementType }> = {
   "veteran-biker": { label: "Veteran Biker", color: "hsl(25 95% 53%)", icon: Bike },
@@ -145,6 +146,29 @@ const GuideDetail = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <SEO
+        title={`${guide.title} — TripWeave Guide`}
+        description={
+          guide.excerpt ||
+          `${guide.title}. A ${guide.difficulty ?? ""} ${guide.category ?? "travel"} guide for Northeast India.`
+        }
+        image={guide.cover_image || undefined}
+        type="article"
+        jsonLd={{
+          "@context": "https://schema.org",
+          "@type": "Article",
+          headline: guide.title,
+          description: guide.excerpt ?? undefined,
+          image: guide.cover_image ?? undefined,
+          datePublished: guide.created_at ?? undefined,
+          dateModified: guide.updated_at ?? guide.created_at ?? undefined,
+          author: guide.author?.full_name
+            ? { "@type": "Person", name: guide.author.full_name }
+            : undefined,
+          articleSection: guide.category ?? undefined,
+          keywords: Array.isArray(guide.tags) ? guide.tags.join(", ") : undefined,
+        }}
+      />
       <Header />
 
       {/* Cover Image */}
