@@ -104,6 +104,10 @@ const Destinations = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <SEO
+        title="Northeast India Destinations — Hidden Gems & Iconic Spots"
+        description="Explore 60+ destinations across Assam, Meghalaya, Arunachal, Nagaland, Manipur, Mizoram, Tripura & Sikkim — from biker-friendly passes to off-the-map hamlets."
+      />
       <Header />
 
       {/* Hero */}
