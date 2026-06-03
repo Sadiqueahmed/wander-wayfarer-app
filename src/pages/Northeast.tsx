@@ -7,6 +7,7 @@ import RegionalSoundscapes from "@/components/northeast/RegionalSoundscapes";
 import PitStopLayer from "@/components/northeast/PitStopLayer";
 import CheckpointTracker from "@/components/northeast/CheckpointTracker";
 import ImageLightbox, { useLightbox } from "@/components/ui/image-lightbox";
+import SEO from "@/components/SEO";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -46,6 +47,10 @@ const Northeast = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <SEO
+        title="Northeast India — Cultures, Pit Stops & Hidden Gems"
+        description="Discover the Seven Sisters: cultural maps, regional soundscapes, biker pit stops, checkpoints, and hidden gems across Northeast India."
+      />
       <Header />
 
       {/* Hero */}
