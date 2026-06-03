@@ -66,6 +66,10 @@ const stats = [
 const About = () => {
   return (
     <div className="min-h-screen bg-background">
+      <SEO
+        title="About TripWeave — Built by Northeast India Locals"
+        description="TripWeave is built by riders and locals to make Northeast India travel safer, smarter, and more soulful — from permits to offline survival maps."
+      />
       <Header />
 
       {/* Hero */}
