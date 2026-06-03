@@ -8,10 +8,28 @@ import Features from "@/components/Features";
 import Testimonials from "@/components/Testimonials";
 import Newsletter from "@/components/Newsletter";
 import Footer from "@/components/Footer";
+import SEO from "@/components/SEO";
 
 const Index = () => {
   return (
     <div className="min-h-screen bg-background">
+      <SEO
+        title="TripWeave — Northeast India Travel Planner"
+        description="Plan, navigate, and survive your Northeast India road trip — even offline. AI itineraries, permits, weather, and survival PDFs for high-altitude regions."
+        jsonLd={{
+          "@context": "https://schema.org",
+          "@type": "WebSite",
+          name: "TripWeave",
+          url: typeof window !== "undefined" ? window.location.origin : "",
+          description:
+            "AI-powered Northeast India travel planner with offline survival mode, permits, and biker-friendly routes.",
+          potentialAction: {
+            "@type": "SearchAction",
+            target: `${typeof window !== "undefined" ? window.location.origin : ""}/destinations?q={search_term_string}`,
+            "query-input": "required name=search_term_string",
+          },
+        }}
+      />
       {/* Navigation */}
       <Header />
       
