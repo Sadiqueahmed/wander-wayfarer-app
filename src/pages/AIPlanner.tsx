@@ -26,6 +26,7 @@ import {
   Zap
 } from "lucide-react";
 import PermitGate, { detectPermitStates } from "@/components/northeast/PermitGate";
+import SEO from "@/components/SEO";
 
 const AIPlanner = () => {
   const [searchParams] = useSearchParams();
@@ -84,6 +85,10 @@ const AIPlanner = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <SEO
+        title="AI Trip Planner — Northeast India Itineraries in Seconds"
+        description="Get a personalized Northeast India itinerary in seconds. Streaming AI plans matched to your budget, vibe, and biker mode."
+      />
       <Header />
       
       <main className="container mx-auto px-4 py-8">
