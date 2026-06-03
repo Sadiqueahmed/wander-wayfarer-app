@@ -104,6 +104,7 @@ const PlanTrip = () => {
   const [aiRecommendations, setAiRecommendations] = useState<any>(null);
   const [aiBudget, setAiBudget] = useState<any>(null);
   const autoSaveTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const mapContainerRef = useRef<HTMLDivElement>(null);
   
   const [tripData, setTripData] = useState({
     title: "My India Adventure",
