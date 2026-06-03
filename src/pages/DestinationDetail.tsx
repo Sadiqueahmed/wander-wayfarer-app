@@ -11,6 +11,7 @@ import { Separator } from "@/components/ui/separator";
 import { supabase } from "@/integrations/supabase/client";
 import { getGoogleMapsLoader } from "@/config/googleMaps";
 import { toast } from "sonner";
+import SEO from "@/components/SEO";
 import {
   MapPin, Star, Clock, DollarSign, Calendar, Bike, Navigation,
   ArrowLeft, Gem, AlertTriangle, Sparkles, Share2, Heart,
@@ -250,6 +251,35 @@ const DestinationDetail = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <SEO
+        title={`${dest.name} — ${dest.state ?? "Northeast India"} Travel Guide`}
+        description={
+          dest.description ||
+          `Visit ${dest.name} in ${dest.location}. Best time: ${dest.best_time ?? "year-round"}. ${dest.category} destination in Northeast India.`
+        }
+        image={gallery[0]}
+        type="article"
+        jsonLd={{
+          "@context": "https://schema.org",
+          "@type": "TouristDestination",
+          name: dest.name,
+          description: dest.description ?? undefined,
+          image: gallery[0] ?? undefined,
+          address: {
+            "@type": "PostalAddress",
+            addressLocality: dest.location,
+            addressRegion: dest.state ?? undefined,
+            addressCountry: "IN",
+          },
+          aggregateRating: dest.rating
+            ? {
+                "@type": "AggregateRating",
+                ratingValue: dest.rating,
+                reviewCount: dest.review_count || 1,
+              }
+            : undefined,
+        }}
+      />
       <Header />
 
       {/* Hero Banner */}
