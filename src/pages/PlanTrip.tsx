@@ -5,6 +5,7 @@ import Footer from "@/components/Footer";
 import RoutePlanner from "@/components/planner/RoutePlanner";
 import DayByDay from "@/components/planner/DayByDay";
 import MapCanvas from "@/components/planner/MapCanvas";
+import CollaboratorsLayer from "@/components/planner/CollaboratorsLayer";
 import InteractiveMap from "@/components/InteractiveMap";
 import ExportDialog from "@/components/planner/ExportDialog";
 import PermitGate, { detectPermitStates } from "@/components/northeast/PermitGate";
@@ -103,6 +104,7 @@ const PlanTrip = () => {
   const [aiRecommendations, setAiRecommendations] = useState<any>(null);
   const [aiBudget, setAiBudget] = useState<any>(null);
   const autoSaveTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const mapContainerRef = useRef<HTMLDivElement>(null);
   
   const [tripData, setTripData] = useState({
     title: "My India Adventure",
@@ -1843,7 +1845,8 @@ const PlanTrip = () => {
                       )}
                     </div>
                     
-                    <div className="h-[350px] sm:h-[450px] lg:h-[600px]">
+                    <div ref={mapContainerRef} className="relative h-[350px] sm:h-[450px] lg:h-[600px]">
+                      <CollaboratorsLayer tripKey={currentTripId} containerRef={mapContainerRef} />
                       {bikerMapMode ? (
                         <InteractiveMap
                           className="h-full w-full"
