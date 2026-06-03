@@ -1,5 +1,6 @@
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import SEO from "@/components/SEO";
 import { motion, type Variants } from "framer-motion";
 import { Mountain, Shield, Users, MapPin, Heart, Compass, Globe, Zap, Award, Target } from "lucide-react";
 import { Card } from "@/components/ui/card";
