@@ -5,6 +5,7 @@ import Footer from "@/components/Footer";
 import RoutePlanner from "@/components/planner/RoutePlanner";
 import DayByDay from "@/components/planner/DayByDay";
 import MapCanvas from "@/components/planner/MapCanvas";
+import CollaboratorsLayer from "@/components/planner/CollaboratorsLayer";
 import InteractiveMap from "@/components/InteractiveMap";
 import ExportDialog from "@/components/planner/ExportDialog";
 import PermitGate, { detectPermitStates } from "@/components/northeast/PermitGate";
