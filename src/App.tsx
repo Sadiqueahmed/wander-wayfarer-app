@@ -57,8 +57,10 @@ const App = () => {
           <Toaster />
           <Sonner />
           <BrowserRouter>
+            <a href="#main-content" className="skip-link">Skip to main content</a>
             <Suspense fallback={<RouteFallback />}>
               <ErrorBoundary>
+              <main id="main-content" tabIndex={-1}>
               <Routes>
               <Route path="/" element={<Index />} />
               <Route path="/plan" element={<PlanTrip />} />
@@ -84,6 +86,7 @@ const App = () => {
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
               </Routes>
+              </main>
               </ErrorBoundary>
             </Suspense>
           </BrowserRouter>
