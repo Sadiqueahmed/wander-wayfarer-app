@@ -160,7 +160,7 @@ const Northeast = () => {
             {destinations.map((destination, idx) => (
               <Card key={destination.id} className="overflow-hidden hover:shadow-lg transition-shadow group">
                 <div className="relative cursor-pointer" onClick={() => openLightbox(idx)}>
-                  <img src={destination.image} alt={destination.name} className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" />
+                  <img src={destination.image} alt={destination.name} className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" decoding="async" />
                   <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
                     <ZoomIn className="h-8 w-8 text-white opacity-0 group-hover:opacity-100 transition-opacity drop-shadow-lg" />
                   </div>
