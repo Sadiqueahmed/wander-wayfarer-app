@@ -109,15 +109,15 @@ const Header = () => {
 
           {/* Desktop Actions */}
           <div className="hidden md:flex items-center space-x-4">
-            <Button variant="ghost" size="sm">
-              <Search className="h-4 w-4 mr-2" />
+            <Button variant="ghost" size="sm" aria-label="Search">
+              <Search className="h-4 w-4 mr-2" aria-hidden="true" />
               Search
             </Button>
             
             {user ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="relative h-10 w-10 rounded-full">
+                  <Button variant="ghost" className="relative h-10 w-10 rounded-full" aria-label="Open account menu">
                     <Avatar className="h-10 w-10">
                       <AvatarImage src={profile?.avatar_url} alt={profile?.full_name || user.email} />
                       <AvatarFallback>
@@ -169,8 +169,8 @@ const Header = () => {
           {/* Mobile Menu */}
           <Sheet open={isMenuOpen} onOpenChange={setIsMenuOpen}>
             <SheetTrigger asChild className="md:hidden">
-              <Button variant="ghost" size="sm">
-                <Menu className="h-6 w-6" />
+              <Button variant="ghost" size="sm" aria-label="Open menu" aria-expanded={isMenuOpen} aria-controls="mobile-menu">
+                <Menu className="h-6 w-6" aria-hidden="true" />
               </Button>
             </SheetTrigger>
             <SheetContent side="right" className="w-80">
