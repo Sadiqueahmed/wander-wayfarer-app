@@ -395,7 +395,7 @@ const DestinationDetail = () => {
                       onClick={() => setLightboxIndex(i)}
                       className="aspect-video rounded-lg overflow-hidden bg-muted hover:opacity-90 transition-opacity"
                     >
-                      <img src={img} alt={`${dest.name} photo ${i + 1}`} className="w-full h-full object-cover" loading="lazy" />
+                      <img src={img} alt={`${dest.name} photo ${i + 1}`} className="w-full h-full object-cover" loading="lazy" decoding="async" />
                     </button>
                   ))}
                 </div>

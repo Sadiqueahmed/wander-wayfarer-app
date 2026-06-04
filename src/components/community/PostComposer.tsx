@@ -200,7 +200,7 @@ const PostComposer = ({ initialText = "", onClear, communityId, initialMode }: P
           <div className="flex gap-2 flex-wrap">
             {previews.map((src, i) => (
               <div key={i} className="relative w-20 h-20">
-                <img src={src} alt="" className="w-full h-full object-cover rounded-lg" />
+                <img src={src} alt="" className="w-full h-full object-cover rounded-lg" loading="lazy" decoding="async" />
                 <button
                   onClick={() => removeFile(i)}
                   className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground rounded-full w-5 h-5 flex items-center justify-center text-xs"
