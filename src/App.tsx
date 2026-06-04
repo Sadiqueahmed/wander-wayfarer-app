@@ -7,6 +7,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Index from "./pages/Index";
 import { usePushSubscription } from "./hooks/usePushSubscription";
 import SplashLoader from "./components/SplashLoader";
+import ErrorBoundary from "./components/ErrorBoundary";
 
 const PlanTrip = lazy(() => import("./pages/PlanTrip"));
 const CommunityDetail = lazy(() => import("./pages/CommunityDetail"));
@@ -57,6 +58,7 @@ const App = () => {
           <Sonner />
           <BrowserRouter>
             <Suspense fallback={<RouteFallback />}>
+              <ErrorBoundary>
               <Routes>
               <Route path="/" element={<Index />} />
               <Route path="/plan" element={<PlanTrip />} />
@@ -82,6 +84,7 @@ const App = () => {
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
               </Routes>
+              </ErrorBoundary>
             </Suspense>
           </BrowserRouter>
         </TooltipProvider>
