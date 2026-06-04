@@ -16,6 +16,24 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import type { User as SupabaseUser } from '@supabase/supabase-js';
 
+// Hover prefetch — warms the lazy chunk so route transitions feel instant.
+const ROUTE_PREFETCH: Record<string, () => Promise<unknown>> = {
+  "/plan": () => import("@/pages/PlanTrip"),
+  "/ai-planner": () => import("@/pages/AIPlanner"),
+  "/destinations": () => import("@/pages/Destinations"),
+  "/guides": () => import("@/pages/Guides"),
+  "/community": () => import("@/pages/Community"),
+  "/about": () => import("@/pages/About"),
+  "/profile": () => import("@/pages/Profile"),
+};
+const prefetched = new Set<string>();
+const prefetchRoute = (href: string) => {
+  const fn = ROUTE_PREFETCH[href];
+  if (!fn || prefetched.has(href)) return;
+  prefetched.add(href);
+  fn().catch(() => prefetched.delete(href));
+};
+
 const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [user, setUser] = useState<SupabaseUser | null>(null);
@@ -94,6 +112,8 @@ const Header = () => {
               <a
                 key={item.name}
                 href={item.href}
+                onMouseEnter={() => prefetchRoute(item.href)}
+                onFocus={() => prefetchRoute(item.href)}
                 className="text-foreground hover:text-primary transition-colors duration-200 font-medium"
               >
                 {item.name}
@@ -101,6 +121,8 @@ const Header = () => {
             ))}
             <a
               href="/ai-planner"
+              onMouseEnter={() => prefetchRoute("/ai-planner")}
+              onFocus={() => prefetchRoute("/ai-planner")}
               className="text-foreground hover:text-primary transition-colors duration-200 font-medium flex items-center"
             >
               AI Planner
