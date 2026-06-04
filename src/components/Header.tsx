@@ -173,7 +173,7 @@ const Header = () => {
                 <Menu className="h-6 w-6" aria-hidden="true" />
               </Button>
             </SheetTrigger>
-            <SheetContent side="right" className="w-80">
+            <SheetContent side="right" className="w-80" id="mobile-menu" aria-label="Main navigation">
               <div className="flex flex-col space-y-6 pt-6">
                 <a href="/" className="flex items-center space-x-2 hover:opacity-80 transition-opacity">
                   <Globe className="h-6 w-6 text-primary" />
