@@ -29,6 +29,7 @@ const UserProfile = lazy(() => import("./pages/UserProfile"));
 const Messages = lazy(() => import("./pages/Messages"));
 const VendorDashboard = lazy(() => import("./pages/VendorDashboard"));
 const Reputation = lazy(() => import("./pages/Reputation"));
+const SavedPosts = lazy(() => import("./pages/SavedPosts"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 const RouteFallback = () => (
@@ -84,6 +85,7 @@ const App = () => {
               <Route path="/messages" element={<Messages />} />
               <Route path="/vendor-dashboard" element={<VendorDashboard />} />
               <Route path="/reputation" element={<Reputation />} />
+              <Route path="/saved" element={<SavedPosts />} />
               
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
