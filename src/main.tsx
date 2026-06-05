@@ -3,6 +3,7 @@ import { registerSW } from 'virtual:pwa-register'
 import App from './App.tsx'
 import './index.css'
 import ErrorBoundary from './components/ErrorBoundary'
+import { initObservability } from './lib/observability'
 
 // Register service worker with auto-update
 registerSW({
@@ -13,6 +14,9 @@ registerSW({
     console.log('[TripWeave] App is ready to work offline');
   },
 });
+
+// Web Vitals (CLS, FCP, INP, LCP, TTFB) — stored locally for the diagnostics panel
+initObservability();
 
 // Global JS error capture (non-React)
 window.addEventListener('error', (e) => {

@@ -8,6 +8,7 @@ import Index from "./pages/Index";
 import { usePushSubscription } from "./hooks/usePushSubscription";
 import SplashLoader from "./components/SplashLoader";
 import ErrorBoundary from "./components/ErrorBoundary";
+import DiagnosticsPanel from "./components/DiagnosticsPanel";
 
 const PlanTrip = lazy(() => import("./pages/PlanTrip"));
 const CommunityDetail = lazy(() => import("./pages/CommunityDetail"));
@@ -56,6 +57,7 @@ const App = () => {
           <PushSubscriptionManager />
           <Toaster />
           <Sonner />
+          <DiagnosticsPanel />
           <BrowserRouter>
             <a href="#main-content" className="skip-link">Skip to main content</a>
             <Suspense fallback={<RouteFallback />}>
