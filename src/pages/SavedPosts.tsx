@@ -41,7 +41,7 @@ async function fetchSavedPosts(): Promise<{ authed: boolean; posts: CommunityPos
   const likedSet = new Set((myLikes || []).map((l: any) => l.post_id));
 
   const profileMap = new Map((profiles || []).map((p) => [p.user_id, p]));
-  const order = new Map(ids.map((id: string, i: number) => [id, i]));
+  const order = new Map<string, number>(ids.map((id: string, i: number) => [id, i]));
 
   const merged: CommunityPost[] = (posts || [])
     .map((p: any) => ({
