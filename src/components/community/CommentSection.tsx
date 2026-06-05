@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Send } from "lucide-react";
+import { Send, CornerDownRight } from "lucide-react";
 import { usePostComments, usePostInteractions } from "@/hooks/useCommunityPosts";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getDefaultAvatar } from "@/utils/defaultAvatar";
@@ -11,14 +11,112 @@ interface CommentSectionProps {
   postId: string;
 }
 
+interface ThreadedComment {
+  id: string;
+  user_id: string;
+  content: string;
+  parent_id: string | null;
+  profiles: { full_name?: string | null; avatar_url?: string | null } | null;
+  replies: ThreadedComment[];
+}
+
+function buildTree(flat: any[]): ThreadedComment[] {
+  const map = new Map<string, ThreadedComment>();
+  const roots: ThreadedComment[] = [];
+  for (const c of flat) map.set(c.id, { ...c, replies: [] });
+  for (const c of map.values()) {
+    if (c.parent_id && map.has(c.parent_id)) map.get(c.parent_id)!.replies.push(c);
+    else roots.push(c);
+  }
+  return roots;
+}
+
+const CommentNode = ({
+  node, postId, depth, onReply, replyingTo, setReplyingTo,
+}: {
+  node: ThreadedComment;
+  postId: string;
+  depth: number;
+  onReply: (parentId: string, content: string) => void;
+  replyingTo: string | null;
+  setReplyingTo: (id: string | null) => void;
+}) => {
+  const [reply, setReply] = useState("");
+  const maxDepth = 3;
+  return (
+    <div className={depth > 0 ? "ml-6 mt-2 border-l pl-3" : ""}>
+      <div className="flex gap-2">
+        <Avatar className="h-8 w-8">
+          <AvatarImage src={node.profiles?.avatar_url || getDefaultAvatar({ name: node.profiles?.full_name })} />
+          <AvatarFallback>{(node.profiles?.full_name || "A").substring(0, 2)}</AvatarFallback>
+        </Avatar>
+        <div className="flex-1">
+          <div className="bg-muted rounded-lg px-3 py-2">
+            <p className="text-xs font-medium">{node.profiles?.full_name || "Anonymous"}</p>
+            <p className="text-sm">{node.content}</p>
+          </div>
+          {depth < maxDepth && (
+            <button
+              className="mt-1 text-[11px] text-muted-foreground hover:text-foreground inline-flex items-center gap-1"
+              onClick={() => setReplyingTo(replyingTo === node.id ? null : node.id)}
+            >
+              <CornerDownRight className="h-3 w-3" /> Reply
+            </button>
+          )}
+          {replyingTo === node.id && (
+            <div className="flex gap-2 mt-2">
+              <Input
+                placeholder={`Reply to ${node.profiles?.full_name || "comment"}...`}
+                value={reply}
+                onChange={(e) => setReply(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && reply.trim()) {
+                    onReply(node.id, reply);
+                    setReply("");
+                  }
+                }}
+                className="flex-1 h-8 text-sm"
+              />
+              <Button
+                size="sm"
+                disabled={!reply.trim()}
+                onClick={() => { onReply(node.id, reply); setReply(""); }}
+              >
+                <Send className="h-3 w-3" />
+              </Button>
+            </div>
+          )}
+        </div>
+      </div>
+      {node.replies.map((r) => (
+        <CommentNode
+          key={r.id} node={r} postId={postId} depth={depth + 1}
+          onReply={onReply} replyingTo={replyingTo} setReplyingTo={setReplyingTo}
+        />
+      ))}
+    </div>
+  );
+};
+
 const CommentSection = ({ postId }: CommentSectionProps) => {
   const [text, setText] = useState("");
+  const [replyingTo, setReplyingTo] = useState<string | null>(null);
   const { data: comments, isLoading } = usePostComments(postId);
   const { addComment } = usePostInteractions();
+
+  const tree = useMemo(() => buildTree(comments || []), [comments]);
 
   const handleSubmit = () => {
     if (!text.trim()) return;
     addComment.mutate({ postId, content: text }, { onSuccess: () => setText("") });
+  };
+
+  const handleReply = (parentId: string, content: string) => {
+    if (!content.trim()) return;
+    addComment.mutate(
+      { postId, content, parentId },
+      { onSuccess: () => setReplyingTo(null) },
+    );
   };
 
   return (
@@ -29,17 +127,11 @@ const CommentSection = ({ postId }: CommentSectionProps) => {
           <Skeleton className="h-10 w-3/4" />
         </div>
       ) : (
-        comments?.map((c: any) => (
-          <div key={c.id} className="flex gap-2">
-            <Avatar className="h-8 w-8">
-              <AvatarImage src={c.profiles?.avatar_url || getDefaultAvatar({ name: c.profiles?.full_name })} />
-              <AvatarFallback>{(c.profiles?.full_name || "A").substring(0, 2)}</AvatarFallback>
-            </Avatar>
-            <div className="bg-muted rounded-lg px-3 py-2 flex-1">
-              <p className="text-xs font-medium">{c.profiles?.full_name || "Anonymous"}</p>
-              <p className="text-sm">{c.content}</p>
-            </div>
-          </div>
+        tree.map((node) => (
+          <CommentNode
+            key={node.id} node={node} postId={postId} depth={0}
+            onReply={handleReply} replyingTo={replyingTo} setReplyingTo={setReplyingTo}
+          />
         ))
       )}
 
