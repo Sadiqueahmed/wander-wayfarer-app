@@ -212,12 +212,12 @@ export function usePostInteractions() {
   });
 
   const addComment = useMutation({
-    mutationFn: async ({ postId, content }: { postId: string; content: string }) => {
+    mutationFn: async ({ postId, content, parentId }: { postId: string; content: string; parentId?: string | null }) => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
 
       const { error } = await (supabase as any).from("post_comments").insert({
-        post_id: postId, user_id: user.id, content,
+        post_id: postId, user_id: user.id, content, parent_id: parentId ?? null,
       });
       if (error) throw error;
     },
