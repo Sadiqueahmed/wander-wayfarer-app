@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Menu, User, Search, Globe, LogOut } from "lucide-react";
+import { Menu, User, Search, Globe, LogOut, Bookmark } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { 
   DropdownMenu,
@@ -163,6 +163,10 @@ const Header = () => {
                   <DropdownMenuItem onClick={() => navigate('/plan')}>
                     <Globe className="mr-2 h-4 w-4" />
                     <span>My Trips</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate('/saved')}>
+                    <Bookmark className="mr-2 h-4 w-4" />
+                    <span>Saved Posts</span>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleLogout}>
