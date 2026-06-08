@@ -80,6 +80,20 @@ const VendorDashboard = () => {
 
   useEffect(() => { if (userId) fetchLeads(); }, [userId]);
 
+  // Live updates: refetch when any rental_leads row changes
+  useEffect(() => {
+    if (!userId) return;
+    const channel = supabase
+      .channel("vendor-rental-leads")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "rental_leads" },
+        () => fetchLeads()
+      )
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [userId]);
+
   const filteredLeads = leads.filter((l) => {
     const matchStatus = filter === "all" || l.status === filter;
     const matchSearch =

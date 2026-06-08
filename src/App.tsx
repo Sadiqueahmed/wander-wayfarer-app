@@ -9,6 +9,7 @@ import { usePushSubscription } from "./hooks/usePushSubscription";
 import SplashLoader from "./components/SplashLoader";
 import ErrorBoundary from "./components/ErrorBoundary";
 import DiagnosticsPanel from "./components/DiagnosticsPanel";
+import RealtimeProvider from "./components/RealtimeProvider";
 
 const PlanTrip = lazy(() => import("./pages/PlanTrip"));
 const CommunityDetail = lazy(() => import("./pages/CommunityDetail"));
@@ -56,6 +57,7 @@ const App = () => {
       <QueryClientProvider client={queryClient}>
         <TooltipProvider>
           <PushSubscriptionManager />
+          <RealtimeProvider />
           <Toaster />
           <Sonner />
           <DiagnosticsPanel />

@@ -194,7 +194,26 @@ export function usePostInteractions() {
         await (supabase as any).from("post_likes").insert({ post_id: postId, user_id: user.id });
       }
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["community-posts"] }),
+    onMutate: async ({ postId, liked }) => {
+      await queryClient.cancelQueries({ queryKey: ["community-posts"] });
+      const snapshots = queryClient.getQueriesData({ queryKey: ["community-posts"] });
+      queryClient.setQueriesData({ queryKey: ["community-posts"] }, (old: any) => {
+        if (!old) return old;
+        const patchPost = (p: any) => p.id !== postId ? p : {
+          ...p,
+          user_has_liked: !liked,
+          likes_count: Math.max(0, (p.likes_count || 0) + (liked ? -1 : 1)),
+        };
+        if (old.pages) return { ...old, pages: old.pages.map((page: any[]) => page.map(patchPost)) };
+        if (Array.isArray(old)) return old.map(patchPost);
+        return old;
+      });
+      return { snapshots };
+    },
+    onError: (_e, _v, ctx: any) => {
+      ctx?.snapshots?.forEach(([key, data]: any) => queryClient.setQueryData(key, data));
+    },
+    // Realtime channel will reconcile; no invalidate needed here.
   });
 
   const toggleBookmark = useMutation({
@@ -208,7 +227,21 @@ export function usePostInteractions() {
         await (supabase as any).from("post_bookmarks").insert({ post_id: postId, user_id: user.id });
       }
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["community-posts"] }),
+    onMutate: async ({ postId, bookmarked }) => {
+      await queryClient.cancelQueries({ queryKey: ["community-posts"] });
+      const snapshots = queryClient.getQueriesData({ queryKey: ["community-posts"] });
+      queryClient.setQueriesData({ queryKey: ["community-posts"] }, (old: any) => {
+        if (!old) return old;
+        const patchPost = (p: any) => p.id === postId ? { ...p, user_has_bookmarked: !bookmarked } : p;
+        if (old.pages) return { ...old, pages: old.pages.map((page: any[]) => page.map(patchPost)) };
+        if (Array.isArray(old)) return old.map(patchPost);
+        return old;
+      });
+      return { snapshots };
+    },
+    onError: (_e, _v, ctx: any) => {
+      ctx?.snapshots?.forEach(([key, data]: any) => queryClient.setQueryData(key, data));
+    },
   });
 
   const addComment = useMutation({
