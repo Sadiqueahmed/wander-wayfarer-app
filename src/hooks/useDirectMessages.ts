@@ -103,7 +103,6 @@ export function useDirectMessages(conversationId: string | null, userId?: string
       return (data || []) as DirectMessage[];
     },
     enabled: !!conversationId,
-    refetchInterval: 5000, // Poll every 5s as fallback
   });
 
   // Realtime subscription
@@ -115,6 +114,14 @@ export function useDirectMessages(conversationId: string | null, userId?: string
       .on(
         "postgres_changes",
         { event: "INSERT", schema: "public", table: "direct_messages", filter: `conversation_id=eq.${conversationId}` },
+        () => {
+          queryClient.invalidateQueries({ queryKey: ["direct-messages", conversationId] });
+          queryClient.invalidateQueries({ queryKey: ["conversations"] });
+        }
+      )
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "direct_messages", filter: `conversation_id=eq.${conversationId}` },
         () => {
           queryClient.invalidateQueries({ queryKey: ["direct-messages", conversationId] });
           queryClient.invalidateQueries({ queryKey: ["conversations"] });
