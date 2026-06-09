@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { recordRealtime } from "@/lib/observability";
 
 export interface PresenceUser {
   user_id: string;
@@ -13,6 +14,12 @@ export interface RemoteCursor extends PresenceUser {
   y: number;
   at: number; // timestamp ms
 }
+
+export type ItineraryEdit =
+  | { type: "add-waypoint"; waypoint: any; index?: number; by: PresenceUser; at: number }
+  | { type: "remove-waypoint"; waypointId: string; by: PresenceUser; at: number }
+  | { type: "reorder-waypoints"; order: string[]; by: PresenceUser; at: number }
+  | { type: "update-day"; dayId: string; patch: any; by: PresenceUser; at: number };
 
 const PALETTE = [
   "#ef4444", "#f97316", "#eab308", "#22c55e",
@@ -29,11 +36,17 @@ function colorFor(id: string) {
  * Live presence + cursor broadcast on a Supabase Realtime channel keyed by `tripKey`.
  * Returns the list of other viewers and a function to broadcast the local cursor.
  */
-export function useTripPresence(tripKey: string | null, me: PresenceUser | null) {
+export function useTripPresence(
+  tripKey: string | null,
+  me: PresenceUser | null,
+  onRemoteEdit?: (edit: ItineraryEdit) => void,
+) {
   const [viewers, setViewers] = useState<PresenceUser[]>([]);
   const [cursors, setCursors] = useState<Record<string, RemoteCursor>>({});
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const lastSent = useRef(0);
+  const editCbRef = useRef(onRemoteEdit);
+  editCbRef.current = onRemoteEdit;
 
   useEffect(() => {
     if (!tripKey || !me) return;
@@ -58,7 +71,14 @@ export function useTripPresence(tripKey: string | null, me: PresenceUser | null)
       setCursors((prev) => ({ ...prev, [c.user_id]: { ...c, at: Date.now() } }));
     });
 
+    channel.on("broadcast", { event: "itinerary-edit" }, ({ payload }) => {
+      const edit = payload as ItineraryEdit;
+      if (!edit || edit.by?.user_id === me.user_id) return;
+      editCbRef.current?.(edit);
+    });
+
     channel.subscribe(async (status) => {
+      recordRealtime(`trip-presence:${tripKey}`, status);
       if (status === "SUBSCRIBED") {
         await channel.track(me);
       }
@@ -95,7 +115,16 @@ export function useTripPresence(tripKey: string | null, me: PresenceUser | null)
     });
   }, [me]);
 
-  return { viewers, cursors, broadcastCursor };
+  const broadcastEdit = useCallback((edit: Omit<ItineraryEdit, "by" | "at">) => {
+    if (!channelRef.current || !me) return;
+    channelRef.current.send({
+      type: "broadcast",
+      event: "itinerary-edit",
+      payload: { ...edit, by: me, at: Date.now() } as ItineraryEdit,
+    });
+  }, [me]);
+
+  return { viewers, cursors, broadcastCursor, broadcastEdit };
 }
 
 export { colorFor };
