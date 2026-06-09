@@ -2,6 +2,13 @@ import { onCLS, onFCP, onINP, onLCP, onTTFB, type Metric } from "web-vitals";
 
 const VITALS_KEY = "tw_web_vitals";
 const ERRORS_KEY = "tw_error_log";
+const REALTIME_KEY = "tw_realtime_log";
+
+export interface RealtimeEvent {
+  channel: string;
+  status: string;
+  at: string;
+}
 
 export interface StoredMetric {
   name: string;
@@ -57,7 +64,21 @@ export function getStoredErrors(): any[] {
   try { return JSON.parse(localStorage.getItem(ERRORS_KEY) || "[]"); } catch { return []; }
 }
 
+export function recordError(message: string, stack?: string) {
+  push(ERRORS_KEY, { message, stack, url: window.location.pathname, at: new Date().toISOString() });
+}
+
+export function recordRealtime(channel: string, status: string) {
+  push(REALTIME_KEY, { channel, status, at: new Date().toISOString() } as RealtimeEvent, 100);
+  if (import.meta.env.DEV) console.debug(`[realtime] ${channel} → ${status}`);
+}
+
+export function getStoredRealtime(): RealtimeEvent[] {
+  try { return JSON.parse(localStorage.getItem(REALTIME_KEY) || "[]"); } catch { return []; }
+}
+
 export function clearObservability() {
   localStorage.removeItem(VITALS_KEY);
   localStorage.removeItem(ERRORS_KEY);
+  localStorage.removeItem(REALTIME_KEY);
 }

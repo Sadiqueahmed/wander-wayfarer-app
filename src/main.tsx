@@ -3,7 +3,8 @@ import { registerSW } from 'virtual:pwa-register'
 import App from './App.tsx'
 import './index.css'
 import ErrorBoundary from './components/ErrorBoundary'
-import { initObservability } from './lib/observability'
+import { initObservability, recordError } from './lib/observability'
+import { initOfflineQueue } from './lib/offlineQueue'
 
 // Register service worker with auto-update
 registerSW({
@@ -17,13 +18,16 @@ registerSW({
 
 // Web Vitals (CLS, FCP, INP, LCP, TTFB) — stored locally for the diagnostics panel
 initObservability();
+initOfflineQueue();
 
 // Global JS error capture (non-React)
 window.addEventListener('error', (e) => {
   console.error('[window.onerror]', e.error || e.message);
+  recordError(e.message || String(e.error), e.error?.stack);
 });
 window.addEventListener('unhandledrejection', (e) => {
   console.error('[unhandledrejection]', e.reason);
+  recordError(String(e.reason?.message || e.reason), e.reason?.stack);
 });
 
 createRoot(document.getElementById("root")!).render(

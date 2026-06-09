@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { recordRealtime } from "@/lib/observability";
+import { flushQueue, pendingCount } from "@/lib/offlineQueue";
 
 /**
  * Global realtime fan-out. Mount once at the app root.
@@ -92,19 +94,33 @@ export default function RealtimeProvider() {
 
       .subscribe((status) => {
         setConnected(status === "SUBSCRIBED");
+        recordRealtime("tw-global-realtime", status);
         if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
           console.warn("[realtime] channel status:", status);
+          toast({ title: "Reconnecting…", description: "Restoring live updates" });
+        }
+        if (status === "SUBSCRIBED" && pendingCount() > 0) {
+          flushQueue().then(({ ok, failed }) => {
+            if (ok > 0) toast({ title: "Synced offline changes", description: `${ok} sent${failed ? `, ${failed} retry pending` : ""}` });
+          });
         }
       });
 
     // Reconnect & refetch active queries when the browser comes back online
     const onOnline = () => {
       queryClient.invalidateQueries();
+      void flushQueue();
+      toast({ title: "Back online", description: "Refreshing latest data" });
+    };
+    const onOffline = () => {
+      toast({ title: "You're offline", description: "Changes will sync when you reconnect", variant: "destructive" });
     };
     window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
 
     return () => {
       window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
       supabase.removeChannel(channel);
     };
   }, [queryClient, toast]);
