@@ -83,16 +83,22 @@ export default defineConfig(({ mode }) => ({
               networkTimeoutSeconds: 8,
             },
           },
-          // Cache Supabase data queries (trips, waypoints, destinations)
+          // Supabase REST + Realtime must NEVER serve cached responses —
+          // they back live data. Only the static `destinations` catalog is
+          // safe to cache briefly.
           {
-            urlPattern: /\/rest\/v1\/(trips|waypoints|destinations)/,
+            urlPattern: /\/rest\/v1\/destinations(\?|$)/,
             handler: "NetworkFirst",
             options: {
-              cacheName: "supabase-data-cache",
-              expiration: { maxEntries: 50, maxAgeSeconds: 60 * 60 * 24 * 3 }, // 3 days
+              cacheName: "supabase-destinations-cache",
+              expiration: { maxEntries: 30, maxAgeSeconds: 60 * 60 * 24 }, // 1 day
               cacheableResponse: { statuses: [0, 200] },
-              networkTimeoutSeconds: 10,
+              networkTimeoutSeconds: 8,
             },
+          },
+          {
+            urlPattern: /\/(rest|realtime|auth|storage)\/v1\//,
+            handler: "NetworkOnly",
           },
           // Cache Unsplash / external images
           {
