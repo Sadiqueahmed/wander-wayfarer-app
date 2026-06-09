@@ -3,8 +3,9 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Activity, AlertTriangle, Trash2 } from "lucide-react";
-import { getStoredVitals, getStoredErrors, clearObservability, type StoredMetric } from "@/lib/observability";
+import { Activity, AlertTriangle, Trash2, Radio } from "lucide-react";
+import { getStoredVitals, getStoredErrors, getStoredRealtime, clearObservability, type StoredMetric } from "@/lib/observability";
+import { pendingCount } from "@/lib/offlineQueue";
 
 const ratingColor: Record<string, string> = {
   good: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
@@ -39,6 +40,8 @@ const DiagnosticsPanel = () => {
 
   const vitals = useMemo<StoredMetric[]>(() => getStoredVitals().slice().reverse(), [open, tick]);
   const errors = useMemo(() => getStoredErrors().slice().reverse(), [open, tick]);
+  const realtime = useMemo(() => getStoredRealtime().slice().reverse(), [open, tick]);
+  const queued = useMemo(() => pendingCount(), [open, tick]);
 
   const latestByName = useMemo(() => {
     const map = new Map<string, StoredMetric>();
@@ -60,9 +63,10 @@ const DiagnosticsPanel = () => {
         </SheetHeader>
 
         <Tabs defaultValue="vitals" className="mt-4">
-          <TabsList className="grid grid-cols-2">
+          <TabsList className="grid grid-cols-3">
             <TabsTrigger value="vitals">Web Vitals ({latestByName.length})</TabsTrigger>
             <TabsTrigger value="errors">Errors ({errors.length})</TabsTrigger>
+            <TabsTrigger value="realtime">Realtime ({realtime.length})</TabsTrigger>
           </TabsList>
 
           <TabsContent value="vitals" className="mt-3 space-y-2">
@@ -99,6 +103,27 @@ const DiagnosticsPanel = () => {
                 {e.stack && (
                   <pre className="mt-2 text-[10px] bg-muted rounded p-2 overflow-auto max-h-32">{e.stack}</pre>
                 )}
+              </div>
+            ))}
+          </TabsContent>
+
+          <TabsContent value="realtime" className="mt-3 space-y-2">
+            <div className="rounded-md border p-3 flex items-center justify-between">
+              <div className="flex items-center gap-2 text-sm font-medium">
+                <Radio className="h-3.5 w-3.5" /> Pending offline writes
+              </div>
+              <Badge variant={queued > 0 ? "destructive" : "secondary"}>{queued}</Badge>
+            </div>
+            {realtime.length === 0 && (
+              <p className="text-sm text-muted-foreground">No channel events yet.</p>
+            )}
+            {realtime.map((r, i) => (
+              <div key={i} className="rounded-md border p-2 text-xs flex items-center justify-between">
+                <span className="font-mono truncate">{r.channel}</span>
+                <span className="flex items-center gap-2">
+                  <Badge variant="secondary" className="text-[10px]">{r.status}</Badge>
+                  <span className="text-muted-foreground">{new Date(r.at).toLocaleTimeString()}</span>
+                </span>
               </div>
             ))}
           </TabsContent>
