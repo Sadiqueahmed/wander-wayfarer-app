@@ -19,15 +19,16 @@ export const useNotifications = () => {
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
+  const [userId, setUserId] = useState<string | null>(null);
 
-  const fetchNotifications = useCallback(async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) { setLoading(false); return; }
+  const fetchNotifications = useCallback(async (uid?: string) => {
+    const id = uid ?? userId;
+    if (!id) { setLoading(false); return; }
 
     const { data, error } = await supabase
       .from("notifications" as any)
       .select("*")
-      .eq("user_id", user.id)
+      .eq("user_id", id)
       .order("created_at", { ascending: false })
       .limit(20);
 
@@ -37,7 +38,7 @@ export const useNotifications = () => {
       setUnreadCount(typed.filter((n) => !n.is_read).length);
     }
     setLoading(false);
-  }, []);
+  }, [userId]);
 
   const markAsRead = async (id: string) => {
     await supabase
@@ -66,33 +67,79 @@ export const useNotifications = () => {
   };
 
   useEffect(() => {
-    fetchNotifications();
+    let cancelled = false;
+    let channel: ReturnType<typeof supabase.channel> | null = null;
 
-    // Realtime subscription for new notifications
-    const channel = supabase
-      .channel("notifications-realtime")
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "notifications" },
-        (payload) => {
-          const newNotif = payload.new as unknown as Notification;
-          // Check it belongs to current user
-          supabase.auth.getUser().then(({ data: { user } }) => {
-            if (user && newNotif.user_id === user.id) {
-              setNotifications((prev) => [newNotif, ...prev]);
-              setUnreadCount((c) => c + 1);
-              toast({
-                title: newNotif.title,
-                description: newNotif.body || undefined,
-              });
-            }
-          });
-        }
-      )
-      .subscribe();
+    const subscribe = (uid: string) => {
+      // Server-side filter so we don't receive other users' rows
+      channel = supabase
+        .channel(`notifications:${uid}`)
+        .on(
+          "postgres_changes",
+          { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${uid}` },
+          (payload) => {
+            const n = payload.new as unknown as Notification;
+            setNotifications((prev) => (prev.some((p) => p.id === n.id) ? prev : [n, ...prev].slice(0, 20)));
+            if (!n.is_read) setUnreadCount((c) => c + 1);
+            toast({ title: n.title, description: n.body || undefined });
+          },
+        )
+        .on(
+          "postgres_changes",
+          { event: "UPDATE", schema: "public", table: "notifications", filter: `user_id=eq.${uid}` },
+          (payload) => {
+            const n = payload.new as unknown as Notification;
+            setNotifications((prev) => prev.map((p) => (p.id === n.id ? { ...p, ...n } : p)));
+            // Recompute unread from current list
+            setNotifications((prev) => {
+              setUnreadCount(prev.filter((p) => !p.is_read).length);
+              return prev;
+            });
+          },
+        )
+        .on(
+          "postgres_changes",
+          { event: "DELETE", schema: "public", table: "notifications", filter: `user_id=eq.${uid}` },
+          (payload) => {
+            const oldId = (payload.old as any)?.id;
+            if (!oldId) return;
+            setNotifications((prev) => prev.filter((p) => p.id !== oldId));
+          },
+        )
+        .subscribe();
+    };
 
-    return () => { supabase.removeChannel(channel); };
-  }, [fetchNotifications, toast]);
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      if (cancelled) return;
+      if (user) {
+        setUserId(user.id);
+        fetchNotifications(user.id);
+        subscribe(user.id);
+      } else {
+        setLoading(false);
+      }
+    });
+
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      const uid = session?.user?.id ?? null;
+      setUserId(uid);
+      if (channel) { supabase.removeChannel(channel); channel = null; }
+      if (uid) {
+        fetchNotifications(uid);
+        subscribe(uid);
+      } else {
+        setNotifications([]);
+        setUnreadCount(0);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      sub.subscription.unsubscribe();
+      if (channel) supabase.removeChannel(channel);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return { notifications, unreadCount, loading, markAsRead, markAllRead, refetch: fetchNotifications };
 };
