@@ -9,7 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Search, Navigation, Layers, Bike, ShieldCheck, Zap, ParkingCircle, AlertTriangle, Crosshair, X, Phone, Coffee, Fuel, UtensilsCrossed, Tent, Star } from 'lucide-react';
-import { getGoogleMapsLoader, GoogleMapsConfigError } from '@/config/googleMaps';
+import { useGoogleMaps } from '@/config/googleMaps';
 import { useSosRequests, SosRequest } from '@/hooks/useSosRequests';
 import { formatDistanceToNow } from 'date-fns';
 import SosChatThread from '@/components/SosChatThread';
@@ -105,6 +105,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
   waypoints = [],
   routeData
 }) => {
+  const { isLoaded: mapsApiReady, error: mapsApiError } = useGoogleMaps();
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<google.maps.Map | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -188,16 +189,19 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
     });
   }, [showPitStops, pitStops, isMapLoaded]);
 
-  // Map init
+  // Sync API-level errors into local state
   useEffect(() => {
-    if (!mapContainer.current) return;
+    if (mapsApiError) setMapError(mapsApiError);
+  }, [mapsApiError]);
+
+  // Map init — only runs once the SDK is ready
+  useEffect(() => {
+    if (!mapsApiReady || !mapContainer.current) return;
 
     setMapError(null);
 
-    getGoogleMapsLoader().then((googleMaps) => {
-      if (!mapContainer.current) return;
-
-      map.current = new googleMaps.maps.Map(mapContainer.current, {
+    try {
+      map.current = new google.maps.Map(mapContainer.current, {
         center: initialCenter,
         zoom: initialZoom,
         mapTypeControl: showControls,
@@ -231,15 +235,11 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
       setIsMapLoaded(true);
       updateWaypointMarkers();
-    }).catch((error) => {
+    } catch (error) {
       setIsMapLoaded(false);
-      setMapError(
-        error instanceof GoogleMapsConfigError
-          ? error.message
-          : 'We could not load Google Maps. Please verify the API key and enabled Google Maps libraries.'
-      );
+      setMapError('We could not load Google Maps. Please verify the API key and enabled Google Maps libraries.');
       console.error('Error loading Google Maps:', error);
-    });
+    }
 
     return () => {
       poiMarkers.current.forEach(marker => marker.setMap(null));
@@ -253,7 +253,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
       pitStopMarkersRef.current.forEach(marker => marker.setMap(null));
       pitStopMarkersRef.current = [];
     };
-  }, [initialCenter, initialZoom, showControls]);
+  }, [mapsApiReady, initialCenter, initialZoom, showControls]);
 
   useEffect(() => {
     if (!map.current || !isMapLoaded) return;
@@ -689,7 +689,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
         </Card>
       )}
 
-      <div ref={mapContainer} className="h-full min-h-[500px] w-full rounded-lg" />
+      <div ref={mapContainer} className="h-full w-full min-h-[400px] md:min-h-[500px] rounded-xl overflow-hidden" />
 
       {mapError && (
         <div className="absolute inset-0 flex items-center justify-center rounded-lg border bg-background/95 p-6 text-center">

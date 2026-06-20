@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { MapPin, Layers, PartyPopper, Calendar, X, Route } from 'lucide-react';
-import { getGoogleMapsLoader, GoogleMapsConfigError } from '@/config/googleMaps';
+import { useGoogleMaps } from '@/config/googleMaps';
 
 /* ─── Tribal regions: approximate polygon boundaries ─── */
 const TRIBAL_REGIONS = [
@@ -255,6 +255,7 @@ interface NortheastCulturalMapProps {
 
 const NortheastCulturalMap: React.FC<NortheastCulturalMapProps> = ({ className = '' }) => {
   const navigate = useNavigate();
+  const { isLoaded: mapsApiReady, error: mapsApiError } = useGoogleMaps();
   const mapContainer = useRef<HTMLDivElement>(null);
   const mapRef = useRef<google.maps.Map | null>(null);
   const [isMapLoaded, setIsMapLoaded] = useState(false);
@@ -270,43 +271,40 @@ const NortheastCulturalMap: React.FC<NortheastCulturalMapProps> = ({ className =
   const [selectedRegion, setSelectedRegion] = useState<typeof TRIBAL_REGIONS[0] | null>(null);
   const [selectedFestival, setSelectedFestival] = useState<typeof FESTIVALS[0] | null>(null);
 
-  // Initialise map
+  // Sync API-level errors
   useEffect(() => {
-    if (!mapContainer.current) return;
+    if (mapsApiError) setMapError(mapsApiError);
+  }, [mapsApiError]);
+
+  // Initialise map — only after SDK is ready
+  useEffect(() => {
+    if (!mapsApiReady || !mapContainer.current) return;
 
     setMapError(null);
 
-    getGoogleMapsLoader()
-      .then((googleMaps) => {
-        if (!mapContainer.current) return;
-
-        mapRef.current = new googleMaps.maps.Map(mapContainer.current, {
-          center: { lat: 26.2, lng: 92.5 },
-          zoom: 7,
-          mapTypeControl: false,
-          fullscreenControl: true,
-          streetViewControl: false,
-          zoomControl: true,
-        });
-
-        infoWindowRef.current = new googleMaps.maps.InfoWindow();
-        setIsMapLoaded(true);
-      })
-      .catch((error) => {
-        setIsMapLoaded(false);
-        setMapError(
-          error instanceof GoogleMapsConfigError
-            ? error.message
-            : 'We could not load the Northeast cultural map. Please verify the Google Maps API configuration.'
-        );
-        console.error(error);
+    try {
+      mapRef.current = new google.maps.Map(mapContainer.current, {
+        center: { lat: 26.2, lng: 92.5 },
+        zoom: 7,
+        mapTypeControl: false,
+        fullscreenControl: true,
+        streetViewControl: false,
+        zoomControl: true,
       });
+
+      infoWindowRef.current = new google.maps.InfoWindow();
+      setIsMapLoaded(true);
+    } catch (error) {
+      setIsMapLoaded(false);
+      setMapError('We could not load the Northeast cultural map. Please verify the Google Maps API configuration.');
+      console.error(error);
+    }
 
     return () => {
       polygonsRef.current.forEach((p) => p.setMap(null));
       festivalMarkersRef.current.forEach((m) => m.setMap(null));
     };
-  }, []);
+  }, [mapsApiReady]);
 
   // ── Tribal polygons ──
   useEffect(() => {
@@ -545,7 +543,7 @@ const NortheastCulturalMap: React.FC<NortheastCulturalMapProps> = ({ className =
       )}
 
       {/* ── Map container ── */}
-      <div ref={mapContainer} className="h-full min-h-[500px] w-full rounded-lg" />
+      <div ref={mapContainer} className="h-full w-full min-h-[400px] md:min-h-[500px] rounded-xl overflow-hidden" />
 
       {mapError && (
         <div className="absolute inset-0 flex items-center justify-center rounded-lg border bg-background/95 p-6 text-center">

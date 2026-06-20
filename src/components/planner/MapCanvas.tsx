@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { MapPin, Star, Clock, Plus, ExternalLink, RefreshCw, AlertCircle } from 'lucide-react';
-import { getGoogleMapsLoader, isGoogleMapsConfigured, resetGoogleMapsLoader } from '@/config/googleMaps';
+import { useGoogleMaps, isGoogleMapsConfigured, resetGoogleMapsLoader } from '@/config/googleMaps';
 import { decode } from '@googlemaps/polyline-codec';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -54,6 +54,7 @@ const MapCanvas: React.FC<MapCanvasProps> = ({
   poiFilters = { fuel: false, food: false },
   isPickerMode = false
 }) => {
+  const { isLoaded: mapsApiReady, error: mapsApiError } = useGoogleMaps();
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<google.maps.Map | null>(null);
   const routePolyline = useRef<google.maps.Polyline | null>(null);
@@ -102,9 +103,9 @@ const MapCanvas: React.FC<MapCanvasProps> = ({
     });
   }, [isPickerMode, onLocationSelect, pickerMarker]);
 
-  // Initialize map with health check
+  // Initialize map with the hook-provided SDK
   const initMap = useCallback(() => {
-    if (!mapContainer.current) return;
+    if (!mapContainer.current || !mapsApiReady) return;
 
     if (!isGoogleMapsConfigured) {
       setMapError('Google Maps API key is not configured. Please add VITE_GOOGLE_MAPS_API_KEY in project settings.');
@@ -114,9 +115,7 @@ const MapCanvas: React.FC<MapCanvasProps> = ({
     setMapError(null);
     setIsMapLoaded(false);
 
-    getGoogleMapsLoader().then(() => {
-      if (!mapContainer.current) return;
-
+    try {
       map.current = new google.maps.Map(mapContainer.current, {
         center: { lat: 20.5937, lng: 78.9629 },
         zoom: 5,
@@ -131,21 +130,25 @@ const MapCanvas: React.FC<MapCanvasProps> = ({
 
       map.current.addListener('click', handleMapClick);
       setIsMapLoaded(true);
-    }).catch((error) => {
+    } catch (error) {
       console.error('Error loading Google Maps:', error);
-      const msg = String(error?.message || error || '');
-      if (msg.includes('ApiNotActivatedMapError') || msg.includes('not activated')) {
-        setMapError('The Maps JavaScript API is not enabled for this project. Please enable it in Google Cloud Console → APIs & Services → Library.');
-      } else {
-        setMapError('Failed to load Google Maps. Please check that Maps JavaScript API, Places API, and Geocoding API are enabled in Google Cloud Console.');
-      }
-    });
-  }, [handleMapClick]);
+      setMapError('Failed to load Google Maps. Please check that Maps JavaScript API, Places API, and Geocoding API are enabled in Google Cloud Console.');
+    }
+  }, [mapsApiReady, handleMapClick]);
 
   const handleReloadMap = useCallback(() => {
     resetGoogleMapsLoader();
-    initMap();
-  }, [initMap]);
+    // Force re-mount by toggling error
+    setMapError(null);
+    setIsMapLoaded(false);
+    // The hook will re-trigger on next render
+    window.location.reload();
+  }, []);
+
+  // Sync API-level errors
+  useEffect(() => {
+    if (mapsApiError) setMapError(mapsApiError);
+  }, [mapsApiError]);
 
   useEffect(() => {
     initMap();
@@ -360,9 +363,9 @@ const MapCanvas: React.FC<MapCanvasProps> = ({
   }
 
   return (
-    <div className="relative h-full">
-      <div className="w-full h-full rounded-lg overflow-hidden border">
-        <div ref={mapContainer} className="w-full h-full min-h-[400px]" />
+    <div className="relative h-full min-h-[400px]">
+      <div className="w-full h-full rounded-xl overflow-hidden border">
+        <div ref={mapContainer} className="w-full h-full min-h-[400px] md:min-h-[500px]" />
         
         {!isMapLoaded && (
           <div className="absolute inset-0 bg-muted/50 backdrop-blur-sm rounded-lg flex items-center justify-center">

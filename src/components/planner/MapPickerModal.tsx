@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Search, MapPin, AlertTriangle, Loader2 } from 'lucide-react';
-import { getGoogleMapsLoader } from '@/config/googleMaps';
+import { useGoogleMaps } from '@/config/googleMaps';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
@@ -43,6 +43,8 @@ const MapPickerModal: React.FC<MapPickerModalProps> = ({
   const [manualLat, setManualLat] = useState('');
   const [manualLng, setManualLng] = useState('');
 
+  const { isLoaded: mapsApiReady, error: mapsApiError } = useGoogleMaps();
+
   useEffect(() => {
     if (!open) return;
 
@@ -61,72 +63,83 @@ const MapPickerModal: React.FC<MapPickerModalProps> = ({
       setLoaderState('error');
     };
 
+    // If hook reported an error, go straight to fallback
+    if (mapsApiError) {
+      setLoaderState('error');
+      return () => {
+        (window as any).gm_authFailure = prevAuthFailure;
+      };
+    }
+
+    // If hook hasn't loaded yet, wait
+    if (!mapsApiReady) {
+      return () => {
+        (window as any).gm_authFailure = prevAuthFailure;
+      };
+    }
+
     let cancelled = false;
 
-    getGoogleMapsLoader().then(() => {
-      if (cancelled || !mapContainer.current) return;
+    // SDK is ready — init map directly
+    if (!mapContainer.current) return;
 
-      try {
-        map.current = new google.maps.Map(mapContainer.current, {
-          center: initialCenter,
-          zoom: 6,
-          mapTypeControl: true,
-          fullscreenControl: false,
-          streetViewControl: false,
-          zoomControl: true,
-        });
+    try {
+      map.current = new google.maps.Map(mapContainer.current, {
+        center: initialCenter,
+        zoom: 6,
+        mapTypeControl: true,
+        fullscreenControl: false,
+        streetViewControl: false,
+        zoomControl: true,
+      });
 
-        // Detect tilesloaded vs error — if no tiles within 6s, assume blocked
-        const tilesTimeout = setTimeout(() => {
-          if (!cancelled && loaderState !== 'ready') {
-            setLoaderState((prev) => (prev === 'loading' ? 'error' : prev));
-          }
-        }, 6000);
-
-        google.maps.event.addListenerOnce(map.current, 'tilesloaded', () => {
-          clearTimeout(tilesTimeout);
-          if (!cancelled) setLoaderState('ready');
-        });
-
-        // Add click handler
-        map.current.addListener('click', async (e: google.maps.MapMouseEvent) => {
-        if (!e.latLng) return;
-        
-        const lat = e.latLng.lat();
-        const lng = e.latLng.lng();
-        
-        // Remove existing marker
-        if (marker.current) {
-          marker.current.setMap(null);
+      // Detect tilesloaded vs error — if no tiles within 6s, assume blocked
+      const tilesTimeout = setTimeout(() => {
+        if (!cancelled && loaderState !== 'ready') {
+          setLoaderState((prev) => (prev === 'loading' ? 'error' : prev));
         }
+      }, 6000);
 
-        // Add new marker
-        marker.current = new google.maps.Marker({
-          position: { lat, lng },
-          map: map.current!,
-          title: 'Selected Location'
-        });
+      google.maps.event.addListenerOnce(map.current, 'tilesloaded', () => {
+        clearTimeout(tilesTimeout);
+        if (!cancelled) setLoaderState('ready');
+      });
 
-        // Reverse geocode via edge function (works even with restricted browser key)
-        try {
-          const { data } = await supabase.functions.invoke('geocoding', {
-            body: { address: `${lat},${lng}` },
-          });
-          const address = data?.results?.[0]?.formatted_address || `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
-          setSelectedLocation({ lat, lng, address });
-        } catch (error) {
-          console.error('Reverse geocoding error:', error);
-          setSelectedLocation({ lat, lng, address: `${lat.toFixed(4)}, ${lng.toFixed(4)}` });
-        }
-        });
-      } catch (err) {
-        console.error('Error initializing Google Map:', err);
-        if (!cancelled) setLoaderState('error');
+      // Add click handler
+      map.current.addListener('click', async (e: google.maps.MapMouseEvent) => {
+      if (!e.latLng) return;
+      
+      const lat = e.latLng.lat();
+      const lng = e.latLng.lng();
+      
+      // Remove existing marker
+      if (marker.current) {
+        marker.current.setMap(null);
       }
-    }).catch((error) => {
-      console.error('Error loading Google Maps:', error);
+
+      // Add new marker
+      marker.current = new google.maps.Marker({
+        position: { lat, lng },
+        map: map.current!,
+        title: 'Selected Location'
+      });
+
+      // Reverse geocode via edge function (works even with restricted browser key)
+      try {
+        const { data } = await supabase.functions.invoke('geocoding', {
+          body: { address: `${lat},${lng}` },
+        });
+        const address = data?.results?.[0]?.formatted_address || `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+        setSelectedLocation({ lat, lng, address });
+      } catch (error) {
+        console.error('Reverse geocoding error:', error);
+        setSelectedLocation({ lat, lng, address: `${lat.toFixed(4)}, ${lng.toFixed(4)}` });
+      }
+      });
+    } catch (err) {
+      console.error('Error initializing Google Map:', err);
       if (!cancelled) setLoaderState('error');
-    });
+    }
 
     return () => {
       cancelled = true;
@@ -136,7 +149,7 @@ const MapPickerModal: React.FC<MapPickerModalProps> = ({
       (window as any).gm_authFailure = prevAuthFailure;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  }, [open, mapsApiReady, mapsApiError]);
 
   const searchLocation = async () => {
     if (!searchQuery.trim()) return;
@@ -264,7 +277,7 @@ const MapPickerModal: React.FC<MapPickerModalProps> = ({
           {/* Map Container OR Fallback Search Results */}
           {!isFallback ? (
             <div className="flex-1 relative rounded-lg overflow-hidden border">
-              <div ref={mapContainer} className="w-full h-full" />
+              <div ref={mapContainer} className="w-full h-full min-h-[400px]" />
 
               {loaderState === 'loading' && (
                 <div className="absolute inset-0 bg-muted/50 backdrop-blur-sm rounded-lg flex items-center justify-center">

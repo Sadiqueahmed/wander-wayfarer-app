@@ -527,7 +527,7 @@ const DestinationDetail = () => {
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-0">
-                <div ref={mapRef} className="h-64 w-full rounded-b-lg" />
+                <div ref={mapRef} className="h-64 min-h-[256px] w-full rounded-b-xl overflow-hidden" />
               </CardContent>
             </Card>
 

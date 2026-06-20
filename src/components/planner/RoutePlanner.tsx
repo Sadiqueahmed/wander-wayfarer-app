@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import MapPickerModal from './MapPickerModal';
 import PlacesAutocomplete from './PlacesAutocomplete';
+import { isValidCoordinate } from '@/config/googleMaps';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 
 interface Waypoint {
@@ -627,6 +628,16 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
                                value={waypoint.name}
                                  onChange={(newName) => handleWaypointInputChange(waypoint.id, newName)}
                                onPlaceSelect={(place) => {
+                                 // Validate coordinates before updating waypoint
+                                 if (!isValidCoordinate(place.lat, place.lng)) {
+                                   console.warn('Place selected with invalid coordinates:', place);
+                                   toast({
+                                     title: 'Location Error',
+                                     description: 'Could not get valid coordinates for this place. Try selecting it again or use the map picker.',
+                                     variant: 'destructive',
+                                   });
+                                   return;
+                                 }
                                  // PlacesAutocomplete already resolved geometry (with fallback)
                                  // so we can trust place.lat/lng directly
                                  setWaypoints(prev => prev.map(wp => 

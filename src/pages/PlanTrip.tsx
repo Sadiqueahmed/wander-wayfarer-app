@@ -1845,7 +1845,7 @@ const PlanTrip = () => {
                       )}
                     </div>
                     
-                    <div ref={mapContainerRef} className="relative h-[350px] sm:h-[450px] lg:h-[600px]">
+                    <div ref={mapContainerRef} className="relative h-[350px] sm:h-[450px] lg:h-[600px] overflow-hidden rounded-xl">
                       <CollaboratorsLayer tripKey={currentTripId} containerRef={mapContainerRef} />
                       {bikerMapMode ? (
                         <InteractiveMap

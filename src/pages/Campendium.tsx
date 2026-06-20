@@ -529,7 +529,7 @@ const Campendium = () => {
             </div>
 
             {/* Map Area */}
-            <div className="flex-1 relative">
+            <div className="flex-1 relative min-h-[400px]">
               {activeSection === 'route-planner' ? (
                 <MapCanvas
                   waypoints={currentItinerary?.waypoints || []}

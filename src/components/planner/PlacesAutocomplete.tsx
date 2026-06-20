@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Input } from '@/components/ui/input';
 import { MapPin, Search, Clock, Loader2, AlertCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { getGoogleMapsLoader, isGoogleMapsConfigured } from '@/config/googleMaps';
+import { getGoogleMapsLoader, isGoogleMapsConfigured, isValidCoordinate } from '@/config/googleMaps';
 import { supabase } from '@/integrations/supabase/client';
 
 interface PlacesAutocompleteProps {
@@ -139,6 +139,13 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
         if (status === window.google.maps.places.PlacesServiceStatus.OK && place?.geometry?.location) {
           const lat = place.geometry.location.lat();
           const lng = place.geometry.location.lng();
+
+          if (!isValidCoordinate(lat, lng)) {
+            console.warn('PlacesService returned invalid coordinates, falling back');
+            fallbackGeocode(placeId, description);
+            return;
+          }
+
           const address = place.formatted_address || description;
 
           setResolving(false);
