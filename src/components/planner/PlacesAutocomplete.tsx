@@ -41,9 +41,9 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
   const [mapsReady, setMapsReady] = useState(false);
   const [mapsError, setMapsError] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-  const autocompleteService = useRef<google.maps.places.AutocompleteService | null>(null);
-  const placesService = useRef<google.maps.places.PlacesService | null>(null);
   const geocoderRef = useRef<google.maps.Geocoder | null>(null);
+  const placesLibRef = useRef<any>(null);
+  const sessionTokenRef = useRef<any>(null);
 
   useEffect(() => {
     if (!isGoogleMapsConfigured) {
@@ -54,16 +54,18 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
     let cancelled = false;
 
     getGoogleMapsLoader()
-      .then(() => {
-        if (cancelled) return;
-        if (window.google) {
-          autocompleteService.current = new window.google.maps.places.AutocompleteService();
-          const mapDiv = document.createElement('div');
-          const map = new window.google.maps.Map(mapDiv);
-          placesService.current = new window.google.maps.places.PlacesService(map);
+      .then(async () => {
+        if (cancelled || !window.google) return;
+        try {
+          const placesLib: any = await (window.google.maps as any).importLibrary('places');
+          placesLibRef.current = placesLib;
+          sessionTokenRef.current = new placesLib.AutocompleteSessionToken();
           geocoderRef.current = new window.google.maps.Geocoder();
           setMapsReady(true);
           setMapsError(false);
+        } catch (err) {
+          console.error('[PlacesAutocomplete] Failed to load places library', err);
+          setMapsError(true);
         }
       })
       .catch(() => {
@@ -125,59 +127,65 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
     });
   }, [onPlaceSelect, saveRecentSearch, edgeFunctionGeocode]);
 
-  const getPlaceDetails = useCallback((placeId: string, description: string) => {
+  const getPlaceDetails = useCallback(async (placeId: string, description: string) => {
     setResolving(true);
 
-    if (!placesService.current) {
+    const placesLib = placesLibRef.current;
+    if (!placesLib?.Place) {
       fallbackGeocode(placeId, description);
       return;
     }
 
-    placesService.current.getDetails(
-      { placeId, fields: ['geometry', 'formatted_address', 'name'] },
-      (place, status) => {
-        if (status === window.google.maps.places.PlacesServiceStatus.OK && place?.geometry?.location) {
-          const lat = place.geometry.location.lat();
-          const lng = place.geometry.location.lng();
-
-          if (!isValidCoordinate(lat, lng)) {
-            console.warn('PlacesService returned invalid coordinates, falling back');
-            fallbackGeocode(placeId, description);
-            return;
-          }
-
-          const address = place.formatted_address || description;
-
-          setResolving(false);
-          onPlaceSelect({ placeId, address, lat, lng });
-          saveRecentSearch(description);
-          setShowPredictions(false);
-        } else {
-          console.warn('PlacesService failed, falling back');
-          fallbackGeocode(placeId, description);
-        }
-      }
-    );
+    try {
+      const place = new placesLib.Place({ id: placeId });
+      await place.fetchFields({ fields: ['location', 'formattedAddress', 'displayName'] });
+      const loc = place.location;
+      if (!loc) throw new Error('No location returned');
+      const lat = typeof loc.lat === 'function' ? loc.lat() : loc.lat;
+      const lng = typeof loc.lng === 'function' ? loc.lng() : loc.lng;
+      if (!isValidCoordinate(lat, lng)) throw new Error('Invalid coords');
+      const address = place.formattedAddress || description;
+      // rotate session token after a completed selection
+      sessionTokenRef.current = new placesLib.AutocompleteSessionToken();
+      setResolving(false);
+      onPlaceSelect({ placeId, address, lat, lng });
+      saveRecentSearch(description);
+      setShowPredictions(false);
+    } catch (err) {
+      console.warn('[PlacesAutocomplete] Place.fetchFields failed, falling back', err);
+      fallbackGeocode(placeId, description);
+    }
   }, [onPlaceSelect, saveRecentSearch, fallbackGeocode]);
 
-  const fetchPredictions = useCallback((query: string) => {
-    if (!autocompleteService.current || query.length < 2) {
+  const fetchPredictions = useCallback(async (query: string) => {
+    const placesLib = placesLibRef.current;
+    if (!placesLib?.AutocompleteSuggestion || query.length < 2) {
       setPredictions([]);
       return;
     }
-
-    autocompleteService.current.getPlacePredictions(
-      { input: query, types: ['geocode', 'establishment'] },
-      (preds, status) => {
-        if (status === window.google.maps.places.PlacesServiceStatus.OK && preds) {
-          setPredictions(preds);
-          setShowPredictions(true);
-          setSelectedIndex(-1);
-        } else {
-          setPredictions([]);
-        }
-      }
-    );
+    try {
+      const { suggestions } = await placesLib.AutocompleteSuggestion.fetchAutocompleteSuggestions({
+        input: query,
+        sessionToken: sessionTokenRef.current,
+      });
+      const mapped: Prediction[] = (suggestions || [])
+        .map((s: any) => s.placePrediction)
+        .filter(Boolean)
+        .map((p: any) => ({
+          place_id: p.placeId,
+          description: p.text?.text ?? '',
+          structured_formatting: {
+            main_text: p.mainText?.text ?? p.text?.text ?? '',
+            secondary_text: p.secondaryText?.text ?? '',
+          },
+        }));
+      setPredictions(mapped);
+      setShowPredictions(true);
+      setSelectedIndex(-1);
+    } catch (err) {
+      console.warn('[PlacesAutocomplete] fetchAutocompleteSuggestions failed', err);
+      setPredictions([]);
+    }
   }, []);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
