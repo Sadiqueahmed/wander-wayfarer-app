@@ -158,41 +158,15 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
   }, [onPlaceSelect, saveRecentSearch, fallbackGeocode]);
 
   const fetchPredictions = useCallback(async (query: string) => {
-    const placesLib = placesLibRef.current;
     if (query.length < 2) {
       setPredictions([]);
       return;
     }
     try {
-      if (!placesLib?.AutocompleteSuggestion) throw new Error('Browser Places library unavailable');
-      const { suggestions } = await placesLib.AutocompleteSuggestion.fetchAutocompleteSuggestions({
-        input: query,
-        sessionToken: sessionTokenRef.current,
-        region: 'IN',
-      });
-      const mapped: Prediction[] = (suggestions || [])
-        .map((s: any) => s.placePrediction)
-        .filter(Boolean)
-        .map((p: any) => ({
-          place_id: p.placeId,
-          description: p.text?.text ?? '',
-          structured_formatting: {
-            main_text: p.mainText?.text ?? p.text?.text ?? '',
-            secondary_text: p.secondaryText?.text ?? '',
-          },
-        }));
-      setPredictions(mapped);
-      setShowPredictions(true);
-      setSelectedIndex(-1);
-    } catch (err) {
-      console.warn('[PlacesAutocomplete] Browser suggestions failed; using secure fallback', err);
       const { data, error } = await supabase.functions.invoke('places-autocomplete', {
         body: { input: query },
       });
-      if (error) {
-        setPredictions([]);
-        return;
-      }
+      if (error) throw error;
       const mapped: Prediction[] = (data?.suggestions ?? [])
         .map((suggestion: any) => suggestion.placePrediction)
         .filter(Boolean)
@@ -207,6 +181,9 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
       setPredictions(mapped);
       setShowPredictions(true);
       setSelectedIndex(-1);
+    } catch (err) {
+      console.warn('[PlacesAutocomplete] Secure suggestions failed', err);
+      setPredictions([]);
     }
   }, []);
 
