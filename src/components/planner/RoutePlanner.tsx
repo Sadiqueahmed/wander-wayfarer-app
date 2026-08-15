@@ -266,16 +266,12 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
         throw new Error('No response from directions service');
       }
 
-      if (data.routes && data.routes.length > 0) {
-        const route = data.routes[0];
-        const totalDistance = route.distanceMeters || 0;
-        const totalDuration = Number.parseInt(route.duration || '0', 10);
-        
+      if (data.encodedPolyline && Number.isFinite(data.distanceKm)) {
         const newRouteData = {
-          polyline: route.polyline?.encodedPolyline,
-          distance: totalDistance / 1000, // Convert to km
-          duration: totalDuration / 60, // Convert to minutes
-          steps: route.legs?.flatMap((leg: any) => leg.steps || []) || [],
+          polyline: data.encodedPolyline,
+          distance: data.distanceKm,
+          duration: data.durationMinutes,
+          steps: data.legs || [],
           coordinates: [start, ...intermediatePoints, end].map(wp => ({ lat: wp.lat, lng: wp.lng }))
         };
         
