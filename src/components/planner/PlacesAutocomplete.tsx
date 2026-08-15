@@ -158,32 +158,31 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
   }, [onPlaceSelect, saveRecentSearch, fallbackGeocode]);
 
   const fetchPredictions = useCallback(async (query: string) => {
-    const placesLib = placesLibRef.current;
-    if (!placesLib?.AutocompleteSuggestion || query.length < 2) {
+    if (query.length < 2) {
       setPredictions([]);
       return;
     }
     try {
-      const { suggestions } = await placesLib.AutocompleteSuggestion.fetchAutocompleteSuggestions({
-        input: query,
-        sessionToken: sessionTokenRef.current,
+      const { data, error } = await supabase.functions.invoke('places-autocomplete', {
+        body: { input: query },
       });
-      const mapped: Prediction[] = (suggestions || [])
-        .map((s: any) => s.placePrediction)
+      if (error) throw error;
+      const mapped: Prediction[] = (data?.suggestions ?? [])
+        .map((suggestion: any) => suggestion.placePrediction)
         .filter(Boolean)
-        .map((p: any) => ({
-          place_id: p.placeId,
-          description: p.text?.text ?? '',
+        .map((prediction: any) => ({
+          place_id: prediction.placeId,
+          description: prediction.text?.text ?? '',
           structured_formatting: {
-            main_text: p.mainText?.text ?? p.text?.text ?? '',
-            secondary_text: p.secondaryText?.text ?? '',
+            main_text: prediction.structuredFormat?.mainText?.text ?? prediction.text?.text ?? '',
+            secondary_text: prediction.structuredFormat?.secondaryText?.text ?? '',
           },
         }));
       setPredictions(mapped);
       setShowPredictions(true);
       setSelectedIndex(-1);
     } catch (err) {
-      console.warn('[PlacesAutocomplete] fetchAutocompleteSuggestions failed', err);
+      console.warn('[PlacesAutocomplete] Secure suggestions failed', err);
       setPredictions([]);
     }
   }, []);

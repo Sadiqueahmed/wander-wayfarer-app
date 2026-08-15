@@ -1,9 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-}
+import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
+import { googleMapsHeaders, googleMapsUrl, providerError } from '../_shared/googleMapsGateway.ts'
 
 serve(async (req) => {
   // Handle CORS preflight requests
@@ -36,27 +33,39 @@ serve(async (req) => {
       )
     }
 
-    // Get Google Maps API key from environment
-    const googleMapsApiKey = Deno.env.get('GOOGLE_MAPS_API_KEY')
-    if (!googleMapsApiKey) {
-      return new Response(
-        JSON.stringify({ error: 'Google Maps API key not configured' }),
-        { 
-          status: 500,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-        }
-      )
+    const [latitude, longitude] = String(location).split(',').map(Number)
+    const parsedRadius = Math.min(Math.max(Number(radius), 100), 50000)
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+      return new Response(JSON.stringify({ error: 'Location must be latitude,longitude' }), {
+        status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      })
     }
 
-    // Build the Google Places API URL
-    let apiUrl = `https://maps.googleapis.com/maps/api/place/nearbysearch/json?location=${encodeURIComponent(location)}&radius=${radius}&key=${googleMapsApiKey}`
-    
-    if (type) {
-      apiUrl += `&type=${encodeURIComponent(type)}`
+    const response = await fetch(googleMapsUrl('places/v1/places:searchNearby'), {
+      method: 'POST',
+      headers: googleMapsHeaders({
+        'Content-Type': 'application/json',
+        'X-Goog-FieldMask': 'places.id,places.displayName,places.formattedAddress,places.location,places.rating,places.currentOpeningHours',
+      }),
+      body: JSON.stringify({
+        includedTypes: type ? [type] : undefined,
+        maxResultCount: 10,
+        locationRestriction: { circle: { center: { latitude, longitude }, radius: parsedRadius } },
+      }),
+    })
+    if (!response.ok) throw await providerError(response)
+    const payload = await response.json()
+    const data = {
+      status: 'OK',
+      results: (payload.places ?? []).map((place: any) => ({
+        place_id: place.id,
+        name: place.displayName?.text ?? '',
+        vicinity: place.formattedAddress ?? '',
+        geometry: { location: { lat: place.location?.latitude, lng: place.location?.longitude } },
+        rating: place.rating,
+        opening_hours: { open_now: place.currentOpeningHours?.openNow },
+      })),
     }
-
-    const response = await fetch(apiUrl)
-    const data = await response.json()
 
     return new Response(
       JSON.stringify(data),
@@ -68,7 +77,7 @@ serve(async (req) => {
   } catch (error) {
     console.error('Error in places-nearby function:', error)
     return new Response(
-      JSON.stringify({ error: 'Internal server error' }),
+      JSON.stringify({ error: error instanceof Error ? error.message : 'Internal server error' }),
       { 
         status: 500,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }

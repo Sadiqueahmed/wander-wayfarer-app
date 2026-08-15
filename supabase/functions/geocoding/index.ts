@@ -1,9 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-}
+import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
+import { googleMapsHeaders, googleMapsUrl, providerError } from '../_shared/googleMapsGateway.ts'
 
 serve(async (req) => {
   // Handle CORS preflight requests
@@ -35,25 +32,13 @@ serve(async (req) => {
       )
     }
 
-    // Get Google Maps API key from environment
-    const googleMapsApiKey = Deno.env.get('GOOGLE_MAPS_API_KEY')
-    if (!googleMapsApiKey) {
-      return new Response(
-        JSON.stringify({ error: 'Google Maps API key not configured' }),
-        { 
-          status: 500,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-        }
-      )
-    }
-
-    // Build the Google Geocoding API URL
     const query = placeId
       ? `place_id=${encodeURIComponent(placeId)}`
       : `address=${encodeURIComponent(address)}`
-    const apiUrl = `https://maps.googleapis.com/maps/api/geocode/json?${query}&key=${googleMapsApiKey}`
+    const apiUrl = googleMapsUrl(`maps/api/geocode/json?${query}`)
 
-    const response = await fetch(apiUrl)
+    const response = await fetch(apiUrl, { headers: googleMapsHeaders() })
+    if (!response.ok) throw await providerError(response)
     const data = await response.json()
 
     return new Response(
@@ -66,7 +51,7 @@ serve(async (req) => {
   } catch (error) {
     console.error('Error in geocoding function:', error)
     return new Response(
-      JSON.stringify({ error: 'Internal server error' }),
+      JSON.stringify({ error: error instanceof Error ? error.message : 'Internal server error' }),
       { 
         status: 500,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }
