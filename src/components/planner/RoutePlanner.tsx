@@ -242,43 +242,40 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
     console.log('Route calculation:', { start, end, intermediatePoints });
 
     try {
-      // Build request data for Supabase Edge Function
-      const requestData: any = {
-        origin: `${start.lat},${start.lng}`,
-        destination: `${end.lat},${end.lng}`
+      const requestData = {
+        origin: { lat: start.lat, lng: start.lng },
+        destination: { lat: end.lat, lng: end.lng },
+        intermediates: intermediatePoints.map(wp => ({ lat: wp.lat, lng: wp.lng })),
+        travelMode: 'DRIVE',
       };
 
-      if (intermediatePoints.length > 0) {
-        requestData.waypoints = intermediatePoints.map(wp => `${wp.lat},${wp.lng}`).join('|');
-      }
+      console.log('Sending route request:', requestData);
 
-      console.log('Sending directions request:', requestData);
-
-      const { data, error } = await supabase.functions.invoke('directions', {
-        body: requestData
+      const { data, error } = await supabase.functions.invoke('compute-routes', {
+        body: requestData,
       });
 
-      console.log('Directions response:', { data, error });
+      console.log('Routes response:', { data, error });
 
       if (error) {
-        console.error('Directions function error:', error);
-        throw new Error('Failed to connect to directions service');
+        console.error('Routes function error:', error);
+        throw new Error(data?.error || 'Failed to connect to the route service');
       }
 
       if (!data) {
         throw new Error('No response from directions service');
       }
 
-      if (data.status === 'OK' && data.routes && data.routes.length > 0) {
+      if (data.routes && data.routes.length > 0) {
         const route = data.routes[0];
-        const totalDistance = route.legs.reduce((sum: number, leg: any) => sum + (leg.distance?.value || 0), 0);
-        const totalDuration = route.legs.reduce((sum: number, leg: any) => sum + (leg.duration?.value || 0), 0);
+        const totalDistance = route.distanceMeters || 0;
+        const totalDuration = Number.parseInt(route.duration || '0', 10);
         
         const newRouteData = {
-          polyline: route.overview_polyline.points,
+          polyline: route.polyline?.encodedPolyline,
           distance: totalDistance / 1000, // Convert to km
           duration: totalDuration / 60, // Convert to minutes
-          steps: route.legs.flatMap((leg: any) => leg.steps || []),
+          steps: route.legs?.flatMap((leg: any) => leg.steps || []) || [],
           coordinates: [start, ...intermediatePoints, end].map(wp => ({ lat: wp.lat, lng: wp.lng }))
         };
         
@@ -291,15 +288,9 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
           title: "Route Calculated",
           description: `${newRouteData.distance.toFixed(0)} km in ${Math.floor(newRouteData.duration / 60)}h ${Math.floor(newRouteData.duration % 60)}m`,
         });
-      } else if (data.status === 'ZERO_RESULTS') {
-        throw new Error('No route found between these locations. Try different destinations.');
-      } else if (data.status === 'NOT_FOUND') {
-        throw new Error('One or more locations could not be found.');
-      } else if (data.status === 'INVALID_REQUEST') {
-        throw new Error('Invalid route request. Please check your locations.');
       } else {
-        console.error('Directions API error:', data);
-        throw new Error(data.error_message || data.status || 'Unable to calculate route');
+        console.error('Routes API error:', data);
+        throw new Error(data.error || 'No route found between these locations. Try different destinations.');
       }
     } catch (error) {
       console.error('Route calculation error:', error);

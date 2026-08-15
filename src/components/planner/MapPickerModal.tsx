@@ -186,43 +186,37 @@ const MapPickerModal: React.FC<MapPickerModalProps> = ({
       return;
     }
 
-    const service = new google.maps.places.PlacesService(map.current);
-    const request = {
-      query: searchQuery,
-      fields: ['name', 'geometry', 'formatted_address']
-    };
-
-    service.textSearch(request, (results, status) => {
-      if (status === google.maps.places.PlacesServiceStatus.OK && results && results[0]) {
-        const place = results[0];
-        if (place.geometry?.location) {
-          const lat = place.geometry.location.lat();
-          const lng = place.geometry.location.lng();
-          
-          // Center map on location
-          map.current?.setCenter({ lat, lng });
-          map.current?.setZoom(12);
-
-          // Remove existing marker
-          if (marker.current) {
-            marker.current.setMap(null);
-          }
-
-          // Add new marker
-          marker.current = new google.maps.Marker({
-            position: { lat, lng },
-            map: map.current!,
-            title: place.name
-          });
-
-          setSelectedLocation({ 
-            lat, 
-            lng, 
-            address: place.formatted_address || place.name || `${lat.toFixed(4)}, ${lng.toFixed(4)}` 
-          });
-        }
+    setIsSearching(true);
+    try {
+      const places = await google.maps.importLibrary('places') as google.maps.PlacesLibrary;
+      const token = new places.AutocompleteSessionToken();
+      const { suggestions } = await places.AutocompleteSuggestion.fetchAutocompleteSuggestions({
+        input: searchQuery.trim(),
+        sessionToken: token,
+        region: 'IN',
+      });
+      const prediction = suggestions[0]?.placePrediction;
+      if (!prediction) {
+        toast.error('No results found');
+        return;
       }
-    });
+      const place = prediction.toPlace();
+      await place.fetchFields({ fields: ['displayName', 'formattedAddress', 'location'] });
+      if (!place.location) return;
+      const lat = place.location.lat();
+      const lng = place.location.lng();
+      const address = place.formattedAddress || place.displayName || `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+      map.current?.setCenter({ lat, lng });
+      map.current?.setZoom(12);
+      marker.current?.setMap(null);
+      marker.current = new google.maps.Marker({ position: { lat, lng }, map: map.current, title: address });
+      setSelectedLocation({ lat, lng, address });
+    } catch (error) {
+      console.error('Place search error:', error);
+      toast.error('Could not search for location');
+    } finally {
+      setIsSearching(false);
+    }
   };
 
   const handleManualCoords = () => {
