@@ -12,8 +12,8 @@ import { Loader } from '@googlemaps/js-api-loader';
 // Google Maps JavaScript API key (publishable/public key)
 // Loaded from environment variable — set VITE_GOOGLE_MAPS_API_KEY in your .env file
 export const GOOGLE_MAPS_API_KEY =
-  import.meta.env.VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_BROWSER_KEY ||
-  import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
+  import.meta.env.VITE_GOOGLE_MAPS_API_KEY ||
+  import.meta.env.VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_BROWSER_KEY || '';
 
 if (!GOOGLE_MAPS_API_KEY) {
   console.warn(

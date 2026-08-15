@@ -159,14 +159,16 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
 
   const fetchPredictions = useCallback(async (query: string) => {
     const placesLib = placesLibRef.current;
-    if (!placesLib?.AutocompleteSuggestion || query.length < 2) {
+    if (query.length < 2) {
       setPredictions([]);
       return;
     }
     try {
+      if (!placesLib?.AutocompleteSuggestion) throw new Error('Browser Places library unavailable');
       const { suggestions } = await placesLib.AutocompleteSuggestion.fetchAutocompleteSuggestions({
         input: query,
         sessionToken: sessionTokenRef.current,
+        region: 'IN',
       });
       const mapped: Prediction[] = (suggestions || [])
         .map((s: any) => s.placePrediction)
@@ -183,8 +185,28 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
       setShowPredictions(true);
       setSelectedIndex(-1);
     } catch (err) {
-      console.warn('[PlacesAutocomplete] fetchAutocompleteSuggestions failed', err);
-      setPredictions([]);
+      console.warn('[PlacesAutocomplete] Browser suggestions failed; using secure fallback', err);
+      const { data, error } = await supabase.functions.invoke('places-autocomplete', {
+        body: { input: query },
+      });
+      if (error) {
+        setPredictions([]);
+        return;
+      }
+      const mapped: Prediction[] = (data?.suggestions ?? [])
+        .map((suggestion: any) => suggestion.placePrediction)
+        .filter(Boolean)
+        .map((prediction: any) => ({
+          place_id: prediction.placeId,
+          description: prediction.text?.text ?? '',
+          structured_formatting: {
+            main_text: prediction.structuredFormat?.mainText?.text ?? prediction.text?.text ?? '',
+            secondary_text: prediction.structuredFormat?.secondaryText?.text ?? '',
+          },
+        }));
+      setPredictions(mapped);
+      setShowPredictions(true);
+      setSelectedIndex(-1);
     }
   }, []);
 
