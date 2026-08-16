@@ -432,15 +432,21 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
   useEffect(() => { updateWaypointMarkers(); }, [waypoints, isMapLoaded]);
 
-  const handleSearch = () => {
+  const handleSearch = async () => {
     if (!searchQuery.trim() || !map.current) return;
-    const service = new google.maps.places.PlacesService(map.current);
-    service.textSearch({ query: searchQuery }, (results, status) => {
-      if (status === google.maps.places.PlacesServiceStatus.OK && results?.[0]?.geometry?.location) {
-        map.current?.setCenter(results[0].geometry.location);
-        map.current?.setZoom(12);
+    try {
+      const { data, error } = await supabase.functions.invoke('geocoding', {
+        body: { address: searchQuery },
+      });
+      if (error) throw error;
+      const loc = data?.results?.[0]?.geometry?.location;
+      if (loc && Number.isFinite(loc.lat) && Number.isFinite(loc.lng)) {
+        map.current.setCenter({ lat: loc.lat, lng: loc.lng });
+        map.current.setZoom(12);
       }
-    });
+    } catch (err) {
+      console.error('Map search failed:', err);
+    }
   };
 
   return (

@@ -286,35 +286,39 @@ const MapCanvas: React.FC<MapCanvasProps> = ({
     const validWaypoints = waypoints.filter(wp => wp.lat !== 0 && wp.lng !== 0);
     if (validWaypoints.length === 0) return;
 
-    const placesService = new google.maps.places.PlacesService(map.current);
-
     validWaypoints.forEach((waypoint) => {
       const types = [];
       if (poiFilters.fuel) types.push('gas_station');
       if (poiFilters.food) types.push('restaurant');
 
-      types.forEach(type => {
-        placesService.nearbySearch(
-          { location: { lat: waypoint.lat, lng: waypoint.lng }, radius: 10000, type },
-          (results, status) => {
-            if (status === google.maps.places.PlacesServiceStatus.OK && results) {
-              const pois = results.slice(0, 3).map(place => ({
-                id: place.place_id!,
-                name: place.name!,
-                lat: place.geometry!.location!.lat(),
-                lng: place.geometry!.location!.lng(),
-                type: type === 'gas_station' ? 'fuel' as const : 'food' as const,
-                rating: place.rating,
-                address: place.vicinity,
-                isOpen: place.opening_hours?.open_now
-              }));
+      types.forEach(async (type) => {
+        try {
+          const { data, error } = await supabase.functions.invoke('places-nearby', {
+            body: { location: `${waypoint.lat},${waypoint.lng}`, radius: 10000, type },
+          });
+          if (error) throw error;
+          const results = (data?.results ?? []) as any[];
+          const pois: POI[] = results
+            .filter(place => Number.isFinite(place?.geometry?.location?.lat))
+            .slice(0, 3)
+            .map(place => ({
+              id: place.place_id,
+              name: place.name,
+              lat: place.geometry.location.lat,
+              lng: place.geometry.location.lng,
+              type: type === 'gas_station' ? ('fuel' as const) : ('food' as const),
+              rating: place.rating,
+              address: place.vicinity,
+              isOpen: place.opening_hours?.open_now,
+            }));
 
-              setNearbyPOIs(prev => {
+          setNearbyPOIs(prev => {
                 const combined = [...prev, ...pois];
                 return combined.filter((poi, idx, self) => self.findIndex(p => p.id === poi.id) === idx).slice(0, 10);
               });
 
-              pois.forEach(poi => {
+          if (!map.current) return;
+          pois.forEach(poi => {
                 const poiMarker = new google.maps.Marker({
                   position: { lat: poi.lat, lng: poi.lng },
                   map: map.current!,
@@ -329,9 +333,9 @@ const MapCanvas: React.FC<MapCanvasProps> = ({
                 poiMarker.addListener('click', () => setSelectedPOI(poi));
                 poiMarkersRef.current.push(poiMarker);
               });
-            }
-          }
-        );
+        } catch (err) {
+          console.error('Nearby POI fetch failed:', err);
+        }
       });
     });
   }, [showPOIs, poiFilters, waypoints, isMapLoaded]);

@@ -1,9 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
-}
+import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
+import { googleMapsHeaders, googleMapsUrl, providerError } from '../_shared/googleMapsGateway.ts'
 
 // Predefined NE India routes to check traffic for
 const NE_ROUTES = [
@@ -51,38 +48,65 @@ function classifyTraffic(normalDuration: number, trafficDuration: number, warnin
   return { status, statusText }
 }
 
-async function fetchRouteTraffic(route: { id: string; name: string; origin: string; destination: string }, apiKey: string) {
-  const apiUrl = `https://maps.googleapis.com/maps/api/directions/json?origin=${route.origin}&destination=${route.destination}&departure_time=now&traffic_model=best_guess&key=${apiKey}`
-  const response = await fetch(apiUrl)
-  const data = await response.json()
+function parseSeconds(value?: string) {
+  return Number.parseInt(String(value ?? '0').replace('s', ''), 10) || 0
+}
 
-  if (data.status !== 'OK' || !data.routes?.[0]?.legs?.[0]) {
-    return {
-      id: route.id,
-      name: route.name,
-      status: 'unknown' as const,
-      statusText: 'Unable to fetch traffic data',
-      trafficDuration: null,
-      normalDuration: null,
-      distance: null,
-    }
+function formatDuration(seconds: number) {
+  if (!seconds) return ''
+  const hours = Math.floor(seconds / 3600)
+  const mins = Math.round((seconds % 3600) / 60)
+  return hours > 0 ? `${hours} hr ${mins} min` : `${mins} min`
+}
+
+function toLatLng(coords: string) {
+  const [latitude, longitude] = coords.split(',').map(Number)
+  return { location: { latLng: { latitude, longitude } } }
+}
+
+async function fetchRouteTraffic(route: { id: string; name: string; origin: string; destination: string }) {
+  const unknown = {
+    id: route.id,
+    name: route.name,
+    status: 'unknown' as const,
+    statusText: 'Unable to fetch traffic data',
+    trafficDuration: null,
+    normalDuration: null,
+    distance: null,
   }
 
-  const leg = data.routes[0].legs[0]
-  const normalDuration = leg.duration?.value || 0
-  const trafficDuration = leg.duration_in_traffic?.value || normalDuration
-  const warnings = data.routes[0].warnings || []
-  const { status, statusText } = classifyTraffic(normalDuration, trafficDuration, warnings)
+  const response = await fetch(googleMapsUrl('routes/directions/v2:computeRoutes'), {
+    method: 'POST',
+    headers: googleMapsHeaders({
+      'Content-Type': 'application/json',
+      'X-Goog-FieldMask': 'routes.duration,routes.staticDuration,routes.distanceMeters,routes.warnings',
+    }),
+    body: JSON.stringify({
+      origin: toLatLng(route.origin),
+      destination: toLatLng(route.destination),
+      travelMode: 'DRIVE',
+      routingPreference: 'TRAFFIC_AWARE',
+    }),
+  })
+
+  if (!response.ok) throw await providerError(response)
+  const data = await response.json()
+  const best = data.routes?.[0]
+  if (!best) return unknown
+
+  const normalDuration = parseSeconds(best.staticDuration) || parseSeconds(best.duration)
+  const trafficDuration = parseSeconds(best.duration) || normalDuration
+  const { status, statusText } = classifyTraffic(normalDuration, trafficDuration, best.warnings ?? [])
 
   return {
     id: route.id,
     name: route.name,
     status,
     statusText,
-    trafficDuration: leg.duration_in_traffic?.text,
-    normalDuration: leg.duration?.text,
-    distance: leg.distance?.text || '',
-    location: leg.start_address?.split(',').slice(-2).join(',').trim() || '',
+    trafficDuration: formatDuration(trafficDuration),
+    normalDuration: formatDuration(normalDuration),
+    distance: best.distanceMeters ? `${Math.round(best.distanceMeters / 100) / 10} km` : '',
+    location: '',
   }
 }
 
@@ -92,14 +116,6 @@ serve(async (req) => {
   }
 
   try {
-    const googleMapsApiKey = Deno.env.get('GOOGLE_MAPS_API_KEY')
-    if (!googleMapsApiKey) {
-      return new Response(
-        JSON.stringify({ error: 'Google Maps API key not configured' }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
-    }
-
     let routeIds: string[] | undefined
     let includeHighways = false
     if (req.method === 'POST') {
@@ -114,7 +130,7 @@ serve(async (req) => {
 
     // Fetch route traffic
     const routeResults = await Promise.allSettled(
-      routesToCheck.map(route => fetchRouteTraffic(route, googleMapsApiKey))
+      routesToCheck.map(route => fetchRouteTraffic(route))
     )
 
     const trafficData = routeResults.map((r, i) => {
@@ -134,7 +150,7 @@ serve(async (req) => {
     let highways = null
     if (includeHighways) {
       const hwResults = await Promise.allSettled(
-        NE_HIGHWAYS.map(hw => fetchRouteTraffic(hw, googleMapsApiKey))
+        NE_HIGHWAYS.map(hw => fetchRouteTraffic(hw))
       )
 
       highways = hwResults.map((r, i) => {
