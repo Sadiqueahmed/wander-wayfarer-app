@@ -305,6 +305,9 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
       }
       onChange(row.prediction.description);
       setQuery('');
+      setShowPredictions(false);
+      setPredictions([]);
+      setSelectedIndex(-1);
       getPlaceDetails(row.prediction);
     },
     [onChange, onPlaceSelect, commitHistory, getPlaceDetails],
