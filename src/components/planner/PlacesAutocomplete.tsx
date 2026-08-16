@@ -74,7 +74,6 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
 
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  const geocoderRef = useRef<google.maps.Geocoder | null>(null);
   const placesLibRef = useRef<any>(null);
   const sessionTokenRef = useRef<any>(null);
   const requestIdRef = useRef(0);
@@ -93,7 +92,6 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
             const placesLib: any = await (window.google.maps as any).importLibrary('places');
             placesLibRef.current = placesLib;
             sessionTokenRef.current = new placesLib.AutocompleteSessionToken();
-            geocoderRef.current = new window.google.maps.Geocoder();
             setMapsError(false);
           } catch (err) {
             console.error('[PlacesAutocomplete] Failed to load places library', err);
@@ -153,45 +151,12 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
     [onPlaceSelect, commitHistory],
   );
 
-  const fallbackGeocode = useCallback(
-    (prediction: Prediction) => {
-      if (!geocoderRef.current) {
-        edgeFunctionGeocode(prediction);
-        return;
-      }
-      geocoderRef.current.geocode({ placeId: prediction.place_id }, (results, status) => {
-        const location = results?.[0]?.geometry?.location;
-        if (status === 'OK' && location) {
-          setResolving(false);
-          const lat = location.lat();
-          const lng = location.lng();
-          const address = results[0].formatted_address || prediction.description;
-          onPlaceSelect({ placeId: prediction.place_id, address, lat, lng });
-          commitHistory({
-            placeId: prediction.place_id,
-            description: prediction.description,
-            mainText: prediction.main_text,
-            secondaryText: prediction.secondary_text,
-            lat,
-            lng,
-            address,
-          });
-          setShowPredictions(false);
-        } else {
-          console.warn('Client Geocoder failed, trying edge function');
-          edgeFunctionGeocode(prediction);
-        }
-      });
-    },
-    [onPlaceSelect, commitHistory, edgeFunctionGeocode],
-  );
-
   const getPlaceDetails = useCallback(
     async (prediction: Prediction) => {
       setResolving(true);
       const placesLib = placesLibRef.current;
       if (!placesLib?.Place) {
-        fallbackGeocode(prediction);
+        edgeFunctionGeocode(prediction);
         return;
       }
       try {
@@ -217,11 +182,11 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
         });
         setShowPredictions(false);
       } catch (err) {
-        console.warn('[PlacesAutocomplete] Place.fetchFields failed, falling back', err);
-        fallbackGeocode(prediction);
+        console.warn('[PlacesAutocomplete] Place.fetchFields failed, using secure geocoder', err);
+        edgeFunctionGeocode(prediction);
       }
     },
-    [onPlaceSelect, commitHistory, fallbackGeocode],
+    [onPlaceSelect, commitHistory, edgeFunctionGeocode],
   );
 
   // ---- suggestions ----------------------------------------------------------
