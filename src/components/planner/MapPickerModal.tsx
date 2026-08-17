@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Search, MapPin, AlertTriangle, Loader2 } from 'lucide-react';
 import { useGoogleMaps } from '@/config/googleMaps';
-import { supabase } from '@/integrations/supabase/client';
+import { searchPlaces, reverseGeocode } from '@/lib/mapsService';
 import { toast } from 'sonner';
 
 interface MapPickerModalProps {
@@ -125,16 +125,8 @@ const MapPickerModal: React.FC<MapPickerModalProps> = ({
       });
 
       // Reverse geocode via edge function (works even with restricted browser key)
-      try {
-        const { data } = await supabase.functions.invoke('geocoding', {
-          body: { address: `${lat},${lng}` },
-        });
-        const address = data?.results?.[0]?.formatted_address || `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
-        setSelectedLocation({ lat, lng, address });
-      } catch (error) {
-        console.error('Reverse geocoding error:', error);
-        setSelectedLocation({ lat, lng, address: `${lat.toFixed(4)}, ${lng.toFixed(4)}` });
-      }
+      const address = await reverseGeocode(lat, lng);
+      setSelectedLocation({ lat, lng, address });
       });
     } catch (err) {
       console.error('Error initializing Google Map:', err);
@@ -154,63 +146,25 @@ const MapPickerModal: React.FC<MapPickerModalProps> = ({
   const searchLocation = async () => {
     if (!searchQuery.trim()) return;
 
-    // Fallback mode: use server-side geocoding edge function
-    if (loaderState !== 'ready' || !map.current) {
-      setIsSearching(true);
-      setCandidates([]);
-      try {
-        const { data, error } = await supabase.functions.invoke('geocoding', {
-          body: { address: searchQuery.trim() },
-        });
-        if (error) throw error;
-        if (data?.status && data.status !== 'OK') {
-          toast.error(`Search failed: ${data.status}`);
-          return;
-        }
-        const results: GeocodeCandidate[] = (data?.results ?? [])
-          .slice(0, 8)
-          .map((r: any) => ({
-            lat: r.geometry?.location?.lat,
-            lng: r.geometry?.location?.lng,
-            address: r.formatted_address,
-          }))
-          .filter((c: GeocodeCandidate) => Number.isFinite(c.lat) && Number.isFinite(c.lng));
-        setCandidates(results);
-        if (results.length === 0) toast.error('No results found');
-      } catch (err) {
-        console.error('Geocoding edge function error:', err);
-        toast.error('Could not search for location');
-      } finally {
-        setIsSearching(false);
-      }
-      return;
-    }
-
     setIsSearching(true);
+    setCandidates([]);
     try {
-      const places = await google.maps.importLibrary('places') as google.maps.PlacesLibrary;
-      const token = new places.AutocompleteSessionToken();
-      const { suggestions } = await places.AutocompleteSuggestion.fetchAutocompleteSuggestions({
-        input: searchQuery.trim(),
-        sessionToken: token,
-        region: 'IN',
-      });
-      const prediction = suggestions[0]?.placePrediction;
-      if (!prediction) {
+      // Always resolve through the secure server-side search (works regardless
+      // of browser key referrer restrictions).
+      const results = await searchPlaces(searchQuery.trim());
+      if (results.length === 0) {
         toast.error('No results found');
         return;
       }
-      const place = prediction.toPlace();
-      await place.fetchFields({ fields: ['displayName', 'formattedAddress', 'location'] });
-      if (!place.location) return;
-      const lat = place.location.lat();
-      const lng = place.location.lng();
-      const address = place.formattedAddress || place.displayName || `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
-      map.current?.setCenter({ lat, lng });
-      map.current?.setZoom(12);
-      marker.current?.setMap(null);
-      marker.current = new google.maps.Marker({ position: { lat, lng }, map: map.current, title: address });
-      setSelectedLocation({ lat, lng, address });
+      setCandidates(results.map((r) => ({ lat: r.lat, lng: r.lng, address: r.address })));
+      const { lat, lng, address } = results[0];
+      if (map.current) {
+        map.current.setCenter({ lat, lng });
+        map.current.setZoom(12);
+        marker.current?.setMap(null);
+        marker.current = new google.maps.Marker({ position: { lat, lng }, map: map.current, title: address });
+      }
+      setSelectedLocation({ lat, lng, address: address || `${lat.toFixed(4)}, ${lng.toFixed(4)}` });
     } catch (error) {
       console.error('Place search error:', error);
       toast.error('Could not search for location');
@@ -267,6 +221,37 @@ const MapPickerModal: React.FC<MapPickerModalProps> = ({
               {isSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Search'}
             </Button>
           </div>
+
+          {/* Search results (map mode) — pick any match */}
+          {!isFallback && candidates.length > 1 && (
+            <div className="max-h-40 overflow-y-auto rounded-lg border divide-y">
+              {candidates.map((c, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => {
+                    setSelectedLocation(c);
+                    if (map.current) {
+                      map.current.setCenter({ lat: c.lat, lng: c.lng });
+                      map.current.setZoom(13);
+                      marker.current?.setMap(null);
+                      marker.current = new google.maps.Marker({
+                        position: { lat: c.lat, lng: c.lng },
+                        map: map.current,
+                        title: c.address,
+                      });
+                    }
+                  }}
+                  className={`w-full text-left px-3 py-2 text-sm hover:bg-muted/50 flex items-start gap-2 ${
+                    selectedLocation?.lat === c.lat && selectedLocation?.lng === c.lng ? 'bg-primary/10' : ''
+                  }`}
+                >
+                  <MapPin className="h-4 w-4 mt-0.5 shrink-0 text-muted-foreground" />
+                  <span className="truncate">{c.address}</span>
+                </button>
+              ))}
+            </div>
+          )}
 
           {/* Map Container OR Fallback Search Results */}
           {!isFallback ? (

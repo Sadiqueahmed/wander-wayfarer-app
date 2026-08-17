@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
+import { geocodeAddress } from '@/lib/mapsService';
 import { supabase } from "@/integrations/supabase/client";
 import { getGoogleMapsLoader } from "@/config/googleMaps";
 import { toast } from "sonner";
@@ -152,14 +153,14 @@ const DestinationDetail = () => {
 
       // If coordinates look like defaults, geocode the location name
       if (lat === 25.5 && lng === 91.8 && dest.location) {
-        const geocoder = new google.maps.Geocoder();
-        geocoder.geocode({ address: `${dest.name}, ${dest.location}` }, (results, status) => {
-          if (status === "OK" && results?.[0] && mapInstance) {
-            const loc = results[0].geometry.location;
+        geocodeAddress(`${dest.name}, ${dest.location}`)
+          .then(([hit]) => {
+            if (!hit || !mapInstance) return;
+            const loc = { lat: hit.lat, lng: hit.lng };
             mapInstance.setCenter(loc);
             new google.maps.Marker({ position: loc, map: mapInstance, title: dest.name });
-          }
-        });
+          })
+          .catch(() => {});
       }
     }).catch(() => {});
 

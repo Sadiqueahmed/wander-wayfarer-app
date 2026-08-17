@@ -27,6 +27,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { useTrips } from "@/hooks/useTrips";
 import { useItineraryStore } from "@/store/itineraryStore";
+import { geocodeAddress } from '@/lib/mapsService';
 import { supabase } from "@/integrations/supabase/client";
 import { streamAIItinerary } from "@/lib/streamAIItinerary";
 import SEO from "@/components/SEO";
@@ -406,15 +407,9 @@ const PlanTrip = () => {
     toast({ title: '📍 Adding to route...', description: query });
 
     try {
-      const geocoder = new google.maps.Geocoder();
-      const result = await new Promise<google.maps.GeocoderResult | null>((resolve) => {
-        geocoder.geocode({ address: query }, (results, status) => {
-          resolve(status === 'OK' && results?.[0] ? results[0] : null);
-        });
-      });
-
-      const lat = result?.geometry.location.lat() || 0;
-      const lng = result?.geometry.location.lng() || 0;
+      const [result] = await geocodeAddress(query);
+      const lat = result?.lat || 0;
+      const lng = result?.lng || 0;
 
       const newWp: Waypoint = {
         id: Date.now().toString(),
@@ -422,7 +417,7 @@ const PlanTrip = () => {
         lat,
         lng,
         type: 'waypoint',
-        address: result?.formatted_address || query,
+        address: result?.address || query,
       };
 
       setWaypoints(prev => {
