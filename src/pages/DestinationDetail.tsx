@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
+import { geocodeAddress } from '@/lib/mapsService';
 import { supabase } from "@/integrations/supabase/client";
 import { getGoogleMapsLoader } from "@/config/googleMaps";
 import { toast } from "sonner";
