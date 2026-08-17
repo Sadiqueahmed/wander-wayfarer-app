@@ -4,7 +4,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Search, MapPin, AlertTriangle, Loader2 } from 'lucide-react';
 import { useGoogleMaps } from '@/config/googleMaps';
-import { supabase } from '@/integrations/supabase/client';
 import { searchPlaces, reverseGeocode } from '@/lib/mapsService';
 import { toast } from 'sonner';
 
