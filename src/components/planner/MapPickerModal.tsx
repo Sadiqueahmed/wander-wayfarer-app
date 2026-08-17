@@ -126,16 +126,8 @@ const MapPickerModal: React.FC<MapPickerModalProps> = ({
       });
 
       // Reverse geocode via edge function (works even with restricted browser key)
-      try {
-        const { data } = await supabase.functions.invoke('geocoding', {
-          body: { address: `${lat},${lng}` },
-        });
-        const address = data?.results?.[0]?.formatted_address || `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
-        setSelectedLocation({ lat, lng, address });
-      } catch (error) {
-        console.error('Reverse geocoding error:', error);
-        setSelectedLocation({ lat, lng, address: `${lat.toFixed(4)}, ${lng.toFixed(4)}` });
-      }
+      const address = await reverseGeocode(lat, lng);
+      setSelectedLocation({ lat, lng, address });
       });
     } catch (err) {
       console.error('Error initializing Google Map:', err);
