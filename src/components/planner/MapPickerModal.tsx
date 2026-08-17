@@ -231,6 +231,37 @@ const MapPickerModal: React.FC<MapPickerModalProps> = ({
             </Button>
           </div>
 
+          {/* Search results (map mode) — pick any match */}
+          {!isFallback && candidates.length > 1 && (
+            <div className="max-h-40 overflow-y-auto rounded-lg border divide-y">
+              {candidates.map((c, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => {
+                    setSelectedLocation(c);
+                    if (map.current) {
+                      map.current.setCenter({ lat: c.lat, lng: c.lng });
+                      map.current.setZoom(13);
+                      marker.current?.setMap(null);
+                      marker.current = new google.maps.Marker({
+                        position: { lat: c.lat, lng: c.lng },
+                        map: map.current,
+                        title: c.address,
+                      });
+                    }
+                  }}
+                  className={`w-full text-left px-3 py-2 text-sm hover:bg-muted/50 flex items-start gap-2 ${
+                    selectedLocation?.lat === c.lat && selectedLocation?.lng === c.lng ? 'bg-primary/10' : ''
+                  }`}
+                >
+                  <MapPin className="h-4 w-4 mt-0.5 shrink-0 text-muted-foreground" />
+                  <span className="truncate">{c.address}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
           {/* Map Container OR Fallback Search Results */}
           {!isFallback ? (
             <div className="flex-1 relative rounded-lg overflow-hidden border">
