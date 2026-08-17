@@ -9,8 +9,8 @@ const BodySchema = z.object({
   lng: z.number().min(-180).max(180).optional(),
 });
 
-// Bias results toward India / Northeast India by default
-const DEFAULT_BIAS = { latitude: 26.2006, longitude: 92.9376, radius: 800000 };
+// Bias results toward Northeast India by default (max circle radius is 50 km)
+const DEFAULT_BIAS = { latitude: 26.2006, longitude: 92.9376, radius: 50000 };
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
@@ -27,7 +27,7 @@ serve(async (req) => {
     const { input, lat, lng } = parsed.data;
     const center =
       typeof lat === 'number' && typeof lng === 'number'
-        ? { latitude: lat, longitude: lng, radius: 300000 }
+        ? { latitude: lat, longitude: lng, radius: 50000 }
         : DEFAULT_BIAS;
 
     const response = await fetch(googleMapsUrl('places/v1/places:autocomplete'), {
