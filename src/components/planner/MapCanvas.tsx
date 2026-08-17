@@ -98,7 +98,8 @@ const MapCanvas: React.FC<MapCanvasProps> = ({
       if (status === 'OK' && results?.[0]) {
         onLocationSelect(lat, lng, results[0].formatted_address);
       } else {
-        onLocationSelect(lat, lng, `${lat.toFixed(4)}, ${lng.toFixed(4)}`);
+        // Browser key may be restricted — resolve server-side instead
+        reverseGeocode(lat, lng).then((address) => onLocationSelect(lat, lng, address));
       }
     });
   }, [isPickerMode, onLocationSelect, pickerMarker]);
