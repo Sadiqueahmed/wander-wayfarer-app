@@ -11,20 +11,23 @@ serve(async (req) => {
   try {
     let address;
     let placeId;
+    let latlng;
     
     if (req.method === 'POST') {
       const body = await req.json()
       address = body.address
       placeId = body.placeId
+      latlng = body.latlng
     } else {
       const url = new URL(req.url)
       address = url.searchParams.get('address')
       placeId = url.searchParams.get('placeId')
+      latlng = url.searchParams.get('latlng')
     }
     
-    if (!address && !placeId) {
+    if (!address && !placeId && !latlng) {
       return new Response(
-        JSON.stringify({ error: 'Address or placeId is required' }),
+        JSON.stringify({ error: 'address, placeId or latlng is required' }),
         { 
           status: 400,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' }
@@ -32,9 +35,11 @@ serve(async (req) => {
       )
     }
 
-    const query = placeId
-      ? `place_id=${encodeURIComponent(placeId)}`
-      : `address=${encodeURIComponent(address)}`
+    const query = latlng
+      ? `latlng=${encodeURIComponent(latlng)}`
+      : placeId
+        ? `place_id=${encodeURIComponent(placeId)}`
+        : `address=${encodeURIComponent(address)}`
     const apiUrl = googleMapsUrl(`maps/api/geocode/json?${query}`)
 
     const response = await fetch(apiUrl, { headers: googleMapsHeaders() })
