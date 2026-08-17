@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { MapPin, Star, Clock, Plus, ExternalLink, RefreshCw, AlertCircle } from 'lucide-react';
 import { useGoogleMaps, isGoogleMapsConfigured, resetGoogleMapsLoader } from '@/config/googleMaps';
 import { decode } from '@googlemaps/polyline-codec';
+import { reverseGeocode } from '@/lib/mapsService';
 import { supabase } from '@/integrations/supabase/client';
 
 interface POI {

@@ -27,6 +27,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { useTrips } from "@/hooks/useTrips";
 import { useItineraryStore } from "@/store/itineraryStore";
+import { geocodeAddress } from '@/lib/mapsService';
 import { supabase } from "@/integrations/supabase/client";
 import { streamAIItinerary } from "@/lib/streamAIItinerary";
 import SEO from "@/components/SEO";
