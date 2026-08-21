@@ -53,6 +53,33 @@ export type Database = {
         }
         Relationships: []
       }
+      bookmark_collections: {
+        Row: {
+          created_at: string
+          emoji: string
+          id: string
+          name: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          emoji?: string
+          id?: string
+          name: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          emoji?: string
+          id?: string
+          name?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       border_checkpoints: {
         Row: {
           avg_wait_minutes: number | null
@@ -95,8 +122,127 @@ export type Database = {
         }
         Relationships: []
       }
+      challenge_participants: {
+        Row: {
+          challenge_id: string
+          completed_at: string | null
+          created_at: string
+          id: string
+          progress: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          challenge_id: string
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          progress?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          challenge_id?: string
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          progress?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "challenge_participants_challenge_id_fkey"
+            columns: ["challenge_id"]
+            isOneToOne: false
+            referencedRelation: "challenges"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      challenges: {
+        Row: {
+          created_at: string
+          description: string | null
+          ends_at: string | null
+          goal_target: number
+          goal_type: string
+          icon: string
+          id: string
+          is_active: boolean
+          reward: string | null
+          slug: string
+          starts_at: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          ends_at?: string | null
+          goal_target?: number
+          goal_type?: string
+          icon?: string
+          id?: string
+          is_active?: boolean
+          reward?: string | null
+          slug: string
+          starts_at?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          ends_at?: string | null
+          goal_target?: number
+          goal_type?: string
+          icon?: string
+          id?: string
+          is_active?: boolean
+          reward?: string | null
+          slug?: string
+          starts_at?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      comment_reactions: {
+        Row: {
+          comment_id: string
+          created_at: string
+          id: string
+          reaction_type: string
+          user_id: string
+        }
+        Insert: {
+          comment_id: string
+          created_at?: string
+          id?: string
+          reaction_type?: string
+          user_id: string
+        }
+        Update: {
+          comment_id?: string
+          created_at?: string
+          id?: string
+          reaction_type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "comment_reactions_comment_id_fkey"
+            columns: ["comment_id"]
+            isOneToOne: false
+            referencedRelation: "post_comments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       communities: {
         Row: {
+          about: string | null
           admin_name: string | null
           category: string
           city: string | null
@@ -110,9 +256,12 @@ export type Database = {
           is_private: boolean
           member_count: number
           name: string
+          pinned_post_id: string | null
+          rules: string | null
           updated_at: string
         }
         Insert: {
+          about?: string | null
           admin_name?: string | null
           category?: string
           city?: string | null
@@ -126,9 +275,12 @@ export type Database = {
           is_private?: boolean
           member_count?: number
           name: string
+          pinned_post_id?: string | null
+          rules?: string | null
           updated_at?: string
         }
         Update: {
+          about?: string | null
           admin_name?: string | null
           category?: string
           city?: string | null
@@ -142,40 +294,57 @@ export type Database = {
           is_private?: boolean
           member_count?: number
           name?: string
+          pinned_post_id?: string | null
+          rules?: string | null
           updated_at?: string
         }
         Relationships: []
       }
       community_events: {
         Row: {
-          community_id: string
+          community_id: string | null
+          cover_image_url: string | null
           created_at: string
           creator_id: string
           description: string | null
+          end_date: string | null
           event_date: string | null
+          event_type: string
           id: string
           location: string | null
+          max_attendees: number | null
           title: string
+          updated_at: string
         }
         Insert: {
-          community_id: string
+          community_id?: string | null
+          cover_image_url?: string | null
           created_at?: string
           creator_id: string
           description?: string | null
+          end_date?: string | null
           event_date?: string | null
+          event_type?: string
           id?: string
           location?: string | null
+          max_attendees?: number | null
           title: string
+          updated_at?: string
         }
         Update: {
-          community_id?: string
+          community_id?: string | null
+          cover_image_url?: string | null
           created_at?: string
           creator_id?: string
           description?: string | null
+          end_date?: string | null
           event_date?: string | null
+          event_type?: string
           id?: string
           location?: string | null
+          max_attendees?: number | null
           title?: string
+          updated_at?: string
         }
         Relationships: [
           {
@@ -390,6 +559,41 @@ export type Database = {
             columns: ["conversation_id"]
             isOneToOne: false
             referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      event_rsvps: {
+        Row: {
+          created_at: string
+          event_id: string
+          id: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          event_id: string
+          id?: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          event_id?: string
+          id?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_rsvps_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "community_events"
             referencedColumns: ["id"]
           },
         ]
@@ -844,24 +1048,34 @@ export type Database = {
       }
       post_bookmarks: {
         Row: {
+          collection_id: string | null
           created_at: string
           id: string
           post_id: string
           user_id: string
         }
         Insert: {
+          collection_id?: string | null
           created_at?: string
           id?: string
           post_id: string
           user_id: string
         }
         Update: {
+          collection_id?: string | null
           created_at?: string
           id?: string
           post_id?: string
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "post_bookmarks_collection_id_fkey"
+            columns: ["collection_id"]
+            isOneToOne: false
+            referencedRelation: "bookmark_collections"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "post_bookmarks_post_id_fkey"
             columns: ["post_id"]
@@ -2091,6 +2305,13 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      get_post_view_counts: {
+        Args: { _post_ids: string[] }
+        Returns: {
+          post_id: string
+          views: number
+        }[]
+      }
       get_user_vibe_score: {
         Args: { _user_id: string }
         Returns: {
@@ -2104,6 +2325,10 @@ export type Database = {
           _role: Database["public"]["Enums"]["app_role"]
           _user_id: string
         }
+        Returns: boolean
+      }
+      is_community_moderator: {
+        Args: { _community_id: string; _user_id: string }
         Returns: boolean
       }
       is_conversation_participant: {
