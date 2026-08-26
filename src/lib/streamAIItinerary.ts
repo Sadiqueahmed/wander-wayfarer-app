@@ -1,7 +1,9 @@
 // Streams an itinerary from the `ai-itinerary` edge function and yields
-// partial day objects as they finish streaming. The edge function forwards
-// the Lovable AI gateway's SSE response; tool-call arguments arrive as
-// string deltas that, when concatenated, form the JSON for `create_itinerary`.
+// partial day objects as they finish streaming. The edge function forwards the
+// Lovable AI Gateway Responses API SSE stream; the `create_itinerary` tool call
+// arrives as JSON argument string deltas.
+
+import { readResponsesStream, readErrorMessage } from './sseToolStream';
 
 type Waypoint = { id: string; name: string; address?: string; type?: string };
 type TripData = {
@@ -10,6 +12,15 @@ type TripData = {
   budget?: any;
   travelers?: any;
   vehicle_type?: any;
+  fuel_type?: any;
+  mileage?: any;
+};
+
+export type RouteContext = {
+  distanceKm?: number;
+  durationMin?: number;
+  isHillRoute?: boolean;
+  legs?: { from?: string; to?: string; distanceKm?: number; durationMin?: number }[];
 };
 
 export type PartialItinerary = {
@@ -76,7 +87,8 @@ function tryParseFinal(args: string): PartialItinerary | null {
 export async function streamAIItinerary(
   waypoints: Waypoint[],
   tripData: TripData,
-  cb: StreamCallbacks
+  cb: StreamCallbacks,
+  routeData?: RouteContext,
 ): Promise<void> {
   try {
     const resp = await fetch(FN_URL, {
@@ -86,26 +98,18 @@ export async function streamAIItinerary(
         'Content-Type': 'application/json',
         Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
       },
-      body: JSON.stringify({ waypoints, tripData, stream: true }),
+      body: JSON.stringify({ waypoints, tripData, routeData, stream: true }),
     });
 
     if (!resp.ok || !resp.body) {
-      let message = 'Failed to start AI stream';
-      try {
-        const j = await resp.json();
-        if (j?.error) message = j.error;
-      } catch { /* ignore */ }
-      throw new Error(message);
+      throw new Error(await readErrorMessage(resp, 'Failed to start AI stream'));
     }
 
-    const reader = resp.body.getReader();
-    const decoder = new TextDecoder();
-    let textBuffer = '';
     let argsBuffer = '';
     let daysArrayStart = -1; // index in argsBuffer where the days [ opens
     let daysCursor = 0; // next index inside the days array to scan
     const emittedDays: any[] = [];
-    let streamDone = false;
+    let streamError: string | null = null;
 
     const emitPartial = () => {
       if (daysArrayStart !== -1) {
@@ -130,35 +134,18 @@ export async function streamAIItinerary(
       emitPartial();
     };
 
-    while (!streamDone) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      textBuffer += decoder.decode(value, { stream: true });
+    await readResponsesStream(resp.body, {
+      onArgsDelta: handleArgsDelta,
+      onFunctionCall: (_name, args) => {
+        if (args && args.length > argsBuffer.length) argsBuffer = args;
+      },
+      onErrorEvent: (message) => {
+        streamError = message;
+      },
+    });
 
-      let nl: number;
-      while ((nl = textBuffer.indexOf('\n')) !== -1) {
-        let line = textBuffer.slice(0, nl);
-        textBuffer = textBuffer.slice(nl + 1);
-        if (line.endsWith('\r')) line = line.slice(0, -1);
-        if (!line || line.startsWith(':')) continue;
-        if (!line.startsWith('data: ')) continue;
-        const payload = line.slice(6).trim();
-        if (payload === '[DONE]') { streamDone = true; break; }
-        try {
-          const parsed = JSON.parse(payload);
-          const choice = parsed.choices?.[0];
-          const toolCalls = choice?.delta?.tool_calls;
-          if (toolCalls && Array.isArray(toolCalls)) {
-            for (const tc of toolCalls) {
-              const d = tc?.function?.arguments;
-              if (typeof d === 'string' && d.length) handleArgsDelta(d);
-            }
-          }
-        } catch {
-          textBuffer = line + '\n' + textBuffer;
-          break;
-        }
-      }
+    if (streamError && emittedDays.length === 0) {
+      throw new Error(streamError);
     }
 
     const final = tryParseFinal(argsBuffer) ?? { days: emittedDays };
