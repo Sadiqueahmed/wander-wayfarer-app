@@ -30,6 +30,8 @@ import { useItineraryStore } from "@/store/itineraryStore";
 import { geocodeAddress } from '@/lib/mapsService';
 import { supabase } from "@/integrations/supabase/client";
 import { streamAIItinerary } from "@/lib/streamAIItinerary";
+import CoPilotPanel from "@/components/planner/CoPilotPanel";
+import { aiItineraryToDays, splitDayPlan } from "@/lib/aiItineraryToDays";
 import SEO from "@/components/SEO";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
@@ -102,6 +104,7 @@ const PlanTrip = () => {
   const [generatingRecommendations, setGeneratingRecommendations] = useState(false);
   const [generatingBudget, setGeneratingBudget] = useState(false);
   const [aiItinerary, setAiItinerary] = useState<any>(null);
+  const [importedDays, setImportedDays] = useState<any[] | null>(null);
   const [aiRecommendations, setAiRecommendations] = useState<any>(null);
   const [aiBudget, setAiBudget] = useState<any>(null);
   const autoSaveTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -861,6 +864,8 @@ const PlanTrip = () => {
         budget: tripData.budget,
         travelers: tripData.travelers,
         vehicle_type: tripData.vehicleType,
+        fuel_type: tripData.fuelType,
+        mileage: tripData.mileage,
       },
       {
         onPartial: (partial) => {
@@ -883,9 +888,21 @@ const PlanTrip = () => {
             variant: "destructive",
           });
         },
+      },
+      {
+        distanceKm: routeData.distance,
+        durationMin: adjustedDuration ?? routeData.duration,
+        isHillRoute,
+        legs: (routeData.steps || []).map((leg: any, i: number) => ({
+          from: waypoints[i]?.name,
+          to: waypoints[i + 1]?.name,
+          distanceKm: (leg?.distanceMeters ?? leg?.distance?.value ?? 0) / 1000,
+          durationMin: (parseFloat(String(leg?.duration ?? leg?.duration?.value ?? 0)) || 0) / 60,
+        })),
       }
     );
   };
+
 
   const getDestinationRecommendations = async () => {
     setGeneratingRecommendations(true);
@@ -981,6 +998,113 @@ const PlanTrip = () => {
       setGeneratingBudget(false);
     }
   };
+
+  // ---- AI Co-Pilot ----
+  const copilotContext = useMemo(() => ({
+    title: tripData.title,
+    start_date: tripData.startDate,
+    end_date: tripData.endDate,
+    travelers: tripData.travelers,
+    budget: tripData.budget,
+    vehicle_type: tripData.vehicleType,
+    fuel_type: tripData.fuelType,
+    mileage: tripData.mileage,
+    total_distance: routeData.distance,
+    total_duration: adjustedDuration ?? routeData.duration,
+    is_hill_route: isHillRoute,
+    permit_states: permitStates,
+    waypoints: waypoints.map(wp => ({
+      name: wp.name,
+      address: wp.address,
+      lat: wp.lat,
+      lng: wp.lng,
+      type: wp.type,
+    })),
+    dayPlans,
+  }), [tripData, routeData, adjustedDuration, isHillRoute, permitStates, waypoints, dayPlans]);
+
+  const handleCopilotAddStop = useCallback(async (placeName: string) => {
+    try {
+      const results = await geocodeAddress(placeName);
+      const hit = results[0];
+      if (!hit) {
+        toast({
+          title: "Couldn't locate that place",
+          description: `No map match for "${placeName}". Add it manually in the Route tab.`,
+          variant: "destructive",
+        });
+        return;
+      }
+
+      setWaypoints(prev => {
+        if (prev.some(wp => wp.name.toLowerCase() === placeName.toLowerCase())) return prev;
+        const newStop: Waypoint = {
+          id: `wp-${Date.now()}`,
+          name: placeName,
+          address: hit.address,
+          lat: hit.lat,
+          lng: hit.lng,
+          placeId: hit.placeId,
+          type: 'waypoint',
+        };
+        const endIndex = prev.findIndex(wp => wp.type === 'end');
+        if (endIndex === -1) return [...prev, newStop];
+        return [...prev.slice(0, endIndex), newStop, ...prev.slice(endIndex)];
+      });
+
+      toast({
+        title: "Stop added",
+        description: `${placeName} was added to your route. Recalculating…`,
+      });
+    } catch (error) {
+      toast({
+        title: "Failed to add stop",
+        description: error instanceof Error ? error.message : 'Try adding it manually.',
+        variant: "destructive",
+      });
+    }
+  }, [toast]);
+
+  const handleCopilotSplitDay = useCallback((dayNumber: number) => {
+    const base = importedDays && importedDays.length ? importedDays : dayPlans;
+    if (!base || base.length === 0) {
+      toast({
+        title: "No itinerary yet",
+        description: "Build or generate your day-by-day plan first.",
+        variant: "destructive",
+      });
+      return;
+    }
+    const next = splitDayPlan(base as any, dayNumber);
+    if (next === base) {
+      toast({
+        title: "Nothing to split",
+        description: `Day ${dayNumber} doesn't have enough items to split.`,
+        variant: "destructive",
+      });
+      return;
+    }
+    setImportedDays(next);
+    toast({ title: "Day split", description: `Day ${dayNumber} was split into two days.` });
+  }, [importedDays, dayPlans, toast]);
+
+  const applyAIItineraryToDays = useCallback(() => {
+    const days = aiItineraryToDays(aiItinerary?.days || []);
+    if (days.length === 0) {
+      toast({
+        title: "Nothing to apply",
+        description: "Generate the AI itinerary first.",
+        variant: "destructive",
+      });
+      return;
+    }
+    setImportedDays(days);
+    toast({
+      title: "Applied to your itinerary",
+      description: `${days.length} days are now editable in the Day by Day tab.`,
+    });
+  }, [aiItinerary, toast]);
+
 
   return (
     <div className="min-h-screen bg-background">
@@ -1536,23 +1660,101 @@ const PlanTrip = () => {
                       </div>
                     ) : null}
                     
-                    {aiItinerary && (
+                    {aiItinerary?.days?.length > 0 && (
                       <div className="space-y-4">
-                        {aiItinerary.days?.map((day: any, idx: number) => (
+                        <div className="flex flex-wrap gap-2">
+                          <Button variant="outline" onClick={applyAIItineraryToDays}>
+                            <Calendar className="h-4 w-4 mr-2" />
+                            Use this itinerary
+                          </Button>
+                          <span className="text-xs text-muted-foreground self-center">
+                            Copies these days into the editable Day by Day tab (exports & sharing included).
+                          </span>
+                        </div>
+
+                        {aiItinerary.days.map((day: any, idx: number) => (
                           <Card key={idx}>
-                            <CardHeader>
-                              <CardTitle className="text-lg">Day {day.day_number}: {day.location}</CardTitle>
+                            <CardHeader className="pb-3">
+                              <CardTitle className="text-lg flex flex-wrap items-center gap-2">
+                                <span>Day {day.day_number}: {day.location}</span>
+                                {day.pace && (
+                                  <Badge variant={day.pace === 'hard' ? 'destructive' : 'secondary'} className="capitalize">
+                                    {day.pace} pace
+                                  </Badge>
+                                )}
+                                {day.drive_distance_km ? (
+                                  <Badge variant="outline">
+                                    {Math.round(day.drive_distance_km)} km
+                                    {day.drive_time_hours ? ` · ${Number(day.drive_time_hours).toFixed(1)}h` : ''}
+                                  </Badge>
+                                ) : null}
+                              </CardTitle>
                             </CardHeader>
-                            <CardContent className="space-y-2">
-                              <div><strong>Morning:</strong> {day.morning?.activity} ({day.morning?.time})</div>
-                              <div><strong>Afternoon:</strong> {day.afternoon?.activity} ({day.afternoon?.time})</div>
-                              <div><strong>Evening:</strong> {day.evening?.activity} ({day.evening?.time})</div>
-                              <div className="text-sm text-muted-foreground mt-2">{day.notes}</div>
+                            <CardContent className="space-y-2 text-sm">
+                              <div><strong>Morning:</strong> {day.morning?.activity} {day.morning?.time ? `(${day.morning.time})` : ''}</div>
+                              <div><strong>Afternoon:</strong> {day.afternoon?.activity} {day.afternoon?.time ? `(${day.afternoon.time})` : ''}</div>
+                              <div><strong>Evening:</strong> {day.evening?.activity} {day.evening?.time ? `(${day.evening.time})` : ''}</div>
+                              {day.food?.suggestion && (
+                                <div className="flex items-start gap-2">
+                                  <Utensils className="h-4 w-4 mt-0.5 text-primary shrink-0" />
+                                  <span>{day.food.suggestion}{day.food.estimated_cost ? ` — ₹${day.food.estimated_cost}` : ''}</span>
+                                </div>
+                              )}
+                              {day.accommodation?.suggestion && (
+                                <div className="flex items-start gap-2">
+                                  <Bed className="h-4 w-4 mt-0.5 text-primary shrink-0" />
+                                  <span>{day.accommodation.suggestion}{day.accommodation.estimated_cost ? ` — ₹${day.accommodation.estimated_cost}` : ''}</span>
+                                </div>
+                              )}
+                              {day.road_note && (
+                                <div className="flex items-start gap-2">
+                                  <Mountain className="h-4 w-4 mt-0.5 text-muted-foreground shrink-0" />
+                                  <span className="text-muted-foreground">{day.road_note}</span>
+                                </div>
+                              )}
+                              {day.fuel_note && (
+                                <div className="flex items-start gap-2">
+                                  <Fuel className="h-4 w-4 mt-0.5 text-muted-foreground shrink-0" />
+                                  <span className="text-muted-foreground">{day.fuel_note}</span>
+                                </div>
+                              )}
+                              {day.permit_note && (
+                                <div className="flex items-start gap-2">
+                                  <ShieldAlert className="h-4 w-4 mt-0.5 text-muted-foreground shrink-0" />
+                                  <span className="text-muted-foreground">{day.permit_note}</span>
+                                </div>
+                              )}
+                              {day.connectivity_note && (
+                                <div className="text-muted-foreground">📶 {day.connectivity_note}</div>
+                              )}
+                              {day.warning && (
+                                <div className="rounded-md border border-destructive/40 bg-destructive/10 p-2 text-destructive">
+                                  ⚠️ {day.warning}
+                                </div>
+                              )}
+                              {day.notes && <div className="text-muted-foreground">{day.notes}</div>}
+                              {day.daily_total ? (
+                                <div className="font-medium">Day total: ₹{Number(day.daily_total).toLocaleString('en-IN')}</div>
+                              ) : null}
                             </CardContent>
                           </Card>
                         ))}
+
+                        {aiItinerary.tips?.length > 0 && (
+                          <Card>
+                            <CardHeader className="pb-2">
+                              <CardTitle className="text-base">Practical tips</CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                              <ul className="list-disc pl-5 space-y-1 text-sm text-muted-foreground">
+                                {aiItinerary.tips.map((t: string, i: number) => <li key={i}>{t}</li>)}
+                              </ul>
+                            </CardContent>
+                          </Card>
+                        )}
                       </div>
                     )}
+
                   </CardContent>
                 </Card>
               </TabsContent>
