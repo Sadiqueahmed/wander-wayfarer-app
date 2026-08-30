@@ -864,6 +864,8 @@ const PlanTrip = () => {
         budget: tripData.budget,
         travelers: tripData.travelers,
         vehicle_type: tripData.vehicleType,
+        fuel_type: tripData.fuelType,
+        mileage: tripData.mileage,
       },
       {
         onPartial: (partial) => {
