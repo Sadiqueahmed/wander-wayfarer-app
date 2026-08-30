@@ -30,6 +30,8 @@ import { useItineraryStore } from "@/store/itineraryStore";
 import { geocodeAddress } from '@/lib/mapsService';
 import { supabase } from "@/integrations/supabase/client";
 import { streamAIItinerary } from "@/lib/streamAIItinerary";
+import CoPilotPanel from "@/components/planner/CoPilotPanel";
+import { aiItineraryToDays, splitDayPlan } from "@/lib/aiItineraryToDays";
 import SEO from "@/components/SEO";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
