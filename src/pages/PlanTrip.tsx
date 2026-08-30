@@ -1660,23 +1660,101 @@ const PlanTrip = () => {
                       </div>
                     ) : null}
                     
-                    {aiItinerary && (
+                    {aiItinerary?.days?.length > 0 && (
                       <div className="space-y-4">
-                        {aiItinerary.days?.map((day: any, idx: number) => (
+                        <div className="flex flex-wrap gap-2">
+                          <Button variant="outline" onClick={applyAIItineraryToDays}>
+                            <Calendar className="h-4 w-4 mr-2" />
+                            Use this itinerary
+                          </Button>
+                          <span className="text-xs text-muted-foreground self-center">
+                            Copies these days into the editable Day by Day tab (exports & sharing included).
+                          </span>
+                        </div>
+
+                        {aiItinerary.days.map((day: any, idx: number) => (
                           <Card key={idx}>
-                            <CardHeader>
-                              <CardTitle className="text-lg">Day {day.day_number}: {day.location}</CardTitle>
+                            <CardHeader className="pb-3">
+                              <CardTitle className="text-lg flex flex-wrap items-center gap-2">
+                                <span>Day {day.day_number}: {day.location}</span>
+                                {day.pace && (
+                                  <Badge variant={day.pace === 'hard' ? 'destructive' : 'secondary'} className="capitalize">
+                                    {day.pace} pace
+                                  </Badge>
+                                )}
+                                {day.drive_distance_km ? (
+                                  <Badge variant="outline">
+                                    {Math.round(day.drive_distance_km)} km
+                                    {day.drive_time_hours ? ` · ${Number(day.drive_time_hours).toFixed(1)}h` : ''}
+                                  </Badge>
+                                ) : null}
+                              </CardTitle>
                             </CardHeader>
-                            <CardContent className="space-y-2">
-                              <div><strong>Morning:</strong> {day.morning?.activity} ({day.morning?.time})</div>
-                              <div><strong>Afternoon:</strong> {day.afternoon?.activity} ({day.afternoon?.time})</div>
-                              <div><strong>Evening:</strong> {day.evening?.activity} ({day.evening?.time})</div>
-                              <div className="text-sm text-muted-foreground mt-2">{day.notes}</div>
+                            <CardContent className="space-y-2 text-sm">
+                              <div><strong>Morning:</strong> {day.morning?.activity} {day.morning?.time ? `(${day.morning.time})` : ''}</div>
+                              <div><strong>Afternoon:</strong> {day.afternoon?.activity} {day.afternoon?.time ? `(${day.afternoon.time})` : ''}</div>
+                              <div><strong>Evening:</strong> {day.evening?.activity} {day.evening?.time ? `(${day.evening.time})` : ''}</div>
+                              {day.food?.suggestion && (
+                                <div className="flex items-start gap-2">
+                                  <Utensils className="h-4 w-4 mt-0.5 text-primary shrink-0" />
+                                  <span>{day.food.suggestion}{day.food.estimated_cost ? ` — ₹${day.food.estimated_cost}` : ''}</span>
+                                </div>
+                              )}
+                              {day.accommodation?.suggestion && (
+                                <div className="flex items-start gap-2">
+                                  <Bed className="h-4 w-4 mt-0.5 text-primary shrink-0" />
+                                  <span>{day.accommodation.suggestion}{day.accommodation.estimated_cost ? ` — ₹${day.accommodation.estimated_cost}` : ''}</span>
+                                </div>
+                              )}
+                              {day.road_note && (
+                                <div className="flex items-start gap-2">
+                                  <Mountain className="h-4 w-4 mt-0.5 text-muted-foreground shrink-0" />
+                                  <span className="text-muted-foreground">{day.road_note}</span>
+                                </div>
+                              )}
+                              {day.fuel_note && (
+                                <div className="flex items-start gap-2">
+                                  <Fuel className="h-4 w-4 mt-0.5 text-muted-foreground shrink-0" />
+                                  <span className="text-muted-foreground">{day.fuel_note}</span>
+                                </div>
+                              )}
+                              {day.permit_note && (
+                                <div className="flex items-start gap-2">
+                                  <ShieldAlert className="h-4 w-4 mt-0.5 text-muted-foreground shrink-0" />
+                                  <span className="text-muted-foreground">{day.permit_note}</span>
+                                </div>
+                              )}
+                              {day.connectivity_note && (
+                                <div className="text-muted-foreground">📶 {day.connectivity_note}</div>
+                              )}
+                              {day.warning && (
+                                <div className="rounded-md border border-destructive/40 bg-destructive/10 p-2 text-destructive">
+                                  ⚠️ {day.warning}
+                                </div>
+                              )}
+                              {day.notes && <div className="text-muted-foreground">{day.notes}</div>}
+                              {day.daily_total ? (
+                                <div className="font-medium">Day total: ₹{Number(day.daily_total).toLocaleString('en-IN')}</div>
+                              ) : null}
                             </CardContent>
                           </Card>
                         ))}
+
+                        {aiItinerary.tips?.length > 0 && (
+                          <Card>
+                            <CardHeader className="pb-2">
+                              <CardTitle className="text-base">Practical tips</CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                              <ul className="list-disc pl-5 space-y-1 text-sm text-muted-foreground">
+                                {aiItinerary.tips.map((t: string, i: number) => <li key={i}>{t}</li>)}
+                              </ul>
+                            </CardContent>
+                          </Card>
+                        )}
                       </div>
                     )}
+
                   </CardContent>
                 </Card>
               </TabsContent>
