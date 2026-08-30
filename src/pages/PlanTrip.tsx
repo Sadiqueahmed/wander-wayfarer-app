@@ -104,6 +104,7 @@ const PlanTrip = () => {
   const [generatingRecommendations, setGeneratingRecommendations] = useState(false);
   const [generatingBudget, setGeneratingBudget] = useState(false);
   const [aiItinerary, setAiItinerary] = useState<any>(null);
+  const [importedDays, setImportedDays] = useState<any[] | null>(null);
   const [aiRecommendations, setAiRecommendations] = useState<any>(null);
   const [aiBudget, setAiBudget] = useState<any>(null);
   const autoSaveTimerRef = useRef<NodeJS.Timeout | null>(null);
