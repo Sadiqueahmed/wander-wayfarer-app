@@ -888,9 +888,21 @@ const PlanTrip = () => {
             variant: "destructive",
           });
         },
+      },
+      {
+        distanceKm: routeData.distance,
+        durationMin: adjustedDuration ?? routeData.duration,
+        isHillRoute,
+        legs: (routeData.steps || []).map((leg: any, i: number) => ({
+          from: waypoints[i]?.name,
+          to: waypoints[i + 1]?.name,
+          distanceKm: (leg?.distanceMeters ?? leg?.distance?.value ?? 0) / 1000,
+          durationMin: (parseFloat(String(leg?.duration ?? leg?.duration?.value ?? 0)) || 0) / 60,
+        })),
       }
     );
   };
+
 
   const getDestinationRecommendations = async () => {
     setGeneratingRecommendations(true);
