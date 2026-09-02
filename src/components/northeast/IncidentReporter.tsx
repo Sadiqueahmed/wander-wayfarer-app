@@ -143,7 +143,7 @@ const IncidentReporter = ({ currentLocation }: IncidentReporterProps) => {
       {/* Floating report button */}
       <Button
         onClick={() => setOpen(true)}
-        className="fixed bottom-6 right-6 z-40 h-14 w-14 rounded-full shadow-lg bg-danger hover:bg-danger/90 text-white p-0"
+        className="fixed bottom-safe right-4 sm:right-6 z-40 h-14 w-14 rounded-full shadow-lg bg-danger hover:bg-danger/90 text-white p-0"
         title="Report a Road Issue"
       >
         <Plus className="h-6 w-6" />
