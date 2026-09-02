@@ -104,28 +104,29 @@ const AIPlanner = () => {
             </p>
           </div>
           
-          <div className="flex items-center justify-between mb-2">
+          <div className="flex items-center mb-2">
             {[1, 2, 3, 4].map((num) => (
-              <div key={num} className="flex items-center">
-                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${
+              <div key={num} className={`flex items-center ${num < 4 ? 'flex-1' : ''}`}>
+                <div className={`h-8 w-8 flex-shrink-0 rounded-full flex items-center justify-center text-sm font-medium ${
                   step >= num ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'
                 }`}>
                   {num}
                 </div>
                 {num < 4 && (
-                  <div className={`w-16 h-1 mx-2 ${
+                  <div className={`h-1 flex-1 mx-1.5 sm:mx-2 ${
                     step > num ? 'bg-primary' : 'bg-muted'
                   }`} />
                 )}
               </div>
             ))}
           </div>
-          <div className="flex justify-between text-xs text-muted-foreground">
-            <span>Basic Info</span>
-            <span>Preferences</span>
-            <span>Generating</span>
-            <span>Your Itinerary</span>
+          <div className="grid grid-cols-4 gap-1 text-[10px] sm:text-xs text-muted-foreground">
+            <span className="text-left">Basic Info</span>
+            <span className="text-center">Preferences</span>
+            <span className="text-center">Generating</span>
+            <span className="text-right">Your Itinerary</span>
           </div>
+
         </div>
 
         <div className="max-w-4xl mx-auto">
