@@ -243,7 +243,7 @@ const LanguageEtiquetteHelper = () => {
         </div>
 
         <Tabs defaultValue="phrases" className="max-w-5xl mx-auto">
-          <TabsList className="grid w-full grid-cols-2 mb-8">
+          <TabsList className="grid w-full grid-cols-2 mb-6 sm:mb-8">
             <TabsTrigger value="phrases" className="gap-2">
               <Languages className="h-4 w-4" />
               Basic Phrases

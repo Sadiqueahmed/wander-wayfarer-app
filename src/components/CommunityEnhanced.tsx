@@ -146,7 +146,7 @@ const CommunityEnhanced = () => {
       <Header />
 
       {/* Mobile section header */}
-      <div className="lg:hidden border-b bg-card sticky top-14 z-30">
+      <div className="md:hidden border-b bg-card sticky top-16 z-30">
         <div className="container mx-auto px-4 py-2 flex items-center gap-2">
           <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
             <SheetTrigger asChild>
@@ -154,7 +154,7 @@ const CommunityEnhanced = () => {
                 <Menu className="h-5 w-5" />
               </Button>
             </SheetTrigger>
-            <SheetContent side="left" className="w-72 overflow-y-auto">
+            <SheetContent side="left" className="w-[80vw] max-w-xs overflow-y-auto">
               <div className="pt-4">
                 <CommunityLeftRail active={section} onChange={changeSection} />
               </div>
@@ -165,10 +165,10 @@ const CommunityEnhanced = () => {
       </div>
 
       <div className="container mx-auto px-4 py-4 sm:py-6">
-        <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)_300px] xl:grid-cols-[280px_minmax(0,1fr)_320px] gap-6">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-[200px_minmax(0,1fr)] md:gap-5 lg:grid-cols-[260px_minmax(0,1fr)_300px] lg:gap-6 xl:grid-cols-[280px_minmax(0,1fr)_320px]">
           {/* Left rail */}
-          <div className="hidden lg:block">
-            <div className="sticky top-20">
+          <div className="hidden md:block">
+            <div className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto pr-1">
               <CommunityLeftRail active={section} onChange={changeSection} />
             </div>
           </div>

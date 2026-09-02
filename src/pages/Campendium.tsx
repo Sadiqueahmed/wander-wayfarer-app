@@ -480,7 +480,7 @@ const Campendium = () => {
         />
         <Header />
         
-        <div className="flex h-[calc(100vh-4rem)]">
+        <div className="flex min-h-[calc(100vh-4rem)] lg:h-[calc(100vh-4rem)]">
           {/* Enhanced Sidebar - Smaller Width */}
           <Sidebar className="w-48">
             <SidebarContent>
@@ -522,14 +522,14 @@ const Campendium = () => {
           </Sidebar>
 
           {/* Content Area */}
-          <div className="flex-1 flex">
+          <div className="flex flex-1 min-w-0 flex-col lg:flex-row">
             {/* Dynamic Sidebar Content */}
-            <div className="w-96 bg-background border-r border-border overflow-y-auto">
+            <div className="w-full min-w-0 max-h-[48vh] overflow-y-auto border-b border-border bg-background lg:max-h-none lg:w-96 lg:border-b-0 lg:border-r">
               {renderSidebarContent()}
             </div>
 
             {/* Map Area */}
-            <div className="flex-1 relative min-h-[400px]">
+            <div className="relative min-h-[55vh] flex-1 min-w-0 lg:min-h-[400px]">
               {activeSection === 'route-planner' ? (
                 <MapCanvas
                   waypoints={currentItinerary?.waypoints || []}
