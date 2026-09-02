@@ -209,14 +209,82 @@
     @apply border-border;
   }
 
-  body {
-    @apply bg-background text-foreground font-sans antialiased;
-  }
-
   html {
     scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  html, body {
+    /* Never allow accidental sideways scrolling on phones/tablets */
+    overflow-x: hidden;
+    max-width: 100%;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
+  }
+
+  /* Media never pushes a layout wider than its container */
+  img, video, canvas, svg, iframe {
+    max-width: 100%;
+  }
+
+  /* Long words / URLs wrap instead of forcing horizontal scroll */
+  p, h1, h2, h3, h4, h5, h6, span, a, li, td, th, label, button {
+    overflow-wrap: anywhere;
+  }
+
+  /* iOS zooms the page when a focused input has font-size < 16px */
+  @media (max-width: 767px) {
+    input,
+    select,
+    textarea {
+      font-size: 16px;
+    }
   }
 }
+
+@layer utilities {
+  /* Safe-area helpers for notches, home indicators and Android gesture bars */
+  .pt-safe { padding-top: env(safe-area-inset-top, 0px); }
+  .pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .pl-safe { padding-left: env(safe-area-inset-left, 0px); }
+  .pr-safe { padding-right: env(safe-area-inset-right, 0px); }
+  .px-safe {
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+  }
+  .inset-safe {
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+  }
+  .bottom-safe { bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); }
+  .mb-safe { margin-bottom: env(safe-area-inset-bottom, 0px); }
+
+  /* Intentional horizontal strips: momentum scroll, no visible scrollbar */
+  .scroll-x {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    scroll-snap-type: x proximity;
+  }
+  .scroll-x::-webkit-scrollbar { display: none; }
+
+  .no-scrollbar { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+
+  /* Minimum comfortable touch target (WCAG 2.5.5 / Play Store review) */
+  .tap-target {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
 
 @layer components {
   /* Gradients */
