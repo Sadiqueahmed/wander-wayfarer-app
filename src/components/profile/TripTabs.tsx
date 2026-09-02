@@ -68,7 +68,7 @@ const TripTabs = ({ trips, userId, onTripsChange }: TripTabsProps) => {
 
   return (
     <Tabs defaultValue="upcoming" className="space-y-4">
-      <TabsList className="grid w-full grid-cols-3">
+      <TabsList className="flex w-full scroll-x justify-start sm:grid sm:grid-cols-3">
         <TabsTrigger value="upcoming" className="gap-1.5">
           <Plane className="h-3.5 w-3.5" />
           Upcoming ({upcoming.length})

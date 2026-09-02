@@ -232,7 +232,7 @@ const RoadWatchDashboard = ({ filterRoute }: RoadWatchDashboardProps) => {
 
       <CardContent className="pt-0">
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="grid w-full grid-cols-5 mb-3">
+          <TabsList className="mb-3 flex w-full scroll-x justify-start md:grid md:grid-cols-5">
             <TabsTrigger value="outlook" className="text-xs">
               <CalendarDays className="h-3 w-3 mr-1" />
               Seasonal
