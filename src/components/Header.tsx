@@ -96,7 +96,7 @@ const Header = () => {
 
   return (
     <header className="sticky top-0 z-50 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b border-border">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 px-safe">
         <div className="flex h-16 items-center justify-between">
           {/* Logo */}
           <a href="/" className="flex items-center space-x-2 hover:opacity-80 transition-opacity">
@@ -107,7 +107,7 @@ const Header = () => {
           </a>
 
           {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center space-x-8">
+          <nav className="hidden lg:flex items-center gap-5 xl:gap-8">
             {navigation.map((item) => (
               <a
                 key={item.name}
@@ -130,7 +130,7 @@ const Header = () => {
           </nav>
 
           {/* Desktop Actions */}
-          <div className="hidden md:flex items-center space-x-4">
+          <div className="hidden lg:flex items-center gap-3">
             <Button variant="ghost" size="sm" aria-label="Search">
               <Search className="h-4 w-4 mr-2" aria-hidden="true" />
               Search
@@ -194,12 +194,12 @@ const Header = () => {
 
           {/* Mobile Menu */}
           <Sheet open={isMenuOpen} onOpenChange={setIsMenuOpen}>
-            <SheetTrigger asChild className="md:hidden">
-              <Button variant="ghost" size="sm" aria-label="Open menu" aria-expanded={isMenuOpen} aria-controls="mobile-menu">
+            <SheetTrigger asChild className="lg:hidden">
+              <Button variant="ghost" size="sm" className="tap-target" aria-label="Open menu" aria-expanded={isMenuOpen} aria-controls="mobile-menu">
                 <Menu className="h-6 w-6" aria-hidden="true" />
               </Button>
             </SheetTrigger>
-            <SheetContent side="right" className="w-80" id="mobile-menu" aria-label="Main navigation">
+            <SheetContent side="right" className="w-[85vw] max-w-sm overflow-y-auto" id="mobile-menu" aria-label="Main navigation">
               <div className="flex flex-col space-y-6 pt-6">
                 <a href="/" className="flex items-center space-x-2 hover:opacity-80 transition-opacity">
                   <Globe className="h-6 w-6 text-primary" />
