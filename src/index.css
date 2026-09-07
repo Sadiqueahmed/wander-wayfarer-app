@@ -215,16 +215,12 @@
     text-size-adjust: 100%;
   }
 
-  html, body {
-    /* Never allow accidental sideways scrolling on phones/tablets */
-    overflow-x: hidden;
-    max-width: 100%;
-  }
-
   body {
     @apply bg-background text-foreground font-sans antialiased;
     -webkit-tap-highlight-color: transparent;
-    overscroll-behavior-y: none;
+    /* Prevent sideways scrolling without creating an extra scroll container */
+    overflow-x: clip;
+    max-width: 100%;
   }
 
   /* Media never pushes a layout wider than its container */
