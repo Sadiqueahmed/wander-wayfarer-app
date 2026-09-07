@@ -45,35 +45,35 @@ const Hero = () => {
       />
 
       {/* Floating circle accents */}
-      <div className="absolute top-24 left-16 w-72 h-72 border border-white/10 rounded-full" />
-      <div className="absolute bottom-24 right-16 w-56 h-56 border border-white/10 rounded-full" />
+      <div className="hidden sm:block absolute top-24 left-16 w-72 h-72 border border-white/10 rounded-full" />
+      <div className="hidden sm:block absolute bottom-24 right-16 w-56 h-56 border border-white/10 rounded-full" />
       <div className="absolute top-1/2 left-1/3 w-32 h-32 border border-white/10 rounded-full" />
 
       <div className="relative z-10 container mx-auto px-4 sm:px-6 lg:px-8 text-center">
         <div className="max-w-4xl mx-auto my-[20px]">
           {/* Badge */}
-          <div className="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/20 text-white/90 text-sm font-medium mb-8 backdrop-blur-sm py-[6px] px-[16px] my-[16px]">
+          <div className="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/20 text-white/90 text-xs sm:text-sm font-medium backdrop-blur-sm py-[6px] px-[14px] my-[16px]">
             <Mountain className="h-4 w-4" />
             Northeast India's Premier Travel Intelligence Platform
           </div>
 
-          <div className="flex items-center justify-center mb-6">
-            <Compass className="h-10 w-10 text-white mr-4 opacity-90" />
-            <h1 className="text-5xl md:text-7xl font-bold text-white leading-tight">
+          <div className="flex items-center justify-center mb-4 sm:mb-6">
+            <Compass className="h-8 w-8 sm:h-10 sm:w-10 text-white mr-3 sm:mr-4 opacity-90 flex-shrink-0" />
+            <h1 className="text-4xl sm:text-5xl md:text-7xl font-bold text-white leading-tight">
               Navigate
-              <span className="block text-4xl md:text-6xl mt-1 text-white/80 font-light tracking-wide">
+              <span className="block text-3xl sm:text-4xl md:text-6xl mt-1 text-white/80 font-light tracking-wide">
                 the Unexplored
               </span>
             </h1>
           </div>
 
-          <p className="text-lg md:text-xl text-white/85 mb-10 max-w-2xl mx-auto leading-relaxed font-light">
+          <p className="text-base sm:text-lg md:text-xl text-white/85 mb-6 sm:mb-10 max-w-2xl mx-auto leading-relaxed font-light">
             AI-powered trip intelligence built for Northeast India — with terrain-aware ETAs, permit detection, and
             verified local pilots for every mountain road.
           </p>
 
           {/* Trust badges */}
-          <div className="flex items-center justify-center gap-4 mb-8 flex-wrap">
+          <div className="flex items-center justify-center gap-2 sm:gap-4 mb-6 sm:mb-8 flex-wrap">
             <span className="inline-flex items-center gap-1.5 text-xs text-white/80 bg-white/10 px-3 py-1.5 rounded-full backdrop-blur-sm">
               <ShieldCheck className="h-3.5 w-3.5" /> ILP Permit Detection
             </span>
@@ -86,7 +86,7 @@ const Hero = () => {
           </div>
 
           {/* Search Card */}
-          <Card className="max-w-4xl mx-auto p-6 md:p-8 bg-white/97 backdrop-blur-sm shadow-2xl border-0">
+          <Card className="max-w-4xl mx-auto p-4 sm:p-6 md:p-8 bg-white/97 backdrop-blur-sm shadow-2xl border-0">
             <form
               onSubmit={(e) => {
                 e.preventDefault();
