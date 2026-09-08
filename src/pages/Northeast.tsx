@@ -6,13 +6,14 @@ import LanguageEtiquetteHelper from "@/components/northeast/LanguageEtiquetteHel
 import RegionalSoundscapes from "@/components/northeast/RegionalSoundscapes";
 import PitStopLayer from "@/components/northeast/PitStopLayer";
 import CheckpointTracker from "@/components/northeast/CheckpointTracker";
+import IlpCheckGateMap from "@/components/northeast/IlpCheckGateMap";
 import ImageLightbox, { useLightbox } from "@/components/ui/image-lightbox";
 import SEO from "@/components/SEO";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Star, MapPin, Calendar, Users, Camera, Mountain, TreePine, ZoomIn, Music, Coffee, FileCheck, Gem } from "lucide-react";
+import { Star, MapPin, Calendar, Users, Camera, Mountain, TreePine, ZoomIn, Music, Coffee, FileCheck, Gem, ShieldCheck } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 const Northeast = () => {
@@ -41,6 +42,7 @@ const Northeast = () => {
     { id: "cultural-map", label: "Cultural Map", icon: MapPin },
     { id: "pit-stops", label: "Pit Stops", icon: Coffee },
     { id: "checkpoints", label: "Checkpoints", icon: FileCheck },
+    { id: "ilp-gates", label: "ILP Check Gates", icon: ShieldCheck },
     { id: "destinations", label: "Destinations", icon: Star },
     { id: "hidden-gems", label: "Hidden Gems", icon: Gem },
   ];
