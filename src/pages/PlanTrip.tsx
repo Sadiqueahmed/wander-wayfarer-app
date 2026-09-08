@@ -624,7 +624,7 @@ const PlanTrip = () => {
       endLocation: trip.end_location,
       startDate: trip.start_date || "",
       endDate: trip.end_date || "",
-      travelers: trip.travelers,
+      travelers: trip.travelers || 2,
       budget: trip.budget || 50000,
       vehicleType: trip.vehicle_type || "car",
       fuelType: trip.fuel_type || "petrol",
