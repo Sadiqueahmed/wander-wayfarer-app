@@ -55,24 +55,35 @@ export default function IlpCheckGateMap({ className = "" }: { className?: string
     );
   }, [query, district]);
 
+  const [mapReady, setMapReady] = useState(false);
+
   // Initialise the map once
   useEffect(() => {
     if (!isLoaded || !google || !containerRef.current || mapRef.current) return;
-    mapRef.current = new google.maps.Map(containerRef.current, {
-      center: AP_CENTER,
-      zoom: 7,
-      mapTypeId: "terrain",
-      mapTypeControl: false,
-      streetViewControl: false,
-      fullscreenControl: true,
-      gestureHandling: "greedy",
-    });
-    infoRef.current = new google.maps.InfoWindow();
+    let cancelled = false;
+    (async () => {
+      const { Map, InfoWindow } = (await google.maps.importLibrary("maps")) as google.maps.MapsLibrary;
+      if (cancelled || !containerRef.current) return;
+      mapRef.current = new Map(containerRef.current, {
+        center: AP_CENTER,
+        zoom: 7,
+        mapTypeId: "terrain",
+        mapTypeControl: false,
+        streetViewControl: false,
+        fullscreenControl: true,
+        gestureHandling: "greedy",
+      });
+      infoRef.current = new InfoWindow();
+      setMapReady(true);
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [isLoaded, google]);
 
   // Draw markers whenever the filters change
   useEffect(() => {
-    if (!isLoaded || !google || !mapRef.current) return;
+    if (!mapReady || !google || !mapRef.current) return;
     markersRef.current.forEach((m) => m.setMap(null));
     markersRef.current = [];
 
@@ -120,7 +131,7 @@ export default function IlpCheckGateMap({ className = "" }: { className?: string
     if (!bounds.isEmpty()) {
       mapRef.current.fitBounds(bounds, 40);
     }
-  }, [gates, showPlaces, isLoaded, google]);
+  }, [gates, showPlaces, mapReady, google]);
 
   const focusGate = (g: IlpCheckGate) => {
     setSelected(g);
@@ -192,7 +203,7 @@ export default function IlpCheckGateMap({ className = "" }: { className?: string
             ) : (
               <>
                 <div ref={containerRef} className="h-[320px] sm:h-[460px] w-full" />
-                {!isLoaded && (
+                {!mapReady && (
                   <div className="absolute inset-0 flex items-center justify-center bg-muted/40 text-sm text-muted-foreground">
                     Loading map…
                   </div>
@@ -232,9 +243,9 @@ export default function IlpCheckGateMap({ className = "" }: { className?: string
               </a>
             </div>
             <div className="max-h-[420px] overflow-y-auto divide-y">
-              {gates.map((g) => (
+              {gates.map((g, i) => (
                 <div
-                  key={`${g.district}-${g.name}`}
+                  key={`${g.district}-${g.name}-${i}`}
                   className={`py-2 px-1 flex items-start justify-between gap-2 cursor-pointer rounded ${
                     selected?.name === g.name && selected?.district === g.district ? "bg-muted" : "hover:bg-muted/60"
                   }`}
