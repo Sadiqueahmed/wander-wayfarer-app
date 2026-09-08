@@ -272,6 +272,35 @@ const PlanTrip = () => {
     setSearchParams({}, { replace: true });
   }, []);
 
+  // Open a saved trip from /plan?trip=<id> (e.g. from the profile page)
+  const loadedFromUrlRef = useRef(false);
+  useEffect(() => {
+    const tripId = searchParams.get('trip');
+    if (!tripId || loadedFromUrlRef.current) return;
+    loadedFromUrlRef.current = true;
+
+    (async () => {
+      const { data, error } = await supabase
+        .from('trips')
+        .select('*')
+        .eq('id', tripId)
+        .maybeSingle();
+
+      if (error || !data) {
+        toast({
+          title: "Trip not found",
+          description: "We couldn't open that saved trip. It may have been deleted.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      loadTrip(data);
+    })();
+  }, [searchParams]);
+
+
+
 
   const triggerAutoSave = useCallback(() => {
     if (!autoSaveEnabled || !user || !currentTripId || saving) return;
@@ -595,7 +624,7 @@ const PlanTrip = () => {
       endLocation: trip.end_location,
       startDate: trip.start_date || "",
       endDate: trip.end_date || "",
-      travelers: trip.travelers,
+      travelers: trip.travelers || 2,
       budget: trip.budget || 50000,
       vehicleType: trip.vehicle_type || "car",
       fuelType: trip.fuel_type || "petrol",
