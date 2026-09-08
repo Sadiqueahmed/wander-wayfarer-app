@@ -272,6 +272,35 @@ const PlanTrip = () => {
     setSearchParams({}, { replace: true });
   }, []);
 
+  // Open a saved trip from /plan?trip=<id> (e.g. from the profile page)
+  const loadedFromUrlRef = useRef(false);
+  useEffect(() => {
+    const tripId = searchParams.get('trip');
+    if (!tripId || loadedFromUrlRef.current) return;
+    loadedFromUrlRef.current = true;
+
+    (async () => {
+      const { data, error } = await supabase
+        .from('trips')
+        .select('*')
+        .eq('id', tripId)
+        .maybeSingle();
+
+      if (error || !data) {
+        toast({
+          title: "Trip not found",
+          description: "We couldn't open that saved trip. It may have been deleted.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      loadTrip(data);
+    })();
+  }, [searchParams]);
+
+
+
 
   const triggerAutoSave = useCallback(() => {
     if (!autoSaveEnabled || !user || !currentTripId || saving) return;
