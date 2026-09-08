@@ -148,6 +148,24 @@ const Northeast = () => {
         <CheckpointTracker />
       </div>
 
+      {/* 4b. ILP Check Gates Map (Arunachal Pradesh) */}
+      <section id="ilp-gates" className="py-16 bg-muted/30">
+        <div className="container mx-auto px-4">
+          <div className="text-center mb-8 sm:mb-12">
+            <Badge variant="outline" className="mb-3 gap-1.5">
+              <ShieldCheck className="h-3 w-3" /> Official eILP data
+            </Badge>
+            <h2 className="text-2xl sm:text-3xl font-bold mb-3">Map of ILP Check Gates</h2>
+            <p className="text-base sm:text-lg text-muted-foreground max-w-2xl mx-auto">
+              Every Inner Line Permit check gate across Arunachal Pradesh, plus the tourist towns each gate opens up.
+              Search, filter by district and get turn-by-turn directions to the gate on your route.
+            </p>
+          </div>
+          <IlpCheckGateMap />
+        </div>
+      </section>
+
+
       {/* 5. Destinations Grid */}
       <section id="destinations" className="py-16">
         <div className="container mx-auto px-4">
