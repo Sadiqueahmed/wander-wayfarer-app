@@ -186,6 +186,25 @@ export default function IlpCheckGateMap({ className = "" }: { className?: string
 
   return (
     <div className={className}>
+      {/* State switch */}
+      <div className="inline-flex rounded-lg border bg-muted/40 p-1 mb-4">
+        {(Object.keys(ILP_STATES) as StateKey[]).map((key) => (
+          <Button
+            key={key}
+            size="sm"
+            variant={stateKey === key ? "default" : "ghost"}
+            className="text-xs sm:text-sm"
+            onClick={() => {
+              setStateKey(key);
+              setDistrict("all");
+              setSelected(null);
+            }}
+          >
+            {ILP_STATES[key].label}
+          </Button>
+        ))}
+      </div>
+
       {/* Controls */}
       <div className="flex flex-col sm:flex-row gap-2 sm:items-center mb-4">
         <div className="relative flex-1 min-w-0">
@@ -205,7 +224,7 @@ export default function IlpCheckGateMap({ className = "" }: { className?: string
           onClick={() => setShowPlaces((v) => !v)}
         >
           <Landmark className="h-3.5 w-3.5" />
-          Tourist places
+          {active.placesLabel}
         </Button>
       </div>
 
@@ -216,9 +235,9 @@ export default function IlpCheckGateMap({ className = "" }: { className?: string
           className="text-xs shrink-0"
           onClick={() => setDistrict("all")}
         >
-          All districts ({ILP_CHECK_GATES.length})
+          All districts ({active.gates.length})
         </Button>
-        {ILP_DISTRICTS.map((d) => (
+        {active.districts.map((d) => (
           <Button
             key={d}
             variant={district === d ? "secondary" : "ghost"}
@@ -230,6 +249,7 @@ export default function IlpCheckGateMap({ className = "" }: { className?: string
           </Button>
         ))}
       </div>
+
 
       <div className="grid lg:grid-cols-3 gap-4">
         {/* Map */}
