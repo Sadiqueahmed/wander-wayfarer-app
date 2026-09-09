@@ -105,8 +105,8 @@ export default function IlpCheckGateMap({ className = "" }: { className?: string
       const { Map, InfoWindow } = (await google.maps.importLibrary("maps")) as google.maps.MapsLibrary;
       if (cancelled || !containerRef.current) return;
       mapRef.current = new Map(containerRef.current, {
-        center: AP_CENTER,
-        zoom: 7,
+        center: active.center,
+        zoom: active.zoom,
         mapTypeId: "terrain",
         mapTypeControl: false,
         streetViewControl: false,
@@ -119,7 +119,9 @@ export default function IlpCheckGateMap({ className = "" }: { className?: string
     return () => {
       cancelled = true;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isLoaded, google]);
+
 
   // Draw markers whenever the filters change
   useEffect(() => {
