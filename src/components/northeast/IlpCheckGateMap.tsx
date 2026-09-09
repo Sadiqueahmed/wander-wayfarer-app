@@ -260,7 +260,7 @@ export default function IlpCheckGateMap({ className = "" }: { className?: string
                 <MapPin className="h-8 w-8 text-muted-foreground mb-2" />
                 <p className="text-sm font-medium">Interactive map unavailable</p>
                 <p className="text-xs text-muted-foreground mt-1 max-w-sm">
-                  All {ILP_CHECK_GATES.length} check gates are still listed alongside — tap any gate to open it in Google Maps.
+                  All {active.gates.length} check gates are still listed alongside — tap any gate to open it in Google Maps.
                 </p>
               </div>
             ) : (
@@ -281,7 +281,7 @@ export default function IlpCheckGateMap({ className = "" }: { className?: string
               </div>
               {showPlaces && (
                 <div className="flex items-center gap-1.5">
-                  <span className="inline-block h-2.5 w-2.5 rounded-full bg-blue-600" /> Tourist place
+                  <span className="inline-block h-2.5 w-2.5 rounded-full bg-blue-600" /> {active.placeLegend}
                 </div>
               )}
             </div>
@@ -297,7 +297,7 @@ export default function IlpCheckGateMap({ className = "" }: { className?: string
                 {gates.length} check gate{gates.length === 1 ? "" : "s"}
               </p>
               <a
-                href="https://www.eilp.arunachal.gov.in/"
+                href={active.portal}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-xs text-primary inline-flex items-center gap-1 hover:underline"
@@ -335,7 +335,8 @@ export default function IlpCheckGateMap({ className = "" }: { className?: string
               )}
             </div>
             <Badge variant="outline" className="mt-3 text-[10px] font-normal leading-snug whitespace-normal text-left">
-              Gate locations sourced from the Government of Arunachal Pradesh eILP portal. Carry your ILP at every gate.
+              {active.credit}
+
             </Badge>
           </CardContent>
         </Card>
