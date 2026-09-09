@@ -1,9 +1,11 @@
 /**
- * IlpCheckGateMap — Interactive map + searchable list of Arunachal Pradesh
- * Inner Line Permit (ILP) check gates and their tourist entry points.
+ * IlpCheckGateMap — Interactive map + searchable list of Inner Line Permit (ILP)
+ * check gates for Arunachal Pradesh and Nagaland, with their tourist entry
+ * points / authorised ILP issuing offices.
  *
  * Data derived from the Government of Arunachal Pradesh eILP portal
- * (eilp.arunachal.gov.in). Falls back to a list-only view if the map SDK
+ * (eilp.arunachal.gov.in) and the Government of Nagaland ILP portal
+ * (ilp.nagaland.gov.in). Falls back to a list-only view if the map SDK
  * cannot load (e.g. API key referrer restrictions).
  */
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -19,6 +21,11 @@ import {
   ILP_DISTRICTS,
   type IlpCheckGate,
 } from "@/data/ilpCheckGates";
+import {
+  NAGALAND_CHECK_GATES,
+  NAGALAND_ILP_OFFICES,
+  NAGALAND_DISTRICTS,
+} from "@/data/ilpCheckGatesNagaland";
 
 const GATE_PIN =
   "data:image/svg+xml;charset=UTF-8," +
@@ -32,7 +39,36 @@ const PLACE_PIN =
     `<svg xmlns="http://www.w3.org/2000/svg" width="30" height="38" viewBox="0 0 30 38"><path d="M15 0C7.8 0 2 5.8 2 13c0 9.2 13 25 13 25s13-15.8 13-25C28 5.8 22.2 0 15 0z" fill="#2563eb" stroke="#fff" stroke-width="2"/><circle cx="15" cy="13" r="4.5" fill="#fff"/></svg>`
   );
 
-const AP_CENTER = { lat: 28.05, lng: 94.3 };
+const ILP_STATES = {
+  arunachal: {
+    label: "Arunachal Pradesh",
+    center: { lat: 28.05, lng: 94.3 },
+    zoom: 7,
+    gates: ILP_CHECK_GATES,
+    districts: ILP_DISTRICTS,
+    places: ILP_TOURIST_PLACES,
+    placesLabel: "Tourist places",
+    placeLegend: "Tourist place",
+    portal: "https://www.eilp.arunachal.gov.in/",
+    credit:
+      "Gate locations sourced from the Government of Arunachal Pradesh eILP portal. Carry your ILP at every gate.",
+  },
+  nagaland: {
+    label: "Nagaland",
+    center: { lat: 26.0, lng: 94.3 },
+    zoom: 8,
+    gates: NAGALAND_CHECK_GATES,
+    districts: NAGALAND_DISTRICTS,
+    places: NAGALAND_ILP_OFFICES,
+    placesLabel: "ILP issuing offices",
+    placeLegend: "ILP issuing office",
+    portal: "https://ilp.nagaland.gov.in/",
+    credit:
+      "Entry checkposts and authorised issuing offices compiled from the Government of Nagaland ILP portal and Nagaland Tourism. Carry your ILP at every gate.",
+  },
+} as const;
+
+type StateKey = keyof typeof ILP_STATES;
 
 export default function IlpCheckGateMap({ className = "" }: { className?: string }) {
   const { isLoaded, error, google } = useGoogleMaps();
@@ -41,19 +77,23 @@ export default function IlpCheckGateMap({ className = "" }: { className?: string
   const markersRef = useRef<google.maps.Marker[]>([]);
   const infoRef = useRef<google.maps.InfoWindow | null>(null);
 
+  const [stateKey, setStateKey] = useState<StateKey>("arunachal");
   const [query, setQuery] = useState("");
   const [district, setDistrict] = useState<string>("all");
   const [showPlaces, setShowPlaces] = useState(true);
   const [selected, setSelected] = useState<IlpCheckGate | null>(null);
 
+  const active = ILP_STATES[stateKey];
+
   const gates = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return ILP_CHECK_GATES.filter(
+    return active.gates.filter(
       (g) =>
         (district === "all" || g.district === district) &&
         (!q || g.name.toLowerCase().includes(q) || g.district.toLowerCase().includes(q))
     );
-  }, [query, district]);
+  }, [query, district, active]);
+
 
   const [mapReady, setMapReady] = useState(false);
 
