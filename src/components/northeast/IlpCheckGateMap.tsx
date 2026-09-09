@@ -150,7 +150,7 @@ export default function IlpCheckGateMap({ className = "" }: { className?: string
     });
 
     if (showPlaces) {
-      ILP_TOURIST_PLACES.forEach((p) => {
+      active.places.forEach((p) => {
         const marker = new google.maps.Marker({
           position: { lat: p.lat, lng: p.lng },
           map: mapRef.current!,
@@ -160,7 +160,7 @@ export default function IlpCheckGateMap({ className = "" }: { className?: string
         marker.addListener("click", () => {
           infoRef.current?.setContent(
             `<div style="font:600 13px system-ui;padding:2px 4px">${p.name}<div style="font:400 12px system-ui;color:#666;margin-top:2px">${
-              p.entryPoint ? `Entry via ${p.entryPoint} gate` : "Tourist place"
+              p.entryPoint ? `Entry via ${p.entryPoint} gate` : active.placeLegend
             }</div></div>`
           );
           infoRef.current?.open({ anchor: marker, map: mapRef.current! });
@@ -173,7 +173,8 @@ export default function IlpCheckGateMap({ className = "" }: { className?: string
     if (!bounds.isEmpty()) {
       mapRef.current.fitBounds(bounds, 40);
     }
-  }, [gates, showPlaces, mapReady, google]);
+  }, [gates, showPlaces, mapReady, google, active]);
+
 
   const focusGate = (g: IlpCheckGate) => {
     setSelected(g);
