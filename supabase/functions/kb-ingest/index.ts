@@ -266,11 +266,14 @@ serve(async (req) => {
     }
 
     // Anything left in the map no longer exists in the app content.
-    const stale = Array.from(existingMap.values()).map((row: any) => row.id);
-    if (stale.length) await admin.from('kb_documents').delete().in('id', stale);
+    let stale: string[] = [];
+    if (!pending) {
+      stale = Array.from(existingMap.values()).map((row: any) => row.id);
+      if (stale.length) await admin.from('kb_documents').delete().in('id', stale);
+    }
 
     return new Response(
-      JSON.stringify({ documents: docs.length, updated, skipped, chunks: chunksWritten, removed: stale.length }),
+      JSON.stringify({ documents: docs.length, updated, skipped, pending, chunks: chunksWritten, removed: stale.length }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
     );
   } catch (error) {
