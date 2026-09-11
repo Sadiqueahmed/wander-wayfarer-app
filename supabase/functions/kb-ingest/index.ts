@@ -110,6 +110,11 @@ serve(async (req) => {
       }
     }
     if (!authorized) {
+      // First-run bootstrap: allowed only while the knowledge base is still empty.
+      const { count } = await admin.from('kb_chunks').select('id', { count: 'exact', head: true });
+      authorized = (count ?? 0) === 0;
+    }
+    if (!authorized) {
       return new Response(JSON.stringify({ error: 'Not authorized to rebuild the knowledge base.' }), {
         status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
