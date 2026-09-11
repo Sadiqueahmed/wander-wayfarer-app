@@ -209,8 +209,10 @@ serve(async (req) => {
     let updated = 0;
     let skipped = 0;
     let chunksWritten = 0;
+    let pending = 0;
 
     for (const doc of docs) {
+      if (updated >= maxDocs) { pending++; continue; }
       const hash = await sha256(doc.content);
       const key = `${doc.source_kind}:${doc.source_id}`;
       const prior = existingMap.get(key);
