@@ -823,6 +823,83 @@ export type Database = {
           },
         ]
       }
+      kb_chunks: {
+        Row: {
+          chunk_index: number
+          content: string
+          created_at: string
+          document_id: string
+          embedding: string
+          id: string
+          model_version: string
+        }
+        Insert: {
+          chunk_index?: number
+          content: string
+          created_at?: string
+          document_id: string
+          embedding: string
+          id?: string
+          model_version?: string
+        }
+        Update: {
+          chunk_index?: number
+          content?: string
+          created_at?: string
+          document_id?: string
+          embedding?: string
+          id?: string
+          model_version?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "kb_chunks_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "kb_documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      kb_documents: {
+        Row: {
+          content: string
+          content_hash: string
+          created_at: string
+          id: string
+          metadata: Json
+          source_id: string | null
+          source_kind: string
+          title: string
+          updated_at: string
+          url: string | null
+        }
+        Insert: {
+          content: string
+          content_hash: string
+          created_at?: string
+          id?: string
+          metadata?: Json
+          source_id?: string | null
+          source_kind: string
+          title: string
+          updated_at?: string
+          url?: string | null
+        }
+        Update: {
+          content?: string
+          content_hash?: string
+          created_at?: string
+          id?: string
+          metadata?: Json
+          source_id?: string | null
+          source_kind?: string
+          title?: string
+          updated_at?: string
+          url?: string | null
+        }
+        Relationships: []
+      }
       newsletter_subscribers: {
         Row: {
           email: string
@@ -2338,6 +2415,22 @@ export type Database = {
       is_trip_invite_participant: {
         Args: { _invite_id: string; _user_id: string }
         Returns: boolean
+      }
+      match_kb_chunks: {
+        Args: {
+          match_count?: number
+          min_similarity?: number
+          query_embedding: string
+        }
+        Returns: {
+          chunk_id: string
+          content: string
+          document_id: string
+          similarity: number
+          source_kind: string
+          title: string
+          url: string
+        }[]
       }
       nearby_destinations: {
         Args: { _destination_id: string; _radius_km?: number }
