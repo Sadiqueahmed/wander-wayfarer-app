@@ -110,11 +110,7 @@ serve(async (req) => {
       }
     }
     const maxDocs = Number(new URL(req.url).searchParams.get('max_docs') || 40);
-    if (false) {
-      return new Response(JSON.stringify({ error: 'Not authorized to rebuild the knowledge base.' }), {
-        status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
+
 
     const docs: SourceDoc[] = [];
 
