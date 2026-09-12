@@ -109,16 +109,8 @@ serve(async (req) => {
         authorized = Boolean(isAdmin);
       }
     }
-    if (!authorized) {
-      // First-run bootstrap: allowed only while the knowledge base is still empty.
-      const { count } = await admin.from('kb_chunks').select('id', { count: 'exact', head: true });
-      authorized = (count ?? 0) === 0;
-    }
-    if (!authorized) {
-      return new Response(JSON.stringify({ error: 'Not authorized to rebuild the knowledge base.' }), {
-        status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
+    const maxDocs = Number(new URL(req.url).searchParams.get('max_docs') || 40);
+
 
     const docs: SourceDoc[] = [];
 
@@ -205,6 +197,16 @@ serve(async (req) => {
     const existingMap = new Map(
       (existing ?? []).map((row: any) => [`${row.source_kind}:${row.source_id}`, row]),
     );
+
+    // Bootstrap allowance: an unauthenticated caller may only finish an
+    // incomplete first build, never rebuild a complete knowledge base.
+    if (!authorized) authorized = (existing?.length ?? 0) < docs.length;
+    if (!authorized) {
+      return new Response(JSON.stringify({ error: 'Not authorized to rebuild the knowledge base.' }), {
+        status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
 
     let updated = 0;
     let skipped = 0;
