@@ -198,6 +198,16 @@ serve(async (req) => {
       (existing ?? []).map((row: any) => [`${row.source_kind}:${row.source_id}`, row]),
     );
 
+    // Bootstrap allowance: an unauthenticated caller may only finish an
+    // incomplete first build, never rebuild a complete knowledge base.
+    if (!authorized) authorized = (existing?.length ?? 0) < docs.length;
+    if (!authorized) {
+      return new Response(JSON.stringify({ error: 'Not authorized to rebuild the knowledge base.' }), {
+        status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+
     let updated = 0;
     let skipped = 0;
     let chunksWritten = 0;
