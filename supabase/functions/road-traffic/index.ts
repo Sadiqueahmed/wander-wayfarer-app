@@ -1,6 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
-import { googleMapsHeaders, googleMapsUrl, providerError } from '../_shared/googleMapsGateway.ts'
+import { mapboxHeaders, mapboxUrl, providerError } from '../_shared/mapboxGateway.ts'
 
 // Predefined NE India routes to check traffic for
 const NE_ROUTES = [
@@ -22,34 +22,23 @@ const NE_HIGHWAYS = [
   { id: 'nh-10', name: 'NH-10 (Gangtok Road)', from: 'Siliguri', to: 'Gangtok', origin: '26.7271,88.3953', destination: '27.3389,88.6065', recommendation: 'Drive — 4.5 hrs. Shared jeeps frequent. Helicopter service available.' },
 ]
 
-function classifyTraffic(normalDuration: number, trafficDuration: number, warnings: string[]) {
+function classifyTraffic(normalDuration: number, trafficDuration: number) {
   const delayRatio = trafficDuration / Math.max(normalDuration, 1)
   let status: 'clear' | 'caution' | 'restricted'
   let statusText: string
 
   if (delayRatio <= 1.15) {
     status = 'clear'
-    const mins = Math.round(trafficDuration / 60)
-    statusText = `Normal traffic — ~${mins} min`
+    statusText = `Normal traffic — ~${Math.round(trafficDuration / 60)} min`
   } else if (delayRatio <= 1.5) {
     status = 'caution'
-    const delayMin = Math.round((trafficDuration - normalDuration) / 60)
-    statusText = `Moderate traffic — ${delayMin}min delay`
+    statusText = `Moderate traffic — ${Math.round((trafficDuration - normalDuration) / 60)}min delay`
   } else {
     status = 'restricted'
-    const delayMin = Math.round((trafficDuration - normalDuration) / 60)
-    statusText = `Heavy traffic/congestion — ${delayMin}min delay`
-  }
-
-  if (warnings.length > 0) {
-    statusText += ` | ⚠️ ${warnings[0]}`
+    statusText = `Heavy traffic/congestion — ${Math.round((trafficDuration - normalDuration) / 60)}min delay`
   }
 
   return { status, statusText }
-}
-
-function parseSeconds(value?: string) {
-  return Number.parseInt(String(value ?? '0').replace('s', ''), 10) || 0
 }
 
 function formatDuration(seconds: number) {
@@ -59,9 +48,20 @@ function formatDuration(seconds: number) {
   return hours > 0 ? `${hours} hr ${mins} min` : `${mins} min`
 }
 
-function toLatLng(coords: string) {
-  const [latitude, longitude] = coords.split(',').map(Number)
-  return { location: { latLng: { latitude, longitude } } }
+// "lat,lng" string → "lng,lat" for Mapbox
+function toLngLat(coords: string) {
+  const [lat, lng] = coords.split(',').map(Number)
+  return `${lng},${lat}`
+}
+
+async function fetchDirections(coords: string, profile: 'driving-traffic' | 'driving') {
+  const response = await fetch(
+    mapboxUrl(`directions/v5/mapbox/${profile}/${coords}?overview=false&steps=false`),
+    { headers: mapboxHeaders() }
+  )
+  if (!response.ok) throw await providerError(response)
+  const data = await response.json()
+  return data.routes?.[0]
 }
 
 async function fetchRouteTraffic(route: { id: string; name: string; origin: string; destination: string }) {
@@ -75,28 +75,18 @@ async function fetchRouteTraffic(route: { id: string; name: string; origin: stri
     distance: null,
   }
 
-  const response = await fetch(googleMapsUrl('routes/directions/v2:computeRoutes'), {
-    method: 'POST',
-    headers: googleMapsHeaders({
-      'Content-Type': 'application/json',
-      'X-Goog-FieldMask': 'routes.duration,routes.staticDuration,routes.distanceMeters,routes.warnings',
-    }),
-    body: JSON.stringify({
-      origin: toLatLng(route.origin),
-      destination: toLatLng(route.destination),
-      travelMode: 'DRIVE',
-      routingPreference: 'TRAFFIC_AWARE',
-    }),
-  })
+  const coords = `${toLngLat(route.origin)};${toLngLat(route.destination)}`
 
-  if (!response.ok) throw await providerError(response)
-  const data = await response.json()
-  const best = data.routes?.[0]
-  if (!best) return unknown
+  const [trafficRoute, freeflowRoute] = await Promise.all([
+    fetchDirections(coords, 'driving-traffic'),
+    fetchDirections(coords, 'driving'),
+  ])
 
-  const normalDuration = parseSeconds(best.staticDuration) || parseSeconds(best.duration)
-  const trafficDuration = parseSeconds(best.duration) || normalDuration
-  const { status, statusText } = classifyTraffic(normalDuration, trafficDuration, best.warnings ?? [])
+  if (!trafficRoute) return unknown
+
+  const trafficDuration = Number(trafficRoute.duration) || 0
+  const normalDuration = Number(freeflowRoute?.duration) || trafficDuration
+  const { status, statusText } = classifyTraffic(normalDuration, trafficDuration)
 
   return {
     id: route.id,
@@ -105,7 +95,7 @@ async function fetchRouteTraffic(route: { id: string; name: string; origin: stri
     statusText,
     trafficDuration: formatDuration(trafficDuration),
     normalDuration: formatDuration(normalDuration),
-    distance: best.distanceMeters ? `${Math.round(best.distanceMeters / 100) / 10} km` : '',
+    distance: trafficRoute.distance ? `${Math.round(trafficRoute.distance / 100) / 10} km` : '',
     location: '',
   }
 }
@@ -128,7 +118,6 @@ serve(async (req) => {
       ? NE_ROUTES.filter(r => routeIds!.includes(r.id))
       : NE_ROUTES
 
-    // Fetch route traffic
     const routeResults = await Promise.allSettled(
       routesToCheck.map(route => fetchRouteTraffic(route))
     )
@@ -146,7 +135,6 @@ serve(async (req) => {
       }
     })
 
-    // Fetch highway infrastructure data if requested
     let highways = null
     if (includeHighways) {
       const hwResults = await Promise.allSettled(
