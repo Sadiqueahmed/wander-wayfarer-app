@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -8,12 +8,13 @@ import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Search, Navigation, Layers, Bike, ShieldCheck, Zap, ParkingCircle, AlertTriangle, Crosshair, X, Phone, Coffee, Fuel, UtensilsCrossed, Tent, Star } from 'lucide-react';
-import { useGoogleMaps } from '@/config/googleMaps';
+import { Search, Navigation, Layers, Bike, ShieldCheck, Zap, ParkingCircle, AlertTriangle, Crosshair, X, Phone, Coffee } from 'lucide-react';
+import { useMapbox, MAPBOX_STYLE, createDotMarkerEl } from '@/config/mapbox';
 import { useSosRequests, SosRequest } from '@/hooks/useSosRequests';
 import { formatDistanceToNow } from 'date-fns';
 import SosChatThread from '@/components/SosChatThread';
 import { supabase } from '@/integrations/supabase/client';
+import type mapboxgl from 'mapbox-gl';
 
 interface InteractiveMapProps {
   className?: string;
@@ -105,18 +106,18 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
   waypoints = [],
   routeData
 }) => {
-  const { isLoaded: mapsApiReady, error: mapsApiError } = useGoogleMaps();
+  const { isLoaded: mapboxReady, error: mapboxApiError, mapboxgl } = useMapbox();
   const mapContainer = useRef<HTMLDivElement>(null);
-  const map = useRef<google.maps.Map | null>(null);
+  const map = useRef<mapboxgl.Map | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [isMapLoaded, setIsMapLoaded] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
   const [bikerMode, setBikerMode] = useState(false);
-  const waypointMarkers = useRef<google.maps.Marker[]>([]);
-  const poiMarkers = useRef<google.maps.Marker[]>([]);
-  const bikerMarkers = useRef<google.maps.Marker[]>([]);
-  const sosMarkers = useRef<google.maps.Marker[]>([]);
-  const pitStopMarkersRef = useRef<google.maps.Marker[]>([]);
+  const waypointMarkers = useRef<mapboxgl.Marker[]>([]);
+  const poiMarkers = useRef<mapboxgl.Marker[]>([]);
+  const bikerMarkers = useRef<mapboxgl.Marker[]>([]);
+  const sosMarkers = useRef<mapboxgl.Marker[]>([]);
+  const pitStopMarkersRef = useRef<mapboxgl.Marker[]>([]);
 
   // Pit stop state
   const [showPitStops, setShowPitStops] = useState(false);
@@ -129,7 +130,6 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
   const [sosType, setSosType] = useState('breakdown');
   const [sosMessage, setSosMessage] = useState('');
   const [selectedSos, setSelectedSos] = useState<SosRequest | null>(null);
-  const sosClickListener = useRef<google.maps.MapsEventListener | null>(null);
 
   const { sosQuery, createSos, respondToSos, resolveSos } = useSosRequests();
   const activeSos = sosQuery.data || [];
@@ -146,8 +146,8 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
   // Render pit stop markers
   useEffect(() => {
-    if (!map.current || !isMapLoaded) return;
-    pitStopMarkersRef.current.forEach(m => m.setMap(null));
+    if (!map.current || !isMapLoaded || !mapboxgl) return;
+    pitStopMarkersRef.current.forEach(m => m.remove());
     pitStopMarkersRef.current = [];
 
     if (!showPitStops || pitStops.length === 0) return;
@@ -155,26 +155,16 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
     pitStops.forEach(stop => {
       const color = pitStopPinColor[stop.category] || '#f59e0b';
       const icon = pitStopIcons[stop.category] || '📍';
-      const marker = new google.maps.Marker({
-        position: { lat: Number(stop.lat), lng: Number(stop.lng) },
-        map: map.current!,
-        title: stop.name,
-        icon: {
-          path: google.maps.SymbolPath.CIRCLE,
-          scale: 10,
-          fillColor: color,
-          fillOpacity: 0.9,
-          strokeColor: '#ffffff',
-          strokeWeight: 2,
-        },
-      });
+      const marker = new mapboxgl.Marker({ element: createDotMarkerEl(color, icon, 28) })
+        .setLngLat([Number(stop.lng), Number(stop.lat)])
+        .addTo(map.current!);
 
       const crowdBadge = stop.crowd_status === 'peaceful' ? '🟢 Peaceful' :
                           stop.crowd_status === 'moderate' ? '🟡 Moderate' :
                           stop.crowd_status === 'crowded' ? '🔴 Crowded' : '';
 
-      const infoWindow = new google.maps.InfoWindow({
-        content: `<div style="padding:8px;max-width:220px;">
+      const popup = new mapboxgl.Popup({ offset: 18 }).setHTML(
+        `<div style="padding:8px;max-width:220px;">
           <div style="font-size:16px;margin-bottom:4px;">${icon} <strong>${stop.name}</strong></div>
           <div style="font-size:11px;color:#888;text-transform:capitalize;margin-bottom:4px;">${stop.category.replace('-', ' ')}${stop.route_name ? ` • ${stop.route_name}` : ''}</div>
           ${stop.must_try ? `<div style="font-size:12px;margin-bottom:4px;">⭐ Must try: <em>${stop.must_try}</em></div>` : ''}
@@ -182,180 +172,152 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
           ${stop.description ? `<div style="font-size:12px;color:#666;margin-top:4px;">${stop.description}</div>` : ''}
           ${stop.upvotes ? `<div style="font-size:11px;color:#888;margin-top:4px;">👍 ${stop.upvotes} upvotes</div>` : ''}
         </div>`
-      });
-
-      marker.addListener('click', () => infoWindow.open(map.current!, marker));
+      );
+      marker.setPopup(popup);
       pitStopMarkersRef.current.push(marker);
     });
-  }, [showPitStops, pitStops, isMapLoaded]);
+  }, [showPitStops, pitStops, isMapLoaded, mapboxgl]);
 
   // Sync API-level errors into local state
   useEffect(() => {
-    if (mapsApiError) setMapError(mapsApiError);
-  }, [mapsApiError]);
+    if (mapboxApiError) setMapError(mapboxApiError);
+  }, [mapboxApiError]);
 
   // Map init — only runs once the SDK is ready
   useEffect(() => {
-    if (!mapsApiReady || !mapContainer.current) return;
+    if (!mapboxReady || !mapboxgl || !mapContainer.current) return;
 
     setMapError(null);
 
     try {
-      map.current = new google.maps.Map(mapContainer.current, {
-        center: initialCenter,
+      map.current = new mapboxgl.Map({
+        container: mapContainer.current,
+        style: MAPBOX_STYLE,
+        center: [initialCenter.lng, initialCenter.lat],
         zoom: initialZoom,
-        mapTypeControl: showControls,
-        fullscreenControl: showControls,
-        streetViewControl: showControls,
-        zoomControl: showControls,
       });
+      if (showControls) {
+        map.current.addControl(new mapboxgl.NavigationControl(), 'bottom-right');
+        map.current.addControl(new mapboxgl.FullscreenControl(), 'bottom-right');
+      }
 
-      generalPOIs.forEach((poi) => {
-        const marker = new google.maps.Marker({
-          position: poi.coordinates,
-          map: map.current!,
-          title: poi.name,
-          icon: {
-            path: google.maps.SymbolPath.CIRCLE,
-            scale: 8,
-            fillColor: poi.type === 'nature' ? '#22c55e' :
-                      poi.type === 'heritage' ? '#f59e0b' :
-                      poi.type === 'religious' ? '#8b5cf6' : '#3b82f6',
-            fillOpacity: 1,
-            strokeColor: '#ffffff',
-            strokeWeight: 2
-          }
+      map.current.on('load', () => {
+        setIsMapLoaded(true);
+
+        generalPOIs.forEach((poi) => {
+          const color = poi.type === 'nature' ? '#22c55e' :
+                        poi.type === 'heritage' ? '#f59e0b' :
+                        poi.type === 'religious' ? '#8b5cf6' : '#3b82f6';
+          const marker = new mapboxgl.Marker({ element: createDotMarkerEl(color) })
+            .setLngLat([poi.coordinates.lng, poi.coordinates.lat])
+            .addTo(map.current!);
+          const popup = new mapboxgl.Popup({ offset: 18 }).setHTML(
+            `<div style="padding:8px;"><h3 style="font-weight:600;">${poi.name}</h3><p style="font-size:12px;color:#666;text-transform:capitalize;">${poi.type.replace('-', ' ')}</p></div>`
+          );
+          marker.setPopup(popup);
+          poiMarkers.current.push(marker);
         });
-        const infoWindow = new google.maps.InfoWindow({
-          content: `<div class="p-2"><h3 class="font-semibold">${poi.name}</h3><p class="text-sm text-gray-600 capitalize">${poi.type.replace('-', ' ')}</p></div>`
-        });
-        marker.addListener('click', () => infoWindow.open(map.current!, marker));
-        poiMarkers.current.push(marker);
+
+        updateWaypointMarkers();
       });
-
-      setIsMapLoaded(true);
-      updateWaypointMarkers();
     } catch (error) {
       setIsMapLoaded(false);
-      setMapError('We could not load Google Maps. Please verify the API key and enabled Google Maps libraries.');
-      console.error('Error loading Google Maps:', error);
+      setMapError('We could not load the map. Please verify the Mapbox configuration.');
+      console.error('Error loading Mapbox:', error);
     }
 
     return () => {
-      poiMarkers.current.forEach(marker => marker.setMap(null));
+      poiMarkers.current.forEach(marker => marker.remove());
       poiMarkers.current = [];
-      waypointMarkers.current.forEach(marker => marker.setMap(null));
+      waypointMarkers.current.forEach(marker => marker.remove());
       waypointMarkers.current = [];
-      bikerMarkers.current.forEach(marker => marker.setMap(null));
+      bikerMarkers.current.forEach(marker => marker.remove());
       bikerMarkers.current = [];
-      sosMarkers.current.forEach(marker => marker.setMap(null));
+      sosMarkers.current.forEach(marker => marker.remove());
       sosMarkers.current = [];
-      pitStopMarkersRef.current.forEach(marker => marker.setMap(null));
+      pitStopMarkersRef.current.forEach(marker => marker.remove());
       pitStopMarkersRef.current = [];
+      map.current?.remove();
+      map.current = null;
     };
-  }, [mapsApiReady, initialCenter, initialZoom, showControls]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mapboxReady, mapboxgl]);
 
   useEffect(() => {
     if (!map.current || !isMapLoaded) return;
 
     if (waypoints.some((waypoint) => waypoint.lat !== 0 && waypoint.lng !== 0)) return;
 
-    map.current.setCenter(initialCenter);
-    map.current.setZoom(initialZoom);
+    map.current.jumpTo({ center: [initialCenter.lng, initialCenter.lat], zoom: initialZoom });
   }, [initialCenter, initialZoom, isMapLoaded, waypoints]);
 
   // Biker POI markers
   useEffect(() => {
-    if (!map.current || !isMapLoaded) return;
-    bikerMarkers.current.forEach(m => m.setMap(null));
+    if (!map.current || !isMapLoaded || !mapboxgl) return;
+    bikerMarkers.current.forEach(m => m.remove());
     bikerMarkers.current = [];
 
     if (bikerMode) {
       bikerPOIs.forEach(poi => {
-        const marker = new google.maps.Marker({
-          position: poi.coordinates,
-          map: map.current!,
-          title: poi.name,
-          icon: {
-            path: google.maps.SymbolPath.CIRCLE,
-            scale: 10,
-            fillColor: bikerPinColor[poi.type],
-            fillOpacity: 1,
-            strokeColor: '#ffffff',
-            strokeWeight: 2,
-          },
-        });
+        const marker = new mapboxgl.Marker({ element: createDotMarkerEl(bikerPinColor[poi.type], undefined, 28) })
+          .setLngLat([poi.coordinates.lng, poi.coordinates.lat])
+          .addTo(map.current!);
         const typeLabel = poi.type === 'secure-parking' ? '🅿️ Secure Parking' :
                           poi.type === 'mechanic' ? '🔧 Verified Mechanic' : '⚡ SOS Point';
-        const infoWindow = new google.maps.InfoWindow({
-          content: `<div class="p-2"><h3 class="font-semibold">${poi.name}</h3><p class="text-xs font-medium" style="color:${bikerPinColor[poi.type]}">${typeLabel}</p><p class="text-sm text-gray-600 mt-1">${poi.description}</p></div>`
-        });
-        marker.addListener('click', () => infoWindow.open(map.current!, marker));
+        const popup = new mapboxgl.Popup({ offset: 18 }).setHTML(
+          `<div style="padding:8px;"><h3 style="font-weight:600;">${poi.name}</h3><p style="font-size:11px;font-weight:500;color:${bikerPinColor[poi.type]}">${typeLabel}</p><p style="font-size:12px;color:#666;margin-top:4px;">${poi.description}</p></div>`
+        );
+        marker.setPopup(popup);
         bikerMarkers.current.push(marker);
       });
 
-      map.current.setCenter({ lat: 26.0, lng: 92.5 });
-      map.current.setZoom(7);
+      map.current.flyTo({ center: [92.5, 26.0], zoom: 7 });
     }
-  }, [bikerMode, isMapLoaded]);
+  }, [bikerMode, isMapLoaded, mapboxgl]);
 
   // Live SOS markers
   useEffect(() => {
-    if (!map.current || !isMapLoaded) return;
-    sosMarkers.current.forEach(m => m.setMap(null));
+    if (!map.current || !isMapLoaded || !mapboxgl) return;
+    sosMarkers.current.forEach(m => m.remove());
     sosMarkers.current = [];
 
     if (!bikerMode) return;
 
     activeSos.forEach(sos => {
-      const marker = new google.maps.Marker({
-        position: { lat: sos.lat, lng: sos.lng },
-        map: map.current!,
-        title: `SOS: ${sosTypeLabels[sos.sos_type] || sos.sos_type}`,
-        icon: {
-          path: google.maps.SymbolPath.CIRCLE,
-          scale: 14,
-          fillColor: '#ef4444',
-          fillOpacity: 0.9,
-          strokeColor: '#fbbf24',
-          strokeWeight: 3,
-        },
-        animation: google.maps.Animation.BOUNCE,
-      });
+      const el = createDotMarkerEl('#ef4444', '⚡', 34);
+      el.style.border = '3px solid #fbbf24';
+      el.classList.add('animate-pulse');
+      const marker = new mapboxgl.Marker({ element: el })
+        .setLngLat([sos.lng, sos.lat])
+        .addTo(map.current!);
 
-      marker.addListener('click', () => setSelectedSos(sos));
+      marker.getElement().addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        setSelectedSos(sos);
+      });
       sosMarkers.current.push(marker);
     });
-  }, [activeSos, bikerMode, isMapLoaded]);
+  }, [activeSos, bikerMode, isMapLoaded, mapboxgl]);
 
   // SOS drop mode — click to place pin
   useEffect(() => {
     if (!map.current) return;
 
-    // Remove previous listener
-    if (sosClickListener.current) {
-      google.maps.event.removeListener(sosClickListener.current);
-      sosClickListener.current = null;
-    }
+    const canvas = map.current.getCanvas();
 
     if (sosDropMode && bikerMode) {
-      map.current.setOptions({ draggableCursor: 'crosshair' });
-      sosClickListener.current = map.current.addListener('click', (e: google.maps.MapMouseEvent) => {
-        if (e.latLng) {
-          setSosPendingLatLng({ lat: e.latLng.lat(), lng: e.latLng.lng() });
-          setSosDropMode(false);
-        }
-      });
-    } else {
-      map.current.setOptions({ draggableCursor: undefined });
+      canvas.style.cursor = 'crosshair';
+      const handler = (e: mapboxgl.MapMouseEvent) => {
+        setSosPendingLatLng({ lat: e.lngLat.lat, lng: e.lngLat.lng });
+        setSosDropMode(false);
+      };
+      map.current.once('click', handler);
+      return () => {
+        map.current?.off('click', handler);
+        if (map.current) map.current.getCanvas().style.cursor = '';
+      };
     }
-
-    return () => {
-      if (sosClickListener.current) {
-        google.maps.event.removeListener(sosClickListener.current);
-        sosClickListener.current = null;
-      }
-    };
+    canvas.style.cursor = '';
   }, [sosDropMode, bikerMode]);
 
   const handleSubmitSos = () => {
@@ -379,8 +341,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
       navigator.geolocation.getCurrentPosition(
         (pos) => {
           setSosPendingLatLng({ lat: pos.coords.latitude, lng: pos.coords.longitude });
-          map.current?.setCenter({ lat: pos.coords.latitude, lng: pos.coords.longitude });
-          map.current?.setZoom(14);
+          map.current?.flyTo({ center: [pos.coords.longitude, pos.coords.latitude], zoom: 14 });
         },
         () => {
           setSosDropMode(true);
@@ -392,27 +353,21 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
   };
 
   const updateWaypointMarkers = () => {
-    if (!map.current || !isMapLoaded) return;
-    waypointMarkers.current.forEach(marker => marker.setMap(null));
+    if (!map.current || !mapboxgl) return;
+    waypointMarkers.current.forEach(marker => marker.remove());
     waypointMarkers.current = [];
 
     waypoints.forEach((waypoint) => {
       if (waypoint.lat !== 0 && waypoint.lng !== 0) {
-        const marker = new google.maps.Marker({
-          position: { lat: waypoint.lat, lng: waypoint.lng },
-          map: map.current,
-          title: waypoint.name,
-          icon: {
-            url: waypoint.type === 'start' ? 'https://maps.google.com/mapfiles/ms/icons/green-dot.png' :
-                 waypoint.type === 'end' ? 'https://maps.google.com/mapfiles/ms/icons/red-dot.png' :
-                 'https://maps.google.com/mapfiles/ms/icons/blue-dot.png',
-            scaledSize: new google.maps.Size(32, 32)
-          }
-        });
-        const infoWindow = new google.maps.InfoWindow({
-          content: `<div style="padding: 8px;"><h3 style="margin: 0 0 4px 0; font-size: 14px; font-weight: bold;">${waypoint.name}</h3><p style="margin: 0; font-size: 12px; color: #666;">${waypoint.type.charAt(0).toUpperCase() + waypoint.type.slice(1)} point</p></div>`
-        });
-        marker.addListener('click', () => infoWindow.open(map.current, marker));
+        const color = waypoint.type === 'start' ? '#22c55e' :
+                      waypoint.type === 'end' ? '#ef4444' : '#3b82f6';
+        const marker = new mapboxgl.Marker({ element: createDotMarkerEl(color, undefined, 30) })
+          .setLngLat([waypoint.lng, waypoint.lat])
+          .addTo(map.current!);
+        const popup = new mapboxgl.Popup({ offset: 20 }).setHTML(
+          `<div style="padding:8px;"><h3 style="margin:0 0 4px 0;font-size:14px;font-weight:bold;">${waypoint.name}</h3><p style="margin:0;font-size:12px;color:#666;">${waypoint.type.charAt(0).toUpperCase() + waypoint.type.slice(1)} point</p></div>`
+        );
+        marker.setPopup(popup);
         waypointMarkers.current.push(marker);
       }
     });
@@ -420,12 +375,9 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
     if (waypoints.length > 0) {
       const validWaypoints = waypoints.filter(wp => wp.lat !== 0 && wp.lng !== 0);
       if (validWaypoints.length > 0) {
-        const bounds = new google.maps.LatLngBounds();
-        validWaypoints.forEach(waypoint => bounds.extend({ lat: waypoint.lat, lng: waypoint.lng }));
-        map.current!.fitBounds(bounds);
-        google.maps.event.addListenerOnce(map.current!, 'bounds_changed', () => {
-          if (map.current && map.current.getZoom()! > 15) map.current.setZoom(15);
-        });
+        const bounds = new mapboxgl.LngLatBounds();
+        validWaypoints.forEach(waypoint => bounds.extend([waypoint.lng, waypoint.lat]));
+        map.current!.fitBounds(bounds, { padding: 60, maxZoom: 15 });
       }
     }
   };
@@ -441,8 +393,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
       if (error) throw error;
       const loc = data?.results?.[0]?.geometry?.location;
       if (loc && Number.isFinite(loc.lat) && Number.isFinite(loc.lng)) {
-        map.current.setCenter({ lat: loc.lat, lng: loc.lng });
-        map.current.setZoom(12);
+        map.current.flyTo({ center: [loc.lng, loc.lat], zoom: 12 });
       }
     } catch (err) {
       console.error('Map search failed:', err);
@@ -676,8 +627,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
               key={sos.id}
               onClick={() => {
                 setSelectedSos(sos);
-                map.current?.setCenter({ lat: sos.lat, lng: sos.lng });
-                map.current?.setZoom(13);
+                map.current?.flyTo({ center: [sos.lng, sos.lat], zoom: 13 });
               }}
               className="w-full text-left p-2 rounded-md bg-destructive/5 hover:bg-destructive/10 border border-destructive/10 transition-colors"
             >
@@ -705,7 +655,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
           </div>
         </div>
       )}
-      
+
       {!isMapLoaded && !mapError && (
         <div className="absolute inset-0 bg-muted/50 backdrop-blur-sm rounded-lg flex items-center justify-center">
           <div className="text-center">

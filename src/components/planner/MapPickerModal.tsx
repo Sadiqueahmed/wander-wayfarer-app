@@ -2,10 +2,11 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Search, MapPin, AlertTriangle, Loader2 } from 'lucide-react';
-import { useGoogleMaps } from '@/config/googleMaps';
+import { Search, MapPin, Loader2 } from 'lucide-react';
+import { useMapbox, MAPBOX_STYLE } from '@/config/mapbox';
 import { searchPlaces, reverseGeocode } from '@/lib/mapsService';
 import { toast } from 'sonner';
+import type mapboxgl from 'mapbox-gl';
 
 interface MapPickerModalProps {
   open: boolean;
@@ -20,8 +21,6 @@ interface GeocodeCandidate {
   address: string;
 }
 
-type LoaderState = 'loading' | 'ready' | 'error';
-
 const MapPickerModal: React.FC<MapPickerModalProps> = ({
   open,
   onClose,
@@ -29,119 +28,89 @@ const MapPickerModal: React.FC<MapPickerModalProps> = ({
   initialCenter = { lat: 20.5937, lng: 78.9629 }
 }) => {
   const mapContainer = useRef<HTMLDivElement>(null);
-  const map = useRef<google.maps.Map | null>(null);
-  const marker = useRef<google.maps.Marker | null>(null);
+  const map = useRef<mapboxgl.Map | null>(null);
+  const marker = useRef<mapboxgl.Marker | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedLocation, setSelectedLocation] = useState<{
     lat: number;
     lng: number;
     address: string;
   } | null>(null);
-  const [loaderState, setLoaderState] = useState<LoaderState>('loading');
+  const [mapReady, setMapReady] = useState(false);
   const [candidates, setCandidates] = useState<GeocodeCandidate[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [manualLat, setManualLat] = useState('');
   const [manualLng, setManualLng] = useState('');
 
-  const { isLoaded: mapsApiReady, error: mapsApiError } = useGoogleMaps();
+  const { isLoaded: mapboxReady, error: mapboxError, mapboxgl } = useMapbox();
 
   useEffect(() => {
     if (!open) return;
 
     // Reset state on open
-    setLoaderState('loading');
+    setMapReady(false);
     setCandidates([]);
     setSelectedLocation(null);
     setSearchQuery('');
     setManualLat('');
     setManualLng('');
 
-    // Hook gm_authFailure (fires for ApiTargetBlockedMapError, RefererNotAllowedMapError, etc.)
-    const prevAuthFailure = (window as any).gm_authFailure;
-    (window as any).gm_authFailure = () => {
-      console.warn('Google Maps auth failure — switching to fallback picker');
-      setLoaderState('error');
-    };
-
-    // If hook reported an error, go straight to fallback
-    if (mapsApiError) {
-      setLoaderState('error');
-      return () => {
-        (window as any).gm_authFailure = prevAuthFailure;
-      };
-    }
-
-    // If hook hasn't loaded yet, wait
-    if (!mapsApiReady) {
-      return () => {
-        (window as any).gm_authFailure = prevAuthFailure;
-      };
-    }
+    if (!mapboxReady || !mapboxgl || !mapContainer.current) return;
 
     let cancelled = false;
 
-    // SDK is ready — init map directly
-    if (!mapContainer.current) return;
-
     try {
-      map.current = new google.maps.Map(mapContainer.current, {
-        center: initialCenter,
+      map.current = new mapboxgl.Map({
+        container: mapContainer.current,
+        style: MAPBOX_STYLE,
+        center: [initialCenter.lng, initialCenter.lat],
         zoom: 6,
-        mapTypeControl: true,
-        fullscreenControl: false,
-        streetViewControl: false,
-        zoomControl: true,
+      });
+      map.current.addControl(new mapboxgl.NavigationControl(), 'bottom-right');
+
+      map.current.on('load', () => {
+        if (!cancelled) setMapReady(true);
       });
 
-      // Detect tilesloaded vs error — if no tiles within 6s, assume blocked
-      const tilesTimeout = setTimeout(() => {
-        if (!cancelled && loaderState !== 'ready') {
-          setLoaderState((prev) => (prev === 'loading' ? 'error' : prev));
-        }
-      }, 6000);
+      map.current.on('click', async (e) => {
+        const { lat, lng } = e.lngLat;
 
-      google.maps.event.addListenerOnce(map.current, 'tilesloaded', () => {
-        clearTimeout(tilesTimeout);
-        if (!cancelled) setLoaderState('ready');
-      });
+        if (marker.current) marker.current.remove();
 
-      // Add click handler
-      map.current.addListener('click', async (e: google.maps.MapMouseEvent) => {
-      if (!e.latLng) return;
-      
-      const lat = e.latLng.lat();
-      const lng = e.latLng.lng();
-      
-      // Remove existing marker
-      if (marker.current) {
-        marker.current.setMap(null);
-      }
+        marker.current = new mapboxgl.Marker({ color: '#FF6B00' })
+          .setLngLat([lng, lat])
+          .addTo(map.current!);
 
-      // Add new marker
-      marker.current = new google.maps.Marker({
-        position: { lat, lng },
-        map: map.current!,
-        title: 'Selected Location'
-      });
-
-      // Reverse geocode via edge function (works even with restricted browser key)
-      const address = await reverseGeocode(lat, lng);
-      setSelectedLocation({ lat, lng, address });
+        // Reverse geocode via edge function
+        const address = await reverseGeocode(lat, lng);
+        setSelectedLocation({ lat, lng, address });
       });
     } catch (err) {
-      console.error('Error initializing Google Map:', err);
-      if (!cancelled) setLoaderState('error');
+      console.error('Error initializing Mapbox map:', err);
     }
 
     return () => {
       cancelled = true;
       if (marker.current) {
-        marker.current.setMap(null);
+        marker.current.remove();
+        marker.current = null;
       }
-      (window as any).gm_authFailure = prevAuthFailure;
+      map.current?.remove();
+      map.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, mapsApiReady, mapsApiError]);
+  }, [open, mapboxReady, mapboxgl]);
+
+  const focusCandidate = (c: GeocodeCandidate) => {
+    setSelectedLocation(c);
+    if (map.current && mapboxgl) {
+      map.current.flyTo({ center: [c.lng, c.lat], zoom: 13 });
+      marker.current?.remove();
+      marker.current = new mapboxgl.Marker({ color: '#FF6B00' })
+        .setLngLat([c.lng, c.lat])
+        .addTo(map.current);
+    }
+  };
 
   const searchLocation = async () => {
     if (!searchQuery.trim()) return;
@@ -149,8 +118,6 @@ const MapPickerModal: React.FC<MapPickerModalProps> = ({
     setIsSearching(true);
     setCandidates([]);
     try {
-      // Always resolve through the secure server-side search (works regardless
-      // of browser key referrer restrictions).
       const results = await searchPlaces(searchQuery.trim());
       if (results.length === 0) {
         toast.error('No results found');
@@ -158,13 +125,7 @@ const MapPickerModal: React.FC<MapPickerModalProps> = ({
       }
       setCandidates(results.map((r) => ({ lat: r.lat, lng: r.lng, address: r.address })));
       const { lat, lng, address } = results[0];
-      if (map.current) {
-        map.current.setCenter({ lat, lng });
-        map.current.setZoom(12);
-        marker.current?.setMap(null);
-        marker.current = new google.maps.Marker({ position: { lat, lng }, map: map.current, title: address });
-      }
-      setSelectedLocation({ lat, lng, address: address || `${lat.toFixed(4)}, ${lng.toFixed(4)}` });
+      focusCandidate({ lat, lng, address: address || `${lat.toFixed(4)}, ${lng.toFixed(4)}` });
     } catch (error) {
       console.error('Place search error:', error);
       toast.error('Could not search for location');
@@ -195,22 +156,20 @@ const MapPickerModal: React.FC<MapPickerModalProps> = ({
     }
   };
 
-  const isFallback = loaderState === 'error';
-
   return (
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="max-w-4xl h-[80vh] flex flex-col">
         <DialogHeader>
           <DialogTitle>Pick Location on Map</DialogTitle>
         </DialogHeader>
-        
+
         <div className="flex flex-col h-full space-y-4">
           {/* Search Bar */}
           <div className="flex gap-2">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder={isFallback ? "Search by address (e.g. Tawang, Arunachal Pradesh)..." : "Search for a location..."}
+                placeholder="Search for a location..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyPress={handleKeyPress}
@@ -222,26 +181,14 @@ const MapPickerModal: React.FC<MapPickerModalProps> = ({
             </Button>
           </div>
 
-          {/* Search results (map mode) — pick any match */}
-          {!isFallback && candidates.length > 1 && (
+          {/* Search results — pick any match */}
+          {candidates.length > 1 && (
             <div className="max-h-40 overflow-y-auto rounded-lg border divide-y">
               {candidates.map((c, i) => (
                 <button
                   key={i}
                   type="button"
-                  onClick={() => {
-                    setSelectedLocation(c);
-                    if (map.current) {
-                      map.current.setCenter({ lat: c.lat, lng: c.lng });
-                      map.current.setZoom(13);
-                      marker.current?.setMap(null);
-                      marker.current = new google.maps.Marker({
-                        position: { lat: c.lat, lng: c.lng },
-                        map: map.current,
-                        title: c.address,
-                      });
-                    }
-                  }}
+                  onClick={() => focusCandidate(c)}
                   className={`w-full text-left px-3 py-2 text-sm hover:bg-muted/50 flex items-start gap-2 ${
                     selectedLocation?.lat === c.lat && selectedLocation?.lng === c.lng ? 'bg-primary/10' : ''
                   }`}
@@ -253,104 +200,56 @@ const MapPickerModal: React.FC<MapPickerModalProps> = ({
             </div>
           )}
 
-          {/* Map Container OR Fallback Search Results */}
-          {!isFallback ? (
-            <div className="flex-1 relative rounded-lg overflow-hidden border">
-              <div ref={mapContainer} className="w-full h-full min-h-[400px]" />
+          {/* Map Container */}
+          <div className="flex-1 relative rounded-lg overflow-hidden border">
+            <div ref={mapContainer} className="w-full h-full min-h-[400px]" />
 
-              {loaderState === 'loading' && (
-                <div className="absolute inset-0 bg-muted/50 backdrop-blur-sm rounded-lg flex items-center justify-center">
-                  <div className="text-center">
-                    <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-2"></div>
-                    <p className="text-sm text-muted-foreground">Loading map...</p>
-                  </div>
+            {!mapReady && !mapboxError && (
+              <div className="absolute inset-0 bg-muted/50 backdrop-blur-sm rounded-lg flex items-center justify-center">
+                <div className="text-center">
+                  <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-2"></div>
+                  <p className="text-sm text-muted-foreground">Loading map...</p>
                 </div>
-              )}
+              </div>
+            )}
 
-              {loaderState === 'ready' && (
-                <div className="absolute top-4 left-4 bg-background/90 backdrop-blur rounded-lg p-3 shadow-lg">
-                  <div className="flex items-center text-sm">
-                    <MapPin className="h-4 w-4 mr-2 text-primary" />
-                    Click anywhere on the map to select a location
-                  </div>
+            {mapboxError && (
+              <div className="absolute inset-0 bg-muted/50 rounded-lg flex items-center justify-center p-6 text-center">
+                <p className="text-sm text-muted-foreground">{mapboxError}</p>
+              </div>
+            )}
+
+            {mapReady && (
+              <div className="absolute top-4 left-4 bg-background/90 backdrop-blur rounded-lg p-3 shadow-lg">
+                <div className="flex items-center text-sm">
+                  <MapPin className="h-4 w-4 mr-2 text-primary" />
+                  Click anywhere on the map to select a location
                 </div>
-              )}
+              </div>
+            )}
+          </div>
+
+          {/* Manual coordinates entry */}
+          <div className="border rounded-lg p-3 space-y-2">
+            <p className="text-xs font-medium text-muted-foreground">Or enter coordinates manually</p>
+            <div className="flex gap-2">
+              <Input
+                placeholder="Latitude"
+                value={manualLat}
+                onChange={(e) => setManualLat(e.target.value)}
+                inputMode="decimal"
+              />
+              <Input
+                placeholder="Longitude"
+                value={manualLng}
+                onChange={(e) => setManualLng(e.target.value)}
+                inputMode="decimal"
+              />
+              <Button variant="outline" onClick={handleManualCoords}>
+                Use
+              </Button>
             </div>
-          ) : (
-            <div className="flex-1 flex flex-col gap-3 overflow-hidden">
-              {/* Fallback banner */}
-              <div className="flex items-start gap-2 p-3 rounded-lg border border-destructive/30 bg-destructive/5">
-                <AlertTriangle className="h-4 w-4 text-destructive shrink-0 mt-0.5" />
-                <div className="text-sm">
-                  <p className="font-medium text-destructive">Interactive map unavailable</p>
-                  <p className="text-muted-foreground text-xs mt-0.5">
-                    Search by address above, or enter coordinates manually below.
-                  </p>
-                </div>
-              </div>
-
-              {/* Candidate results */}
-              <div className="flex-1 overflow-y-auto rounded-lg border">
-                {candidates.length === 0 && !isSearching && (
-                  <div className="p-6 text-center text-sm text-muted-foreground">
-                    Enter a place name above and press Search to find it.
-                  </div>
-                )}
-                {isSearching && (
-                  <div className="p-6 text-center text-sm text-muted-foreground flex items-center justify-center gap-2">
-                    <Loader2 className="h-4 w-4 animate-spin" /> Searching...
-                  </div>
-                )}
-                <ul className="divide-y">
-                  {candidates.map((c, i) => {
-                    const isSelected =
-                      selectedLocation?.lat === c.lat && selectedLocation?.lng === c.lng;
-                    return (
-                      <li key={i}>
-                        <button
-                          type="button"
-                          onClick={() => setSelectedLocation(c)}
-                          className={`w-full text-left p-3 hover:bg-muted/50 transition-colors flex items-start gap-2 ${
-                            isSelected ? 'bg-primary/10' : ''
-                          }`}
-                        >
-                          <MapPin className={`h-4 w-4 mt-0.5 shrink-0 ${isSelected ? 'text-primary' : 'text-muted-foreground'}`} />
-                          <div className="flex-1 min-w-0">
-                            <p className="text-sm font-medium truncate">{c.address}</p>
-                            <p className="text-xs text-muted-foreground">
-                              {c.lat.toFixed(4)}, {c.lng.toFixed(4)}
-                            </p>
-                          </div>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-
-              {/* Manual coordinates entry */}
-              <div className="border rounded-lg p-3 space-y-2">
-                <p className="text-xs font-medium text-muted-foreground">Or enter coordinates manually</p>
-                <div className="flex gap-2">
-                  <Input
-                    placeholder="Latitude"
-                    value={manualLat}
-                    onChange={(e) => setManualLat(e.target.value)}
-                    inputMode="decimal"
-                  />
-                  <Input
-                    placeholder="Longitude"
-                    value={manualLng}
-                    onChange={(e) => setManualLng(e.target.value)}
-                    inputMode="decimal"
-                  />
-                  <Button variant="outline" onClick={handleManualCoords}>
-                    Use
-                  </Button>
-                </div>
-              </div>
-            </div>
-          )}
+          </div>
 
           {/* Selected Location Info */}
           {selectedLocation && (
@@ -368,8 +267,8 @@ const MapPickerModal: React.FC<MapPickerModalProps> = ({
             <Button variant="outline" onClick={onClose}>
               Cancel
             </Button>
-            <Button 
-              onClick={handleConfirm} 
+            <Button
+              onClick={handleConfirm}
               disabled={!selectedLocation}
               className="gradient-hero text-white border-0"
             >

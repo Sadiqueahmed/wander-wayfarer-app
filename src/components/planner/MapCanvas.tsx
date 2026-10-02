@@ -2,11 +2,12 @@ import React, { useEffect, useRef, useCallback, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { MapPin, Star, Clock, Plus, ExternalLink, RefreshCw, AlertCircle } from 'lucide-react';
-import { useGoogleMaps, isGoogleMapsConfigured, resetGoogleMapsLoader } from '@/config/googleMaps';
+import { MapPin, Star, Plus, ExternalLink, RefreshCw, AlertCircle } from 'lucide-react';
+import { useMapbox, isMapboxConfigured, MAPBOX_STYLE, createDotMarkerEl } from '@/config/mapbox';
 import { decode } from '@googlemaps/polyline-codec';
 import { reverseGeocode } from '@/lib/mapsService';
 import { supabase } from '@/integrations/supabase/client';
+import type mapboxgl from 'mapbox-gl';
 
 interface POI {
   id: string;
@@ -46,6 +47,9 @@ interface MapCanvasProps {
   className?: string;
 }
 
+const ROUTE_SOURCE = 'trip-route';
+const ROUTE_LAYER = 'trip-route-line';
+
 const MapCanvas: React.FC<MapCanvasProps> = ({
   waypoints,
   routeData,
@@ -55,62 +59,41 @@ const MapCanvas: React.FC<MapCanvasProps> = ({
   poiFilters = { fuel: false, food: false },
   isPickerMode = false
 }) => {
-  const { isLoaded: mapsApiReady, error: mapsApiError } = useGoogleMaps();
+  const { isLoaded: mapboxReady, error: mapboxApiError, mapboxgl } = useMapbox();
   const mapContainer = useRef<HTMLDivElement>(null);
-  const map = useRef<google.maps.Map | null>(null);
-  const routePolyline = useRef<google.maps.Polyline | null>(null);
-  const markersRef = useRef<google.maps.Marker[]>([]);
-  const poiMarkersRef = useRef<google.maps.Marker[]>([]);
-  
+  const map = useRef<mapboxgl.Map | null>(null);
+  const markersRef = useRef<mapboxgl.Marker[]>([]);
+  const poiMarkersRef = useRef<mapboxgl.Marker[]>([]);
+
   const [isMapLoaded, setIsMapLoaded] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
   const [selectedPOI, setSelectedPOI] = useState<POI | null>(null);
   const [nearbyPOIs, setNearbyPOIs] = useState<POI[]>([]);
-  const [pickerMarker, setPickerMarker] = useState<google.maps.Marker | null>(null);
+  const [pickerMarker, setPickerMarker] = useState<mapboxgl.Marker | null>(null);
   const [routeLoading, setRouteLoading] = useState(false);
 
-  const handleMapClick = useCallback((e: google.maps.MapMouseEvent) => {
-    if (!isPickerMode || !e.latLng || !onLocationSelect || !map.current) return;
-    
-    const lat = e.latLng.lat();
-    const lng = e.latLng.lng();
-    
-    if (pickerMarker) pickerMarker.setMap(null);
-    
-    const marker = new google.maps.Marker({
-      position: { lat, lng },
-      map: map.current,
-      animation: google.maps.Animation.DROP,
-      icon: {
-        path: google.maps.SymbolPath.CIRCLE,
-        scale: 10,
-        fillColor: '#FF6B00',
-        fillOpacity: 1,
-        strokeColor: '#FFFFFF',
-        strokeWeight: 3
-      },
-      label: { text: '📍', fontSize: '20px' }
-    });
-    
+  const handleMapClick = useCallback((e: mapboxgl.MapMouseEvent) => {
+    if (!isPickerMode || !onLocationSelect || !map.current || !mapboxgl) return;
+
+    const { lat, lng } = e.lngLat;
+
+    if (pickerMarker) pickerMarker.remove();
+
+    const marker = new mapboxgl.Marker({ element: createDotMarkerEl('#FF6B00', '📍', 30) })
+      .setLngLat([lng, lat])
+      .addTo(map.current);
+
     setPickerMarker(marker);
-    
-    const geocoder = new google.maps.Geocoder();
-    geocoder.geocode({ location: { lat, lng } }, (results, status) => {
-      if (status === 'OK' && results?.[0]) {
-        onLocationSelect(lat, lng, results[0].formatted_address);
-      } else {
-        // Browser key may be restricted — resolve server-side instead
-        reverseGeocode(lat, lng).then((address) => onLocationSelect(lat, lng, address));
-      }
-    });
-  }, [isPickerMode, onLocationSelect, pickerMarker]);
 
-  // Initialize map with the hook-provided SDK
+    reverseGeocode(lat, lng).then((address) => onLocationSelect(lat, lng, address));
+  }, [isPickerMode, onLocationSelect, pickerMarker, mapboxgl]);
+
+  // Initialize map
   const initMap = useCallback(() => {
-    if (!mapContainer.current || !mapsApiReady) return;
+    if (!mapContainer.current || !mapboxReady || !mapboxgl) return;
 
-    if (!isGoogleMapsConfigured) {
-      setMapError('Google Maps API key is not configured. Please add VITE_GOOGLE_MAPS_API_KEY in project settings.');
+    if (!isMapboxConfigured) {
+      setMapError('Mapbox token is not configured.');
       return;
     }
 
@@ -118,89 +101,69 @@ const MapCanvas: React.FC<MapCanvasProps> = ({
     setIsMapLoaded(false);
 
     try {
-      map.current = new google.maps.Map(mapContainer.current, {
-        center: { lat: 20.5937, lng: 78.9629 },
+      map.current = new mapboxgl.Map({
+        container: mapContainer.current,
+        style: MAPBOX_STYLE,
+        center: [78.9629, 20.5937],
         zoom: 5,
-        mapTypeControl: true,
-        fullscreenControl: false,
-        streetViewControl: false,
-        zoomControl: true,
-        styles: [
-          { featureType: 'poi', elementType: 'labels', stylers: [{ visibility: 'on' }] }
-        ]
       });
-
-      map.current.addListener('click', handleMapClick);
-      setIsMapLoaded(true);
+      map.current.addControl(new mapboxgl.NavigationControl(), 'bottom-right');
+      map.current.on('click', handleMapClick);
+      map.current.on('load', () => setIsMapLoaded(true));
     } catch (error) {
-      console.error('Error loading Google Maps:', error);
-      setMapError('Failed to load Google Maps. Please check that Maps JavaScript API, Places API, and Geocoding API are enabled in Google Cloud Console.');
+      console.error('Error loading Mapbox:', error);
+      setMapError('Failed to load the map. Please check the Mapbox token configuration.');
     }
-  }, [mapsApiReady, handleMapClick]);
+  }, [mapboxReady, mapboxgl, handleMapClick]);
 
   const handleReloadMap = useCallback(() => {
-    resetGoogleMapsLoader();
-    // Force re-mount by toggling error
-    setMapError(null);
-    setIsMapLoaded(false);
-    // The hook will re-trigger on next render
     window.location.reload();
   }, []);
 
   // Sync API-level errors
   useEffect(() => {
-    if (mapsApiError) setMapError(mapsApiError);
-  }, [mapsApiError]);
+    if (mapboxApiError) setMapError(mapboxApiError);
+  }, [mapboxApiError]);
 
   useEffect(() => {
     initMap();
 
     return () => {
-      markersRef.current.forEach(marker => marker.setMap(null));
-      poiMarkersRef.current.forEach(marker => marker.setMap(null));
-      if (pickerMarker) pickerMarker.setMap(null);
-      if (routePolyline.current) routePolyline.current.setMap(null);
+      markersRef.current.forEach(marker => marker.remove());
+      poiMarkersRef.current.forEach(marker => marker.remove());
+      if (pickerMarker) pickerMarker.remove();
+      map.current?.remove();
+      map.current = null;
     };
   }, [initMap]);
 
   // Update markers & auto-fit bounds when waypoints change
   useEffect(() => {
-    if (!map.current || !isMapLoaded) return;
+    if (!map.current || !isMapLoaded || !mapboxgl) return;
 
-    markersRef.current.forEach(marker => marker.setMap(null));
+    markersRef.current.forEach(marker => marker.remove());
     markersRef.current = [];
 
     const validWaypoints = waypoints.filter(wp => wp.lat !== 0 && wp.lng !== 0);
-    
+
     validWaypoints.forEach((waypoint, index) => {
-      const marker = new google.maps.Marker({
-        position: { lat: waypoint.lat, lng: waypoint.lng },
-        map: map.current!,
-        title: waypoint.name,
+      const color = waypoint.type === 'start' ? '#10B981' :
+                    waypoint.type === 'end' ? '#EF4444' : '#3B82F6';
+      const label = waypoint.type === 'start' ? 'S' :
+                    waypoint.type === 'end' ? 'E' :
+                    String.fromCharCode(65 + validWaypoints.filter((wp, i) => i < index && wp.type === 'waypoint').length);
+
+      const marker = new mapboxgl.Marker({
+        element: createDotMarkerEl(color, label),
         draggable: !!onWaypointDrag,
-        icon: {
-          path: google.maps.SymbolPath.CIRCLE,
-          scale: 8,
-          fillColor: waypoint.type === 'start' ? '#10B981' : 
-                    waypoint.type === 'end' ? '#EF4444' : '#3B82F6',
-          fillOpacity: 1,
-          strokeColor: '#FFFFFF',
-          strokeWeight: 2
-        },
-        label: {
-          text: waypoint.type === 'start' ? 'S' : 
-                waypoint.type === 'end' ? 'E' : 
-                String.fromCharCode(65 + validWaypoints.filter((wp, i) => i < index && wp.type === 'waypoint').length),
-          color: '#FFFFFF',
-          fontWeight: 'bold',
-          fontSize: '12px'
-        }
-      });
+      })
+        .setLngLat([waypoint.lng, waypoint.lat])
+        .addTo(map.current!);
 
       if (onWaypointDrag) {
-        marker.addListener('dragend', (e: google.maps.MapMouseEvent) => {
-          if (!e.latLng) return;
-          onWaypointDrag(waypoint.id, e.latLng.lat(), e.latLng.lng());
+        marker.on('dragend', () => {
+          const pos = marker.getLngLat();
+          onWaypointDrag(waypoint.id, pos.lat, pos.lng);
         });
       }
 
@@ -209,17 +172,11 @@ const MapCanvas: React.FC<MapCanvasProps> = ({
 
     // Auto re-center & fit bounds
     if (validWaypoints.length > 0) {
-      const bounds = new google.maps.LatLngBounds();
-      validWaypoints.forEach(wp => bounds.extend({ lat: wp.lat, lng: wp.lng }));
-      map.current.fitBounds(bounds, { top: 50, right: 50, bottom: 50, left: 50 });
-      
-      google.maps.event.addListenerOnce(map.current, 'bounds_changed', () => {
-        if (map.current && map.current.getZoom()! > 15) {
-          map.current.setZoom(15);
-        }
-      });
+      const bounds = new mapboxgl.LngLatBounds();
+      validWaypoints.forEach(wp => bounds.extend([wp.lng, wp.lat]));
+      map.current.fitBounds(bounds, { padding: 50, maxZoom: 15 });
     }
-  }, [waypoints, isMapLoaded, onWaypointDrag]);
+  }, [waypoints, isMapLoaded, onWaypointDrag, mapboxgl]);
 
   // Fetch route and draw polyline
   useEffect(() => {
@@ -229,11 +186,13 @@ const MapCanvas: React.FC<MapCanvasProps> = ({
     const start = validWaypoints.find(wp => wp.type === 'start');
     const end = validWaypoints.find(wp => wp.type === 'end');
 
+    const clearRoute = () => {
+      if (map.current?.getLayer(ROUTE_LAYER)) map.current.removeLayer(ROUTE_LAYER);
+      if (map.current?.getSource(ROUTE_SOURCE)) map.current.removeSource(ROUTE_SOURCE);
+    };
+
     if (!start || !end) {
-      if (routePolyline.current) {
-        routePolyline.current.setMap(null);
-        routePolyline.current = null;
-      }
+      clearRoute();
       return;
     }
 
@@ -251,20 +210,27 @@ const MapCanvas: React.FC<MapCanvasProps> = ({
         });
 
         if (error) throw error;
-        if (!data?.encodedPolyline) return;
+        if (!data?.encodedPolyline || !map.current) return;
 
-        const decoded = decode(data.encodedPolyline);
-        const path = decoded.map(([lat, lng]: [number, number]) => ({ lat, lng }));
+        const decoded = decode(data.encodedPolyline) as [number, number][];
+        // decoded pairs are [lat, lng] — Mapbox GeoJSON wants [lng, lat]
+        const coordinates = decoded.map(([lat, lng]) => [lng, lat]);
 
-        if (routePolyline.current) routePolyline.current.setMap(null);
-
-        routePolyline.current = new google.maps.Polyline({
-          path,
-          geodesic: true,
-          strokeColor: '#FF8C00',
-          strokeOpacity: 0.85,
-          strokeWeight: 5,
-          map: map.current,
+        clearRoute();
+        map.current.addSource(ROUTE_SOURCE, {
+          type: 'geojson',
+          data: {
+            type: 'Feature',
+            properties: {},
+            geometry: { type: 'LineString', coordinates },
+          },
+        });
+        map.current.addLayer({
+          id: ROUTE_LAYER,
+          type: 'line',
+          source: ROUTE_SOURCE,
+          layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: { 'line-color': '#FF8C00', 'line-width': 5, 'line-opacity': 0.85 },
         });
       } catch (err) {
         console.error('Route fetch error:', err);
@@ -278,12 +244,13 @@ const MapCanvas: React.FC<MapCanvasProps> = ({
 
   // POI display
   useEffect(() => {
-    if (!map.current || !showPOIs || (!poiFilters.fuel && !poiFilters.food)) {
-      poiMarkersRef.current.forEach(marker => marker.setMap(null));
-      poiMarkersRef.current = [];
-      setNearbyPOIs([]);
-      return;
-    }
+    if (!map.current || !isMapLoaded || !mapboxgl) return;
+
+    poiMarkersRef.current.forEach(marker => marker.remove());
+    poiMarkersRef.current = [];
+    setNearbyPOIs([]);
+
+    if (!showPOIs || (!poiFilters.fuel && !poiFilters.food)) return;
 
     const validWaypoints = waypoints.filter(wp => wp.lat !== 0 && wp.lng !== 0);
     if (validWaypoints.length === 0) return;
@@ -315,32 +282,29 @@ const MapCanvas: React.FC<MapCanvasProps> = ({
             }));
 
           setNearbyPOIs(prev => {
-                const combined = [...prev, ...pois];
-                return combined.filter((poi, idx, self) => self.findIndex(p => p.id === poi.id) === idx).slice(0, 10);
-              });
+            const combined = [...prev, ...pois];
+            return combined.filter((poi, idx, self) => self.findIndex(p => p.id === poi.id) === idx).slice(0, 10);
+          });
 
-          if (!map.current) return;
+          if (!map.current || !mapboxgl) return;
           pois.forEach(poi => {
-                const poiMarker = new google.maps.Marker({
-                  position: { lat: poi.lat, lng: poi.lng },
-                  map: map.current!,
-                  title: poi.name,
-                  icon: {
-                    url: poi.type === 'fuel'
-                      ? 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTMgMThIMS41QzEuMjIzODYgMTggMSAxNy43NzYxIDEgMTcuNUMxIDE3LjIyMzkgMS4yMjM4NiAxNyAxLjUgMTdIM1YxOFpNMjIuNSAxN0gyMVYxOEgyMi41QzIyLjc3NjEgMTggMjMgMTcuNzc2MSAyMyAxNy41QzIzIDE3LjIyMzkgMjIuNzc2MSAxNyAyMi41IDE3WiIgZmlsbD0iIzMzNzNkYyIvPgo8L3N2Zz4K'
-                      : 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTEyIDJDNi40OCAyIDIgNi40OCAyIDEyUzYuNDggMjIgMTIgMjJTMjIgMTcuNTIgMjIgMTJTMTcuNTIgMiAxMiAyWk0xMyAxN0g5VjE1SDEzVjE3Wk0xNSAxM0g5VjExSDE1VjEzWiIgZmlsbD0iI2Y1OTcwMyIvPgo8L3N2Zz4K',
-                    scaledSize: new google.maps.Size(24, 24)
-                  }
-                });
-                poiMarker.addListener('click', () => setSelectedPOI(poi));
-                poiMarkersRef.current.push(poiMarker);
-              });
+            const poiMarker = new mapboxgl.Marker({
+              element: createDotMarkerEl(poi.type === 'fuel' ? '#3373dc' : '#f59703', poi.type === 'fuel' ? '⛽' : '🍽', 24),
+            })
+              .setLngLat([poi.lng, poi.lat])
+              .addTo(map.current!);
+            poiMarker.getElement().addEventListener('click', (ev) => {
+              ev.stopPropagation();
+              setSelectedPOI(poi);
+            });
+            poiMarkersRef.current.push(poiMarker);
+          });
         } catch (err) {
           console.error('Nearby POI fetch failed:', err);
         }
       });
     });
-  }, [showPOIs, poiFilters, waypoints, isMapLoaded]);
+  }, [showPOIs, poiFilters, waypoints, isMapLoaded, mapboxgl]);
 
   const addStopFromPOI = (poi: POI) => {
     if (onLocationSelect) {
@@ -372,7 +336,7 @@ const MapCanvas: React.FC<MapCanvasProps> = ({
     <div className="relative h-full min-h-[400px]">
       <div className="w-full h-full rounded-xl overflow-hidden border">
         <div ref={mapContainer} className="w-full h-full min-h-[400px] md:min-h-[500px]" />
-        
+
         {!isMapLoaded && (
           <div className="absolute inset-0 bg-muted/50 backdrop-blur-sm rounded-lg flex items-center justify-center">
             <div className="text-center">
