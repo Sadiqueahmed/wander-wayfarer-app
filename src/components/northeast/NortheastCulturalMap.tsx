@@ -1,12 +1,13 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { MapPin, Layers, PartyPopper, Calendar, X, Route } from 'lucide-react';
-import { useGoogleMaps } from '@/config/googleMaps';
+import { Layers, PartyPopper, Route } from 'lucide-react';
+import { useMapbox, MAPBOX_STYLE, createPinMarkerEl } from '@/config/mapbox';
+import type mapboxgl from 'mapbox-gl';
 
 /* ─── Tribal regions: approximate polygon boundaries ─── */
 const TRIBAL_REGIONS = [
@@ -237,7 +238,6 @@ function getFestivalStatus(festival: typeof FESTIVALS[0]): FestivalStatus {
 
   if (now >= start && now <= end) return 'active';
   if (now < start) return 'upcoming';
-  // If past in current year, show as upcoming for next year
   return 'upcoming';
 }
 
@@ -249,82 +249,114 @@ function daysUntilFestival(festival: typeof FESTIVALS[0]): number {
   return Math.ceil((start.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
 }
 
+function pinSvg(color: string, scale = 1): string {
+  const w = Math.round(24 * scale);
+  const h = Math.round(32 * scale);
+  return (
+    'data:image/svg+xml;charset=UTF-8,' +
+    encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 24 32"><path d="M12 0C5.4 0 0 5.4 0 12c0 8.4 12 20 12 20s12-11.6 12-20C24 5.4 18.6 0 12 0z" fill="${color}" stroke="#fff" stroke-width="1.5"/><circle cx="12" cy="12" r="4.5" fill="#fff"/></svg>`
+    )
+  );
+}
+
 interface NortheastCulturalMapProps {
   className?: string;
 }
 
 const NortheastCulturalMap: React.FC<NortheastCulturalMapProps> = ({ className = '' }) => {
   const navigate = useNavigate();
-  const { isLoaded: mapsApiReady, error: mapsApiError } = useGoogleMaps();
+  const { isLoaded: mapboxReady, error: mapboxApiError, mapboxgl } = useMapbox();
   const mapContainer = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<google.maps.Map | null>(null);
+  const mapRef = useRef<mapboxgl.Map | null>(null);
   const [isMapLoaded, setIsMapLoaded] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
 
   const [showTribes, setShowTribes] = useState(false);
   const [showFestivals, setShowFestivals] = useState(true);
 
-  const polygonsRef = useRef<google.maps.Polygon[]>([]);
-  const festivalMarkersRef = useRef<google.maps.Marker[]>([]);
-  const infoWindowRef = useRef<google.maps.InfoWindow | null>(null);
+  const festivalMarkersRef = useRef<mapboxgl.Marker[]>([]);
+  const tribeLabelMarkersRef = useRef<mapboxgl.Marker[]>([]);
+  const popupRef = useRef<mapboxgl.Popup | null>(null);
 
   const [selectedRegion, setSelectedRegion] = useState<typeof TRIBAL_REGIONS[0] | null>(null);
   const [selectedFestival, setSelectedFestival] = useState<typeof FESTIVALS[0] | null>(null);
 
   // Sync API-level errors
   useEffect(() => {
-    if (mapsApiError) setMapError(mapsApiError);
-  }, [mapsApiError]);
+    if (mapboxApiError) setMapError(mapboxApiError);
+  }, [mapboxApiError]);
 
-  // Initialise map — only after SDK is ready
+  // Initialise map
   useEffect(() => {
-    if (!mapsApiReady || !mapContainer.current) return;
+    if (!mapboxReady || !mapboxgl || !mapContainer.current) return;
 
     setMapError(null);
 
     try {
-      mapRef.current = new google.maps.Map(mapContainer.current, {
-        center: { lat: 26.2, lng: 92.5 },
+      mapRef.current = new mapboxgl.Map({
+        container: mapContainer.current,
+        style: MAPBOX_STYLE,
+        center: [92.5, 26.2],
         zoom: 7,
-        mapTypeControl: false,
-        fullscreenControl: true,
-        streetViewControl: false,
-        zoomControl: true,
       });
-
-      infoWindowRef.current = new google.maps.InfoWindow();
-      setIsMapLoaded(true);
+      mapRef.current.addControl(new mapboxgl.NavigationControl(), 'bottom-right');
+      mapRef.current.addControl(new mapboxgl.FullscreenControl(), 'bottom-right');
+      mapRef.current.on('load', () => setIsMapLoaded(true));
     } catch (error) {
       setIsMapLoaded(false);
-      setMapError('We could not load the Northeast cultural map. Please verify the Google Maps API configuration.');
+      setMapError('We could not load the Northeast cultural map. Please verify the Mapbox configuration.');
       console.error(error);
     }
 
     return () => {
-      polygonsRef.current.forEach((p) => p.setMap(null));
-      festivalMarkersRef.current.forEach((m) => m.setMap(null));
+      festivalMarkersRef.current.forEach((m) => m.remove());
+      festivalMarkersRef.current = [];
+      tribeLabelMarkersRef.current.forEach((m) => m.remove());
+      tribeLabelMarkersRef.current = [];
+      mapRef.current?.remove();
+      mapRef.current = null;
     };
-  }, [mapsApiReady]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mapboxReady, mapboxgl]);
 
-  // ── Tribal polygons ──
+  // ── Tribal polygons (GeoJSON fill + line layers) ──
   useEffect(() => {
-    if (!mapRef.current || !isMapLoaded) return;
+    const map = mapRef.current;
+    if (!map || !isMapLoaded || !mapboxgl) return;
 
-    // Clear previous
-    polygonsRef.current.forEach((p) => p.setMap(null));
-    polygonsRef.current = [];
+    // Clear previous layers/sources
+    TRIBAL_REGIONS.forEach((_, i) => {
+      if (map.getLayer(`tribe-fill-${i}`)) map.removeLayer(`tribe-fill-${i}`);
+      if (map.getLayer(`tribe-line-${i}`)) map.removeLayer(`tribe-line-${i}`);
+      if (map.getSource(`tribe-${i}`)) map.removeSource(`tribe-${i}`);
+    });
+    tribeLabelMarkersRef.current.forEach((m) => m.remove());
+    tribeLabelMarkersRef.current = [];
 
     if (!showTribes) return;
 
-    TRIBAL_REGIONS.forEach((region) => {
-      const polygon = new google.maps.Polygon({
-        paths: region.paths,
-        strokeColor: region.color,
-        strokeOpacity: 0.85,
-        strokeWeight: 2,
-        fillColor: region.color,
-        fillOpacity: 0.2,
-        map: mapRef.current!,
+    TRIBAL_REGIONS.forEach((region, i) => {
+      const ring = [...region.paths, region.paths[0]].map((p) => [p.lng, p.lat]);
+      map.addSource(`tribe-${i}`, {
+        type: 'geojson',
+        data: {
+          type: 'Feature',
+          properties: {},
+          geometry: { type: 'Polygon', coordinates: [ring] },
+        },
+      });
+      map.addLayer({
+        id: `tribe-fill-${i}`,
+        type: 'fill',
+        source: `tribe-${i}`,
+        paint: { 'fill-color': region.color, 'fill-opacity': 0.2 },
+      });
+      map.addLayer({
+        id: `tribe-line-${i}`,
+        type: 'line',
+        source: `tribe-${i}`,
+        paint: { 'line-color': region.color, 'line-width': 2, 'line-opacity': 0.85 },
       });
 
       // Label marker at centroid
@@ -332,109 +364,89 @@ const NortheastCulturalMap: React.FC<NortheastCulturalMapProps> = ({ className =
         (acc, p) => ({ lat: acc.lat + p.lat / region.paths.length, lng: acc.lng + p.lng / region.paths.length }),
         { lat: 0, lng: 0 }
       );
+      const labelEl = document.createElement('div');
+      labelEl.textContent = region.tribe;
+      labelEl.style.cssText = `color:${region.color};font-weight:700;font-size:11px;text-shadow:0 0 4px #fff,0 0 4px #fff;pointer-events:none;`;
+      const labelMarker = new mapboxgl.Marker({ element: labelEl })
+        .setLngLat([centroid.lng, centroid.lat])
+        .addTo(map);
+      tribeLabelMarkersRef.current.push(labelMarker);
 
-      const label = new google.maps.Marker({
-        position: centroid,
-        map: mapRef.current!,
-        icon: {
-          path: google.maps.SymbolPath.CIRCLE,
-          scale: 0,
-        },
-        label: {
-          text: region.tribe,
-          color: region.color,
-          fontWeight: 'bold',
-          fontSize: '11px',
-          className: 'tribal-label',
-        },
-      });
-
-      polygon.addListener('click', () => {
+      map.on('click', `tribe-fill-${i}`, () => {
         setSelectedRegion(region);
         setSelectedFestival(null);
-        if (infoWindowRef.current) {
-          infoWindowRef.current.setContent(`
+        popupRef.current?.remove();
+        popupRef.current = new mapboxgl.Popup({ offset: 14 })
+          .setLngLat([centroid.lng, centroid.lat])
+          .setHTML(`
             <div style="padding:8px;max-width:220px;">
               <h3 style="margin:0 0 4px;font-weight:700;color:${region.color};">${region.tribe}</h3>
               <p style="margin:0 0 2px;font-size:12px;color:#666;">${region.name}, ${region.state}</p>
               <p style="margin:0;font-size:12px;">${region.description}</p>
             </div>
-          `);
-          infoWindowRef.current.setPosition(centroid);
-          infoWindowRef.current.open(mapRef.current!);
-        }
+          `)
+          .addTo(map);
       });
-
-      polygonsRef.current.push(polygon as any);
-      // Store label marker for cleanup too
-      festivalMarkersRef.current.push(label); // reusing ref for convenience
+      map.on('mouseenter', `tribe-fill-${i}`, () => { map.getCanvas().style.cursor = 'pointer'; });
+      map.on('mouseleave', `tribe-fill-${i}`, () => { map.getCanvas().style.cursor = ''; });
     });
-  }, [showTribes, isMapLoaded]);
+
+    return () => {
+      TRIBAL_REGIONS.forEach((_, i) => {
+        if (map.getLayer(`tribe-fill-${i}`)) map.removeLayer(`tribe-fill-${i}`);
+        if (map.getLayer(`tribe-line-${i}`)) map.removeLayer(`tribe-line-${i}`);
+        if (map.getSource(`tribe-${i}`)) map.removeSource(`tribe-${i}`);
+      });
+    };
+  }, [showTribes, isMapLoaded, mapboxgl]);
 
   // ── Festival markers ──
   useEffect(() => {
-    if (!mapRef.current || !isMapLoaded) return;
+    const map = mapRef.current;
+    if (!map || !isMapLoaded || !mapboxgl) return;
 
-    // Clear previous festival markers only (not tribe labels when tribes off)
-    // We rebuild all festival markers here
-    const oldFestival = festivalMarkersRef.current;
-    // Keep tribal label markers if tribes are on — simpler: clear all & rebuild tribes too
+    festivalMarkersRef.current.forEach((m) => m.remove());
     festivalMarkersRef.current = [];
 
-    if (!showFestivals) {
-      oldFestival.forEach((m) => m.setMap(null));
-      return;
-    }
-
-    // Remove only markers that aren't polygon labels (polygon labels get recreated in tribes effect)
-    oldFestival.forEach((m) => m.setMap(null));
+    if (!showFestivals) return;
 
     FESTIVALS.forEach((fest) => {
       const status = getFestivalStatus(fest);
       const isActive = status === 'active';
       const days = daysUntilFestival(fest);
 
-      const marker = new google.maps.Marker({
-        position: { lat: fest.lat, lng: fest.lng },
-        map: mapRef.current!,
-        title: fest.name,
-        animation: isActive ? google.maps.Animation.BOUNCE : undefined,
-        icon: {
-          path: 'M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z',
-          fillColor: fest.color,
-          fillOpacity: 1,
-          strokeColor: '#fff',
-          strokeWeight: 2,
-          scale: isActive ? 1.8 : 1.3,
-          anchor: new google.maps.Point(12, 24),
-        },
-      });
+      const el = createPinMarkerEl(pinSvg(fest.color, isActive ? 1.4 : 1.1));
+      if (isActive) el.classList.add('animate-bounce');
 
-      marker.addListener('click', () => {
+      const marker = new mapboxgl.Marker({ element: el, anchor: 'bottom' })
+        .setLngLat([fest.lng, fest.lat])
+        .addTo(map);
+
+      marker.getElement().addEventListener('click', (ev) => {
+        ev.stopPropagation();
         setSelectedFestival(fest);
         setSelectedRegion(null);
-        if (infoWindowRef.current) {
-          const badge =
-            isActive
-              ? '<span style="background:#16a34a;color:#fff;padding:2px 8px;border-radius:9999px;font-size:11px;font-weight:600;">🎉 Happening Now!</span>'
-              : `<span style="background:#f59e0b;color:#fff;padding:2px 8px;border-radius:9999px;font-size:11px;font-weight:600;">📅 In ${days} days</span>`;
+        const badge = isActive
+          ? '<span style="background:#16a34a;color:#fff;padding:2px 8px;border-radius:9999px;font-size:11px;font-weight:600;">🎉 Happening Now!</span>'
+          : `<span style="background:#f59e0b;color:#fff;padding:2px 8px;border-radius:9999px;font-size:11px;font-weight:600;">📅 In ${days} days</span>`;
 
-          infoWindowRef.current.setContent(`
+        popupRef.current?.remove();
+        popupRef.current = new mapboxgl.Popup({ offset: 20 })
+          .setLngLat([fest.lng, fest.lat])
+          .setHTML(`
             <div style="padding:8px;max-width:240px;">
               <h3 style="margin:0 0 4px;font-weight:700;color:${fest.color};">${fest.name}</h3>
               <p style="margin:0 0 6px;font-size:12px;color:#666;">${fest.state} · ${fest.tribe}</p>
               <div style="margin-bottom:6px;">${badge}</div>
               <p style="margin:0;font-size:12px;">${fest.description}</p>
             </div>
-          `);
-          infoWindowRef.current.setPosition({ lat: fest.lat, lng: fest.lng });
-          infoWindowRef.current.open(mapRef.current!);
-        }
+          `)
+          .addTo(map);
       });
 
       festivalMarkersRef.current.push(marker);
     });
-  }, [showFestivals, isMapLoaded]);
+  }, [showFestivals, isMapLoaded, mapboxgl]);
 
   // Sort festivals: active first, then by days-until
   const sortedFestivals = [...FESTIVALS].sort((a, b) => {
@@ -496,8 +508,7 @@ const NortheastCulturalMap: React.FC<NortheastCulturalMapProps> = ({ className =
                     <button
                       onClick={() => {
                         if (mapRef.current) {
-                          mapRef.current.panTo({ lat: fest.lat, lng: fest.lng });
-                          mapRef.current.setZoom(9);
+                          mapRef.current.flyTo({ center: [fest.lng, fest.lat], zoom: 9 });
                         }
                         setSelectedFestival(fest);
                       }}

@@ -6,7 +6,7 @@
  * Data derived from the Government of Arunachal Pradesh eILP portal
  * (eilp.arunachal.gov.in) and the Government of Nagaland ILP portal
  * (ilp.nagaland.gov.in). Falls back to a list-only view if the map SDK
- * cannot load (e.g. API key referrer restrictions).
+ * cannot load.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -14,7 +14,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ShieldCheck, MapPin, Search, ExternalLink, Navigation, Landmark } from "lucide-react";
-import { useGoogleMaps } from "@/config/googleMaps";
+import { useMapbox, MAPBOX_STYLE, createPinMarkerEl } from "@/config/mapbox";
+import type mapboxgl from "mapbox-gl";
 import {
   ILP_CHECK_GATES,
   ILP_TOURIST_PLACES,
@@ -71,11 +72,11 @@ const ILP_STATES = {
 type StateKey = keyof typeof ILP_STATES;
 
 export default function IlpCheckGateMap({ className = "" }: { className?: string }) {
-  const { isLoaded, error, google } = useGoogleMaps();
+  const { isLoaded, error, mapboxgl } = useMapbox();
   const containerRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<google.maps.Map | null>(null);
-  const markersRef = useRef<google.maps.Marker[]>([]);
-  const infoRef = useRef<google.maps.InfoWindow | null>(null);
+  const mapRef = useRef<mapboxgl.Map | null>(null);
+  const markersRef = useRef<mapboxgl.Marker[]>([]);
+  const popupRef = useRef<mapboxgl.Popup | null>(null);
 
   const [stateKey, setStateKey] = useState<StateKey>("arunachal");
   const [query, setQuery] = useState("");
@@ -94,93 +95,94 @@ export default function IlpCheckGateMap({ className = "" }: { className?: string
     );
   }, [query, district, active]);
 
-
   const [mapReady, setMapReady] = useState(false);
 
   // Initialise the map once
   useEffect(() => {
-    if (!isLoaded || !google || !containerRef.current || mapRef.current) return;
-    let cancelled = false;
-    (async () => {
-      const { Map, InfoWindow } = (await google.maps.importLibrary("maps")) as google.maps.MapsLibrary;
-      if (cancelled || !containerRef.current) return;
-      mapRef.current = new Map(containerRef.current, {
-        center: active.center,
-        zoom: active.zoom,
-        mapTypeId: "terrain",
-        mapTypeControl: false,
-        streetViewControl: false,
-        fullscreenControl: true,
-        gestureHandling: "greedy",
-      });
-      infoRef.current = new InfoWindow();
-      setMapReady(true);
-    })();
+    if (!isLoaded || !mapboxgl || !containerRef.current || mapRef.current) return;
+
+    mapRef.current = new mapboxgl.Map({
+      container: containerRef.current,
+      style: MAPBOX_STYLE,
+      center: [active.center.lng, active.center.lat],
+      zoom: active.zoom,
+    });
+    mapRef.current.addControl(new mapboxgl.FullscreenControl(), 'bottom-right');
+    mapRef.current.on('load', () => setMapReady(true));
+
     return () => {
-      cancelled = true;
+      mapRef.current?.remove();
+      mapRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isLoaded, google]);
+  }, [isLoaded, mapboxgl]);
 
+  // Re-center when the state switch changes
+  useEffect(() => {
+    if (!mapReady || !mapRef.current) return;
+    mapRef.current.jumpTo({ center: [active.center.lng, active.center.lat], zoom: active.zoom });
+  }, [stateKey, mapReady, active]);
 
   // Draw markers whenever the filters change
   useEffect(() => {
-    if (!mapReady || !google || !mapRef.current) return;
-    markersRef.current.forEach((m) => m.setMap(null));
+    if (!mapReady || !mapboxgl || !mapRef.current) return;
+    markersRef.current.forEach((m) => m.remove());
     markersRef.current = [];
+    popupRef.current?.remove();
 
-    const bounds = new google.maps.LatLngBounds();
+    const bounds = new mapboxgl.LngLatBounds();
+    const map = mapRef.current;
 
     gates.forEach((g) => {
-      const marker = new google.maps.Marker({
-        position: { lat: g.lat, lng: g.lng },
-        map: mapRef.current!,
-        title: `${g.name} check gate`,
-        icon: { url: GATE_PIN, scaledSize: new google.maps.Size(26, 33) },
-      });
-      marker.addListener("click", () => {
+      const marker = new mapboxgl.Marker({ element: createPinMarkerEl(GATE_PIN), anchor: 'bottom' })
+        .setLngLat([g.lng, g.lat])
+        .addTo(map);
+      marker.getElement().addEventListener("click", (ev) => {
+        ev.stopPropagation();
         setSelected(g);
-        infoRef.current?.setContent(
-          `<div style="font:600 13px system-ui;padding:2px 4px">${g.name} Check Gate<div style="font:400 12px system-ui;color:#666;margin-top:2px">${g.district} district</div></div>`
-        );
-        infoRef.current?.open({ anchor: marker, map: mapRef.current! });
+        popupRef.current?.remove();
+        popupRef.current = new mapboxgl.Popup({ offset: 24 })
+          .setLngLat([g.lng, g.lat])
+          .setHTML(
+            `<div style="font:600 13px system-ui;padding:2px 4px">${g.name} Check Gate<div style="font:400 12px system-ui;color:#666;margin-top:2px">${g.district} district</div></div>`
+          )
+          .addTo(map);
       });
       markersRef.current.push(marker);
-      bounds.extend(marker.getPosition()!);
+      bounds.extend([g.lng, g.lat]);
     });
 
     if (showPlaces) {
       active.places.forEach((p) => {
-        const marker = new google.maps.Marker({
-          position: { lat: p.lat, lng: p.lng },
-          map: mapRef.current!,
-          title: p.name,
-          icon: { url: PLACE_PIN, scaledSize: new google.maps.Size(26, 33) },
-        });
-        marker.addListener("click", () => {
-          infoRef.current?.setContent(
-            `<div style="font:600 13px system-ui;padding:2px 4px">${p.name}<div style="font:400 12px system-ui;color:#666;margin-top:2px">${
-              p.entryPoint ? `Entry via ${p.entryPoint} gate` : active.placeLegend
-            }</div></div>`
-          );
-          infoRef.current?.open({ anchor: marker, map: mapRef.current! });
+        const marker = new mapboxgl.Marker({ element: createPinMarkerEl(PLACE_PIN), anchor: 'bottom' })
+          .setLngLat([p.lng, p.lat])
+          .addTo(map);
+        marker.getElement().addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          popupRef.current?.remove();
+          popupRef.current = new mapboxgl.Popup({ offset: 24 })
+            .setLngLat([p.lng, p.lat])
+            .setHTML(
+              `<div style="font:600 13px system-ui;padding:2px 4px">${p.name}<div style="font:400 12px system-ui;color:#666;margin-top:2px">${
+                p.entryPoint ? `Entry via ${p.entryPoint} gate` : active.placeLegend
+              }</div></div>`
+            )
+            .addTo(map);
         });
         markersRef.current.push(marker);
-        bounds.extend(marker.getPosition()!);
+        bounds.extend([p.lng, p.lat]);
       });
     }
 
     if (!bounds.isEmpty()) {
-      mapRef.current.fitBounds(bounds, 40);
+      map.fitBounds(bounds, { padding: 40 });
     }
-  }, [gates, showPlaces, mapReady, google, active]);
-
+  }, [gates, showPlaces, mapReady, mapboxgl, active]);
 
   const focusGate = (g: IlpCheckGate) => {
     setSelected(g);
     if (mapRef.current) {
-      mapRef.current.panTo({ lat: g.lat, lng: g.lng });
-      mapRef.current.setZoom(11);
+      mapRef.current.flyTo({ center: [g.lng, g.lat], zoom: 11 });
     }
   };
 
@@ -250,7 +252,6 @@ export default function IlpCheckGateMap({ className = "" }: { className?: string
         ))}
       </div>
 
-
       <div className="grid lg:grid-cols-3 gap-4">
         {/* Map */}
         <Card className="lg:col-span-2 overflow-hidden">
@@ -260,7 +261,7 @@ export default function IlpCheckGateMap({ className = "" }: { className?: string
                 <MapPin className="h-8 w-8 text-muted-foreground mb-2" />
                 <p className="text-sm font-medium">Interactive map unavailable</p>
                 <p className="text-xs text-muted-foreground mt-1 max-w-sm">
-                  All {active.gates.length} check gates are still listed alongside — tap any gate to open it in Google Maps.
+                  All {active.gates.length} check gates are still listed alongside — tap any gate to open directions.
                 </p>
               </div>
             ) : (
@@ -336,7 +337,6 @@ export default function IlpCheckGateMap({ className = "" }: { className?: string
             </div>
             <Badge variant="outline" className="mt-3 text-[10px] font-normal leading-snug whitespace-normal text-left">
               {active.credit}
-
             </Badge>
           </CardContent>
         </Card>
