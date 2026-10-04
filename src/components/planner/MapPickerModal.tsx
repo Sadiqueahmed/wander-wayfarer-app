@@ -1,10 +1,17 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
+import mapboxgl from 'mapbox-gl';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Search, MapPin, AlertTriangle, Loader2 } from 'lucide-react';
-import { useGoogleMaps } from '@/config/googleMaps';
-import { supabase } from '@/integrations/supabase/client';
+import { Search, MapPin, Loader2, Check } from 'lucide-react';
+import {
+  MAPBOX_TOKEN,
+  isMapboxConfigured,
+  MAP_STYLES,
+  NORTHEAST_CENTER,
+  isValidCoordinate,
+} from '@/config/mapbox';
+import { searchPlaces, reverseGeocode, type GeocodeResult } from '@/lib/mapbox/geocoding';
 import { toast } from 'sonner';
 
 interface MapPickerModalProps {
@@ -14,387 +21,262 @@ interface MapPickerModalProps {
   initialCenter?: { lat: number; lng: number };
 }
 
-interface GeocodeCandidate {
-  lat: number;
-  lng: number;
-  address: string;
-}
-
-type LoaderState = 'loading' | 'ready' | 'error';
-
 const MapPickerModal: React.FC<MapPickerModalProps> = ({
   open,
   onClose,
   onSelect,
-  initialCenter = { lat: 20.5937, lng: 78.9629 }
+  initialCenter,
 }) => {
   const mapContainer = useRef<HTMLDivElement>(null);
-  const map = useRef<google.maps.Map | null>(null);
-  const marker = useRef<google.maps.Marker | null>(null);
+  const map = useRef<mapboxgl.Map | null>(null);
+  const marker = useRef<mapboxgl.Marker | null>(null);
+
   const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<GeocodeResult[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
   const [selectedLocation, setSelectedLocation] = useState<{
     lat: number;
     lng: number;
     address: string;
   } | null>(null);
-  const [loaderState, setLoaderState] = useState<LoaderState>('loading');
-  const [candidates, setCandidates] = useState<GeocodeCandidate[]>([]);
-  const [isSearching, setIsSearching] = useState(false);
   const [manualLat, setManualLat] = useState('');
   const [manualLng, setManualLng] = useState('');
 
-  const { isLoaded: mapsApiReady, error: mapsApiError } = useGoogleMaps();
+  const initCenter: [number, number] =
+    initialCenter && isValidCoordinate(initialCenter.lat, initialCenter.lng)
+      ? [initialCenter.lng, initialCenter.lat]
+      : NORTHEAST_CENTER;
 
+  // Initialize Mapbox map inside modal
   useEffect(() => {
-    if (!open) return;
+    if (!open || !mapContainer.current) return;
 
-    // Reset state on open
-    setLoaderState('loading');
-    setCandidates([]);
-    setSelectedLocation(null);
-    setSearchQuery('');
-    setManualLat('');
-    setManualLng('');
+    if (!isMapboxConfigured) {
+      toast.error('Mapbox token not configured in .env');
+      return;
+    }
 
-    // Hook gm_authFailure (fires for ApiTargetBlockedMapError, RefererNotAllowedMapError, etc.)
-    const prevAuthFailure = (window as any).gm_authFailure;
-    (window as any).gm_authFailure = () => {
-      console.warn('Google Maps auth failure — switching to fallback picker');
-      setLoaderState('error');
+    mapboxgl.accessToken = MAPBOX_TOKEN;
+
+    const mapInstance = new mapboxgl.Map({
+      container: mapContainer.current,
+      style: MAP_STYLES.outdoors,
+      center: initCenter,
+      zoom: 6,
+    });
+
+    mapInstance.addControl(new mapboxgl.NavigationControl(), 'top-right');
+
+    const updateMarkerAt = (lng: number, lat: number) => {
+      if (marker.current) {
+        marker.current.setLngLat([lng, lat]);
+      } else {
+        const el = document.createElement('div');
+        el.className =
+          'w-7 h-7 rounded-full bg-orange-600 border-2 border-white shadow-xl flex items-center justify-center text-white text-xs font-bold';
+        el.textContent = '📍';
+        marker.current = new mapboxgl.Marker({ element: el })
+          .setLngLat([lng, lat])
+          .addTo(mapInstance);
+      }
     };
 
-    // If hook reported an error, go straight to fallback
-    if (mapsApiError) {
-      setLoaderState('error');
-      return () => {
-        (window as any).gm_authFailure = prevAuthFailure;
-      };
-    }
+    mapInstance.on('click', async (e) => {
+      const { lng, lat } = e.lngLat;
+      updateMarkerAt(lng, lat);
 
-    // If hook hasn't loaded yet, wait
-    if (!mapsApiReady) {
-      return () => {
-        (window as any).gm_authFailure = prevAuthFailure;
-      };
-    }
+      const geo = await reverseGeocode(lat, lng);
+      const address = geo?.address || `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+      setSelectedLocation({ lat, lng, address });
+      setManualLat(lat.toFixed(5));
+      setManualLng(lng.toFixed(5));
+    });
 
-    let cancelled = false;
+    map.current = mapInstance;
 
-    // SDK is ready — init map directly
-    if (!mapContainer.current) return;
-
-    try {
-      map.current = new google.maps.Map(mapContainer.current, {
-        center: initialCenter,
-        zoom: 6,
-        mapTypeControl: true,
-        fullscreenControl: false,
-        streetViewControl: false,
-        zoomControl: true,
-      });
-
-      // Detect tilesloaded vs error — if no tiles within 6s, assume blocked
-      const tilesTimeout = setTimeout(() => {
-        if (!cancelled && loaderState !== 'ready') {
-          setLoaderState((prev) => (prev === 'loading' ? 'error' : prev));
-        }
-      }, 6000);
-
-      google.maps.event.addListenerOnce(map.current, 'tilesloaded', () => {
-        clearTimeout(tilesTimeout);
-        if (!cancelled) setLoaderState('ready');
-      });
-
-      // Add click handler
-      map.current.addListener('click', async (e: google.maps.MapMouseEvent) => {
-      if (!e.latLng) return;
-      
-      const lat = e.latLng.lat();
-      const lng = e.latLng.lng();
-      
-      // Remove existing marker
-      if (marker.current) {
-        marker.current.setMap(null);
-      }
-
-      // Add new marker
-      marker.current = new google.maps.Marker({
-        position: { lat, lng },
-        map: map.current!,
-        title: 'Selected Location'
-      });
-
-      // Reverse geocode via edge function (works even with restricted browser key)
-      try {
-        const { data } = await supabase.functions.invoke('geocoding', {
-          body: { address: `${lat},${lng}` },
-        });
-        const address = data?.results?.[0]?.formatted_address || `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
-        setSelectedLocation({ lat, lng, address });
-      } catch (error) {
-        console.error('Reverse geocoding error:', error);
-        setSelectedLocation({ lat, lng, address: `${lat.toFixed(4)}, ${lng.toFixed(4)}` });
-      }
-      });
-    } catch (err) {
-      console.error('Error initializing Google Map:', err);
-      if (!cancelled) setLoaderState('error');
-    }
+    // Trigger resize after modal animation finishes
+    const timer = setTimeout(() => {
+      mapInstance.resize();
+    }, 200);
 
     return () => {
-      cancelled = true;
+      clearTimeout(timer);
       if (marker.current) {
-        marker.current.setMap(null);
+        marker.current.remove();
+        marker.current = null;
       }
-      (window as any).gm_authFailure = prevAuthFailure;
+      mapInstance.remove();
+      map.current = null;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, mapsApiReady, mapsApiError]);
+  }, [open]);
 
-  const searchLocation = async () => {
+  const handleSearch = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     if (!searchQuery.trim()) return;
 
-    // Fallback mode: use server-side geocoding edge function
-    if (loaderState !== 'ready' || !map.current) {
-      setIsSearching(true);
-      setCandidates([]);
-      try {
-        const { data, error } = await supabase.functions.invoke('geocoding', {
-          body: { address: searchQuery.trim() },
-        });
-        if (error) throw error;
-        if (data?.status && data.status !== 'OK') {
-          toast.error(`Search failed: ${data.status}`);
-          return;
-        }
-        const results: GeocodeCandidate[] = (data?.results ?? [])
-          .slice(0, 8)
-          .map((r: any) => ({
-            lat: r.geometry?.location?.lat,
-            lng: r.geometry?.location?.lng,
-            address: r.formatted_address,
-          }))
-          .filter((c: GeocodeCandidate) => Number.isFinite(c.lat) && Number.isFinite(c.lng));
-        setCandidates(results);
-        if (results.length === 0) toast.error('No results found');
-      } catch (err) {
-        console.error('Geocoding edge function error:', err);
-        toast.error('Could not search for location');
-      } finally {
-        setIsSearching(false);
-      }
-      return;
+    setIsSearching(true);
+    try {
+      const results = await searchPlaces(searchQuery, { limit: 5 });
+      setSearchResults(results);
+    } catch {
+      toast.error('Search failed');
+    } finally {
+      setIsSearching(false);
     }
-
-    const service = new google.maps.places.PlacesService(map.current);
-    const request = {
-      query: searchQuery,
-      fields: ['name', 'geometry', 'formatted_address']
-    };
-
-    service.textSearch(request, (results, status) => {
-      if (status === google.maps.places.PlacesServiceStatus.OK && results && results[0]) {
-        const place = results[0];
-        if (place.geometry?.location) {
-          const lat = place.geometry.location.lat();
-          const lng = place.geometry.location.lng();
-          
-          // Center map on location
-          map.current?.setCenter({ lat, lng });
-          map.current?.setZoom(12);
-
-          // Remove existing marker
-          if (marker.current) {
-            marker.current.setMap(null);
-          }
-
-          // Add new marker
-          marker.current = new google.maps.Marker({
-            position: { lat, lng },
-            map: map.current!,
-            title: place.name
-          });
-
-          setSelectedLocation({ 
-            lat, 
-            lng, 
-            address: place.formatted_address || place.name || `${lat.toFixed(4)}, ${lng.toFixed(4)}` 
-          });
-        }
-      }
-    });
   };
 
-  const handleManualCoords = () => {
+  const handleSelectSearchResult = (res: GeocodeResult) => {
+    setSelectedLocation({ lat: res.lat, lng: res.lng, address: res.address || res.name });
+    setManualLat(res.lat.toFixed(5));
+    setManualLng(res.lng.toFixed(5));
+    setSearchResults([]);
+    setSearchQuery(res.address || res.name);
+
+    if (map.current) {
+      map.current.flyTo({ center: [res.lng, res.lat], zoom: 12, duration: 1500 });
+      if (marker.current) {
+        marker.current.setLngLat([res.lng, res.lat]);
+      } else {
+        const el = document.createElement('div');
+        el.className =
+          'w-7 h-7 rounded-full bg-orange-600 border-2 border-white shadow-xl flex items-center justify-center text-white text-xs font-bold';
+        el.textContent = '📍';
+        marker.current = new mapboxgl.Marker({ element: el })
+          .setLngLat([res.lng, res.lat])
+          .addTo(map.current);
+      }
+    }
+  };
+
+  const handleManualCoordsSubmit = async () => {
     const lat = parseFloat(manualLat);
     const lng = parseFloat(manualLng);
-    if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
-      toast.error('Enter valid coordinates (lat: -90 to 90, lng: -180 to 180)');
+
+    if (!isValidCoordinate(lat, lng)) {
+      toast.error('Please enter valid latitude (-90 to 90) and longitude (-180 to 180)');
       return;
     }
-    setSelectedLocation({ lat, lng, address: `${lat.toFixed(6)}, ${lng.toFixed(6)}` });
+
+    const geo = await reverseGeocode(lat, lng);
+    const address = geo?.address || `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+    setSelectedLocation({ lat, lng, address });
+
+    if (map.current) {
+      map.current.flyTo({ center: [lng, lat], zoom: 12 });
+      if (marker.current) {
+        marker.current.setLngLat([lng, lat]);
+      }
+    }
   };
 
   const handleConfirm = () => {
-    if (selectedLocation) {
-      onSelect(selectedLocation.lat, selectedLocation.lng, selectedLocation.address);
+    if (!selectedLocation) {
+      toast.error('Please click on the map or pick a destination first');
+      return;
     }
+    onSelect(selectedLocation.lat, selectedLocation.lng, selectedLocation.address);
+    onClose();
   };
-
-  const handleKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') {
-      searchLocation();
-    }
-  };
-
-  const isFallback = loaderState === 'error';
 
   return (
-    <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-4xl h-[80vh] flex flex-col">
-        <DialogHeader>
-          <DialogTitle>Pick Location on Map</DialogTitle>
+    <Dialog open={open} onOpenChange={(val) => !val && onClose()}>
+      <DialogContent className="max-w-3xl h-[85vh] flex flex-col p-0 gap-0 overflow-hidden">
+        <DialogHeader className="p-4 pb-3 border-b">
+          <DialogTitle className="flex items-center gap-2 text-base font-semibold">
+            <MapPin className="h-5 w-5 text-primary" />
+            Pick Location on Map
+          </DialogTitle>
         </DialogHeader>
-        
-        <div className="flex flex-col h-full space-y-4">
-          {/* Search Bar */}
-          <div className="flex gap-2">
+
+        {/* Search bar inside modal */}
+        <div className="p-3 bg-muted/40 border-b relative">
+          <form onSubmit={handleSearch} className="flex gap-2">
             <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder={isFallback ? "Search by address (e.g. Tawang, Arunachal Pradesh)..." : "Search for a location..."}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                onKeyPress={handleKeyPress}
-                className="pl-10"
+                placeholder="Search city, town, viewpoint or landmark..."
+                className="pl-9 bg-background"
               />
             </div>
-            <Button onClick={searchLocation} variant="outline" disabled={isSearching}>
+            <Button type="submit" size="sm" disabled={isSearching}>
               {isSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Search'}
             </Button>
-          </div>
+          </form>
 
-          {/* Map Container OR Fallback Search Results */}
-          {!isFallback ? (
-            <div className="flex-1 relative rounded-lg overflow-hidden border">
-              <div ref={mapContainer} className="w-full h-full min-h-[400px]" />
-
-              {loaderState === 'loading' && (
-                <div className="absolute inset-0 bg-muted/50 backdrop-blur-sm rounded-lg flex items-center justify-center">
-                  <div className="text-center">
-                    <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-2"></div>
-                    <p className="text-sm text-muted-foreground">Loading map...</p>
+          {/* Search suggestions dropdown */}
+          {searchResults.length > 0 && (
+            <div className="absolute left-3 right-3 top-full mt-1 bg-background border rounded-lg shadow-xl z-50 max-h-48 overflow-y-auto">
+              {searchResults.map((res) => (
+                <button
+                  key={res.id}
+                  type="button"
+                  onClick={() => handleSelectSearchResult(res)}
+                  className="w-full text-left px-3 py-2 text-xs hover:bg-muted transition-colors flex items-center gap-2 border-b last:border-0"
+                >
+                  <MapPin className="h-3.5 w-3.5 text-primary flex-shrink-0" />
+                  <div className="truncate">
+                    <span className="font-semibold">{res.name}</span>
+                    <span className="text-muted-foreground ml-1.5">{res.address}</span>
                   </div>
-                </div>
-              )}
-
-              {loaderState === 'ready' && (
-                <div className="absolute top-4 left-4 bg-background/90 backdrop-blur rounded-lg p-3 shadow-lg">
-                  <div className="flex items-center text-sm">
-                    <MapPin className="h-4 w-4 mr-2 text-primary" />
-                    Click anywhere on the map to select a location
-                  </div>
-                </div>
-              )}
-            </div>
-          ) : (
-            <div className="flex-1 flex flex-col gap-3 overflow-hidden">
-              {/* Fallback banner */}
-              <div className="flex items-start gap-2 p-3 rounded-lg border border-destructive/30 bg-destructive/5">
-                <AlertTriangle className="h-4 w-4 text-destructive shrink-0 mt-0.5" />
-                <div className="text-sm">
-                  <p className="font-medium text-destructive">Interactive map unavailable</p>
-                  <p className="text-muted-foreground text-xs mt-0.5">
-                    Search by address above, or enter coordinates manually below.
-                  </p>
-                </div>
-              </div>
-
-              {/* Candidate results */}
-              <div className="flex-1 overflow-y-auto rounded-lg border">
-                {candidates.length === 0 && !isSearching && (
-                  <div className="p-6 text-center text-sm text-muted-foreground">
-                    Enter a place name above and press Search to find it.
-                  </div>
-                )}
-                {isSearching && (
-                  <div className="p-6 text-center text-sm text-muted-foreground flex items-center justify-center gap-2">
-                    <Loader2 className="h-4 w-4 animate-spin" /> Searching...
-                  </div>
-                )}
-                <ul className="divide-y">
-                  {candidates.map((c, i) => {
-                    const isSelected =
-                      selectedLocation?.lat === c.lat && selectedLocation?.lng === c.lng;
-                    return (
-                      <li key={i}>
-                        <button
-                          type="button"
-                          onClick={() => setSelectedLocation(c)}
-                          className={`w-full text-left p-3 hover:bg-muted/50 transition-colors flex items-start gap-2 ${
-                            isSelected ? 'bg-primary/10' : ''
-                          }`}
-                        >
-                          <MapPin className={`h-4 w-4 mt-0.5 shrink-0 ${isSelected ? 'text-primary' : 'text-muted-foreground'}`} />
-                          <div className="flex-1 min-w-0">
-                            <p className="text-sm font-medium truncate">{c.address}</p>
-                            <p className="text-xs text-muted-foreground">
-                              {c.lat.toFixed(4)}, {c.lng.toFixed(4)}
-                            </p>
-                          </div>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-
-              {/* Manual coordinates entry */}
-              <div className="border rounded-lg p-3 space-y-2">
-                <p className="text-xs font-medium text-muted-foreground">Or enter coordinates manually</p>
-                <div className="flex gap-2">
-                  <Input
-                    placeholder="Latitude"
-                    value={manualLat}
-                    onChange={(e) => setManualLat(e.target.value)}
-                    inputMode="decimal"
-                  />
-                  <Input
-                    placeholder="Longitude"
-                    value={manualLng}
-                    onChange={(e) => setManualLng(e.target.value)}
-                    inputMode="decimal"
-                  />
-                  <Button variant="outline" onClick={handleManualCoords}>
-                    Use
-                  </Button>
-                </div>
-              </div>
+                </button>
+              ))}
             </div>
           )}
+        </div>
 
-          {/* Selected Location Info */}
-          {selectedLocation && (
-            <div className="p-4 bg-muted rounded-lg">
-              <h4 className="font-medium mb-2">Selected Location</h4>
-              <p className="text-sm text-muted-foreground">{selectedLocation.address}</p>
-              <p className="text-xs text-muted-foreground mt-1">
-                {selectedLocation.lat.toFixed(6)}, {selectedLocation.lng.toFixed(6)}
+        {/* Map view */}
+        <div className="flex-1 relative min-h-[300px]">
+          <div ref={mapContainer} className="w-full h-full" />
+          <div className="absolute top-3 left-3 bg-background/90 backdrop-blur px-3 py-1.5 rounded-full border shadow-sm text-xs font-medium pointer-events-none">
+            Click anywhere on the map to set a pin
+          </div>
+        </div>
+
+        {/* Footer with selected location info & confirm action */}
+        <div className="p-4 bg-background border-t space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+            <div className="flex-1 min-w-0">
+              <p className="text-muted-foreground">Selected Destination:</p>
+              <p className="font-medium text-sm truncate">
+                {selectedLocation ? selectedLocation.address : 'None selected yet'}
               </p>
             </div>
-          )}
 
-          {/* Action Buttons */}
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={onClose}>
+            {/* Manual Lat/Lng inputs */}
+            <div className="flex items-center gap-1.5">
+              <Input
+                placeholder="Lat"
+                value={manualLat}
+                onChange={(e) => setManualLat(e.target.value)}
+                className="w-20 h-8 text-xs font-mono"
+              />
+              <Input
+                placeholder="Lng"
+                value={manualLng}
+                onChange={(e) => setManualLng(e.target.value)}
+                className="w-20 h-8 text-xs font-mono"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleManualCoordsSubmit}
+                className="h-8 text-xs"
+              >
+                Go
+              </Button>
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-1 border-t">
+            <Button variant="outline" size="sm" onClick={onClose}>
               Cancel
             </Button>
-            <Button 
-              onClick={handleConfirm} 
-              disabled={!selectedLocation}
-              className="gradient-hero text-white border-0"
-            >
-              Confirm Location
+            <Button size="sm" onClick={handleConfirm} disabled={!selectedLocation}>
+              <Check className="h-4 w-4 mr-1.5" />
+              Use This Location
             </Button>
           </div>
         </div>

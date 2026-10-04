@@ -2,9 +2,11 @@ import { useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card } from "@/components/ui/card";
-import { Search, MapPin, Calendar, Users, Compass, Mountain, ShieldCheck } from "lucide-react";
+import { ArrowRight, MapPin, Calendar, Users, Sparkles } from "lucide-react";
 import PlacesAutocomplete from "@/components/planner/PlacesAutocomplete";
+import { motion } from "framer-motion";
+
+const HERO_IMAGE = "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&q=80&w=2000";
 
 const Hero = () => {
   const [searchData, setSearchData] = useState({
@@ -30,120 +32,129 @@ const Hero = () => {
   };
 
   return (
-    <section className="relative min-h-[85vh] flex items-center justify-center overflow-hidden">
-      {/* Northeast Modern background */}
-      <div className="absolute inset-0 gradient-ne opacity-90" />
-      <div className="absolute inset-0 bg-black/30" />
+    <section className="relative min-h-[100vh] flex items-end overflow-hidden">
+      {/* Background image with parallax feel */}
+      <div className="absolute inset-0">
+        <img
+          src={HERO_IMAGE}
+          alt="Mountain peaks above clouds in Northeast India"
+          className="w-full h-full object-cover scale-105"
+          loading="eager"
+        />
+        {/* Multi-layer gradient overlays for depth */}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-black/5" />
+        <div className="absolute inset-0 bg-gradient-to-r from-black/50 via-transparent to-transparent" />
+        {/* Warm color wash for dopamine */}
+        <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-transparent to-accent/5 mix-blend-overlay" />
+      </div>
 
-      {/* Subtle ethnic pattern overlay */}
-      <div
-        className="absolute inset-0 opacity-[0.07]"
-        style={{
-          backgroundImage: `repeating-linear-gradient(60deg, hsl(var(--forest-foreground)) 0px, hsl(var(--forest-foreground)) 1px, transparent 1px, transparent 30px),
-                            repeating-linear-gradient(-60deg, hsl(var(--forest-foreground)) 0px, hsl(var(--forest-foreground)) 1px, transparent 1px, transparent 30px)`,
-        }}
-      />
+      {/* Floating decorative particles */}
+      <div className="absolute inset-0 pointer-events-none overflow-hidden">
+        <div className="absolute top-[20%] left-[15%] w-2 h-2 rounded-full bg-primary/30 animate-float" style={{ animationDelay: '0s' }} />
+        <div className="absolute top-[30%] right-[20%] w-1.5 h-1.5 rounded-full bg-accent/30 animate-float" style={{ animationDelay: '2s' }} />
+        <div className="absolute top-[15%] right-[35%] w-1 h-1 rounded-full bg-white/20 animate-float" style={{ animationDelay: '4s' }} />
+        <div className="absolute bottom-[40%] left-[40%] w-2.5 h-2.5 rounded-full bg-primary/20 animate-float-slow" />
+      </div>
 
-      {/* Floating circle accents */}
-      <div className="absolute top-24 left-16 w-72 h-72 border border-white/10 rounded-full" />
-      <div className="absolute bottom-24 right-16 w-56 h-56 border border-white/10 rounded-full" />
-      <div className="absolute top-1/2 left-1/3 w-32 h-32 border border-white/10 rounded-full" />
-
-      <div className="relative z-10 container mx-auto px-4 sm:px-6 lg:px-8 text-center">
-        <div className="max-w-4xl mx-auto my-[20px]">
-          {/* Badge */}
-          <div className="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/20 text-white/90 text-sm font-medium mb-8 backdrop-blur-sm py-[6px] px-[16px] my-[16px]">
-            <Mountain className="h-4 w-4" />
-            Northeast India's Premier Travel Intelligence Platform
-          </div>
-
-          <div className="flex items-center justify-center mb-6">
-            <Compass className="h-10 w-10 text-white mr-4 opacity-90" />
-            <h1 className="text-5xl md:text-7xl font-bold text-white leading-tight">
-              Navigate
-              <span className="block text-4xl md:text-6xl mt-1 text-white/80 font-light tracking-wide">
-                the Unexplored
-              </span>
-            </h1>
-          </div>
-
-          <p className="text-lg md:text-xl text-white/85 mb-10 max-w-2xl mx-auto leading-relaxed font-light">
-            AI-powered trip intelligence built for Northeast India — with terrain-aware ETAs, permit detection, and
-            verified local pilots for every mountain road.
-          </p>
-
-          {/* Trust badges */}
-          <div className="flex items-center justify-center gap-4 mb-8 flex-wrap">
-            <span className="inline-flex items-center gap-1.5 text-xs text-white/80 bg-white/10 px-3 py-1.5 rounded-full backdrop-blur-sm">
-              <ShieldCheck className="h-3.5 w-3.5" /> ILP Permit Detection
+      <div className="relative z-10 container mx-auto px-4 sm:px-6 lg:px-8 pb-16 lg:pb-20 pt-32 w-full">
+        <div className="max-w-5xl">
+          {/* Eyebrow badge */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.2 }}
+            className="flex items-center gap-3 mb-8"
+          >
+            <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full glass-subtle text-xs font-semibold tracking-[0.12em] uppercase text-white/80">
+              <Sparkles className="h-3.5 w-3.5 text-primary" />
+              Northeast India · Eight States · Permits Handled
             </span>
-            <span className="inline-flex items-center gap-1.5 text-xs text-white/80 bg-white/10 px-3 py-1.5 rounded-full backdrop-blur-sm">
-              <Mountain className="h-3.5 w-3.5" /> 1.5× Mountain Buffer ETA
-            </span>
-            <span className="inline-flex items-center gap-1.5 text-xs text-white/80 bg-white/10 px-3 py-1.5 rounded-full backdrop-blur-sm">
-              <MapPin className="h-3.5 w-3.5" /> Live Road Status
-            </span>
-          </div>
+          </motion.div>
 
-          {/* Search Card */}
-          <Card className="max-w-4xl mx-auto p-6 md:p-8 bg-white/97 backdrop-blur-sm shadow-2xl border-0">
+          {/* Headline */}
+          <motion.h1
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, delay: 0.3 }}
+            className="font-display text-5xl sm:text-7xl lg:text-[6.5rem] leading-[0.92] text-white mb-7"
+          >
+            <span className="block">Plan roads most</span>
+            <span className="block mt-2">
+              people <em className="text-gradient-warm" style={{ WebkitTextFillColor: 'transparent' }}>never</em> take.
+            </span>
+          </motion.h1>
+
+          {/* Subheadline */}
+          <motion.p
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.5 }}
+            className="text-lg sm:text-xl text-white/65 max-w-xl leading-relaxed font-light mb-14"
+          >
+            AI-powered trip intelligence for Northeast India — terrain-aware routing,
+            permit detection, and verified local guides for every mountain road.
+          </motion.p>
+
+          {/* Search Card — Glass morphism */}
+          <motion.div
+            initial={{ opacity: 0, y: 30, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.7, delay: 0.6 }}
+            className="glass-card rounded-3xl p-6 sm:p-7 max-w-3xl bg-white/[0.92] backdrop-blur-xl"
+          >
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 handleSearch();
               }}
             >
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
-                {/* From — Google Places */}
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide flex items-center">
-                    <MapPin className="h-3.5 w-3.5 mr-1.5 text-primary" /> From
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="space-y-2">
+                  <label className="text-[11px] font-semibold text-neutral-400 uppercase tracking-widest flex items-center gap-1.5">
+                    <MapPin className="h-3 w-3 text-primary" /> From
                   </label>
                   <PlacesAutocomplete
                     value={searchData.from}
                     onChange={(v) => handleInputChange("from", v)}
                     onPlaceSelect={(place) => handleInputChange("from", place.address)}
-                    placeholder="Delhi, Kolkata, Guwahati…"
-                    className="h-11"
+                    placeholder="Delhi, Kolkata..."
+                    className="h-12 border-neutral-200/60 rounded-xl bg-neutral-50/50 focus:bg-white transition-colors"
                   />
                 </div>
 
-                {/* To — Google Places */}
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide flex items-center">
-                    <MapPin className="h-3.5 w-3.5 mr-1.5 text-forest" /> To
+                <div className="space-y-2">
+                  <label className="text-[11px] font-semibold text-neutral-400 uppercase tracking-widest flex items-center gap-1.5">
+                    <MapPin className="h-3 w-3 text-primary" /> To
                   </label>
                   <PlacesAutocomplete
                     value={searchData.to}
                     onChange={(v) => handleInputChange("to", v)}
                     onPlaceSelect={(place) => handleInputChange("to", place.address)}
-                    placeholder="Tawang, Ziro, Kohima…"
-                    className="h-11"
+                    placeholder="Tawang, Ziro..."
+                    className="h-12 border-neutral-200/60 rounded-xl bg-neutral-50/50 focus:bg-white transition-colors"
                   />
                 </div>
 
-                {/* Departure */}
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide flex items-center">
-                    <Calendar className="h-3.5 w-3.5 mr-1.5 text-river" /> Departure
+                <div className="space-y-2">
+                  <label className="text-[11px] font-semibold text-neutral-400 uppercase tracking-widest flex items-center gap-1.5">
+                    <Calendar className="h-3 w-3 text-primary" /> Departure
                   </label>
                   <Input
                     type="date"
                     value={searchData.startDate}
                     onChange={(e) => handleInputChange("startDate", e.target.value)}
-                    className="h-11"
+                    className="h-12 border-neutral-200/60 rounded-xl bg-neutral-50/50 focus:bg-white transition-colors"
                   />
                 </div>
 
-                {/* Travellers */}
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide flex items-center">
-                    <Users className="h-3.5 w-3.5 mr-1.5 text-travel-warning" /> Travellers
+                <div className="space-y-2">
+                  <label className="text-[11px] font-semibold text-neutral-400 uppercase tracking-widest flex items-center gap-1.5">
+                    <Users className="h-3 w-3 text-primary" /> Travellers
                   </label>
                   <select
                     value={searchData.travelers}
                     onChange={(e) => handleInputChange("travelers", e.target.value)}
-                    className="h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                    className="h-12 w-full rounded-xl border border-neutral-200/60 bg-neutral-50/50 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:bg-white transition-all"
                   >
                     {["1", "2", "3", "4", "5+"].map((v) => (
                       <option key={v} value={v}>
@@ -153,32 +164,43 @@ const Hero = () => {
                   </select>
                 </div>
               </div>
+
               <Button
                 type="submit"
-                className="w-full h-12 text-base gradient-ne text-white border-0 hover:opacity-90 transition-opacity font-semibold"
+                className="w-full h-13 mt-5 text-sm font-semibold rounded-2xl bg-gradient-to-r from-primary via-primary to-primary/90 text-primary-foreground hover:shadow-glow-lg transition-all duration-400 btn-shimmer"
               >
-                <Search className="h-5 w-5 mr-2" />
-                Plan My Bespoke Itinerary
+                Plan your journey
+                <ArrowRight className="h-4 w-4 ml-2 transition-transform duration-300 group-hover:translate-x-1" />
               </Button>
             </form>
-          </Card>
+          </motion.div>
 
-          {/* Stats */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mt-10 max-w-2xl mx-auto">
+          {/* Stats row */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.6, delay: 0.9 }}
+            className="flex items-center gap-8 sm:gap-14 mt-12"
+          >
             {[
-              { value: "8", label: "NE States Covered" },
-              { value: "3", label: "Permit States" },
-              { value: "50K+", label: "Happy Travellers" },
-              { value: "24/7", label: "AI Support" },
-            ].map((stat) => (
-              <div key={stat.label} className="text-center">
-                <div className="text-3xl font-bold text-white">{stat.value}</div>
-                <div className="text-white/70 text-sm mt-0.5 my-[19px]">{stat.label}</div>
+              { value: "8", label: "States covered" },
+              { value: "50K+", label: "Travellers" },
+              { value: "24/7", label: "AI assistance" },
+            ].map((stat, index) => (
+              <div key={stat.label} className="flex items-center gap-3">
+                {index > 0 && <div className="w-px h-8 bg-white/15 mr-3" />}
+                <div>
+                  <span className="block text-3xl sm:text-4xl font-display text-white leading-none">{stat.value}</span>
+                  <span className="block text-xs sm:text-sm font-medium text-white/50 mt-1">{stat.label}</span>
+                </div>
               </div>
             ))}
-          </div>
+          </motion.div>
         </div>
       </div>
+
+      {/* Bottom gradient fade into next section */}
+      <div className="absolute bottom-0 inset-x-0 h-32 bg-gradient-to-t from-background to-transparent z-20 pointer-events-none" />
     </section>
   );
 };

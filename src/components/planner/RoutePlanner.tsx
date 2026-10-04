@@ -16,26 +16,11 @@ import {
 } from 'lucide-react';
 import MapPickerModal from './MapPickerModal';
 import PlacesAutocomplete from './PlacesAutocomplete';
-import { isValidCoordinate } from '@/config/googleMaps';
+import { isValidCoordinate, isMapboxConfigured } from '@/config/mapbox';
+import { searchPlaces } from '@/lib/mapbox/geocoding';
+import { getDirections } from '@/lib/mapbox/directions';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
-
-interface Waypoint {
-  id: string;
-  placeId?: string;
-  name: string;
-  lat: number;
-  lng: number;
-  address?: string;
-  type: 'start' | 'end' | 'waypoint';
-}
-
-interface RouteData {
-  polyline?: string;
-  distance?: number;
-  duration?: number;
-  steps?: any[];
-  coordinates?: { lat: number; lng: number }[];
-}
+import type { Waypoint, RouteData } from '@/types';
 
 interface RoutePlannerProps {
   onRouteChange: (waypoints: Waypoint[], routeData: RouteData) => void;
@@ -48,10 +33,14 @@ const LOCATION_COLORS = {
   waypoint: 'bg-travel-info'
 } as const;
 
-// Route planner - uses edge functions for geocoding and directions
+// Route planner - uses Mapbox APIs for geocoding and driving directions
 const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypoints }) => {
   const { toast } = useToast();
   const geocodeRequestRef = useRef<Record<string, number>>({});
+  // Track whether a waypoint change originated internally (to prevent parent-sync from re-firing)
+  const internalChangeRef = useRef(false);
+  // Debounce timer for route calculation
+  const routeCalcTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [waypoints, setWaypoints] = useState<Waypoint[]>(
     initialWaypoints && initialWaypoints.length > 0 
       ? initialWaypoints 
@@ -75,91 +64,63 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
     waypointId: string,
     options?: { placeId?: string; silent?: boolean; preferPlaceId?: boolean }
   ) => {
-    if (!query.trim() && !options?.placeId) return false;
+    if (!query.trim()) return false;
 
     const requestId = Date.now();
     geocodeRequestRef.current[waypointId] = requestId;
     setResolvingWaypointId(waypointId);
 
-    console.log('Starting geocoding for:', query, waypointId);
-    
     try {
-      const attempts = options?.preferPlaceId && options.placeId
-        ? [{ placeId: options.placeId, address: query }, { address: query }]
-        : [{ address: query }, ...(options?.placeId ? [{ placeId: options.placeId, address: query }] : [])];
+      const results = await searchPlaces(query, { limit: 1 });
 
-      for (const attempt of attempts) {
-        const { data, error } = await supabase.functions.invoke('geocoding', {
-          body: attempt
-        });
-        
-        console.log('Geocoding response:', { data, error, attempt });
-        
-        if (error) {
-          console.error('Supabase function error:', error);
-          continue;
-        }
+      if (geocodeRequestRef.current[waypointId] !== requestId) {
+        setResolvingWaypointId((c) => (c === waypointId ? null : c));
+        return false;
+      }
 
-        if (geocodeRequestRef.current[waypointId] !== requestId) {
-          setResolvingWaypointId((current) => (current === waypointId ? null : current));
-          return false;
-        }
-        
-        if (data && data.results && data.results.length > 0) {
-          const result = data.results[0];
-          const lat = result.geometry.location.lat;
-          const lng = result.geometry.location.lng;
-          
-          console.log('Geocoding successful:', { lat, lng, address: result.formatted_address });
-          
-          setWaypoints(prev => prev.map(wp => 
-            wp.id === waypointId 
+      if (results.length > 0) {
+        const r = results[0];
+        setWaypoints((prev) =>
+          prev.map((wp) =>
+            wp.id === waypointId
               ? {
                   ...wp,
-                  name: options?.preferPlaceId ? (result.formatted_address || wp.name) : wp.name,
-                  lat,
-                  lng,
-                  address: result.formatted_address || wp.address || query,
-                  placeId: result.place_id || options?.placeId || wp.placeId
+                  name: options?.preferPlaceId ? (r.address || wp.name) : wp.name,
+                  lat: r.lat,
+                  lng: r.lng,
+                  address: r.address || wp.address || query,
+                  placeId: r.id,
                 }
               : wp
-          ));
-          
-          if (!options?.silent) {
-            toast({
-              title: "Location Found",
-              description: `Found: ${result.formatted_address}`,
-            });
-          }
+          )
+        );
 
-          setResolvingWaypointId((current) => (current === waypointId ? null : current));
-          return true;
+        if (!options?.silent) {
+          toast({ title: 'Location Found', description: `Found: ${r.address}` });
         }
+        setResolvingWaypointId((c) => (c === waypointId ? null : c));
+        return true;
       }
 
-      console.warn('No geocoding results found for:', query);
       if (!options?.silent) {
         toast({
-          title: "Coordinates unavailable",
-          description: options?.placeId
-            ? "We couldn't confirm this place automatically. Try selecting the suggestion again or use the map picker."
-            : "We couldn't find coordinates for that location yet. Pick a suggestion or use the map picker.",
-          variant: 'destructive'
+          title: 'Coordinates unavailable',
+          description: "We couldn't find coordinates for that location yet. Pick a suggestion or use the map picker.",
+          variant: 'destructive',
         });
       }
-
-      setResolvingWaypointId((current) => (current === waypointId ? null : current));
+      setResolvingWaypointId((c) => (c === waypointId ? null : c));
       return false;
     } catch (error) {
-      console.warn('Geocoding unavailable:', error);
+      console.warn('[RoutePlanner] Geocoding error:', error);
       if (!options?.silent) {
         toast({
-          title: "Geocoding failed",
+          title: 'Geocoding failed',
           description: "We couldn't fetch coordinates for this location. Please try again or use the map picker.",
-          variant: 'destructive'
+          variant: 'destructive',
         });
       }
-      setResolvingWaypointId((current) => (current === waypointId ? null : current));
+      setResolvingWaypointId((c) => (c === waypointId ? null : c));
       return false;
     }
   }, [toast]);
@@ -213,7 +174,7 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
   const calculateRoute = async () => {
     const validWaypoints = waypoints.filter(hasValidCoordinates);
     console.log('Calculating route with waypoints:', validWaypoints);
-    
+
     if (validWaypoints.length < 2) {
       console.log('Not enough waypoints for route calculation');
       setRouteData({});
@@ -227,9 +188,9 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
     if (!start || !end) {
       console.log('Missing start or end waypoint');
       toast({
-        title: "Missing Locations",
-        description: "Please add both start and end locations",
-        variant: "destructive"
+        title: 'Missing Locations',
+        description: 'Please add both start and end locations',
+        variant: 'destructive'
       });
       return;
     }
@@ -242,72 +203,36 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
     console.log('Route calculation:', { start, end, intermediatePoints });
 
     try {
-      // Build request data for Supabase Edge Function
-      const requestData: any = {
-        origin: `${start.lat},${start.lng}`,
-        destination: `${end.lat},${end.lng}`
-      };
+      const coordsInOrder: [number, number][] = [start, ...intermediatePoints, end].map(
+        (wp) => [wp.lng, wp.lat]
+      );
 
-      if (intermediatePoints.length > 0) {
-        requestData.waypoints = intermediatePoints.map(wp => `${wp.lat},${wp.lng}`).join('|');
+      const calculated = await getDirections(coordsInOrder);
+
+      if (!calculated) {
+        throw new Error('Unable to find driving directions between these locations.');
       }
 
-      console.log('Sending directions request:', requestData);
+      setRouteData(calculated);
+      internalChangeRef.current = true;
+      onRouteChange(waypoints, calculated);
 
-      const { data, error } = await supabase.functions.invoke('directions', {
-        body: requestData
+      toast({
+        title: 'Route Calculated',
+        description: `${calculated.distance!.toFixed(0)} km in ${Math.floor(
+          calculated.duration! / 60
+        )}h ${Math.floor(calculated.duration! % 60)}m`,
       });
-
-      console.log('Directions response:', { data, error });
-
-      if (error) {
-        console.error('Directions function error:', error);
-        throw new Error('Failed to connect to directions service');
-      }
-
-      if (!data) {
-        throw new Error('No response from directions service');
-      }
-
-      if (data.status === 'OK' && data.routes && data.routes.length > 0) {
-        const route = data.routes[0];
-        const totalDistance = route.legs.reduce((sum: number, leg: any) => sum + (leg.distance?.value || 0), 0);
-        const totalDuration = route.legs.reduce((sum: number, leg: any) => sum + (leg.duration?.value || 0), 0);
-        
-        const newRouteData = {
-          polyline: route.overview_polyline.points,
-          distance: totalDistance / 1000, // Convert to km
-          duration: totalDuration / 60, // Convert to minutes
-          steps: route.legs.flatMap((leg: any) => leg.steps || []),
-          coordinates: [start, ...intermediatePoints, end].map(wp => ({ lat: wp.lat, lng: wp.lng }))
-        };
-        
-        console.log('Route calculated successfully:', newRouteData);
-        
-        setRouteData(newRouteData);
-        onRouteChange(waypoints, newRouteData);
-        
-        toast({
-          title: "Route Calculated",
-          description: `${newRouteData.distance.toFixed(0)} km in ${Math.floor(newRouteData.duration / 60)}h ${Math.floor(newRouteData.duration % 60)}m`,
-        });
-      } else if (data.status === 'ZERO_RESULTS') {
-        throw new Error('No route found between these locations. Try different destinations.');
-      } else if (data.status === 'NOT_FOUND') {
-        throw new Error('One or more locations could not be found.');
-      } else if (data.status === 'INVALID_REQUEST') {
-        throw new Error('Invalid route request. Please check your locations.');
-      } else {
-        console.error('Directions API error:', data);
-        throw new Error(data.error_message || data.status || 'Unable to calculate route');
-      }
     } catch (error) {
-      console.error('Route calculation error:', error);
+      console.error('[RoutePlanner] Route calculation error:', error);
       setRouteData({});
       toast({
-        title: "Route Error",
-        description: error instanceof Error ? error.message : "Failed to calculate route. Please try different locations.",
-        variant: "destructive"
+        title: 'Route Error',
+        description:
+          error instanceof Error
+            ? error.message
+            : 'Failed to calculate route. Please try different locations.',
+        variant: 'destructive',
       });
     }
   };
@@ -374,79 +299,49 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
     }
 
     try {
-      const types = [];
-      if (filters.fuel) types.push('gas_station');
-      if (filters.food) types.push('restaurant');
+      // Pick 3 representative points along the route: start, middle, and end
+      const sampleCoords = [
+        routeData.coordinates[0],
+        routeData.coordinates[Math.floor(routeData.coordinates.length / 2)],
+        routeData.coordinates[routeData.coordinates.length - 1],
+      ];
 
-      // Use Places API to find POIs along the route
+      const queries: string[] = [];
+      if (filters.fuel) queries.push('fuel station');
+      if (filters.food) queries.push('restaurant');
+
       const allPOIs: any[] = [];
-      
-      for (const coord of routeData.coordinates) {
-        for (const type of types) {
-          try {
-            const { data, error } = await supabase.functions.invoke('places-nearby', {
-              body: {
-                location: `${coord.lat},${coord.lng}`,
-                radius: '10000',
-                type
-              }
+
+      for (const coord of sampleCoords) {
+        for (const q of queries) {
+          const results = await searchPlaces(q, {
+            proximity: [coord.lng, coord.lat],
+            limit: 3,
+          });
+
+          results.forEach((r) => {
+            allPOIs.push({
+              id: r.id,
+              name: r.name,
+              type: q.includes('fuel') ? 'fuel' : 'food',
+              lat: r.lat,
+              lng: r.lng,
+              address: r.address,
+              isOpen: true,
             });
-            
-            if (!error && data.results) {
-              const pois = data.results.slice(0, 3).map((place: any) => ({
-                id: place.place_id,
-                name: place.name,
-                type: type === 'gas_station' ? 'fuel' : 'food',
-                lat: place.geometry.location.lat,
-                lng: place.geometry.location.lng,
-                rating: place.rating,
-                distance: Math.floor(Math.random() * 20) + 1, // Approximate distance
-                address: place.vicinity,
-                isOpen: place.opening_hours?.open_now
-              }));
-              allPOIs.push(...pois);
-            }
-          } catch (error) {
-            console.warn(`Failed to fetch ${type} POIs:`, error);
-          }
+          });
         }
       }
 
       // Remove duplicates and limit results
-      const uniquePOIs = allPOIs.filter((poi, index, self) => 
-        self.findIndex(p => p.id === poi.id) === index
+      const uniquePOIs = allPOIs.filter(
+        (poi, index, self) => self.findIndex((p) => p.id === poi.id) === index
       ).slice(0, 8);
 
       setNearbyPOIs(uniquePOIs);
     } catch (error) {
-      console.error('POI search error:', error);
-      // Fallback to mock data on error
-      const centerWaypoint = waypoints.find(wp => wp.type === 'start');
-      if (centerWaypoint && centerWaypoint.lat !== 0) {
-        const mockPOIs = [
-          {
-            id: 'fuel-mock-1',
-            name: 'Highway Fuel Station',
-            type: 'fuel',
-            lat: centerWaypoint.lat + 0.01,
-            lng: centerWaypoint.lng + 0.01,
-            rating: 4.2,
-            distance: 5
-          },
-          {
-            id: 'food-mock-1',
-            name: 'Roadside Restaurant',
-            type: 'food',
-            lat: centerWaypoint.lat - 0.01,
-            lng: centerWaypoint.lng + 0.01,
-            rating: 4.0,
-            distance: 8
-          }
-        ].filter(poi => 
-          (filters.fuel && poi.type === 'fuel') || (filters.food && poi.type === 'food')
-        );
-        setNearbyPOIs(mockPOIs);
-      }
+      console.error('[RoutePlanner] POI search error:', error);
+      setNearbyPOIs([]);
     }
   };
 
@@ -474,34 +369,43 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
 
   // Sync with parent waypoints when they change externally (e.g., from map picker)
   useEffect(() => {
+    // Skip if this change was triggered by our own internal update
+    if (internalChangeRef.current) {
+      internalChangeRef.current = false;
+      return;
+    }
+
     if (initialWaypoints && initialWaypoints.length > 0) {
-      // Check if initialWaypoints are different from current waypoints
       const isDifferent = JSON.stringify(initialWaypoints) !== JSON.stringify(waypoints);
       if (isDifferent) {
         console.log('Syncing waypoints from parent:', initialWaypoints);
         setWaypoints(initialWaypoints);
-        
-        // Trigger route calculation if we have valid start and end
-        const hasStart = initialWaypoints.some(wp => wp.type === 'start' && wp.lat !== 0);
-        const hasEnd = initialWaypoints.some(wp => wp.type === 'end' && wp.lat !== 0);
-        
-        if (hasStart && hasEnd) {
-          console.log('Valid start and end found, will calculate route');
-          // Route calculation will be triggered by the waypoints useEffect
-        }
       }
     }
   }, [initialWaypoints]);
 
-  // Recalculate route when waypoints change, and always notify parent of name changes
+  // Cleanup debounce timer on unmount
+  useEffect(() => {
+    return () => {
+      if (routeCalcTimerRef.current) clearTimeout(routeCalcTimerRef.current);
+    };
+  }, []);
+
+  // Recalculate route when waypoints change (debounced), and always notify parent of name changes
   useEffect(() => {
     const validWaypoints = waypoints.filter(hasValidCoordinates);
+
+    // Always propagate waypoint data to parent for permit detection, mountain buffer, etc.
+    // Mark this as an internal change so the sync effect above doesn't re-fire
+    internalChangeRef.current = true;
+    onRouteChange(waypoints, routeData);
+
     if (validWaypoints.length >= 2) {
-      calculateRoute();
-    } else {
-      // Always propagate waypoint names to parent even without coordinates
-      // This enables permit detection and mountain buffer even before geocoding succeeds
-      onRouteChange(waypoints, routeData);
+      // Debounce route calculation to avoid hammering the API
+      if (routeCalcTimerRef.current) clearTimeout(routeCalcTimerRef.current);
+      routeCalcTimerRef.current = setTimeout(() => {
+        calculateRoute();
+      }, 600);
     }
   }, [waypoints]);
 

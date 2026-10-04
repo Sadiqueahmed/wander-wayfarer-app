@@ -18,6 +18,10 @@ export default {
 			}
 		},
 		extend: {
+			fontFamily: {
+				sans: ['Inter', 'system-ui', 'sans-serif'],
+				display: ['"DM Serif Display"', 'Georgia', 'serif'],
+			},
 			colors: {
 				border: 'hsl(var(--border))',
 				input: 'hsl(var(--input))',
@@ -52,7 +56,6 @@ export default {
 					DEFAULT: 'hsl(var(--card))',
 					foreground: 'hsl(var(--card-foreground))'
 				},
-				// Travel-specific colors
 				travel: {
 					success: 'hsl(var(--travel-success))',
 					warning: 'hsl(var(--travel-warning))',
@@ -74,27 +77,48 @@ export default {
 				md: 'calc(var(--radius) - 2px)',
 				sm: 'calc(var(--radius) - 4px)'
 			},
+			boxShadow: {
+				'glow': '0 0 20px hsl(var(--primary) / 0.25)',
+				'glow-lg': '0 0 40px hsl(var(--primary) / 0.2), 0 0 80px hsl(var(--primary) / 0.1)',
+				'glass': '0 8px 32px rgba(0, 0, 0, 0.06)',
+				'premium': '0 4px 16px hsl(var(--primary) / 0.06), 0 12px 40px rgba(0,0,0,0.06)',
+			},
 			keyframes: {
 				'accordion-down': {
-					from: {
-						height: '0'
-					},
-					to: {
-						height: 'var(--radix-accordion-content-height)'
-					}
+					from: { height: '0' },
+					to: { height: 'var(--radix-accordion-content-height)' }
 				},
 				'accordion-up': {
-					from: {
-						height: 'var(--radix-accordion-content-height)'
-					},
-					to: {
-						height: '0'
-					}
-				}
+					from: { height: 'var(--radix-accordion-content-height)' },
+					to: { height: '0' }
+				},
+				'float': {
+					'0%, 100%': { transform: 'translateY(0) rotate(0deg)' },
+					'33%': { transform: 'translateY(-10px) rotate(1deg)' },
+					'66%': { transform: 'translateY(-5px) rotate(-1deg)' },
+				},
+				'shimmer': {
+					to: { transform: 'translateX(200%)' }
+				},
+				'pulse-subtle': {
+					'0%, 100%': { opacity: '0.5' },
+					'50%': { opacity: '1' }
+				},
+				'slide-in-bottom': {
+					from: { opacity: '0', transform: 'translateY(24px)' },
+					to: { opacity: '1', transform: 'translateY(0)' }
+				},
 			},
 			animation: {
 				'accordion-down': 'accordion-down 0.2s ease-out',
-				'accordion-up': 'accordion-up 0.2s ease-out'
+				'accordion-up': 'accordion-up 0.2s ease-out',
+				'float': 'float 6s ease-in-out infinite',
+				'shimmer': 'shimmer 0.8s ease-out forwards',
+				'pulse-subtle': 'pulse-subtle 3s ease-in-out infinite',
+				'slide-in-bottom': 'slide-in-bottom 0.6s ease-out forwards',
+			},
+			transitionDuration: {
+				'400': '400ms',
 			}
 		}
 	},

@@ -1,38 +1,22 @@
 import React, { useEffect, useRef, useCallback, useState } from 'react';
+import mapboxgl from 'mapbox-gl';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { MapPin, Star, Clock, Plus, ExternalLink, RefreshCw, AlertCircle } from 'lucide-react';
-import { useGoogleMaps, isGoogleMapsConfigured, resetGoogleMapsLoader } from '@/config/googleMaps';
-import { decode } from '@googlemaps/polyline-codec';
-import { supabase } from '@/integrations/supabase/client';
-
-interface POI {
-  id: string;
-  name: string;
-  lat: number;
-  lng: number;
-  type: 'fuel' | 'food';
-  rating?: number;
-  address?: string;
-  isOpen?: boolean;
-}
-
-interface Waypoint {
-  id: string;
-  name: string;
-  lat: number;
-  lng: number;
-  type: 'start' | 'end' | 'waypoint';
-  address?: string;
-}
-
-interface RouteData {
-  polyline?: string;
-  distance?: number;
-  duration?: number;
-  coordinates?: { lat: number; lng: number }[];
-}
+import { MapPin, Star, Plus, ExternalLink, RefreshCw, AlertCircle, Compass, Layers } from 'lucide-react';
+import {
+  MAPBOX_TOKEN,
+  isMapboxConfigured,
+  MAP_STYLES,
+  DEFAULT_MAP_STYLE,
+  NORTHEAST_CENTER,
+  DEFAULT_ZOOM,
+  MAP_COLORS,
+  isValidCoordinate,
+  MAPBOX_NOT_CONFIGURED_MESSAGE,
+} from '@/config/mapbox';
+import { reverseGeocode } from '@/lib/mapbox/geocoding';
+import type { POI, Waypoint, RouteData } from '@/types';
 
 interface MapCanvasProps {
   waypoints: Waypoint[];
@@ -45,317 +29,302 @@ interface MapCanvasProps {
   className?: string;
 }
 
-const MapCanvas: React.FC<MapCanvasProps> = ({
+const ROUTE_SOURCE_ID = 'tripweave-route-source';
+const ROUTE_CASING_LAYER_ID = 'tripweave-route-casing';
+const ROUTE_LINE_LAYER_ID = 'tripweave-route-line';
+
+export const MapCanvas: React.FC<MapCanvasProps> = ({
   waypoints,
   routeData,
   onWaypointDrag,
   onLocationSelect,
   showPOIs = false,
   poiFilters = { fuel: false, food: false },
-  isPickerMode = false
+  isPickerMode = false,
+  className = '',
 }) => {
-  const { isLoaded: mapsApiReady, error: mapsApiError } = useGoogleMaps();
   const mapContainer = useRef<HTMLDivElement>(null);
-  const map = useRef<google.maps.Map | null>(null);
-  const routePolyline = useRef<google.maps.Polyline | null>(null);
-  const markersRef = useRef<google.maps.Marker[]>([]);
-  const poiMarkersRef = useRef<google.maps.Marker[]>([]);
-  
+  const map = useRef<mapboxgl.Map | null>(null);
+  const markersRef = useRef<{ [id: string]: mapboxgl.Marker }>({});
+  const pickerMarkerRef = useRef<mapboxgl.Marker | null>(null);
+
   const [isMapLoaded, setIsMapLoaded] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
   const [selectedPOI, setSelectedPOI] = useState<POI | null>(null);
-  const [nearbyPOIs, setNearbyPOIs] = useState<POI[]>([]);
-  const [pickerMarker, setPickerMarker] = useState<google.maps.Marker | null>(null);
-  const [routeLoading, setRouteLoading] = useState(false);
+  const [currentStyle, setCurrentStyle] = useState<keyof typeof MAP_STYLES>(DEFAULT_MAP_STYLE);
 
-  const handleMapClick = useCallback((e: google.maps.MapMouseEvent) => {
-    if (!isPickerMode || !e.latLng || !onLocationSelect || !map.current) return;
-    
-    const lat = e.latLng.lat();
-    const lng = e.latLng.lng();
-    
-    if (pickerMarker) pickerMarker.setMap(null);
-    
-    const marker = new google.maps.Marker({
-      position: { lat, lng },
-      map: map.current,
-      animation: google.maps.Animation.DROP,
-      icon: {
-        path: google.maps.SymbolPath.CIRCLE,
-        scale: 10,
-        fillColor: '#FF6B00',
-        fillOpacity: 1,
-        strokeColor: '#FFFFFF',
-        strokeWeight: 3
-      },
-      label: { text: '📍', fontSize: '20px' }
-    });
-    
-    setPickerMarker(marker);
-    
-    const geocoder = new google.maps.Geocoder();
-    geocoder.geocode({ location: { lat, lng } }, (results, status) => {
-      if (status === 'OK' && results?.[0]) {
-        onLocationSelect(lat, lng, results[0].formatted_address);
-      } else {
-        onLocationSelect(lat, lng, `${lat.toFixed(4)}, ${lng.toFixed(4)}`);
-      }
-    });
-  }, [isPickerMode, onLocationSelect, pickerMarker]);
+  // Initialize Mapbox map
+  useEffect(() => {
+    if (!mapContainer.current) return;
 
-  // Initialize map with the hook-provided SDK
-  const initMap = useCallback(() => {
-    if (!mapContainer.current || !mapsApiReady) return;
-
-    if (!isGoogleMapsConfigured) {
-      setMapError('Google Maps API key is not configured. Please add VITE_GOOGLE_MAPS_API_KEY in project settings.');
+    if (!isMapboxConfigured) {
+      setMapError(MAPBOX_NOT_CONFIGURED_MESSAGE);
       return;
     }
 
     setMapError(null);
-    setIsMapLoaded(false);
+    mapboxgl.accessToken = MAPBOX_TOKEN;
 
-    try {
-      map.current = new google.maps.Map(mapContainer.current, {
-        center: { lat: 20.5937, lng: 78.9629 },
-        zoom: 5,
-        mapTypeControl: true,
-        fullscreenControl: false,
-        streetViewControl: false,
-        zoomControl: true,
-        styles: [
-          { featureType: 'poi', elementType: 'labels', stylers: [{ visibility: 'on' }] }
-        ]
-      });
-
-      map.current.addListener('click', handleMapClick);
-      setIsMapLoaded(true);
-    } catch (error) {
-      console.error('Error loading Google Maps:', error);
-      setMapError('Failed to load Google Maps. Please check that Maps JavaScript API, Places API, and Geocoding API are enabled in Google Cloud Console.');
-    }
-  }, [mapsApiReady, handleMapClick]);
-
-  const handleReloadMap = useCallback(() => {
-    resetGoogleMapsLoader();
-    // Force re-mount by toggling error
-    setMapError(null);
-    setIsMapLoaded(false);
-    // The hook will re-trigger on next render
-    window.location.reload();
-  }, []);
-
-  // Sync API-level errors
-  useEffect(() => {
-    if (mapsApiError) setMapError(mapsApiError);
-  }, [mapsApiError]);
-
-  useEffect(() => {
-    initMap();
-
-    return () => {
-      markersRef.current.forEach(marker => marker.setMap(null));
-      poiMarkersRef.current.forEach(marker => marker.setMap(null));
-      if (pickerMarker) pickerMarker.setMap(null);
-      if (routePolyline.current) routePolyline.current.setMap(null);
-    };
-  }, [initMap]);
-
-  // Update markers & auto-fit bounds when waypoints change
-  useEffect(() => {
-    if (!map.current || !isMapLoaded) return;
-
-    markersRef.current.forEach(marker => marker.setMap(null));
-    markersRef.current = [];
-
-    const validWaypoints = waypoints.filter(wp => wp.lat !== 0 && wp.lng !== 0);
-    
-    validWaypoints.forEach((waypoint, index) => {
-      const marker = new google.maps.Marker({
-        position: { lat: waypoint.lat, lng: waypoint.lng },
-        map: map.current!,
-        title: waypoint.name,
-        draggable: !!onWaypointDrag,
-        icon: {
-          path: google.maps.SymbolPath.CIRCLE,
-          scale: 8,
-          fillColor: waypoint.type === 'start' ? '#10B981' : 
-                    waypoint.type === 'end' ? '#EF4444' : '#3B82F6',
-          fillOpacity: 1,
-          strokeColor: '#FFFFFF',
-          strokeWeight: 2
-        },
-        label: {
-          text: waypoint.type === 'start' ? 'S' : 
-                waypoint.type === 'end' ? 'E' : 
-                String.fromCharCode(65 + validWaypoints.filter((wp, i) => i < index && wp.type === 'waypoint').length),
-          color: '#FFFFFF',
-          fontWeight: 'bold',
-          fontSize: '12px'
-        }
-      });
-
-      if (onWaypointDrag) {
-        marker.addListener('dragend', (e: google.maps.MapMouseEvent) => {
-          if (!e.latLng) return;
-          onWaypointDrag(waypoint.id, e.latLng.lat(), e.latLng.lng());
-        });
-      }
-
-      markersRef.current.push(marker);
+    const mapInstance = new mapboxgl.Map({
+      container: mapContainer.current,
+      style: MAP_STYLES[currentStyle],
+      center: NORTHEAST_CENTER,
+      zoom: DEFAULT_ZOOM,
+      attributionControl: true,
     });
 
-    // Auto re-center & fit bounds
-    if (validWaypoints.length > 0) {
-      const bounds = new google.maps.LatLngBounds();
-      validWaypoints.forEach(wp => bounds.extend({ lat: wp.lat, lng: wp.lng }));
-      map.current.fitBounds(bounds, { top: 50, right: 50, bottom: 50, left: 50 });
-      
-      google.maps.event.addListenerOnce(map.current, 'bounds_changed', () => {
-        if (map.current && map.current.getZoom()! > 15) {
-          map.current.setZoom(15);
+    mapInstance.addControl(new mapboxgl.NavigationControl({ visualizePitch: true }), 'top-right');
+    mapInstance.addControl(new mapboxgl.ScaleControl({ unit: 'metric' }), 'bottom-left');
+
+    mapInstance.on('load', () => {
+      setIsMapLoaded(true);
+      map.current = mapInstance;
+    });
+
+    mapInstance.on('error', (e) => {
+      console.error('[Mapbox GL] Map error:', e);
+      if (e.error?.message?.includes('401') || e.error?.message?.includes('Forbidden')) {
+        setMapError('Invalid Mapbox access token. Please verify your token in .env');
+      }
+    });
+
+    return () => {
+      setIsMapLoaded(false);
+      mapInstance.remove();
+      map.current = null;
+    };
+  }, []);
+
+  // Handle click for picker mode
+  useEffect(() => {
+    if (!map.current || !isMapLoaded) return;
+    const m = map.current;
+
+    const handleMapClick = async (e: mapboxgl.MapMouseEvent) => {
+      if (!isPickerMode || !onLocationSelect) return;
+
+      const { lng, lat } = e.lngLat;
+
+      // Update or create picker marker
+      if (!pickerMarkerRef.current) {
+        const el = document.createElement('div');
+        el.className = 'w-8 h-8 rounded-full bg-orange-600 border-2 border-white shadow-xl flex items-center justify-center text-white text-sm font-bold animate-bounce';
+        el.textContent = '📍';
+
+        pickerMarkerRef.current = new mapboxgl.Marker({ element: el })
+          .setLngLat([lng, lat])
+          .addTo(m);
+      } else {
+        pickerMarkerRef.current.setLngLat([lng, lat]);
+      }
+
+      // Reverse geocode to get real location name
+      const geo = await reverseGeocode(lat, lng);
+      const address = geo?.address || `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+      onLocationSelect(lat, lng, address);
+    };
+
+    m.on('click', handleMapClick);
+    return () => {
+      m.off('click', handleMapClick);
+    };
+  }, [isPickerMode, onLocationSelect, isMapLoaded]);
+
+  // Clean up picker marker when exiting picker mode
+  useEffect(() => {
+    if (!isPickerMode && pickerMarkerRef.current) {
+      pickerMarkerRef.current.remove();
+      pickerMarkerRef.current = null;
+    }
+  }, [isPickerMode]);
+
+  // Helper to create branded marker element
+  const createMarkerElement = (waypoint: Waypoint, labelText: string) => {
+    const el = document.createElement('div');
+    el.className = 'group relative cursor-pointer flex flex-col items-center';
+
+    const pin = document.createElement('div');
+    const bgColor =
+      waypoint.type === 'start'
+        ? MAP_COLORS.start
+        : waypoint.type === 'end'
+        ? MAP_COLORS.end
+        : MAP_COLORS.waypoint;
+
+    pin.style.backgroundColor = bgColor;
+    pin.className =
+      'w-8 h-8 rounded-full border-2 border-white shadow-lg flex items-center justify-center text-white text-xs font-bold transition-transform group-hover:scale-110';
+    pin.textContent = labelText;
+
+    const tooltip = document.createElement('div');
+    tooltip.className =
+      'hidden group-hover:block absolute bottom-9 px-2 py-1 bg-black/80 text-white text-[11px] rounded shadow-md whitespace-nowrap pointer-events-none z-50';
+    tooltip.textContent = waypoint.name || waypoint.address || 'Stop';
+
+    el.appendChild(tooltip);
+    el.appendChild(pin);
+    return el;
+  };
+
+  // Sync waypoint markers
+  useEffect(() => {
+    if (!map.current || !isMapLoaded) return;
+    const m = map.current;
+
+    const validWaypoints = waypoints.filter(
+      (wp) => isValidCoordinate(wp.lat, wp.lng)
+    );
+
+    // Remove old markers that no longer exist
+    const currentIds = new Set(validWaypoints.map((w) => w.id));
+    Object.keys(markersRef.current).forEach((id) => {
+      if (!currentIds.has(id)) {
+        markersRef.current[id].remove();
+        delete markersRef.current[id];
+      }
+    });
+
+    let waypointLetterIdx = 0;
+
+    // Add or update markers
+    validWaypoints.forEach((wp) => {
+      let label = '•';
+      if (wp.type === 'start') {
+        label = 'S';
+      } else if (wp.type === 'end') {
+        label = 'E';
+      } else {
+        label = String.fromCharCode(65 + waypointLetterIdx);
+        waypointLetterIdx++;
+      }
+
+      if (markersRef.current[wp.id]) {
+        // Update position
+        markersRef.current[wp.id].setLngLat([wp.lng, wp.lat]);
+      } else {
+        const markerEl = createMarkerElement(wp, label);
+        const marker = new mapboxgl.Marker({
+          element: markerEl,
+          draggable: Boolean(onWaypointDrag),
+        })
+          .setLngLat([wp.lng, wp.lat])
+          .addTo(m);
+
+        if (onWaypointDrag) {
+          marker.on('dragend', () => {
+            const pos = marker.getLngLat();
+            onWaypointDrag(wp.id, pos.lat, pos.lng);
+          });
         }
-      });
+
+        markersRef.current[wp.id] = marker;
+      }
+    });
+
+    // Auto-fit bounds
+    if (validWaypoints.length > 0) {
+      const bounds = new mapboxgl.LngLatBounds();
+      validWaypoints.forEach((wp) => bounds.extend([wp.lng, wp.lat]));
+      m.fitBounds(bounds, { padding: 80, maxZoom: 15, duration: 1000 });
     }
   }, [waypoints, isMapLoaded, onWaypointDrag]);
 
-  // Fetch route and draw polyline
+  // Sync route polyline
   useEffect(() => {
     if (!map.current || !isMapLoaded) return;
+    const m = map.current;
 
-    const validWaypoints = waypoints.filter(wp => wp.lat !== 0 && wp.lng !== 0);
-    const start = validWaypoints.find(wp => wp.type === 'start');
-    const end = validWaypoints.find(wp => wp.type === 'end');
+    const coordinates = routeData?.coordinates;
+    const hasCoordinates = coordinates && coordinates.length >= 2;
 
-    if (!start || !end) {
-      if (routePolyline.current) {
-        routePolyline.current.setMap(null);
-        routePolyline.current = null;
-      }
-      return;
-    }
-
-    const intermediates = validWaypoints.filter(wp => wp.type === 'waypoint');
-
-    const fetchRoute = async () => {
-      setRouteLoading(true);
-      try {
-        const { data, error } = await supabase.functions.invoke('compute-routes', {
-          body: {
-            origin: { lat: start.lat, lng: start.lng },
-            destination: { lat: end.lat, lng: end.lng },
-            intermediates: intermediates.map(wp => ({ lat: wp.lat, lng: wp.lng })),
-          }
-        });
-
-        if (error) throw error;
-        if (!data?.encodedPolyline) return;
-
-        const decoded = decode(data.encodedPolyline);
-        const path = decoded.map(([lat, lng]: [number, number]) => ({ lat, lng }));
-
-        if (routePolyline.current) routePolyline.current.setMap(null);
-
-        routePolyline.current = new google.maps.Polyline({
-          path,
-          geodesic: true,
-          strokeColor: '#FF8C00',
-          strokeOpacity: 0.85,
-          strokeWeight: 5,
-          map: map.current,
-        });
-      } catch (err) {
-        console.error('Route fetch error:', err);
-      } finally {
-        setRouteLoading(false);
-      }
+    const geojsonData: GeoJSON.Feature<GeoJSON.LineString> = {
+      type: 'Feature',
+      properties: {},
+      geometry: {
+        type: 'LineString',
+        coordinates: hasCoordinates
+          ? coordinates.map((c) => [c.lng, c.lat])
+          : [],
+      },
     };
 
-    fetchRoute();
-  }, [waypoints, isMapLoaded]);
+    const source = m.getSource(ROUTE_SOURCE_ID) as mapboxgl.GeoJSONSource | undefined;
 
-  // POI display
-  useEffect(() => {
-    if (!map.current || !showPOIs || (!poiFilters.fuel && !poiFilters.food)) {
-      poiMarkersRef.current.forEach(marker => marker.setMap(null));
-      poiMarkersRef.current = [];
-      setNearbyPOIs([]);
-      return;
+    if (!source) {
+      if (hasCoordinates) {
+        m.addSource(ROUTE_SOURCE_ID, {
+          type: 'geojson',
+          data: geojsonData,
+        });
+
+        // Background casing for route line contrast
+        m.addLayer({
+          id: ROUTE_CASING_LAYER_ID,
+          type: 'line',
+          source: ROUTE_SOURCE_ID,
+          layout: {
+            'line-join': 'round',
+            'line-cap': 'round',
+          },
+          paint: {
+            'line-color': MAP_COLORS.routeCasing,
+            'line-width': 7,
+            'line-opacity': 0.7,
+          },
+        });
+
+        // Main luminous route line
+        m.addLayer({
+          id: ROUTE_LINE_LAYER_ID,
+          type: 'line',
+          source: ROUTE_SOURCE_ID,
+          layout: {
+            'line-join': 'round',
+            'line-cap': 'round',
+          },
+          paint: {
+            'line-color': MAP_COLORS.route,
+            'line-width': 4.5,
+            'line-opacity': 0.95,
+          },
+        });
+      }
+    } else {
+      source.setData(geojsonData);
     }
+  }, [routeData?.coordinates, isMapLoaded]);
 
-    const validWaypoints = waypoints.filter(wp => wp.lat !== 0 && wp.lng !== 0);
-    if (validWaypoints.length === 0) return;
-
-    const placesService = new google.maps.places.PlacesService(map.current);
-
-    validWaypoints.forEach((waypoint) => {
-      const types = [];
-      if (poiFilters.fuel) types.push('gas_station');
-      if (poiFilters.food) types.push('restaurant');
-
-      types.forEach(type => {
-        placesService.nearbySearch(
-          { location: { lat: waypoint.lat, lng: waypoint.lng }, radius: 10000, type },
-          (results, status) => {
-            if (status === google.maps.places.PlacesServiceStatus.OK && results) {
-              const pois = results.slice(0, 3).map(place => ({
-                id: place.place_id!,
-                name: place.name!,
-                lat: place.geometry!.location!.lat(),
-                lng: place.geometry!.location!.lng(),
-                type: type === 'gas_station' ? 'fuel' as const : 'food' as const,
-                rating: place.rating,
-                address: place.vicinity,
-                isOpen: place.opening_hours?.open_now
-              }));
-
-              setNearbyPOIs(prev => {
-                const combined = [...prev, ...pois];
-                return combined.filter((poi, idx, self) => self.findIndex(p => p.id === poi.id) === idx).slice(0, 10);
-              });
-
-              pois.forEach(poi => {
-                const poiMarker = new google.maps.Marker({
-                  position: { lat: poi.lat, lng: poi.lng },
-                  map: map.current!,
-                  title: poi.name,
-                  icon: {
-                    url: poi.type === 'fuel'
-                      ? 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTMgMThIMS41QzEuMjIzODYgMTggMSAxNy43NzYxIDEgMTcuNUMxIDE3LjIyMzkgMS4yMjM4NiAxNyAxLjUgMTdIM1YxOFpNMjIuNSAxN0gyMVYxOEgyMi41QzIyLjc3NjEgMTggMjMgMTcuNzc2MSAyMyAxNy41QzIzIDE3LjIyMzkgMjIuNzc2MSAxNyAyMi41IDE3WiIgZmlsbD0iIzMzNzNkYyIvPgo8L3N2Zz4K'
-                      : 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTEyIDJDNi40OCAyIDIgNi40OCAyIDEyUzYuNDggMjIgMTIgMjJTMjIgMTcuNTIgMjIgMTJTMTcuNTIgMiAxMiAyWk0xMyAxN0g5VjE1SDEzVjE3Wk0xNSAxM0g5VjExSDE1VjEzWiIgZmlsbD0iI2Y1OTcwMyIvPgo8L3N2Zz4K',
-                    scaledSize: new google.maps.Size(24, 24)
-                  }
-                });
-                poiMarker.addListener('click', () => setSelectedPOI(poi));
-                poiMarkersRef.current.push(poiMarker);
-              });
-            }
-          }
-        );
-      });
-    });
-  }, [showPOIs, poiFilters, waypoints, isMapLoaded]);
-
-  const addStopFromPOI = (poi: POI) => {
-    if (onLocationSelect) {
-      onLocationSelect(poi.lat, poi.lng, poi.name);
-      setSelectedPOI(null);
-    }
+  // Style switcher
+  const handleToggleStyle = () => {
+    if (!map.current) return;
+    const nextStyle: keyof typeof MAP_STYLES =
+      currentStyle === 'outdoors' ? 'satellite' : currentStyle === 'satellite' ? 'dark' : 'outdoors';
+    setCurrentStyle(nextStyle);
+    map.current.setStyle(MAP_STYLES[nextStyle]);
   };
 
-  // Error state with Reload button
   if (mapError) {
     return (
-      <div className="relative h-full min-h-[400px]">
-        <div className="w-full h-full rounded-lg overflow-hidden border bg-muted/30 flex items-center justify-center">
-          <div className="text-center p-6 max-w-sm">
-            <AlertCircle className="h-12 w-12 mx-auto mb-3 text-destructive" />
-            <h3 className="font-semibold mb-2">Map Unavailable</h3>
-            <p className="text-sm text-muted-foreground mb-4">{mapError}</p>
-            <Button onClick={handleReloadMap} variant="outline" size="sm">
-              <RefreshCw className="h-4 w-4 mr-2" />
-              Reload Map
-            </Button>
+      <div className={`relative h-full min-h-[420px] ${className}`}>
+        <div className="w-full h-full rounded-2xl overflow-hidden border bg-muted/30 flex items-center justify-center p-6">
+          <div className="text-center max-w-md">
+            <AlertCircle className="h-12 w-12 mx-auto mb-3 text-amber-500" />
+            <h3 className="font-semibold text-lg mb-2">Mapbox Setup Required</h3>
+            <p className="text-sm text-muted-foreground mb-4 leading-relaxed">{mapError}</p>
+            <div className="flex justify-center gap-3">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => window.open('https://account.mapbox.com/access-tokens/', '_blank')}
+              >
+                <ExternalLink className="h-4 w-4 mr-2" />
+                Get Free Token
+              </Button>
+              <Button size="sm" onClick={() => window.location.reload()}>
+                <RefreshCw className="h-4 w-4 mr-2" />
+                Reload
+              </Button>
+            </div>
           </div>
         </div>
       </div>
@@ -363,66 +332,43 @@ const MapCanvas: React.FC<MapCanvasProps> = ({
   }
 
   return (
-    <div className="relative h-full min-h-[400px]">
-      <div className="w-full h-full rounded-xl overflow-hidden border">
-        <div ref={mapContainer} className="w-full h-full min-h-[400px] md:min-h-[500px]" />
-        
+    <div className={`relative h-full min-h-[420px] ${className}`}>
+      <div className="w-full h-full rounded-2xl overflow-hidden border shadow-sm relative">
+        <div ref={mapContainer} className="w-full h-full min-h-[420px] md:min-h-[520px]" />
+
         {!isMapLoaded && (
-          <div className="absolute inset-0 bg-muted/50 backdrop-blur-sm rounded-lg flex items-center justify-center">
+          <div className="absolute inset-0 bg-muted/60 backdrop-blur-sm rounded-2xl flex items-center justify-center z-20">
             <div className="text-center">
-              <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-2"></div>
-              <p className="text-sm text-muted-foreground">Loading map...</p>
+              <div className="w-9 h-9 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
+              <p className="text-sm font-medium text-muted-foreground">Loading Mapbox terrain...</p>
             </div>
           </div>
         )}
 
-        {routeLoading && (
-          <div className="absolute top-4 left-4 bg-background/90 backdrop-blur rounded-lg px-3 py-2 shadow-md border z-10">
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
-              Computing route...
+        {/* Map style toggle overlay */}
+        <div className="absolute top-4 left-4 z-10 flex gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={handleToggleStyle}
+            className="bg-background/90 backdrop-blur shadow-md hover:bg-background border text-xs"
+          >
+            <Layers className="h-3.5 w-3.5 mr-1.5 text-primary" />
+            <span className="capitalize">{currentStyle}</span>
+          </Button>
+        </div>
+
+        {/* Picker Mode Banner */}
+        {isPickerMode && (
+          <div className="absolute top-4 left-1/2 transform -translate-x-1/2 bg-primary/95 text-primary-foreground backdrop-blur px-4 py-2.5 rounded-full shadow-xl border border-primary-foreground/20 z-20 animate-in fade-in slide-in-from-top-3">
+            <div className="flex items-center text-xs sm:text-sm font-medium">
+              <MapPin className="h-4 w-4 mr-2 animate-pulse text-amber-300" />
+              Click anywhere on the map to set this location
             </div>
           </div>
         )}
       </div>
-
-      {selectedPOI && !isPickerMode && (
-        <Card className="absolute top-4 right-4 left-4 sm:left-auto sm:w-80 z-10 shadow-lg">
-          <CardContent className="p-4">
-            <div className="flex items-start justify-between mb-2">
-              <h4 className="font-semibold">{selectedPOI.name}</h4>
-              <Button variant="ghost" size="sm" onClick={() => setSelectedPOI(null)} className="h-6 w-6 p-0">×</Button>
-            </div>
-            {selectedPOI.address && <p className="text-sm text-muted-foreground mb-2">{selectedPOI.address}</p>}
-            <div className="flex items-center gap-2 mb-3">
-              {selectedPOI.rating && (
-                <div className="flex items-center"><Star className="h-4 w-4 text-yellow-400 fill-current mr-1" /><span className="text-sm">{selectedPOI.rating}</span></div>
-              )}
-              {selectedPOI.isOpen !== undefined && (
-                <Badge variant={selectedPOI.isOpen ? "default" : "secondary"}>{selectedPOI.isOpen ? "Open" : "Closed"}</Badge>
-              )}
-              <Badge variant="outline">{selectedPOI.type === 'fuel' ? 'Fuel Station' : 'Restaurant'}</Badge>
-            </div>
-            <div className="flex gap-2">
-              <Button size="sm" onClick={() => addStopFromPOI(selectedPOI)} className="flex-1">
-                <Plus className="h-4 w-4 mr-1" />Add as Stop
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => window.open(`https://www.google.com/maps/place/${selectedPOI.name}/@${selectedPOI.lat},${selectedPOI.lng}`, '_blank')}>
-                <ExternalLink className="h-4 w-4" />
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {isPickerMode && (
-        <div className="absolute top-4 left-1/2 transform -translate-x-1/2 bg-primary/90 backdrop-blur rounded-lg p-3 shadow-lg border border-primary-foreground/20">
-          <div className="flex items-center text-sm text-primary-foreground font-medium">
-            <MapPin className="h-5 w-5 mr-2 animate-pulse" />
-            Click anywhere on the map to select your location 📍
-          </div>
-        </div>
-      )}
     </div>
   );
 };

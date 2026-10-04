@@ -8,7 +8,7 @@ import { Bike, MapPin, Users, Calendar, CloudRain, ChevronRight, Mountain } from
 import { RidePlan } from "@/hooks/useRidePlans";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
-import { GOOGLE_MAPS_API_KEY } from "@/config/googleMaps";
+import { MAPBOX_TOKEN, isMapboxConfigured } from "@/config/mapbox";
 import CompatibilityBadge from "@/components/community/CompatibilityBadge";
 
 const difficultyColors: Record<string, string> = {
@@ -49,7 +49,11 @@ const RideCard = ({ ride, onJoin, onLeave, isJoining }: RideCardProps) => {
       {/* Route map preview */}
       <div className="relative h-28 w-full overflow-hidden bg-muted/20">
         <img
-          src={`https://maps.googleapis.com/maps/api/staticmap?size=600x200&scale=2&maptype=terrain&style=feature:all|element:labels|visibility:simplified&markers=size:small|color:0xff6b00|${encodeURIComponent(ride.route.split(/→|->|–|-|to/i)[0]?.trim() || ride.route)}&markers=size:small|color:0x22c55e|${encodeURIComponent(ride.route.split(/→|->|–|-|to/i).pop()?.trim() || ride.route)}&path=color:0xff6b00ff|weight:3|${ride.route.split(/→|->|–|-|to/i).map(s => encodeURIComponent(s.trim())).join("|")}&key=${GOOGLE_MAPS_API_KEY}`}
+          src={
+            isMapboxConfigured
+              ? `https://api.mapbox.com/styles/v1/mapbox/outdoors-v12/static/92.5,26.0,7,0/600x200@2x?access_token=${MAPBOX_TOKEN}`
+              : '/placeholder.svg'
+          }
           alt={`Route: ${ride.route}`}
           className="w-full h-full object-cover opacity-80"
           loading="lazy"

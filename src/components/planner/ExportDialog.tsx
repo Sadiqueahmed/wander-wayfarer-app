@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import jsPDF from 'jspdf';
 import { useToast } from '@/hooks/use-toast';
-import { GOOGLE_MAPS_API_KEY } from '@/config/googleMaps';
+import { getStaticMapUrl } from '@/lib/mapbox/staticMap';
 
 /* ══════════════════════════════════════════════════════
    Types
@@ -229,19 +229,7 @@ function buildEmergencyContacts(waypoints: any[]) {
    Helpers
    ══════════════════════════════════════════════════════ */
 const staticMapUrl = (wps: any[], w = 640, h = 320) => {
-  const valid = wps.filter((p: any) => p.lat && p.lng);
-  if (!valid.length) return null;
-  const markers = valid
-    .map((p: any, i: number) => {
-      const l = p.type === 'start' ? 'S' : p.type === 'end' ? 'E' : String(i);
-      const c = p.type === 'start' ? '0x22A355' : p.type === 'end' ? '0xE53935' : '0xFF9800';
-      return `markers=color:${c}%7Clabel:${l}%7C${p.lat},${p.lng}`;
-    })
-    .join('&');
-  const path = valid.length > 1
-    ? `&path=color:0x227845ff|weight:4|${valid.map((p: any) => `${p.lat},${p.lng}`).join('|')}`
-    : '';
-  return `https://maps.googleapis.com/maps/api/staticmap?size=${w}x${h}&maptype=terrain&${markers}${path}&key=${GOOGLE_MAPS_API_KEY}`;
+  return getStaticMapUrl({ waypoints: wps, width: w, height: h });
 };
 
 function loadImage(url: string): Promise<string | null> {

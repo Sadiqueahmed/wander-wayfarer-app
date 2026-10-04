@@ -1,15 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-
-interface Waypoint {
-  id: string;
-  placeId?: string;
-  name: string;
-  lat: number;
-  lng: number;
-  address?: string;
-  type: 'start' | 'end' | 'waypoint';
-}
+import type { Waypoint, RouteData } from '@/types';
 
 interface DayItem {
   id: string;
@@ -33,13 +24,6 @@ interface DayPlan {
     durationMin: number;
     estimatedCost: number;
   };
-}
-
-interface RouteData {
-  polyline?: any;
-  distance?: number;
-  duration?: number;
-  steps?: any[];
 }
 
 interface Itinerary {

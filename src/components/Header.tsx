@@ -1,9 +1,8 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Menu, User, Search, Globe, LogOut, Bookmark } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { 
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -36,28 +35,28 @@ const prefetchRoute = (href: string) => {
 
 const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const [user, setUser] = useState<SupabaseUser | null>(null);
   const [profile, setProfile] = useState<any>(null);
   const navigate = useNavigate();
   const { toast } = useToast();
 
   useEffect(() => {
-    // Get initial session
+    const onScroll = () => setScrolled(window.scrollY > 20);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       setUser(session?.user ?? null);
-      if (session?.user) {
-        fetchProfile(session.user.id);
-      }
+      if (session?.user) fetchProfile(session.user.id);
     });
 
-    // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null);
-      if (session?.user) {
-        fetchProfile(session.user.id);
-      } else {
-        setProfile(null);
-      }
+      if (session?.user) fetchProfile(session.user.id);
+      else setProfile(null);
     });
 
     return () => subscription.unsubscribe();
@@ -69,86 +68,82 @@ const Header = () => {
       .select('*')
       .eq('user_id', userId)
       .maybeSingle();
-    
-    if (data) {
-      setProfile(data);
-    }
+    if (data) setProfile(data);
   };
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
-    toast({
-      title: "Logged out",
-      description: "You've been logged out successfully.",
-    });
+    toast({ title: "Signed out", description: "You've been signed out successfully." });
     navigate('/');
   };
 
   const navigation = [
     { name: "Plan Trip", href: "/plan" },
     { name: "Destinations", href: "/destinations" },
-    { name: "Campendium", href: "/campendium" },
-    { name: "Northeast India", href: "/northeast" },
-    { name: "Transport", href: "/transport" },
+    { name: "Northeast", href: "/northeast" },
     { name: "Guides", href: "/guides" },
     { name: "Community", href: "/community" },
+    { name: "AI Planner", href: "/ai-planner" },
   ];
 
   return (
-    <header className="sticky top-0 z-50 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b border-border">
+    <header
+      className={`fixed inset-x-0 top-0 z-50 transition-all duration-500 ease-out ${
+        scrolled
+          ? 'glass shadow-glass'
+          : 'bg-transparent'
+      }`}
+    >
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex h-16 items-center justify-between">
+        <div className="flex h-16 lg:h-[4.5rem] items-center justify-between">
+
           {/* Logo */}
-          <a href="/" className="flex items-center space-x-2 hover:opacity-80 transition-opacity">
-            <Globe className="h-8 w-8 text-primary" />
-            <span className="text-2xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
+          <Link to="/" className="flex items-center gap-2.5 group">
+            <span className="flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-br from-primary to-primary/80 text-primary-foreground font-display text-lg shadow-glow transition-shadow duration-300 group-hover:shadow-glow-lg">
+              T
+            </span>
+            <span className="text-xl font-semibold tracking-tight text-foreground group-hover:text-gradient-warm transition-all duration-300">
               TripWeave
             </span>
-          </a>
+          </Link>
 
           {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center space-x-8">
+          <nav className="hidden lg:flex items-center gap-0.5" aria-label="Primary">
             {navigation.map((item) => (
-              <a
+              <Link
                 key={item.name}
-                href={item.href}
+                to={item.href}
                 onMouseEnter={() => prefetchRoute(item.href)}
                 onFocus={() => prefetchRoute(item.href)}
-                className="text-foreground hover:text-primary transition-colors duration-200 font-medium"
+                className="group relative px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors duration-300"
               >
-                {item.name}
-              </a>
+                <span className="relative z-10">{item.name}</span>
+                {/* Hover pill background */}
+                <span className="absolute inset-0 rounded-lg bg-primary/[0.06] scale-90 opacity-0 group-hover:scale-100 group-hover:opacity-100 transition-all duration-300" />
+                {/* Active underline */}
+                <span className="absolute inset-x-4 -bottom-px h-0.5 bg-gradient-to-r from-primary to-primary/50 scale-x-0 group-hover:scale-x-100 transition-transform duration-400 origin-left rounded-full" />
+              </Link>
             ))}
-            <a
-              href="/ai-planner"
-              onMouseEnter={() => prefetchRoute("/ai-planner")}
-              onFocus={() => prefetchRoute("/ai-planner")}
-              className="text-foreground hover:text-primary transition-colors duration-200 font-medium flex items-center"
-            >
-              AI Planner
-            </a>
           </nav>
 
           {/* Desktop Actions */}
-          <div className="hidden md:flex items-center space-x-4">
-            <Button variant="ghost" size="sm" aria-label="Search">
-              <Search className="h-4 w-4 mr-2" aria-hidden="true" />
-              Search
-            </Button>
-            
+          <div className="hidden lg:flex items-center gap-3">
             {user ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="relative h-10 w-10 rounded-full" aria-label="Open account menu">
-                    <Avatar className="h-10 w-10">
+                  <button className="flex items-center gap-2.5 px-3 py-1.5 rounded-full border border-border/60 hover:border-primary/30 hover:shadow-glow transition-all duration-300 bg-background/50 backdrop-blur-sm" aria-label="Account menu">
+                    <Avatar className="h-7 w-7 ring-2 ring-primary/20">
                       <AvatarImage src={profile?.avatar_url} alt={profile?.full_name || user.email} />
-                      <AvatarFallback>
+                      <AvatarFallback className="text-xs font-medium bg-gradient-to-br from-primary/20 to-accent/20 text-primary">
                         {profile?.full_name?.charAt(0) || user.email?.charAt(0).toUpperCase()}
                       </AvatarFallback>
                     </Avatar>
-                  </Button>
+                    <span className="text-sm font-medium text-foreground max-w-[100px] truncate">
+                      {profile?.full_name || 'Account'}
+                    </span>
+                  </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent className="w-56" align="end">
+                <DropdownMenuContent className="w-56 glass-card" align="end">
                   <DropdownMenuLabel className="font-normal">
                     <div className="flex flex-col space-y-1">
                       <p className="text-sm font-medium leading-none">{profile?.full_name || 'User'}</p>
@@ -156,37 +151,23 @@ const Header = () => {
                     </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => navigate('/profile')}>
-                    <User className="mr-2 h-4 w-4" />
-                    <span>Profile</span>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => navigate('/plan')}>
-                    <Globe className="mr-2 h-4 w-4" />
-                    <span>My Trips</span>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => navigate('/saved')}>
-                    <Bookmark className="mr-2 h-4 w-4" />
-                    <span>Saved Posts</span>
-                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate('/profile')}>Profile</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate('/plan')}>My Trips</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate('/saved')}>Saved</DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={handleLogout}>
-                    <LogOut className="mr-2 h-4 w-4" />
-                    <span>Log out</span>
-                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={handleLogout}>Sign out</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : (
               <>
-                <Button variant="outline" size="sm" asChild>
-                  <a href="/auth">
-                    <User className="h-4 w-4 mr-2" />
-                    Login
-                  </a>
-                </Button>
-                <Button size="sm" className="gradient-hero text-white border-0" asChild>
-                  <a href="/auth">
-                    Sign Up
-                  </a>
+                <Link
+                  to="/auth"
+                  className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors duration-200 px-3 py-2"
+                >
+                  Sign in
+                </Link>
+                <Button size="sm" className="rounded-full px-6 h-9 font-medium btn-shimmer bg-gradient-to-r from-primary to-primary/90 hover:shadow-glow transition-all duration-300" asChild>
+                  <Link to="/auth">Get started</Link>
                 </Button>
               </>
             )}
@@ -194,69 +175,71 @@ const Header = () => {
 
           {/* Mobile Menu */}
           <Sheet open={isMenuOpen} onOpenChange={setIsMenuOpen}>
-            <SheetTrigger asChild className="md:hidden">
-              <Button variant="ghost" size="sm" aria-label="Open menu" aria-expanded={isMenuOpen} aria-controls="mobile-menu">
-                <Menu className="h-6 w-6" aria-hidden="true" />
-              </Button>
+            <SheetTrigger asChild className="lg:hidden">
+              <button
+                className="flex items-center gap-2 px-3 py-2 rounded-xl border border-border/60 hover:bg-primary/[0.04] hover:border-primary/20 transition-all duration-300"
+                aria-label="Open menu"
+                aria-expanded={isMenuOpen}
+              >
+                <span className="text-sm font-medium text-foreground hidden sm:block">Menu</span>
+                <span className="relative flex h-3.5 w-5 flex-col items-end justify-between" aria-hidden="true">
+                  <span className="h-px bg-current transition-all duration-200 w-full" />
+                  <span className="h-px bg-current transition-all duration-200 w-[65%]" />
+                  <span className="h-px bg-current transition-all duration-200 w-[35%]" />
+                </span>
+              </button>
             </SheetTrigger>
-            <SheetContent side="right" className="w-80" id="mobile-menu" aria-label="Main navigation">
+            <SheetContent side="right" className="w-80 glass" id="mobile-menu" aria-label="Main navigation">
               <div className="flex flex-col space-y-6 pt-6">
-                <a href="/" className="flex items-center space-x-2 hover:opacity-80 transition-opacity">
-                  <Globe className="h-6 w-6 text-primary" />
-                  <span className="text-xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-                    TripWeave
+                <Link to="/" className="flex items-center gap-2.5" onClick={() => setIsMenuOpen(false)}>
+                  <span className="flex items-center justify-center w-8 h-8 rounded-xl bg-gradient-to-br from-primary to-primary/80 text-primary-foreground font-display text-base shadow-glow">
+                    T
                   </span>
-                </a>
+                  <span className="text-lg font-semibold tracking-tight text-foreground">TripWeave</span>
+                </Link>
 
-                <nav className="flex flex-col space-y-4">
+                <nav className="flex flex-col space-y-1">
                   {navigation.map((item) => (
-                    <a
+                    <Link
                       key={item.name}
-                      href={item.href}
-                      className="text-foreground hover:text-primary transition-colors duration-200 font-medium py-2"
+                      to={item.href}
+                      className="text-foreground hover:text-primary hover:bg-primary/[0.06] transition-all duration-300 font-medium py-2.5 px-3 rounded-xl"
                       onClick={() => setIsMenuOpen(false)}
                     >
                       {item.name}
-                    </a>
+                    </Link>
                   ))}
                 </nav>
 
-                <div className="flex flex-col space-y-3 pt-6 border-t border-border">
+                <div className="flex flex-col space-y-3 pt-6 border-t border-border/50">
                   {user ? (
                     <>
-                      <div className="flex items-center space-x-3 px-2 py-3">
-                        <Avatar className="h-10 w-10">
+                      <div className="flex items-center space-x-3 px-3 py-3">
+                        <Avatar className="h-10 w-10 ring-2 ring-primary/20">
                           <AvatarImage src={profile?.avatar_url} alt={profile?.full_name || user.email} />
-                          <AvatarFallback>
+                          <AvatarFallback className="bg-gradient-to-br from-primary/20 to-accent/20 text-primary font-medium">
                             {profile?.full_name?.charAt(0) || user.email?.charAt(0).toUpperCase()}
                           </AvatarFallback>
                         </Avatar>
-                        <div className="flex flex-col">
-                          <p className="text-sm font-medium">{profile?.full_name || 'User'}</p>
-                          <p className="text-xs text-muted-foreground">{user.email}</p>
+                        <div className="flex flex-col min-w-0">
+                          <p className="text-sm font-medium truncate">{profile?.full_name || 'User'}</p>
+                          <p className="text-xs text-muted-foreground truncate">{user.email}</p>
                         </div>
                       </div>
-                      <Button variant="outline" className="w-full" onClick={() => { navigate('/profile'); setIsMenuOpen(false); }}>
-                        <User className="h-4 w-4 mr-2" />
+                      <Button variant="outline" className="w-full rounded-xl" onClick={() => { navigate('/profile'); setIsMenuOpen(false); }}>
                         Profile
                       </Button>
-                      <Button variant="outline" className="w-full" onClick={handleLogout}>
-                        <LogOut className="h-4 w-4 mr-2" />
-                        Logout
+                      <Button variant="ghost" className="w-full text-muted-foreground rounded-xl" onClick={handleLogout}>
+                        Sign out
                       </Button>
                     </>
                   ) : (
                     <>
-                      <Button variant="outline" className="w-full" asChild>
-                        <a href="/auth">
-                          <User className="h-4 w-4 mr-2" />
-                          Login
-                        </a>
+                      <Button variant="outline" className="w-full rounded-xl" asChild>
+                        <Link to="/auth" onClick={() => setIsMenuOpen(false)}>Sign in</Link>
                       </Button>
-                      <Button className="w-full gradient-hero text-white border-0" asChild>
-                        <a href="/auth">
-                          Sign Up
-                        </a>
+                      <Button className="w-full rounded-xl btn-shimmer bg-gradient-to-r from-primary to-primary/90" asChild>
+                        <Link to="/auth" onClick={() => setIsMenuOpen(false)}>Get started</Link>
                       </Button>
                     </>
                   )}

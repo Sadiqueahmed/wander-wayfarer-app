@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { aiFetch, getAIKey, AI_KEY_MISSING_MESSAGE } from '../_shared/ai.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -27,9 +28,9 @@ serve(async (req) => {
       );
     }
 
-    const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
-    if (!LOVABLE_API_KEY) {
-      throw new Error('LOVABLE_API_KEY not configured');
+    const AI_API_KEY = getAIKey();
+    if (!AI_API_KEY) {
+      throw new Error(AI_KEY_MISSING_MESSAGE);
     }
 
     const waypointsList = waypoints.map((wp: Waypoint, idx: number) =>
@@ -58,12 +59,11 @@ TRIP DETAILS:
 
 Create a comprehensive day-by-day plan with morning, afternoon, and evening activities. Include estimated costs and timing.`;
 
-    console.log('Calling Lovable AI for itinerary generation (stream=', !!wantStream, ')');
+    console.log('Calling AI for itinerary generation (stream=', !!wantStream, ')');
 
-    const aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+    const aiResponse = await aiFetch({
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
@@ -153,7 +153,7 @@ Create a comprehensive day-by-day plan with morning, afternoon, and evening acti
       }
       if (aiResponse.status === 402) {
         return new Response(
-          JSON.stringify({ error: 'Payment required, please add funds to your Lovable AI workspace.' }),
+          JSON.stringify({ error: 'AI quota exhausted. Please try again later.' }),
           { status: 402, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }

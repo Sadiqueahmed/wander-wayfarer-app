@@ -9,7 +9,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 import { supabase } from "@/integrations/supabase/client";
-import { getGoogleMapsLoader } from "@/config/googleMaps";
+import mapboxgl from "mapbox-gl";
+import { MAPBOX_TOKEN, isMapboxConfigured, MAP_STYLES } from "@/config/mapbox";
+import { searchPlaces } from "@/lib/mapbox/geocoding";
 import { toast } from "sonner";
 import SEO from "@/components/SEO";
 import {
@@ -132,38 +134,39 @@ const DestinationDetail = () => {
       }
     }
 
-    let mapInstance: google.maps.Map | null = null;
+    if (!mapRef.current || !isMapboxConfigured) return;
+    mapboxgl.accessToken = MAPBOX_TOKEN;
 
-    getGoogleMapsLoader().then((google) => {
-      if (!mapRef.current) return;
-      mapInstance = new google.maps.Map(mapRef.current, {
-        center: { lat, lng },
-        zoom: 13,
-        mapTypeControl: false,
-        streetViewControl: false,
-        fullscreenControl: true,
-      });
+    const mapInstance = new mapboxgl.Map({
+      container: mapRef.current,
+      style: MAP_STYLES.outdoors,
+      center: [lng, lat],
+      zoom: 12,
+    });
 
-      new google.maps.Marker({
-        position: { lat, lng },
-        map: mapInstance,
-        title: dest.name,
-      });
+    mapInstance.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "top-right");
 
-      // If coordinates look like defaults, geocode the location name
-      if (lat === 25.5 && lng === 91.8 && dest.location) {
-        const geocoder = new google.maps.Geocoder();
-        geocoder.geocode({ address: `${dest.name}, ${dest.location}` }, (results, status) => {
-          if (status === "OK" && results?.[0] && mapInstance) {
-            const loc = results[0].geometry.location;
-            mapInstance.setCenter(loc);
-            new google.maps.Marker({ position: loc, map: mapInstance, title: dest.name });
+    const marker = new mapboxgl.Marker({ color: "#10b981" })
+      .setLngLat([lng, lat])
+      .addTo(mapInstance);
+
+    // If coordinates look like defaults, geocode the location name with Mapbox
+    if (lat === 25.5 && lng === 91.8 && dest.location) {
+      searchPlaces(`${dest.name}, ${dest.location}`, { limit: 1 })
+        .then((results) => {
+          if (results.length > 0) {
+            const first = results[0];
+            mapInstance.setCenter([first.lng, first.lat]);
+            marker.setLngLat([first.lng, first.lat]);
           }
-        });
-      }
-    }).catch(() => {});
+        })
+        .catch(() => {});
+    }
 
-    return () => { mapInstance = null; };
+    return () => {
+      marker.remove();
+      mapInstance.remove();
+    };
   }, [dest]);
 
   const handleShare = async () => {

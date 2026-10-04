@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { aiFetch, getAIKey, AI_KEY_MISSING_MESSAGE } from '../_shared/ai.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -26,9 +27,9 @@ serve(async (req) => {
       );
     }
 
-    const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
-    if (!LOVABLE_API_KEY) {
-      throw new Error('LOVABLE_API_KEY not configured');
+    const AI_API_KEY = getAIKey();
+    if (!AI_API_KEY) {
+      throw new Error(AI_KEY_MISSING_MESSAGE);
     }
 
     const waypointsList = waypoints.map((wp: Waypoint, idx: number) => 
@@ -59,12 +60,11 @@ TRIP DETAILS:
 
 Provide a comprehensive budget breakdown with realistic estimates.`;
 
-    console.log('Calling Lovable AI for budget breakdown...');
+    console.log('Calling AI for budget breakdown...');
 
-    const aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+    const aiResponse = await aiFetch({
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({

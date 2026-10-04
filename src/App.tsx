@@ -10,6 +10,8 @@ import SplashLoader from "./components/SplashLoader";
 import ErrorBoundary from "./components/ErrorBoundary";
 import DiagnosticsPanel from "./components/DiagnosticsPanel";
 import RealtimeProvider from "./components/RealtimeProvider";
+import { AuthProvider } from "./providers/AuthProvider";
+import { ProtectedRoute } from "./components/auth/ProtectedRoute";
 
 const PlanTrip = lazy(() => import("./pages/PlanTrip"));
 const CommunityDetail = lazy(() => import("./pages/CommunityDetail"));
@@ -37,7 +39,24 @@ const RouteFallback = () => (
   <div className="min-h-screen w-full bg-background" aria-busy="true" aria-label="Loading" />
 );
 
-const queryClient = new QueryClient();
+function createQueryClient() {
+  return new QueryClient({
+    defaultOptions: {
+      queries: {
+        staleTime: 60 * 1000,
+        gcTime: 5 * 60 * 1000,
+        retry: (failureCount, error) => {
+          // Don't retry auth/permission errors.
+          const status = (error as { status?: number })?.status;
+          if (status === 401 || status === 403 || status === 404) return false;
+          return failureCount < 2;
+        },
+        refetchOnWindowFocus: false,
+      },
+      mutations: { retry: 0 },
+    },
+  });
+}
 
 function PushSubscriptionManager() {
   usePushSubscription();
@@ -50,11 +69,14 @@ const App = () => {
     sessionStorage.setItem("tw_splash_shown", "1");
     return true;
   });
+  // Stable for the lifetime of the app (survives re-renders and HMR).
+  const [queryClient] = useState(createQueryClient);
 
   return (
     <>
       {showSplash && <SplashLoader onComplete={() => setShowSplash(false)} />}
       <QueryClientProvider client={queryClient}>
+        <AuthProvider>
         <TooltipProvider>
           <PushSubscriptionManager />
           <RealtimeProvider />
@@ -76,18 +98,18 @@ const App = () => {
               <Route path="/campendium" element={<Campendium />} />
               <Route path="/northeast" element={<Northeast />} />
               <Route path="/guides" element={<Guides />} />
-              <Route path="/guides/write" element={<WriteGuide />} />
+              <Route path="/guides/write" element={<ProtectedRoute><WriteGuide /></ProtectedRoute>} />
               <Route path="/guides/:slug" element={<GuideDetail />} />
               <Route path="/community" element={<Community />} />
               <Route path="/community/:id" element={<CommunityDetail />} />
               <Route path="/auth" element={<AuthPage />} />
               <Route path="/reset-password" element={<ResetPassword />} />
-              <Route path="/profile" element={<Profile />} />
+              <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
               <Route path="/user/:userId" element={<UserProfile />} />
-              <Route path="/messages" element={<Messages />} />
-              <Route path="/vendor-dashboard" element={<VendorDashboard />} />
+              <Route path="/messages" element={<ProtectedRoute><Messages /></ProtectedRoute>} />
+              <Route path="/vendor-dashboard" element={<ProtectedRoute><VendorDashboard /></ProtectedRoute>} />
               <Route path="/reputation" element={<Reputation />} />
-              <Route path="/saved" element={<SavedPosts />} />
+              <Route path="/saved" element={<ProtectedRoute><SavedPosts /></ProtectedRoute>} />
               
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
@@ -97,6 +119,7 @@ const App = () => {
             </Suspense>
           </BrowserRouter>
         </TooltipProvider>
+        </AuthProvider>
       </QueryClientProvider>
     </>
   );

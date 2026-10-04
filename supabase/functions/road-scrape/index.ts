@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
+import { aiFetch, getAIKey, AI_KEY_MISSING_MESSAGE } from '../_shared/ai.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -26,10 +27,10 @@ serve(async (req) => {
       )
     }
 
-    const lovableApiKey = Deno.env.get('LOVABLE_API_KEY')
-    if (!lovableApiKey) {
+    const aiApiKey = getAIKey()
+    if (!aiApiKey) {
       return new Response(
-        JSON.stringify({ success: false, error: 'LOVABLE_API_KEY not configured' }),
+        JSON.stringify({ success: false, error: AI_KEY_MISSING_MESSAGE }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
@@ -62,7 +63,7 @@ serve(async (req) => {
       )
     }
 
-    // Parse the scraped content using AI (Lovable AI Gateway)
+    // Parse the scraped content using the AI provider
     const scrapedContent = (searchData.data || [])
       .map((item: any) => `Source: ${item.url}\nTitle: ${item.title}\n${item.markdown?.substring(0, 1000) || item.description || ''}`)
       .join('\n\n---\n\n')
@@ -80,10 +81,9 @@ serve(async (req) => {
     }
 
     // Use AI to parse scraped content into structured road conditions
-    const aiResponse = await fetch('https://api.lovable.dev/v1/chat/completions', {
+    const aiResponse = await aiFetch({
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${lovableApiKey}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({

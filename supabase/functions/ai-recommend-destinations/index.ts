@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.56.0";
+import { aiFetch, getAIKey, AI_KEY_MISSING_MESSAGE } from '../_shared/ai.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -14,8 +15,8 @@ serve(async (req) => {
   try {
     const { preferences } = await req.json();
     
-    const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
-    if (!LOVABLE_API_KEY) throw new Error('LOVABLE_API_KEY not configured');
+    const AI_API_KEY = getAIKey();
+    if (!AI_API_KEY) throw new Error(AI_KEY_MISSING_MESSAGE);
 
     // Fetch real destinations from the database
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
@@ -56,10 +57,9 @@ VEHICLE TYPE: ${preferences.vehicleType || 'Car'}
 
 Provide 6-8 personalized destination recommendations, prioritizing unexplored Northeast gems.`;
 
-    const aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+    const aiResponse = await aiFetch({
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({

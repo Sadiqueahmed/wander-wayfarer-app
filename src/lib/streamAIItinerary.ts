@@ -1,6 +1,6 @@
 // Streams an itinerary from the `ai-itinerary` edge function and yields
 // partial day objects as they finish streaming. The edge function forwards
-// the Lovable AI gateway's SSE response; tool-call arguments arrive as
+// the AI provider's OpenAI-compatible SSE response; tool-call arguments arrive as
 // string deltas that, when concatenated, form the JSON for `create_itinerary`.
 
 type Waypoint = { id: string; name: string; address?: string; type?: string };

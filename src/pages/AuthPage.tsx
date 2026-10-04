@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { useAuth } from "@/hooks/useAuth";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
@@ -34,6 +35,8 @@ const nameSchema = z.string().min(2, "Name must be at least 2 characters").max(1
 
 const AuthPage = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const { isAuthenticated, loading: authLoading } = useAuth();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<{ email?: string; password?: string; name?: string; confirmPassword?: string }>({});
@@ -50,43 +53,14 @@ const AuthPage = () => {
     confirmPassword: ""
   });
 
+  // Redirect signed-in users (profile creation is handled by AuthProvider).
   useEffect(() => {
-    // Check if user is already logged in and redirect
-    const checkAuth = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (session) {
-        navigate('/');
-      }
-    };
-    
-    checkAuth();
-
-    // Listen for auth state changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
-      if (session && event === 'SIGNED_IN') {
-        // Auto-create profile for OAuth users (or users missing profiles)
-        const { data: existingProfile } = await supabase
-          .from('profiles')
-          .select('id')
-          .eq('user_id', session.user.id)
-          .maybeSingle();
-
-        if (!existingProfile) {
-          await supabase.from('profiles').insert({
-            user_id: session.user.id,
-            full_name: session.user.user_metadata?.full_name || 
-                       session.user.user_metadata?.name || 
-                       session.user.email?.split('@')[0] || 'User',
-            avatar_url: session.user.user_metadata?.avatar_url || null,
-          });
-        }
-
-        navigate('/');
-      }
-    });
-
-    return () => subscription.unsubscribe();
-  }, [navigate]);
+    if (authLoading || !isAuthenticated) return;
+    const raw = searchParams.get('redirect');
+    // Only allow same-origin relative paths to prevent open redirects.
+    const target = raw && raw.startsWith('/') && !raw.startsWith('//') ? raw : '/';
+    navigate(target, { replace: true });
+  }, [authLoading, isAuthenticated, navigate, searchParams]);
 
   const validateLogin = () => {
     const newErrors: typeof errors = {};
@@ -133,7 +107,7 @@ const AuthPage = () => {
         title: "Welcome back!",
         description: "You've been logged in successfully.",
       });
-      navigate('/');
+      // Navigation handled by the auth redirect effect above.
     } catch (error: any) {
       toast({
         variant: "destructive",
