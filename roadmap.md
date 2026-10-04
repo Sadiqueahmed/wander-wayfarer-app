@@ -1,16 +1,10 @@
 # Roadmap
 
-## In progress: Mapbox migration (Google Maps → Mapbox GL)
-- [x] Connect Mapbox connector (MAPBOX_API_KEY, MAPBOX_PUBLIC_TOKEN, VITE_LOVABLE_CONNECTOR_MAPBOX_PUBLIC_TOKEN)
-- [ ] Install mapbox-gl + types
-- [ ] Replace src/config/googleMaps.ts with Mapbox loader (mapbox.ts)
-- [ ] Add src/lib/mapboxService.ts (geocode/reverse/autocomplete/search/directions via edge functions)
-- [ ] Edge functions → Mapbox via gateway: compute-routes, geocoding, places-autocomplete, places-nearby, road-traffic
-- [ ] Rewrite map components: MapCanvas, MapPickerModal, InteractiveMap, NortheastCulturalMap, IlpCheckGateMap
-- [ ] RideCard static map → Mapbox static image
-- [ ] Keep "Open in Google Maps" external links as-is (fine)
-- [ ] Disconnect Google Maps connector (Mapbox ToS)
-- [ ] E2E verify: search, route distance/time, pick-on-map, destination & ILP maps
+## Done
+- Mapbox migration: all interactive maps (Plan Trip, Map Picker, Interactive Map, Cultural Map, ILP Check Gates, Destination Detail) now use Mapbox GL; search/geocoding/routing/traffic run through Mapbox edge functions; PDF/ride-card static images use Mapbox or styled fallback. Verified end to end (Guwahati → Shillong: 96 km, 4h, route drawn).
 
-## Queued
-- TripWeave Guide RAG assistant: finish kb-ingest (33/76 docs), test assistant-chat + widget
+## Open
+- RAG guide assistant: finish knowledge-base ingestion (was ~33/76 docs), then verify assistant-chat and the widget in the browser.
+- Trip Co-Pilot: add Co-Pilot tab to second PlanTrip tab list, pass `importedDays` to DayByDay, fix Stop button, build + E2E.
+- Nagaland ILP gate coordinates are approximate — need review against official sources.
+- Google Maps connector: still linked only because the `translate` edge function uses its key for Google Translate. Migrate translate to its own key, then disconnect the Google Maps connector (Mapbox terms don't allow both in one project).

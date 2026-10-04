@@ -46,18 +46,19 @@ serve(async (req) => {
       )
     }
 
-    let query: string
+    let apiUrl: string
     if (latlng) {
-      // Reverse geocoding — Mapbox expects lng,lat
+      // Reverse geocoding — Mapbox expects longitude/latitude
       const [lat, lng] = String(latlng).split(',').map(Number)
-      query = `${lng},${lat}`
+      apiUrl = mapboxUrl(
+        `search/geocode/v6/reverse?longitude=${lng}&latitude=${lat}&language=en&types=place&limit=5`
+      )
     } else {
-      query = String(address ?? placeId)
+      const query = String(address ?? placeId)
+      apiUrl = mapboxUrl(
+        `search/geocode/v6/forward?q=${encodeURIComponent(query)}&country=in&language=en&limit=5&types=address,place,locality,neighborhood,district,postcode`
+      )
     }
-
-    const apiUrl = mapboxUrl(
-      `geocoding/v6/mapbox.places/${encodeURIComponent(query)}.json?country=in&language=en&limit=5&types=address,place,locality,neighborhood,district,postcode,poi`
-    )
 
     const response = await fetch(apiUrl, { headers: mapboxHeaders() })
     if (!response.ok) throw await providerError(response)

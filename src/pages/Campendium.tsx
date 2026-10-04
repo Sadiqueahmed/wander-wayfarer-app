@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { GOOGLE_MAPS_API_KEY } from "@/config/googleMaps";
+import { MAPBOX_PUBLIC_TOKEN } from "@/config/mapbox";
 import { useNavigate } from "react-router-dom";
 import Header from "@/components/Header";
 import MapCanvas from "@/components/planner/MapCanvas";
@@ -74,8 +74,8 @@ const Campendium = () => {
     updateShareSettings
   } = useItineraryStore();
 
-  // Note: this is the Google Maps API key, used here for PDF export static map images
-  const mapboxToken = GOOGLE_MAPS_API_KEY;
+  // Mapbox public token, used for PDF export static map images
+  const mapboxToken = MAPBOX_PUBLIC_TOKEN;
 
   // Initialize new itinerary when route planner is accessed
   useEffect(() => {

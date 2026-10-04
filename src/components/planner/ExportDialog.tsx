@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import jsPDF from 'jspdf';
 import { useToast } from '@/hooks/use-toast';
-import { GOOGLE_MAPS_API_KEY } from '@/config/googleMaps';
+import { MAPBOX_PUBLIC_TOKEN } from '@/config/mapbox';
 
 /* ══════════════════════════════════════════════════════
    Types
@@ -231,17 +231,14 @@ function buildEmergencyContacts(waypoints: any[]) {
 const staticMapUrl = (wps: any[], w = 640, h = 320) => {
   const valid = wps.filter((p: any) => p.lat && p.lng);
   if (!valid.length) return null;
-  const markers = valid
+  const pins = valid
     .map((p: any, i: number) => {
-      const l = p.type === 'start' ? 'S' : p.type === 'end' ? 'E' : String(i);
-      const c = p.type === 'start' ? '0x22A355' : p.type === 'end' ? '0xE53935' : '0xFF9800';
-      return `markers=color:${c}%7Clabel:${l}%7C${p.lat},${p.lng}`;
+      const l = p.type === 'start' ? 's' : p.type === 'end' ? 'e' : String(i % 10);
+      const c = p.type === 'start' ? '22A355' : p.type === 'end' ? 'E53935' : 'FF9800';
+      return `pin-s-${l}+${c}(${p.lng},${p.lat})`;
     })
-    .join('&');
-  const path = valid.length > 1
-    ? `&path=color:0x227845ff|weight:4|${valid.map((p: any) => `${p.lat},${p.lng}`).join('|')}`
-    : '';
-  return `https://maps.googleapis.com/maps/api/staticmap?size=${w}x${h}&maptype=terrain&${markers}${path}&key=${GOOGLE_MAPS_API_KEY}`;
+    .join(',');
+  return `https://api.mapbox.com/styles/v1/mapbox/outdoors-v12/static/${pins}/auto/${w}x${h}@2x?access_token=${MAPBOX_PUBLIC_TOKEN}`;
 };
 
 function loadImage(url: string): Promise<string | null> {
