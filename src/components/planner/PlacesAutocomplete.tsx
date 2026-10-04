@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { Input } from '@/components/ui/input';
 import { MapPin, Search, Clock, Loader2, AlertCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { getGoogleMapsLoader, isGoogleMapsConfigured, isValidCoordinate } from '@/config/googleMaps';
+import { isValidCoordinate } from '@/config/mapbox';
 import { supabase } from '@/integrations/supabase/client';
 import {
   loadPlaceHistory,
@@ -69,44 +69,14 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
   const [searching, setSearching] = useState(false);
   const [searchFailed, setSearchFailed] = useState(false);
   const [resolving, setResolving] = useState(false);
-  const [mapsError, setMapsError] = useState(false);
   const [query, setQuery] = useState('');
 
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  const placesLibRef = useRef<any>(null);
-  const sessionTokenRef = useRef<any>(null);
   const requestIdRef = useRef(0);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const blurTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => {
-    if (!isGoogleMapsConfigured) {
-      setMapsError(true);
-    } else {
-      let cancelled = false;
-      getGoogleMapsLoader()
-        .then(async () => {
-          if (cancelled || !window.google) return;
-          try {
-            const placesLib: any = await (window.google.maps as any).importLibrary('places');
-            placesLibRef.current = placesLib;
-            sessionTokenRef.current = new placesLib.AutocompleteSessionToken();
-            setMapsError(false);
-          } catch (err) {
-            console.error('[PlacesAutocomplete] Failed to load places library', err);
-            setMapsError(true);
-          }
-        })
-        .catch(() => {
-          if (!cancelled) setMapsError(true);
-        });
-      // eslint-disable-next-line consistent-return
-      return () => {
-        cancelled = true;
-      };
-    }
-  }, []);
 
   useEffect(() => {
     setHistory(loadPlaceHistory());
@@ -154,39 +124,9 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
   const getPlaceDetails = useCallback(
     async (prediction: Prediction) => {
       setResolving(true);
-      const placesLib = placesLibRef.current;
-      if (!placesLib?.Place) {
-        edgeFunctionGeocode(prediction);
-        return;
-      }
-      try {
-        const place = new placesLib.Place({ id: prediction.place_id });
-        await place.fetchFields({ fields: ['location', 'formattedAddress', 'displayName'] });
-        const loc = place.location;
-        if (!loc) throw new Error('No location returned');
-        const lat = typeof loc.lat === 'function' ? loc.lat() : loc.lat;
-        const lng = typeof loc.lng === 'function' ? loc.lng() : loc.lng;
-        if (!isValidCoordinate(lat, lng)) throw new Error('Invalid coords');
-        const address = place.formattedAddress || prediction.description;
-        sessionTokenRef.current = new placesLib.AutocompleteSessionToken();
-        setResolving(false);
-        onPlaceSelect({ placeId: prediction.place_id, address, lat, lng });
-        commitHistory({
-          placeId: prediction.place_id,
-          description: prediction.description,
-          mainText: prediction.main_text,
-          secondaryText: prediction.secondary_text,
-          lat,
-          lng,
-          address,
-        });
-        setShowPredictions(false);
-      } catch (err) {
-        console.warn('[PlacesAutocomplete] Place.fetchFields failed, using secure geocoder', err);
-        edgeFunctionGeocode(prediction);
-      }
+      edgeFunctionGeocode(prediction);
     },
-    [onPlaceSelect, commitHistory, edgeFunctionGeocode],
+    [edgeFunctionGeocode],
   );
 
   // ---- suggestions ----------------------------------------------------------
@@ -346,8 +286,6 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
       <div className="relative">
         {isLoading ? (
           <Loader2 className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-primary animate-spin" />
-        ) : mapsError ? (
-          <AlertCircle className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-destructive" />
         ) : (
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         )}

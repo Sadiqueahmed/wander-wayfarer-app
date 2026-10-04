@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import MapPickerModal from './MapPickerModal';
 import PlacesAutocomplete from './PlacesAutocomplete';
-import { isValidCoordinate } from '@/config/googleMaps';
+import { isValidCoordinate } from '@/config/mapbox';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 
 interface Waypoint {
