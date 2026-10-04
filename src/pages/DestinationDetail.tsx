@@ -10,7 +10,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 import { geocodeAddress } from '@/lib/mapsService';
 import { supabase } from "@/integrations/supabase/client";
-import { getGoogleMapsLoader } from "@/config/googleMaps";
+import { getMapbox, MAPBOX_STYLE, isMapboxConfigured } from "@/config/mapbox";
 import { toast } from "sonner";
 import SEO from "@/components/SEO";
 import {
@@ -133,38 +133,42 @@ const DestinationDetail = () => {
       }
     }
 
-    let mapInstance: google.maps.Map | null = null;
+    if (!isMapboxConfigured) return;
+    let mapInstance: import('mapbox-gl').Map | null = null;
+    let cancelled = false;
 
-    getGoogleMapsLoader().then((google) => {
-      if (!mapRef.current) return;
-      mapInstance = new google.maps.Map(mapRef.current, {
-        center: { lat, lng },
-        zoom: 13,
-        mapTypeControl: false,
-        streetViewControl: false,
-        fullscreenControl: true,
+    getMapbox().then((mapboxgl) => {
+      if (cancelled || !mapRef.current) return;
+      mapInstance = new mapboxgl.Map({
+        container: mapRef.current,
+        style: MAPBOX_STYLE,
+        center: [lng, lat],
+        zoom: 12,
       });
+      mapInstance.addControl(new mapboxgl.NavigationControl(), 'top-right');
 
-      new google.maps.Marker({
-        position: { lat, lng },
-        map: mapInstance,
-        title: dest.name,
-      });
+      let marker = new mapboxgl.Marker({ color: '#e17100' })
+        .setLngLat([lng, lat])
+        .setPopup(new mapboxgl.Popup({ offset: 24 }).setText(dest.name))
+        .addTo(mapInstance);
 
       // If coordinates look like defaults, geocode the location name
       if (lat === 25.5 && lng === 91.8 && dest.location) {
         geocodeAddress(`${dest.name}, ${dest.location}`)
           .then(([hit]) => {
             if (!hit || !mapInstance) return;
-            const loc = { lat: hit.lat, lng: hit.lng };
-            mapInstance.setCenter(loc);
-            new google.maps.Marker({ position: loc, map: mapInstance, title: dest.name });
+            mapInstance.setCenter([hit.lng, hit.lat]);
+            marker.remove();
+            marker = new mapboxgl.Marker({ color: '#e17100' })
+              .setLngLat([hit.lng, hit.lat])
+              .setPopup(new mapboxgl.Popup({ offset: 24 }).setText(dest.name))
+              .addTo(mapInstance);
           })
           .catch(() => {});
       }
     }).catch(() => {});
 
-    return () => { mapInstance = null; };
+    return () => { cancelled = true; mapInstance?.remove(); mapInstance = null; };
   }, [dest]);
 
   const handleShare = async () => {
