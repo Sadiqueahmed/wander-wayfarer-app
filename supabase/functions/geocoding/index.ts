@@ -51,12 +51,12 @@ serve(async (req) => {
       // Reverse geocoding — Mapbox expects longitude/latitude
       const [lat, lng] = String(latlng).split(',').map(Number)
       apiUrl = mapboxUrl(
-        `search/geocode/v6/reverse?longitude=${lng}&latitude=${lat}&language=en&limit=5`
+        `search/geocode/v6/reverse?longitude=${lng}&latitude=${lat}&language=en&types=place&limit=5`
       )
     } else {
       const query = String(address ?? placeId)
       apiUrl = mapboxUrl(
-        `search/geocode/v6/forward?q=${encodeURIComponent(query)}&country=in&language=en&limit=5&types=address,place,locality,neighborhood,district,postcode,poi`
+        `search/geocode/v6/forward?q=${encodeURIComponent(query)}&country=in&language=en&limit=5&types=address,place,locality,neighborhood,district,postcode`
       )
     }
 
