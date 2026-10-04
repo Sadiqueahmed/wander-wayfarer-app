@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { Bike, MapPin, Users, Calendar, CloudRain, ChevronRight, Mountain } from "lucide-react";
+import { Bike, MapPin, Users, Calendar, CloudRain, ChevronRight, Mountain, Route } from "lucide-react";
 import { RidePlan } from "@/hooks/useRidePlans";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
