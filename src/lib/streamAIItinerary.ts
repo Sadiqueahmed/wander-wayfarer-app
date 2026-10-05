@@ -3,6 +3,7 @@
 // the AI provider's OpenAI-compatible SSE response; tool-call arguments arrive as
 // string deltas that, when concatenated, form the JSON for `create_itinerary`.
 
+import { readErrorMessage, readResponsesStream } from './sseToolStream';
 type Waypoint = { id: string; name: string; address?: string; type?: string };
 type TripData = {
   start_date?: string;

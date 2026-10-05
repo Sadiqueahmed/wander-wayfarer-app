@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Input } from '@/components/ui/input';
 import { MapPin, Search, Clock, Loader2, AlertCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -79,65 +79,6 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
     }
   }, []);
 
-  const scheduleSearch = useCallback(
-    (search: string) => {
-      if (debounceRef.current) clearTimeout(debounceRef.current);
-      if (search.trim().length < 2) {
-        requestIdRef.current++;
-        setPredictions([]);
-        setSearching(false);
-        setSearchFailed(false);
-        return;
-      }
-      setSearching(true);
-      debounceRef.current = setTimeout(() => runSearch(search.trim()), DEBOUNCE_MS);
-    },
-    [runSearch],
-  );
-
-  const rows = useMemo<Row[]>(() => {
-    const historyRows: Row[] = matchHistory(history, query).map((entry) => ({ kind: 'history', entry }));
-    const seen = new Set(historyRows.map((row) => (row as any).entry.placeId));
-    const predictionRows: Row[] = predictions
-      .filter((prediction) => !seen.has(prediction.place_id))
-      .map((prediction) => ({ kind: 'prediction', prediction }));
-    return [...historyRows, ...predictionRows];
-  }, [history, predictions, query]);
-
-  useEffect(() => {
-    if (selectedIndex < 0 || !listRef.current) return;
-    const node = listRef.current.querySelector<HTMLElement>(`[data-row-index="${selectedIndex}"]`);
-    node?.scrollIntoView({ block: 'nearest' });
-  }, [selectedIndex]);
-
-  const selectRow = useCallback(
-    (row: Row) => {
-      if (row.kind === 'history') {
-        const { entry } = row;
-        onChange(entry.address || entry.description);
-        setQuery('');
-        setShowPredictions(false);
-        commitHistory(entry);
-        onPlaceSelect({
-          placeId: entry.placeId,
-          address: entry.address || entry.description,
-          lat: entry.lat,
-          lng: entry.lng,
-        });
-        return;
-      }
-      onChange(row.prediction.description);
-      setQuery('');
-      setShowPredictions(false);
-      setPredictions([]);
-      setSelectedIndex(-1);
-      getPlaceDetails(row.prediction);
-    },
-    [onChange, onPlaceSelect, commitHistory, getPlaceDetails],
-  );
-
-  // ---- handlers -------------------------------------------------------------
-
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newValue = e.target.value;
     onChange(newValue);
@@ -168,11 +109,7 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Tab') {
-      setShowPredictions(false);
-      return;
-    }
-    if (!showPredictions || rows.length === 0) {
+    if (!showPredictions) {
       if (e.key === 'Enter' && value.trim()) {
         e.preventDefault();
         onManualResolve?.();
@@ -210,14 +147,15 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
   };
 
   const handleFocus = () => {
-    if (blurTimerRef.current) clearTimeout(blurTimerRef.current);
-    setQuery(value);
-    setShowPredictions(true);
-    if (value.trim()) scheduleSearch(value);
+    if (value.trim()) {
+      fetchPredictions(value);
+    } else if (recentSearches.length > 0) {
+      setShowPredictions(true);
+    }
   };
 
   const handleBlur = () => {
-    blurTimerRef.current = setTimeout(() => setShowPredictions(false), 250);
+    setTimeout(() => setShowPredictions(false), 200);
   };
 
   const isLoading = searching || isGeocoding;
@@ -247,17 +185,10 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
         />
       </div>
 
-      {showPredictions && (rows.length > 0 || searching || showEmptyState || searchFailed) && (
-        <div
-          ref={listRef}
-          className="absolute top-full left-0 right-0 z-50 mt-1 bg-popover border rounded-md shadow-lg max-h-64 overflow-y-auto"
-        >
-          {rows.map((row, index) => {
-            const isHistory = row.kind === 'history';
-            const main = isHistory ? row.entry.mainText || row.entry.description : row.prediction.main_text;
-            const secondary = isHistory ? row.entry.secondaryText : row.prediction.secondary_text;
-            const key = isHistory ? `h-${row.entry.placeId}-${index}` : `p-${row.prediction.place_id}`;
-            return (
+      {showPredictions && (predictions.length > 0 || recentSearches.length > 0) && (
+        <div className="absolute top-full left-0 right-0 z-50 mt-1 bg-background border rounded-md shadow-lg max-h-60 overflow-y-auto">
+          {predictions.length > 0 ? (
+            predictions.map((prediction, index) => (
               <button
                 key={prediction.id}
                 type="button"
@@ -267,11 +198,7 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
                   selectedIndex === index && 'bg-muted'
                 )}
               >
-                {isHistory ? (
-                  <Clock className="h-4 w-4 text-muted-foreground flex-shrink-0" />
-                ) : (
-                  <MapPin className="h-4 w-4 text-muted-foreground flex-shrink-0" />
-                )}
+                <MapPin className="h-4 w-4 text-muted-foreground flex-shrink-0" />
                 <div className="flex-1 min-w-0">
                   <div className="font-medium text-sm truncate">{prediction.name}</div>
                   <div className="text-xs text-muted-foreground truncate">{prediction.address}</div>

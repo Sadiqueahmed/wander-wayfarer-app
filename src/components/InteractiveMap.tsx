@@ -45,7 +45,6 @@ import { useSosRequests, SosRequest } from '@/hooks/useSosRequests';
 import { formatDistanceToNow } from 'date-fns';
 import SosChatThread from '@/components/SosChatThread';
 import { supabase } from '@/integrations/supabase/client';
-import type mapboxgl from 'mapbox-gl';
 
 interface InteractiveMapProps {
   className?: string;

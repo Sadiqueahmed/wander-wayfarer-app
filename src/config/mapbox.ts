@@ -1,3 +1,4 @@
+import mapboxgl from 'mapbox-gl';
 /**
  * Mapbox configuration — single source of truth for map settings.
  *
@@ -65,4 +66,35 @@ export function isValidCoordinate(lat: number, lng: number): boolean {
     lng >= -180 &&
     lng <= 180
   );
+}
+
+/** Default style URL used by standalone map widgets. */
+export const MAPBOX_STYLE: string = MAP_STYLES[DEFAULT_MAP_STYLE];
+
+/**
+ * Lightweight hook that exposes a token-configured `mapboxgl` module.
+ * Mapbox GL is bundled, so it is "loaded" immediately when a token exists.
+ */
+export function useMapbox(): {
+  isLoaded: boolean;
+  error: string | null;
+  mapboxgl: typeof mapboxgl | null;
+} {
+  if (!isMapboxConfigured) {
+    return { isLoaded: false, error: MAPBOX_NOT_CONFIGURED_MESSAGE, mapboxgl: null };
+  }
+  if (!mapboxgl.accessToken) mapboxgl.accessToken = MAPBOX_TOKEN;
+  return { isLoaded: true, error: null, mapboxgl };
+}
+
+/** Creates a DOM element rendering an image pin, for use with `new mapboxgl.Marker({ element })`. */
+export function createPinMarkerEl(src: string, width = 30, height = 38): HTMLElement {
+  const el = document.createElement('div');
+  el.style.width = `${width}px`;
+  el.style.height = `${height}px`;
+  el.style.backgroundImage = `url("${src}")`;
+  el.style.backgroundSize = 'contain';
+  el.style.backgroundRepeat = 'no-repeat';
+  el.style.cursor = 'pointer';
+  return el;
 }
