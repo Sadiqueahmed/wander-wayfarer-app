@@ -227,7 +227,7 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
       validWaypoints.forEach((wp) => bounds.extend([wp.lng, wp.lat]));
       m.fitBounds(bounds, { padding: 80, maxZoom: 15, duration: 1000 });
     }
-  }, [waypoints, isMapLoaded, onWaypointDrag]);
+  }, [waypoints, isMapLoaded, onWaypointDrag, mapboxgl]);
 
   // Sync route polyline
   useEffect(() => {

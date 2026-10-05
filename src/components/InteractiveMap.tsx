@@ -45,6 +45,7 @@ import { useSosRequests, SosRequest } from '@/hooks/useSosRequests';
 import { formatDistanceToNow } from 'date-fns';
 import SosChatThread from '@/components/SosChatThread';
 import { supabase } from '@/integrations/supabase/client';
+import type mapboxgl from 'mapbox-gl';
 
 interface InteractiveMapProps {
   className?: string;
@@ -296,7 +297,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         bikerMarkers.current.push(marker);
       });
     }
-  }, [bikerMode, isMapLoaded]);
+  }, [bikerMode, isMapLoaded, mapboxgl]);
 
   // Pit stops
   useEffect(() => {
@@ -366,7 +367,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       el.addEventListener('click', () => setSelectedSos(sos));
       sosMarkers.current.push(marker);
     });
-  }, [activeSos, bikerMode, isMapLoaded]);
+  }, [activeSos, bikerMode, isMapLoaded, mapboxgl]);
 
   // Waypoints and route line
   useEffect(() => {

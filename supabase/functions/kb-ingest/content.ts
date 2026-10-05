@@ -1,0 +1,173 @@
+// Static help articles for the TripWeave in-app guide.
+// Each article is embedded and retrieved by the `assistant-chat` function.
+
+export interface HelpArticle {
+  id: string;
+  title: string;
+  url: string;
+  body: string;
+}
+
+export const HELP_ARTICLES: HelpArticle[] = [
+  {
+    id: 'overview',
+    title: 'What TripWeave does',
+    url: '/',
+    body: `TripWeave is a road-trip planner built specifically for Northeast India — Assam, Meghalaya, Arunachal Pradesh, Nagaland, Manipur, Mizoram, Tripura and Sikkim.
+
+Main areas of the app:
+- Home (/) — search a destination and start a trip.
+- Plan Trip (/plan) — the full planner: route, stops, day-by-day itinerary, AI itinerary, Trip Co-Pilot, weather, rentals, export and share.
+- AI Planner (/ai-planner) — quick AI trip suggestions.
+- Destinations (/destinations) — browse and open destination pages.
+- Northeast India (/northeast) — permits, ILP check gates, Road-Watch, local pilots, cultural spotlights, survival mode.
+- Guides (/guides) — long-form traveller guides, and /guides/write to publish your own.
+- Community (/community) — feed, groups, challenges, events, leaderboard, biker rides.
+- Profile (/profile) — saved trips, travel diary, garage badges, document vault, permit tracker.
+- Messages (/messages) — direct messages with friends.
+- Saved (/saved) — posts you bookmarked.`,
+  },
+  {
+    id: 'plan-basics',
+    title: 'Planning a trip: start and end locations',
+    url: '/plan',
+    body: `Open Plan Trip (/plan). In the Route tab, type your start location in the "Start Location" box and your destination in the "End Location" box. Suggestions appear as you type — places you used before show first, then live search results. Pick one from the list so the exact coordinates are stored.
+
+As soon as both locations are chosen, the distance and driving time are calculated automatically and shown in the Trip Overview (for example "100 km · 2h 37m"), along with an estimated fuel cost based on the vehicle, mileage and fuel price you enter.
+
+You can also press "Pick on map" to drop a pin anywhere; the address is filled in from the map position.
+
+To add stops on the way, use "Add Stop" and search the place the same way. Stops can be reordered, and the route recalculates each time. Hill routes get a longer time buffer because mountain roads are slow.`,
+  },
+  {
+    id: 'plan-details',
+    title: 'Trip details: dates, travellers, budget and vehicle',
+    url: '/plan',
+    body: `In Plan Trip, the trip details section holds the trip title, start and end dates, number of travellers, budget in rupees, vehicle type (car, bike, SUV), fuel type, mileage in km per litre and the fuel price. These numbers drive the fuel-cost estimate, the daily pace suggestions and the AI itinerary, so filling them in gives much better results.
+
+Everything is saved with the trip, so reopening a saved trip restores the same details.`,
+  },
+  {
+    id: 'day-by-day',
+    title: 'Building the Day-by-Day itinerary',
+    url: '/plan',
+    body: `The Day-by-Day tab turns your route into days. Each day shows driving legs with distance and time, and you can add items: a place to visit, a stay, a meal, a fuel stop or a plain note. Every item can carry a time and an estimated cost.
+
+You can drag items to reorder them, edit any line inline, and delete what you do not need. Days are colour-coded by item type. Changes are saved automatically with the trip.`,
+  },
+  {
+    id: 'ai-itinerary',
+    title: 'Generating an AI itinerary',
+    url: '/plan',
+    body: `In Plan Trip, the "AI Plan" tab writes a full day-by-day itinerary for your actual route. Press "Generate Smart Itinerary" and days appear one by one as they are written.
+
+Each day includes morning, afternoon and evening plans plus Northeast-specific practical notes: road and terrain condition, permit or checkpoint reminders, fuel-stop advice, network and ATM warnings, sunset-driving caution, and a food or stay suggestion with an estimated cost. Days that exceed a safe driving limit are flagged.
+
+Press "Use this itinerary" to copy the AI days into the Day-by-Day tab, where you can edit, export and share them like anything you built by hand.`,
+  },
+  {
+    id: 'copilot',
+    title: 'Trip Co-Pilot: asking questions about your route',
+    url: '/plan',
+    body: `The Trip Co-Pilot in Plan Trip is a chat that already knows your route: start and end, every stop with coordinates, dates, travellers, budget, vehicle, computed distance and driving time, and the current day plans.
+
+Ask things like "is 3 days enough for Tawang?", "where should I break the ride?", "what if Sela Pass is shut?" or "a cheaper alternative to this stay". Quick chips cover common asks: tighten the pace, add rest days, make it budget-friendly, best photo stops, permits I need, monsoon risk.
+
+When it proposes a change it appears as an action card — for example "Add stop: Dirang" with an "Add to route" button, or a suggestion to split a long driving day.`,
+  },
+  {
+    id: 'save-trips',
+    title: 'Saving a trip and opening it again',
+    url: '/profile',
+    body: `Press Save in Plan Trip to store the trip on your account (you need to be signed in). Saved trips appear in your Profile (/profile) under your trips.
+
+From a saved trip card you can choose "Edit Itinerary" to reopen it in the planner with the route, stops, dates and vehicle details restored, "Preview" to look at the itinerary, or "View Trip" to open its page. Trips can be marked completed, which counts towards your traveller verification.`,
+  },
+  {
+    id: 'export-share',
+    title: 'Exporting and sharing an itinerary',
+    url: '/plan',
+    body: `Use the Export button in Plan Trip to download the itinerary. PDF export includes the day-by-day plan, a route map image, distances, costs, emergency contacts and, where relevant, ILP/permit reminders. Word export is available for editing offline.
+
+The Share button creates a link so someone else can view the trip. Nothing is shared unless you create the link.`,
+  },
+  {
+    id: 'rentals',
+    title: 'Vehicle rentals and the Union Helper',
+    url: '/plan',
+    body: `The Transport & Rentals section of Plan Trip lists rental agencies across the Northeast with self-drive and with-driver options and indicative per-day prices. Sending an enquiry creates a booking reference that the agency dashboard can pick up.
+
+The Union Helper explains local taxi-union rules that apply on some Northeast routes — where an outside vehicle may not be allowed and a local vehicle must be hired — so you are not surprised at the stand.`,
+  },
+  {
+    id: 'permits',
+    title: 'Permits, ILP and the document vault',
+    url: '/northeast',
+    body: `Arunachal Pradesh, Nagaland, Mizoram and Manipur require an Inner Line Permit (ILP) for Indian visitors from other states; foreign nationals follow separate rules. Apply online on the state portal before you travel and carry a printed copy plus photo ID.
+
+In TripWeave:
+- The Northeast India page (/northeast) has the ILP Check Gates map with the official Arunachal Pradesh gates and Nagaland entry checkposts, searchable by gate or district, with directions links and a link to apply.
+- Your Profile has a Document Vault for storing ID and permit copies privately, an ILP Draft Generator that reads details from an uploaded Aadhaar to pre-fill an application draft, and a Permit Status Tracker for applied, received and expiry dates.
+- The planner warns you when your route enters a permit state.`,
+  },
+  {
+    id: 'roadwatch',
+    title: 'Road-Watch, safety and SOS',
+    url: '/northeast',
+    body: `Road-Watch on the Northeast India page shows current road conditions, landslide and closure reports, infrastructure health and a seasonal outlook. Travellers can file an incident report so others see it.
+
+Survival Mode produces an offline PDF with emergency numbers, hospitals, fuel stops and checkpoint details for your route — useful where there is no network.
+
+SOS sends an alert with your location to travellers within about 50 km and opens a chat thread with whoever responds. It needs notifications enabled and location permission.`,
+  },
+  {
+    id: 'destinations',
+    title: 'Destinations and Campendium',
+    url: '/destinations',
+    body: `Destinations (/destinations) lists Northeast places with photos, description, best time to visit, entry fee, typical duration, highlights and rating. Filters cover category and featured places, and search matches name or location.
+
+A destination page shows nearby places within about 100 km and a "Plan Visit" action that opens the planner with that destination pre-filled.
+
+Campendium (/campendium) is a split-screen map-and-list view for browsing camping and stay spots.`,
+  },
+  {
+    id: 'guides',
+    title: 'Reading and writing guides',
+    url: '/guides',
+    body: `Guides (/guides) are long-form traveller write-ups with routes, costs and tips, filterable by state, category and difficulty. A guide can carry a route, so "Load Itinerary" opens the planner pre-filled with it.
+
+Signed-in travellers can publish their own at /guides/write, with a cover image, tags, difficulty and read time. Guides can also be created from a trip diary entry.`,
+  },
+  {
+    id: 'community',
+    title: 'Community: feed, groups, challenges and events',
+    url: '/community',
+    body: `Community (/community) is the social side of TripWeave: a chronological feed with photos, videos, moods, locations and polls; hashtags you can tap to filter; reactions and threaded comments; stories that expire; and a "new posts" pill when fresh posts arrive.
+
+There are also groups and topic rooms, weekly travel challenges with progress and rewards, an events calendar with RSVPs, a reach leaderboard, buddy matching by shared interests, and Bikerhood for organising rides. Friend requests, presence dots and the notification bell keep track of activity.`,
+  },
+  {
+    id: 'profile',
+    title: 'Profile, badges and travel diary',
+    url: '/profile',
+    body: `Your Profile (/profile) holds a stats bar, your saved and completed trips, your Digital Travel Diary (day-by-day reflections with photos, which can be published as a guide), My Garage with fifteen rider badges, vibe ratings from travel companions, interest tags used for buddy matching, and your document vault and permit tracker.
+
+Verified Traveler status is awarded automatically after three completed trips. Avatars use your uploaded photo, then Gravatar, then a letter avatar.`,
+  },
+  {
+    id: 'account',
+    title: 'Signing in and notifications',
+    url: '/auth',
+    body: `Create an account or sign in at /auth with email and password; a reset link is available if you forget it. Signing in is needed to save trips, post in the community, message friends, store documents and get notifications.
+
+Push notifications cover friend requests, replies, mentions and nearby SOS alerts, and need permission from the browser. TripWeave also installs as an app on a phone home screen, and cached pages keep working with a weak connection.`,
+  },
+  {
+    id: 'shortcuts',
+    title: 'Search and shortcuts',
+    url: '/',
+    body: `Press Cmd+K (or Ctrl+K) anywhere to open the command palette and jump to a page or a destination; recent choices are remembered.
+
+The floating guide button in the bottom-right corner opens this assistant on any page, and it can take you straight to the page you are asking about.`,
+  },
+];

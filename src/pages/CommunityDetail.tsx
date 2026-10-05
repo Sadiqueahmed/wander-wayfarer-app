@@ -264,7 +264,7 @@ const CommunityDetail = () => {
 
         {/* Tabs */}
         <Tabs defaultValue="feed" className="mb-12">
-          <TabsList className="grid w-full max-w-md grid-cols-3">
+          <TabsList className="flex w-full max-w-md scroll-x justify-start sm:grid sm:grid-cols-3">
             <TabsTrigger value="feed">Feed</TabsTrigger>
             <TabsTrigger value="members">Members</TabsTrigger>
             <TabsTrigger value="events">Events</TabsTrigger>

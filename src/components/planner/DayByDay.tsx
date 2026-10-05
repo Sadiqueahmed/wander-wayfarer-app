@@ -66,18 +66,40 @@ interface DayByDayProps {
   waypoints: Waypoint[];
   routeData: RouteData;
   onDaysChange?: (days: DayPlan[]) => void;
+  /** Days imported from the AI plan — when set, they replace the auto-generated days. */
+  importedDays?: DayPlan[] | null;
 }
 
-const DayByDay: React.FC<DayByDayProps> = ({ waypoints, routeData, onDaysChange }) => {
+const DayByDay: React.FC<DayByDayProps> = ({ waypoints, routeData, onDaysChange, importedDays }) => {
   const [days, setDays] = useState<DayPlan[]>([]);
   const [editingItem, setEditingItem] = useState<string | null>(null);
 
+  // Fingerprint of the inputs the auto-generator uses, so an imported AI plan
+  // is not immediately overwritten by regeneration.
+  const inputsFingerprint = JSON.stringify({
+    w: waypoints.map((wp) => [wp.name, wp.lat, wp.lng]),
+    d: routeData.distance,
+  });
+  const importedFingerprintRef = useRef<string>('');
+
+  useEffect(() => {
+    if (importedDays && importedDays.length > 0) {
+      setDays(importedDays);
+      importedFingerprintRef.current = inputsFingerprint;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [importedDays]);
+
   // Auto-generate days from route data
   useEffect(() => {
+    if (importedFingerprintRef.current === inputsFingerprint) {
+      return;
+    }
     console.log('DayByDay: Checking for regeneration', { 
       hasDistance: !!routeData.distance, 
       waypointsCount: waypoints.length,
       waypoints 
+
     });
     
     if (!routeData.distance || waypoints.length < 2) {

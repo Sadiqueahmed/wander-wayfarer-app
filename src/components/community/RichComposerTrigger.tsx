@@ -78,7 +78,7 @@ const RichComposerTrigger = ({ composerInitialText, onComposerClear }: Props) =>
           </Dialog>
         </div>
 
-        <div className="mt-3 grid grid-cols-3 sm:grid-cols-7 gap-1 border-t pt-2">
+        <div className="scroll-x no-scrollbar mt-3 flex gap-1 border-t pt-2 lg:grid lg:grid-cols-7">
           <QuickAction icon={<ImageIcon className="h-4 w-4 text-emerald-500" />} label="Photo" onClick={() => openWith("photo")} />
           <QuickAction icon={<Video className="h-4 w-4 text-sky-500" />} label="Video" onClick={() => openWith("video")} />
           <QuickAction icon={<BarChart3 className="h-4 w-4 text-amber-500" />} label="Poll" onClick={() => openWith("poll")} />
@@ -103,11 +103,11 @@ const RichComposerTrigger = ({ composerInitialText, onComposerClear }: Props) =>
 const QuickAction = ({ icon, label, onClick }: { icon: React.ReactNode; label: string; onClick?: () => void }) => (
   <button
     onClick={onClick}
-    className="flex items-center justify-center gap-1.5 rounded-md hover:bg-muted transition px-2 py-2 text-xs sm:text-sm font-medium text-muted-foreground hover:text-foreground"
+    className="flex flex-1 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-2 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground sm:text-sm"
     type="button"
   >
     {icon}
-    <span className="hidden sm:inline">{label}</span>
+    <span>{label}</span>
   </button>
 );
 

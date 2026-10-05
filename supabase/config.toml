@@ -68,9 +68,6 @@ port = 54327
 vector_port = 54328
 backend = "postgres"
 
-[functions.directions]
-verify_jwt = false
-
 [functions.geocoding]
 verify_jwt = false
 

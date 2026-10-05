@@ -13,6 +13,7 @@ import {
 } from '@/config/mapbox';
 import { searchPlaces, reverseGeocode, type GeocodeResult } from '@/lib/mapbox/geocoding';
 import { toast } from 'sonner';
+import type mapboxgl from 'mapbox-gl';
 
 interface MapPickerModalProps {
   open: boolean;

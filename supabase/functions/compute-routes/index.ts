@@ -1,9 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
+import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { mapboxHeaders, mapboxUrl, providerError } from '../_shared/mapboxGateway.ts';
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -12,43 +9,25 @@ serve(async (req) => {
 
   try {
     const { origin, destination, intermediates } = await req.json();
-    const GOOGLE_MAPS_API_KEY = Deno.env.get('GOOGLE_MAPS_API_KEY');
-    if (!GOOGLE_MAPS_API_KEY) throw new Error('GOOGLE_MAPS_API_KEY not configured');
-
-    const body: any = {
-      origin: { location: { latLng: { latitude: origin.lat, longitude: origin.lng } } },
-      destination: { location: { latLng: { latitude: destination.lat, longitude: destination.lng } } },
-      travelMode: "DRIVE",
-      routingPreference: "TRAFFIC_AWARE",
-      computeAlternativeRoutes: false,
-      polylineEncoding: "ENCODED_POLYLINE",
-    };
-
-    if (intermediates && intermediates.length > 0) {
-      body.intermediates = intermediates.map((wp: any) => ({
-        location: { latLng: { latitude: wp.lat, longitude: wp.lng } },
-      }));
+    if (!origin || !destination || !Number.isFinite(origin.lat) || !Number.isFinite(origin.lng) || !Number.isFinite(destination.lat) || !Number.isFinite(destination.lng)) {
+      return new Response(JSON.stringify({ error: 'Valid origin and destination coordinates are required' }), {
+        status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      });
     }
 
-    const fieldMask = "routes.duration,routes.distanceMeters,routes.polyline.encodedPolyline,routes.legs";
+    // Mapbox Directions: coordinates are lng,lat pairs separated by ';'
+    const waypoints = [origin, ...(intermediates ?? []), destination]
+      .filter((wp: any) => Number.isFinite(wp?.lat) && Number.isFinite(wp?.lng))
+      .map((wp: any) => `${wp.lng},${wp.lat}`)
+      .join(';');
 
     const response = await fetch(
-      "https://routes.googleapis.com/directions/v2:computeRoutes",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Goog-Api-Key": GOOGLE_MAPS_API_KEY,
-          "X-Goog-FieldMask": fieldMask,
-        },
-        body: JSON.stringify(body),
-      }
+      mapboxUrl(`directions/v5/mapbox/driving-traffic/${waypoints}?geometries=polyline&overview=full&steps=false&language=en`),
+      { headers: mapboxHeaders() }
     );
 
     if (!response.ok) {
-      const errText = await response.text();
-      console.error("Routes API error:", response.status, errText);
-      throw new Error(`Routes API error: ${response.status} - ${errText}`);
+      throw await providerError(response);
     }
 
     const data = await response.json();
@@ -58,17 +37,14 @@ serve(async (req) => {
       throw new Error("No route found");
     }
 
-    const distanceKm = (route.distanceMeters || 0) / 1000;
-    const durationMinutes = parseInt(route.duration?.replace("s", "") || "0") / 60;
-
     return new Response(
       JSON.stringify({
-        encodedPolyline: route.polyline?.encodedPolyline,
-        distanceKm: Math.round(distanceKm * 10) / 10,
-        durationMinutes: Math.round(durationMinutes),
+        encodedPolyline: route.geometry,
+        distanceKm: Math.round((route.distance / 1000) * 10) / 10,
+        durationMinutes: Math.round(route.duration / 60),
         legs: route.legs?.map((leg: any) => ({
-          distanceMeters: leg.distanceMeters,
-          duration: leg.duration,
+          distanceMeters: leg.distance,
+          duration: `${Math.round(leg.duration)}s`,
         })),
       }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }

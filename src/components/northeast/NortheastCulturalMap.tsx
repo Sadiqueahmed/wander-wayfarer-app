@@ -255,6 +255,17 @@ function daysUntilFestival(festival: typeof FESTIVALS[0]): number {
   return Math.ceil((start.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
 }
 
+function pinSvg(color: string, scale = 1): string {
+  const w = Math.round(24 * scale);
+  const h = Math.round(32 * scale);
+  return (
+    'data:image/svg+xml;charset=UTF-8,' +
+    encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 24 32"><path d="M12 0C5.4 0 0 5.4 0 12c0 8.4 12 20 12 20s12-11.6 12-20C24 5.4 18.6 0 12 0z" fill="${color}" stroke="#fff" stroke-width="1.5"/><circle cx="12" cy="12" r="4.5" fill="#fff"/></svg>`
+    )
+  );
+}
+
 interface NortheastCulturalMapProps {
   className?: string;
 }
@@ -443,7 +454,7 @@ const NortheastCulturalMap: React.FC<NortheastCulturalMapProps> = ({ className =
 
       festivalMarkersRef.current.push(marker);
     });
-  }, [showFestivals, isMapLoaded]);
+  }, [showFestivals, isMapLoaded, mapboxgl]);
 
   const sortedFestivals = useMemo(() => {
     return [...FESTIVALS].sort((a, b) => {

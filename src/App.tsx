@@ -34,6 +34,7 @@ const VendorDashboard = lazy(() => import("./pages/VendorDashboard"));
 const Reputation = lazy(() => import("./pages/Reputation"));
 const SavedPosts = lazy(() => import("./pages/SavedPosts"));
 const NotFound = lazy(() => import("./pages/NotFound"));
+const AssistantWidget = lazy(() => import("./components/assistant/AssistantWidget"));
 
 const RouteFallback = () => (
   <div className="min-h-screen w-full bg-background" aria-busy="true" aria-label="Loading" />
@@ -115,6 +116,7 @@ const App = () => {
               <Route path="*" element={<NotFound />} />
               </Routes>
               </main>
+              <AssistantWidget />
               </ErrorBoundary>
             </Suspense>
           </BrowserRouter>

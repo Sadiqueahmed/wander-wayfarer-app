@@ -1,9 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
-}
+import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
+import { mapboxHeaders, mapboxUrl, providerError } from '../_shared/mapboxGateway.ts'
 
 // Predefined NE India routes to check traffic for
 const NE_ROUTES = [
@@ -25,64 +22,81 @@ const NE_HIGHWAYS = [
   { id: 'nh-10', name: 'NH-10 (Gangtok Road)', from: 'Siliguri', to: 'Gangtok', origin: '26.7271,88.3953', destination: '27.3389,88.6065', recommendation: 'Drive — 4.5 hrs. Shared jeeps frequent. Helicopter service available.' },
 ]
 
-function classifyTraffic(normalDuration: number, trafficDuration: number, warnings: string[]) {
+function classifyTraffic(normalDuration: number, trafficDuration: number) {
   const delayRatio = trafficDuration / Math.max(normalDuration, 1)
   let status: 'clear' | 'caution' | 'restricted'
   let statusText: string
 
   if (delayRatio <= 1.15) {
     status = 'clear'
-    const mins = Math.round(trafficDuration / 60)
-    statusText = `Normal traffic — ~${mins} min`
+    statusText = `Normal traffic — ~${Math.round(trafficDuration / 60)} min`
   } else if (delayRatio <= 1.5) {
     status = 'caution'
-    const delayMin = Math.round((trafficDuration - normalDuration) / 60)
-    statusText = `Moderate traffic — ${delayMin}min delay`
+    statusText = `Moderate traffic — ${Math.round((trafficDuration - normalDuration) / 60)}min delay`
   } else {
     status = 'restricted'
-    const delayMin = Math.round((trafficDuration - normalDuration) / 60)
-    statusText = `Heavy traffic/congestion — ${delayMin}min delay`
-  }
-
-  if (warnings.length > 0) {
-    statusText += ` | ⚠️ ${warnings[0]}`
+    statusText = `Heavy traffic/congestion — ${Math.round((trafficDuration - normalDuration) / 60)}min delay`
   }
 
   return { status, statusText }
 }
 
-async function fetchRouteTraffic(route: { id: string; name: string; origin: string; destination: string }, apiKey: string) {
-  const apiUrl = `https://maps.googleapis.com/maps/api/directions/json?origin=${route.origin}&destination=${route.destination}&departure_time=now&traffic_model=best_guess&key=${apiKey}`
-  const response = await fetch(apiUrl)
-  const data = await response.json()
+function formatDuration(seconds: number) {
+  if (!seconds) return ''
+  const hours = Math.floor(seconds / 3600)
+  const mins = Math.round((seconds % 3600) / 60)
+  return hours > 0 ? `${hours} hr ${mins} min` : `${mins} min`
+}
 
-  if (data.status !== 'OK' || !data.routes?.[0]?.legs?.[0]) {
-    return {
-      id: route.id,
-      name: route.name,
-      status: 'unknown' as const,
-      statusText: 'Unable to fetch traffic data',
-      trafficDuration: null,
-      normalDuration: null,
-      distance: null,
-    }
+// "lat,lng" string → "lng,lat" for Mapbox
+function toLngLat(coords: string) {
+  const [lat, lng] = coords.split(',').map(Number)
+  return `${lng},${lat}`
+}
+
+async function fetchDirections(coords: string, profile: 'driving-traffic' | 'driving') {
+  const response = await fetch(
+    mapboxUrl(`directions/v5/mapbox/${profile}/${coords}?overview=false&steps=false`),
+    { headers: mapboxHeaders() }
+  )
+  if (!response.ok) throw await providerError(response)
+  const data = await response.json()
+  return data.routes?.[0]
+}
+
+async function fetchRouteTraffic(route: { id: string; name: string; origin: string; destination: string }) {
+  const unknown = {
+    id: route.id,
+    name: route.name,
+    status: 'unknown' as const,
+    statusText: 'Unable to fetch traffic data',
+    trafficDuration: null,
+    normalDuration: null,
+    distance: null,
   }
 
-  const leg = data.routes[0].legs[0]
-  const normalDuration = leg.duration?.value || 0
-  const trafficDuration = leg.duration_in_traffic?.value || normalDuration
-  const warnings = data.routes[0].warnings || []
-  const { status, statusText } = classifyTraffic(normalDuration, trafficDuration, warnings)
+  const coords = `${toLngLat(route.origin)};${toLngLat(route.destination)}`
+
+  const [trafficRoute, freeflowRoute] = await Promise.all([
+    fetchDirections(coords, 'driving-traffic'),
+    fetchDirections(coords, 'driving'),
+  ])
+
+  if (!trafficRoute) return unknown
+
+  const trafficDuration = Number(trafficRoute.duration) || 0
+  const normalDuration = Number(freeflowRoute?.duration) || trafficDuration
+  const { status, statusText } = classifyTraffic(normalDuration, trafficDuration)
 
   return {
     id: route.id,
     name: route.name,
     status,
     statusText,
-    trafficDuration: leg.duration_in_traffic?.text,
-    normalDuration: leg.duration?.text,
-    distance: leg.distance?.text || '',
-    location: leg.start_address?.split(',').slice(-2).join(',').trim() || '',
+    trafficDuration: formatDuration(trafficDuration),
+    normalDuration: formatDuration(normalDuration),
+    distance: trafficRoute.distance ? `${Math.round(trafficRoute.distance / 100) / 10} km` : '',
+    location: '',
   }
 }
 
@@ -92,14 +106,6 @@ serve(async (req) => {
   }
 
   try {
-    const googleMapsApiKey = Deno.env.get('GOOGLE_MAPS_API_KEY')
-    if (!googleMapsApiKey) {
-      return new Response(
-        JSON.stringify({ error: 'Google Maps API key not configured' }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
-    }
-
     let routeIds: string[] | undefined
     let includeHighways = false
     if (req.method === 'POST') {
@@ -112,9 +118,8 @@ serve(async (req) => {
       ? NE_ROUTES.filter(r => routeIds!.includes(r.id))
       : NE_ROUTES
 
-    // Fetch route traffic
     const routeResults = await Promise.allSettled(
-      routesToCheck.map(route => fetchRouteTraffic(route, googleMapsApiKey))
+      routesToCheck.map(route => fetchRouteTraffic(route))
     )
 
     const trafficData = routeResults.map((r, i) => {
@@ -130,11 +135,10 @@ serve(async (req) => {
       }
     })
 
-    // Fetch highway infrastructure data if requested
     let highways = null
     if (includeHighways) {
       const hwResults = await Promise.allSettled(
-        NE_HIGHWAYS.map(hw => fetchRouteTraffic(hw, googleMapsApiKey))
+        NE_HIGHWAYS.map(hw => fetchRouteTraffic(hw))
       )
 
       highways = hwResults.map((r, i) => {

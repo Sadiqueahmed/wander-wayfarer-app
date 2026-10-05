@@ -129,7 +129,7 @@ const BookingHub = () => {
         <Card className="max-w-4xl mx-auto shadow-xl border-0 bg-card/80 backdrop-blur-sm">
           <CardContent className="p-0">
             <Tabs defaultValue="flights" className="w-full">
-              <TabsList className="w-full grid grid-cols-4 rounded-b-none h-14 bg-muted/50">
+              <TabsList className="w-full flex scroll-x justify-start sm:grid sm:grid-cols-4 rounded-b-none h-auto min-h-14 bg-muted/50">
                 <TabsTrigger
                   value="flights"
                   className="gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground rounded-none rounded-tl-lg h-full text-sm md:text-base"

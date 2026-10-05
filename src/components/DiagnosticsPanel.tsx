@@ -63,7 +63,7 @@ const DiagnosticsPanel = () => {
         </SheetHeader>
 
         <Tabs defaultValue="vitals" className="mt-4">
-          <TabsList className="grid grid-cols-3">
+          <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="vitals">Web Vitals ({latestByName.length})</TabsTrigger>
             <TabsTrigger value="errors">Errors ({errors.length})</TabsTrigger>
             <TabsTrigger value="realtime">Realtime ({realtime.length})</TabsTrigger>
