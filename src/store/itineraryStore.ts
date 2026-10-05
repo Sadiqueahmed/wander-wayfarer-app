@@ -1,30 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { Waypoint, RouteData } from '@/types';
-
-interface DayItem {
-  id: string;
-  type: 'leg' | 'poi' | 'note' | 'lodging' | 'photo';
-  title: string;
-  details?: string;
-  time?: string;
-  cost?: string;
-  lat?: number;
-  lng?: number;
-  distanceKm?: number;
-  durationMin?: number;
-}
-
-interface DayPlan {
-  id: string;
-  date?: string;
-  items: DayItem[];
-  summary: {
-    distanceKm: number;
-    durationMin: number;
-    estimatedCost: number;
-  };
-}
+import type { Waypoint, RouteData, DayPlan } from '@/types';
 
 interface Itinerary {
   id?: string;

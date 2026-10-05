@@ -7,7 +7,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { streamAIItinerary } from "@/lib/streamAIItinerary";
 import { searchPlaces } from "@/lib/mapbox/geocoding";
 import { detectPermitStates } from "@/components/northeast/PermitGate";
-import type { Waypoint, RouteData } from "@/types";
+import { useAuth } from "@/hooks/useAuth";
+import type { Waypoint, RouteData, AIItinerary, AIRecommendations, AIBudget, DayPlan } from "@/types";
 
 /* ------------------------------------------------------------------ */
 /*  Default values                                                     */
@@ -41,7 +42,7 @@ export function useTripPlanner() {
   const { currentItinerary, updateWaypoints, saveItinerary } = useItineraryStore();
 
   /* ---- core state ------------------------------------------------ */
-  const [user, setUser] = useState<any>(null);
+  const { user } = useAuth();
   const [saving, setSaving] = useState(false);
   const [currentTripId, setCurrentTripId] = useState<string | null>(null);
   const [showLoadDialog, setShowLoadDialog] = useState(false);
@@ -53,15 +54,15 @@ export function useTripPlanner() {
   const [generatingItinerary, setGeneratingItinerary] = useState(false);
   const [generatingRecommendations, setGeneratingRecommendations] = useState(false);
   const [generatingBudget, setGeneratingBudget] = useState(false);
-  const [aiItinerary, setAiItinerary] = useState<any>(null);
-  const [aiRecommendations, setAiRecommendations] = useState<any>(null);
-  const [aiBudget, setAiBudget] = useState<any>(null);
+  const [aiItinerary, setAiItinerary] = useState<AIItinerary | null>(null);
+  const [aiRecommendations, setAiRecommendations] = useState<AIRecommendations | null>(null);
+  const [aiBudget, setAiBudget] = useState<AIBudget | null>(null);
 
   /* ---- trip data ------------------------------------------------- */
   const [tripData, setTripData] = useState<TripData>({ ...DEFAULT_TRIP_DATA });
   const [waypoints, setWaypoints] = useState<Waypoint[]>([]);
   const [routeData, setRouteData] = useState<RouteData>({});
-  const [dayPlans, setDayPlans] = useState<any[]>([]);
+  const [dayPlans, setDayPlans] = useState<DayPlan[]>([]);
 
   /* ---- map interaction ------------------------------------------- */
   const [showPOIs, setShowPOIs] = useState(false);
@@ -120,21 +121,6 @@ export function useTripPlanner() {
   /* ================================================================ */
   /*  Effects                                                          */
   /* ================================================================ */
-
-  // Auth listener
-  useEffect(() => {
-    const getUser = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      setUser(user);
-    };
-    getUser();
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null);
-    });
-
-    return () => subscription.unsubscribe();
-  }, []);
 
   // Pre-fill from festival link (Northeast Cultural Map)
   useEffect(() => {
