@@ -1,88 +1,67 @@
-import { useState, useEffect } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/hooks/useAuth';
+import type { Trip, TripDataPayload } from '@/types';
 
-export interface Trip {
-  id: string;
-  user_id: string;
-  title: string;
-  description?: string | null;
-  start_location: string;
-  end_location: string;
-  start_date?: string | null;
-  end_date?: string | null;
-  travelers: number;
-  budget?: number | null;
-  vehicle_type?: string | null;
-  fuel_type?: string | null;
-  mileage?: number | null;
-  fuel_price?: number | null;
-  total_distance?: number | null;
-  estimated_fuel_cost?: number | null;
-  status: string;
-  is_public: boolean;
-  trip_data?: any;
-  created_at: string;
-  updated_at: string;
-  waypoints?: Waypoint[];
+/* ------------------------------------------------------------------ */
+/*  Query keys                                                         */
+/* ------------------------------------------------------------------ */
+
+export const tripKeys = {
+  all: ['trips'] as const,
+  lists: () => [...tripKeys.all, 'list'] as const,
+  list: (userId: string) => [...tripKeys.lists(), userId] as const,
+  details: () => [...tripKeys.all, 'detail'] as const,
+  detail: (id: string) => [...tripKeys.details(), id] as const,
+};
+
+/* ------------------------------------------------------------------ */
+/*  Fetch function                                                     */
+/* ------------------------------------------------------------------ */
+
+async function fetchTrips(userId: string): Promise<Trip[]> {
+  const { data, error } = await supabase
+    .from('trips')
+    .select(`
+      *,
+      waypoints (*)
+    `)
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false });
+
+  if (error) throw error;
+  return (data as Trip[]) || [];
 }
 
-export interface Waypoint {
-  id: string;
-  trip_id: string;
-  name: string;
-  description?: string | null;
-  coordinates?: any;
-  address?: string | null;
-  stop_order: number;
-  estimated_time?: string | null;
-  estimated_cost?: string | null;
-  waypoint_type: string;
-  created_at: string;
-}
+/* ------------------------------------------------------------------ */
+/*  Hook                                                               */
+/* ------------------------------------------------------------------ */
 
 export const useTrips = () => {
-  const [trips, setTrips] = useState<Trip[]>([]);
-  const [loading, setLoading] = useState(false);
+  const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { user } = useAuth();
 
-  const fetchTrips = async () => {
-    setLoading(true);
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
+  /* ---- Query: list trips ---------------------------------------- */
+  const {
+    data: trips = [],
+    isLoading: loading,
+    error: fetchError,
+  } = useQuery({
+    queryKey: tripKeys.list(user?.id ?? ''),
+    queryFn: () => fetchTrips(user!.id),
+    enabled: !!user,
+    staleTime: 30_000,       // 30s — trips don't change behind the user's back
+    refetchOnWindowFocus: true,
+  });
 
-      const { data, error } = await supabase
-        .from('trips')
-        .select(`
-          *,
-          waypoints (*)
-        `)
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false });
-
-      if (error) throw error;
-      setTrips((data as any) || []);
-    } catch (error) {
-      console.error('Error fetching trips:', error);
-      toast({
-        title: "Error",
-        description: "Failed to fetch trips",
-        variant: "destructive"
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const createTrip = async (tripData: Partial<Trip>) => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
+  /* ---- Mutation: create trip ------------------------------------ */
+  const createMutation = useMutation({
+    mutationFn: async (tripData: Partial<Trip>) => {
       if (!user) throw new Error('User not authenticated');
-
-      // Remove properties that don't exist in the database table
-      const { waypoints, ...dbTripData } = tripData;
-      
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { waypoints, ...dbTripData } = tripData as Trip & { waypoints?: unknown };
       const { data, error } = await supabase
         .from('trips')
         .insert({ ...dbTripData, user_id: user.id } as any)
@@ -90,27 +69,31 @@ export const useTrips = () => {
         .single();
 
       if (error) throw error;
-
-      setTrips(prev => [data as Trip, ...prev]);
-      toast({
-        title: "Success",
-        description: "Trip created successfully",
-      });
-      
-      return data;
-    } catch (error) {
+      return data as Trip;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: tripKeys.lists() });
+      toast({ title: 'Success', description: 'Trip created successfully' });
+    },
+    onError: (error) => {
       console.error('Error creating trip:', error);
       toast({
-        title: "Error",
-        description: "Failed to create trip",
-        variant: "destructive"
+        title: 'Error',
+        description: 'Failed to create trip',
+        variant: 'destructive',
       });
-      throw error;
-    }
-  };
+    },
+  });
 
-  const updateTrip = async (id: string, updates: Partial<Trip>) => {
-    try {
+  /* ---- Mutation: update trip ------------------------------------ */
+  const updateMutation = useMutation({
+    mutationFn: async ({
+      id,
+      updates,
+    }: {
+      id: string;
+      updates: Partial<Trip>;
+    }) => {
       const { data, error } = await supabase
         .from('trips')
         .update(updates)
@@ -119,56 +102,62 @@ export const useTrips = () => {
         .single();
 
       if (error) throw error;
-
-      setTrips(prev => prev.map(trip => trip.id === id ? { ...trip, ...(data as Trip) } : trip));
-      toast({
-        title: "Success",
-        description: "Trip updated successfully",
-      });
-      
-      return data;
-    } catch (error) {
+      return data as Trip;
+    },
+    onSuccess: (data) => {
+      // Optimistically update the cache
+      queryClient.setQueryData<Trip[]>(
+        tripKeys.list(user?.id ?? ''),
+        (old = []) => old.map(t => (t.id === data.id ? { ...t, ...data } : t)),
+      );
+      toast({ title: 'Success', description: 'Trip updated successfully' });
+    },
+    onError: (error) => {
       console.error('Error updating trip:', error);
       toast({
-        title: "Error",
-        description: "Failed to update trip",
-        variant: "destructive"
+        title: 'Error',
+        description: 'Failed to update trip',
+        variant: 'destructive',
       });
-      throw error;
-    }
-  };
+    },
+  });
 
-  const deleteTrip = async (id: string) => {
-    try {
-      const { error } = await supabase
-        .from('trips')
-        .delete()
-        .eq('id', id);
-
+  /* ---- Mutation: delete trip ------------------------------------ */
+  const deleteMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from('trips').delete().eq('id', id);
       if (error) throw error;
-
-      setTrips(prev => prev.filter(trip => trip.id !== id));
-      toast({
-        title: "Success",
-        description: "Trip deleted successfully",
-      });
-    } catch (error) {
+      return id;
+    },
+    onSuccess: (deletedId) => {
+      queryClient.setQueryData<Trip[]>(
+        tripKeys.list(user?.id ?? ''),
+        (old = []) => old.filter(t => t.id !== deletedId),
+      );
+      toast({ title: 'Success', description: 'Trip deleted successfully' });
+    },
+    onError: (error) => {
       console.error('Error deleting trip:', error);
       toast({
-        title: "Error",
-        description: "Failed to delete trip",
-        variant: "destructive"
+        title: 'Error',
+        description: 'Failed to delete trip',
+        variant: 'destructive',
       });
-    }
-  };
+    },
+  });
 
-  const addWaypoint = async (tripId: string, waypoint: Partial<Waypoint>) => {
-    try {
-      // Ensure required fields are present
+  /* ---- Mutation: add waypoint ----------------------------------- */
+  const addWaypointMutation = useMutation({
+    mutationFn: async ({
+      tripId,
+      waypoint,
+    }: {
+      tripId: string;
+      waypoint: Partial<import('@/types').DBWaypoint>;
+    }) => {
       if (!waypoint.name || waypoint.stop_order === undefined) {
         throw new Error('Name and stop order are required for waypoints');
       }
-      
       const { data, error } = await supabase
         .from('waypoints')
         .insert({ ...waypoint, trip_id: tripId } as any)
@@ -176,60 +165,86 @@ export const useTrips = () => {
         .single();
 
       if (error) throw error;
-
-      setTrips(prev => prev.map(trip => 
-        trip.id === tripId 
-          ? { ...trip, waypoints: [...(trip.waypoints || []), data as Waypoint] }
-          : trip
-      ));
-
-      return data;
-    } catch (error) {
+      return { tripId, waypoint: data };
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: tripKeys.lists() });
+    },
+    onError: (error) => {
       console.error('Error adding waypoint:', error);
       toast({
-        title: "Error",
-        description: "Failed to add waypoint",
-        variant: "destructive"
+        title: 'Error',
+        description: 'Failed to add waypoint',
+        variant: 'destructive',
       });
-      throw error;
-    }
-  };
+    },
+  });
 
-  const removeWaypoint = async (waypointId: string) => {
-    try {
+  /* ---- Mutation: remove waypoint -------------------------------- */
+  const removeWaypointMutation = useMutation({
+    mutationFn: async (waypointId: string) => {
       const { error } = await supabase
         .from('waypoints')
         .delete()
         .eq('id', waypointId);
 
       if (error) throw error;
-
-      setTrips(prev => prev.map(trip => ({
-        ...trip,
-        waypoints: trip.waypoints?.filter(wp => wp.id !== waypointId) || []
-      })));
-    } catch (error) {
+      return waypointId;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: tripKeys.lists() });
+    },
+    onError: (error) => {
       console.error('Error removing waypoint:', error);
       toast({
-        title: "Error",
-        description: "Failed to remove waypoint",
-        variant: "destructive"
+        title: 'Error',
+        description: 'Failed to remove waypoint',
+        variant: 'destructive',
       });
-    }
+    },
+  });
+
+  /* ---- Stable wrappers matching old API ------------------------- */
+  const createTrip = async (tripData: Partial<Trip>) => {
+    return createMutation.mutateAsync(tripData);
   };
 
-  useEffect(() => {
-    fetchTrips();
-  }, []);
+  const updateTrip = async (id: string, updates: Partial<Trip>) => {
+    return updateMutation.mutateAsync({ id, updates });
+  };
+
+  const deleteTrip = async (id: string) => {
+    return deleteMutation.mutateAsync(id);
+  };
+
+  const addWaypoint = async (
+    tripId: string,
+    waypoint: Partial<import('@/types').DBWaypoint>,
+  ) => {
+    return addWaypointMutation.mutateAsync({ tripId, waypoint });
+  };
+
+  const removeWaypoint = async (waypointId: string) => {
+    return removeWaypointMutation.mutateAsync(waypointId);
+  };
+
+  const fetchTripsManual = () => {
+    queryClient.invalidateQueries({ queryKey: tripKeys.lists() });
+  };
 
   return {
     trips,
     loading,
-    fetchTrips,
+    fetchTrips: fetchTripsManual,
     createTrip,
     updateTrip,
     deleteTrip,
     addWaypoint,
-    removeWaypoint
+    removeWaypoint,
   };
 };
+
+/* ------------------------------------------------------------------ */
+/*  Re-export Trip type from central types for backwards compat        */
+/* ------------------------------------------------------------------ */
+export type { Trip } from '@/types';

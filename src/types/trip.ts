@@ -246,6 +246,8 @@ export interface Trip {
   trip_data?: TripDataPayload | null;
   created_at: string;
   updated_at: string;
+  /** Populated when fetched with join: `.select('*, waypoints (*)')` */
+  waypoints?: DBWaypoint[];
 }
 
 /** DB row from `waypoints` table. */

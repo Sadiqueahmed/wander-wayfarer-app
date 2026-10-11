@@ -1,5 +1,5 @@
 import jsPDF from 'jspdf';
-import { Trip, Waypoint } from '@/hooks/useTrips';
+import type { Trip, DBWaypoint as Waypoint } from '@/types';
 
 export const exportTripAsPDF = async (trip: Trip) => {
   const pdf = new jsPDF();
