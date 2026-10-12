@@ -182,13 +182,13 @@ const Header = () => {
             ) : (
               <>
                 <Link
-                  to="/auth"
+                  to={`/auth?redirect=${encodeURIComponent(pathname)}`}
                   className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors duration-200 px-3 py-2"
                 >
                   Sign in
                 </Link>
                 <Button size="sm" className="rounded-full px-6 h-9 font-medium btn-shimmer bg-gradient-to-r from-primary to-primary/90 hover:shadow-glow transition-all duration-300" asChild>
-                  <Link to="/auth">Get started</Link>
+                  <Link to={`/auth?redirect=${encodeURIComponent(pathname)}`}>Get started</Link>
                 </Button>
               </>
             )}
@@ -264,10 +264,10 @@ const Header = () => {
                   ) : (
                     <>
                       <Button variant="outline" className="w-full rounded-xl" asChild>
-                        <Link to="/auth" onClick={() => setIsMenuOpen(false)}>Sign in</Link>
+                        <Link to={`/auth?redirect=${encodeURIComponent(pathname)}`} onClick={() => setIsMenuOpen(false)}>Sign in</Link>
                       </Button>
                       <Button className="w-full rounded-xl btn-shimmer bg-gradient-to-r from-primary to-primary/90" asChild>
-                        <Link to="/auth" onClick={() => setIsMenuOpen(false)}>Get started</Link>
+                        <Link to={`/auth?redirect=${encodeURIComponent(pathname)}`} onClick={() => setIsMenuOpen(false)}>Get started</Link>
                       </Button>
                     </>
                   )}

@@ -214,10 +214,11 @@ const AuthPage = () => {
 
   const handleGoogleAuth = async () => {
     try {
+      const redirectPath = searchParams.get('redirect') || '/';
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${window.location.origin}/`,
+          redirectTo: `${window.location.origin}${redirectPath}`,
         }
       });
 
@@ -233,10 +234,11 @@ const AuthPage = () => {
 
   const handleFacebookAuth = async () => {
     try {
+      const redirectPath = searchParams.get('redirect') || '/';
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'facebook',
         options: {
-          redirectTo: `${window.location.origin}/`,
+          redirectTo: `${window.location.origin}${redirectPath}`,
         }
       });
 
@@ -253,244 +255,294 @@ const AuthPage = () => {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      
-      <main className="container mx-auto px-4 py-16">
-        <div className="max-w-md mx-auto">
-          {/* Logo and Title */}
-          <div className="text-center mb-8">
-            <div className="flex items-center justify-center space-x-2 mb-4">
-              <Globe className="h-8 w-8 text-primary" />
-              <span className="text-2xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-                TripWeave
-              </span>
+
+      <main className="relative overflow-hidden">
+        {/* Aurora background */}
+        <div className="absolute inset-0 pointer-events-none">
+          <div className="absolute inset-0 aurora-bg opacity-60" />
+          <div className="planner-hero-grain" />
+        </div>
+
+        <div className="container mx-auto px-4 py-16 sm:py-20 lg:py-24 relative z-10">
+          <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center max-w-6xl mx-auto">
+            {/* Left — Editorial Branding */}
+            <div className="hidden lg:flex flex-col space-y-8">
+              <div className="space-y-4">
+                <div className="flex items-center gap-2">
+                  <span className="h-px w-12 bg-primary/50" />
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-primary">Northeast India</span>
+                </div>
+                <h1 className="text-4xl xl:text-5xl font-display font-bold tracking-tight text-foreground leading-[1.15]">
+                  Eight states most people
+                  <br />
+                  never <em className="text-gradient-warm font-display italic">think</em> to visit.
+                </h1>
+                <p className="text-lg text-muted-foreground max-w-md leading-relaxed">
+                  Plan bespoke itineraries, get Inner Line Permits handled, and explore the untouched corners of India's northeast.
+                </p>
+              </div>
+
+              {/* Feature highlights */}
+              <div className="space-y-4">
+                {[
+                  { num: '01', title: 'AI-Powered Itineraries', desc: 'Smart route planning with local insights and real-time weather.' },
+                  { num: '02', title: 'Permits Handled', desc: 'ILP applications processed the day you book.' },
+                  { num: '03', title: 'Community Pilots', desc: 'Connect with local guides who know every mountain pass.' },
+                ].map((feature) => (
+                  <div key={feature.num} className="flex items-start gap-4 group">
+                    <span className="text-xs font-mono font-semibold text-primary/60 mt-1 tabular-nums">{feature.num}</span>
+                    <div>
+                      <h3 className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors">{feature.title}</h3>
+                      <p className="text-sm text-muted-foreground leading-relaxed">{feature.desc}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
-            <h1 className="text-2xl font-bold mb-2">Welcome Back</h1>
-            <p className="text-muted-foreground">
-              Sign in to plan your perfect Indian adventure
-            </p>
-          </div>
 
-          <Card>
-            <CardContent className="p-6">
-              <Tabs defaultValue="login" className="w-full">
-                <TabsList className="grid w-full grid-cols-2 mb-6">
-                  <TabsTrigger value="login">Login</TabsTrigger>
-                  <TabsTrigger value="signup">Sign Up</TabsTrigger>
-                </TabsList>
+            {/* Right — Auth Card */}
+            <div className="max-w-md mx-auto w-full lg:mx-0 lg:ml-auto">
+              {/* Mobile logo */}
+              <div className="text-center mb-8 lg:hidden">
+                <div className="flex items-center justify-center space-x-2 mb-4">
+                  <Globe className="h-8 w-8 text-primary" />
+                  <span className="text-2xl font-bold text-gradient-warm">
+                    TripWeave
+                  </span>
+                </div>
+                <h1 className="text-2xl font-bold font-display mb-2">Welcome Back</h1>
+                <p className="text-muted-foreground">
+                  Sign in to plan your perfect Indian adventure
+                </p>
+              </div>
 
-                <TabsContent value="login" className="space-y-4">
-                  <form onSubmit={handleLogin} className="space-y-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="login-email">Email</Label>
+              {/* Desktop heading above card */}
+              <div className="hidden lg:block mb-6">
+                <h2 className="text-2xl font-bold font-display tracking-tight">Welcome Back</h2>
+                <p className="text-sm text-muted-foreground mt-1">Sign in to continue your expedition</p>
+              </div>
+
+              <Card className="premium-card shadow-lg">
+                <CardContent className="p-6 sm:p-8">
+                  <Tabs defaultValue="login" className="w-full">
+                    <TabsList className="grid w-full grid-cols-2 mb-6 h-11 rounded-xl bg-muted/50 p-1">
+                      <TabsTrigger value="login" className="rounded-lg data-[state=active]:shadow-md data-[state=active]:bg-background font-medium transition-all">Login</TabsTrigger>
+                      <TabsTrigger value="signup" className="rounded-lg data-[state=active]:shadow-md data-[state=active]:bg-background font-medium transition-all">Sign Up</TabsTrigger>
+                    </TabsList>
+
+                    <TabsContent value="login" className="space-y-4">
+                      <form onSubmit={handleLogin} className="space-y-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="login-email" className="text-sm font-medium">Email</Label>
+                          <div className="relative">
+                            <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                            <Input
+                              id="login-email"
+                              type="email"
+                              placeholder="you@example.com"
+                              value={loginForm.email}
+                              onChange={(e) => {
+                                setLoginForm({...loginForm, email: e.target.value});
+                                setErrors({...errors, email: undefined});
+                              }}
+                              className="pl-10 h-11 rounded-xl border-border/60 focus:border-primary/40 focus:ring-primary/20 transition-all"
+                              disabled={loading}
+                            />
+                          </div>
+                          {errors.email && <p className="text-sm text-destructive">{errors.email}</p>}
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label htmlFor="login-password" className="text-sm font-medium">Password</Label>
+                          <div className="relative">
+                            <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                            <Input
+                              id="login-password"
+                              type="password"
+                              placeholder="Enter your password"
+                              value={loginForm.password}
+                              onChange={(e) => {
+                                setLoginForm({...loginForm, password: e.target.value});
+                                setErrors({...errors, password: undefined});
+                              }}
+                              className="pl-10 h-11 rounded-xl border-border/60 focus:border-primary/40 focus:ring-primary/20 transition-all"
+                              disabled={loading}
+                            />
+                          </div>
+                          {errors.password && <p className="text-sm text-destructive">{errors.password}</p>}
+                        </div>
+
+                        <Button type="submit" className="w-full h-11 rounded-xl btn-shimmer bg-gradient-to-r from-primary to-primary/90 hover:shadow-glow text-white border-0 font-medium transition-all" disabled={loading}>
+                          {loading ? (
+                            <>
+                              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                              Signing in...
+                            </>
+                          ) : "Sign In"}
+                        </Button>
+                      </form>
+
                       <div className="relative">
-                        <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input
-                          id="login-email"
-                          type="email"
-                          placeholder="you@example.com"
-                          value={loginForm.email}
-                          onChange={(e) => {
-                            setLoginForm({...loginForm, email: e.target.value});
-                            setErrors({...errors, email: undefined});
-                          }}
-                          className="pl-10"
-                          disabled={loading}
-                        />
+                        <div className="absolute inset-0 flex items-center">
+                          <Separator className="w-full" />
+                        </div>
+                        <div className="relative flex justify-center text-xs uppercase">
+                          <span className="bg-card px-3 text-muted-foreground font-medium tracking-wider">
+                            Or continue with
+                          </span>
+                        </div>
                       </div>
-                      {errors.email && <p className="text-sm text-destructive">{errors.email}</p>}
-                    </div>
 
-                    <div className="space-y-2">
-                      <Label htmlFor="login-password">Password</Label>
+                      <div className="grid grid-cols-2 gap-3">
+                        <Button
+                          variant="outline"
+                          onClick={handleGoogleAuth}
+                          className="w-full h-11 rounded-xl hover:bg-muted/50 transition-all"
+                        >
+                          <Chrome className="h-4 w-4 mr-2" />
+                          Google
+                        </Button>
+                        <Button
+                          variant="outline"
+                          onClick={handleFacebookAuth}
+                          className="w-full h-11 rounded-xl hover:bg-muted/50 transition-all"
+                        >
+                          <Facebook className="h-4 w-4 mr-2" />
+                          Facebook
+                        </Button>
+                      </div>
+                    </TabsContent>
+
+                    <TabsContent value="signup" className="space-y-4">
+                      <form onSubmit={handleSignup} className="space-y-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="signup-name" className="text-sm font-medium">Full Name</Label>
+                          <div className="relative">
+                            <User className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                            <Input
+                              id="signup-name"
+                              type="text"
+                              placeholder="John Doe"
+                              value={signupForm.name}
+                              onChange={(e) => {
+                                setSignupForm({...signupForm, name: e.target.value});
+                                setErrors({...errors, name: undefined});
+                              }}
+                              className="pl-10 h-11 rounded-xl border-border/60 focus:border-primary/40 focus:ring-primary/20 transition-all"
+                              disabled={loading}
+                            />
+                          </div>
+                          {errors.name && <p className="text-sm text-destructive">{errors.name}</p>}
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label htmlFor="signup-email" className="text-sm font-medium">Email</Label>
+                          <div className="relative">
+                            <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                            <Input
+                              id="signup-email"
+                              type="email"
+                              placeholder="you@example.com"
+                              value={signupForm.email}
+                              onChange={(e) => {
+                                setSignupForm({...signupForm, email: e.target.value});
+                                setErrors({...errors, email: undefined});
+                              }}
+                              className="pl-10 h-11 rounded-xl border-border/60 focus:border-primary/40 focus:ring-primary/20 transition-all"
+                              disabled={loading}
+                            />
+                          </div>
+                          {errors.email && <p className="text-sm text-destructive">{errors.email}</p>}
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label htmlFor="signup-password" className="text-sm font-medium">Password</Label>
+                          <div className="relative">
+                            <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                            <Input
+                              id="signup-password"
+                              type="password"
+                              placeholder="Min. 8 chars, upper+lower+digit+symbol"
+                              value={signupForm.password}
+                              onChange={(e) => {
+                                setSignupForm({...signupForm, password: e.target.value});
+                                setErrors({...errors, password: undefined});
+                              }}
+                              className="pl-10 h-11 rounded-xl border-border/60 focus:border-primary/40 focus:ring-primary/20 transition-all"
+                              disabled={loading}
+                            />
+                          </div>
+                          {errors.password && <p className="text-sm text-destructive">{errors.password}</p>}
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label htmlFor="signup-confirm" className="text-sm font-medium">Confirm Password</Label>
+                          <div className="relative">
+                            <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                            <Input
+                              id="signup-confirm"
+                              type="password"
+                              placeholder="Confirm your password"
+                              value={signupForm.confirmPassword}
+                              onChange={(e) => {
+                                setSignupForm({...signupForm, confirmPassword: e.target.value});
+                                setErrors({...errors, confirmPassword: undefined});
+                              }}
+                              className="pl-10 h-11 rounded-xl border-border/60 focus:border-primary/40 focus:ring-primary/20 transition-all"
+                              disabled={loading}
+                            />
+                          </div>
+                          {errors.confirmPassword && <p className="text-sm text-destructive">{errors.confirmPassword}</p>}
+                        </div>
+
+                        <Button type="submit" className="w-full h-11 rounded-xl btn-shimmer bg-gradient-to-r from-primary to-primary/90 hover:shadow-glow text-white border-0 font-medium transition-all" disabled={loading}>
+                          {loading ? (
+                            <>
+                              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                              Creating account...
+                            </>
+                          ) : "Create Account"}
+                        </Button>
+                      </form>
+
                       <div className="relative">
-                        <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input
-                          id="login-password"
-                          type="password"
-                          placeholder="Enter your password"
-                          value={loginForm.password}
-                          onChange={(e) => {
-                            setLoginForm({...loginForm, password: e.target.value});
-                            setErrors({...errors, password: undefined});
-                          }}
-                          className="pl-10"
-                          disabled={loading}
-                        />
+                        <div className="absolute inset-0 flex items-center">
+                          <Separator className="w-full" />
+                        </div>
+                        <div className="relative flex justify-center text-xs uppercase">
+                          <span className="bg-card px-3 text-muted-foreground font-medium tracking-wider">
+                            Or continue with
+                          </span>
+                        </div>
                       </div>
-                      {errors.password && <p className="text-sm text-destructive">{errors.password}</p>}
-                    </div>
 
-                    <Button type="submit" className="w-full gradient-hero text-white border-0" disabled={loading}>
-                      {loading ? (
-                        <>
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          Signing in...
-                        </>
-                      ) : "Sign In"}
-                    </Button>
-                  </form>
-
-                  <div className="relative">
-                    <div className="absolute inset-0 flex items-center">
-                      <Separator className="w-full" />
-                    </div>
-                    <div className="relative flex justify-center text-xs uppercase">
-                      <span className="bg-background px-2 text-muted-foreground">
-                        Or continue with
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <Button
-                      variant="outline"
-                      onClick={handleGoogleAuth}
-                      className="w-full"
-                    >
-                      <Chrome className="h-4 w-4 mr-2" />
-                      Google
-                    </Button>
-                    <Button
-                      variant="outline"
-                      onClick={handleFacebookAuth}
-                      className="w-full"
-                    >
-                      <Facebook className="h-4 w-4 mr-2" />
-                      Facebook
-                    </Button>
-                  </div>
-                </TabsContent>
-
-                <TabsContent value="signup" className="space-y-4">
-                  <form onSubmit={handleSignup} className="space-y-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="signup-name">Full Name</Label>
-                      <div className="relative">
-                        <User className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input
-                          id="signup-name"
-                          type="text"
-                          placeholder="John Doe"
-                          value={signupForm.name}
-                          onChange={(e) => {
-                            setSignupForm({...signupForm, name: e.target.value});
-                            setErrors({...errors, name: undefined});
-                          }}
-                          className="pl-10"
-                          disabled={loading}
-                        />
+                      <div className="grid grid-cols-2 gap-3">
+                        <Button
+                          variant="outline"
+                          onClick={handleGoogleAuth}
+                          className="w-full h-11 rounded-xl hover:bg-muted/50 transition-all"
+                        >
+                          <Chrome className="h-4 w-4 mr-2" />
+                          Google
+                        </Button>
+                        <Button
+                          variant="outline"
+                          onClick={handleFacebookAuth}
+                          className="w-full h-11 rounded-xl hover:bg-muted/50 transition-all"
+                        >
+                          <Facebook className="h-4 w-4 mr-2" />
+                          Facebook
+                        </Button>
                       </div>
-                      {errors.name && <p className="text-sm text-destructive">{errors.name}</p>}
-                    </div>
+                    </TabsContent>
+                  </Tabs>
+                </CardContent>
+              </Card>
 
-                    <div className="space-y-2">
-                      <Label htmlFor="signup-email">Email</Label>
-                      <div className="relative">
-                        <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input
-                          id="signup-email"
-                          type="email"
-                          placeholder="you@example.com"
-                          value={signupForm.email}
-                          onChange={(e) => {
-                            setSignupForm({...signupForm, email: e.target.value});
-                            setErrors({...errors, email: undefined});
-                          }}
-                          className="pl-10"
-                          disabled={loading}
-                        />
-                      </div>
-                      {errors.email && <p className="text-sm text-destructive">{errors.email}</p>}
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor="signup-password">Password</Label>
-                      <div className="relative">
-                        <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input
-                          id="signup-password"
-                          type="password"
-                          placeholder="Min. 8 chars, upper+lower+digit+symbol"
-                          value={signupForm.password}
-                          onChange={(e) => {
-                            setSignupForm({...signupForm, password: e.target.value});
-                            setErrors({...errors, password: undefined});
-                          }}
-                          className="pl-10"
-                          disabled={loading}
-                        />
-                      </div>
-                      {errors.password && <p className="text-sm text-destructive">{errors.password}</p>}
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor="signup-confirm">Confirm Password</Label>
-                      <div className="relative">
-                        <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input
-                          id="signup-confirm"
-                          type="password"
-                          placeholder="Confirm your password"
-                          value={signupForm.confirmPassword}
-                          onChange={(e) => {
-                            setSignupForm({...signupForm, confirmPassword: e.target.value});
-                            setErrors({...errors, confirmPassword: undefined});
-                          }}
-                          className="pl-10"
-                          disabled={loading}
-                        />
-                      </div>
-                      {errors.confirmPassword && <p className="text-sm text-destructive">{errors.confirmPassword}</p>}
-                    </div>
-
-                    <Button type="submit" className="w-full gradient-hero text-white border-0" disabled={loading}>
-                      {loading ? (
-                        <>
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          Creating account...
-                        </>
-                      ) : "Create Account"}
-                    </Button>
-                  </form>
-
-                  <div className="relative">
-                    <div className="absolute inset-0 flex items-center">
-                      <Separator className="w-full" />
-                    </div>
-                    <div className="relative flex justify-center text-xs uppercase">
-                      <span className="bg-background px-2 text-muted-foreground">
-                        Or continue with
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <Button
-                      variant="outline"
-                      onClick={handleGoogleAuth}
-                      className="w-full"
-                    >
-                      <Chrome className="h-4 w-4 mr-2" />
-                      Google
-                    </Button>
-                    <Button
-                      variant="outline"
-                      onClick={handleFacebookAuth}
-                      className="w-full"
-                    >
-                      <Facebook className="h-4 w-4 mr-2" />
-                      Facebook
-                    </Button>
-                  </div>
-                </TabsContent>
-              </Tabs>
-            </CardContent>
-          </Card>
-
-          <div className="text-center mt-6 text-sm text-muted-foreground">
-            <p>
-              By signing up, you agree to our Terms of Service and Privacy Policy
-            </p>
+              <p className="text-center mt-6 text-xs text-muted-foreground">
+                By signing up, you agree to our Terms of Service and Privacy Policy
+              </p>
+            </div>
           </div>
         </div>
       </main>

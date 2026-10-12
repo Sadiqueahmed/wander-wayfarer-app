@@ -90,7 +90,7 @@ export function useTripPersistence(state: TripState) {
             'Please sign in to save your trip. Redirecting to auth page...',
           variant: 'destructive',
         });
-        window.location.href = '/auth';
+        window.location.href = '/auth?redirect=%2Fplan';
       }
       return;
     }
