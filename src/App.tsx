@@ -12,6 +12,8 @@ import DiagnosticsPanel from "./components/DiagnosticsPanel";
 import RealtimeProvider from "./components/RealtimeProvider";
 import { AuthProvider } from "./providers/AuthProvider";
 import { ProtectedRoute } from "./components/auth/ProtectedRoute";
+import { AnimatedRoutes, HashScroller } from "./components/layout/PageTransition";
+import RouteProgress from "./components/layout/RouteProgress";
 
 const PlanTrip = lazy(() => import("./pages/PlanTrip"));
 const CommunityDetail = lazy(() => import("./pages/CommunityDetail"));
@@ -36,9 +38,6 @@ const SavedPosts = lazy(() => import("./pages/SavedPosts"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const AssistantWidget = lazy(() => import("./components/assistant/AssistantWidget"));
 
-const RouteFallback = () => (
-  <div className="min-h-screen w-full bg-background" aria-busy="true" aria-label="Loading" />
-);
 
 function createQueryClient() {
   return new QueryClient({
@@ -86,10 +85,13 @@ const App = () => {
           <DiagnosticsPanel />
           <BrowserRouter>
             <a href="#main-content" className="skip-link">Skip to main content</a>
-            <Suspense fallback={<RouteFallback />}>
-              <ErrorBoundary>
-              <main id="main-content" tabIndex={-1}>
-              <Routes>
+            <RouteProgress />
+            <HashScroller />
+            <ErrorBoundary>
+              <main id="main-content" tabIndex={-1} className="relative min-h-screen">
+              <AnimatedRoutes>
+              {(location) => (
+              <Routes location={location}>
               <Route path="/" element={<Index />} />
               <Route path="/plan" element={<PlanTrip />} />
               <Route path="/ai-planner" element={<AIPlanner />} />
@@ -115,10 +117,13 @@ const App = () => {
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
               </Routes>
+              )}
+              </AnimatedRoutes>
               </main>
-              <AssistantWidget />
-              </ErrorBoundary>
-            </Suspense>
+              <Suspense fallback={null}>
+                <AssistantWidget />
+              </Suspense>
+            </ErrorBoundary>
           </BrowserRouter>
         </TooltipProvider>
         </AuthProvider>

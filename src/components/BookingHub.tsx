@@ -7,7 +7,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent } from "@/components/ui/card";
 import {
   Select,
   SelectContent,
@@ -15,7 +14,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Train, Bus, Hotel, Plane, ExternalLink, Calendar, MapPin, Users } from "lucide-react";
+import { Train, Bus, Hotel, Plane, ExternalLink, Calendar, MapPin, Users, Sparkles } from "lucide-react";
+import { motion } from "framer-motion";
 import { format } from "date-fns";
 
 // Northeast India cities organized by state
@@ -44,6 +44,45 @@ const MAJOR_CITIES = [
 ];
 
 const POPULAR_CITIES = [...NORTHEAST_CITIES, ...MAJOR_CITIES];
+
+const tabConfig = [
+  {
+    value: "flights",
+    icon: Plane,
+    label: "Flights",
+    gradient: "from-sky-500/15 to-indigo-500/10",
+    iconGradient: "from-sky-500 to-indigo-500",
+    brandColor: "#eb5757",
+    partner: "MakeMyTrip",
+  },
+  {
+    value: "trains",
+    icon: Train,
+    label: "Trains",
+    gradient: "from-primary/15 to-rose-500/10",
+    iconGradient: "from-primary to-rose-500",
+    brandColor: "#e23744",
+    partner: "IRCTC",
+  },
+  {
+    value: "buses",
+    icon: Bus,
+    label: "Buses",
+    gradient: "from-violet-500/15 to-fuchsia-500/10",
+    iconGradient: "from-violet-500 to-fuchsia-500",
+    brandColor: "#d84e55",
+    partner: "RedBus",
+  },
+  {
+    value: "hotels",
+    icon: Hotel,
+    label: "Hotels",
+    gradient: "from-accent/15 to-emerald-500/10",
+    iconGradient: "from-accent to-emerald-500",
+    brandColor: "#ee2e24",
+    partner: "OYO",
+  },
+];
 
 const BookingHub = () => {
   const [trainForm, setTrainForm] = useState({
@@ -75,7 +114,6 @@ const BookingHub = () => {
   });
 
   const handleTrainSearch = () => {
-    // IRCTC deep link format
     const dateFormatted = trainForm.date
       ? format(new Date(trainForm.date), "dd-MM-yyyy")
       : format(new Date(), "dd-MM-yyyy");
@@ -84,7 +122,6 @@ const BookingHub = () => {
   };
 
   const handleBusSearch = () => {
-    // RedBus deep link format
     const dateFormatted = busForm.date
       ? format(new Date(busForm.date), "dd-MMM-yyyy")
       : format(new Date(), "dd-MMM-yyyy");
@@ -93,7 +130,6 @@ const BookingHub = () => {
   };
 
   const handleHotelSearch = () => {
-    // OYO deep link format
     const checkIn = hotelForm.checkIn || format(new Date(), "yyyy-MM-dd");
     const checkOut =
       hotelForm.checkOut ||
@@ -103,7 +139,6 @@ const BookingHub = () => {
   };
 
   const handleFlightSearch = () => {
-    // MakeMyTrip deep link format
     const dateFormatted = flightForm.date
       ? format(new Date(flightForm.date), "dd/MM/yyyy")
       : format(new Date(), "dd/MM/yyyy");
@@ -113,133 +148,127 @@ const BookingHub = () => {
 
   const today = format(new Date(), "yyyy-MM-dd");
 
+  const fieldClass =
+    "h-12 border-border/50 rounded-xl bg-muted/30 focus:bg-background transition-colors";
+
   return (
-    <section className="py-16 bg-gradient-to-b from-muted/30 to-background">
-      <div className="container mx-auto px-4">
-        <div className="text-center mb-10">
-          <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-3">
-            Book Your Travel
+    <section className="py-28 md:py-36 relative overflow-hidden">
+      {/* Ambient aurora */}
+      <div className="absolute inset-0 aurora-bg opacity-30" />
+      <div className="absolute top-0 right-1/4 w-[500px] h-[500px] bg-gradient-to-br from-primary/[0.04] to-accent/[0.02] rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute bottom-0 left-1/3 w-[400px] h-[400px] bg-gradient-to-br from-violet-500/[0.03] to-rose-500/[0.02] rounded-full blur-3xl pointer-events-none" />
+
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+        {/* Header */}
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.6 }}
+          className="text-center mb-16"
+        >
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9 }}
+            whileInView={{ opacity: 1, scale: 1 }}
+            viewport={{ once: true }}
+            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-primary/20 bg-primary/[0.05] text-primary text-xs font-semibold tracking-[0.15em] uppercase mb-6"
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            Book Travel
+          </motion.div>
+
+          <h2 className="font-display text-4xl md:text-5xl lg:text-6xl text-foreground mb-5 leading-[1.05]">
+            Book your <span className="text-gradient-warm">travel</span>
           </h2>
-          <p className="text-muted-foreground max-w-2xl mx-auto">
+          <p className="text-muted-foreground max-w-2xl mx-auto text-lg leading-relaxed">
             Search and book flights, trains, buses, and hotels directly from our trusted
             partners — MakeMyTrip, IRCTC, RedBus, and OYO.
           </p>
-        </div>
+        </motion.div>
 
-        <Card className="max-w-4xl mx-auto shadow-xl border-0 bg-card/80 backdrop-blur-sm">
-          <CardContent className="p-0">
+        {/* Card */}
+        <motion.div
+          initial={{ opacity: 0, y: 30, scale: 0.98 }}
+          whileInView={{ opacity: 1, y: 0, scale: 1 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.6, delay: 0.1 }}
+          className="max-w-4xl mx-auto"
+        >
+          <div className="premium-card rounded-3xl overflow-hidden">
             <Tabs defaultValue="flights" className="w-full">
-              <TabsList className="w-full flex scroll-x justify-start sm:grid sm:grid-cols-4 rounded-b-none h-auto min-h-14 bg-muted/50">
-                <TabsTrigger
-                  value="flights"
-                  className="gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground rounded-none rounded-tl-lg h-full text-sm md:text-base"
-                >
-                  <Plane className="h-4 w-4" />
-                  <span className="hidden sm:inline">Flights</span>
-                  <span className="sm:hidden">✈️</span>
-                </TabsTrigger>
-                <TabsTrigger
-                  value="trains"
-                  className="gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground rounded-none h-full text-sm md:text-base"
-                >
-                  <Train className="h-4 w-4" />
-                  <span className="hidden sm:inline">Trains</span>
-                  <span className="sm:hidden">🚆</span>
-                </TabsTrigger>
-                <TabsTrigger
-                  value="buses"
-                  className="gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground rounded-none h-full text-sm md:text-base"
-                >
-                  <Bus className="h-4 w-4" />
-                  <span className="hidden sm:inline">Buses</span>
-                  <span className="sm:hidden">🚌</span>
-                </TabsTrigger>
-                <TabsTrigger
-                  value="hotels"
-                  className="gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground rounded-none rounded-tr-lg h-full text-sm md:text-base"
-                >
-                  <Hotel className="h-4 w-4" />
-                  <span className="hidden sm:inline">Hotels</span>
-                  <span className="sm:hidden">🏨</span>
-                </TabsTrigger>
+              {/* Tab triggers */}
+              <TabsList className="w-full grid grid-cols-4 rounded-b-none h-auto bg-muted/30 border-b border-border/30 p-1.5 gap-1">
+                {tabConfig.map((tab) => (
+                  <TabsTrigger
+                    key={tab.value}
+                    value={tab.value}
+                    className="gap-2 h-12 rounded-2xl text-sm font-medium transition-all duration-300 data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-primary/90 data-[state=active]:text-primary-foreground data-[state=active]:shadow-glow data-[state=active]:border-0"
+                  >
+                    <tab.icon className="h-4 w-4" />
+                    <span className="hidden sm:inline">{tab.label}</span>
+                  </TabsTrigger>
+                ))}
               </TabsList>
 
               {/* Flights Tab */}
-              <TabsContent value="flights" className="p-6 mt-0">
+              <TabsContent value="flights" className="p-6 md:p-8 mt-0">
                 <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
                   <div className="space-y-2">
-                    <Label className="text-xs font-medium flex items-center gap-1.5">
+                    <Label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-widest flex items-center gap-1.5">
                       <MapPin className="h-3 w-3 text-primary" /> From
                     </Label>
                     <Select
                       value={flightForm.from}
-                      onValueChange={(v) =>
-                        setFlightForm({ ...flightForm, from: v })
-                      }
+                      onValueChange={(v) => setFlightForm({ ...flightForm, from: v })}
                     >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select city" />
-                      </SelectTrigger>
-                      <SelectContent>
+                      <SelectTrigger className={fieldClass}><SelectValue placeholder="Select city" /></SelectTrigger>
+                      <SelectContent className="max-h-60">
                         {POPULAR_CITIES.map((city) => (
-                          <SelectItem key={city} value={city}>
-                            {city}
-                          </SelectItem>
+                          <SelectItem key={city} value={city}>{city}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="text-xs font-medium flex items-center gap-1.5">
+                    <Label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-widest flex items-center gap-1.5">
                       <MapPin className="h-3 w-3 text-accent" /> To
                     </Label>
                     <Select
                       value={flightForm.to}
-                      onValueChange={(v) =>
-                        setFlightForm({ ...flightForm, to: v })
-                      }
+                      onValueChange={(v) => setFlightForm({ ...flightForm, to: v })}
                     >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select city" />
-                      </SelectTrigger>
-                      <SelectContent>
+                      <SelectTrigger className={fieldClass}><SelectValue placeholder="Select city" /></SelectTrigger>
+                      <SelectContent className="max-h-60">
                         {POPULAR_CITIES.map((city) => (
-                          <SelectItem key={city} value={city}>
-                            {city}
-                          </SelectItem>
+                          <SelectItem key={city} value={city}>{city}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="text-xs font-medium flex items-center gap-1.5">
-                      <Calendar className="h-3 w-3" /> Departure
+                    <Label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-widest flex items-center gap-1.5">
+                      <Calendar className="h-3 w-3 text-primary" /> Departure
                     </Label>
                     <Input
                       type="date"
                       min={today}
                       value={flightForm.date}
-                      onChange={(e) =>
-                        setFlightForm({ ...flightForm, date: e.target.value })
-                      }
+                      onChange={(e) => setFlightForm({ ...flightForm, date: e.target.value })}
+                      className={fieldClass}
                     />
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="text-xs font-medium flex items-center gap-1.5">
-                      <Users className="h-3 w-3" /> Travelers
+                    <Label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-widest flex items-center gap-1.5">
+                      <Users className="h-3 w-3 text-primary" /> Travelers
                     </Label>
                     <Select
                       value={flightForm.travelers}
-                      onValueChange={(v) =>
-                        setFlightForm({ ...flightForm, travelers: v })
-                      }
+                      onValueChange={(v) => setFlightForm({ ...flightForm, travelers: v })}
                     >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
+                      <SelectTrigger className={fieldClass}><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="1">1 Adult</SelectItem>
                         <SelectItem value="2">2 Adults</SelectItem>
@@ -251,16 +280,12 @@ const BookingHub = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="text-xs font-medium">Trip Type</Label>
+                    <Label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-widest">Trip Type</Label>
                     <Select
                       value={flightForm.tripType}
-                      onValueChange={(v) =>
-                        setFlightForm({ ...flightForm, tripType: v })
-                      }
+                      onValueChange={(v) => setFlightForm({ ...flightForm, tripType: v })}
                     >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
+                      <SelectTrigger className={fieldClass}><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="oneway">One Way</SelectItem>
                         <SelectItem value="roundtrip">Round Trip</SelectItem>
@@ -270,93 +295,75 @@ const BookingHub = () => {
                 </div>
 
                 <Button
-                  className="w-full mt-6 gap-2 bg-[#eb5757] hover:bg-[#d94c4c] text-white"
-                  size="lg"
+                  className="w-full h-13 mt-6 gap-2 rounded-2xl text-sm font-semibold bg-gradient-to-r from-primary via-primary to-primary/90 text-primary-foreground hover:shadow-glow-lg transition-all duration-400 btn-shimmer"
                   onClick={handleFlightSearch}
                   disabled={!flightForm.from || !flightForm.to}
                 >
                   Search on MakeMyTrip
-                  <ExternalLink className="h-4 w-4" />
+                  <ExternalLink className="h-3.5 w-3.5" />
                 </Button>
-                <p className="text-xs text-center text-muted-foreground mt-2">
+                <p className="text-xs text-center text-muted-foreground mt-3">
                   You'll be redirected to MakeMyTrip to complete your booking
                 </p>
               </TabsContent>
 
               {/* Trains Tab */}
-              <TabsContent value="trains" className="p-6 mt-0">
+              <TabsContent value="trains" className="p-6 md:p-8 mt-0">
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                   <div className="space-y-2">
-                    <Label className="text-xs font-medium flex items-center gap-1.5">
+                    <Label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-widest flex items-center gap-1.5">
                       <MapPin className="h-3 w-3 text-primary" /> From
                     </Label>
                     <Select
                       value={trainForm.from}
-                      onValueChange={(v) =>
-                        setTrainForm({ ...trainForm, from: v })
-                      }
+                      onValueChange={(v) => setTrainForm({ ...trainForm, from: v })}
                     >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select city" />
-                      </SelectTrigger>
-                      <SelectContent>
+                      <SelectTrigger className={fieldClass}><SelectValue placeholder="Select city" /></SelectTrigger>
+                      <SelectContent className="max-h-60">
                         {POPULAR_CITIES.map((city) => (
-                          <SelectItem key={city} value={city}>
-                            {city}
-                          </SelectItem>
+                          <SelectItem key={city} value={city}>{city}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="text-xs font-medium flex items-center gap-1.5">
+                    <Label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-widest flex items-center gap-1.5">
                       <MapPin className="h-3 w-3 text-accent" /> To
                     </Label>
                     <Select
                       value={trainForm.to}
-                      onValueChange={(v) =>
-                        setTrainForm({ ...trainForm, to: v })
-                      }
+                      onValueChange={(v) => setTrainForm({ ...trainForm, to: v })}
                     >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select city" />
-                      </SelectTrigger>
-                      <SelectContent>
+                      <SelectTrigger className={fieldClass}><SelectValue placeholder="Select city" /></SelectTrigger>
+                      <SelectContent className="max-h-60">
                         {POPULAR_CITIES.map((city) => (
-                          <SelectItem key={city} value={city}>
-                            {city}
-                          </SelectItem>
+                          <SelectItem key={city} value={city}>{city}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="text-xs font-medium flex items-center gap-1.5">
-                      <Calendar className="h-3 w-3" /> Date
+                    <Label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-widest flex items-center gap-1.5">
+                      <Calendar className="h-3 w-3 text-primary" /> Date
                     </Label>
                     <Input
                       type="date"
                       min={today}
                       value={trainForm.date}
-                      onChange={(e) =>
-                        setTrainForm({ ...trainForm, date: e.target.value })
-                      }
+                      onChange={(e) => setTrainForm({ ...trainForm, date: e.target.value })}
+                      className={fieldClass}
                     />
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="text-xs font-medium">Class</Label>
+                    <Label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-widest">Class</Label>
                     <Select
                       value={trainForm.class}
-                      onValueChange={(v) =>
-                        setTrainForm({ ...trainForm, class: v })
-                      }
+                      onValueChange={(v) => setTrainForm({ ...trainForm, class: v })}
                     >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
+                      <SelectTrigger className={fieldClass}><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="SL">Sleeper (SL)</SelectItem>
                         <SelectItem value="3A">AC 3 Tier (3A)</SelectItem>
@@ -369,160 +376,137 @@ const BookingHub = () => {
                 </div>
 
                 <Button
-                  className="w-full mt-6 gap-2 bg-[#e23744] hover:bg-[#c7303d] text-white"
-                  size="lg"
+                  className="w-full h-13 mt-6 gap-2 rounded-2xl text-sm font-semibold bg-gradient-to-r from-primary via-primary to-primary/90 text-primary-foreground hover:shadow-glow-lg transition-all duration-400 btn-shimmer"
                   onClick={handleTrainSearch}
                   disabled={!trainForm.from || !trainForm.to}
                 >
                   Search on IRCTC
-                  <ExternalLink className="h-4 w-4" />
+                  <ExternalLink className="h-3.5 w-3.5" />
                 </Button>
-                <p className="text-xs text-center text-muted-foreground mt-2">
+                <p className="text-xs text-center text-muted-foreground mt-3">
                   You'll be redirected to IRCTC to complete your booking
                 </p>
               </TabsContent>
 
               {/* Buses Tab */}
-              <TabsContent value="buses" className="p-6 mt-0">
+              <TabsContent value="buses" className="p-6 md:p-8 mt-0">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="space-y-2">
-                    <Label className="text-xs font-medium flex items-center gap-1.5">
+                    <Label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-widest flex items-center gap-1.5">
                       <MapPin className="h-3 w-3 text-primary" /> From
                     </Label>
                     <Select
                       value={busForm.from}
                       onValueChange={(v) => setBusForm({ ...busForm, from: v })}
                     >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select city" />
-                      </SelectTrigger>
-                      <SelectContent>
+                      <SelectTrigger className={fieldClass}><SelectValue placeholder="Select city" /></SelectTrigger>
+                      <SelectContent className="max-h-60">
                         {POPULAR_CITIES.map((city) => (
-                          <SelectItem key={city} value={city}>
-                            {city}
-                          </SelectItem>
+                          <SelectItem key={city} value={city}>{city}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="text-xs font-medium flex items-center gap-1.5">
+                    <Label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-widest flex items-center gap-1.5">
                       <MapPin className="h-3 w-3 text-accent" /> To
                     </Label>
                     <Select
                       value={busForm.to}
                       onValueChange={(v) => setBusForm({ ...busForm, to: v })}
                     >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select city" />
-                      </SelectTrigger>
-                      <SelectContent>
+                      <SelectTrigger className={fieldClass}><SelectValue placeholder="Select city" /></SelectTrigger>
+                      <SelectContent className="max-h-60">
                         {POPULAR_CITIES.map((city) => (
-                          <SelectItem key={city} value={city}>
-                            {city}
-                          </SelectItem>
+                          <SelectItem key={city} value={city}>{city}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="text-xs font-medium flex items-center gap-1.5">
-                      <Calendar className="h-3 w-3" /> Date
+                    <Label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-widest flex items-center gap-1.5">
+                      <Calendar className="h-3 w-3 text-primary" /> Date
                     </Label>
                     <Input
                       type="date"
                       min={today}
                       value={busForm.date}
-                      onChange={(e) =>
-                        setBusForm({ ...busForm, date: e.target.value })
-                      }
+                      onChange={(e) => setBusForm({ ...busForm, date: e.target.value })}
+                      className={fieldClass}
                     />
                   </div>
                 </div>
 
                 <Button
-                  className="w-full mt-6 gap-2 bg-[#d84e55] hover:bg-[#c24249] text-white"
-                  size="lg"
+                  className="w-full h-13 mt-6 gap-2 rounded-2xl text-sm font-semibold bg-gradient-to-r from-primary via-primary to-primary/90 text-primary-foreground hover:shadow-glow-lg transition-all duration-400 btn-shimmer"
                   onClick={handleBusSearch}
                   disabled={!busForm.from || !busForm.to}
                 >
                   Search on RedBus
-                  <ExternalLink className="h-4 w-4" />
+                  <ExternalLink className="h-3.5 w-3.5" />
                 </Button>
-                <p className="text-xs text-center text-muted-foreground mt-2">
+                <p className="text-xs text-center text-muted-foreground mt-3">
                   You'll be redirected to RedBus to complete your booking
                 </p>
               </TabsContent>
 
               {/* Hotels Tab */}
-              <TabsContent value="hotels" className="p-6 mt-0">
+              <TabsContent value="hotels" className="p-6 md:p-8 mt-0">
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                   <div className="space-y-2">
-                    <Label className="text-xs font-medium flex items-center gap-1.5">
+                    <Label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-widest flex items-center gap-1.5">
                       <MapPin className="h-3 w-3 text-primary" /> City
                     </Label>
                     <Select
                       value={hotelForm.city}
-                      onValueChange={(v) =>
-                        setHotelForm({ ...hotelForm, city: v })
-                      }
+                      onValueChange={(v) => setHotelForm({ ...hotelForm, city: v })}
                     >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select city" />
-                      </SelectTrigger>
-                      <SelectContent>
+                      <SelectTrigger className={fieldClass}><SelectValue placeholder="Select city" /></SelectTrigger>
+                      <SelectContent className="max-h-60">
                         {POPULAR_CITIES.map((city) => (
-                          <SelectItem key={city} value={city}>
-                            {city}
-                          </SelectItem>
+                          <SelectItem key={city} value={city}>{city}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="text-xs font-medium flex items-center gap-1.5">
-                      <Calendar className="h-3 w-3" /> Check-in
+                    <Label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-widest flex items-center gap-1.5">
+                      <Calendar className="h-3 w-3 text-primary" /> Check-in
                     </Label>
                     <Input
                       type="date"
                       min={today}
                       value={hotelForm.checkIn}
-                      onChange={(e) =>
-                        setHotelForm({ ...hotelForm, checkIn: e.target.value })
-                      }
+                      onChange={(e) => setHotelForm({ ...hotelForm, checkIn: e.target.value })}
+                      className={fieldClass}
                     />
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="text-xs font-medium flex items-center gap-1.5">
-                      <Calendar className="h-3 w-3" /> Check-out
+                    <Label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-widest flex items-center gap-1.5">
+                      <Calendar className="h-3 w-3 text-primary" /> Check-out
                     </Label>
                     <Input
                       type="date"
                       min={hotelForm.checkIn || today}
                       value={hotelForm.checkOut}
-                      onChange={(e) =>
-                        setHotelForm({ ...hotelForm, checkOut: e.target.value })
-                      }
+                      onChange={(e) => setHotelForm({ ...hotelForm, checkOut: e.target.value })}
+                      className={fieldClass}
                     />
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="text-xs font-medium flex items-center gap-1.5">
-                      <Users className="h-3 w-3" /> Guests
+                    <Label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-widest flex items-center gap-1.5">
+                      <Users className="h-3 w-3 text-primary" /> Guests
                     </Label>
                     <Select
                       value={hotelForm.guests}
-                      onValueChange={(v) =>
-                        setHotelForm({ ...hotelForm, guests: v })
-                      }
+                      onValueChange={(v) => setHotelForm({ ...hotelForm, guests: v })}
                     >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
+                      <SelectTrigger className={fieldClass}><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="1">1 Guest</SelectItem>
                         <SelectItem value="2">2 Guests</SelectItem>
@@ -535,44 +519,42 @@ const BookingHub = () => {
                 </div>
 
                 <Button
-                  className="w-full mt-6 gap-2 bg-[#ee2e24] hover:bg-[#d4291f] text-white"
-                  size="lg"
+                  className="w-full h-13 mt-6 gap-2 rounded-2xl text-sm font-semibold bg-gradient-to-r from-primary via-primary to-primary/90 text-primary-foreground hover:shadow-glow-lg transition-all duration-400 btn-shimmer"
                   onClick={handleHotelSearch}
                   disabled={!hotelForm.city}
                 >
                   Search on OYO
-                  <ExternalLink className="h-4 w-4" />
+                  <ExternalLink className="h-3.5 w-3.5" />
                 </Button>
-                <p className="text-xs text-center text-muted-foreground mt-2">
+                <p className="text-xs text-center text-muted-foreground mt-3">
                   You'll be redirected to OYO to complete your booking
                 </p>
               </TabsContent>
             </Tabs>
-          </CardContent>
-        </Card>
+          </div>
+        </motion.div>
 
         {/* Partner Logos */}
-        <div className="flex flex-wrap items-center justify-center gap-6 md:gap-8 mt-8 opacity-60">
-          <div className="text-center">
-            <div className="text-xl md:text-2xl font-bold text-[#eb5757]">MakeMyTrip</div>
-            <span className="text-xs text-muted-foreground">Flights</span>
-          </div>
-          <div className="w-px h-8 bg-border hidden sm:block" />
-          <div className="text-center">
-            <div className="text-xl md:text-2xl font-bold text-[#e23744]">IRCTC</div>
-            <span className="text-xs text-muted-foreground">Trains</span>
-          </div>
-          <div className="w-px h-8 bg-border hidden sm:block" />
-          <div className="text-center">
-            <div className="text-xl md:text-2xl font-bold text-[#d84e55]">redBus</div>
-            <span className="text-xs text-muted-foreground">Buses</span>
-          </div>
-          <div className="w-px h-8 bg-border hidden sm:block" />
-          <div className="text-center">
-            <div className="text-xl md:text-2xl font-bold text-[#ee2e24]">OYO</div>
-            <span className="text-xs text-muted-foreground">Hotels</span>
-          </div>
-        </div>
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.5, delay: 0.2 }}
+          className="flex flex-wrap items-center justify-center gap-6 md:gap-10 mt-14"
+        >
+          {tabConfig.map((tab, index) => (
+            <div key={tab.partner} className="flex items-center gap-3">
+              {index > 0 && <div className="w-px h-8 bg-border/30 hidden sm:block mr-2" />}
+              <div className="text-center group">
+                <div className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-muted/80 to-muted/40 mb-1.5 group-hover:scale-110 transition-transform duration-300">
+                  <tab.icon className="h-5 w-5 text-muted-foreground/60" />
+                </div>
+                <div className="text-sm font-semibold text-foreground/50">{tab.partner}</div>
+                <div className="text-[10px] text-muted-foreground/60 uppercase tracking-wider">{tab.label}</div>
+              </div>
+            </div>
+          ))}
+        </motion.div>
       </div>
     </section>
   );
