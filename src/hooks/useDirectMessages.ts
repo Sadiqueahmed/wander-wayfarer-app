@@ -105,7 +105,7 @@ export function useDirectMessages(conversationId: string | null, userId?: string
     enabled: !!conversationId,
   });
 
-  // Realtime subscription
+  // Realtime subscription — cache patching instead of full refetch
   useEffect(() => {
     if (!conversationId) return;
 
@@ -114,23 +114,72 @@ export function useDirectMessages(conversationId: string | null, userId?: string
       .on(
         "postgres_changes",
         { event: "INSERT", schema: "public", table: "direct_messages", filter: `conversation_id=eq.${conversationId}` },
-        () => {
-          queryClient.invalidateQueries({ queryKey: ["direct-messages", conversationId] });
-          queryClient.invalidateQueries({ queryKey: ["conversations"] });
-        }
+        (payload) => {
+          const newMsg = payload.new as unknown as DirectMessage;
+          // Append to the end of the message list (chronological order)
+          queryClient.setQueryData<DirectMessage[]>(
+            ["direct-messages", conversationId],
+            (old) => {
+              if (!old) return [newMsg];
+              // Dedup by id
+              if (old.some((m) => m.id === newMsg.id)) return old;
+              return [...old, newMsg];
+            },
+          );
+          // Update conversation list — bump last message and unread count
+          queryClient.setQueryData<Conversation[]>(
+            ["conversations", userId],
+            (old) => {
+              if (!old) return old;
+              return old.map((c) => {
+                if (c.id !== conversationId) return c;
+                return {
+                  ...c,
+                  last_message: newMsg.content,
+                  last_message_at: newMsg.created_at,
+                  unread_count:
+                    newMsg.sender_id !== userId
+                      ? c.unread_count + 1
+                      : c.unread_count,
+                };
+              });
+            },
+          );
+        },
       )
       .on(
         "postgres_changes",
         { event: "UPDATE", schema: "public", table: "direct_messages", filter: `conversation_id=eq.${conversationId}` },
-        () => {
-          queryClient.invalidateQueries({ queryKey: ["direct-messages", conversationId] });
-          queryClient.invalidateQueries({ queryKey: ["conversations"] });
-        }
+        (payload) => {
+          const updated = payload.new as unknown as DirectMessage;
+          queryClient.setQueryData<DirectMessage[]>(
+            ["direct-messages", conversationId],
+            (old) => {
+              if (!old) return old;
+              return old.map((m) => (m.id === updated.id ? { ...m, ...updated } : m));
+            },
+          );
+          // Recompute unread on conversation
+          queryClient.setQueryData<Conversation[]>(
+            ["conversations", userId],
+            (old) => {
+              if (!old) return old;
+              return old.map((c) => {
+                if (c.id !== conversationId) return c;
+                // Mark-read happened, decrement if applicable
+                if (updated.is_read && updated.sender_id !== userId) {
+                  return { ...c, unread_count: Math.max(0, c.unread_count - 1) };
+                }
+                return c;
+              });
+            },
+          );
+        },
       )
       .subscribe();
 
     return () => { supabase.removeChannel(channel); };
-  }, [conversationId, queryClient]);
+  }, [conversationId, userId, queryClient]);
 
   // Mark messages as read when viewing
   useEffect(() => {
@@ -142,18 +191,30 @@ export function useDirectMessages(conversationId: string | null, userId?: string
       .neq("sender_id", userId)
       .eq("is_read", false)
       .then(() => {
-        queryClient.invalidateQueries({ queryKey: ["conversations"] });
+        // Zero out unread locally (no full refetch needed)
+        queryClient.setQueryData<Conversation[]>(
+          ["conversations", userId],
+          (old) => {
+            if (!old) return old;
+            return old.map((c) =>
+              c.id === conversationId ? { ...c, unread_count: 0 } : c,
+            );
+          },
+        );
       });
   }, [conversationId, userId, messagesQuery.data, queryClient]);
 
+  // Optimistic send with rollback
   const sendMessage = useMutation({
     mutationFn: async (content: string) => {
       const trimmed = content.trim().slice(0, 2000);
       if (!trimmed || !conversationId || !userId) throw new Error("Invalid");
 
-      const { error } = await (supabase as any)
+      const { data, error } = await (supabase as any)
         .from("direct_messages")
-        .insert({ conversation_id: conversationId, sender_id: userId, content: trimmed });
+        .insert({ conversation_id: conversationId, sender_id: userId, content: trimmed })
+        .select("*")
+        .single();
       if (error) throw error;
 
       // Update last_message_at
@@ -161,10 +222,41 @@ export function useDirectMessages(conversationId: string | null, userId?: string
         .from("conversations")
         .update({ last_message_at: new Date().toISOString() })
         .eq("id", conversationId);
+
+      return data as DirectMessage;
     },
-    onSuccess: () => {
+    onMutate: async (content: string) => {
+      // Optimistic update: immediately show the message in the list
+      const trimmed = content.trim().slice(0, 2000);
+      const optimistic: DirectMessage = {
+        id: `optimistic-${Date.now()}`,
+        conversation_id: conversationId!,
+        sender_id: userId!,
+        content: trimmed,
+        is_read: false,
+        created_at: new Date().toISOString(),
+      };
+
+      await queryClient.cancelQueries({ queryKey: ["direct-messages", conversationId] });
+      const previous = queryClient.getQueryData<DirectMessage[]>(["direct-messages", conversationId]);
+
+      queryClient.setQueryData<DirectMessage[]>(
+        ["direct-messages", conversationId],
+        (old) => [...(old || []), optimistic],
+      );
+
+      return { previous };
+    },
+    onError: (_err, _content, context) => {
+      // Rollback on failure
+      if (context?.previous) {
+        queryClient.setQueryData(["direct-messages", conversationId], context.previous);
+      }
+    },
+    onSettled: () => {
+      // Realtime will patch the final server row in, but ensure we clean up
+      // any optimistic duplication.
       queryClient.invalidateQueries({ queryKey: ["direct-messages", conversationId] });
-      queryClient.invalidateQueries({ queryKey: ["conversations"] });
     },
   });
 

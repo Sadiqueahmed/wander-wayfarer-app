@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { aiFetch, getAIKey, AI_KEY_MISSING_MESSAGE } from "../_shared/ai.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -6,56 +7,127 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+/**
+ * Translate edge function — now powered by Gemini (via the shared AI client)
+ * instead of Google Cloud Translation API. This removes the dependency on
+ * GOOGLE_MAPS_API_KEY entirely, allowing the Google Maps connector to be
+ * fully disconnected from the project.
+ *
+ * Request body:
+ *   { text: string, targetLang?: string }   (default targetLang = "en")
+ *
+ * Response:
+ *   { translatedText: string, detectedSourceLanguage?: string }
+ */
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    const GOOGLE_MAPS_API_KEY = Deno.env.get("GOOGLE_MAPS_API_KEY");
-    if (!GOOGLE_MAPS_API_KEY) {
-      throw new Error("GOOGLE_MAPS_API_KEY is not configured");
+    const key = getAIKey();
+    if (!key) {
+      throw new Error(AI_KEY_MISSING_MESSAGE);
     }
 
     const { text, targetLang = "en" } = await req.json();
     if (!text || typeof text !== "string" || text.length > 5000) {
       return new Response(
         JSON.stringify({ error: "Invalid text (max 5000 chars)" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
 
-    const url = `https://translation.googleapis.com/language/translate/v2?key=${GOOGLE_MAPS_API_KEY}`;
-    const res = await fetch(url, {
+    // Language code → name map for better prompt clarity
+    const langNames: Record<string, string> = {
+      en: "English",
+      hi: "Hindi",
+      bn: "Bengali",
+      as: "Assamese",
+      mr: "Marathi",
+      ta: "Tamil",
+      te: "Telugu",
+      kn: "Kannada",
+      ml: "Malayalam",
+      gu: "Gujarati",
+      pa: "Punjabi",
+      or: "Odia",
+      ur: "Urdu",
+      ne: "Nepali",
+      bo: "Tibetan",
+      mni: "Meitei / Manipuri",
+      brx: "Bodo",
+      sat: "Santali",
+      ks: "Kashmiri",
+      doi: "Dogri",
+      sd: "Sindhi",
+      kok: "Konkani",
+      mai: "Maithili",
+      fr: "French",
+      de: "German",
+      es: "Spanish",
+      ja: "Japanese",
+      ko: "Korean",
+      zh: "Chinese",
+    };
+
+    const targetName = langNames[targetLang] ?? targetLang;
+
+    const res = await aiFetch({
       method: "POST",
-      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        q: text,
-        target: targetLang,
-        format: "text",
+        messages: [
+          {
+            role: "system",
+            content: [
+              "You are a precise translation engine.",
+              `Translate the user's text into ${targetName} (${targetLang}).`,
+              "Respond with a JSON object: { \"translatedText\": \"...\", \"detectedSourceLanguage\": \"<ISO-639 code>\" }.",
+              "Return ONLY the JSON. No markdown, no explanation, no extra text.",
+            ].join(" "),
+          },
+          { role: "user", content: text },
+        ],
+        temperature: 0,
       }),
     });
 
-    const data = await res.json();
     if (!res.ok) {
-      console.error("Google Translate error:", data);
-      throw new Error(data.error?.message || "Translation failed");
+      const body = await res.text().catch(() => "");
+      console.error("Gemini translate error:", res.status, body);
+      throw new Error(`Translation model returned ${res.status}`);
     }
 
-    const translation = data.data.translations[0];
+    const data = await res.json();
+    const rawContent = data?.choices?.[0]?.message?.content ?? "";
+
+    // Strip markdown code fences if Gemini wraps the JSON
+    const jsonStr = rawContent
+      .replace(/^```(?:json)?\s*/i, "")
+      .replace(/\s*```$/i, "")
+      .trim();
+
+    let parsed: { translatedText?: string; detectedSourceLanguage?: string };
+    try {
+      parsed = JSON.parse(jsonStr);
+    } catch {
+      // Fallback: treat entire response as the translation
+      parsed = { translatedText: rawContent.trim() };
+    }
+
     return new Response(
       JSON.stringify({
-        translatedText: translation.translatedText,
-        detectedSourceLanguage: translation.detectedSourceLanguage,
+        translatedText: parsed.translatedText ?? rawContent.trim(),
+        detectedSourceLanguage: parsed.detectedSourceLanguage ?? null,
       }),
-      { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      { headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : "Unknown error";
     console.error("Translate error:", msg);
     return new Response(
       JSON.stringify({ error: msg }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   }
 });

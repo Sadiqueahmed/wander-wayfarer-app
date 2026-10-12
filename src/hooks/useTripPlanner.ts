@@ -3,6 +3,7 @@ import { useTripPrefill } from '@/hooks/useTripPrefill';
 import { useMapInteraction } from '@/hooks/useMapInteraction';
 import { useTripAI } from '@/hooks/useTripAI';
 import { useTripPersistence } from '@/hooks/useTripPersistence';
+import { useCallback } from 'react';
 
 /* ------------------------------------------------------------------ */
 /*  Thin orchestrator — composes focused sub-hooks into a single       */
@@ -22,6 +23,25 @@ export function useTripPlanner() {
   const map = useMapInteraction(state);
   const ai = useTripAI(state);
   const persist = useTripPersistence(state);
+
+  /** Add a stop by name (used by Co-Pilot "add_stop" actions). */
+  const addStopByName = useCallback(async (placeName: string) => {
+    const newId = `wp-${Date.now()}`;
+    const wp = {
+      id: newId,
+      name: placeName,
+      address: '',
+      lat: 0,
+      lng: 0,
+      type: 'waypoint' as const,
+    };
+    // Insert before the end waypoint
+    state.setWaypoints((prev) => {
+      const endIdx = prev.findIndex((w) => w.type === 'end');
+      if (endIdx === -1) return [...prev, wp];
+      return [...prev.slice(0, endIdx), wp, ...prev.slice(endIdx)];
+    });
+  }, [state]);
 
   return {
     // ---- Auth (from persistence) ----
@@ -66,12 +86,16 @@ export function useTripPlanner() {
     generatingBudget: ai.generatingBudget,
     optimizing: ai.optimizing,
     aiItinerary: ai.aiItinerary,
+    aiItineraryAsDays: ai.aiItineraryAsDays,
     aiRecommendations: ai.aiRecommendations,
     aiBudget: ai.aiBudget,
+    copilotContext: ai.copilotContext,
     handleOptimizeRouteClick: ai.handleOptimizeRouteClick,
     generateAIItinerary: ai.generateAIItinerary,
+    abortItinerary: ai.abortItinerary,
     getDestinationRecommendations: ai.getDestinationRecommendations,
     generateBudgetBreakdown: ai.generateBudgetBreakdown,
+    addStopByName,
 
     // ---- Persistence (from useTripPersistence) ----
     saving: persist.saving,

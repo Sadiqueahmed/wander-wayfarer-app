@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { FolderOpen, Plus, Loader2 } from "lucide-react";
+import { FolderOpen, Plus, Loader2, Sparkles, ChevronRight } from "lucide-react";
 
 interface TripManagementPanelProps {
   user: any;
@@ -34,24 +34,26 @@ export default function TripManagementPanel({
   onLoadTrip,
 }: TripManagementPanelProps) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center justify-between">
-          <div className="flex items-center">
-            <FolderOpen className="h-5 w-5 mr-2" />
-            Trip Management
+    <div className="glass-card rounded-2xl overflow-hidden">
+      <div className="p-4 border-b border-border/30">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-primary to-orange-400 flex items-center justify-center">
+              <FolderOpen className="h-4 w-4 text-white" />
+            </div>
+            <span className="font-semibold text-sm">Trip Manager</span>
           </div>
           {hasUnsavedChanges && currentTripId && (
-            <Badge variant="secondary" className="text-xs">
+            <Badge variant="secondary" className="text-[10px] animate-pulse-glow bg-amber-500/10 text-amber-600 border-amber-500/20">
               Unsaved
             </Badge>
           )}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3">
+        </div>
+      </div>
+      <div className="p-4 space-y-3">
         {user && (
-          <div className="flex items-center justify-between p-3 bg-muted rounded-lg">
-            <Label htmlFor="auto-save" className="text-sm cursor-pointer">
+          <div className="flex items-center justify-between p-3 rounded-xl bg-muted/40 border border-border/30">
+            <Label htmlFor="auto-save" className="text-xs cursor-pointer text-muted-foreground">
               Auto-save
             </Label>
             <Switch
@@ -61,55 +63,68 @@ export default function TripManagementPanel({
             />
           </div>
         )}
+
         <Button
           onClick={onStartNew}
           variant="outline"
-          className="w-full"
+          className="w-full rounded-xl glass-subtle hover:glow-primary group"
         >
-          <Plus className="h-4 w-4 mr-2" />
+          <Plus className="h-4 w-4 mr-2 group-hover:rotate-90 transition-transform duration-300" />
           New Trip
         </Button>
 
         <Dialog open={showLoadDialog} onOpenChange={setShowLoadDialog}>
           <DialogTrigger asChild>
-            <Button variant="outline" className="w-full">
+            <Button variant="outline" className="w-full rounded-xl glass-subtle group">
               <FolderOpen className="h-4 w-4 mr-2" />
               Load Saved Trip
+              <ChevronRight className="h-3 w-3 ml-auto opacity-40 group-hover:translate-x-0.5 transition-transform" />
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-md">
+          <DialogContent className="max-w-md glass rounded-2xl">
             <DialogHeader>
-              <DialogTitle>Load Saved Trip</DialogTitle>
+              <DialogTitle className="flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-primary" />
+                Load Saved Trip
+              </DialogTitle>
             </DialogHeader>
-            <div className="space-y-3 max-h-96 overflow-y-auto">
+            <div className="space-y-3 max-h-96 overflow-y-auto pr-1">
               {tripsLoading ? (
-                <div className="flex items-center justify-center py-4">
-                  <Loader2 className="h-6 w-6 animate-spin" />
+                <div className="flex items-center justify-center py-8">
+                  <Loader2 className="h-6 w-6 animate-spin text-primary" />
                 </div>
               ) : trips.length === 0 ? (
-                <p className="text-center text-muted-foreground py-4">
-                  No saved trips found
-                </p>
+                <div className="text-center py-8">
+                  <FolderOpen className="h-8 w-8 mx-auto mb-2 text-muted-foreground/40" />
+                  <p className="text-sm text-muted-foreground">No saved trips yet</p>
+                </div>
               ) : (
                 trips.map((trip) => (
-                  <Card key={trip.id} className="cursor-pointer hover:border-primary/20 transition-colors">
-                    <CardContent className="p-4" onClick={() => onLoadTrip(trip)}>
-                      <div className="flex justify-between items-start">
-                        <div>
-                          <h4 className="font-medium">{trip.title}</h4>
-                          <p className="text-sm text-muted-foreground">
-                            {trip.start_location} → {trip.end_location}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {new Date(trip.created_at).toLocaleDateString()}
-                          </p>
-                        </div>
-                        <Badge variant={trip.status === 'completed' ? 'default' : 'secondary'}>
-                          {trip.status}
-                        </Badge>
+                  <div
+                    key={trip.id}
+                    className="group cursor-pointer rounded-xl border border-border/40 bg-card/50 hover:border-primary/20 hover:bg-primary/[0.02] transition-all duration-300 p-4"
+                    onClick={() => onLoadTrip(trip)}
+                  >
+                    <div className="flex justify-between items-start">
+                      <div className="space-y-1">
+                        <h4 className="font-medium text-sm group-hover:text-primary transition-colors">
+                          {trip.title}
+                        </h4>
+                        <p className="text-xs text-muted-foreground flex items-center gap-1">
+                          {trip.start_location} <ChevronRight className="h-3 w-3" /> {trip.end_location}
+                        </p>
+                        <p className="text-[10px] text-muted-foreground/60">
+                          {new Date(trip.created_at).toLocaleDateString()}
+                        </p>
                       </div>
-                    </CardContent>
-                  </Card>
+                      <Badge
+                        variant={trip.status === 'completed' ? 'default' : 'secondary'}
+                        className="text-[10px]"
+                      >
+                        {trip.status}
+                      </Badge>
+                    </div>
+                  </div>
                 ))
               )}
             </div>
@@ -117,11 +132,11 @@ export default function TripManagementPanel({
         </Dialog>
 
         {currentTripId && (
-          <div className="text-xs text-center text-muted-foreground">
-            Current trip ID: {currentTripId.slice(0, 8)}...
+          <div className="text-[10px] text-center text-muted-foreground/50 font-mono">
+            {currentTripId.slice(0, 8)}…
           </div>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }

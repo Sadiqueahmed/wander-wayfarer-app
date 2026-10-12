@@ -1,9 +1,11 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { streamAIItinerary } from '@/lib/streamAIItinerary';
 import type { TripState } from '@/hooks/useTripState';
 import type { AIItinerary, AIRecommendations, AIBudget } from '@/types';
+import { aiItineraryToDays } from '@/lib/aiItineraryToDays';
+import type { TripContext } from '@/lib/streamCopilot';
 
 /* ------------------------------------------------------------------ */
 /*  AI features: itinerary generation, recommendations, budget,        */
@@ -12,6 +14,9 @@ import type { AIItinerary, AIRecommendations, AIBudget } from '@/types';
 
 export function useTripAI(state: TripState) {
   const { toast } = useToast();
+
+  /* ---- abort controller for cancellable generation --------------- */
+  const itineraryAbortRef = useRef<AbortController | null>(null);
 
   /* ---- AI state -------------------------------------------------- */
   const [generatingItinerary, setGeneratingItinerary] = useState(false);
@@ -153,6 +158,11 @@ export function useTripAI(state: TripState) {
     setGeneratingItinerary(true);
     setAiItinerary({ days: [] });
 
+    // Cancel any previous in-flight generation
+    itineraryAbortRef.current?.abort();
+    const controller = new AbortController();
+    itineraryAbortRef.current = controller;
+
     await streamAIItinerary(
       state.waypoints.map(wp => ({
         id: wp.id,
@@ -168,10 +178,12 @@ export function useTripAI(state: TripState) {
         vehicle_type: state.tripData.vehicleType,
       },
       {
+        signal: controller.signal,
         onPartial: partial => setAiItinerary({ ...partial }),
         onDone: final => {
           setAiItinerary(final);
           setGeneratingItinerary(false);
+          itineraryAbortRef.current = null;
           toast({
             title: '✨ Itinerary Generated!',
             description: `Created a ${final.days?.length || 0}-day detailed plan for your trip`,
@@ -180,6 +192,7 @@ export function useTripAI(state: TripState) {
         onError: err => {
           console.error('Itinerary generation error:', err);
           setGeneratingItinerary(false);
+          itineraryAbortRef.current = null;
           toast({
             title: 'Generation Failed',
             description: err.message || 'Failed to generate itinerary',
@@ -189,6 +202,13 @@ export function useTripAI(state: TripState) {
       },
     );
   }, [state.waypoints, state.tripData, toast]);
+
+  /** Cancel a running AI itinerary generation. */
+  const abortItinerary = useCallback(() => {
+    itineraryAbortRef.current?.abort();
+    itineraryAbortRef.current = null;
+    setGeneratingItinerary(false);
+  }, []);
 
   /* ---- AI recommendations --------------------------------------- */
   const getDestinationRecommendations = useCallback(async () => {
@@ -304,6 +324,36 @@ export function useTripAI(state: TripState) {
     }
   }, [state.waypoints, state.tripData, state.routeData.distance, toast]);
 
+  /* ---- AI itinerary → DayPlan[] for DayByDay importedDays -------- */
+  const aiItineraryAsDays = useMemo(() => {
+    if (!aiItinerary?.days?.length) return null;
+    return aiItineraryToDays(aiItinerary.days);
+  }, [aiItinerary]);
+
+  /* ---- Build trip context for Co-Pilot --------------------------- */
+  const copilotContext = useMemo<TripContext>(() => ({
+    title: state.tripData.title,
+    start_date: state.tripData.startDate || undefined,
+    end_date: state.tripData.endDate || undefined,
+    travelers: state.tripData.travelers,
+    budget: state.tripData.budget,
+    vehicle_type: state.tripData.vehicleType,
+    fuel_type: state.tripData.fuelType,
+    mileage: state.tripData.mileage,
+    total_distance: state.routeData.distance,
+    total_duration: state.routeData.duration,
+    is_hill_route: state.isHillRoute,
+    permit_states: state.permitStates,
+    waypoints: state.waypoints.map(wp => ({
+      name: wp.name,
+      address: wp.address,
+      lat: wp.lat,
+      lng: wp.lng,
+      type: wp.type,
+    })),
+    dayPlans: state.dayPlans,
+  }), [state.tripData, state.routeData, state.isHillRoute, state.permitStates, state.waypoints, state.dayPlans]);
+
   return {
     // Loading flags
     generatingItinerary,
@@ -315,10 +365,15 @@ export function useTripAI(state: TripState) {
     aiItinerary,
     aiRecommendations,
     aiBudget,
+    aiItineraryAsDays,
+
+    // Co-Pilot context
+    copilotContext,
 
     // Actions
     handleOptimizeRouteClick,
     generateAIItinerary,
+    abortItinerary,
     getDestinationRecommendations,
     generateBudgetBreakdown,
   };
