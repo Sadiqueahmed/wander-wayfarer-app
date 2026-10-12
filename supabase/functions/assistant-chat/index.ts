@@ -4,6 +4,7 @@
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { aiFetch, aiEmbed, getAIKey, AI_KEY_MISSING_MESSAGE } from '../_shared/ai.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -11,47 +12,30 @@ const corsHeaders = {
   'Access-Control-Expose-Headers': 'X-TW-Sources',
 };
 
-const CHAT_MODEL = 'openai/gpt-6-astra';
-const EMBEDDING_MODEL = 'google/gemini-embedding-2';
 const MATCH_COUNT = 8;
 
 interface ChatMessage { role: 'user' | 'assistant'; content: string }
 
 const NAVIGATE_TOOL = {
   type: 'function',
-  name: 'open_page',
-  description:
-    'Offer the traveller a one-tap link to the page in TripWeave that does what they asked about. Call this whenever your answer points at a specific page.',
-  strict: true,
-  parameters: {
-    type: 'object',
-    additionalProperties: false,
-    required: ['path', 'label'],
-    properties: {
-      path: { type: 'string', description: 'In-app path, e.g. "/plan" or "/northeast#ilp-gates".' },
-      label: { type: 'string', description: 'Short button label, e.g. "Open Plan Trip".' },
+  function: {
+    name: 'open_page',
+    description:
+      'Offer the traveller a one-tap link to the page in TripWeave that does what they asked about. Call this whenever your answer points at a specific page.',
+    parameters: {
+      type: 'object',
+      required: ['path', 'label'],
+      properties: {
+        path: { type: 'string', description: 'In-app path, e.g. "/plan" or "/northeast#ilp-gates".' },
+        label: { type: 'string', description: 'Short button label, e.g. "Open Plan Trip".' },
+      },
     },
   },
 };
 
-async function embedQuery(text: string, apiKey: string): Promise<number[]> {
-  const res = await fetch('https://ai.gateway.lovable.dev/v1/embeddings', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Lovable-API-Key': apiKey,
-      'X-Lovable-AIG-SDK': 'fetch',
-    },
-    body: JSON.stringify({ model: EMBEDDING_MODEL, input: text }),
-  });
-  if (!res.ok) {
-    const body = await res.text().catch(() => '');
-    throw new Error(`Embedding failed (${res.status}): ${body}`);
-  }
-  const json = await res.json();
-  const vector = json?.data?.[0]?.embedding;
-  if (!Array.isArray(vector)) throw new Error('Embedding response was empty');
-  return vector;
+async function embedQuery(text: string): Promise<number[]> {
+  const vectors = await aiEmbed(text);
+  return vectors[0];
 }
 
 serve(async (req) => {
@@ -67,8 +51,8 @@ serve(async (req) => {
     const { messages, currentPath } = await req.json();
     if (!Array.isArray(messages) || messages.length === 0) return fail(400, 'messages are required');
 
-    const lovableKey = Deno.env.get('LOVABLE_API_KEY');
-    if (!lovableKey) return fail(500, 'AI is not configured (missing LOVABLE_API_KEY).');
+    const aiKey = getAIKey();
+    if (!aiKey) return fail(500, AI_KEY_MISSING_MESSAGE);
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -81,7 +65,7 @@ serve(async (req) => {
     // ---- Retrieval -------------------------------------------------------
     let matches: any[] = [];
     try {
-      const embedding = await embedQuery(question, lovableKey);
+      const embedding = await embedQuery(question);
       const { data, error } = await admin.rpc('match_kb_chunks', {
         query_embedding: JSON.stringify(embedding),
         match_count: MATCH_COUNT,
@@ -137,7 +121,7 @@ serve(async (req) => {
       }
     }
 
-    const instructions = `You are TripWeave Guide, the in-app assistant for TripWeave — a road-trip planner for Northeast India.
+    const systemPrompt = `You are TripWeave Guide, the in-app assistant for TripWeave — a road-trip planner for Northeast India.
 
 Your job is to help the traveller use the app and plan real trips in the region.
 
@@ -157,39 +141,38 @@ ${tripContext}
 KNOWLEDGE
 ${knowledge}`;
 
-    const input = history.map((m) => ({
-      role: m.role,
-      content: [{ type: m.role === 'assistant' ? 'output_text' : 'input_text', text: String(m.content ?? '') }],
-    }));
+    // Build Chat Completions messages: system + history
+    const chatMessages = [
+      { role: 'system', content: systemPrompt },
+      ...history.map((m) => ({
+        role: m.role,
+        content: String(m.content ?? ''),
+      })),
+    ];
 
-    const aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/responses', {
+    console.log('Calling AI for assistant chat (stream)');
+
+    const aiResponse = await aiFetch({
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Lovable-API-Key': lovableKey,
-        'X-Lovable-AIG-SDK': 'fetch',
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        model: CHAT_MODEL,
-        instructions,
-        input,
+        model: 'gemini-2.5-flash',
+        messages: chatMessages,
         stream: true,
-        store: false,
-        reasoning: { effort: 'low', summary: 'auto' },
         tools: [NAVIGATE_TOOL],
       }),
     });
 
     if (!aiResponse.ok || !aiResponse.body) {
       const errorText = await aiResponse.text().catch(() => '');
-      console.error('AI gateway error:', aiResponse.status, errorText);
+      console.error('AI API error:', aiResponse.status, errorText);
       const message =
         aiResponse.status === 429
           ? 'Too many questions at once. Please wait a moment and try again.'
           : aiResponse.status === 402
-          ? 'AI credits are exhausted. Please add credits to the workspace.'
+          ? 'AI credits are exhausted. Please try again later.'
           : aiResponse.status === 403
-          ? 'AI access is blocked for this workspace.'
+          ? 'AI access is blocked. Check the API key configuration.'
           : `The guide could not answer right now (${aiResponse.status}).`;
       return fail(aiResponse.status, message);
     }

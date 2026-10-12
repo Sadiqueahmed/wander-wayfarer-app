@@ -1,10 +1,11 @@
 // Rebuilds the TripWeave help knowledge base: collects app-help articles,
 // destinations, published guides and ILP permit data, chunks them, embeds each
-// chunk through the Lovable AI Gateway and upserts them into kb_documents /
+// chunk through the AI embeddings endpoint and upserts them into kb_documents /
 // kb_chunks. Idempotent — unchanged documents are skipped.
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { aiEmbed, getAIKey, AI_KEY_MISSING_MESSAGE } from '../_shared/ai.ts';
 import { HELP_ARTICLES } from "./content.ts";
 import { ARUNACHAL_GATES_TEXT, NAGALAND_GATES_TEXT } from "./ilpGates.ts";
 
@@ -13,7 +14,7 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-const EMBEDDING_MODEL = 'google/gemini-embedding-2';
+const EMBEDDING_MODEL = 'text-embedding-004';
 const MAX_CHUNK_CHARS = 1400;
 const EMBED_BATCH = 50;
 
@@ -61,28 +62,8 @@ async function sha256(text: string): Promise<string> {
   return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-async function embedBatch(inputs: string[], apiKey: string): Promise<number[][]> {
-  const res = await fetch('https://ai.gateway.lovable.dev/v1/embeddings', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Lovable-API-Key': apiKey,
-      'X-Lovable-AIG-SDK': 'fetch',
-    },
-    body: JSON.stringify({ model: EMBEDDING_MODEL, input: inputs }),
-  });
-
-  if (!res.ok) {
-    const body = await res.text().catch(() => '');
-    throw new Error(`Embedding request failed (${res.status}): ${body}`);
-  }
-
-  const json = await res.json();
-  const data = (json?.data ?? []) as { index: number; embedding: number[] }[];
-  const ordered = new Array<number[]>(inputs.length);
-  for (const item of data) ordered[item.index ?? 0] = item.embedding;
-  if (ordered.some((v) => !Array.isArray(v))) throw new Error('Embedding response was incomplete');
-  return ordered;
+async function embedBatch(inputs: string[]): Promise<number[][]> {
+  return aiEmbed(inputs, EMBEDDING_MODEL);
 }
 
 serve(async (req) => {
@@ -91,9 +72,9 @@ serve(async (req) => {
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-    const lovableKey = Deno.env.get('LOVABLE_API_KEY');
-    if (!lovableKey) {
-      return new Response(JSON.stringify({ error: 'AI is not configured (missing LOVABLE_API_KEY).' }), {
+    const aiKey = getAIKey();
+    if (!aiKey) {
+      return new Response(JSON.stringify({ error: AI_KEY_MISSING_MESSAGE }), {
         status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
@@ -250,7 +231,6 @@ serve(async (req) => {
         const batch = pieces.slice(i, i + EMBED_BATCH);
         const vectors = await embedBatch(
           batch.map((c) => `${doc.title}\n${c}`),
-          lovableKey,
         );
         const rows = batch.map((content, idx) => ({
           document_id: upserted.id,

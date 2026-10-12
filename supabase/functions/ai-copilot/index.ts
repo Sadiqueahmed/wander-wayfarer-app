@@ -1,11 +1,10 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { aiFetch, getAIKey, AI_KEY_MISSING_MESSAGE } from '../_shared/ai.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
 };
-
-const MODEL = 'openai/gpt-5.6-sol';
 
 interface ChatMessage {
   role: 'user' | 'assistant';
@@ -14,32 +13,33 @@ interface ChatMessage {
 
 const SUGGESTION_TOOL = {
   type: 'function',
-  name: 'suggest_changes',
-  description:
-    'Emit concrete, actionable changes to the traveller\'s plan so the app can render them as one-click action cards. Call this whenever your answer proposes adding a stop, splitting a driving day, swapping an activity, or flagging a risk.',
-  strict: true,
-  parameters: {
-    type: 'object',
-    additionalProperties: false,
-    required: ['suggestions'],
-    properties: {
-      suggestions: {
-        type: 'array',
-        items: {
-          type: 'object',
-          additionalProperties: false,
-          required: ['kind', 'title', 'reason', 'place_name', 'day_number'],
-          properties: {
-            kind: { type: 'string', enum: ['add_stop', 'split_day', 'replace_activity', 'warn'] },
-            title: { type: 'string', description: 'Short label for the action card' },
-            reason: { type: 'string', description: 'One or two sentences explaining why' },
-            place_name: {
-              type: ['string', 'null'],
-              description: 'For add_stop: the exact searchable place name, e.g. "Dirang, Arunachal Pradesh, India". Null otherwise.',
-            },
-            day_number: {
-              type: ['number', 'null'],
-              description: 'For split_day / replace_activity: the day number it applies to. Null otherwise.',
+  function: {
+    name: 'suggest_changes',
+    description:
+      'Emit concrete, actionable changes to the traveller\'s plan so the app can render them as one-click action cards. Call this whenever your answer proposes adding a stop, splitting a driving day, swapping an activity, or flagging a risk.',
+    parameters: {
+      type: 'object',
+      required: ['suggestions'],
+      properties: {
+        suggestions: {
+          type: 'array',
+          items: {
+            type: 'object',
+            required: ['kind', 'title', 'reason', 'place_name', 'day_number'],
+            properties: {
+              kind: { type: 'string', enum: ['add_stop', 'split_day', 'replace_activity', 'warn'] },
+              title: { type: 'string', description: 'Short label for the action card' },
+              reason: { type: 'string', description: 'One or two sentences explaining why' },
+              place_name: {
+                type: 'string',
+                nullable: true,
+                description: 'For add_stop: the exact searchable place name, e.g. "Dirang, Arunachal Pradesh, India". Null otherwise.',
+              },
+              day_number: {
+                type: 'number',
+                nullable: true,
+                description: 'For split_day / replace_activity: the day number it applies to. Null otherwise.',
+              },
             },
           },
         },
@@ -102,15 +102,15 @@ serve(async (req) => {
       });
     }
 
-    const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
-    if (!LOVABLE_API_KEY) {
-      return new Response(JSON.stringify({ error: 'AI is not configured (missing LOVABLE_API_KEY).' }), {
+    const AI_API_KEY = getAIKey();
+    if (!AI_API_KEY) {
+      return new Response(JSON.stringify({ error: AI_KEY_MISSING_MESSAGE }), {
         status: 500,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
 
-    const instructions = `You are TripWeave Co-Pilot, a road-trip planning expert for Northeast India (Assam, Meghalaya, Arunachal Pradesh, Nagaland, Manipur, Mizoram, Tripura, Sikkim).
+    const systemPrompt = `You are TripWeave Co-Pilot, a road-trip planning expert for Northeast India (Assam, Meghalaya, Arunachal Pradesh, Nagaland, Manipur, Mizoram, Tripura, Sikkim).
 
 Be practical and specific, never generic. Every answer should be usable on the road:
 - Respect real driving realities: hill roads average 25-35 km/h, never plan more than ~250 km/day in the mountains, and never plan driving after sunset on hill roads.
@@ -123,39 +123,36 @@ When your answer proposes a concrete change (a new stop, splitting a long day, s
 
 ${buildContext(tripContext)}`;
 
-    const input = (messages as ChatMessage[]).slice(-20).map((m) => ({
-      role: m.role,
-      content: [{ type: m.role === 'assistant' ? 'output_text' : 'input_text', text: String(m.content ?? '') }],
-    }));
+    // Build Chat Completions messages: system + history
+    const chatMessages = [
+      { role: 'system', content: systemPrompt },
+      ...(messages as ChatMessage[]).slice(-20).map((m) => ({
+        role: m.role,
+        content: String(m.content ?? ''),
+      })),
+    ];
 
-    const aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/responses', {
+    console.log('Calling AI for copilot chat (stream)');
+
+    const aiResponse = await aiFetch({
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Lovable-API-Key': LOVABLE_API_KEY,
-        'X-Lovable-AIG-SDK': 'fetch',
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        model: MODEL,
-        instructions,
-        input,
+        model: 'gemini-2.5-flash',
+        messages: chatMessages,
         stream: true,
-        store: false,
-        reasoning: { effort: 'low', summary: 'auto' },
         tools: [SUGGESTION_TOOL],
       }),
     });
 
     if (!aiResponse.ok || !aiResponse.body) {
       const errorText = await aiResponse.text().catch(() => '');
-      console.error('AI gateway error:', aiResponse.status, errorText);
+      console.error('AI API error:', aiResponse.status, errorText);
       const message =
         aiResponse.status === 429
           ? 'Too many requests right now. Please wait a moment and try again.'
           : aiResponse.status === 402
-          ? 'AI credits exhausted. Please add credits to the Lovable workspace.'
-          : aiResponse.status === 403
-          ? 'AI access is blocked for this workspace.'
+          ? 'AI quota exhausted. Please try again later.'
           : `AI request failed (${aiResponse.status}).`;
       return new Response(JSON.stringify({ error: message }), {
         status: aiResponse.status,

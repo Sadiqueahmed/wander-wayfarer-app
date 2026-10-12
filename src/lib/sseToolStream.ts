@@ -1,10 +1,10 @@
-// Shared SSE reader for the Lovable AI Gateway Responses API streams that our
-// edge functions pass through verbatim.
+// Shared SSE reader for OpenAI-compatible Chat Completions streaming responses
+// that our edge functions pass through verbatim.
 //
-// Emits:
-//  - text deltas (`response.output_text.delta`)
-//  - function-call argument deltas (`response.function_call_arguments.delta`)
-//  - completed function calls (`response.output_item.done` of type function_call)
+// Handles the standard Chat Completions SSE format:
+//  - text deltas (`choices[0].delta.content`)
+//  - function-call argument deltas (`choices[0].delta.tool_calls[].function.arguments`)
+//  - completed function calls (accumulated from argument deltas)
 
 export type ResponsesStreamHandlers = {
   onTextDelta?: (delta: string) => void;
@@ -12,6 +12,12 @@ export type ResponsesStreamHandlers = {
   onFunctionCall?: (name: string, args: string) => void;
   onErrorEvent?: (message: string) => void;
 };
+
+// Accumulates tool call fragments across multiple SSE events
+interface ToolCallAccumulator {
+  name: string;
+  arguments: string;
+}
 
 export async function readResponsesStream(
   body: ReadableStream<Uint8Array>,
@@ -21,6 +27,9 @@ export async function readResponsesStream(
   const decoder = new TextDecoder();
   let buffer = '';
   let done = false;
+
+  // Track in-flight tool calls by index
+  const toolCalls = new Map<number, ToolCallAccumulator>();
 
   while (!done) {
     const { done: streamDone, value } = await reader.read();
@@ -37,7 +46,14 @@ export async function readResponsesStream(
 
       const payload = line.slice(5).trim();
       if (!payload || payload === '[DONE]') {
-        if (payload === '[DONE]') done = true;
+        if (payload === '[DONE]') {
+          // Emit any accumulated tool calls
+          for (const [, tc] of toolCalls) {
+            handlers.onFunctionCall?.(tc.name, tc.arguments);
+          }
+          toolCalls.clear();
+          done = true;
+        }
         continue;
       }
 
@@ -51,6 +67,56 @@ export async function readResponsesStream(
         break;
       }
 
+      // --- Chat Completions format ---
+      if (evt?.choices) {
+        const choice = evt.choices[0];
+        if (!choice) continue;
+        const delta = choice.delta;
+
+        if (delta) {
+          // Text content delta
+          if (typeof delta.content === 'string') {
+            handlers.onTextDelta?.(delta.content);
+          }
+
+          // Tool call deltas
+          if (Array.isArray(delta.tool_calls)) {
+            for (const tc of delta.tool_calls) {
+              const idx = tc.index ?? 0;
+              if (!toolCalls.has(idx)) {
+                toolCalls.set(idx, {
+                  name: tc.function?.name ?? '',
+                  arguments: '',
+                });
+              }
+              const acc = toolCalls.get(idx)!;
+              if (tc.function?.name) acc.name = tc.function.name;
+              if (tc.function?.arguments) {
+                acc.arguments += tc.function.arguments;
+                handlers.onArgsDelta?.(tc.function.arguments, acc.name);
+              }
+            }
+          }
+        }
+
+        // When finish_reason is set, the turn is complete
+        if (choice.finish_reason === 'tool_calls' || choice.finish_reason === 'stop') {
+          // Emit completed tool calls
+          for (const [, tc] of toolCalls) {
+            if (tc.name && tc.arguments) {
+              handlers.onFunctionCall?.(tc.name, tc.arguments);
+            }
+          }
+          toolCalls.clear();
+
+          if (choice.finish_reason === 'stop') {
+            done = true;
+          }
+        }
+        continue;
+      }
+
+      // --- Legacy Responses API format (backward compat) ---
       switch (evt?.type) {
         case 'response.output_text.delta':
           if (typeof evt.delta === 'string') handlers.onTextDelta?.(evt.delta);
@@ -76,6 +142,15 @@ export async function readResponsesStream(
         default:
           break;
       }
+
+      // --- Error events (both formats) ---
+      if (evt?.error) {
+        handlers.onErrorEvent?.(
+          typeof evt.error === 'string' ? evt.error : evt.error?.message || 'The AI stream failed.',
+        );
+        done = true;
+      }
+
       if (nl === -1) break;
     }
   }

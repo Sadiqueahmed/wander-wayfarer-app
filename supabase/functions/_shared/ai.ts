@@ -12,6 +12,7 @@
 
 const DEFAULT_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/openai';
 const DEFAULT_MODEL = 'gemini-2.5-flash';
+const DEFAULT_EMBEDDING_MODEL = 'text-embedding-004';
 
 export function getAIKey(): string | undefined {
   return Deno.env.get('AI_API_KEY') ?? Deno.env.get('GEMINI_API_KEY');
@@ -25,6 +26,11 @@ function resolveModel(requested?: string): string {
   if (override) return override;
   if (!requested) return DEFAULT_MODEL;
   // Strip gateway-style vendor prefixes, e.g. "google/gemini-2.5-flash".
+  return requested.includes('/') ? requested.split('/').pop()! : requested;
+}
+
+function resolveEmbeddingModel(requested?: string): string {
+  if (!requested) return DEFAULT_EMBEDDING_MODEL;
   return requested.includes('/') ? requested.split('/').pop()! : requested;
 }
 
@@ -42,6 +48,10 @@ function sanitizeSchema(node: unknown): unknown {
   return node;
 }
 
+function getBaseUrl(): string {
+  return (Deno.env.get('AI_BASE_URL') ?? DEFAULT_BASE_URL).replace(/\/$/, '');
+}
+
 /**
  * Drop-in replacement for `fetch(<chat completions url>, init)`.
  * Injects the endpoint, API key, model and normalises tool schemas.
@@ -50,7 +60,7 @@ export async function aiFetch(init: RequestInit): Promise<Response> {
   const key = getAIKey();
   if (!key) throw new Error(AI_KEY_MISSING_MESSAGE);
 
-  const baseUrl = (Deno.env.get('AI_BASE_URL') ?? DEFAULT_BASE_URL).replace(/\/$/, '');
+  const baseUrl = getBaseUrl();
 
   let body = init.body;
   if (typeof body === 'string') {
@@ -69,4 +79,43 @@ export async function aiFetch(init: RequestInit): Promise<Response> {
   headers.set('Content-Type', 'application/json');
 
   return fetch(`${baseUrl}/chat/completions`, { ...init, headers, body });
+}
+
+/**
+ * Embed one or more texts using the OpenAI-compatible /embeddings endpoint.
+ * Returns one vector per input string.
+ */
+export async function aiEmbed(
+  inputs: string | string[],
+  model?: string,
+): Promise<number[][]> {
+  const key = getAIKey();
+  if (!key) throw new Error(AI_KEY_MISSING_MESSAGE);
+
+  const baseUrl = getBaseUrl();
+  const resolvedModel = resolveEmbeddingModel(model);
+  const inputArray = Array.isArray(inputs) ? inputs : [inputs];
+
+  const res = await fetch(`${baseUrl}/embeddings`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${key}`,
+    },
+    body: JSON.stringify({ model: resolvedModel, input: inputArray }),
+  });
+
+  if (!res.ok) {
+    const body = await res.text().catch(() => '');
+    throw new Error(`Embedding request failed (${res.status}): ${body}`);
+  }
+
+  const json = await res.json();
+  const data = (json?.data ?? []) as { index: number; embedding: number[] }[];
+  const ordered = new Array<number[]>(inputArray.length);
+  for (const item of data) ordered[item.index ?? 0] = item.embedding;
+  if (ordered.some((v) => !Array.isArray(v))) {
+    throw new Error('Embedding response was incomplete');
+  }
+  return ordered;
 }
