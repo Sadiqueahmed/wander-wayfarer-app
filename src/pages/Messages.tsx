@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { motion } from "framer-motion";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Card, CardContent } from "@/components/ui/card";
@@ -72,50 +73,102 @@ const Messages = () => {
 
   if (!userId) {
     return (
-      <div className="min-h-screen bg-background">
+      <div className="min-h-screen" style={{ background: "#FAF7F2" }}>
         <Header />
         <div className="flex items-center justify-center h-96">
-          <div className="h-8 w-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+          <div
+            className="h-10 w-10 rounded-full border-2 border-t-transparent animate-spin"
+            style={{ borderColor: "hsl(38, 75%, 48%)", borderTopColor: "transparent" }}
+          />
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div className="min-h-screen flex flex-col" style={{ background: "#FAF7F2" }}>
       <Header />
 
       <main className="flex-1 container mx-auto px-4 py-6 max-w-5xl">
-        <div className="flex items-center gap-3 mb-4">
-          <MessageSquare className="h-6 w-6 text-primary" />
-          <h1 className="text-2xl font-bold">Messages</h1>
+        <motion.div
+          className="flex items-center gap-3 mb-5"
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4 }}
+        >
+          <div
+            className="h-10 w-10 rounded-xl flex items-center justify-center"
+            style={{
+              background: "linear-gradient(135deg, hsl(30, 50%, 18%), hsl(25, 55%, 14%))",
+              boxShadow: "0 4px 12px hsla(30, 50%, 18%, 0.25)",
+            }}
+          >
+            <MessageSquare className="h-5 w-5 text-white" />
+          </div>
+          <h1
+            className="text-2xl font-bold"
+            style={{ fontFamily: "'DM Serif Display', serif", color: "hsl(35, 25%, 18%)" }}
+          >
+            Messages
+          </h1>
           {totalUnread > 0 && (
-            <Badge variant="destructive" className="text-xs">{totalUnread}</Badge>
+            <span
+              className="text-xs font-bold px-2 py-0.5 rounded-full"
+              style={{
+                background: "hsl(0, 72%, 51%)",
+                color: "#fff",
+              }}
+            >
+              {totalUnread}
+            </span>
           )}
-        </div>
+        </motion.div>
 
-        <div className="grid grid-cols-1 md:grid-cols-[320px_1fr] gap-4 h-[calc(100vh-220px)]">
-          {/* Conversation List */}
-          <Card className={`flex flex-col overflow-hidden ${activeConvoId ? "hidden md:flex" : "flex"}`}>
-            <div className="p-3 border-b">
+        <motion.div
+          className="grid grid-cols-1 md:grid-cols-[320px_1fr] gap-4 h-[calc(100vh-220px)]"
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, delay: 0.1 }}
+        >
+          {/* ─── Conversation List ─── */}
+          <div
+            className={`flex flex-col overflow-hidden rounded-xl ${activeConvoId ? "hidden md:flex" : "flex"}`}
+            style={{
+              background: "#fff",
+              border: "1px solid hsl(35, 20%, 92%)",
+              boxShadow: "0 1px 3px hsla(35, 20%, 40%, 0.06), 0 4px 16px hsla(35, 30%, 40%, 0.04)",
+            }}
+          >
+            <div className="p-3" style={{ borderBottom: "1px solid hsl(35, 20%, 92%)" }}>
               <div className="relative">
-                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input
+                <Search
+                  className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4"
+                  style={{ color: "hsl(35, 15%, 55%)" }}
+                />
+                <input
                   placeholder="Search friends..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-9 h-9"
+                  className="w-full pl-9 pr-3 h-9 text-sm rounded-lg border-0"
+                  style={{
+                    background: "hsl(35, 20%, 96%)",
+                    color: "hsl(35, 20%, 20%)",
+                  }}
                 />
               </div>
             </div>
             <ScrollArea className="flex-1">
               {conversationsQuery.isLoading ? (
-                <div className="p-6 text-center text-sm text-muted-foreground">Loading...</div>
+                <div className="p-6 text-center text-sm" style={{ color: "hsl(35, 15%, 55%)" }}>
+                  Loading...
+                </div>
               ) : filteredConversations.length === 0 ? (
-                <div className="p-8 text-center text-sm text-muted-foreground">
-                  <MessageSquare className="h-10 w-10 mx-auto mb-3 opacity-30" />
-                  <p>No conversations yet</p>
-                  <p className="text-xs mt-1">Message a friend from their profile!</p>
+                <div className="p-8 text-center">
+                  <MessageSquare className="h-10 w-10 mx-auto mb-3" style={{ color: "hsl(35, 15%, 80%)" }} />
+                  <p className="text-sm" style={{ color: "hsl(35, 15%, 55%)" }}>No conversations yet</p>
+                  <p className="text-xs mt-1" style={{ color: "hsl(35, 15%, 65%)" }}>
+                    Message a friend from their profile!
+                  </p>
                 </div>
               ) : (
                 filteredConversations.map((convo) => (
@@ -125,57 +178,99 @@ const Messages = () => {
                       setActiveConvoId(convo.id);
                       setSearchParams({ chat: convo.id }, { replace: true });
                     }}
-                    className={`w-full text-left px-4 py-3 border-b last:border-0 flex gap-3 items-center hover:bg-muted/50 transition-colors ${
-                      activeConvoId === convo.id ? "bg-primary/5" : ""
-                    }`}
+                    className="w-full text-left px-4 py-3 flex gap-3 items-center transition-all duration-200"
+                    style={{
+                      borderBottom: "1px solid hsl(35, 20%, 94%)",
+                      background: activeConvoId === convo.id
+                        ? "hsla(38, 80%, 55%, 0.06)"
+                        : "transparent",
+                    }}
+                    onMouseEnter={(e) => {
+                      if (activeConvoId !== convo.id) {
+                        (e.currentTarget as HTMLElement).style.background = "hsl(35, 20%, 98%)";
+                      }
+                    }}
+                    onMouseLeave={(e) => {
+                      (e.currentTarget as HTMLElement).style.background =
+                        activeConvoId === convo.id ? "hsla(38, 80%, 55%, 0.06)" : "transparent";
+                    }}
                   >
                     <div className="relative">
                       <Avatar className="h-10 w-10">
                         <AvatarImage src={convo.other_user?.avatar_url || undefined} />
-                        <AvatarFallback className="bg-primary/10 text-primary text-sm">
+                        <AvatarFallback
+                          className="text-sm font-semibold"
+                          style={{ background: "hsl(35, 20%, 92%)", color: "hsl(35, 25%, 30%)" }}
+                        >
                           {(convo.other_user?.full_name || "U")[0].toUpperCase()}
                         </AvatarFallback>
                       </Avatar>
                       {convo.unread_count > 0 && (
-                        <div className="absolute -top-0.5 -right-0.5 h-4 min-w-4 rounded-full bg-destructive text-destructive-foreground text-[10px] flex items-center justify-center px-1">
+                        <div
+                          className="absolute -top-0.5 -right-0.5 h-4 min-w-4 rounded-full text-[10px] flex items-center justify-center px-1 font-bold"
+                          style={{ background: "hsl(0, 72%, 51%)", color: "#fff" }}
+                        >
                           {convo.unread_count}
                         </div>
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-1">
-                        <span className={`text-sm truncate ${convo.unread_count > 0 ? "font-bold" : "font-medium"}`}>
+                        <span
+                          className={`text-sm truncate ${convo.unread_count > 0 ? "font-bold" : "font-medium"}`}
+                          style={{ color: "hsl(35, 25%, 18%)" }}
+                        >
                           {convo.other_user?.full_name || "Traveller"}
                         </span>
-                        {convo.other_user?.is_verified && <CheckCircle2 className="h-3 w-3 text-accent flex-shrink-0" />}
+                        {convo.other_user?.is_verified && (
+                          <CheckCircle2 className="h-3 w-3 flex-shrink-0" style={{ color: "hsl(145, 55%, 42%)" }} />
+                        )}
                       </div>
                       {convo.last_message && (
-                        <p className={`text-xs truncate ${convo.unread_count > 0 ? "text-foreground font-medium" : "text-muted-foreground"}`}>
+                        <p
+                          className={`text-xs truncate ${convo.unread_count > 0 ? "font-medium" : ""}`}
+                          style={{
+                            color: convo.unread_count > 0 ? "hsl(35, 20%, 25%)" : "hsl(35, 15%, 55%)",
+                          }}
+                        >
                           {convo.last_message}
                         </p>
                       )}
                     </div>
-                    <span className="text-[10px] text-muted-foreground flex-shrink-0">
+                    <span className="text-[10px] flex-shrink-0" style={{ color: "hsl(35, 15%, 60%)" }}>
                       {formatDistanceToNow(new Date(convo.last_message_at), { addSuffix: false })}
                     </span>
                   </button>
                 ))
               )}
             </ScrollArea>
-          </Card>
+          </div>
 
-          {/* Message Thread */}
-          <Card className={`flex flex-col overflow-hidden ${!activeConvoId ? "hidden md:flex" : "flex"}`}>
+          {/* ─── Message Thread ─── */}
+          <div
+            className={`flex flex-col overflow-hidden rounded-xl ${!activeConvoId ? "hidden md:flex" : "flex"}`}
+            style={{
+              background: "#fff",
+              border: "1px solid hsl(35, 20%, 92%)",
+              boxShadow: "0 1px 3px hsla(35, 20%, 40%, 0.06), 0 4px 16px hsla(35, 30%, 40%, 0.04)",
+            }}
+          >
             {!activeConvoId ? (
-              <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground p-8">
-                <MessageSquare className="h-16 w-16 mb-4 opacity-20" />
-                <p className="font-medium">Select a conversation</p>
-                <p className="text-sm">Choose a friend to start chatting</p>
+              <div className="flex-1 flex flex-col items-center justify-center p-8">
+                <MessageSquare className="h-16 w-16 mb-4" style={{ color: "hsl(35, 15%, 85%)" }} />
+                <p className="font-semibold" style={{ color: "hsl(35, 20%, 35%)" }}>Select a conversation</p>
+                <p className="text-sm" style={{ color: "hsl(35, 15%, 55%)" }}>Choose a friend to start chatting</p>
               </div>
             ) : (
               <>
                 {/* Chat Header */}
-                <div className="flex items-center gap-3 px-4 py-3 border-b">
+                <div
+                  className="flex items-center gap-3 px-4 py-3"
+                  style={{
+                    borderBottom: "1px solid hsl(35, 20%, 92%)",
+                    background: "hsl(35, 20%, 99%)",
+                  }}
+                >
                   <Button
                     variant="ghost"
                     size="sm"
@@ -189,19 +284,27 @@ const Messages = () => {
                   </Button>
                   {activeConvo && (
                     <button
-                      className="flex items-center gap-2 hover:opacity-80"
+                      className="flex items-center gap-2 hover:opacity-80 transition-opacity"
                       onClick={() => navigate(`/user/${activeConvo.other_user?.user_id}`)}
                     >
                       <Avatar className="h-8 w-8">
                         <AvatarImage src={activeConvo.other_user?.avatar_url || undefined} />
-                        <AvatarFallback className="bg-primary/10 text-primary text-xs">
+                        <AvatarFallback
+                          className="text-xs font-semibold"
+                          style={{ background: "hsl(35, 20%, 92%)", color: "hsl(35, 25%, 30%)" }}
+                        >
                           {(activeConvo.other_user?.full_name || "U")[0].toUpperCase()}
                         </AvatarFallback>
                       </Avatar>
                       <div className="text-left">
-                        <p className="text-sm font-semibold flex items-center gap-1">
+                        <p
+                          className="text-sm font-semibold flex items-center gap-1"
+                          style={{ color: "hsl(35, 25%, 18%)" }}
+                        >
                           {activeConvo.other_user?.full_name || "Traveller"}
-                          {activeConvo.other_user?.is_verified && <CheckCircle2 className="h-3 w-3 text-accent" />}
+                          {activeConvo.other_user?.is_verified && (
+                            <CheckCircle2 className="h-3 w-3" style={{ color: "hsl(145, 55%, 42%)" }} />
+                          )}
                         </p>
                       </div>
                     </button>
@@ -216,14 +319,22 @@ const Messages = () => {
                       return (
                         <div key={msg.id} className={`flex ${isMine ? "justify-end" : "justify-start"}`}>
                           <div
-                            className={`max-w-[75%] rounded-2xl px-3.5 py-2 text-sm ${
-                              isMine
-                                ? "bg-primary text-primary-foreground rounded-br-md"
-                                : "bg-muted rounded-bl-md"
-                            }`}
+                            className="max-w-[75%] px-3.5 py-2 text-sm"
+                            style={{
+                              borderRadius: isMine ? "1rem 1rem 0.25rem 1rem" : "1rem 1rem 1rem 0.25rem",
+                              background: isMine
+                                ? "linear-gradient(135deg, hsl(30, 50%, 18%), hsl(25, 55%, 14%))"
+                                : "hsl(35, 20%, 95%)",
+                              color: isMine ? "#FAF7F2" : "hsl(35, 20%, 20%)",
+                            }}
                           >
                             <p className="whitespace-pre-wrap break-words">{msg.content}</p>
-                            <p className={`text-[10px] mt-1 ${isMine ? "text-primary-foreground/60" : "text-muted-foreground"}`}>
+                            <p
+                              className="text-[10px] mt-1"
+                              style={{
+                                color: isMine ? "hsla(35, 20%, 90%, 0.6)" : "hsl(35, 15%, 60%)",
+                              }}
+                            >
                               {new Date(msg.created_at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}
                             </p>
                           </div>
@@ -235,27 +346,40 @@ const Messages = () => {
                 </ScrollArea>
 
                 {/* Input */}
-                <div className="border-t p-3">
+                <div className="p-3" style={{ borderTop: "1px solid hsl(35, 20%, 92%)" }}>
                   <form
                     onSubmit={(e) => { e.preventDefault(); handleSend(); }}
                     className="flex gap-2"
                   >
-                    <Input
+                    <input
                       placeholder="Type a message..."
                       value={messageInput}
                       onChange={(e) => setMessageInput(e.target.value.slice(0, 2000))}
-                      className="flex-1"
+                      className="flex-1 h-10 px-4 rounded-xl border-0 text-sm"
+                      style={{
+                        background: "hsl(35, 20%, 96%)",
+                        color: "hsl(35, 20%, 20%)",
+                      }}
                       autoFocus
                     />
-                    <Button type="submit" size="sm" className="gap-1.5 px-4" disabled={!messageInput.trim() || sendMessage.isPending}>
+                    <Button
+                      type="submit"
+                      size="sm"
+                      className="gap-1.5 px-4 h-10 rounded-xl border-0 font-semibold"
+                      style={{
+                        background: "linear-gradient(135deg, hsl(30, 50%, 18%), hsl(25, 55%, 14%))",
+                        color: "#FAF7F2",
+                      }}
+                      disabled={!messageInput.trim() || sendMessage.isPending}
+                    >
                       <Send className="h-4 w-4" />
                     </Button>
                   </form>
                 </div>
               </>
             )}
-          </Card>
-        </div>
+          </div>
+        </motion.div>
       </main>
     </div>
   );
