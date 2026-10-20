@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { motion } from "framer-motion";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -71,58 +72,83 @@ const Profile = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background">
+      <div className="min-h-screen" style={{ background: "#FAF7F2" }}>
         <Header />
         <div className="flex items-center justify-center h-96">
-          <div className="flex flex-col items-center gap-3">
-            <div className="h-8 w-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-            <p className="text-muted-foreground text-sm">Loading your profile…</p>
-          </div>
+          <motion.div
+            className="flex flex-col items-center gap-4"
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.4 }}
+          >
+            <div
+              className="h-10 w-10 rounded-full border-2 border-t-transparent animate-spin"
+              style={{ borderColor: "hsl(38, 75%, 48%)", borderTopColor: "transparent" }}
+            />
+            <p className="text-sm" style={{ color: "hsl(35, 15%, 55%)" }}>Loading your profile…</p>
+          </motion.div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen" style={{ background: "#FAF7F2" }}>
       <Header />
 
       <main className="container mx-auto px-4 py-8 sm:py-12">
-        <div className="max-w-4xl mx-auto">
+        <motion.div
+          className="max-w-4xl mx-auto"
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, ease: [0.25, 0.46, 0.45, 0.94] }}
+        >
           <ProfileHeader user={user!} profile={profile} trips={trips} diaryCount={diaryCount} onProfileUpdate={() => fetchProfile(user!.id)} />
 
           <Tabs defaultValue={defaultTab} className="space-y-6">
-            <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
-              <TabsList className="inline-flex w-max sm:grid sm:w-full sm:grid-cols-8 gap-0.5">
-                <TabsTrigger value="trips" className="gap-1 text-xs sm:text-sm px-2 sm:px-3">
+            <div
+              className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 sticky top-0 z-20 py-2"
+              style={{
+                background: "rgba(250, 247, 242, 0.88)",
+                backdropFilter: "blur(14px) saturate(1.5)",
+                WebkitBackdropFilter: "blur(14px) saturate(1.5)",
+              }}
+            >
+              <TabsList
+                className="inline-flex w-max sm:grid sm:w-full sm:grid-cols-8 gap-0.5 p-1 rounded-xl"
+                style={{
+                  background: "hsl(35, 20%, 93%)",
+                }}
+              >
+                <TabsTrigger value="trips" className="gap-1 text-xs sm:text-sm px-2 sm:px-3 rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">
                   <Route className="h-3.5 w-3.5 shrink-0" />
                   <span className="hidden sm:inline">My</span> Trips
                 </TabsTrigger>
-                <TabsTrigger value="friends" className="gap-1 text-xs sm:text-sm px-2 sm:px-3">
+                <TabsTrigger value="friends" className="gap-1 text-xs sm:text-sm px-2 sm:px-3 rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">
                   <Users className="h-3.5 w-3.5 shrink-0" />
                   <span className="hidden xs:inline">Friends</span>
                 </TabsTrigger>
-                <TabsTrigger value="rides" className="gap-1 text-xs sm:text-sm px-2 sm:px-3">
+                <TabsTrigger value="rides" className="gap-1 text-xs sm:text-sm px-2 sm:px-3 rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">
                   <MapPin className="h-3.5 w-3.5 shrink-0" />
                   <span className="hidden xs:inline">Rides</span>
                 </TabsTrigger>
-                <TabsTrigger value="garage" className="gap-1 text-xs sm:text-sm px-2 sm:px-3">
+                <TabsTrigger value="garage" className="gap-1 text-xs sm:text-sm px-2 sm:px-3 rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">
                   <Bike className="h-3.5 w-3.5 shrink-0" />
                   <span className="hidden xs:inline">Garage</span>
                 </TabsTrigger>
-                <TabsTrigger value="interests" className="gap-1 text-xs sm:text-sm px-2 sm:px-3">
+                <TabsTrigger value="interests" className="gap-1 text-xs sm:text-sm px-2 sm:px-3 rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">
                   <Sparkles className="h-3.5 w-3.5 shrink-0" />
                   <span className="hidden sm:inline">Match</span>
                 </TabsTrigger>
-                <TabsTrigger value="profile" className="gap-1 text-xs sm:text-sm px-2 sm:px-3">
+                <TabsTrigger value="profile" className="gap-1 text-xs sm:text-sm px-2 sm:px-3 rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">
                   <User className="h-3.5 w-3.5 shrink-0" />
                   <span className="hidden xs:inline">Settings</span>
                 </TabsTrigger>
-                <TabsTrigger value="permits" className="gap-1 text-xs sm:text-sm px-2 sm:px-3">
+                <TabsTrigger value="permits" className="gap-1 text-xs sm:text-sm px-2 sm:px-3 rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">
                   <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
                   <span className="hidden xs:inline">Permits</span>
                 </TabsTrigger>
-                <TabsTrigger value="documents" className="gap-1 text-xs sm:text-sm px-2 sm:px-3">
+                <TabsTrigger value="documents" className="gap-1 text-xs sm:text-sm px-2 sm:px-3 rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">
                   <FileText className="h-3.5 w-3.5 shrink-0" />
                   <span className="hidden xs:inline">Docs</span>
                 </TabsTrigger>
@@ -176,7 +202,7 @@ const Profile = () => {
               <DocumentVault userId={user!.id} />
             </TabsContent>
           </Tabs>
-        </div>
+        </motion.div>
       </main>
 
       <Footer />
