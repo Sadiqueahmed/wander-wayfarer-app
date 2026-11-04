@@ -110,6 +110,7 @@ const pitStopPinColor: Record<string, string> = {
   'viewpoint': '#8b5cf6',
   'fuel-station': '#3b82f6',
   'camping-spot': '#10b981',
+  'waterfall': '#0ea5e9',
 };
 
 const pitStopIcons: Record<string, string> = {
@@ -120,6 +121,7 @@ const pitStopIcons: Record<string, string> = {
   'viewpoint': '📸',
   'fuel-station': '⛽',
   'camping-spot': '⛺',
+  'waterfall': '💧',
 };
 
 const sosTypeLabels: Record<string, string> = {

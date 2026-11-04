@@ -18,6 +18,21 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { Link } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import PlacesAutocomplete from "@/components/planner/PlacesAutocomplete";
+import AddHomestayModal from "@/components/stays/AddHomestayModal";
+
+/** road_reports.report_type values (DB CHECK constraint) with sensible severities. */
+const ROAD_INTEL_TYPES = [
+  { key: "landslide", label: "Landslide", severity: "critical" },
+  { key: "road_closure", label: "Road closed", severity: "critical" },
+  { key: "construction", label: "Construction", severity: "moderate" },
+  { key: "heavy_fog", label: "Heavy fog", severity: "high" },
+  { key: "caution", label: "Other hazard", severity: "moderate" },
+] as const;
+type RoadIntelType = (typeof ROAD_INTEL_TYPES)[number]["key"];
 
 const EASE: [number, number, number, number] = [0.25, 0.46, 0.45, 0.94];
 
@@ -65,7 +80,11 @@ interface HearthScoutModalProps {
 
 const HearthScoutModal = ({ isOpen, onClose }: HearthScoutModalProps) => {
   const { toast } = useToast();
+  const { user } = useAuth();
   const [step, setStep] = useState<"pick" | "form" | "done">("pick");
+  const [place, setPlace] = useState<{ lat: number; lng: number; address: string } | null>(null);
+  const [roadType, setRoadType] = useState<RoadIntelType>("landslide");
+  const [homestayOpen, setHomestayOpen] = useState(false);
   const [category, setCategory] = useState<ScoutCategory | null>(null);
   const [formData, setFormData] = useState({
     title: "",
@@ -78,6 +97,8 @@ const HearthScoutModal = ({ isOpen, onClose }: HearthScoutModalProps) => {
     setStep("pick");
     setCategory(null);
     setFormData({ title: "", location: "", details: "" });
+    setPlace(null);
+    setRoadType("landslide");
     setSubmitting(false);
     onClose();
   };
@@ -92,24 +113,75 @@ const HearthScoutModal = ({ isOpen, onClose }: HearthScoutModalProps) => {
       return;
     }
 
-    setSubmitting(true);
-    // Simulate submission delay (replace with actual Supabase insert)
-    await new Promise((r) => setTimeout(r, 1200));
-    setSubmitting(false);
-    setStep("done");
+    if (!user) {
+      toast({ title: "Sign in to submit", description: "Scout reports are linked to your account.", variant: "destructive" });
+      return;
+    }
+    if (category?.id === "waterfall" && !place) {
+      toast({
+        title: "Pick the spot from the suggestions",
+        description: "Waterfalls are pinned on the map, so we need its exact location.",
+        variant: "destructive",
+      });
+      return;
+    }
 
-    toast({
-      title: "Intel submitted",
-      description: "Your contribution helps every traveler in the Northeast. Thank you, Scout.",
-    });
+    setSubmitting(true);
+    try {
+      if (category?.id === "waterfall" && place) {
+        const { error } = await supabase.from("pit_stops").insert({
+          user_id: user.id,
+          name: formData.title.trim(),
+          description: formData.details.trim(),
+          category: "waterfall",
+          lat: place.lat,
+          lng: place.lng,
+          route_name: formData.location.trim() || place.address,
+        });
+        if (error) throw error;
+      } else if (category?.id === "road-intel") {
+        const type = ROAD_INTEL_TYPES.find((t) => t.key === roadType) ?? ROAD_INTEL_TYPES[0];
+        const { error } = await supabase.from("road_reports").insert({
+          user_id: user.id,
+          report_type: type.key,
+          severity: type.severity,
+          route_name: formData.title.trim(),
+          location: formData.location.trim() || place?.address || "Unknown location",
+          description: formData.details.trim(),
+          lat: place?.lat ?? null,
+          lng: place?.lng ?? null,
+        });
+        if (error) throw error;
+      }
+      setStep("done");
+      toast({
+        title: "Intel submitted",
+        description: "Your contribution helps every traveler in the Northeast. Thank you, Scout.",
+      });
+    } catch (err) {
+      toast({
+        title: "Couldn't submit",
+        description: err instanceof Error ? err.message : "Please check your connection and try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const selectCategory = (cat: ScoutCategory) => {
+    // Homestays need village, state and amenities: use the full Add a Homestay form.
+    if (cat.id === "homestay") {
+      resetAndClose();
+      setHomestayOpen(true);
+      return;
+    }
     setCategory(cat);
     setStep("form");
   };
 
   return (
+    <>
     <AnimatePresence>
       {isOpen && (
         <>
@@ -123,13 +195,17 @@ const HearthScoutModal = ({ isOpen, onClose }: HearthScoutModalProps) => {
             onClick={resetAndClose}
           />
 
-          {/* Modal */}
+          {/* Modal: centered by a flex wrapper, because framer-motion owns
+              `transform` and would wipe out a translateX(-50%) centering. */}
+          <div className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[10vh] pointer-events-none">
           <motion.div
-            className="fixed inset-x-4 top-[10vh] sm:inset-x-auto sm:left-1/2 sm:w-full sm:max-w-lg z-50 rounded-2xl shadow-2xl overflow-hidden"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Northeast Scout"
+            className="pointer-events-auto w-full max-w-lg max-h-[80vh] overflow-y-auto rounded-2xl shadow-2xl"
             style={{
               background: "#FAF7F2",
               border: "1px solid rgba(20, 18, 15, 0.08)",
-              transform: "translateX(-50%)",
             }}
             initial={{ opacity: 0, y: 32, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -263,24 +339,51 @@ const HearthScoutModal = ({ isOpen, onClose }: HearthScoutModalProps) => {
                       />
                     </div>
 
+                    {/* Road intel: what kind of hazard (matches road_reports.report_type) */}
+                    {category.id === "road-intel" && (
+                      <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Kind of road issue">
+                        {ROAD_INTEL_TYPES.map((t) => (
+                          <button
+                            key={t.key}
+                            type="button"
+                            role="radio"
+                            aria-checked={roadType === t.key}
+                            onClick={() => setRoadType(t.key)}
+                            className="px-2.5 py-1 rounded-full text-xs font-medium transition-colors"
+                            style={{
+                              background: roadType === t.key ? "#DC262614" : "#FFFFFF",
+                              color: roadType === t.key ? "#DC2626" : "rgba(20, 18, 15, 0.6)",
+                              border: `1px solid ${roadType === t.key ? "#DC262655" : "rgba(20, 18, 15, 0.1)"}`,
+                            }}
+                          >
+                            {t.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
                     {/* Location */}
                     <div>
                       <label className="text-xs font-medium mb-1.5 block" style={{ color: "#14120F" }}>
                         <MapPin className="h-3 w-3 inline mr-1" />
                         Location
                       </label>
-                      <input
-                        type="text"
+                      <PlacesAutocomplete
                         value={formData.location}
-                        onChange={(e) => setFormData((p) => ({ ...p, location: e.target.value }))}
-                        placeholder="e.g. Ziro, Arunachal Pradesh"
-                        className="w-full rounded-lg px-3 py-2.5 text-sm outline-none transition-all"
-                        style={{
-                          background: "#FFFFFF",
-                          border: "1px solid rgba(20, 18, 15, 0.1)",
-                          color: "#14120F",
+                        onChange={(v) => {
+                          setFormData((p) => ({ ...p, location: v }));
+                          setPlace(null); // typing invalidates the picked coordinates
                         }}
+                        onPlaceSelect={(pl) => setPlace({ lat: pl.lat, lng: pl.lng, address: pl.address })}
+                        placeholder="Search a place, e.g. Nongriat, Meghalaya"
                       />
+                      <p className="mt-1 text-[11px]" style={{ color: place ? "#047857" : "rgba(20, 18, 15, 0.45)" }}>
+                        {place
+                          ? `Pinned at ${place.lat.toFixed(4)}, ${place.lng.toFixed(4)}`
+                          : category.id === "waterfall"
+                            ? "Pick a suggestion so the spot can be pinned on the map."
+                            : "Pick a suggestion to pin it on the map (optional)."}
+                      </p>
                     </div>
 
                     {/* Details */}
@@ -303,24 +406,34 @@ const HearthScoutModal = ({ isOpen, onClose }: HearthScoutModalProps) => {
                     </div>
 
                     {/* Submit */}
-                    <button
-                      onClick={handleSubmit}
-                      disabled={submitting}
-                      className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-medium transition-all disabled:opacity-50"
-                      style={{ background: "#14120F", color: "#FAF7F2" }}
-                    >
-                      {submitting ? (
-                        <>
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                          Submitting…
-                        </>
-                      ) : (
-                        <>
-                          <Send className="h-4 w-4" />
-                          Submit Scout Report
-                        </>
-                      )}
-                    </button>
+                    {!user ? (
+                      <Link
+                        to="/auth?redirect=/community"
+                        className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-medium"
+                        style={{ background: "#14120F", color: "#FAF7F2" }}
+                      >
+                        Sign in to submit
+                      </Link>
+                    ) : (
+                      <button
+                        onClick={handleSubmit}
+                        disabled={submitting}
+                        className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-medium transition-all disabled:opacity-50"
+                        style={{ background: "#14120F", color: "#FAF7F2" }}
+                      >
+                        {submitting ? (
+                          <>
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                            Submitting…
+                          </>
+                        ) : (
+                          <>
+                            <Send className="h-4 w-4" />
+                            Submit Scout Report
+                          </>
+                        )}
+                      </button>
+                    )}
                   </motion.div>
                 )}
 
@@ -358,9 +471,12 @@ const HearthScoutModal = ({ isOpen, onClose }: HearthScoutModalProps) => {
               </AnimatePresence>
             </div>
           </motion.div>
+          </div>
         </>
       )}
     </AnimatePresence>
+    <AddHomestayModal open={homestayOpen} onOpenChange={setHomestayOpen} />
+    </>
   );
 };
 

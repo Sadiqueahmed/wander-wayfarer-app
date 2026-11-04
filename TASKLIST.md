@@ -190,6 +190,8 @@ Progress: [████████████████░░░░] ~84%
 ---
 
 ## Maintenance & Technical Debt
+- [x] **Northeast Scout modal saves for real**: road intel → `road_reports` (shared with Road Watch / incident reporter), hidden waterfalls → `pit_stops` (category `waterfall`, pinned via place search), homestays → full Add a Homestay form; sign-in required. Also fixed the modal rendering off-center on ≥640px.
+- [x] **Stored XSS in map popups fixed**: user-submitted `pit_stops` fields were injected into `Popup.setHTML` unescaped; all popups now use `escapeHtml`.
 - [ ] **Emergency Mechanic Directory needs verified data**: `src/data/emergencyMechanics.ts` entries are placeholders (patterned, partly duplicated numbers). Now labeled DEMO with Call / WhatsApp / Copy disabled (`MECHANICS_ARE_DEMO = true`). Replace with verified contacts, then flip the flag. Excluded from offline packs.
 - [ ] **RAG Guide Assistant**: Finish knowledge-base ingestion (~33/76 docs) and verify assistant chat widget.
 - [x] **Trip Co-Pilot**: Co-Pilot tab present in the planning tab row; AI Plan → "Import to Day-by-Day" now feeds `importedDays`; AI Plan Stop button wired (`abortItinerary`); Co-Pilot Stop no longer leaves the chat stuck; Co-Pilot "split day" suggestions now split the plan (`src/lib/planner/splitDay.ts`).
