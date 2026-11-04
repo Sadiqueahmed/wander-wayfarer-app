@@ -82,6 +82,7 @@ const Header = () => {
     { name: "Plan Trip", href: "/plan" },
     { name: "Destinations", href: "/destinations" },
     { name: "Northeast", href: "/northeast" },
+    { name: "Stays", href: "/stays" },
     { name: "Guides", href: "/guides" },
     { name: "Community", href: "/community" },
     { name: "AI Planner", href: "/ai-planner" },

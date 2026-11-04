@@ -1765,6 +1765,84 @@ export type Database = {
         }
         Relationships: []
       }
+      stays: {
+        Row: {
+          created_at: string
+          description: string | null
+          has_bike_parking: boolean
+          has_fireplace: boolean
+          has_hot_water: boolean
+          host_community: string | null
+          host_name: string | null
+          host_phone: string | null
+          host_whatsapp: string | null
+          id: string
+          image_url: string | null
+          latitude: number | null
+          longitude: number | null
+          name: string
+          network_reliability: string
+          price_max: number | null
+          price_min: number | null
+          state: string
+          status: string
+          stay_type: string
+          submitted_by: string | null
+          updated_at: string
+          village: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          has_bike_parking?: boolean
+          has_fireplace?: boolean
+          has_hot_water?: boolean
+          host_community?: string | null
+          host_name?: string | null
+          host_phone?: string | null
+          host_whatsapp?: string | null
+          id?: string
+          image_url?: string | null
+          latitude?: number | null
+          longitude?: number | null
+          name: string
+          network_reliability?: string
+          price_max?: number | null
+          price_min?: number | null
+          state: string
+          status?: string
+          stay_type?: string
+          submitted_by?: string | null
+          updated_at?: string
+          village: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          has_bike_parking?: boolean
+          has_fireplace?: boolean
+          has_hot_water?: boolean
+          host_community?: string | null
+          host_name?: string | null
+          host_phone?: string | null
+          host_whatsapp?: string | null
+          id?: string
+          image_url?: string | null
+          latitude?: number | null
+          longitude?: number | null
+          name?: string
+          network_reliability?: string
+          price_max?: number | null
+          price_min?: number | null
+          state?: string
+          status?: string
+          stay_type?: string
+          submitted_by?: string | null
+          updated_at?: string
+          village?: string
+        }
+        Relationships: []
+      }
       stories: {
         Row: {
           caption: string | null

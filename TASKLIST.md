@@ -13,7 +13,7 @@ Progress: [████████████████░░░░] ~84%
 ✅ Sprint 2 — Phase 4B: The Community Hearth (/community) (100% DONE)
 ✅ Sprint 2 — Phase 4C: Explorer Profile & Digital Glovebox (/profile) (100% DONE)
 ✅ Sprint 2 — Phase 4E: Native Mobile App Shell & Bottom Navigation (100% DONE)
-⏳ Sprint 2 — Phase 4D: Northeast Stays & Viral Cottages Hub (/stays) (NEXT UP)
+🔄 Sprint 2 — Phase 4D: Northeast Stays & Viral Cottages Hub (/stays) (~65% DONE)
 ⏳ Sprint 3: Route Intelligence, Multi-Route Engine & Survival Architecture (PLANNED)
 ```
 
@@ -148,14 +148,15 @@ Progress: [████████████████░░░░] ~84%
 
 ---
 
-### ⏳ Phase 4D: The Northeast Stays & Viral Cottages Hub (`/stays`) (Next Up)
+### 🔄 Phase 4D: The Northeast Stays & Viral Cottages Hub (`/stays`) (~65% Done)
 
-- [ ] **"As Seen on Reels / Viral Stays" Showcase**: Gallery of iconic stays (Shnongpdeng bamboo huts, Mawlynnong treehouses, Mechuka stream chalets, Ziro bamboo homestays, Pfütsero stone cottages, Loktak floating huts, Majuli eco-cottages).
+- [x] **"As Seen on Reels / Viral Stays" Showcase**: Gallery of iconic stays (Shnongpdeng bamboo huts, Mawlynnong treehouses, Mechuka stream chalets, Ziro bamboo homestays, Pfütsero stone cottages, Loktak floating huts, Majuli eco-cottages).
 - [ ] **Mapbox GL Superclustering & Route Corridor Engine**: Cluster remote stays; fetch stays within active screen bounds or 10 km corridor of calculated route.
-- [ ] **Direct Host Connect (0% Commission)**: Host name, tribal background, direct phone and WhatsApp chat button.
-- [ ] **"Add a Homestay" Crowdsource Modal**: Fast 60-second submission for remote hosts and travelers stored in Supabase.
-- [ ] **Biker Truth Badges**: Gated bike parking, running hot water, evening fireplace, mobile network reliability.
+- [x] **Direct Host Connect (0% Commission)**: Host name, tribal background, direct phone and WhatsApp chat button.
+- [x] **"Add a Homestay" Crowdsource Modal**: Fast 60-second submission for remote hosts and travelers stored in Supabase.
+- [x] **Biker Truth Badges**: Gated bike parking, running hot water, evening fireplace, mobile network reliability.
 - [ ] **1-Click Planner Integration**: Drawer in `/plan` stops to select verified homestays as night halts.
+- **Status note**: `/stays` page live with 7 clearly-labeled DEMO stays (`src/data/demoStays.ts`; contact disabled). Migration `supabase/migrations/20261104120000_stays_hub.sql` written but NOT yet applied; submissions go in as `pending` for admin verification once it is.
 
 ---
 
