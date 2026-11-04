@@ -81,7 +81,7 @@ const Community = () => {
       />
       <Header />
 
-      <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 max-w-5xl space-y-6">
+      <main className="container mx-auto px-4 sm:px-6 lg:px-8 pt-20 sm:pt-24 lg:pt-28 pb-12 sm:pb-16 max-w-5xl space-y-6">
         {/* 1. Cultural Greeting Banner */}
         <HearthGreeting />
 
@@ -157,7 +157,8 @@ const Community = () => {
       {/* Northeast Scout FAB */}
       <motion.button
         onClick={() => setScoutOpen(true)}
-        className="fixed bottom-6 right-6 z-40 flex items-center gap-2 px-5 py-3 rounded-full shadow-lg transition-all hover:shadow-xl"
+        aria-label="Scout Report"
+        className="fixed fab-offset-2 right-4 md:right-6 z-40 flex items-center gap-2 h-12 px-4 sm:px-5 rounded-full shadow-lg transition-all hover:shadow-xl"
         style={{
           background: "linear-gradient(135deg, #D97706 0%, #F59E0B 100%)",
           color: "#FFFFFF",

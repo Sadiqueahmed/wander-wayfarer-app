@@ -45,14 +45,14 @@ const TABS: NavTab[] = [
     label: "Explore",
     icon: Map,
     path: "/northeast",
-    matchPaths: ["/northeast", "/destinations", "/campendium", "/guides"],
+    matchPaths: ["/northeast", "/destinations", "/campendium", "/guides", "/stays"],
   },
   {
     key: "plan",
     label: "Plan",
     icon: Route,
     path: "/plan",
-    matchPaths: ["/plan", "/ai-planner"],
+    matchPaths: ["/plan", "/ai-planner", "/offline"],
   },
   {
     key: "hearth",
@@ -100,6 +100,11 @@ export const MobileBottomNav = () => {
   const activeTab = getActiveTab();
 
   return (
+    <>
+      {/* In-flow spacer the same height as the fixed bar, so page footers can scroll clear of it */}
+      {!shouldHide && (
+        <div aria-hidden="true" className="md:hidden h-[calc(3.5rem+max(env(safe-area-inset-bottom,0px),8px))]" />
+      )}
     <AnimatePresence>
       {!shouldHide && (
         <motion.nav
@@ -173,6 +178,7 @@ export const MobileBottomNav = () => {
         </motion.nav>
       )}
     </AnimatePresence>
+    </>
   );
 };
 

@@ -32,3 +32,6 @@ dist-ssr
 # Platform remnants
 .lovable
 
+
+# Supabase CLI local link cache
+supabase/.temp/

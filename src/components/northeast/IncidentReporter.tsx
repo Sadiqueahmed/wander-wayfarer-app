@@ -79,7 +79,7 @@ interface IncidentReporterProps {
 
 const IncidentReporter = ({
   currentLocation,
-  buttonClassName = "fixed bottom-safe right-4 sm:right-6 z-40 h-14 w-14",
+  buttonClassName = "fixed fab-offset-2 right-4 md:right-6 z-40 h-14 w-14",
 }: IncidentReporterProps) => {
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<IncidentType | null>(null);

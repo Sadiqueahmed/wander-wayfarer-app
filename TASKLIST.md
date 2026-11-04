@@ -156,7 +156,7 @@ Progress: [████████████████░░░░] ~84%
 - [x] **"Add a Homestay" Crowdsource Modal**: Fast 60-second submission for remote hosts and travelers stored in Supabase.
 - [x] **Biker Truth Badges**: Gated bike parking, running hot water, evening fireplace, mobile network reliability.
 - [x] **1-Click Planner Integration**: Drawer in `/plan` stops to select verified homestays as night halts.
-- **Status note**: `/stays` has grid + clustered Mapbox map views (list follows the viewport); `/plan` Route tab has a Night Halts drawer listing stays within 10 km of the route in route order (`src/lib/geo/corridor.ts`, `nightHalt.ts`). Content is 7 clearly-labeled DEMO stays (`src/data/demoStays.ts`; contact disabled) until real listings exist. Migration `supabase/migrations/20261104120000_stays_hub.sql` written but NOT yet applied.
+- **Status note**: `/stays` has grid + clustered Mapbox map views (list follows the viewport); `/plan` Route tab has a Night Halts drawer listing stays within 10 km of the route in route order (`src/lib/geo/corridor.ts`, `nightHalt.ts`). Content is 7 clearly-labeled DEMO stays (`src/data/demoStays.ts`; contact disabled) until real listings exist. Migration `supabase/migrations/20261104120000_stays_hub.sql` applied to production 2026-11-04 (empty table, RLS verified: public sees only verified stays; anon inserts blocked).
 
 ---
 
@@ -180,12 +180,13 @@ Progress: [████████████████░░░░] ~84%
 ### Phase 6: Northeast Events & Scarcity Data Engine (`northeast_events`)
 - [x] Supabase table & pre-seeded dataset for Top 10 Northeast festivals.
 - [x] Lifecycle state machine (`upcoming` → `live_now` → `concluded`).
-- **Status note**: `northeast_events` holds one row per festival edition (11 seeded: Hornbill, Cherry Blossom, Sangai, Nyokum, Aoling, Mopin, Bohag Bihu, Moatsu, Ambubachi, Dree, Solung) with `date_status` = confirmed / fixed_annual / expected, and the UI labels non-confirmed dates. Dates checked 2026-11-04 (fixed Cherry Blossom: Nov 20–21, not Nov 14–17). Ticket links, camping and taxi-union details are intentionally empty until official sources exist. Migration `supabase/migrations/20261104130000_northeast_events.sql` written but NOT yet applied (the app uses the bundled seed until then). FestivalSpotlight now reads this data; `/plan` shows a festival banner when trip dates + route overlap an event.
+- **Status note**: `northeast_events` holds one row per festival edition (11 seeded: Hornbill, Cherry Blossom, Sangai, Nyokum, Aoling, Mopin, Bohag Bihu, Moatsu, Ambubachi, Dree, Solung) with `date_status` = confirmed / fixed_annual / expected, and the UI labels non-confirmed dates. Dates checked 2026-11-04 (fixed Cherry Blossom: Nov 20–21, not Nov 14–17). Ticket links, camping and taxi-union details are intentionally empty until official sources exist. Migration `supabase/migrations/20261104130000_northeast_events.sql` applied to production 2026-11-04 (11 rows live; the bundled seed is now only an offline/error fallback). FestivalSpotlight now reads this data; `/plan` shows a festival banner when trip dates + route overlap an event.
 
 ### Phase 7: Design Standards & Responsive QA
 - [ ] Audit 100% monochrome Lucide line icons.
 - [ ] Enforce `tabular-nums` and `font-mono` across all telemetry.
 - [ ] Complete viewport audits on Mobile (320px–640px), Tablet (768px–1024px), Desktop (1200px–1440px+).
+- **Status note (2026-11-05)**: Viewport pass done for signed-out views of `/`, `/plan`, `/stays`, `/community`, `/auth`, `/offline`, `/northeast` at 360/390/768/1024/1280/1440 — 0 horizontal overflow at every width. Fixed: undefined `scroll-x` / `no-scrollbar` utilities (rows pushed the page wide on `/community` and 3 other screens); floating buttons covering the bottom nav Profile tab (`.bottom-safe` reset `bottom-4` to 0) — new `.fab-offset` / `.fab-offset-2` stack Ask the guide, Scout Report and the incident button; `/community` content sliding under the fixed header; unreadable header over the dark `/stays` hero (`DARK_HERO_ROUTES` in `Header.tsx`); footers hidden behind the bottom nav (in-flow spacer); bottom nav highlighting Home on `/stays` and `/offline`. Still to do: signed-in screens (`/profile`, Command Center), and the icon and tabular-nums items above (~270 emoji lines in 40+ files need a case-by-case sort — some are content, not icons).
 
 ---
 
@@ -197,3 +198,4 @@ Progress: [████████████████░░░░] ~84%
 - [x] **Trip Co-Pilot**: Co-Pilot tab present in the planning tab row; AI Plan → "Import to Day-by-Day" now feeds `importedDays`; AI Plan Stop button wired (`abortItinerary`); Co-Pilot Stop no longer leaves the chat stuck; Co-Pilot "split day" suggestions now split the plan (`src/lib/planner/splitDay.ts`).
 - [ ] **Nagaland ILP Gate Coordinates**: Review against official district administration sources.
 - [ ] **Translate Function**: Migrate Google Translate key away from Google Maps connector to unlink completely.
+- [ ] **Supabase migration history is out of sync — never run `supabase db push`**: remote `schema_migrations` versions (written by Lovable) are a few seconds off the local file names, so the CLI sees ~50 old migrations as unapplied and `db push` would try to re-run them. Apply new migrations individually with `supabase db query --remote -f <file>` and insert the version into `supabase_migrations.schema_migrations`. Also, CLI v3 rejects `[inbucket]` in `supabase/config.toml` (rename to `[local_smtp]` or use a minimal config).
