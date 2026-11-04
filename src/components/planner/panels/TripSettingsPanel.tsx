@@ -1,4 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { VEHICLE_LABELS, type VehicleKind } from "@/lib/route-intel/vehicle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -122,10 +123,9 @@ export default function TripSettingsPanel({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent className="rounded-xl">
-                <SelectItem value="car">Car</SelectItem>
-                <SelectItem value="bike">Motorcycle</SelectItem>
-                <SelectItem value="bus">Bus</SelectItem>
-                <SelectItem value="suv">SUV</SelectItem>
+                {(Object.keys(VEHICLE_LABELS) as VehicleKind[]).map((k) => (
+                  <SelectItem key={k} value={k}>{VEHICLE_LABELS[k]}</SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>

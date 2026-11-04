@@ -4,7 +4,7 @@ import { useMapInteraction } from '@/hooks/useMapInteraction';
 import { useTripAI } from '@/hooks/useTripAI';
 import { useTripPersistence } from '@/hooks/useTripPersistence';
 import { useCallback } from 'react';
-import { insertNightHalt } from '@/lib/geo/nightHalt';
+import { insertNightHalt, NIGHT_HALT_PREFIX } from '@/lib/geo/nightHalt';
 import type { Stay } from '@/types/stay';
 
 /* ------------------------------------------------------------------ */
@@ -45,20 +45,32 @@ export function useTripPlanner() {
     });
   }, [state]);
 
-  /** Add a homestay as a night-halt stop, placed in route order. */
+  /** Add an overnight stop at known coordinates, placed in route order. */
   const { setWaypoints, routeData } = state;
+  const addNightHalt = useCallback(
+    (halt: { key: string; name: string; address: string; lat: number; lng: number }) => {
+      setWaypoints((prev) =>
+        insertNightHalt(
+          prev,
+          { id: `${NIGHT_HALT_PREFIX}${halt.key}-${Date.now()}`, name: halt.name, address: halt.address, lat: halt.lat, lng: halt.lng, type: 'waypoint' as const },
+          routeData.coordinates,
+        ),
+      );
+    },
+    [setWaypoints, routeData.coordinates],
+  );
+
+  /** Add a homestay as a night-halt stop. */
   const addStayAsNightHalt = useCallback((stay: Stay) => {
     if (stay.latitude == null || stay.longitude == null) return;
-    const halt = {
-      id: `stay-${stay.id}-${Date.now()}`,
+    addNightHalt({
+      key: stay.id,
       name: stay.is_demo ? `Night halt: ${stay.village}` : `${stay.name}, ${stay.village}`,
       address: `${stay.village}, ${stay.state}`,
       lat: stay.latitude,
       lng: stay.longitude,
-      type: 'waypoint' as const,
-    };
-    setWaypoints((prev) => insertNightHalt(prev, halt, routeData.coordinates));
-  }, [setWaypoints, routeData.coordinates]);
+    });
+  }, [addNightHalt]);
 
   return {
     // ---- Auth (from persistence) ----
@@ -114,6 +126,7 @@ export function useTripPlanner() {
     generateBudgetBreakdown: ai.generateBudgetBreakdown,
     addStopByName,
     addStayAsNightHalt,
+    addNightHalt,
 
     // ---- Persistence (from useTripPersistence) ----
     saving: persist.saving,

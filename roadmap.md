@@ -32,7 +32,7 @@ Master Plan Progress: [████████████████░░░
 ✅ Sprint 2 — Phases 3–4C: Command Center, Discovery Portal, Community Hearth & Profile (100% DONE)
 ✅ Sprint 2 — Phase 4E: Native Mobile App Shell & Bottom Nav (100% DONE)
 ✅ Sprint 2 — Phase 4D: Viral Stays & Cottages Hub (100% DONE)
-⏳ Sprint 3: Route Intelligence & Survival Architecture (PLANNED)
+🔄 Sprint 3: Route Intelligence & Survival Architecture (IN PROGRESS: 4/12 Phase 5 items)
 ```
 
 ---
@@ -172,7 +172,7 @@ Master Plan Progress: [████████████████░░░
 
 ---
 
-### ⏳ Sprint 3: Route Intelligence, Multi-Route Engine & Survival Architecture
+### 🔄 Sprint 3: Route Intelligence, Multi-Route Engine & Survival Architecture (In Progress)
 
 #### Phase 5: Trip Planner (`/plan`) Route Intelligence & Multi-Route Comparison
 - [ ] **Device-Adaptive Layout Shell (Split-Screen vs. Apple Maps Bottom Sheet)**:
@@ -182,14 +182,15 @@ Master Plan Progress: [████████████████░░░
   - Request `alternatives=true` via Mapbox GL directions.
   - Active route in amber-gold (`#D97706`), alternatives in muted slate (`#64748B`).
   - Interactive route cards with "Why take this" vs "Why avoid" intelligence (e.g. Kalaktang vs Bhalukpong).
-- [ ] **Vehicle Capability Filter**: Route modifier for Adventure Bike, 4x4 / SUV, Hatchback / Sedan with clearance and mud warnings.
+- [x] **Vehicle Capability Filter**: Route modifier for Adventure Bike, 4x4 / SUV, Hatchback / Sedan with clearance and mud warnings.
 - [ ] **Last Fuel & Cash Scarcity Radar**: Identify and pin last reliable fuel pump and ATM before remote valleys.
-- [ ] **Early Mountain Sunset Warning**: The 4:30 PM rule calculation against local sunset with recommended departure time.
-- [ ] **High-Altitude Acclimatization (AMS) Warning**: Detect >2,500m elevation gain in 24 hours; suggest safe halts (Dirang/Bomdila).
+- [x] **Early Mountain Sunset Warning**: The 4:30 PM rule calculation against local sunset with recommended departure time.
+- [x] **High-Altitude Acclimatization (AMS) Warning**: Detect >2,500m elevation gain in 24 hours; suggest safe halts (Dirang/Bomdila).
 - [ ] **Smart Route Event Detection**: Intercept banner when route dates/stops overlap with regional festivals.
 - [ ] **Scenic Pull-Over & Photo-Spot Pins**: Curated 10-minute viewpoint stops.
 - [ ] **Zero-Signal Offline Corridor Caching**: 1-click IndexedDB caching of route notes, contacts, and offline fallback view.
-- [ ] **1-Click GPX Track Export**: Download `.gpx` waypoint file for Garmin Zūmo, Beeline Moto, GPS units.
+- [x] **1-Click GPX Track Export**: Download `.gpx` waypoint file for Garmin Zūmo, Beeline Moto, GPS units.
+- **Status note**: Route Intelligence panel in the `/plan` Route tab (`src/components/planner/RouteIntelPanel.tsx`, logic in `src/lib/route-intel/`): Open-Meteo elevation profile, driving-day plan honoring overnight stops, CDC-style sleeping-altitude AMS rules with one-click acclimatization halts, 4:30 PM / sunset "leave by" times, season + altitude + gradient vehicle warnings, GPX 1.1 (wpt + rte + trk).
 - [ ] **BRO Snow & Pass Clearance Radar**: Project VARTAK, BRAHMANK, SEWAK status integrations.
 - [ ] **Convoy Pack Link**: 6-character room code for group tracking in fog.
 

@@ -14,7 +14,7 @@ Progress: [████████████████░░░░] ~84%
 ✅ Sprint 2 — Phase 4C: Explorer Profile & Digital Glovebox (/profile) (100% DONE)
 ✅ Sprint 2 — Phase 4E: Native Mobile App Shell & Bottom Navigation (100% DONE)
 ✅ Sprint 2 — Phase 4D: Northeast Stays & Viral Cottages Hub (/stays) (100% DONE)
-⏳ Sprint 3: Route Intelligence, Multi-Route Engine & Survival Architecture (PLANNED)
+🔄 Sprint 3: Route Intelligence, Multi-Route Engine & Survival Architecture (IN PROGRESS: 4/12 Phase 5 items)
 ```
 
 ---
@@ -160,19 +160,20 @@ Progress: [████████████████░░░░] ~84%
 
 ---
 
-## Sprint 3: Route Intelligence, Multi-Route Engine & Survival Architecture (Planned)
+## Sprint 3: Route Intelligence, Multi-Route Engine & Survival Architecture (In Progress)
 
 ### Phase 5: Trip Planner (`/plan`) Route Intelligence & Multi-Route Comparison
 - [ ] **Device-Adaptive Layout Shell (Split-Screen vs. Apple Maps Bottom Sheet)**
 - [ ] **Multi-Route Comparison & "Why / Why Not" Engine**
-- [ ] **Vehicle Capability Filter**
+- [x] **Vehicle Capability Filter**
 - [ ] **Last Fuel & Cash Scarcity Radar**
-- [ ] **Early Mountain Sunset Warning**
-- [ ] **High-Altitude Acclimatization (AMS) Warning**
+- [x] **Early Mountain Sunset Warning**
+- [x] **High-Altitude Acclimatization (AMS) Warning**
 - [ ] **Smart Route Event Detection**
 - [ ] **Scenic Pull-Over & Photo-Spot Pins**
 - [ ] **Zero-Signal Offline Corridor Caching**
-- [ ] **1-Click GPX Track Export**
+- [x] **1-Click GPX Track Export**
+- **Status note**: Route Intelligence panel in the `/plan` Route tab (`src/components/planner/RouteIntelPanel.tsx`, logic in `src/lib/route-intel/`): Open-Meteo elevation profile, driving-day plan honoring overnight stops, CDC-style sleeping-altitude AMS rules with one-click acclimatization halts, 4:30 PM / sunset "leave by" times, season + altitude + gradient vehicle warnings, GPX 1.1 (wpt + rte + trk).
 - [ ] **BRO Snow & Pass Clearance Radar**
 - [ ] **Convoy Pack Link**
 

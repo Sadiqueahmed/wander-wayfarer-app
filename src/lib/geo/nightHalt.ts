@@ -5,6 +5,11 @@
 import type { LatLng, Waypoint } from "@/types";
 import { projectOntoRoute } from "@/lib/geo/corridor";
 
+/** Waypoint ids with this prefix are overnight stops added by TripWeave. */
+export const NIGHT_HALT_PREFIX = "halt-";
+
+export const isNightHalt = (w: { id: string }) => w.id.startsWith(NIGHT_HALT_PREFIX);
+
 /** Same place if within ~100 m. */
 const SAME_PLACE_KM = 0.1;
 
