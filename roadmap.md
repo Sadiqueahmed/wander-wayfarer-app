@@ -32,7 +32,7 @@ Master Plan Progress: [████████████████░░░
 ✅ Sprint 2 — Phases 3–4C: Command Center, Discovery Portal, Community Hearth & Profile (100% DONE)
 ✅ Sprint 2 — Phase 4E: Native Mobile App Shell & Bottom Nav (100% DONE)
 ✅ Sprint 2 — Phase 4D: Viral Stays & Cottages Hub (100% DONE)
-🔄 Sprint 3: Route Intelligence & Survival Architecture (IN PROGRESS: 7/12 Phase 5 items; Phase 6 done)
+🔄 Sprint 3: Route Intelligence & Survival Architecture (IN PROGRESS: 8/12 Phase 5 items; Phase 6 done)
 ```
 
 ---
@@ -188,9 +188,9 @@ Master Plan Progress: [████████████████░░░
 - [x] **High-Altitude Acclimatization (AMS) Warning**: Detect >2,500m elevation gain in 24 hours; suggest safe halts (Dirang/Bomdila).
 - [x] **Smart Route Event Detection**: Intercept banner when route dates/stops overlap with regional festivals.
 - [ ] **Scenic Pull-Over & Photo-Spot Pins**: Curated 10-minute viewpoint stops.
-- [ ] **Zero-Signal Offline Corridor Caching**: 1-click IndexedDB caching of route notes, contacts, and offline fallback view.
+- [x] **Zero-Signal Offline Corridor Caching**: 1-click IndexedDB caching of route notes, contacts, and offline fallback view.
 - [x] **1-Click GPX Track Export**: Download `.gpx` waypoint file for Garmin Zūmo, Beeline Moto, GPS units.
-- **Status note**: Route Intelligence panel in the `/plan` Route tab (`src/components/planner/RouteIntelPanel.tsx`, logic in `src/lib/route-intel/`): Open-Meteo elevation profile, driving-day plan honoring overnight stops, CDC-style sleeping-altitude AMS rules with one-click acclimatization halts, 4:30 PM / sunset "leave by" times, season + altitude + gradient vehicle warnings, GPX 1.1 (wpt + rte + trk). Multi-route: Mapbox alternatives (start→end only) compared on distance, hill-adjusted time, peak and climbing with relative "why take / why avoid" reasons; active route amber, alternatives slate and clickable on the map. Elevation is capped at 100 points per route to stay within Open-Meteo's 600-coordinates/min free limit, median-smoothed, and peak claims are suppressed when routes share the same summit. Device-adaptive /plan: desktop (>=1024px) 40/60 planner | sticky map split; mobile (<768px) full-screen map + draggable bottom sheet (peek 15% / half 50% / full 90%); tablet keeps the stacked layout with a Map tab. Maps fail gracefully without WebGL.
+- **Status note**: Route Intelligence panel in the `/plan` Route tab (`src/components/planner/RouteIntelPanel.tsx`, logic in `src/lib/route-intel/`): Open-Meteo elevation profile, driving-day plan honoring overnight stops, CDC-style sleeping-altitude AMS rules with one-click acclimatization halts, 4:30 PM / sunset "leave by" times, season + altitude + gradient vehicle warnings, GPX 1.1 (wpt + rte + trk). Multi-route: Mapbox alternatives (start→end only) compared on distance, hill-adjusted time, peak and climbing with relative "why take / why avoid" reasons; active route amber, alternatives slate and clickable on the map. Elevation is capped at 100 points per route to stay within Open-Meteo's 600-coordinates/min free limit, median-smoothed, and peak claims are suppressed when routes share the same summit. Device-adaptive /plan: desktop (>=1024px) 40/60 planner | sticky map split; mobile (<768px) full-screen map + draggable bottom sheet (peek 15% / half 50% / full 90%); tablet keeps the stacked layout with a Map tab. Maps fail gracefully without WebGL. Offline: "Save offline" in Route intelligence stores a self-contained pack (route sketch, stops, turn-by-turn, day plan, warnings, festivals, permits, verified stay contacts, 112 / 1033, GPX) in IndexedDB; `/offline` is precached and readable with zero signal; a global banner points to it when the connection drops. The emergency-mechanics directory is deliberately excluded (see Maintenance).
 - [ ] **BRO Snow & Pass Clearance Radar**: Project VARTAK, BRAHMANK, SEWAK status integrations.
 - [ ] **Convoy Pack Link**: 6-character room code for group tracking in fog.
 
@@ -207,6 +207,7 @@ Master Plan Progress: [████████████████░░░
 ---
 
 ## 3. Maintenance & Technical Debt
+- [ ] **Emergency Mechanic Directory data is unverified**: `src/data/emergencyMechanics.ts` (52 contacts marked `verified: true`) has patterned, partly duplicated phone numbers that look generated. Verify or replace before relying on it; it is excluded from offline packs.
 - [ ] **RAG Guide Assistant**: Finish knowledge-base ingestion (~33/76 docs) and verify assistant chat widget.
 - [ ] **Trip Co-Pilot**: Add Co-Pilot tab to second PlanTrip tab list, pass `importedDays` to DayByDay, fix Stop button.
 - [ ] **Nagaland ILP Gate Coordinates**: Review against official district administration sources.

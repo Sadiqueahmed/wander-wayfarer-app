@@ -370,6 +370,7 @@ const PlanTrip = () => {
                             tripData={tp.tripData}
                             setTripData={tp.setTripData}
                             onAddHalt={tp.addNightHalt}
+                            permitStates={tp.permitStates}
                           />
                         </div>
                       </CardContent>

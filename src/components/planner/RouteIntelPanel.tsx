@@ -21,7 +21,16 @@ import {
   Moon,
   Plus,
   Info,
+  WifiOff,
 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { useStays } from "@/hooks/useStays";
+import { useNortheastEvents } from "@/hooks/useNortheastEvents";
+import { withinCorridor } from "@/lib/geo/corridor";
+import { eventsOnRoute, tripWindow } from "@/lib/events/routeOverlap";
+import { formatEventDates } from "@/lib/events/lifecycle";
+import { buildOfflinePack, packStops, type PackAlert } from "@/lib/offline/pack";
+import { requestPersistence, savePack } from "@/lib/offline/store";
 import { toast } from "sonner";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { RouteData, TripData, Waypoint } from "@/types";
@@ -243,9 +252,15 @@ interface Props {
   tripData: TripData;
   setTripData: React.Dispatch<React.SetStateAction<TripData>>;
   onAddHalt: (halt: { key: string; name: string; address: string; lat: number; lng: number }) => void;
+  /** States on the route that need permits (ILP / PAP). */
+  permitStates?: string[];
 }
 
-const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripData, onAddHalt }: Props) => {
+const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripData, onAddHalt, permitStates = [] }: Props) => {
+  const navigate = useNavigate();
+  const { stays } = useStays();
+  const events = useNortheastEvents();
+  const [savingOffline, setSavingOffline] = useState(false);
   const [overnightIds, setOvernightIds] = useState<Set<string>>(new Set());
   const { hasRoute, profile, isLoading, error, result } = useRouteIntel({
     routeData,
@@ -275,6 +290,99 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
     toast.success("GPX downloaded", { description: "Import it into Garmin, Beeline or any GPS app." });
   };
 
+  /** Snapshot everything a rider needs with zero signal into IndexedDB. */
+  const saveOffline = async () => {
+    const line = routeData.coordinates;
+    if (!line || line.length < 2) return;
+    setSavingOffline(true);
+    try {
+      const vehicleLabel = VEHICLE_LABELS[vehicle];
+      const alerts: PackAlert[] = [];
+      for (const w of result?.ams ?? []) {
+        alerts.push({
+          tone: "serious",
+          title: `Day ${w.dayIndex + 1}: altitude sickness risk`,
+          detail: `Sleeping at ${fmtM(w.elevM)} (+${fmtM(w.gainM)} vs the night before). ${
+            w.suggestions.length ? `Acclimatize at ${w.suggestions.map((x) => x.name).join(" or ")}.` : ""
+          }`.trim(),
+        });
+      }
+      for (const d of result?.daylight.filter((x) => x.flag) ?? []) {
+        alerts.push({
+          tone: d.flag === "exceeds_daylight" ? "serious" : "warning",
+          title: `Day ${d.dayIndex + 1}: ${d.flag === "exceeds_daylight" ? "too long for daylight" : "early start needed"}`,
+          detail: `${fmtDur(d.driveMin)} of driving; sunset ${formatClock(d.sunsetMin)}. Leave by ${formatClock(d.leaveByMin)}.`,
+        });
+      }
+      for (const v of result?.vehicle ?? []) {
+        alerts.push({ tone: "warning", title: `${vehicleLabel}: ${v.title}`, detail: v.detail });
+      }
+      const trip = tripWindow(tripData, durationMin);
+      if (trip) {
+        for (const h of eventsOnRoute(events, line, trip.start, trip.end)) {
+          alerts.push({
+            tone: "info",
+            title: `${h.event.name} (${formatEventDates(h.event)})`,
+            detail: [h.event.venue, h.event.travel_notes].filter(Boolean).join(". "),
+          });
+        }
+      }
+
+      // Only real, verified stays with contact details; demo listings are never saved.
+      const contacts = withinCorridor(
+        stays.filter((x) => !x.is_demo && x.status === "verified" && (x.host_phone || x.host_whatsapp)),
+        (x) => (x.latitude != null && x.longitude != null ? { lat: x.latitude, lng: x.longitude } : null),
+        line,
+        10,
+      ).map(({ item: x }) => ({
+        name: x.name,
+        place: `${x.village}, ${x.state}`,
+        phone: x.host_phone,
+        whatsapp: x.host_whatsapp,
+        note: x.host_name ? `Host: ${x.host_name}` : null,
+      }));
+
+      const stops = packStops(waypoints, isNightHalt, overnightIds);
+      const slug = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      const pack = buildOfflinePack({
+        id: [slug(tripData.title) || "trip", slug(stops[0]?.name ?? ""), slug(stops[stops.length - 1]?.name ?? "")].join("--"),
+        title: tripData.title,
+        vehicle: vehicleLabel,
+        routeData,
+        durationMin: durationMin ?? routeData.duration ?? 0,
+        stops,
+        days: (result?.days ?? []).map((d) => {
+          const dl = result?.daylight.find((x) => x.dayIndex === d.index);
+          return {
+            day: d.index + 1,
+            date: dl ? dl.date.toISOString().slice(0, 10) : null,
+            fromKm: Math.round(d.startKm),
+            toKm: Math.round(d.endKm),
+            driveMin: Math.round(d.driveMin),
+            sleepElevM: Math.round(d.endElevM),
+            leaveBy: dl ? formatClock(dl.leaveByMin) : null,
+            arriveBy: dl ? formatClock(dl.arriveByMin) : null,
+            flagged: !!dl?.flag,
+          };
+        }),
+        alerts,
+        permits: permitStates,
+        contacts,
+        gpx: buildGpx({ name: tripData.title, stops: waypoints, track: line }),
+      });
+      await savePack(pack);
+      await requestPersistence();
+      toast.success("Saved for offline", {
+        description: "Open it from Offline trips, even with no signal.",
+        action: { label: "Open", onClick: () => navigate(`/offline?pack=${encodeURIComponent(pack.id)}`) },
+      });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't save the trip offline.");
+    } finally {
+      setSavingOffline(false);
+    }
+  };
+
   const addHalt = (s: HaltSuggestion) => {
     onAddHalt({ key: s.name.toLowerCase().replace(/[^a-z0-9]+/g, "-"), name: `Night halt: ${s.name}`, address: s.address, lat: s.lat, lng: s.lng });
     toast.success(`${s.name} added as a night halt`, { description: "The plan below updates once the route recalculates." });
@@ -301,7 +409,7 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
             Altitude, daylight and vehicle checks for this plan
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Select value={vehicle} onValueChange={(v) => setTripData((p) => ({ ...p, vehicleType: v }))}>
             <SelectTrigger className="h-9 w-auto gap-2 rounded-lg text-xs bg-white" aria-label="Vehicle">
               <VehicleIcon className="h-3.5 w-3.5" />
@@ -317,10 +425,19 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
           </Select>
           <button
             onClick={exportGpx}
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-xs font-medium"
-            style={{ background: INK, color: "#FAF7F2" }}
+            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-xs font-medium bg-white"
+            style={{ color: INK, border: `1px solid ${FAINT}` }}
           >
             <Download className="h-3.5 w-3.5" /> GPX
+          </button>
+          <button
+            onClick={saveOffline}
+            disabled={savingOffline}
+            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-xs font-medium disabled:opacity-60"
+            style={{ background: INK, color: "#FAF7F2" }}
+            title="Save route, day plan, warnings and contacts to this device"
+          >
+            {savingOffline ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <WifiOff className="h-3.5 w-3.5" />} Save offline
           </button>
         </div>
       </div>

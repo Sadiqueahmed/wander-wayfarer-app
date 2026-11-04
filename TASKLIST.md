@@ -14,7 +14,7 @@ Progress: [████████████████░░░░] ~84%
 ✅ Sprint 2 — Phase 4C: Explorer Profile & Digital Glovebox (/profile) (100% DONE)
 ✅ Sprint 2 — Phase 4E: Native Mobile App Shell & Bottom Navigation (100% DONE)
 ✅ Sprint 2 — Phase 4D: Northeast Stays & Viral Cottages Hub (/stays) (100% DONE)
-🔄 Sprint 3: Route Intelligence, Multi-Route Engine & Survival Architecture (IN PROGRESS: 7/12 Phase 5 items; Phase 6 done)
+🔄 Sprint 3: Route Intelligence, Multi-Route Engine & Survival Architecture (IN PROGRESS: 8/12 Phase 5 items; Phase 6 done)
 ```
 
 ---
@@ -171,9 +171,9 @@ Progress: [████████████████░░░░] ~84%
 - [x] **High-Altitude Acclimatization (AMS) Warning**
 - [x] **Smart Route Event Detection**
 - [ ] **Scenic Pull-Over & Photo-Spot Pins**
-- [ ] **Zero-Signal Offline Corridor Caching**
+- [x] **Zero-Signal Offline Corridor Caching**
 - [x] **1-Click GPX Track Export**
-- **Status note**: Route Intelligence panel in the `/plan` Route tab (`src/components/planner/RouteIntelPanel.tsx`, logic in `src/lib/route-intel/`): Open-Meteo elevation profile, driving-day plan honoring overnight stops, CDC-style sleeping-altitude AMS rules with one-click acclimatization halts, 4:30 PM / sunset "leave by" times, season + altitude + gradient vehicle warnings, GPX 1.1 (wpt + rte + trk). Multi-route: Mapbox alternatives (start→end only) compared on distance, hill-adjusted time, peak and climbing with relative "why take / why avoid" reasons; active route amber, alternatives slate and clickable on the map. Elevation is capped at 100 points per route to stay within Open-Meteo's 600-coordinates/min free limit, median-smoothed, and peak claims are suppressed when routes share the same summit. Device-adaptive /plan: desktop (>=1024px) 40/60 planner | sticky map split; mobile (<768px) full-screen map + draggable bottom sheet (peek 15% / half 50% / full 90%); tablet keeps the stacked layout with a Map tab. Maps fail gracefully without WebGL.
+- **Status note**: Route Intelligence panel in the `/plan` Route tab (`src/components/planner/RouteIntelPanel.tsx`, logic in `src/lib/route-intel/`): Open-Meteo elevation profile, driving-day plan honoring overnight stops, CDC-style sleeping-altitude AMS rules with one-click acclimatization halts, 4:30 PM / sunset "leave by" times, season + altitude + gradient vehicle warnings, GPX 1.1 (wpt + rte + trk). Multi-route: Mapbox alternatives (start→end only) compared on distance, hill-adjusted time, peak and climbing with relative "why take / why avoid" reasons; active route amber, alternatives slate and clickable on the map. Elevation is capped at 100 points per route to stay within Open-Meteo's 600-coordinates/min free limit, median-smoothed, and peak claims are suppressed when routes share the same summit. Device-adaptive /plan: desktop (>=1024px) 40/60 planner | sticky map split; mobile (<768px) full-screen map + draggable bottom sheet (peek 15% / half 50% / full 90%); tablet keeps the stacked layout with a Map tab. Maps fail gracefully without WebGL. Offline: "Save offline" in Route intelligence stores a self-contained pack (route sketch, stops, turn-by-turn, day plan, warnings, festivals, permits, verified stay contacts, 112 / 1033, GPX) in IndexedDB; `/offline` is precached and readable with zero signal; a global banner points to it when the connection drops. The emergency-mechanics directory is deliberately excluded (see Maintenance).
 - [ ] **BRO Snow & Pass Clearance Radar**
 - [ ] **Convoy Pack Link**
 
@@ -190,6 +190,7 @@ Progress: [████████████████░░░░] ~84%
 ---
 
 ## Maintenance & Technical Debt
+- [ ] **Emergency Mechanic Directory data is unverified**: `src/data/emergencyMechanics.ts` (52 contacts marked `verified: true`) has patterned, partly duplicated phone numbers (e.g. …012345, …456789) that look generated. Real-format numbers may belong to uninvolved people. Verify or replace before relying on it; it is excluded from offline packs.
 - [ ] **RAG Guide Assistant**: Finish knowledge-base ingestion (~33/76 docs) and verify assistant chat widget.
 - [ ] **Trip Co-Pilot**: Add Co-Pilot tab to second PlanTrip tab list, pass `importedDays` to DayByDay, fix Stop button.
 - [ ] **Nagaland ILP Gate Coordinates**: Review against official district administration sources.

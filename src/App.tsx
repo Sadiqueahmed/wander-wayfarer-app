@@ -14,6 +14,7 @@ import { AuthProvider } from "./providers/AuthProvider";
 import { ProtectedRoute } from "./components/auth/ProtectedRoute";
 import { AnimatedRoutes, HashScroller } from "./components/layout/PageTransition";
 import RouteProgress from "./components/layout/RouteProgress";
+import OfflineBanner from "./components/OfflineBanner";
 
 const PlanTrip = lazy(() => import("./pages/PlanTrip"));
 const CommunityDetail = lazy(() => import("./pages/CommunityDetail"));
@@ -23,6 +24,7 @@ const Destinations = lazy(() => import("./pages/Destinations"));
 const DestinationDetail = lazy(() => import("./pages/DestinationDetail"));
 const Campendium = lazy(() => import("./pages/Campendium"));
 const Stays = lazy(() => import("./pages/Stays"));
+const OfflineTrips = lazy(() => import("./pages/OfflineTrips"));
 const Northeast = lazy(() => import("./pages/Northeast"));
 const Guides = lazy(() => import("./pages/Guides"));
 const GuideDetail = lazy(() => import("./pages/GuideDetail"));
@@ -88,6 +90,7 @@ const App = () => {
           <BrowserRouter>
             <a href="#main-content" className="skip-link">Skip to main content</a>
             <RouteProgress />
+            <OfflineBanner />
             <HashScroller />
             <ErrorBoundary>
               <main id="main-content" tabIndex={-1} className="relative min-h-screen">
@@ -102,6 +105,7 @@ const App = () => {
               <Route path="/destinations/:id" element={<DestinationDetail />} />
               <Route path="/campendium" element={<Campendium />} />
               <Route path="/stays" element={<Stays />} />
+              <Route path="/offline" element={<OfflineTrips />} />
               <Route path="/northeast" element={<Northeast />} />
               <Route path="/guides" element={<Guides />} />
               <Route path="/guides/write" element={<ProtectedRoute><WriteGuide /></ProtectedRoute>} />
