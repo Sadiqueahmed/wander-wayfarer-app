@@ -30,7 +30,7 @@ To preserve a luxury National Geographic / Apple-grade experience without clutte
 Master Plan Progress: [████████████████░░░░] ~84%
 ✅ Sprint 1: Full Independence, Auth Hash Capture & Northeast Geocoding Engine (100% DONE)
 ✅ Sprint 2 — Phases 3–4C: Command Center, Discovery Portal, Community Hearth & Profile (100% DONE)
-🔄 Sprint 2 — Phase 4E: Native Mobile App Shell & Bottom Nav (~75% DONE)
+✅ Sprint 2 — Phase 4E: Native Mobile App Shell & Bottom Nav (100% DONE)
 ⏳ Sprint 2 — Phase 4D: Viral Stays & Cottages Hub (PLANNED)
 ⏳ Sprint 3: Route Intelligence & Survival Architecture (PLANNED)
 ```
@@ -142,7 +142,7 @@ Master Plan Progress: [████████████████░░░
 
 ## 2. In Progress & Upcoming Deliverables
 
-### 🔄 Sprint 2 — Phase 4E: The Native Mobile App Shell & Adaptive Ergonomics (~75% Done)
+### ✅ Sprint 2 — Phase 4E: The Native Mobile App Shell & Adaptive Ergonomics (100% Done)
 
 - [x] **Mobile Safe Area & Inset Hardening (`src/index.css`)**:
   - Implemented `.pt-safe`, `.pb-safe`, `.pl-safe`, `.pr-safe`, `.top-safe`, `.bottom-safe`, `.min-h-screen-safe` using `env(safe-area-inset-*)`.
@@ -153,9 +153,9 @@ Master Plan Progress: [████████████████░░░
     `[ 🧭 Home ] [ 🗺️ Explore ] [ 📍 Plan ] [ 🔥 Hearth ] [ 👤 Profile ]`.
   - Amber-gold active tab indicator (`#D97706`), frosted glass background blur, and route-aware path highlighting.
   - Auto-hides when entering full-screen interactive navigation modes (`/plan`) and auth screens.
-- [ ] **Capacitor Mobile Packaging Configuration (`capacitor.config.ts`)**:
+- [x] **Capacitor Mobile Packaging Configuration (`capacitor.config.ts`)**:
   - Configures App ID (`com.tripweave.app`), app name, and web assets directory (`dist/`).
-  - Prepares native permissions for GPS GeoLocation, Camera, Network status, and Haptics.
+  - Capacitor 8 + Geolocation, Camera, Network, Haptics plugins installed; `cap:sync` / `cap:ios` / `cap:android` scripts; native permission entries documented in `docs/mobile-capacitor.md` (platform folders created on first `npx cap add ios|android`).
 
 ---
 

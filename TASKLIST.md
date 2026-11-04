@@ -12,7 +12,7 @@ Progress: [████████████████░░░░] ~84%
 ✅ Sprint 2 — Phase 4: Elevated Guest Discovery Portal (100% DONE)
 ✅ Sprint 2 — Phase 4B: The Community Hearth (/community) (100% DONE)
 ✅ Sprint 2 — Phase 4C: Explorer Profile & Digital Glovebox (/profile) (100% DONE)
-🔄 Sprint 2 — Phase 4E: Native Mobile App Shell & Bottom Navigation (~75% DONE)
+✅ Sprint 2 — Phase 4E: Native Mobile App Shell & Bottom Navigation (100% DONE)
 ⏳ Sprint 2 — Phase 4D: Northeast Stays & Viral Cottages Hub (/stays) (NEXT UP)
 ⏳ Sprint 3: Route Intelligence, Multi-Route Engine & Survival Architecture (PLANNED)
 ```
@@ -131,7 +131,7 @@ Progress: [████████████████░░░░] ~84%
 
 ---
 
-### 🔄 Phase 4E: The Native Mobile App Shell & Adaptive Ergonomics (~75% Complete)
+### ✅ Phase 4E: The Native Mobile App Shell & Adaptive Ergonomics (100% Complete)
 
 - [x] **Mobile Safe Area CSS Utilities (`src/index.css`)**
   - Implemented `.pt-safe`, `.pb-safe`, `.pl-safe`, `.pr-safe`, `.top-safe`, `.bottom-safe`, `.min-h-screen-safe` using `env(safe-area-inset-*)`.
@@ -142,9 +142,9 @@ Progress: [████████████████░░░░] ~84%
     `[ 🧭 Home ] [ 🗺️ Explore ] [ 📍 Plan ] [ 🔥 Hearth ] [ 👤 Profile ]`.
   - Amber-gold active tab indicator (`#D97706`), frosted glass background blur, and route-aware path highlighting.
   - Route auto-hiding on full-screen interactive navigation modes (`/plan`) and auth screens (`/auth`).
-- [ ] **Capacitor Mobile Packaging Configuration (`capacitor.config.ts`)**
+- [x] **Capacitor Mobile Packaging Configuration (`capacitor.config.ts`)**
   - Configure App ID (`com.tripweave.app`), app name, and web assets directory (`dist/`).
-  - Prepares native permissions for GPS GeoLocation, Camera, Network status, and Haptics.
+  - Capacitor 8 + Geolocation, Camera, Network, Haptics plugins installed; `cap:sync` / `cap:ios` / `cap:android` scripts; native permission entries documented in `docs/mobile-capacitor.md` (platform folders created on first `npx cap add ios|android`).
 
 ---
 
