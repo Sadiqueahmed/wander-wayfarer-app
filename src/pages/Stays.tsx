@@ -6,14 +6,17 @@
  * Design: warm paper (#FAF7F2), espresso (#14120F), amber (#D97706 / #F59E0B),
  * Lucide icons only, tabular telemetry.
  */
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { Bike, ShowerHead, Flame, Signal, Plus, Home, SearchX, Info } from "lucide-react";
+import { Bike, ShowerHead, Flame, Signal, Plus, Home, SearchX, Info, LayoutGrid, Map as MapIcon } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
 import StayCard from "@/components/stays/StayCard";
 import AddHomestayModal from "@/components/stays/AddHomestayModal";
+
+// Mapbox GL is heavy; only load it when the map view is opened.
+const StaysMap = lazy(() => import("@/components/stays/StaysMap"));
 import { useStays } from "@/hooks/useStays";
 import { NE_STATES, type BadgeFilter, type NEState } from "@/types/stay";
 
@@ -31,6 +34,8 @@ const Stays = () => {
   const [stateFilter, setStateFilter] = useState<NEState | "all">("all");
   const [badges, setBadges] = useState<Set<BadgeFilter>>(new Set());
   const [addOpen, setAddOpen] = useState(false);
+  const [view, setView] = useState<"grid" | "map">("grid");
+  const [visibleIds, setVisibleIds] = useState<Set<string> | null>(null);
 
   const toggleBadge = (key: BadgeFilter) =>
     setBadges((prev) => {
@@ -55,7 +60,13 @@ const Stays = () => {
     [stays, stateFilter, badges],
   );
 
-  const hasDemo = filtered.some((s) => s.is_demo);
+  // In map view, the list shows only stays inside the current viewport.
+  const listed = useMemo(
+    () => (view === "map" && visibleIds ? filtered.filter((s) => visibleIds.has(s.id)) : filtered),
+    [view, visibleIds, filtered],
+  );
+
+  const hasDemo = listed.some((s) => s.is_demo);
 
   return (
     <div className="min-h-screen" style={{ background: "#FAF7F2" }}>
@@ -177,7 +188,49 @@ const Stays = () => {
               </button>
             );
           })}
+          <div
+            className="ml-auto flex items-center p-0.5 rounded-lg"
+            style={{ background: "rgba(20, 18, 15, 0.05)" }}
+            role="group"
+            aria-label="View"
+          >
+            {(
+              [
+                ["grid", LayoutGrid, "Grid"],
+                ["map", MapIcon, "Map"],
+              ] as const
+            ).map(([key, Icon, label]) => (
+              <button
+                key={key}
+                aria-pressed={view === key}
+                onClick={() => setView(key)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all"
+                style={{
+                  background: view === key ? "#FFFFFF" : "transparent",
+                  color: view === key ? "#14120F" : "rgba(20, 18, 15, 0.5)",
+                  boxShadow: view === key ? "0 1px 2px rgba(20, 18, 15, 0.08)" : "none",
+                }}
+              >
+                <Icon className="h-3.5 w-3.5" /> {label}
+              </button>
+            ))}
+          </div>
         </div>
+
+        {view === "map" && (
+          <div className="space-y-2">
+            <Suspense
+              fallback={
+                <div className="h-[420px] sm:h-[480px] rounded-2xl animate-pulse" style={{ background: "rgba(20, 18, 15, 0.05)" }} />
+              }
+            >
+              <StaysMap stays={filtered} onVisibleChange={setVisibleIds} />
+            </Suspense>
+            <p className="text-xs font-mono tabular-nums" style={{ color: "rgba(20, 18, 15, 0.45)" }}>
+              {listed.length} of {filtered.length} stays in view · pan or zoom to search an area
+            </p>
+          </div>
+        )}
 
         {/* Single contextual notice: demo content and/or table not live yet */}
         {(hasDemo || !tableReady) && (
@@ -201,9 +254,9 @@ const Stays = () => {
               <div key={i} className="h-80 rounded-2xl animate-pulse" style={{ background: "rgba(20, 18, 15, 0.05)" }} />
             ))}
           </div>
-        ) : filtered.length > 0 ? (
+        ) : listed.length > 0 ? (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filtered.map((stay, i) => (
+            {listed.map((stay, i) => (
               <StayCard key={stay.id} stay={stay} index={i} />
             ))}
           </div>
@@ -211,7 +264,7 @@ const Stays = () => {
           <div className="text-center py-16">
             <SearchX className="h-8 w-8 mx-auto mb-3" style={{ color: "rgba(20, 18, 15, 0.25)" }} />
             <p className="text-sm font-medium" style={{ color: "#14120F" }}>
-              No stays match these filters yet
+              {view === "map" && filtered.length > 0 ? "No stays in this part of the map" : "No stays match these filters yet"}
             </p>
             <p className="text-xs mt-1 mb-5" style={{ color: "rgba(20, 18, 15, 0.45)" }}>
               Know one? Add it, and it helps the next rider who comes through.

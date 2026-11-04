@@ -14,6 +14,7 @@ import TransportRentals from "@/components/planner/TransportRentals";
 import LocalPilotsSection from "@/components/northeast/LocalPilotsSection";
 import CulturalSpotlight, { CULTURAL_SPOTS } from "@/components/northeast/CulturalSpotlight";
 import CoPilotPanel from "@/components/planner/CoPilotPanel";
+import NightHaltDrawer from "@/components/planner/NightHaltDrawer";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -397,6 +398,13 @@ const PlanTrip = () => {
                           onRouteChange={tp.handleRouteChange}
                           initialWaypoints={tp.waypoints}
                         />
+                        <div className="mt-4">
+                          <NightHaltDrawer
+                            waypoints={tp.waypoints}
+                            routeData={tp.routeData}
+                            onAdd={tp.addStayAsNightHalt}
+                          />
+                        </div>
                       </CardContent>
                     </Card>
                   </motion.div>

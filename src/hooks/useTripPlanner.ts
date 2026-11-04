@@ -4,6 +4,8 @@ import { useMapInteraction } from '@/hooks/useMapInteraction';
 import { useTripAI } from '@/hooks/useTripAI';
 import { useTripPersistence } from '@/hooks/useTripPersistence';
 import { useCallback } from 'react';
+import { insertNightHalt } from '@/lib/geo/nightHalt';
+import type { Stay } from '@/types/stay';
 
 /* ------------------------------------------------------------------ */
 /*  Thin orchestrator — composes focused sub-hooks into a single       */
@@ -42,6 +44,21 @@ export function useTripPlanner() {
       return [...prev.slice(0, endIdx), wp, ...prev.slice(endIdx)];
     });
   }, [state]);
+
+  /** Add a homestay as a night-halt stop, placed in route order. */
+  const { setWaypoints, routeData } = state;
+  const addStayAsNightHalt = useCallback((stay: Stay) => {
+    if (stay.latitude == null || stay.longitude == null) return;
+    const halt = {
+      id: `stay-${stay.id}-${Date.now()}`,
+      name: stay.is_demo ? `Night halt: ${stay.village}` : `${stay.name}, ${stay.village}`,
+      address: `${stay.village}, ${stay.state}`,
+      lat: stay.latitude,
+      lng: stay.longitude,
+      type: 'waypoint' as const,
+    };
+    setWaypoints((prev) => insertNightHalt(prev, halt, routeData.coordinates));
+  }, [setWaypoints, routeData.coordinates]);
 
   return {
     // ---- Auth (from persistence) ----
@@ -96,6 +113,7 @@ export function useTripPlanner() {
     getDestinationRecommendations: ai.getDestinationRecommendations,
     generateBudgetBreakdown: ai.generateBudgetBreakdown,
     addStopByName,
+    addStayAsNightHalt,
 
     // ---- Persistence (from useTripPersistence) ----
     saving: persist.saving,
