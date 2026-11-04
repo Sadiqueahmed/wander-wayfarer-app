@@ -8,6 +8,8 @@ import { splitIntoDays } from "@/lib/route-intel/days";
 import { assessAms } from "@/lib/route-intel/ams";
 import { planDaylight, parseTripDate } from "@/lib/route-intel/daylight";
 import { assessVehicle, asVehicleKind } from "@/lib/route-intel/vehicle";
+import { assessScarcity, fetchRouteServices } from "@/lib/route-intel/scarcity";
+import { MAPBOX_TOKEN, isMapboxConfigured } from "@/config/mapbox";
 
 /** Cheap, stable identity for a route's geometry. */
 export function routeProfileKey(routeData: RouteData): string {
@@ -83,4 +85,23 @@ export function useRouteIntel({ routeData, durationMin, waypoints, overnightIds,
     error: profileQuery.error,
     result,
   };
+}
+
+/** Fuel stations, ATMs and the long stretches without them (Last Fuel & Cash radar). */
+export function useRouteScarcity(routeData: RouteData) {
+  const line = routeData.coordinates;
+  const enabled = !!line && line.length >= 2 && isMapboxConfigured;
+  const query = useQuery({
+    queryKey: ["route-services", routeProfileKey(routeData)],
+    queryFn: ({ signal }) => fetchRouteServices(line!, MAPBOX_TOKEN, signal),
+    enabled,
+    staleTime: 6 * 60 * 60_000,
+    gcTime: 30 * 60_000,
+    retry: 1,
+  });
+  const result = useMemo(
+    () => (query.data && line && line.length >= 2 ? assessScarcity(query.data, line) : null),
+    [query.data, line],
+  );
+  return { enabled, isLoading: enabled && query.isLoading, error: query.error, result };
 }

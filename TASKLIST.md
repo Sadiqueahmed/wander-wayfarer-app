@@ -166,7 +166,7 @@ Progress: [████████████████░░░░] ~84%
 - [x] **Device-Adaptive Layout Shell (Split-Screen vs. Apple Maps Bottom Sheet)**
 - [x] **Multi-Route Comparison & "Why / Why Not" Engine**
 - [x] **Vehicle Capability Filter**
-- [ ] **Last Fuel & Cash Scarcity Radar**
+- [x] **Last Fuel & Cash Scarcity Radar**: "Fuel & cash" in the `/plan` Route intelligence panel flags stretches of 80+ km (serious at 150+) with no fuel station or ATM within 2 km of the road, naming the last place to fill up / withdraw and the next one (`src/lib/route-intel/scarcity.ts`). Data from Mapbox category search in ~40 km boxes along the route (OpenStreetMap was tested and rejected: it misses the pumps in Bomdila, Dirang and Tawang). Warnings are included in offline packs.
 - [x] **Early Mountain Sunset Warning**
 - [x] **High-Altitude Acclimatization (AMS) Warning**
 - [x] **Smart Route Event Detection**

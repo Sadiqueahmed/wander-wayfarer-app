@@ -4,6 +4,7 @@
  *  - day plan with "leave by" times (4:30 PM mountain rule / sunset)
  *  - High-altitude (AMS) warnings with acclimatization halt suggestions
  *  - vehicle capability warnings (season + altitude + gradient)
+ *  - last fuel & cash radar (long stretches without pumps or ATMs)
  *  - 1-click GPX export
  * Alerts only appear when triggered (Contextual Disclosure).
  */
@@ -22,6 +23,8 @@ import {
   Plus,
   Info,
   WifiOff,
+  Fuel,
+  Banknote,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useStays } from "@/hooks/useStays";
@@ -34,7 +37,8 @@ import { requestPersistence, savePack } from "@/lib/offline/store";
 import { toast } from "sonner";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { RouteData, TripData, Waypoint } from "@/types";
-import { useRouteIntel } from "@/hooks/useRouteIntel";
+import { useRouteIntel, useRouteScarcity } from "@/hooks/useRouteIntel";
+import { GAP_WARN_KM, describeGap, type ScarcityResult } from "@/lib/route-intel/scarcity";
 import { isNightHalt } from "@/lib/geo/nightHalt";
 import type { ProfilePoint } from "@/lib/route-intel/elevation";
 import type { DrivingDay } from "@/lib/route-intel/days";
@@ -243,6 +247,61 @@ function Alert({
   );
 }
 
+/* ─── Last fuel & cash radar ─── */
+
+function FuelCashRadar({ isLoading, error, result }: { isLoading: boolean; error: unknown; result: ScarcityResult | null }) {
+  return (
+    <div className="space-y-2.5 pt-4" style={{ borderTop: `1px solid ${FAINT}` }}>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h4 className="text-sm font-semibold" style={{ color: INK }}>
+          Fuel &amp; cash
+        </h4>
+        {result && (
+          <p className="text-[11px] font-mono tabular-nums" style={{ color: MUTED }}>
+            {result.fuelCount} pumps · {result.atmCount} ATMs within 2 km
+          </p>
+        )}
+      </div>
+
+      {isLoading && (
+        <p className="flex items-center gap-2 text-xs py-2" style={{ color: MUTED }}>
+          <Loader2 className="h-4 w-4 animate-spin" /> Finding fuel stations and ATMs along the route…
+        </p>
+      )}
+
+      {!!error && !isLoading && (
+        <p className="flex items-start gap-2 text-xs rounded-lg p-3" style={{ background: "rgba(20,18,15,0.04)", color: MUTED }}>
+          <Info className="h-4 w-4 shrink-0" />
+          Couldn't check fuel and ATMs along this route right now. Fill up and carry cash before hill sections.
+        </p>
+      )}
+
+      {result &&
+        (result.gaps.length === 0 ? (
+          <p className="flex items-center gap-2 text-xs" style={{ color: "#047857" }}>
+            <CheckCircle2 className="h-4 w-4 shrink-0" /> Fuel and ATMs at least every {GAP_WARN_KM.fuel} km on this route.
+          </p>
+        ) : (
+          result.gaps.map((g) => {
+            const { title, detail } = describeGap(g);
+            return (
+              <Alert key={`${g.kind}-${Math.round(g.fromKm)}`} tone={g.tone} icon={g.kind === "fuel" ? Fuel : Banknote} title={title}>
+                <p>{detail}</p>
+              </Alert>
+            );
+          })
+        ))}
+
+      {result && (
+        <p className="text-[10px] leading-relaxed" style={{ color: "rgba(20, 18, 15, 0.4)" }}>
+          From Mapbox place listings within 2 km of the road. Small pumps and ATMs can be missing, and pumps in remote
+          areas sometimes run dry, so top up whenever you can.
+        </p>
+      )}
+    </div>
+  );
+}
+
 /* ─── Panel ─── */
 
 interface Props {
@@ -270,6 +329,7 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
     startDate: tripData.startDate,
     vehicleType: tripData.vehicleType,
   });
+  const scarcity = useRouteScarcity(routeData);
 
   const vehicle = asVehicleKind(tripData.vehicleType);
   const VehicleIcon = VEHICLE_ICONS[vehicle];
@@ -316,6 +376,10 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
       }
       for (const v of result?.vehicle ?? []) {
         alerts.push({ tone: "warning", title: `${vehicleLabel}: ${v.title}`, detail: v.detail });
+      }
+      for (const g of scarcity.result?.gaps ?? []) {
+        const { title, detail } = describeGap(g);
+        alerts.push({ tone: g.tone, title: `${g.kind === "fuel" ? "Fuel" : "Cash"}: ${title}`, detail });
       }
       const trip = tripWindow(tripData, durationMin);
       if (trip) {
@@ -406,7 +470,7 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
             Route intelligence
           </h3>
           <p className="text-xs" style={{ color: MUTED }}>
-            Altitude, daylight and vehicle checks for this plan
+            Altitude, daylight, vehicle, fuel and cash checks for this plan
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -609,6 +673,8 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
           </p>
         </>
       )}
+
+      {scarcity.enabled && <FuelCashRadar isLoading={scarcity.isLoading} error={scarcity.error} result={scarcity.result} />}
     </section>
   );
 };
