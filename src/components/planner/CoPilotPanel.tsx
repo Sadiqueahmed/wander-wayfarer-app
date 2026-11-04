@@ -139,6 +139,20 @@ const CoPilotPanel: React.FC<CoPilotPanelProps> = ({ tripContext, onAddStop, onS
         toast({ title: 'Co-Pilot failed', description: err.message, variant: 'destructive' });
       },
     });
+
+    // streamCopilot returns without onDone/onError when aborted, so settle here:
+    // keep any partial answer and mark it as stopped.
+    if (controller.signal.aborted) {
+      setStreaming(false);
+      setEntries((prev) =>
+        prev.map((e) =>
+          e.id === assistantId
+            ? { ...e, content: e.content.trim() ? `${e.content}\n\n(stopped)` : 'Stopped.' }
+            : e,
+        ),
+      );
+    }
+    if (abortRef.current === controller) abortRef.current = null;
   };
 
   const applySuggestion = async (s: CopilotSuggestion, key: string) => {
@@ -311,6 +325,7 @@ const CoPilotPanel: React.FC<CoPilotPanelProps> = ({ tripContext, onAddStop, onS
           <Button
             variant="outline"
             onClick={() => abortRef.current?.abort()}
+            aria-label="Stop the Co-Pilot answer"
             className="rounded-xl h-12 w-12 shrink-0"
           >
             <Square className="h-4 w-4" />

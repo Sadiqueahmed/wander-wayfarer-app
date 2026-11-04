@@ -22,31 +22,10 @@ import {
   Fuel,
   Coffee
 } from 'lucide-react';
+import type { DayItem, DayPlan } from '@/types';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 
-interface DayItem {
-  id: string;
-  type: 'leg' | 'poi' | 'note' | 'lodging' | 'photo' | 'fuel' | 'food';
-  title: string;
-  details?: string;
-  time?: string;
-  cost?: string;
-  lat?: number;
-  lng?: number;
-  distanceKm?: number;
-  durationMin?: number;
-}
-
-interface DayPlan {
-  id: string;
-  date?: string;
-  items: DayItem[];
-  summary: {
-    distanceKm: number;
-    durationMin: number;
-    estimatedCost: number;
-  };
-}
+// Shared with the planner state, the AI importer and the Co-Pilot day split.
 
 interface Waypoint {
   id: string;

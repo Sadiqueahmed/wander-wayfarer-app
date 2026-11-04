@@ -24,6 +24,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import SEO from "@/components/SEO";
 import { useTripPlanner } from "@/hooks/useTripPlanner";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
+import { splitDayPlan } from "@/lib/planner/splitDay";
+import { toast } from "sonner";
+import type { DayPlan } from "@/types";
 import PlannerBottomSheet from "@/components/planner/PlannerBottomSheet";
 import {
   TripManagementPanel,
@@ -91,6 +94,28 @@ const PlanTrip = () => {
   const [activeTab, setActiveTab] = useState("route");
   // Desktop left column and mobile sheet: planner tabs or trip settings.
   const [pane, setPane] = useState<"plan" | "trip">("plan");
+  // Plan pushed into Day by Day (AI itinerary import or a Co-Pilot day split).
+  const [importedDays, setImportedDays] = useState<DayPlan[] | null>(null);
+
+  const importAIDays = () => {
+    if (!tp.aiItineraryAsDays?.length) return;
+    setImportedDays([...tp.aiItineraryAsDays]);
+    setActiveTab("itinerary");
+    toast.success(`Imported ${tp.aiItineraryAsDays.length} days into Day by Day`);
+  };
+
+  const splitDay = (dayNumber: number) => {
+    const next = splitDayPlan(tp.dayPlans, dayNumber);
+    if (!next) {
+      toast.error(`Couldn't split day ${dayNumber}`, {
+        description: tp.dayPlans.length ? "That day has fewer than two items to divide." : "Open Day by Day first so there's a plan to split.",
+      });
+      return;
+    }
+    setImportedDays(next);
+    setActiveTab("itinerary");
+    toast.success(`Split day ${dayNumber} into two`, { description: `Your plan is now ${next.length} days.` });
+  };
 
   // The Map tab only exists on tablet; elsewhere the map is always on screen.
   useEffect(() => {
@@ -385,6 +410,7 @@ const PlanTrip = () => {
                       waypoints={tp.waypoints}
                       routeData={tp.routeData}
                       onDaysChange={tp.setDayPlans}
+                      importedDays={importedDays}
                     />
                   </motion.div>
                 </TabsContent>
@@ -406,6 +432,9 @@ const PlanTrip = () => {
                       hasStartDate={!!tp.tripData.startDate}
                       hasEndDate={!!tp.tripData.endDate}
                       onGenerate={tp.generateAIItinerary}
+                      onAbort={tp.abortItinerary}
+                      hasImportableDays={!!tp.aiItineraryAsDays?.length}
+                      onImportToDayByDay={importAIDays}
                     />
                   </motion.div>
                 </TabsContent>
@@ -416,6 +445,7 @@ const PlanTrip = () => {
                     <CoPilotPanel
                       tripContext={tp.copilotContext}
                       onAddStop={tp.addStopByName}
+                      onSplitDay={splitDay}
                     />
                   </motion.div>
                 </TabsContent>

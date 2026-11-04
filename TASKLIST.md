@@ -34,7 +34,7 @@ Progress: [████████████████░░░░] ~84%
 
 ---
 
-## Sprint 2: Core Elevation, Community Hearth & Mobile Readiness (~84% Complete)
+## Sprint 2: Core Elevation, Community Hearth & Mobile Readiness (100% Complete)
 
 ### ✅ Phase 3: The Signed-In Traveler Command Center (100% Complete)
 
@@ -192,6 +192,6 @@ Progress: [████████████████░░░░] ~84%
 ## Maintenance & Technical Debt
 - [ ] **Emergency Mechanic Directory needs verified data**: `src/data/emergencyMechanics.ts` entries are placeholders (patterned, partly duplicated numbers). Now labeled DEMO with Call / WhatsApp / Copy disabled (`MECHANICS_ARE_DEMO = true`). Replace with verified contacts, then flip the flag. Excluded from offline packs.
 - [ ] **RAG Guide Assistant**: Finish knowledge-base ingestion (~33/76 docs) and verify assistant chat widget.
-- [ ] **Trip Co-Pilot**: Add Co-Pilot tab to second PlanTrip tab list, pass `importedDays` to DayByDay, fix Stop button.
+- [x] **Trip Co-Pilot**: Co-Pilot tab present in the planning tab row; AI Plan → "Import to Day-by-Day" now feeds `importedDays`; AI Plan Stop button wired (`abortItinerary`); Co-Pilot Stop no longer leaves the chat stuck; Co-Pilot "split day" suggestions now split the plan (`src/lib/planner/splitDay.ts`).
 - [ ] **Nagaland ILP Gate Coordinates**: Review against official district administration sources.
 - [ ] **Translate Function**: Migrate Google Translate key away from Google Maps connector to unlink completely.
