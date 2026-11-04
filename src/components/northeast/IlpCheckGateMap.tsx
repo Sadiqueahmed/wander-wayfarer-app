@@ -9,6 +9,7 @@
  * cannot load.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
+import { escapeHtml } from "@/lib/escapeHtml";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -151,7 +152,7 @@ export default function IlpCheckGateMap({ className = "" }: { className?: string
         popupRef.current = new mapboxgl.Popup({ offset: 24 })
           .setLngLat([g.lng, g.lat])
           .setHTML(
-            `<div style="font:600 13px system-ui;padding:2px 4px">${g.name} Check Gate<div style="font:400 12px system-ui;color:#666;margin-top:2px">${g.district} district</div></div>`
+            `<div style="font:600 13px system-ui;padding:2px 4px">${escapeHtml(g.name)} Check Gate<div style="font:400 12px system-ui;color:#666;margin-top:2px">${escapeHtml(g.district)} district</div></div>`
           )
           .addTo(map);
       });
@@ -170,9 +171,9 @@ export default function IlpCheckGateMap({ className = "" }: { className?: string
           popupRef.current = new mapboxgl.Popup({ offset: 24 })
             .setLngLat([p.lng, p.lat])
             .setHTML(
-              `<div style="font:600 13px system-ui;padding:2px 4px">${p.name}<div style="font:400 12px system-ui;color:#666;margin-top:2px">${
+              `<div style="font:600 13px system-ui;padding:2px 4px">${escapeHtml(p.name)}<div style="font:400 12px system-ui;color:#666;margin-top:2px">${escapeHtml(
                 p.entryPoint ? `Entry via ${p.entryPoint} gate` : active.placeLegend
-              }</div></div>`
+              )}</div></div>`
             )
             .addTo(map);
         });

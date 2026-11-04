@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { escapeHtml } from '@/lib/escapeHtml';
 import mapboxgl from 'mapbox-gl';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -252,7 +253,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           : '#3b82f6';
 
       const popup = new mapboxgl.Popup({ offset: 10 }).setHTML(
-        `<div class="p-2"><h4 class="font-bold text-xs">${poi.name}</h4><p class="text-[10px] text-gray-500 capitalize">${poi.type.replace('-', ' ')}</p></div>`
+        `<div class="p-2"><h4 class="font-bold text-xs">${escapeHtml(poi.name)}</h4><p class="text-[10px] text-gray-500 capitalize">${escapeHtml(poi.type.replace('-', ' '))}</p></div>`
       );
 
       const marker = new mapboxgl.Marker({ element: el })
@@ -288,9 +289,9 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
         const popup = new mapboxgl.Popup({ offset: 12 }).setHTML(
           `<div class="p-2.5 max-w-[200px]">
-            <h4 class="font-bold text-xs">${poi.name}</h4>
-            <p class="text-[11px] font-semibold mt-0.5" style="color:${bikerPinColor[poi.type]}">${typeLabel}</p>
-            <p class="text-[10px] text-gray-600 mt-1">${poi.description}</p>
+            <h4 class="font-bold text-xs">${escapeHtml(poi.name)}</h4>
+            <p class="text-[11px] font-semibold mt-0.5" style="color:${escapeHtml(bikerPinColor[poi.type])}">${escapeHtml(typeLabel)}</p>
+            <p class="text-[10px] text-gray-600 mt-1">${escapeHtml(poi.description)}</p>
           </div>`
         );
 
@@ -333,9 +334,9 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
         const popup = new mapboxgl.Popup({ offset: 12 }).setHTML(
           `<div class="p-2 max-w-[220px]">
-            <div class="text-xs font-bold">${icon} ${stop.name}</div>
-            <div class="text-[10px] text-gray-500 capitalize mt-0.5">${stop.category.replace('-', ' ')}</div>
-            ${stop.must_try ? `<div class="text-[10px] text-amber-700 mt-1 font-medium">⭐ ${stop.must_try}</div>` : ''}
+            <div class="text-xs font-bold">${escapeHtml(icon)} ${escapeHtml(stop.name)}</div>
+            <div class="text-[10px] text-gray-500 capitalize mt-0.5">${escapeHtml(String(stop.category).replace('-', ' '))}</div>
+            ${stop.must_try ? `<div class="text-[10px] text-amber-700 mt-1 font-medium">⭐ ${escapeHtml(stop.must_try)}</div>` : ''}
             ${crowdBadge ? `<div class="text-[10px] text-gray-600 mt-0.5">${crowdBadge}</div>` : ''}
           </div>`
         );
