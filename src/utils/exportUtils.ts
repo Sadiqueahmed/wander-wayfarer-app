@@ -1,8 +1,9 @@
 import jsPDF from 'jspdf';
+import { withSafeText } from "@/lib/pdf/safeText";
 import type { Trip, DBWaypoint as Waypoint } from '@/types';
 
 export const exportTripAsPDF = async (trip: Trip) => {
-  const pdf = new jsPDF();
+  const pdf = withSafeText(new jsPDF());
   const pageWidth = pdf.internal.pageSize.getWidth();
   const margin = 20;
   let yPosition = margin;
@@ -153,7 +154,7 @@ export interface RentalVoucher {
 }
 
 export const exportRentalVoucherPdf = (voucher: RentalVoucher) => {
-  const pdf = new jsPDF();
+  const pdf = withSafeText(new jsPDF());
   const pageWidth = pdf.internal.pageSize.getWidth();
   const margin = 20;
   let y = margin;

@@ -20,6 +20,7 @@ import { PERMIT_DATA, type PermitInfo } from "@/components/northeast/PermitGate"
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import jsPDF from "jspdf";
+import { withSafeText } from "@/lib/pdf/safeText";
 
 interface UserDetails {
   fullName: string;
@@ -305,7 +306,7 @@ const ILPDraftGenerator = ({
   const generateDraft = async () => {
     setGenerating(true);
     try {
-      const pdf = new jsPDF();
+      const pdf = withSafeText(new jsPDF());
       const pageW = pdf.internal.pageSize.getWidth();
       const margin = 18;
       let y = margin;

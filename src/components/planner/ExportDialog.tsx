@@ -13,6 +13,7 @@ import {
   TreePine, Info, ChevronRight, Shield
 } from 'lucide-react';
 import jsPDF from 'jspdf';
+import { withSafeText } from "@/lib/pdf/safeText";
 import { useToast } from '@/hooks/use-toast';
 import { getStaticMapUrl } from '@/lib/mapbox/staticMap';
 
@@ -428,7 +429,7 @@ const ExportDialog: React.FC<ExportDialogProps> = ({
   const generatePDF = async () => {
     setExporting('pdf');
     try {
-      const pdf = new jsPDF();
+      const pdf = withSafeText(new jsPDF());
       const m = 18;
       const pw = pdf.internal.pageSize.getWidth();
       const ph = pdf.internal.pageSize.getHeight();
