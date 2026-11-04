@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
+import MapUnavailable from '@/components/maps/MapUnavailable';
 import mapboxgl from 'mapbox-gl';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -10,6 +11,7 @@ import {
   MAP_STYLES,
   NORTHEAST_CENTER,
   isValidCoordinate,
+  createMapSafely,
 } from '@/config/mapbox';
 import { searchPlaces, reverseGeocode, type GeocodeResult } from '@/lib/mapbox/geocoding';
 import { toast } from 'sonner';
@@ -32,6 +34,7 @@ const MapPickerModal: React.FC<MapPickerModalProps> = ({
   const marker = useRef<mapboxgl.Marker | null>(null);
 
   const [searchQuery, setSearchQuery] = useState('');
+  const [mapUnavailable, setMapUnavailable] = useState(false);
   const [searchResults, setSearchResults] = useState<GeocodeResult[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [selectedLocation, setSelectedLocation] = useState<{
@@ -58,12 +61,16 @@ const MapPickerModal: React.FC<MapPickerModalProps> = ({
 
     mapboxgl.accessToken = MAPBOX_TOKEN;
 
-    const mapInstance = new mapboxgl.Map({
+    const mapInstance = createMapSafely({
       container: mapContainer.current,
       style: MAP_STYLES.outdoors,
       center: initCenter,
       zoom: 6,
     });
+    if (!mapInstance) {
+      setMapUnavailable(true);
+      return;
+    }
 
     mapInstance.addControl(new mapboxgl.NavigationControl(), 'top-right');
 
@@ -229,6 +236,7 @@ const MapPickerModal: React.FC<MapPickerModalProps> = ({
         {/* Map view */}
         <div className="flex-1 relative min-h-[300px]">
           <div ref={mapContainer} className="w-full h-full" />
+          {mapUnavailable && <MapUnavailable />}
           <div className="absolute top-3 left-3 bg-background/90 backdrop-blur px-3 py-1.5 rounded-full border shadow-sm text-xs font-medium pointer-events-none">
             Click anywhere on the map to set a pin
           </div>

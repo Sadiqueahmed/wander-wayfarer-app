@@ -39,6 +39,8 @@ import {
   MAP_COLORS,
   isValidCoordinate,
   MAPBOX_NOT_CONFIGURED_MESSAGE,
+  createMapSafely,
+  MAP_DEVICE_UNSUPPORTED_MESSAGE,
 } from '@/config/mapbox';
 import { searchPlaces } from '@/lib/mapbox/geocoding';
 import { useSosRequests, SosRequest } from '@/hooks/useSosRequests';
@@ -188,12 +190,16 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
     mapboxgl.accessToken = MAPBOX_TOKEN;
 
-    const mapInstance = new mapboxgl.Map({
+    const mapInstance = createMapSafely({
       container: mapContainer.current,
       style: MAP_STYLES.outdoors,
       center: [initialCenter.lng, initialCenter.lat],
       zoom: initialZoom,
     });
+    if (!mapInstance) {
+      setMapError(MAP_DEVICE_UNSUPPORTED_MESSAGE);
+      return;
+    }
 
     if (showControls) {
       mapInstance.addControl(new mapboxgl.NavigationControl(), 'top-right');

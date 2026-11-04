@@ -13,6 +13,8 @@ import {
   MAP_STYLES,
   NORTHEAST_CENTER,
   MAPBOX_NOT_CONFIGURED_MESSAGE,
+  createMapSafely,
+  MAP_DEVICE_UNSUPPORTED_MESSAGE,
 } from '@/config/mapbox';
 
 /* ─── Tribal regions: approximate polygon boundaries ─── */
@@ -299,12 +301,16 @@ const NortheastCulturalMap: React.FC<NortheastCulturalMapProps> = ({ className =
 
     mapboxgl.accessToken = MAPBOX_TOKEN;
 
-    const mapInstance = new mapboxgl.Map({
+    const mapInstance = createMapSafely({
       container: mapContainer.current,
       style: MAP_STYLES.outdoors,
       center: NORTHEAST_CENTER,
       zoom: 6.8,
     });
+    if (!mapInstance) {
+      setMapError(MAP_DEVICE_UNSUPPORTED_MESSAGE);
+      return;
+    }
 
     mapInstance.addControl(new mapboxgl.NavigationControl(), 'top-right');
 

@@ -14,7 +14,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ShieldCheck, MapPin, Search, ExternalLink, Navigation, Landmark } from "lucide-react";
-import { useMapbox, MAPBOX_STYLE, createPinMarkerEl } from "@/config/mapbox";
+import { useMapbox, MAPBOX_STYLE, createPinMarkerEl, createMapSafely } from "@/config/mapbox";
+import MapUnavailable from "@/components/maps/MapUnavailable";
 import type mapboxgl from "mapbox-gl";
 import {
   ILP_CHECK_GATES,
@@ -96,17 +97,23 @@ export default function IlpCheckGateMap({ className = "" }: { className?: string
   }, [query, district, active]);
 
   const [mapReady, setMapReady] = useState(false);
+  const [mapUnavailable, setMapUnavailable] = useState(false);
 
   // Initialise the map once
   useEffect(() => {
     if (!isLoaded || !mapboxgl || !containerRef.current || mapRef.current) return;
 
-    mapRef.current = new mapboxgl.Map({
+    const created = createMapSafely({
       container: containerRef.current,
       style: MAPBOX_STYLE,
       center: [active.center.lng, active.center.lat],
       zoom: active.zoom,
     });
+    if (!created) {
+      setMapUnavailable(true);
+      return;
+    }
+    mapRef.current = created;
     mapRef.current.addControl(new mapboxgl.FullscreenControl(), 'bottom-right');
     mapRef.current.on('load', () => setMapReady(true));
 
@@ -266,7 +273,10 @@ export default function IlpCheckGateMap({ className = "" }: { className?: string
               </div>
             ) : (
               <>
-                <div ref={containerRef} className="h-[320px] sm:h-[460px] w-full" />
+                <div className="relative">
+                  <div ref={containerRef} className="h-[320px] sm:h-[460px] w-full" />
+                  {mapUnavailable && <MapUnavailable />}
+                </div>
                 {!mapReady && (
                   <div className="absolute inset-0 flex items-center justify-center bg-muted/40 text-sm text-muted-foreground">
                     Loading map…

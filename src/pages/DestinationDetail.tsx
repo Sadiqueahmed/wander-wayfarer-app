@@ -12,7 +12,8 @@ import { Separator } from "@/components/ui/separator";
 import { geocodeAddress } from '@/lib/mapsService';
 import { supabase } from "@/integrations/supabase/client";
 import mapboxgl from "mapbox-gl";
-import { MAPBOX_TOKEN, isMapboxConfigured, MAP_STYLES } from "@/config/mapbox";
+import { MAPBOX_TOKEN, isMapboxConfigured, MAP_STYLES, createMapSafely } from "@/config/mapbox";
+import MapUnavailable from "@/components/maps/MapUnavailable";
 import { searchPlaces } from "@/lib/mapbox/geocoding";
 import { toast } from "sonner";
 import SEO from "@/components/SEO";
@@ -71,6 +72,7 @@ const DestinationDetail = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const mapRef = useRef<HTMLDivElement>(null);
+  const [mapUnavailable, setMapUnavailable] = useState(false);
   const [dest, setDest] = useState<Destination | null>(null);
   const [loading, setLoading] = useState(true);
   const [reviews, setReviews] = useState<Review[]>([]);
@@ -148,12 +150,16 @@ const DestinationDetail = () => {
     if (!mapRef.current || !isMapboxConfigured) return;
     mapboxgl.accessToken = MAPBOX_TOKEN;
 
-    const mapInstance = new mapboxgl.Map({
+    const mapInstance = createMapSafely({
       container: mapRef.current,
       style: MAP_STYLES.outdoors,
       center: [lng, lat],
       zoom: 12,
     });
+    if (!mapInstance) {
+      setMapUnavailable(true);
+      return;
+    }
 
     mapInstance.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "top-right");
 
@@ -582,7 +588,10 @@ const DestinationDetail = () => {
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-0">
-                <div ref={mapRef} className="h-64 min-h-[256px] w-full rounded-b-xl overflow-hidden" />
+                <div className="relative">
+                  <div ref={mapRef} className="h-64 min-h-[256px] w-full rounded-b-xl overflow-hidden" />
+                  {mapUnavailable && <MapUnavailable />}
+                </div>
               </CardContent>
             </Card>
 
