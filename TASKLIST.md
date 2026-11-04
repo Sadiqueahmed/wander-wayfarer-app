@@ -14,7 +14,7 @@ Progress: [████████████████░░░░] ~84%
 ✅ Sprint 2 — Phase 4C: Explorer Profile & Digital Glovebox (/profile) (100% DONE)
 ✅ Sprint 2 — Phase 4E: Native Mobile App Shell & Bottom Navigation (100% DONE)
 ✅ Sprint 2 — Phase 4D: Northeast Stays & Viral Cottages Hub (/stays) (100% DONE)
-🔄 Sprint 3: Route Intelligence, Multi-Route Engine & Survival Architecture (IN PROGRESS: 6/12 Phase 5 items)
+🔄 Sprint 3: Route Intelligence, Multi-Route Engine & Survival Architecture (IN PROGRESS: 7/12 Phase 5 items; Phase 6 done)
 ```
 
 ---
@@ -169,7 +169,7 @@ Progress: [████████████████░░░░] ~84%
 - [ ] **Last Fuel & Cash Scarcity Radar**
 - [x] **Early Mountain Sunset Warning**
 - [x] **High-Altitude Acclimatization (AMS) Warning**
-- [ ] **Smart Route Event Detection**
+- [x] **Smart Route Event Detection**
 - [ ] **Scenic Pull-Over & Photo-Spot Pins**
 - [ ] **Zero-Signal Offline Corridor Caching**
 - [x] **1-Click GPX Track Export**
@@ -178,8 +178,9 @@ Progress: [████████████████░░░░] ~84%
 - [ ] **Convoy Pack Link**
 
 ### Phase 6: Northeast Events & Scarcity Data Engine (`northeast_events`)
-- [ ] Supabase table & pre-seeded dataset for Top 10 Northeast festivals.
-- [ ] Lifecycle state machine (`upcoming` → `live_now` → `concluded`).
+- [x] Supabase table & pre-seeded dataset for Top 10 Northeast festivals.
+- [x] Lifecycle state machine (`upcoming` → `live_now` → `concluded`).
+- **Status note**: `northeast_events` holds one row per festival edition (11 seeded: Hornbill, Cherry Blossom, Sangai, Nyokum, Aoling, Mopin, Bohag Bihu, Moatsu, Ambubachi, Dree, Solung) with `date_status` = confirmed / fixed_annual / expected, and the UI labels non-confirmed dates. Dates checked 2026-11-04 (fixed Cherry Blossom: Nov 20–21, not Nov 14–17). Ticket links, camping and taxi-union details are intentionally empty until official sources exist. Migration `supabase/migrations/20261104130000_northeast_events.sql` written but NOT yet applied (the app uses the bundled seed until then). FestivalSpotlight now reads this data; `/plan` shows a festival banner when trip dates + route overlap an event.
 
 ### Phase 7: Design Standards & Responsive QA
 - [ ] Audit 100% monochrome Lucide line icons.

@@ -32,7 +32,7 @@ Master Plan Progress: [████████████████░░░
 ✅ Sprint 2 — Phases 3–4C: Command Center, Discovery Portal, Community Hearth & Profile (100% DONE)
 ✅ Sprint 2 — Phase 4E: Native Mobile App Shell & Bottom Nav (100% DONE)
 ✅ Sprint 2 — Phase 4D: Viral Stays & Cottages Hub (100% DONE)
-🔄 Sprint 3: Route Intelligence & Survival Architecture (IN PROGRESS: 6/12 Phase 5 items)
+🔄 Sprint 3: Route Intelligence & Survival Architecture (IN PROGRESS: 7/12 Phase 5 items; Phase 6 done)
 ```
 
 ---
@@ -186,7 +186,7 @@ Master Plan Progress: [████████████████░░░
 - [ ] **Last Fuel & Cash Scarcity Radar**: Identify and pin last reliable fuel pump and ATM before remote valleys.
 - [x] **Early Mountain Sunset Warning**: The 4:30 PM rule calculation against local sunset with recommended departure time.
 - [x] **High-Altitude Acclimatization (AMS) Warning**: Detect >2,500m elevation gain in 24 hours; suggest safe halts (Dirang/Bomdila).
-- [ ] **Smart Route Event Detection**: Intercept banner when route dates/stops overlap with regional festivals.
+- [x] **Smart Route Event Detection**: Intercept banner when route dates/stops overlap with regional festivals.
 - [ ] **Scenic Pull-Over & Photo-Spot Pins**: Curated 10-minute viewpoint stops.
 - [ ] **Zero-Signal Offline Corridor Caching**: 1-click IndexedDB caching of route notes, contacts, and offline fallback view.
 - [x] **1-Click GPX Track Export**: Download `.gpx` waypoint file for Garmin Zūmo, Beeline Moto, GPS units.
@@ -195,8 +195,9 @@ Master Plan Progress: [████████████████░░░
 - [ ] **Convoy Pack Link**: 6-character room code for group tracking in fog.
 
 #### Phase 6: Northeast Events & Scarcity Data Engine (`northeast_events`)
-- [ ] Supabase table & pre-seeded dataset for Top 10 Northeast festivals with camping, taxi union, and ticket links.
-- [ ] Lifecycle state machine (`upcoming` → `live_now` → `concluded`).
+- [x] Supabase table & pre-seeded dataset for Top 10 Northeast festivals with camping, taxi union, and ticket links.
+- [x] Lifecycle state machine (`upcoming` → `live_now` → `concluded`).
+- **Status note**: `northeast_events` holds one row per festival edition (11 seeded: Hornbill, Cherry Blossom, Sangai, Nyokum, Aoling, Mopin, Bohag Bihu, Moatsu, Ambubachi, Dree, Solung) with `date_status` = confirmed / fixed_annual / expected, and the UI labels non-confirmed dates. Dates checked 2026-11-04 (fixed Cherry Blossom: Nov 20–21, not Nov 14–17). Ticket links, camping and taxi-union details are intentionally empty until official sources exist. Migration `supabase/migrations/20261104130000_northeast_events.sql` written but NOT yet applied (the app uses the bundled seed until then). FestivalSpotlight now reads this data; `/plan` shows a festival banner when trip dates + route overlap an event.
 
 #### Phase 7: Design Standards & Responsive QA
 - [ ] Audit 100% monochrome Lucide line icons.

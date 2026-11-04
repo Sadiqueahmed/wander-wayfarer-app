@@ -17,6 +17,7 @@ import CoPilotPanel from "@/components/planner/CoPilotPanel";
 import NightHaltDrawer from "@/components/planner/NightHaltDrawer";
 import RouteIntelPanel from "@/components/planner/RouteIntelPanel";
 import RouteOptions from "@/components/planner/RouteOptions";
+import RouteEventBanner from "@/components/planner/RouteEventBanner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -335,6 +336,14 @@ const PlanTrip = () => {
                           initialWaypoints={tp.waypoints}
                           selectedRouteIndex={tp.selectedRouteIndex}
                         />
+                        <div className="mt-4 empty:hidden">
+                          <RouteEventBanner
+                            routeData={tp.routeData}
+                            tripData={tp.tripData}
+                            durationMin={tp.adjustedDuration}
+                            onAddStop={tp.addNightHalt}
+                          />
+                        </div>
                         {tp.routeOptions.length > 1 && (
                           <div className="mt-4">
                             <RouteOptions

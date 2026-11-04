@@ -921,6 +921,81 @@ export type Database = {
         }
         Relationships: []
       }
+      northeast_events: {
+        Row: {
+          community: string | null
+          created_at: string
+          date_status: string
+          edition_year: number
+          end_date: string
+          id: string
+          image_url: string | null
+          is_published: boolean
+          latitude: number | null
+          longitude: number | null
+          match_radius_km: number
+          name: string
+          plan_destination: string
+          slug: string
+          source_url: string | null
+          start_date: string
+          state: string
+          summary: string
+          ticket_url: string | null
+          travel_notes: string | null
+          updated_at: string
+          venue: string
+        }
+        Insert: {
+          community?: string | null
+          created_at?: string
+          date_status: string
+          edition_year: number
+          end_date: string
+          id?: string
+          image_url?: string | null
+          is_published?: boolean
+          latitude?: number | null
+          longitude?: number | null
+          match_radius_km?: number
+          name: string
+          plan_destination: string
+          slug: string
+          source_url?: string | null
+          start_date: string
+          state: string
+          summary: string
+          ticket_url?: string | null
+          travel_notes?: string | null
+          updated_at?: string
+          venue: string
+        }
+        Update: {
+          community?: string | null
+          created_at?: string
+          date_status?: string
+          edition_year?: number
+          end_date?: string
+          id?: string
+          image_url?: string | null
+          is_published?: boolean
+          latitude?: number | null
+          longitude?: number | null
+          match_radius_km?: number
+          name?: string
+          plan_destination?: string
+          slug?: string
+          source_url?: string | null
+          start_date?: string
+          state?: string
+          summary?: string
+          ticket_url?: string | null
+          travel_notes?: string | null
+          updated_at?: string
+          venue?: string
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           actor_id: string | null
