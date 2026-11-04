@@ -12,6 +12,9 @@ export function useTripState() {
   const [waypoints, setWaypoints] = useState<Waypoint[]>([]);
   const [routeData, setRouteData] = useState<RouteData>({});
   const [dayPlans, setDayPlans] = useState<DayPlan[]>([]);
+  /** Recommended route + Mapbox alternatives, and which one is active. */
+  const [routeOptions, setRouteOptions] = useState<RouteData[]>([]);
+  const [selectedRouteIndex, setSelectedRouteIndex] = useState(0);
 
   /* ---- derived values ------------------------------------------- */
   const permitStates = useMemo(() => {
@@ -74,6 +77,10 @@ export function useTripState() {
     setRouteData,
     dayPlans,
     setDayPlans,
+    routeOptions,
+    setRouteOptions,
+    selectedRouteIndex,
+    setSelectedRouteIndex,
 
     // Derived values
     permitStates,

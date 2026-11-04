@@ -14,7 +14,7 @@ Progress: [████████████████░░░░] ~84%
 ✅ Sprint 2 — Phase 4C: Explorer Profile & Digital Glovebox (/profile) (100% DONE)
 ✅ Sprint 2 — Phase 4E: Native Mobile App Shell & Bottom Navigation (100% DONE)
 ✅ Sprint 2 — Phase 4D: Northeast Stays & Viral Cottages Hub (/stays) (100% DONE)
-🔄 Sprint 3: Route Intelligence, Multi-Route Engine & Survival Architecture (IN PROGRESS: 4/12 Phase 5 items)
+🔄 Sprint 3: Route Intelligence, Multi-Route Engine & Survival Architecture (IN PROGRESS: 5/12 Phase 5 items)
 ```
 
 ---
@@ -164,7 +164,7 @@ Progress: [████████████████░░░░] ~84%
 
 ### Phase 5: Trip Planner (`/plan`) Route Intelligence & Multi-Route Comparison
 - [ ] **Device-Adaptive Layout Shell (Split-Screen vs. Apple Maps Bottom Sheet)**
-- [ ] **Multi-Route Comparison & "Why / Why Not" Engine**
+- [x] **Multi-Route Comparison & "Why / Why Not" Engine**
 - [x] **Vehicle Capability Filter**
 - [ ] **Last Fuel & Cash Scarcity Radar**
 - [x] **Early Mountain Sunset Warning**
@@ -173,7 +173,7 @@ Progress: [████████████████░░░░] ~84%
 - [ ] **Scenic Pull-Over & Photo-Spot Pins**
 - [ ] **Zero-Signal Offline Corridor Caching**
 - [x] **1-Click GPX Track Export**
-- **Status note**: Route Intelligence panel in the `/plan` Route tab (`src/components/planner/RouteIntelPanel.tsx`, logic in `src/lib/route-intel/`): Open-Meteo elevation profile, driving-day plan honoring overnight stops, CDC-style sleeping-altitude AMS rules with one-click acclimatization halts, 4:30 PM / sunset "leave by" times, season + altitude + gradient vehicle warnings, GPX 1.1 (wpt + rte + trk).
+- **Status note**: Route Intelligence panel in the `/plan` Route tab (`src/components/planner/RouteIntelPanel.tsx`, logic in `src/lib/route-intel/`): Open-Meteo elevation profile, driving-day plan honoring overnight stops, CDC-style sleeping-altitude AMS rules with one-click acclimatization halts, 4:30 PM / sunset "leave by" times, season + altitude + gradient vehicle warnings, GPX 1.1 (wpt + rte + trk). Multi-route: Mapbox alternatives (start→end only) compared on distance, hill-adjusted time, peak and climbing with relative "why take / why avoid" reasons; active route amber, alternatives slate and clickable on the map. Elevation is capped at 100 points per route to stay within Open-Meteo's 600-coordinates/min free limit, median-smoothed, and peak claims are suppressed when routes share the same summit.
 - [ ] **BRO Snow & Pass Clearance Radar**
 - [ ] **Convoy Pack Link**
 

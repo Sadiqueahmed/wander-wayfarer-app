@@ -55,6 +55,8 @@ export interface RouteData {
   steps?: RouteStep[];
   /** Decoded route geometry. */
   coordinates?: LatLng[];
+  /** Major roads used, e.g. "NH27, NH13". */
+  summary?: string;
 }
 
 export type POIType = 'fuel' | 'food';

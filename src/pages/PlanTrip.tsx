@@ -16,6 +16,7 @@ import CulturalSpotlight, { CULTURAL_SPOTS } from "@/components/northeast/Cultur
 import CoPilotPanel from "@/components/planner/CoPilotPanel";
 import NightHaltDrawer from "@/components/planner/NightHaltDrawer";
 import RouteIntelPanel from "@/components/planner/RouteIntelPanel";
+import RouteOptions from "@/components/planner/RouteOptions";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -398,7 +399,19 @@ const PlanTrip = () => {
                         <RoutePlanner
                           onRouteChange={tp.handleRouteChange}
                           initialWaypoints={tp.waypoints}
+                          selectedRouteIndex={tp.selectedRouteIndex}
                         />
+                        {tp.routeOptions.length > 1 && (
+                          <div className="mt-4">
+                            <RouteOptions
+                              options={tp.routeOptions}
+                              selectedIndex={tp.selectedRouteIndex}
+                              onSelect={tp.setSelectedRouteIndex}
+                              durationFactor={tp.isHillRoute ? 1.5 : 1}
+                              startDate={tp.tripData.startDate}
+                            />
+                          </div>
+                        )}
                         <div className="mt-4">
                           <NightHaltDrawer
                             waypoints={tp.waypoints}
@@ -451,6 +464,9 @@ const PlanTrip = () => {
                       onCancelPicker={tp.cancelPicker}
                       onWaypointDrag={tp.handleWaypointDrag}
                       onLocationSelect={tp.handleMapLocationSelect}
+                      routeOptions={tp.routeOptions}
+                      selectedRouteIndex={tp.selectedRouteIndex}
+                      onSelectRoute={tp.setSelectedRouteIndex}
                     />
                   </motion.div>
                 </TabsContent>

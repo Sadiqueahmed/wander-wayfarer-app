@@ -48,7 +48,7 @@ export const MAP_COLORS = {
   start: '#10B981',
   end: '#EF4444',
   waypoint: '#3B82F6',
-  route: '#F97316',
+  route: '#D97706', // amber-gold: the active route
   routeCasing: '#7C2D12',
   fuel: '#2563EB',
   food: '#F59E0B',

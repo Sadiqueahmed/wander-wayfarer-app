@@ -25,6 +25,9 @@ interface MapTabPanelProps {
   onCancelPicker: () => void;
   onWaypointDrag: (id: string, lat: number, lng: number) => void;
   onLocationSelect: (lat: number, lng: number, address: string) => void;
+  routeOptions?: RouteData[];
+  selectedRouteIndex?: number;
+  onSelectRoute?: (index: number) => void;
 }
 
 export default function MapTabPanel({
@@ -43,6 +46,9 @@ export default function MapTabPanel({
   onCancelPicker,
   onWaypointDrag,
   onLocationSelect,
+  routeOptions,
+  selectedRouteIndex,
+  onSelectRoute,
 }: MapTabPanelProps) {
   const mapContainerRef = useRef<HTMLDivElement>(null);
 
@@ -160,6 +166,9 @@ export default function MapTabPanel({
               showPOIs={showPOIs}
               poiFilters={poiFilters}
               onLocationSelect={onLocationSelect}
+              routeOptions={routeOptions}
+              selectedRouteIndex={selectedRouteIndex}
+              onSelectRoute={onSelectRoute}
             />
           )}
         </div>

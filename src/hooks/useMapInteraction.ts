@@ -22,9 +22,17 @@ export function useMapInteraction(state: TripState) {
 
   /* ---- handlers -------------------------------------------------- */
   const handleRouteChange = useCallback(
-    (newWaypoints: Waypoint[], newRouteData: import('@/types').RouteData) => {
+    (
+      newWaypoints: Waypoint[],
+      newRouteData: import('@/types').RouteData,
+      choice?: import('@/components/planner/RoutePlanner').RouteChoice,
+    ) => {
       state.setWaypoints(newWaypoints);
       state.setRouteData(newRouteData);
+      if (choice) {
+        state.setRouteOptions(choice.options);
+        state.setSelectedRouteIndex(choice.selectedIndex);
+      }
       updateWaypoints(
         newWaypoints.map((wp, index) => ({
           id: wp.id,
@@ -36,7 +44,7 @@ export function useMapInteraction(state: TripState) {
         })),
       );
     },
-    [state.setWaypoints, state.setRouteData, updateWaypoints],
+    [state.setWaypoints, state.setRouteData, state.setRouteOptions, state.setSelectedRouteIndex, updateWaypoints],
   );
 
   const handleMapLocationSelect = useCallback(

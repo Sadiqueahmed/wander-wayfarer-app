@@ -27,11 +27,18 @@ interface MapCanvasProps {
   poiFilters?: { fuel: boolean; food: boolean };
   isPickerMode?: boolean;
   className?: string;
+  /** All route options (recommended + alternatives); non-selected ones are drawn muted. */
+  routeOptions?: RouteData[];
+  selectedRouteIndex?: number;
+  onSelectRoute?: (index: number) => void;
 }
 
 const ROUTE_SOURCE_ID = 'tripweave-route-source';
 const ROUTE_CASING_LAYER_ID = 'tripweave-route-casing';
 const ROUTE_LINE_LAYER_ID = 'tripweave-route-line';
+const ALT_SOURCE_ID = 'tripweave-alt-routes-source';
+const ALT_LAYER_ID = 'tripweave-alt-routes';
+const ALT_ROUTE_COLOR = '#64748B';
 
 export const MapCanvas: React.FC<MapCanvasProps> = ({
   waypoints,
@@ -42,7 +49,17 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
   poiFilters = { fuel: false, food: false },
   isPickerMode = false,
   className = '',
+  routeOptions = [],
+  selectedRouteIndex = 0,
+  onSelectRoute,
 }) => {
+  const onSelectRouteRef = useRef(onSelectRoute);
+  onSelectRouteRef.current = onSelectRoute;
+  // Bumped on every style load: setStyle() wipes custom sources/layers, so
+  // route effects must re-run to re-add them.
+  const [styleVersion, setStyleVersion] = useState(0);
+  // Layer listeners survive setStyle(); register them only once per map.
+  const altHandlersBoundRef = useRef(false);
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
   const markersRef = useRef<{ [id: string]: mapboxgl.Marker }>({});
@@ -80,6 +97,7 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
       setIsMapLoaded(true);
       map.current = mapInstance;
     });
+    mapInstance.on('style.load', () => setStyleVersion((v) => v + 1));
 
     mapInstance.on('error', (e) => {
       console.error('[Mapbox GL] Map error:', e);
@@ -92,6 +110,7 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
       setIsMapLoaded(false);
       mapInstance.remove();
       map.current = null;
+      altHandlersBoundRef.current = false;
     };
   }, []);
 
@@ -292,7 +311,52 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
     } else {
       source.setData(geojsonData);
     }
-  }, [routeData?.coordinates, isMapLoaded]);
+  }, [routeData?.coordinates, isMapLoaded, styleVersion]);
+
+  // Alternative routes (muted, clickable to select), drawn beneath the active route.
+  useEffect(() => {
+    if (!map.current || !isMapLoaded) return;
+    const m = map.current;
+    const data: GeoJSON.FeatureCollection<GeoJSON.LineString, { index: number }> = {
+      type: 'FeatureCollection',
+      features: routeOptions
+        .map((r, index) => ({ r, index }))
+        .filter(({ r, index }) => index !== selectedRouteIndex && (r.coordinates?.length ?? 0) >= 2)
+        .map(({ r, index }) => ({
+          type: 'Feature',
+          properties: { index },
+          geometry: { type: 'LineString', coordinates: r.coordinates!.map((c) => [c.lng, c.lat]) },
+        })),
+    };
+
+    const source = m.getSource(ALT_SOURCE_ID) as mapboxgl.GeoJSONSource | undefined;
+    if (source) {
+      source.setData(data);
+      return;
+    }
+    if (data.features.length === 0) return;
+
+    m.addSource(ALT_SOURCE_ID, { type: 'geojson', data });
+    m.addLayer(
+      {
+        id: ALT_LAYER_ID,
+        type: 'line',
+        source: ALT_SOURCE_ID,
+        layout: { 'line-join': 'round', 'line-cap': 'round' },
+        paint: { 'line-color': ALT_ROUTE_COLOR, 'line-width': 5, 'line-opacity': 0.75 },
+      },
+      m.getLayer(ROUTE_CASING_LAYER_ID) ? ROUTE_CASING_LAYER_ID : undefined,
+    );
+    if (!altHandlersBoundRef.current) {
+      altHandlersBoundRef.current = true;
+      m.on('click', ALT_LAYER_ID, (e) => {
+        const index = e.features?.[0]?.properties?.index;
+        if (typeof index === 'number') onSelectRouteRef.current?.(index);
+      });
+      m.on('mouseenter', ALT_LAYER_ID, () => (m.getCanvas().style.cursor = 'pointer'));
+      m.on('mouseleave', ALT_LAYER_ID, () => (m.getCanvas().style.cursor = ''));
+    }
+  }, [routeOptions, selectedRouteIndex, isMapLoaded, styleVersion]);
 
   // Style switcher
   const handleToggleStyle = () => {

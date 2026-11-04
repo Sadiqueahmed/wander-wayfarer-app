@@ -85,6 +85,9 @@ export function useTripPlanner() {
     setRouteData: state.setRouteData,
     dayPlans: state.dayPlans,
     setDayPlans: state.setDayPlans,
+    routeOptions: state.routeOptions,
+    selectedRouteIndex: state.selectedRouteIndex,
+    setSelectedRouteIndex: state.setSelectedRouteIndex,
 
     // ---- Derived values (from useTripState) ----
     permitStates: state.permitStates,
