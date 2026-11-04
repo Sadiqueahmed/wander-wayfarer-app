@@ -1,18 +1,89 @@
 import Header from "@/components/Header";
-import Hero from "@/components/Hero";
-import TrustBanner from "@/components/TrustBanner";
-import HowItWorks from "@/components/HowItWorks";
-import FeaturedDestinations from "@/components/FeaturedDestinations";
-import BookingHub from "@/components/BookingHub";
-import Features from "@/components/Features";
-import Testimonials from "@/components/Testimonials";
-import Newsletter from "@/components/Newsletter";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
+import { useAuth } from "@/hooks/useAuth";
 
-const Index = () => {
+/* ─── Guest Discovery Portal ─── */
+import GuestHero from "@/components/home/GuestHero";
+import SeasonalShowcase from "@/components/home/SeasonalShowcase";
+import TravelManifesto from "@/components/home/TravelManifesto";
+import CommunityStories from "@/components/home/CommunityStories";
+import Newsletter from "@/components/Newsletter";
+
+/* ─── Signed-In Traveler Command Center ─── */
+import FestivalSpotlight from "@/components/home/FestivalSpotlight";
+import ExpeditionAnchor from "@/components/home/ExpeditionAnchor";
+import TelemetryHub from "@/components/home/TelemetryHub";
+import QuickActions from "@/components/home/QuickActions";
+import SavedExpeditions from "@/components/home/SavedExpeditions";
+
+/* ════════════════════════════════════════════════
+   Signed-In Traveler Command Center
+   ════════════════════════════════════════════════ */
+const SignedInHome = () => {
+  const { user } = useAuth();
+  if (!user) return null;
+
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen" style={{ background: "#FAF7F2" }}>
+      <Header />
+
+      <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8 max-w-5xl">
+        {/* 1. Festival Partner Spotlight (single clean banner) */}
+        <FestivalSpotlight />
+
+        {/* 2. Expedition Anchor — Welcome back + active trip */}
+        <ExpeditionAnchor user={user} />
+
+        {/* 3. Segmented Telemetry Hub (3-pill) */}
+        <TelemetryHub />
+
+        {/* 4. Quick Action Launchers */}
+        <QuickActions />
+
+        {/* 5. Recent Saved Expeditions Deck */}
+        <SavedExpeditions userId={user.id} />
+      </main>
+
+      <Footer />
+    </div>
+  );
+};
+
+/* ════════════════════════════════════════════════
+   Elevated Guest Discovery Portal
+   ════════════════════════════════════════════════ */
+const GuestHome = () => (
+  <div className="min-h-screen" style={{ background: "#FAF7F2" }}>
+    <Header />
+
+    {/* 1. Adventure Biker Hero — Full-bleed Himalayan motorcycle photography */}
+    <GuestHero />
+
+    {/* 2. Northeast 8-State Circuit & Seasonal Wonders Showcase */}
+    <SeasonalShowcase />
+
+    {/* 3. Biker & Overland Travel Manifesto */}
+    <TravelManifesto />
+
+    {/* 4. Curated Trust & Community Stories */}
+    <CommunityStories />
+
+    {/* 5. Newsletter */}
+    <Newsletter />
+
+    <Footer />
+  </div>
+);
+
+/* ════════════════════════════════════════════════
+   Dual-State Index — reads auth state
+   ════════════════════════════════════════════════ */
+const Index = () => {
+  const { isAuthenticated, loading } = useAuth();
+
+  return (
+    <>
       <SEO
         title="TripWeave — Northeast India Travel Planner"
         description="Plan, navigate, and survive your Northeast India road trip — even offline. AI itineraries, permits, weather, and survival PDFs for high-altitude regions."
@@ -30,37 +101,30 @@ const Index = () => {
           },
         }}
       />
-      {/* Navigation */}
-      <Header />
-      
-      {/* 1. Hero - First impression with trip search */}
-      <Hero />
-      
-      {/* 2. Trust Banner - Quick social proof */}
-      <TrustBanner className="my-0" />
-      
-      {/* 3. How It Works - Explain the process */}
-      <HowItWorks />
-      
-      {/* 4. Featured Destinations - Inspire with places */}
-      <FeaturedDestinations />
-      
-      {/* 5. Booking Hub - Take action on travel */}
-      <BookingHub />
-      
-      {/* 6. Features - Platform capabilities */}
-      <Features />
-      
-      {/* 7. Testimonials - Social proof stories */}
-      <Testimonials />
-      
-      {/* 8. Newsletter - Email capture */}
-      <Newsletter />
-      
-      {/* 9. Footer */}
-      <Footer />
-    </div>);
 
+      {/* Render personal command center if signed in, guest portal if signed out */}
+      {loading ? (
+        <div
+          className="min-h-screen flex items-center justify-center"
+          style={{ background: "#FAF7F2" }}
+        >
+          <div className="flex flex-col items-center gap-3">
+            <div
+              className="h-8 w-8 rounded-full border-2 border-t-transparent animate-spin"
+              style={{ borderColor: "#D97706", borderTopColor: "transparent" }}
+            />
+            <p className="text-sm" style={{ color: "#14120F", opacity: 0.4 }}>
+              Loading TripWeave…
+            </p>
+          </div>
+        </div>
+      ) : isAuthenticated ? (
+        <SignedInHome />
+      ) : (
+        <GuestHome />
+      )}
+    </>
+  );
 };
 
 export default Index;

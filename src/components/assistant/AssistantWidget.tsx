@@ -23,6 +23,7 @@ interface Entry {
 }
 
 const STARTERS = [
+  
   'How do I plan a trip here?',
   'Do I need a permit for Arunachal?',
   'Where can I see road conditions?',
