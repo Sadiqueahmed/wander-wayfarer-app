@@ -1,0 +1,193 @@
+# TripWeave — Master Task List & Progress Dashboard
+
+> **Current Progress**: ~84% Completed  
+> **Repository**: `wander-wayfarer-app`  
+> **Last Updated**: November 3, 2026  
+> **Design Standard**: Warm paper canvas (`#FAF7F2`), deep mountain espresso (`#14120F`), subtle amber-gold accents (`#D97706` / `#F59E0B`), 100% professional Lucide vector icons (zero casual emojis), authentic adventure photography, tabular telemetry typography (`font-mono tabular-nums`), and Subtle Editorial Cultural Seals using native scripts (Meitei Mayek, Tibetan/Bhutia, Eastern Nagari/Assamese).
+
+```
+Progress: [████████████████░░░░] ~84%
+✅ Sprint 1: Full Independence, Auth Hash Capture & Northeast Geocoding Engine (100% DONE)
+✅ Sprint 2 — Phase 3: Signed-In Traveler Command Center (100% DONE)
+✅ Sprint 2 — Phase 4: Elevated Guest Discovery Portal (100% DONE)
+✅ Sprint 2 — Phase 4B: The Community Hearth (/community) (100% DONE)
+✅ Sprint 2 — Phase 4C: Explorer Profile & Digital Glovebox (/profile) (100% DONE)
+🔄 Sprint 2 — Phase 4E: Native Mobile App Shell & Bottom Navigation (~75% DONE)
+⏳ Sprint 2 — Phase 4D: Northeast Stays & Viral Cottages Hub (/stays) (NEXT UP)
+⏳ Sprint 3: Route Intelligence, Multi-Route Engine & Survival Architecture (PLANNED)
+```
+
+---
+
+## Sprint 1: Full Independence & Geocoding Engine (100% Complete)
+
+| Component / Task | File(s) | Status | Notes |
+| :--- | :--- | :---: | :--- |
+| **Codebase Cleanse** | `.gitignore`, `index.html`, `.env` | ✅ Done | 0 Lovable references, removed `.lovable/` folder from disk & git |
+| **Dynamic Auth Redirects** | `src/pages/AuthPage.tsx` | ✅ Done | Dynamic `window.location.origin` for email verifications & OAuth |
+| **URL Hash Token Capture** | `src/providers/AuthProvider.tsx` | ✅ Done | Detects `#access_token=...`, `#type=signup`, silent history clean, welcome toast |
+| **Live Database Health** | Supabase Project (`kdzydvomvwttkegnpyhb`) | ✅ Done | GoTrue v2.197.0 and PostgreSQL REST verified live (`profiles` & `trips`) |
+| **Northeast Gazetteer Engine** | `src/lib/mapbox/northeast-gazetteer.ts` | ✅ Done | 25+ remote passes, valleys, dual names (*Cherrapunji ⇄ Sohra*, *Sela Pass*, *Ziro*, *Dzükou*) |
+| **Soft Proximity Biasing** | `src/lib/mapbox/geocoding.ts` | ✅ Done | Prioritizes Northeast coordinates `[92.9376, 26.2006]` while retaining Pan-India coverage |
+| **PlacesAutocomplete Overhaul** | `src/components/planner/PlacesAutocomplete.tsx` | ✅ Done | Keyboard scrolling, Lucide vector icons, altitude meters, permit tags |
+| **Mapbox GL Architecture** | `mem/tech/mapping-architecture.md` | ✅ Done | Mapbox GL migration, Edge Function reverse-proxy, superclustering |
+
+---
+
+## Sprint 2: Core Elevation, Community Hearth & Mobile Readiness (~84% Complete)
+
+### ✅ Phase 3: The Signed-In Traveler Command Center (100% Complete)
+
+- [x] **Dual-State Switcher (`src/pages/Index.tsx`)**
+  - Dynamically reads `useAuth()` to switch between personal Command Center (signed-in) and editorial Discovery Portal (guest).
+- [x] **Editorial Festival Spotlight (`src/components/home/FestivalSpotlight.tsx`)**
+  - Single spotlight banner featuring *Hornbill Festival 2026*.
+  - Live countdown ticker (`tabular-nums`), host venue badge, BYOT camping pass tags.
+  - Dual action buttons: `Book Passes on BookMyShow ↗` and `Weave Route in TripWeave →` (pre-fills route in `/plan`).
+  - Dismissable with `localStorage` persistence.
+- [x] **Expedition Anchor (`src/components/home/ExpeditionAnchor.tsx`)**
+  - Traveler greeting with explorer tier badge, active expedition card with waypoints, mileage counter, direct resume CTA.
+  - Interactive empty-state tile for first-time travelers to launch a new route.
+- [x] **Segmented Telemetry Hub (`src/components/home/TelemetryHub.tsx`)**
+  - Single-row 3-pill tab switcher:
+    - **Tab A — Mountain Passes (4 Cards)**: Sela Pass (13,700 ft), Bum La (15,200 ft), Zuluk Silk Route (9,400 ft), Dzükou Valley (8,000 ft) with live status indicators, Open-Meteo temperatures, and BRO road reports.
+    - **Tab B — Road Hazards, Gate Timings & Rider Intel Drops**: Live road hazard notices (NH-29, NH-13), gate countdowns (Bhalukpong Gate), and crowdsourced rider intel micro-feed.
+    - **Tab C — Northeast ILP State Matrix**: State-by-state permit rules (*Mandatory: Arunachal, Nagaland, Mizoram, Manipur*; *PAP: Sikkim*; *Free: Meghalaya, Assam, Tripura*) with 1-click official government portal links.
+- [x] **Quick Action Launchers (`src/components/home/QuickActions.tsx`)**
+  - 4 primary shortcuts: AI Itinerary Planner (`/ai-planner`), Northeast Explorer (`/northeast`), Campendium Wild Campsites (`/campendium`), Verified Local Guides (`/guides`).
+- [x] **Recent Saved Expeditions Deck (`src/components/home/SavedExpeditions.tsx`)**
+  - Live query from Supabase `trips` table with route cards, status indicators, destination chips, and resume-on-click navigation.
+
+---
+
+### ✅ Phase 4: The Elevated Guest Discovery Portal (100% Complete)
+
+- [x] **Adventure Biker Hero (`src/components/home/GuestHero.tsx`)**
+  - Authentic Himalayan motorcycle photography (`/images/biker_himalayas.jpg`).
+  - Editorial headline: *"Plan roads most people never take."*
+  - Floating trip search bar with Northeast-biased `PlacesAutocomplete`, date picker, rider count selector.
+  - Seasonal feasibility badge with live monsoon advisory bar (🟢 *Dry & Optimal*, 🟡 *Challenging Slush*, 🔴 *Monsoon Washouts*).
+- [x] **Northeast 8-State Circuit & Seasonal Wonders Showcase (`src/components/home/SeasonalShowcase.tsx`)**
+  - Warm paper cards celebrating each state's authentic landscape and seasonal blooms.
+  - State seasonality & optimal travel window matrix (`Oct–Apr`, `Nov–Apr`, `Sep–Oct`).
+- [x] **Biker & Overland Travel Manifesto (`src/components/home/TravelManifesto.tsx`)**
+  - Meghalaya canyon photography (`/images/biker_meghalaya.jpg`).
+  - Core philosophy: slow-mountain terrain routing, offline survival mode, local guide empowerment.
+- [x] **Curated Trust & Community Stories (`src/components/home/CommunityStories.tsx`)**
+  - Real rider expedition logs, verified route badges, star ratings, and community quote cards.
+- [x] **Compilation & Browser QA**
+  - Verified `npx tsc --noEmit` zero errors; verified responsive UI and visual aesthetic.
+
+---
+
+### ✅ Phase 4B: The Community Hearth (`/community`) (100% Complete)
+
+- [x] **"The Community Hearth" Atmosphere & Cultural Greeting Banner (`src/components/hearth/HearthGreeting.tsx`)**
+  - Warm paper canvas (`#FAF7F2`), subtle ambient ember glow, and deep espresso typography (`#14120F`).
+  - Native script typographic greeting ribbon: `নমস্কাৰ • Khublei • ꯈꯨꯔꯨꯃꯖꯔꯤ • བཀྲ་ཤིས་བདེ་ལེགས • Kene ase • Chibai` (*Assam • Meghalaya • Manipur • Sikkim/Arunachal • Nagaland • Mizoram*).
+  - Welcoming message: *"Pull up a stool by the fire. You're never a stranger in the Northeast."*
+- [x] **Pillar 1: Expedition Feed (`src/components/hearth/HearthExpeditionFeed.tsx`)**
+  - Pre-seeded high-value story feed (*Sela Pass Morning Chai & Black Ice Warning*, *Ziro Apatani Harvest Campfire*, *Double-Decker Root Bridge Descent*, *Majuli Island Pottery Ferry Crossing*).
+  - Real-time road drops, photo logs, "Clone Route to Planner" CTA, and Supabase live query fallback.
+- [x] **Pillar 2: Rides & Group Trips (`src/components/hearth/HearthRidesHub.tsx`)**
+  - Unified pack-riding hub merging Bikerhood + Group Trips.
+  - Convoy codes, weekend group rides, vehicle type filters, and "Clone Route to Planner" CTA.
+- [x] **Pillar 3: Explorer Match & Clubs (`src/components/hearth/HearthExplorerMatch.tsx`)**
+  - Rider buddy matching by vehicle type (RE Himalayan, KTM Adv, 4x4, Solo Backpacker) and regional clubs.
+- [x] **Pillar 4: Milestones & Leaderboard (`src/components/hearth/HearthMilestones.tsx`)**
+  - Explorer stamps, community badges, and verified route contributions leaderboard.
+- [x] **"Northeast Scout" Crowdsource Modal (`src/components/hearth/HearthScoutModal.tsx`)**
+  - Quick 30-second submission modal: *Add a Family Homestay*, *Pin a Hidden Waterfall*, *Report Road / Landslide Intel*.
+- [x] **Community Page Re-architecture (`src/pages/Community.tsx`)**
+  - Seamless segmented tab switcher between all 4 pillars with active counter badges and instant tab routing.
+
+---
+
+### ✅ Phase 4C: The Explorer Profile & Digital Glovebox (`/profile`) (100% Complete)
+
+- [x] **4-Hub Clean & Tidy Consolidation (`src/pages/Profile.tsx`)**
+  - Re-architected from 8-tab sprawl into 4 clean primary hubs:
+    1. **My Expeditions**: Explorer Passport + Trip Records.
+    2. **Digital Glovebox & Permits**: Checkpost Quick-Pass, e-ILP Tracker, Document Vault, Recovery Directory.
+    3. **Garage & Gear**: Vehicles/Specs + Group Rides/Convoys.
+    4. **Account & Hearth Settings**: Profile credentials, Explorer Match tags, Rider friends.
+  - Deep-linked sub-tabs within each hub; legacy `?tab=` query params map cleanly to new structure.
+- [x] **Digital Glovebox / Army Checkpost Quick-Pass (`src/components/profile/DigitalGlovebox.tsx`)**
+  - High-contrast offline credential card (Normal ⇄ High Contrast toggle).
+  - Driver Identity (License, Blood Group, Aadhaar, SOS line), Vehicle RC (Registration, Model, Insurance, PUC), and e-ILP Gate Pass with native Tibetan script seal (བཀྲ་ཤིས་བདེ་ལེགས).
+  - Full-screen QR scanner expansion modal for optical checkpoint verification.
+  - Print / Save PDF support via `window.print()`.
+- [x] **Northeast 8-State Explorer Passport (`src/components/profile/ExplorerPassport.tsx`)**
+  - Tactile stamp book covering all 8 states with circular rubber-stamp visuals and native script seals.
+  - Each stamp: state name, native script, checkpoint name, elevation (tabular-nums), coordinates, earned date, and historical lore.
+  - Stamp detail inspection modal with route lore and "Weave Route to Checkpoint" CTA.
+  - Passport cover header with golden progress bar and percentage telemetry.
+- [x] **Offline Emergency Mechanic & Recovery Directory (`src/components/profile/MechanicDirectory.tsx`, `src/data/emergencyMechanics.ts`)**
+  - 52 curated contacts across all 8 Northeast states.
+  - State filter pills, service specialty filter (RE, KTM, 4x4 Recovery, Vulcanizing, Welding), and full-text search.
+  - Each card: shop name, lead mechanic, state, town, elevation, specialties, location notes, and open 24x7 indicator.
+  - 1-tap Call Now, WhatsApp direct message, and Copy Number actions.
+  - Emergency Police/Ambulance 112 banner at top.
+
+---
+
+### 🔄 Phase 4E: The Native Mobile App Shell & Adaptive Ergonomics (~75% Complete)
+
+- [x] **Mobile Safe Area CSS Utilities (`src/index.css`)**
+  - Implemented `.pt-safe`, `.pb-safe`, `.pl-safe`, `.pr-safe`, `.top-safe`, `.bottom-safe`, `.min-h-screen-safe` using `env(safe-area-inset-*)`.
+  - Ensures headers and navigation bars clear iPhone Dynamic Island, camera notches, and Android gesture navigation bars.
+- [x] **Fixed Bottom Navigation Tab Bar (`src/components/navigation/MobileBottomNav.tsx`)**
+  - Automatically mounted on mobile viewports (`md:hidden`) via `src/App.tsx`.
+  - Native iOS/Android tab ergonomics positioned right in the thumb zone:
+    `[ 🧭 Home ] [ 🗺️ Explore ] [ 📍 Plan ] [ 🔥 Hearth ] [ 👤 Profile ]`.
+  - Amber-gold active tab indicator (`#D97706`), frosted glass background blur, and route-aware path highlighting.
+  - Route auto-hiding on full-screen interactive navigation modes (`/plan`) and auth screens (`/auth`).
+- [ ] **Capacitor Mobile Packaging Configuration (`capacitor.config.ts`)**
+  - Configure App ID (`com.tripweave.app`), app name, and web assets directory (`dist/`).
+  - Prepares native permissions for GPS GeoLocation, Camera, Network status, and Haptics.
+
+---
+
+### ⏳ Phase 4D: The Northeast Stays & Viral Cottages Hub (`/stays`) (Next Up)
+
+- [ ] **"As Seen on Reels / Viral Stays" Showcase**: Gallery of iconic stays (Shnongpdeng bamboo huts, Mawlynnong treehouses, Mechuka stream chalets, Ziro bamboo homestays, Pfütsero stone cottages, Loktak floating huts, Majuli eco-cottages).
+- [ ] **Mapbox GL Superclustering & Route Corridor Engine**: Cluster remote stays; fetch stays within active screen bounds or 10 km corridor of calculated route.
+- [ ] **Direct Host Connect (0% Commission)**: Host name, tribal background, direct phone and WhatsApp chat button.
+- [ ] **"Add a Homestay" Crowdsource Modal**: Fast 60-second submission for remote hosts and travelers stored in Supabase.
+- [ ] **Biker Truth Badges**: Gated bike parking, running hot water, evening fireplace, mobile network reliability.
+- [ ] **1-Click Planner Integration**: Drawer in `/plan` stops to select verified homestays as night halts.
+
+---
+
+## Sprint 3: Route Intelligence, Multi-Route Engine & Survival Architecture (Planned)
+
+### Phase 5: Trip Planner (`/plan`) Route Intelligence & Multi-Route Comparison
+- [ ] **Device-Adaptive Layout Shell (Split-Screen vs. Apple Maps Bottom Sheet)**
+- [ ] **Multi-Route Comparison & "Why / Why Not" Engine**
+- [ ] **Vehicle Capability Filter**
+- [ ] **Last Fuel & Cash Scarcity Radar**
+- [ ] **Early Mountain Sunset Warning**
+- [ ] **High-Altitude Acclimatization (AMS) Warning**
+- [ ] **Smart Route Event Detection**
+- [ ] **Scenic Pull-Over & Photo-Spot Pins**
+- [ ] **Zero-Signal Offline Corridor Caching**
+- [ ] **1-Click GPX Track Export**
+- [ ] **BRO Snow & Pass Clearance Radar**
+- [ ] **Convoy Pack Link**
+
+### Phase 6: Northeast Events & Scarcity Data Engine (`northeast_events`)
+- [ ] Supabase table & pre-seeded dataset for Top 10 Northeast festivals.
+- [ ] Lifecycle state machine (`upcoming` → `live_now` → `concluded`).
+
+### Phase 7: Design Standards & Responsive QA
+- [ ] Audit 100% monochrome Lucide line icons.
+- [ ] Enforce `tabular-nums` and `font-mono` across all telemetry.
+- [ ] Complete viewport audits on Mobile (320px–640px), Tablet (768px–1024px), Desktop (1200px–1440px+).
+
+---
+
+## Maintenance & Technical Debt
+- [ ] **RAG Guide Assistant**: Finish knowledge-base ingestion (~33/76 docs) and verify assistant chat widget.
+- [ ] **Trip Co-Pilot**: Add Co-Pilot tab to second PlanTrip tab list, pass `importedDays` to DayByDay, fix Stop button.
+- [ ] **Nagaland ILP Gate Coordinates**: Review against official district administration sources.
+- [ ] **Translate Function**: Migrate Google Translate key away from Google Maps connector to unlink completely.

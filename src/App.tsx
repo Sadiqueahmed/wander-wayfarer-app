@@ -37,6 +37,7 @@ const Reputation = lazy(() => import("./pages/Reputation"));
 const SavedPosts = lazy(() => import("./pages/SavedPosts"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const AssistantWidget = lazy(() => import("./components/assistant/AssistantWidget"));
+const MobileBottomNav = lazy(() => import("./components/navigation/MobileBottomNav"));
 
 
 function createQueryClient() {
@@ -122,6 +123,7 @@ const App = () => {
               </main>
               <Suspense fallback={null}>
                 <AssistantWidget />
+                <MobileBottomNav />
               </Suspense>
             </ErrorBoundary>
           </BrowserRouter>
