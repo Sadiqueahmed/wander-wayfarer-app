@@ -42,7 +42,7 @@ const ExpeditionAnchor = ({ user }: Props) => {
           .maybeSingle(),
         supabase
           .from("trips")
-          .select("id, title, destination, start_date, end_date, status")
+          .select("id, title, destination:end_location, start_date, end_date, status")
           .eq("user_id", user.id)
           .in("status", ["planning", "active"])
           .order("updated_at", { ascending: false })

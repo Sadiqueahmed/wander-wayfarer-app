@@ -164,8 +164,9 @@ const HearthRidesHub = () => {
                 <RideCard
                   key={ride.id}
                   ride={ride}
-                  onJoin={() => joinRide(ride.id)}
-                  onLeave={() => leaveRide(ride.id)}
+                  onJoin={(id) => joinRide.mutate(id)}
+                  onLeave={(id) => leaveRide.mutate(id)}
+                  isJoining={joinRide.isPending || leaveRide.isPending}
                 />
               ))}
             </div>
@@ -370,7 +371,7 @@ const HearthRidesHub = () => {
                         </span>
                       </div>
                       <button
-                        onClick={() => joinTrip(trip.id)}
+                        onClick={() => joinTrip.mutate(trip.id)}
                         className="w-full px-3 py-2 rounded-lg text-xs font-medium transition-all duration-200"
                         style={{
                           background: "#14120F",

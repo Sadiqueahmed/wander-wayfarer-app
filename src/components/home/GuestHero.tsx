@@ -132,6 +132,7 @@ const GuestHero = () => {
                 <PlacesAutocomplete
                   value={destination}
                   onChange={setDestination}
+                  onPlaceSelect={(p) => setDestination(p.address || destination)}
                   placeholder="Tawang, Ziro Valley, Cherrapunji…"
                 />
               </div>
