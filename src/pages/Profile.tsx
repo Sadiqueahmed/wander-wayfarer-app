@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { EMERGENCY_MECHANICS, MECHANICS_ARE_DEMO } from "@/data/emergencyMechanics";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import Header from "@/components/Header";
@@ -323,7 +324,7 @@ const Profile = () => {
                       : "text-stone-600 hover:text-stone-900"
                   }`}
                 >
-                  Emergency Mechanic Directory (52)
+                  Emergency Mechanic Directory{MECHANICS_ARE_DEMO ? " (demo)" : ` (${EMERGENCY_MECHANICS.length})`}
                 </button>
               </div>
 

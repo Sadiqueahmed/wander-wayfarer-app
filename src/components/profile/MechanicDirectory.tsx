@@ -29,7 +29,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { EMERGENCY_MECHANICS, type MechanicContact } from "@/data/emergencyMechanics";
+import { EMERGENCY_MECHANICS, MECHANICS_ARE_DEMO, type MechanicContact } from "@/data/emergencyMechanics";
 
 const STATES = [
   "All States",
@@ -102,13 +102,15 @@ export const MechanicDirectory = () => {
           </div>
           <div>
             <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100 flex items-center gap-2">
-              Offline Emergency Recovery & Mechanic Directory
-              <Badge className="bg-emerald-600 text-white text-[10px] font-mono">
-                52 CONTACTS CACHED
-              </Badge>
+              Emergency Recovery & Mechanic Directory
+              {MECHANICS_ARE_DEMO && (
+                <Badge className="bg-amber-500 text-stone-900 text-[10px] font-mono">DEMO DATA</Badge>
+              )}
             </h3>
             <p className="text-xs text-stone-600 dark:text-stone-400">
-              Verified local mechanics (RE/KTM), 4x4 recovery winches, and welding stations cached for offline mountain travel.
+              {MECHANICS_ARE_DEMO
+                ? "Placeholder listings: names and numbers are not verified, so calling is turned off until real contacts are added. In an emergency, call 112."
+                : "Local mechanics (RE/KTM), 4x4 recovery and welding shops across the Northeast."}
             </p>
           </div>
         </div>
@@ -224,7 +226,12 @@ export const MechanicDirectory = () => {
               </span>
             </div>
 
-            {/* Action Row: Direct Dial, WhatsApp, Copy */}
+            {/* Action Row: Direct Dial, WhatsApp, Copy (disabled for demo data) */}
+            {MECHANICS_ARE_DEMO ? (
+              <p className="pt-1 text-[11px] text-stone-500 italic">
+                Demo listing: contact unavailable until verified.
+              </p>
+            ) : (
             <div className="flex items-center gap-2 pt-1">
               <a
                 href={`tel:${mech.phone}`}
@@ -258,6 +265,7 @@ export const MechanicDirectory = () => {
                 <Copy className="h-3.5 w-3.5 text-stone-600" />
               </Button>
             </div>
+            )}
           </div>
         ))}
       </div>

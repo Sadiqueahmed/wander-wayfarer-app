@@ -207,7 +207,7 @@ Master Plan Progress: [████████████████░░░
 ---
 
 ## 3. Maintenance & Technical Debt
-- [ ] **Emergency Mechanic Directory data is unverified**: `src/data/emergencyMechanics.ts` (52 contacts marked `verified: true`) has patterned, partly duplicated phone numbers that look generated. Verify or replace before relying on it; it is excluded from offline packs.
+- [ ] **Emergency Mechanic Directory needs verified data**: `src/data/emergencyMechanics.ts` entries are placeholders (patterned, partly duplicated numbers). Now labeled DEMO with Call / WhatsApp / Copy disabled (`MECHANICS_ARE_DEMO = true`). Replace with verified contacts, then flip the flag. Excluded from offline packs.
 - [ ] **RAG Guide Assistant**: Finish knowledge-base ingestion (~33/76 docs) and verify assistant chat widget.
 - [ ] **Trip Co-Pilot**: Add Co-Pilot tab to second PlanTrip tab list, pass `importedDays` to DayByDay, fix Stop button.
 - [ ] **Nagaland ILP Gate Coordinates**: Review against official district administration sources.
