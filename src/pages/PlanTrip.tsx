@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -22,6 +22,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import SEO from "@/components/SEO";
 import { useTripPlanner } from "@/hooks/useTripPlanner";
+import { useBreakpoint } from "@/hooks/useBreakpoint";
+import PlannerBottomSheet from "@/components/planner/PlannerBottomSheet";
 import {
   TripManagementPanel,
   TripSettingsPanel,
@@ -83,51 +85,24 @@ const tabFade = {
 const PlanTrip = () => {
   const tp = useTripPlanner();
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const bp = useBreakpoint();
+  // Controlled so the active tab survives switching between layouts.
+  const [activeTab, setActiveTab] = useState("route");
+  // Desktop left column and mobile sheet: planner tabs or trip settings.
+  const [pane, setPane] = useState<"plan" | "trip">("plan");
+
+  // The Map tab only exists on tablet; elsewhere the map is always on screen.
+  useEffect(() => {
+    if (bp !== "tablet" && activeTab === "map") setActiveTab("route");
+  }, [bp, activeTab]);
 
   const validCoordWaypoints = tp.waypoints.filter(wp => wp.lat !== 0 && wp.lng !== 0);
   const endWp = tp.waypoints.find(wp => wp.type === 'end' && wp.lat !== 0);
   const startWp = tp.waypoints.find(wp => wp.type === 'start' && wp.lat !== 0);
   const targetWp = endWp || startWp;
 
-  return (
-    <div className="min-h-screen bg-background">
-      <SEO
-        title="Plan Your Northeast India Trip — Routes, Permits & Survival"
-        description="Drag-and-drop trip planner for Northeast India with biker mode, pit stops, permits, weather, and AI-generated day-by-day itineraries."
-      />
-      <Header />
-
-      {/* ═══ HERO SECTION ═══ */}
-      <section className="planner-hero">
-        <div className="planner-hero-aurora" />
-        <div className="planner-hero-grain" />
-
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, ease: EASE_OUT_EXPO }}
-            className="py-6 sm:py-8"
-          >
-            {/* Title + Actions Row */}
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-5">
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <Compass className="h-4 w-4 text-primary animate-pulse-glow" />
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-primary">
-                    Expedition Planner
-                  </span>
-                </div>
-                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-foreground font-display tracking-tight">
-                  {tp.tripData.title || "Untitled Expedition"}
-                </h1>
-                {tp.tripData.description && (
-                  <p className="text-sm text-muted-foreground max-w-md leading-relaxed">
-                    {tp.tripData.description}
-                  </p>
-                )}
-              </div>
-
+  /* ── Shared pieces, composed by the three layouts below ── */
+  const tripActions = (
               <div className="flex gap-2 flex-wrap">
                 <Button
                   variant="outline"
@@ -160,57 +135,10 @@ const PlanTrip = () => {
                   disabled={validCoordWaypoints.length < 2}
                 />
               </div>
-            </div>
+  );
 
-            {/* Quick Stats Bar */}
-            {tp.waypoints.length > 0 && (
-              <motion.div
-                variants={staggerContainer}
-                initial="initial"
-                animate="animate"
-                className="grid grid-cols-2 sm:grid-cols-4 gap-3"
-              >
-                {[
-                  { icon: Navigation, value: String(validCoordWaypoints.length), label: "Stops", gradient: "from-primary to-orange-400" },
-                  { icon: Route, value: tp.routeData.distance ? `${tp.routeData.distance.toFixed(0)}` : "—", label: "km Total", gradient: "from-blue-500 to-cyan-400" },
-                  { icon: Clock, value: tp.adjustedDuration ? `${Math.floor(tp.adjustedDuration / 60)}h` : "—", label: tp.isHillRoute ? "hrs (buffered)" : "hours", gradient: "from-violet-500 to-purple-400" },
-                  { icon: Fuel, value: tp.routeData.distance ? tp.calculateFuelCost() >= 1000 ? `₹${(tp.calculateFuelCost() / 1000).toFixed(1)}k` : `₹${tp.calculateFuelCost()}` : "—", label: "Fuel Est.", gradient: "from-emerald-500 to-teal-400" },
-                ].map((stat, i) => (
-                  <motion.div key={stat.label} variants={staggerChild} className="planner-stat-orb group">
-                    <div className={`planner-stat-icon-ring bg-gradient-to-br ${stat.gradient}`}>
-                      <stat.icon className="h-4 w-4 text-white" />
-                    </div>
-                    <div className="text-center min-w-0">
-                      <div className="text-xl sm:text-2xl font-bold text-foreground tabular-nums tracking-tight leading-none">
-                        {stat.value}
-                      </div>
-                      <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5 uppercase tracking-wider font-medium">
-                        {stat.label}
-                      </div>
-                    </div>
-                  </motion.div>
-                ))}
-              </motion.div>
-            )}
-          </motion.div>
-        </div>
-      </section>
-
-      {/* ═══ MAIN CONTENT ═══ */}
-      <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
-        <div className="flex flex-col lg:grid gap-6 lg:gap-8" style={{ gridTemplateColumns: sidebarOpen ? '1fr 2fr' : '0fr 1fr' }}>
-
-          {/* ── LEFT SIDEBAR — Trip Settings ── */}
-          <AnimatePresence initial={false}>
-            {sidebarOpen && (
-              <motion.aside
-                key="sidebar"
-                initial={{ opacity: 0, width: 0 }}
-                animate={{ opacity: 1, width: "auto" }}
-                exit={{ opacity: 0, width: 0 }}
-                transition={{ duration: 0.35, ease: EASE_OUT_EXPO }}
-                className="order-2 lg:order-1 space-y-4 overflow-hidden"
-              >
+  const tripSettingsStack = (
+    <>
                 <motion.div {...fadeSlideUp} transition={{ ...fadeSlideUp.animate.transition, delay: 0.1 }}>
                   <TripManagementPanel
                     user={tp.user}
@@ -296,34 +224,38 @@ const PlanTrip = () => {
                     </CardContent>
                   </Card>
                 </motion.div>
-              </motion.aside>
-            )}
-          </AnimatePresence>
+    </>
+  );
 
-          {/* ── RIGHT PANEL — Main Planner Content ── */}
-          <div className="order-1 lg:order-2">
-            {/* Sidebar Toggle + Section Title */}
-            <div className="flex items-center gap-3 mb-5">
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setSidebarOpen(!sidebarOpen)}
-                className="hidden lg:flex h-9 w-9 rounded-xl glass-subtle hover:glow-primary"
-                aria-label={sidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
-              >
-                {sidebarOpen ? <PanelLeftClose className="h-4 w-4" /> : <PanelLeftOpen className="h-4 w-4" />}
-              </Button>
-              <div>
-                <h2 className="text-xl sm:text-2xl font-bold font-display tracking-tight">Bespoke Itinerary</h2>
-                <p className="text-sm text-muted-foreground">{tp.tripData.title}</p>
-              </div>
-            </div>
+  const renderMap = (variant: "card" | "fill") => (
+                    <MapTabPanel
+                      waypoints={tp.waypoints}
+                      routeData={tp.routeData}
+                      currentTripId={tp.currentTripId}
+                      bikerMapMode={tp.bikerMapMode}
+                      setBikerMapMode={tp.setBikerMapMode}
+                      isPickerMode={tp.isPickerMode}
+                      pickingFor={tp.pickingFor}
+                      showPOIs={tp.showPOIs}
+                      setShowPOIs={tp.setShowPOIs}
+                      poiFilters={tp.poiFilters}
+                      setPoiFilters={tp.setPoiFilters}
+                      onEnablePickerMode={tp.enablePickerMode}
+                      onCancelPicker={tp.cancelPicker}
+                      onWaypointDrag={tp.handleWaypointDrag}
+                      onLocationSelect={tp.handleMapLocationSelect}
+                      routeOptions={tp.routeOptions}
+                      selectedRouteIndex={tp.selectedRouteIndex}
+                      onSelectRoute={tp.setSelectedRouteIndex}
+                      variant={variant}
+                    />
+  );
 
-            {/* ═══ TABS ═══ */}
-            <Tabs defaultValue="route" className="w-full">
+  const renderPlannerTabs = (withMapTab: boolean) => (
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
               {/* Row 1 — Planning Tabs */}
               <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 mb-1 scrollbar-hide">
-                <TabsList className="inline-flex w-max sm:grid sm:w-full sm:grid-cols-5 h-auto p-1 gap-1 bg-muted/40 backdrop-blur-sm rounded-2xl">
+                <TabsList className={`inline-flex w-max sm:grid sm:w-full ${withMapTab ? "sm:grid-cols-5" : "sm:grid-cols-4"} h-auto p-1 gap-1 bg-muted/40 backdrop-blur-sm rounded-2xl`}>
                   <TabsTrigger value="route" className="gap-1.5 rounded-xl data-[state=active]:shadow-md data-[state=active]:bg-background transition-all">
                     <Route className="h-4 w-4" />
                     <span className="hidden sm:inline">Route</span>
@@ -333,10 +265,12 @@ const PlanTrip = () => {
                     <span className="hidden sm:inline">Day by Day</span>
                     <span className="sm:hidden">Days</span>
                   </TabsTrigger>
+                  {withMapTab && (
                   <TabsTrigger value="map" className="gap-1.5 rounded-xl data-[state=active]:shadow-md data-[state=active]:bg-background transition-all">
                     <MapPin className="h-4 w-4" />
                     Map
                   </TabsTrigger>
+                  )}
                   <TabsTrigger value="ai-itinerary" className="gap-1.5 rounded-xl data-[state=active]:shadow-md data-[state=active]:bg-background transition-all">
                     <Sparkles className="h-4 w-4" />
                     <span className="hidden sm:inline">AI Plan</span>
@@ -445,31 +379,12 @@ const PlanTrip = () => {
                   </motion.div>
                 </TabsContent>
 
-                {/* Map Tab */}
-                <TabsContent value="map" className="space-y-4 mt-0">
-                  <motion.div {...tabFade}>
-                    <MapTabPanel
-                      waypoints={tp.waypoints}
-                      routeData={tp.routeData}
-                      currentTripId={tp.currentTripId}
-                      bikerMapMode={tp.bikerMapMode}
-                      setBikerMapMode={tp.setBikerMapMode}
-                      isPickerMode={tp.isPickerMode}
-                      pickingFor={tp.pickingFor}
-                      showPOIs={tp.showPOIs}
-                      setShowPOIs={tp.setShowPOIs}
-                      poiFilters={tp.poiFilters}
-                      setPoiFilters={tp.setPoiFilters}
-                      onEnablePickerMode={tp.enablePickerMode}
-                      onCancelPicker={tp.cancelPicker}
-                      onWaypointDrag={tp.handleWaypointDrag}
-                      onLocationSelect={tp.handleMapLocationSelect}
-                      routeOptions={tp.routeOptions}
-                      selectedRouteIndex={tp.selectedRouteIndex}
-                      onSelectRoute={tp.setSelectedRouteIndex}
-                    />
-                  </motion.div>
-                </TabsContent>
+                {/* Map Tab (tablet only; desktop and mobile show the map permanently) */}
+                {withMapTab && (
+                  <TabsContent value="map" className="space-y-4 mt-0">
+                    <motion.div {...tabFade}>{renderMap("card")}</motion.div>
+                  </TabsContent>
+                )}
 
                 {/* AI Itinerary Tab */}
                 <TabsContent value="ai-itinerary" className="space-y-4 mt-0">
@@ -558,6 +473,241 @@ const PlanTrip = () => {
                 </TabsContent>
               </div>
             </Tabs>
+  );
+
+  const hero = (
+    <>
+      {/* ═══ HERO SECTION ═══ */}
+      <section className="planner-hero pt-16 lg:pt-[4.5rem]">
+        <div className="planner-hero-aurora" />
+        <div className="planner-hero-grain" />
+
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, ease: EASE_OUT_EXPO }}
+            className="py-6 sm:py-8"
+          >
+            {/* Title + Actions Row */}
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-5">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <Compass className="h-4 w-4 text-primary animate-pulse-glow" />
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-primary">
+                    Expedition Planner
+                  </span>
+                </div>
+                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-foreground font-display tracking-tight">
+                  {tp.tripData.title || "Untitled Expedition"}
+                </h1>
+                {tp.tripData.description && (
+                  <p className="text-sm text-muted-foreground max-w-md leading-relaxed">
+                    {tp.tripData.description}
+                  </p>
+                )}
+              </div>
+
+              {tripActions}
+            </div>
+
+            {/* Quick Stats Bar */}
+            {tp.waypoints.length > 0 && (
+              <motion.div
+                variants={staggerContainer}
+                initial="initial"
+                animate="animate"
+                className="grid grid-cols-2 sm:grid-cols-4 gap-3"
+              >
+                {[
+                  { icon: Navigation, value: String(validCoordWaypoints.length), label: "Stops", gradient: "from-primary to-orange-400" },
+                  { icon: Route, value: tp.routeData.distance ? `${tp.routeData.distance.toFixed(0)}` : "—", label: "km Total", gradient: "from-blue-500 to-cyan-400" },
+                  { icon: Clock, value: tp.adjustedDuration ? `${Math.floor(tp.adjustedDuration / 60)}h` : "—", label: tp.isHillRoute ? "hrs (buffered)" : "hours", gradient: "from-violet-500 to-purple-400" },
+                  { icon: Fuel, value: tp.routeData.distance ? tp.calculateFuelCost() >= 1000 ? `₹${(tp.calculateFuelCost() / 1000).toFixed(1)}k` : `₹${tp.calculateFuelCost()}` : "—", label: "Fuel Est.", gradient: "from-emerald-500 to-teal-400" },
+                ].map((stat, i) => (
+                  <motion.div key={stat.label} variants={staggerChild} className="planner-stat-orb group">
+                    <div className={`planner-stat-icon-ring bg-gradient-to-br ${stat.gradient}`}>
+                      <stat.icon className="h-4 w-4 text-white" />
+                    </div>
+                    <div className="text-center min-w-0">
+                      <div className="text-xl sm:text-2xl font-bold text-foreground tabular-nums tracking-tight leading-none">
+                        {stat.value}
+                      </div>
+                      <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5 uppercase tracking-wider font-medium">
+                        {stat.label}
+                      </div>
+                    </div>
+                  </motion.div>
+                ))}
+              </motion.div>
+            )}
+          </motion.div>
+        </div>
+      </section>
+    </>
+  );
+
+
+  const paneSwitch = (
+    <div className="flex items-center gap-1 p-1 rounded-xl bg-muted/50" role="tablist" aria-label="Planner sections">
+      {([
+        ["plan", "Plan"],
+        ["trip", "Trip settings"],
+      ] as const).map(([key, label]) => (
+        <button
+          key={key}
+          role="tab"
+          aria-selected={pane === key}
+          onClick={() => setPane(key)}
+          className={`flex-1 px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
+            pane === key ? "bg-background shadow-sm text-foreground" : "text-muted-foreground"
+          }`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+
+  const routeSummary = tp.routeData.distance
+    ? `${tp.routeData.distance.toFixed(0)} km · ${tp.adjustedDuration ? `${Math.floor(tp.adjustedDuration / 60)}h ${Math.round(tp.adjustedDuration % 60)}m` : "—"} · ${validCoordWaypoints.length} stops`
+    : "Add a start and destination to plan your route";
+
+  /* ═══ MOBILE (< 768px): full-screen map + draggable bottom sheet ═══ */
+  if (bp === "mobile") {
+    return (
+      <div className="h-[100dvh] overflow-hidden bg-background">
+        <SEO
+          title="Plan Your Northeast India Trip — Routes, Permits & Survival"
+          description="Drag-and-drop trip planner for Northeast India with biker mode, pit stops, permits, weather, and AI-generated day-by-day itineraries."
+        />
+        <Header />
+        <div className="fixed inset-x-0 top-16 bottom-0 px-2 pt-2 pb-[15vh]">{renderMap("fill")}</div>
+
+        <PlannerBottomSheet
+          header={
+            <div className="space-y-2.5">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h1 className="text-base font-bold font-display tracking-tight truncate">
+                    {tp.tripData.title || "Untitled Expedition"}
+                  </h1>
+                  <p className="text-xs text-muted-foreground font-mono tabular-nums truncate">{routeSummary}</p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  {/* Road incident reporting lives in the sheet header: always reachable, never covering the map. */}
+                  <IncidentReporter
+                    currentLocation={tp.waypoints.find(wp => wp.type === 'start')?.name}
+                    buttonClassName="h-9 w-9 [&_svg]:h-5 [&_svg]:w-5"
+                  />
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => tp.saveTrip(false)}
+                    disabled={tp.saving || validCoordWaypoints.length < 2}
+                    className="h-9 w-9 p-0 rounded-xl"
+                    aria-label={!tp.user ? "Sign in to save" : tp.currentTripId ? "Update trip" : "Save trip"}
+                  >
+                    {tp.saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                  </Button>
+                </div>
+              </div>
+              {paneSwitch}
+            </div>
+          }
+        >
+          {pane === "plan" ? (
+            <div className="pt-1 pb-6">{renderPlannerTabs(false)}</div>
+          ) : (
+            <div className="space-y-4 pt-1 pb-6">
+              {tripActions}
+              {tripSettingsStack}
+            </div>
+          )}
+        </PlannerBottomSheet>
+
+      </div>
+    );
+  }
+
+  /* ═══ DESKTOP (≥ 1024px): planner 40% | sticky map 60% ═══ */
+  if (bp === "desktop") {
+    return (
+      <div className="min-h-screen bg-background">
+        <SEO
+          title="Plan Your Northeast India Trip — Routes, Permits & Survival"
+          description="Drag-and-drop trip planner for Northeast India with biker mode, pit stops, permits, weather, and AI-generated day-by-day itineraries."
+        />
+        <Header />
+        {hero}
+        <main className="mx-auto max-w-[1600px] px-6 lg:px-8 py-6">
+          <div className="grid gap-6" style={{ gridTemplateColumns: "minmax(0, 2fr) minmax(0, 3fr)" }}>
+            <div className="min-w-0 space-y-4">
+              {paneSwitch}
+              {pane === "plan" ? renderPlannerTabs(false) : <div className="space-y-4">{tripSettingsStack}</div>}
+            </div>
+            <div className="min-w-0">
+              <div className="sticky top-20 h-[calc(100vh-6rem)]">{renderMap("fill")}</div>
+            </div>
+          </div>
+        </main>
+        <IncidentReporter currentLocation={tp.waypoints.find(wp => wp.type === 'start')?.name} />
+        <Footer />
+      </div>
+    );
+  }
+
+  /* ═══ TABLET (768–1023px): stacked layout with the Map as a tab ═══ */
+  return (
+    <div className="min-h-screen bg-background">
+      <SEO
+        title="Plan Your Northeast India Trip — Routes, Permits & Survival"
+        description="Drag-and-drop trip planner for Northeast India with biker mode, pit stops, permits, weather, and AI-generated day-by-day itineraries."
+      />
+      <Header />
+
+      {hero}
+
+      {/* ═══ MAIN CONTENT ═══ */}
+      <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+        <div className="flex flex-col lg:grid gap-6 lg:gap-8" style={{ gridTemplateColumns: sidebarOpen ? '1fr 2fr' : '0fr 1fr' }}>
+
+          {/* ── LEFT SIDEBAR — Trip Settings ── */}
+          <AnimatePresence initial={false}>
+            {sidebarOpen && (
+              <motion.aside
+                key="sidebar"
+                initial={{ opacity: 0, width: 0 }}
+                animate={{ opacity: 1, width: "auto" }}
+                exit={{ opacity: 0, width: 0 }}
+                transition={{ duration: 0.35, ease: EASE_OUT_EXPO }}
+                className="order-2 lg:order-1 space-y-4 overflow-hidden"
+              >
+                {tripSettingsStack}
+              </motion.aside>
+            )}
+          </AnimatePresence>
+
+          {/* ── RIGHT PANEL — Main Planner Content ── */}
+          <div className="order-1 lg:order-2">
+            {/* Sidebar Toggle + Section Title */}
+            <div className="flex items-center gap-3 mb-5">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setSidebarOpen(!sidebarOpen)}
+                className="hidden lg:flex h-9 w-9 rounded-xl glass-subtle hover:glow-primary"
+                aria-label={sidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
+              >
+                {sidebarOpen ? <PanelLeftClose className="h-4 w-4" /> : <PanelLeftOpen className="h-4 w-4" />}
+              </Button>
+              <div>
+                <h2 className="text-xl sm:text-2xl font-bold font-display tracking-tight">Bespoke Itinerary</h2>
+                <p className="text-sm text-muted-foreground">{tp.tripData.title}</p>
+              </div>
+            </div>
+
+            {renderPlannerTabs(true)}
           </div>
         </div>
       </main>

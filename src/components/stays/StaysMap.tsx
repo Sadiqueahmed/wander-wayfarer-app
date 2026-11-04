@@ -67,6 +67,7 @@ const StaysMap = ({ stays, onVisibleChange }: Props) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [deviceError, setDeviceError] = useState(false);
   const onVisibleRef = useRef(onVisibleChange);
   onVisibleRef.current = onVisibleChange;
 
@@ -75,12 +76,19 @@ const StaysMap = ({ stays, onVisibleChange }: Props) => {
     if (!containerRef.current || !isMapboxConfigured) return;
     mapboxgl.accessToken = MAPBOX_TOKEN;
 
-    const map = new mapboxgl.Map({
-      container: containerRef.current,
-      style: MAP_STYLES.outdoors,
-      center: NORTHEAST_CENTER,
-      zoom: 5.4,
-    });
+    let map: mapboxgl.Map;
+    try {
+      map = new mapboxgl.Map({
+        container: containerRef.current,
+        style: MAP_STYLES.outdoors,
+        center: NORTHEAST_CENTER,
+        zoom: 5.4,
+      });
+    } catch (err) {
+      console.warn("[StaysMap] Map could not start:", err);
+      setDeviceError(true);
+      return;
+    }
     map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "top-right");
 
     map.on("load", () => {
@@ -194,13 +202,15 @@ const StaysMap = ({ stays, onVisibleChange }: Props) => {
     };
   }, [stays, loaded]);
 
-  if (!isMapboxConfigured) {
+  if (deviceError || !isMapboxConfigured) {
     return (
       <div
         className="h-[420px] rounded-2xl flex items-center justify-center text-sm px-6 text-center"
         style={{ background: "rgba(20, 18, 15, 0.04)", color: "rgba(20, 18, 15, 0.5)" }}
       >
-        {MAPBOX_NOT_CONFIGURED_MESSAGE}
+        {deviceError
+          ? "This browser couldn't start the interactive map (WebGL is off or unsupported). The stays list below still works."
+          : MAPBOX_NOT_CONFIGURED_MESSAGE}
       </div>
     );
   }

@@ -67,6 +67,7 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
 
   const [isMapLoaded, setIsMapLoaded] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
+  const [deviceMapError, setDeviceMapError] = useState(false);
   const [selectedPOI, setSelectedPOI] = useState<POI | null>(null);
   const [currentStyle, setCurrentStyle] = useState<keyof typeof MAP_STYLES>(DEFAULT_MAP_STYLE);
 
@@ -82,13 +83,22 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
     setMapError(null);
     mapboxgl.accessToken = MAPBOX_TOKEN;
 
-    const mapInstance = new mapboxgl.Map({
-      container: mapContainer.current,
-      style: MAP_STYLES[currentStyle],
-      center: NORTHEAST_CENTER,
-      zoom: DEFAULT_ZOOM,
-      attributionControl: true,
-    });
+    let mapInstance: mapboxgl.Map;
+    try {
+      mapInstance = new mapboxgl.Map({
+        container: mapContainer.current,
+        style: MAP_STYLES[currentStyle],
+        center: NORTHEAST_CENTER,
+        zoom: DEFAULT_ZOOM,
+        attributionControl: true,
+      });
+    } catch (err) {
+      // Typically "Failed to initialize WebGL" (old/low-end devices, GPU
+      // blocklists, locked-down browsers). The planner must keep working.
+      console.warn('[Mapbox GL] Map could not start:', err);
+      setDeviceMapError(true);
+      return;
+    }
 
     mapInstance.addControl(new mapboxgl.NavigationControl({ visualizePitch: true }), 'top-right');
     mapInstance.addControl(new mapboxgl.ScaleControl({ unit: 'metric' }), 'bottom-left');
@@ -366,6 +376,23 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
     setCurrentStyle(nextStyle);
     map.current.setStyle(MAP_STYLES[nextStyle]);
   };
+
+  if (deviceMapError) {
+    return (
+      <div className={`relative h-full min-h-[240px] ${className}`}>
+        <div className="w-full h-full rounded-2xl border bg-muted/30 flex items-center justify-center p-6">
+          <div className="text-center max-w-sm">
+            <AlertCircle className="h-10 w-10 mx-auto mb-3 text-amber-500" />
+            <h3 className="font-semibold mb-1.5">Map unavailable on this device</h3>
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              Your browser couldn't start the interactive map (WebGL is turned off or unsupported). You can still plan
+              your route, stops and itinerary, and the map will appear in a supported browser.
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (mapError) {
     return (

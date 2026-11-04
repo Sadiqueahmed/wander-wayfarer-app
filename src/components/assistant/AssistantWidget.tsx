@@ -13,6 +13,7 @@ import {
 } from '@/lib/streamAssistant';
 import { Loader2, Send, Square, X, MessageCircleQuestion, ArrowRight, BookOpen } from 'lucide-react';
 import guideMark from '@/assets/guide-mark.png';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 interface Entry {
   id: string;
@@ -36,6 +37,10 @@ const AssistantWidget: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  // On phones, /plan is a full-screen map with a bottom sheet (which has its own
+  // Co-Pilot chat); the floating launcher would cover the sheet.
+  const isMobilePlanner = useIsMobile() && location.pathname.startsWith('/plan');
+  const hideLauncher = isMobilePlanner;
   const [entries, setEntries] = useState<Entry[]>([]);
   const [input, setInput] = useState('');
   const [streaming, setStreaming] = useState(false);
@@ -117,7 +122,7 @@ const AssistantWidget: React.FC = () => {
 
   return (
     <>
-      {!open && (
+      {!open && !hideLauncher && (
         <button
           onClick={() => setOpen(true)}
           aria-label="Open the TripWeave guide"

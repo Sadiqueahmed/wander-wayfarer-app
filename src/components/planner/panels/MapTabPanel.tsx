@@ -28,6 +28,8 @@ interface MapTabPanelProps {
   routeOptions?: RouteData[];
   selectedRouteIndex?: number;
   onSelectRoute?: (index: number) => void;
+  /** "card": tab content (default). "fill": fills its parent (split-screen / full-screen map). */
+  variant?: "card" | "fill";
 }
 
 export default function MapTabPanel({
@@ -49,15 +51,17 @@ export default function MapTabPanel({
   routeOptions,
   selectedRouteIndex,
   onSelectRoute,
+  variant = "card",
 }: MapTabPanelProps) {
   const mapContainerRef = useRef<HTMLDivElement>(null);
+  const fill = variant === "fill";
+  const Shell = fill ? FillShell : CardShell;
 
   return (
-    <Card>
-      <CardContent className="p-4">
-        <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-            <h3 className="text-lg font-semibold">Interactive Route Map</h3>
+    <Shell>
+        <div className={fill ? "space-y-2 shrink-0" : "space-y-4"}>
+          <div className={`flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 ${fill ? "sm:gap-2" : ""}`}>
+            <h3 className={fill ? "sr-only" : "text-lg font-semibold"}>Interactive Route Map</h3>
             <div className="flex items-center gap-2 flex-wrap">
               {/* Biker Mode toggle */}
               <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg border bg-muted/50">
@@ -146,7 +150,10 @@ export default function MapTabPanel({
           )}
         </div>
 
-        <div ref={mapContainerRef} className="relative h-[350px] sm:h-[450px] lg:h-[600px] overflow-hidden rounded-xl">
+        <div
+          ref={mapContainerRef}
+          className={fill ? "relative flex-1 min-h-0 overflow-hidden rounded-xl" : "relative h-[350px] sm:h-[450px] lg:h-[600px] overflow-hidden rounded-xl"}
+        >
           <CollaboratorsLayer tripKey={currentTripId} containerRef={mapContainerRef} />
           {bikerMapMode ? (
             <InteractiveMap
@@ -172,7 +179,16 @@ export default function MapTabPanel({
             />
           )}
         </div>
-      </CardContent>
-    </Card>
+    </Shell>
   );
 }
+
+const CardShell = ({ children }: { children: React.ReactNode }) => (
+  <Card>
+    <CardContent className="p-4">{children}</CardContent>
+  </Card>
+);
+
+const FillShell = ({ children }: { children: React.ReactNode }) => (
+  <div className="h-full flex flex-col gap-2">{children}</div>
+);
