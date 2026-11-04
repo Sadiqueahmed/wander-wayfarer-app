@@ -1,4 +1,4 @@
-// Direct Mapbox API gateway — no Lovable proxy.
+// Direct Mapbox API gateway for edge functions.
 //
 // Required secret: MAPBOX_ACCESS_TOKEN
 //   Set with `supabase secrets set MAPBOX_ACCESS_TOKEN=pk.xxxxx`
