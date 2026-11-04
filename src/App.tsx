@@ -12,6 +12,7 @@ import DiagnosticsPanel from "./components/DiagnosticsPanel";
 import RealtimeProvider from "./components/RealtimeProvider";
 import { AuthProvider } from "./providers/AuthProvider";
 import { ProtectedRoute } from "./components/auth/ProtectedRoute";
+import { AdminRoute } from "./components/auth/AdminRoute";
 import { AnimatedRoutes, HashScroller } from "./components/layout/PageTransition";
 import RouteProgress from "./components/layout/RouteProgress";
 import OfflineBanner from "./components/OfflineBanner";
@@ -38,6 +39,7 @@ const Messages = lazy(() => import("./pages/Messages"));
 const VendorDashboard = lazy(() => import("./pages/VendorDashboard"));
 const Reputation = lazy(() => import("./pages/Reputation"));
 const SavedPosts = lazy(() => import("./pages/SavedPosts"));
+const Admin = lazy(() => import("./pages/Admin"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const AssistantWidget = lazy(() => import("./components/assistant/AssistantWidget"));
 const MobileBottomNav = lazy(() => import("./components/navigation/MobileBottomNav"));
@@ -120,6 +122,7 @@ const App = () => {
               <Route path="/vendor-dashboard" element={<ProtectedRoute><VendorDashboard /></ProtectedRoute>} />
               <Route path="/reputation" element={<Reputation />} />
               <Route path="/saved" element={<ProtectedRoute><SavedPosts /></ProtectedRoute>} />
+              <Route path="/admin" element={<AdminRoute><Admin /></AdminRoute>} />
               
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />

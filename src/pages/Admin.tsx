@@ -1,0 +1,506 @@
+/**
+ * /admin — review community submissions.
+ *  - Stays: approve / reject / unpublish (only verified stays are public).
+ *  - Pins (pit_stops): mark verified, or delete spam / wrong pins.
+ *  - Road reports: hide / show, or delete.
+ * Access is enforced in the database (RLS + has_role 'admin'); this page is
+ * only reachable through <AdminRoute>.
+ */
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { formatDistanceToNow } from "date-fns";
+import { toast } from "sonner";
+import {
+  BadgeCheck,
+  Check,
+  Eye,
+  EyeOff,
+  Home,
+  Loader2,
+  MapPin,
+  Phone,
+  RotateCcw,
+  Construction,
+  Trash2,
+  X,
+} from "lucide-react";
+import Header from "@/components/Header";
+import Footer from "@/components/Footer";
+import SEO from "@/components/SEO";
+import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { supabase } from "@/integrations/supabase/client";
+import type { Tables } from "@/integrations/supabase/types";
+import { stayKeys } from "@/hooks/useStays";
+import { NETWORK_LABELS, STAY_TYPES, type NetworkReliability, type StayType } from "@/types/stay";
+import { cn } from "@/lib/utils";
+
+type StayRow = Tables<"stays">;
+type PinRow = Tables<"pit_stops">;
+type ReportRow = Tables<"road_reports">;
+type StayStatus = "pending" | "verified" | "rejected";
+type Section = "stays" | "pins" | "reports";
+
+const INK = "#14120F";
+const MUTED = "rgba(20, 18, 15, 0.55)";
+
+const ago = (iso: string) => formatDistanceToNow(new Date(iso), { addSuffix: true });
+const mapLink = (lat: number, lng: number) => `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=15/${lat}/${lng}`;
+
+/* ─── data ─── */
+
+const adminKeys = {
+  stays: (s: StayStatus) => ["admin", "stays", s] as const,
+  pendingCount: ["admin", "stays", "pending-count"] as const,
+  pins: ["admin", "pins"] as const,
+  reports: ["admin", "reports"] as const,
+};
+
+function useAdminStays(status: StayStatus) {
+  return useQuery({
+    queryKey: adminKeys.stays(status),
+    queryFn: async () => {
+      const { data, error } = await supabase.from("stays").select("*").eq("status", status).order("created_at", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+function usePendingCount() {
+  return useQuery({
+    queryKey: adminKeys.pendingCount,
+    queryFn: async () => {
+      const { count, error } = await supabase.from("stays").select("id", { count: "exact", head: true }).eq("status", "pending");
+      if (error) throw error;
+      return count ?? 0;
+    },
+  });
+}
+
+function usePins() {
+  return useQuery({
+    queryKey: adminKeys.pins,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("pit_stops").select("*").order("created_at", { ascending: false }).limit(200);
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+function useReports() {
+  return useQuery({
+    queryKey: adminKeys.reports,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("road_reports").select("*").order("created_at", { ascending: false }).limit(200);
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+/** Runs an update/delete and refreshes the admin lists plus the public caches they feed. */
+function useModerate() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (fn: () => PromiseLike<{ error: { message: string } | null; count?: number | null }>) => {
+      const { error, count } = await fn();
+      if (error) throw new Error(error.message);
+      // RLS silently matches 0 rows when the caller isn't allowed.
+      if (count === 0) throw new Error("Nothing changed. Your account may not have admin rights in the database yet.");
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin"] });
+      qc.invalidateQueries({ queryKey: stayKeys.all });
+      qc.invalidateQueries({ queryKey: ["pit-stops"] });
+      qc.invalidateQueries({ queryKey: ["road-reports"] });
+    },
+    onError: (err) => toast.error(err instanceof Error ? err.message : "Action failed"),
+  });
+}
+
+/* ─── small pieces ─── */
+
+function Card({ children, dim }: { children: React.ReactNode; dim?: boolean }) {
+  return (
+    <article
+      className={cn("rounded-2xl bg-white p-4 sm:p-5 space-y-3", dim && "opacity-60")}
+      style={{ border: "1px solid rgba(20, 18, 15, 0.08)" }}
+    >
+      {children}
+    </article>
+  );
+}
+
+function Meta({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs" style={{ color: MUTED }}>
+      {children}
+    </p>
+  );
+}
+
+function Empty({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="rounded-2xl py-12 text-center text-sm" style={{ color: MUTED, border: "1px dashed rgba(20, 18, 15, 0.15)" }}>
+      {children}
+    </p>
+  );
+}
+
+function Loading() {
+  return (
+    <p className="flex items-center justify-center gap-2 py-12 text-sm" style={{ color: MUTED }}>
+      <Loader2 className="h-4 w-4 animate-spin" /> Loading…
+    </p>
+  );
+}
+
+function LoadError({ error }: { error: unknown }) {
+  return <Empty>Couldn't load: {error instanceof Error ? error.message : "unknown error"}</Empty>;
+}
+
+function ConfirmDelete({ what, onConfirm, disabled }: { what: string; onConfirm: () => void; disabled?: boolean }) {
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive" disabled={disabled}>
+          <Trash2 className="h-4 w-4" /> Delete
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete {what}?</AlertDialogTitle>
+          <AlertDialogDescription>This removes it for everyone and can't be undone.</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction onClick={onConfirm} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+            Delete
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+/* ─── sections ─── */
+
+function StaysSection() {
+  const [status, setStatus] = useState<StayStatus>("pending");
+  const { data, isLoading, error } = useAdminStays(status);
+  const moderate = useModerate();
+
+  const setStayStatus = (s: StayRow, next: StayStatus, msg: string) =>
+    moderate.mutate(
+      () => supabase.from("stays").update({ status: next }, { count: "exact" }).eq("id", s.id),
+      { onSuccess: () => toast.success(msg) },
+    );
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Stay status">
+        {(["pending", "verified", "rejected"] as const).map((s) => (
+          <button
+            key={s}
+            onClick={() => setStatus(s)}
+            aria-pressed={status === s}
+            className="h-9 rounded-full px-4 text-sm font-medium capitalize transition-colors"
+            style={{
+              background: status === s ? INK : "#FFFFFF",
+              color: status === s ? "#FAF7F2" : MUTED,
+              border: "1px solid rgba(20, 18, 15, 0.1)",
+            }}
+          >
+            {s === "verified" ? "Live" : s}
+          </button>
+        ))}
+      </div>
+
+      {isLoading ? (
+        <Loading />
+      ) : error ? (
+        <LoadError error={error} />
+      ) : !data?.length ? (
+        <Empty>{status === "pending" ? "No stays waiting for review." : `No ${status === "verified" ? "live" : status} stays.`}</Empty>
+      ) : (
+        data.map((s) => (
+          <Card key={s.id}>
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="min-w-0">
+                <h3 className="text-base font-semibold" style={{ color: INK }}>
+                  {s.name}
+                </h3>
+                <Meta>
+                  <span>{STAY_TYPES[s.stay_type as StayType] ?? s.stay_type}</span>·
+                  <span>
+                    {s.village}, {s.state}
+                  </span>
+                  ·<span>submitted {ago(s.created_at)}</span>
+                </Meta>
+              </div>
+              {s.price_min != null && (
+                <p className="font-mono tabular-nums text-sm" style={{ color: INK }}>
+                  ₹{s.price_min.toLocaleString("en-IN")}
+                  {s.price_max != null && s.price_max !== s.price_min && `–₹${s.price_max.toLocaleString("en-IN")}`}
+                  <span className="font-sans text-xs" style={{ color: MUTED }}>
+                    {" "}
+                    / night
+                  </span>
+                </p>
+              )}
+            </div>
+
+            {s.description && <p className="text-sm leading-relaxed" style={{ color: "rgba(20, 18, 15, 0.8)" }}>{s.description}</p>}
+
+            <Meta>
+              {s.host_name && <span>Host: {s.host_name}{s.host_community ? ` (${s.host_community})` : ""}</span>}
+              {(s.host_phone || s.host_whatsapp) && (
+                <span className="inline-flex items-center gap-1 font-mono tabular-nums">
+                  <Phone className="h-3 w-3" /> {[s.host_phone, s.host_whatsapp && s.host_whatsapp !== s.host_phone ? `WhatsApp ${s.host_whatsapp}` : null].filter(Boolean).join(" · ")}
+                </span>
+              )}
+              {s.latitude != null && s.longitude != null ? (
+                <a href={mapLink(s.latitude, s.longitude)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline">
+                  <MapPin className="h-3 w-3" /> Check location
+                </a>
+              ) : (
+                <span className="inline-flex items-center gap-1" style={{ color: "#B45309" }}>
+                  <MapPin className="h-3 w-3" /> No location (won't show on the map or routes)
+                </span>
+              )}
+            </Meta>
+
+            <Meta>
+              {s.has_bike_parking && <span>Bike parking</span>}
+              {s.has_hot_water && <span>Hot water</span>}
+              {s.has_fireplace && <span>Fireplace</span>}
+              <span>{NETWORK_LABELS[s.network_reliability as NetworkReliability] ?? s.network_reliability}</span>
+            </Meta>
+
+            <div className="flex flex-wrap gap-2 pt-1">
+              {status !== "verified" && (
+                <Button size="sm" disabled={moderate.isPending} onClick={() => setStayStatus(s, "verified", `${s.name} is now live`)}>
+                  <Check className="h-4 w-4" /> Approve
+                </Button>
+              )}
+              {status === "pending" && (
+                <Button size="sm" variant="outline" disabled={moderate.isPending} onClick={() => setStayStatus(s, "rejected", `${s.name} rejected`)}>
+                  <X className="h-4 w-4" /> Reject
+                </Button>
+              )}
+              {status === "verified" && (
+                <Button size="sm" variant="outline" disabled={moderate.isPending} onClick={() => setStayStatus(s, "pending", `${s.name} unpublished and back in review`)}>
+                  <RotateCcw className="h-4 w-4" /> Unpublish
+                </Button>
+              )}
+              <ConfirmDelete
+                what={`"${s.name}"`}
+                disabled={moderate.isPending}
+                onConfirm={() =>
+                  moderate.mutate(() => supabase.from("stays").delete({ count: "exact" }).eq("id", s.id), {
+                    onSuccess: () => toast.success("Stay deleted"),
+                  })
+                }
+              />
+            </div>
+          </Card>
+        ))
+      )}
+    </div>
+  );
+}
+
+function PinsSection() {
+  const { data, isLoading, error } = usePins();
+  const moderate = useModerate();
+
+  if (isLoading) return <Loading />;
+  if (error) return <LoadError error={error} />;
+  if (!data?.length) return <Empty>No community pins yet.</Empty>;
+
+  return (
+    <div className="space-y-4">
+      {data.map((p: PinRow) => (
+        <Card key={p.id}>
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="min-w-0">
+              <h3 className="flex items-center gap-1.5 text-base font-semibold" style={{ color: INK }}>
+                {p.name}
+                {p.is_verified && <BadgeCheck className="h-4 w-4 text-emerald-600" aria-label="Verified" />}
+              </h3>
+              <Meta>
+                <span className="capitalize">{p.category.replace(/[-_]/g, " ")}</span>
+                {p.state && <>·<span>{p.state}</span></>}
+                ·<span>added {ago(p.created_at)}</span>
+                {!!p.upvotes && <>·<span className="font-mono tabular-nums">{p.upvotes} upvotes</span></>}
+              </Meta>
+            </div>
+          </div>
+          {p.description && <p className="text-sm leading-relaxed" style={{ color: "rgba(20, 18, 15, 0.8)" }}>{p.description}</p>}
+          <Meta>
+            <a href={mapLink(p.lat, p.lng)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline">
+              <MapPin className="h-3 w-3" /> Check location
+            </a>
+            {p.route_name && <span>Route: {p.route_name}</span>}
+          </Meta>
+          <div className="flex flex-wrap gap-2 pt-1">
+            <Button
+              size="sm"
+              variant={p.is_verified ? "outline" : "default"}
+              disabled={moderate.isPending}
+              onClick={() =>
+                moderate.mutate(() => supabase.from("pit_stops").update({ is_verified: !p.is_verified }, { count: "exact" }).eq("id", p.id), {
+                  onSuccess: () => toast.success(p.is_verified ? "Marked unverified" : "Marked verified"),
+                })
+              }
+            >
+              <BadgeCheck className="h-4 w-4" /> {p.is_verified ? "Unverify" : "Mark verified"}
+            </Button>
+            <ConfirmDelete
+              what={`"${p.name}"`}
+              disabled={moderate.isPending}
+              onConfirm={() =>
+                moderate.mutate(() => supabase.from("pit_stops").delete({ count: "exact" }).eq("id", p.id), {
+                  onSuccess: () => toast.success("Pin deleted"),
+                })
+              }
+            />
+          </div>
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+function ReportsSection() {
+  const { data, isLoading, error } = useReports();
+  const moderate = useModerate();
+
+  if (isLoading) return <Loading />;
+  if (error) return <LoadError error={error} />;
+  if (!data?.length) return <Empty>No road reports yet.</Empty>;
+
+  return (
+    <div className="space-y-4">
+      {data.map((r: ReportRow) => (
+        <Card key={r.id} dim={!r.is_active}>
+          <div className="min-w-0">
+            <h3 className="text-base font-semibold capitalize" style={{ color: INK }}>
+              {r.report_type.replace(/[-_]/g, " ")} · {r.location}
+            </h3>
+            <Meta>
+              <span className="capitalize">Severity: {r.severity}</span>·<span>{r.route_name}</span>·
+              <span>reported {ago(r.created_at)}</span>
+              {!r.is_active && <>·<span>Hidden</span></>}
+            </Meta>
+          </div>
+          {r.description && <p className="text-sm leading-relaxed" style={{ color: "rgba(20, 18, 15, 0.8)" }}>{r.description}</p>}
+          {r.lat != null && r.lng != null && (
+            <Meta>
+              <a href={mapLink(r.lat, r.lng)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline">
+                <MapPin className="h-3 w-3" /> Check location
+              </a>
+            </Meta>
+          )}
+          <div className="flex flex-wrap gap-2 pt-1">
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={moderate.isPending}
+              onClick={() =>
+                moderate.mutate(() => supabase.from("road_reports").update({ is_active: !r.is_active }, { count: "exact" }).eq("id", r.id), {
+                  onSuccess: () => toast.success(r.is_active ? "Report hidden" : "Report visible again"),
+                })
+              }
+            >
+              {r.is_active ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />} {r.is_active ? "Hide" : "Show"}
+            </Button>
+            <ConfirmDelete
+              what="this report"
+              disabled={moderate.isPending}
+              onConfirm={() =>
+                moderate.mutate(() => supabase.from("road_reports").delete({ count: "exact" }).eq("id", r.id), {
+                  onSuccess: () => toast.success("Report deleted"),
+                })
+              }
+            />
+          </div>
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+/* ─── page ─── */
+
+const SECTIONS: Array<{ key: Section; label: string; icon: React.ElementType }> = [
+  { key: "stays", label: "Stays", icon: Home },
+  { key: "pins", label: "Pins", icon: MapPin },
+  { key: "reports", label: "Road reports", icon: Construction },
+];
+
+const Admin = () => {
+  const [section, setSection] = useState<Section>("stays");
+  const { data: pending } = usePendingCount();
+
+  return (
+    <div className="min-h-screen" style={{ background: "#FAF7F2" }}>
+      <SEO title="Review submissions — TripWeave" description="Admin review of community submissions." />
+      <Header />
+      <main className="container mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 pt-24 lg:pt-28 pb-16 space-y-6">
+        <div>
+          <h1 className="text-3xl" style={{ fontFamily: "'DM Serif Display', serif", color: INK }}>
+            Review submissions
+          </h1>
+          <p className="mt-1 text-sm" style={{ color: MUTED }}>
+            Stays go live only after you approve them. Pins and road reports are public as soon as they're added; remove
+            anything wrong.
+          </p>
+        </div>
+
+        <div className="flex gap-1 rounded-xl p-1 scroll-x no-scrollbar" style={{ background: "rgba(20, 18, 15, 0.05)" }} role="tablist">
+          {SECTIONS.map(({ key, label, icon: Icon }) => (
+            <button
+              key={key}
+              role="tab"
+              aria-selected={section === key}
+              onClick={() => setSection(key)}
+              className="flex flex-1 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2.5 text-sm font-medium transition-all"
+              style={{
+                background: section === key ? "#FFFFFF" : "transparent",
+                color: section === key ? INK : MUTED,
+                boxShadow: section === key ? "0 1px 3px rgba(20, 18, 15, 0.08)" : "none",
+              }}
+            >
+              <Icon className="h-4 w-4" /> {label}
+              {key === "stays" && !!pending && (
+                <span className="ml-1 rounded-full px-1.5 text-[11px] font-mono tabular-nums text-white" style={{ background: "#D97706" }}>
+                  {pending}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+
+        {section === "stays" && <StaysSection />}
+        {section === "pins" && <PinsSection />}
+        {section === "reports" && <ReportsSection />}
+      </main>
+      <Footer />
+    </div>
+  );
+};
+
+export default Admin;
