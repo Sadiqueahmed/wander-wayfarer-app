@@ -3,7 +3,7 @@ import mapboxgl from 'mapbox-gl';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { MapPin, Star, Plus, ExternalLink, RefreshCw, AlertCircle, Compass, Layers, Camera } from 'lucide-react';
+import { MapPin, Star, Plus, ExternalLink, RefreshCw, AlertCircle, Compass, Layers, Camera, BedDouble } from 'lucide-react';
 import {
   MAPBOX_TOKEN,
   isMapboxConfigured,
@@ -19,7 +19,18 @@ import { reverseGeocode } from '@/lib/mapbox/geocoding';
 import { escapeHtml } from '@/lib/escapeHtml';
 import { useScenicSpots } from '@/hooks/useRouteIntel';
 import { SCENIC_LABELS } from '@/lib/route-intel/scenic';
+import { toast } from 'sonner';
+import { useStays } from '@/hooks/useStays';
+import { isSamePlace } from '@/lib/geo/nightHalt';
+import {
+  addStayLayers,
+  bindStayHandlers,
+  setStayData,
+  setStayVisibility,
+  staysToGeoJSON,
+} from '@/components/planner/stayLayer';
 import type { POI, Waypoint, RouteData } from '@/types';
+import type { Stay } from '@/types/stay';
 
 interface MapCanvasProps {
   waypoints: Waypoint[];
@@ -34,6 +45,8 @@ interface MapCanvasProps {
   routeOptions?: RouteData[];
   selectedRouteIndex?: number;
   onSelectRoute?: (index: number) => void;
+  /** When set, stay pins are drawn and their popup offers "Add as night halt". */
+  onAddStay?: (stay: Stay) => void;
 }
 
 const ROUTE_SOURCE_ID = 'tripweave-route-source';
@@ -59,9 +72,17 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
   routeOptions = [],
   selectedRouteIndex = 0,
   onSelectRoute,
+  onAddStay,
 }) => {
   const onSelectRouteRef = useRef(onSelectRoute);
   onSelectRouteRef.current = onSelectRoute;
+  const staysEnabled = Boolean(onAddStay);
+  const { stays } = useStays();
+  const [showStays, setShowStays] = useState(true);
+  // Popup handlers read through refs so the once-bound map listeners see fresh data.
+  const stayCtxRef = useRef({ stays, waypoints, onAddStay });
+  stayCtxRef.current = { stays, waypoints, onAddStay };
+  const stayHandlersBoundRef = useRef(false);
   // Bumped on every style load: setStyle() wipes custom sources/layers, so
   // route effects must re-run to re-add them.
   const [styleVersion, setStyleVersion] = useState(0);
@@ -132,6 +153,7 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
       mapInstance.remove();
       map.current = null;
       altHandlersBoundRef.current = false;
+      stayHandlersBoundRef.current = false;
     };
   }, []);
 
@@ -414,6 +436,42 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
     };
   }, [scenicSpots, showScenic, isMapLoaded]);
 
+  // Stay pins: GeoJSON layers, so re-add after every style load.
+  useEffect(() => {
+    if (!staysEnabled || !map.current || !isMapLoaded) return;
+    const m = map.current;
+    const data = staysToGeoJSON(stays);
+    if (m.getSource('tripweave-stays')) {
+      setStayData(m, data);
+      setStayVisibility(m, showStays);
+      return;
+    }
+    let cancelled = false;
+    addStayLayers(m, data).then(() => {
+      if (cancelled || map.current !== m) return;
+      setStayVisibility(m, showStays);
+      if (!stayHandlersBoundRef.current) {
+        stayHandlersBoundRef.current = true;
+        bindStayHandlers(m, {
+          getStay: (id) => stayCtxRef.current.stays.find((s) => s.id === id),
+          isAdded: (s) =>
+            s.latitude != null &&
+            s.longitude != null &&
+            stayCtxRef.current.waypoints.some((w) => isSamePlace(w, { lat: s.latitude!, lng: s.longitude! })),
+          onAdd: (s) => {
+            stayCtxRef.current.onAddStay?.(s);
+            toast.success(`${s.is_demo ? s.village : s.name} added as a night halt`, {
+              description: 'Placed in route order. The route will recalculate.',
+            });
+          },
+        });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [staysEnabled, stays, showStays, isMapLoaded, styleVersion]);
+
   // Style switcher
   const handleToggleStyle = () => {
     if (!map.current) return;
@@ -494,6 +552,19 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
             <Layers className="h-3.5 w-3.5 mr-1.5 text-primary" />
             <span className="capitalize">{currentStyle}</span>
           </Button>
+          {staysEnabled && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => setShowStays((v) => !v)}
+              aria-pressed={showStays}
+              className="bg-background/90 text-foreground backdrop-blur shadow-md hover:bg-background border text-xs"
+            >
+              <BedDouble className="h-3.5 w-3.5 mr-1.5" style={{ color: showStays ? '#D97706' : undefined }} />
+              {showStays ? 'Hide stays' : 'Stays'}
+            </Button>
+          )}
           {scenicSpots && scenicSpots.length > 0 && (
             <Button
               type="button"

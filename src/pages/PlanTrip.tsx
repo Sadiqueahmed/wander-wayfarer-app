@@ -273,6 +273,7 @@ const PlanTrip = () => {
                       routeOptions={tp.routeOptions}
                       selectedRouteIndex={tp.selectedRouteIndex}
                       onSelectRoute={tp.setSelectedRouteIndex}
+                      onAddStay={tp.addStayAsNightHalt}
                       variant={variant}
                     />
   );

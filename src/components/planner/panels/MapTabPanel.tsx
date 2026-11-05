@@ -8,6 +8,7 @@ import MapCanvas from "@/components/planner/MapCanvas";
 import CollaboratorsLayer from "@/components/planner/CollaboratorsLayer";
 import InteractiveMap from "@/components/InteractiveMap";
 import type { Waypoint, RouteData } from "@/types";
+import type { Stay } from "@/types/stay";
 
 interface MapTabPanelProps {
   waypoints: Waypoint[];
@@ -28,6 +29,7 @@ interface MapTabPanelProps {
   routeOptions?: RouteData[];
   selectedRouteIndex?: number;
   onSelectRoute?: (index: number) => void;
+  onAddStay?: (stay: Stay) => void;
   /** "card": tab content (default). "fill": fills its parent (split-screen / full-screen map). */
   variant?: "card" | "fill";
 }
@@ -51,6 +53,7 @@ export default function MapTabPanel({
   routeOptions,
   selectedRouteIndex,
   onSelectRoute,
+  onAddStay,
   variant = "card",
 }: MapTabPanelProps) {
   const mapContainerRef = useRef<HTMLDivElement>(null);
@@ -176,6 +179,7 @@ export default function MapTabPanel({
               routeOptions={routeOptions}
               selectedRouteIndex={selectedRouteIndex}
               onSelectRoute={onSelectRoute}
+              onAddStay={onAddStay}
             />
           )}
         </div>
