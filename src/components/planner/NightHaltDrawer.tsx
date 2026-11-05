@@ -1,20 +1,25 @@
 /**
  * NightHaltDrawer — homestays within a 10 km corridor of the calculated route,
  * in route order, with one-click "Add night halt" into the trip's stops.
+ * Stays near the end point are listed separately: they're where you sleep on
+ * arrival, so they get contact actions instead of being inserted as a stop.
  */
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { BedDouble, Bike, ShowerHead, Flame, Signal, Plus, Check, Route, ArrowUpRight } from "lucide-react";
+import { BedDouble, Bike, ShowerHead, Flame, Signal, Plus, Check, Route, ArrowUpRight, Flag, Phone, MessageCircle } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useStays } from "@/hooks/useStays";
-import { withinCorridor } from "@/lib/geo/corridor";
+import { haversineKm, withinCorridor } from "@/lib/geo/corridor";
+import { digitsOnly } from "@/components/planner/stayLayer";
 import { isSamePlace } from "@/lib/geo/nightHalt";
 import { STAY_TYPES, type Stay, type StayType } from "@/types/stay";
 import type { RouteData, Waypoint } from "@/types";
 
 export const CORRIDOR_KM = 10;
+/** Straight-line radius around the end point; hill roads make this ~45 min. */
+export const DESTINATION_KM = 25;
 
 interface Props {
   waypoints: Waypoint[];
@@ -29,7 +34,19 @@ const NightHaltDrawer = ({ waypoints, routeData, onAdd }: Props) => {
   const line = routeData.coordinates;
   const hasRoute = !!line && line.length >= 2;
 
-  const hits = useMemo(
+  const end = waypoints.find((w) => w.type === "end" && !(w.lat === 0 && w.lng === 0));
+  const endLabel = end ? (end.name || end.address || "your destination").split(",")[0] : "";
+
+  const nearEnd = useMemo(() => {
+    if (!end) return [];
+    return stays
+      .filter((s) => s.latitude != null && s.longitude != null)
+      .map((s) => ({ item: s, distanceKm: haversineKm(end, { lat: s.latitude!, lng: s.longitude! }) }))
+      .filter((h) => h.distanceKm <= DESTINATION_KM)
+      .sort((a, b) => a.distanceKm - b.distanceKm);
+  }, [stays, end?.lat, end?.lng]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const corridorHits = useMemo(
     () =>
       hasRoute
         ? withinCorridor(
@@ -41,6 +58,11 @@ const NightHaltDrawer = ({ waypoints, routeData, onAdd }: Props) => {
         : [],
     [stays, line, hasRoute],
   );
+  // A stay near the destination is listed once, in the destination section.
+  const hits = useMemo(() => {
+    const nearIds = new Set(nearEnd.map((h) => h.item.id));
+    return corridorHits.filter((h) => !nearIds.has(h.item.id));
+  }, [corridorHits, nearEnd]);
 
   const isAdded = (s: Stay) =>
     s.latitude != null && s.longitude != null && waypoints.some((w) => isSamePlace(w, { lat: s.latitude!, lng: s.longitude! }));
@@ -72,8 +94,10 @@ const NightHaltDrawer = ({ waypoints, routeData, onAdd }: Props) => {
               </span>
               <span className="block text-xs" style={{ color: "rgba(20, 18, 15, 0.5)" }}>
                 {hasRoute
-                  ? `${hits.length} homestay${hits.length === 1 ? "" : "s"} within ${CORRIDOR_KM} km`
-                  : "Set a start and end to search the route corridor"}
+                  ? `${hits.length} along the route` + (end ? ` · ${nearEnd.length} near ${endLabel}` : "")
+                  : end
+                    ? `${nearEnd.length} near ${endLabel}`
+                    : "Set a start and end to search the route corridor"}
               </span>
             </span>
           </span>
@@ -82,7 +106,7 @@ const NightHaltDrawer = ({ waypoints, routeData, onAdd }: Props) => {
               className="text-sm font-mono tabular-nums font-semibold px-2.5 py-1 rounded-md"
               style={{ background: "#14120F", color: "#FAF7F2" }}
             >
-              {hits.length}
+              {hits.length + nearEnd.length}
             </span>
           )}
         </button>
@@ -103,10 +127,33 @@ const NightHaltDrawer = ({ waypoints, routeData, onAdd }: Props) => {
         </SheetHeader>
 
         <div className="mt-5 space-y-3">
+          {end && (
+            <section className="space-y-3 pb-2">
+              <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider" style={{ color: "#14120F" }}>
+                <Flag className="h-3.5 w-3.5" style={{ color: "#B45309" }} /> Near {endLabel}
+              </h3>
+              <p className="text-xs -mt-1.5" style={{ color: "rgba(20, 18, 15, 0.5)" }}>
+                Where to sleep when you arrive: within {DESTINATION_KM} km of your end point, nearest first.
+              </p>
+              {nearEnd.length === 0 ? (
+                <p className="text-xs rounded-xl px-4 py-3" style={{ background: "#FFFFFF", border: "1px solid rgba(20, 18, 15, 0.08)", color: "rgba(20, 18, 15, 0.55)" }}>
+                  No homestays listed within {DESTINATION_KM} km of {endLabel} yet.
+                </p>
+              ) : (
+                nearEnd.map(({ item: s, distanceKm }) => <DestinationCard key={s.id} stay={s} distanceKm={distanceKm} />)
+              )}
+            </section>
+          )}
+
+          {end && hasRoute && (
+            <h3 className="flex items-center gap-1.5 pt-2 text-xs font-semibold uppercase tracking-wider" style={{ color: "#14120F" }}>
+              <Route className="h-3.5 w-3.5" style={{ color: "#B45309" }} /> Along the way
+            </h3>
+          )}
           {!hasRoute ? (
             <EmptyState text="Add a start and an end point on the Route tab. Once the route is calculated, stays along it show up here." />
           ) : hits.length === 0 ? (
-            <EmptyState text={`No homestays listed within ${CORRIDOR_KM} km of this route yet.`} />
+            <EmptyState text={`No ${nearEnd.length ? "other " : ""}homestays listed within ${CORRIDOR_KM} km of this route yet.`} />
           ) : (
             hits.map(({ item: s, distanceKm, alongKm }) => {
               const added = isAdded(s);
@@ -185,6 +232,62 @@ const NightHaltDrawer = ({ waypoints, routeData, onAdd }: Props) => {
         </div>
       </SheetContent>
     </Sheet>
+  );
+};
+
+const DestinationCard = ({ stay: s, distanceKm }: { stay: Stay; distanceKm: number }) => {
+  const canContact = !s.is_demo && s.status === "verified";
+  const phone = canContact && s.host_phone ? digitsOnly(s.host_phone) : "";
+  const whatsapp = canContact && s.host_whatsapp ? digitsOnly(s.host_whatsapp) : "";
+  const linkCls = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium";
+  const linkStyle = { border: "1px solid rgba(20, 18, 15, 0.12)", color: "#14120F" };
+  return (
+    <div className="rounded-xl p-4" style={{ background: "#FFFFFF", border: "1px solid rgba(20, 18, 15, 0.08)" }}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[10px] uppercase tracking-wider" style={{ color: "#B45309" }}>
+            {STAY_TYPES[s.stay_type as StayType] ?? "Stay"}
+            {s.is_demo && " · DEMO"}
+          </p>
+          <p className="text-sm font-semibold truncate" style={{ color: "#14120F" }}>{s.name}</p>
+          <p className="text-xs" style={{ color: "rgba(20, 18, 15, 0.5)" }}>{s.village}, {s.state}</p>
+        </div>
+        <div className="text-right shrink-0 font-mono tabular-nums text-[11px]" style={{ color: "rgba(20, 18, 15, 0.55)" }}>
+          {distanceKm < 1 ? "<1" : distanceKm.toFixed(1)} km away
+        </div>
+      </div>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2" style={{ color: "rgba(20, 18, 15, 0.35)" }}>
+          {s.has_bike_parking && <Bike className="h-3.5 w-3.5" aria-label="Bike parking" />}
+          {s.has_hot_water && <ShowerHead className="h-3.5 w-3.5" aria-label="Hot water" />}
+          {s.has_fireplace && <Flame className="h-3.5 w-3.5" aria-label="Fireplace" />}
+          {s.network_reliability === "good" && <Signal className="h-3.5 w-3.5" aria-label="Good signal" />}
+          {s.price_min != null && (
+            <span className="text-xs font-mono tabular-nums" style={{ color: "#14120F" }}>
+              ₹{s.price_min.toLocaleString("en-IN")}+
+            </span>
+          )}
+        </div>
+        {phone || whatsapp ? (
+          <div className="flex gap-2">
+            {phone && (
+              <a href={`tel:+${phone}`} className={linkCls} style={linkStyle}>
+                <Phone className="h-3.5 w-3.5" /> Call
+              </a>
+            )}
+            {whatsapp && (
+              <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noopener noreferrer" className={linkCls} style={linkStyle}>
+                <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
+              </a>
+            )}
+          </div>
+        ) : (
+          <span className="text-[10px]" style={{ color: "rgba(20, 18, 15, 0.45)" }}>
+            {s.is_demo ? "Demo listing" : s.status === "verified" ? "No contact listed" : "Contact after admin verifies"}
+          </span>
+        )}
+      </div>
+    </div>
   );
 };
 
