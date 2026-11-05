@@ -70,25 +70,21 @@ export function useSosRequests() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Must be logged in to send SOS");
 
-      const { error } = await supabase.from("sos_requests" as any).insert({
+      const { data, error } = await supabase.from("sos_requests" as any).insert({
         user_id: user.id,
         lat: params.lat,
         lng: params.lng,
         sos_type: params.sos_type,
         message: params.message || null,
-      } as any);
+      } as any).select("id").single();
       if (error) throw error;
+      return (data as unknown as { id: string }).id;
     },
-    onSuccess: (_data, variables) => {
+    onSuccess: (sosId) => {
       queryClient.invalidateQueries({ queryKey: ["sos-requests"] });
       toast.success("⚡ SOS sent! Nearby riders will see your pin.");
       // Trigger push notifications to nearby bikers
-      triggerSosPush({
-        lat: variables.lat,
-        lng: variables.lng,
-        sos_type: variables.sos_type,
-        message: variables.message,
-      });
+      triggerSosPush(sosId);
     },
     onError: (err: any) => toast.error(err.message),
   });
