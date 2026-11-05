@@ -169,6 +169,12 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   const [sosMessage, setSosMessage] = useState('');
   const [selectedSos, setSelectedSos] = useState<SosRequest | null>(null);
 
+  // Latest values for the map click handler, which is registered once on init.
+  const sosDropModeRef = useRef(sosDropMode);
+  const bikerModeRef = useRef(bikerMode);
+  sosDropModeRef.current = sosDropMode;
+  bikerModeRef.current = bikerMode;
+
   const { sosQuery, createSos } = useSosRequests();
   const activeSos = sosQuery.data || [];
 
@@ -215,7 +221,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
     });
 
     mapInstance.on('click', (e) => {
-      if (sosDropMode && bikerMode) {
+      if (sosDropModeRef.current && bikerModeRef.current) {
         setSosPendingLatLng({ lat: e.lngLat.lat, lng: e.lngLat.lng });
         setSosDropMode(false);
       }
