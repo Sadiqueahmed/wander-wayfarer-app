@@ -9,7 +9,9 @@ import { assessAms } from "@/lib/route-intel/ams";
 import { planDaylight, parseTripDate } from "@/lib/route-intel/daylight";
 import { assessVehicle, asVehicleKind } from "@/lib/route-intel/vehicle";
 import { assessScarcity, fetchRouteServices } from "@/lib/route-intel/scarcity";
+import { fetchScenicSpots, type CommunityPin } from "@/lib/route-intel/scenic";
 import { MAPBOX_TOKEN, isMapboxConfigured } from "@/config/mapbox";
+import { supabase } from "@/integrations/supabase/client";
 
 /** Cheap, stable identity for a route's geometry. */
 export function routeProfileKey(routeData: RouteData): string {
@@ -104,4 +106,46 @@ export function useRouteScarcity(routeData: RouteData) {
     [query.data, line],
   );
   return { enabled, isLoading: enabled && query.isLoading, error: query.error, result };
+}
+
+/** Community-added waterfall pins (Northeast Scout), shared by every route. */
+function useCommunityWaterfalls() {
+  return useQuery({
+    queryKey: ["pit-stops", "waterfall"],
+    queryFn: async (): Promise<CommunityPin[]> => {
+      const { data, error } = await supabase
+        .from("pit_stops")
+        .select("id, name, category, lat, lng, state, is_verified")
+        .eq("category", "waterfall")
+        .limit(500);
+      if (error) throw error;
+      return data ?? [];
+    },
+    staleTime: 10 * 60_000,
+    retry: 1,
+  });
+}
+
+/** Scenic pull-overs and photo spots beside the route (panel list + map pins share this). */
+export function useScenicSpots(routeData: RouteData) {
+  const line = routeData.coordinates;
+  const community = useCommunityWaterfalls();
+  // Community pins are a bonus: if they fail to load, still search Mapbox.
+  const pinsSettled = !community.isLoading;
+  const pins = community.data ?? [];
+  const enabled = !!line && line.length >= 2 && isMapboxConfigured && pinsSettled;
+  const query = useQuery({
+    queryKey: ["route-scenic", routeProfileKey(routeData), pins.length],
+    queryFn: ({ signal }) => fetchScenicSpots(line!, MAPBOX_TOKEN, pins, signal),
+    enabled,
+    staleTime: 6 * 60 * 60_000,
+    gcTime: 30 * 60_000,
+    retry: 1,
+  });
+  return {
+    enabled: !!line && line.length >= 2 && isMapboxConfigured,
+    isLoading: !pinsSettled || (enabled && query.isLoading),
+    error: query.error,
+    spots: query.data ?? null,
+  };
 }

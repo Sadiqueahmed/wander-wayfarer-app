@@ -108,8 +108,18 @@ interface CategoryFeature {
   properties: { mapbox_id: string; name?: string; place_formatted?: string; context?: { place?: { name?: string }; locality?: { name?: string } } };
 }
 
-async function searchCategory(kind: ServiceKind, box: SearchBox, token: string, signal?: AbortSignal): Promise<RawService[]> {
-  const url = new URL(`${SEARCH_URL}/${kind}`);
+export interface PlaceHit {
+  id: string;
+  name: string | null;
+  /** Town or locality, when known. */
+  place: string | null;
+  lat: number;
+  lng: number;
+}
+
+/** One Mapbox category search inside a route box (retried once). Shared with the scenic-stops search. */
+export async function searchCategory(category: string, box: SearchBox, token: string, signal?: AbortSignal): Promise<PlaceHit[]> {
+  const url = new URL(`${SEARCH_URL}/${category}`);
   url.searchParams.set("bbox", box.bbox.join(","));
   url.searchParams.set("proximity", `${box.center.lng},${box.center.lat}`);
   url.searchParams.set("limit", "25");
@@ -124,8 +134,7 @@ async function searchCategory(kind: ServiceKind, box: SearchBox, token: string, 
       const json = (await res.json()) as { features?: CategoryFeature[] };
       return (json.features ?? []).map((f) => ({
         id: f.properties.mapbox_id,
-        kind,
-        name: f.properties.name?.trim() || (kind === "fuel" ? "Fuel station" : "ATM"),
+        name: f.properties.name?.trim() || null,
         place: f.properties.context?.place?.name ?? f.properties.context?.locality?.name ?? f.properties.place_formatted?.split(",")[0]?.trim() ?? null,
         lng: f.geometry.coordinates[0],
         lat: f.geometry.coordinates[1],
@@ -138,14 +147,9 @@ async function searchCategory(kind: ServiceKind, box: SearchBox, token: string, 
   throw lastErr instanceof Error ? lastErr : new Error("Place search failed");
 }
 
-/**
- * Fuel stations and ATMs within CORRIDOR_KM of the route, in route order.
- * Throws if any part of the route couldn't be searched: a partial answer
- * would report gaps that aren't real.
- */
-export async function fetchRouteServices(line: LatLng[], token: string, signal?: AbortSignal): Promise<RouteService[]> {
-  const jobs = routeBoxes(line).flatMap((box) => (["fuel", "atm"] as const).map((kind) => () => searchCategory(kind, box, token, signal)));
-  const found: RawService[] = [];
+/** Runs jobs with at most CONCURRENCY in flight; rejects if any job fails. */
+export async function runLimited<T>(jobs: Array<() => Promise<T[]>>): Promise<T[]> {
+  const found: T[] = [];
   let next = 0;
   const worker = async () => {
     while (next < jobs.length) {
@@ -154,6 +158,22 @@ export async function fetchRouteServices(line: LatLng[], token: string, signal?:
     }
   };
   await Promise.all(Array.from({ length: Math.min(CONCURRENCY, jobs.length) }, worker));
+  return found;
+}
+
+async function searchServices(kind: ServiceKind, box: SearchBox, token: string, signal?: AbortSignal): Promise<RawService[]> {
+  const hits = await searchCategory(kind, box, token, signal);
+  return hits.map((h) => ({ ...h, kind, name: h.name || (kind === "fuel" ? "Fuel station" : "ATM") }));
+}
+
+/**
+ * Fuel stations and ATMs within CORRIDOR_KM of the route, in route order.
+ * Throws if any part of the route couldn't be searched: a partial answer
+ * would report gaps that aren't real.
+ */
+export async function fetchRouteServices(line: LatLng[], token: string, signal?: AbortSignal): Promise<RouteService[]> {
+  const jobs = routeBoxes(line).flatMap((box) => (["fuel", "atm"] as const).map((kind) => () => searchServices(kind, box, token, signal)));
+  const found = await runLimited(jobs);
 
   const unique = new Map<string, RawService>();
   for (const s of found) unique.set(s.id, s);

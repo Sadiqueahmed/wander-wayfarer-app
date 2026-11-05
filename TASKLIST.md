@@ -1,12 +1,12 @@
 # TripWeave — Master Task List & Progress Dashboard
 
-> **Current Progress**: ~84% Completed  
+> **Current Progress**: ~92% Completed  
 > **Repository**: `wander-wayfarer-app`  
-> **Last Updated**: November 3, 2026  
+> **Last Updated**: November 5, 2026  
 > **Design Standard**: Warm paper canvas (`#FAF7F2`), deep mountain espresso (`#14120F`), subtle amber-gold accents (`#D97706` / `#F59E0B`), 100% professional Lucide vector icons (zero casual emojis), authentic adventure photography, tabular telemetry typography (`font-mono tabular-nums`), and Subtle Editorial Cultural Seals using native scripts (Meitei Mayek, Tibetan/Bhutia, Eastern Nagari/Assamese).
 
 ```
-Progress: [████████████████░░░░] ~84%
+Progress: [██████████████████░░] ~92%
 ✅ Sprint 1: Full Independence, Auth Hash Capture & Northeast Geocoding Engine (100% DONE)
 ✅ Sprint 2 — Phase 3: Signed-In Traveler Command Center (100% DONE)
 ✅ Sprint 2 — Phase 4: Elevated Guest Discovery Portal (100% DONE)
@@ -14,7 +14,9 @@ Progress: [████████████████░░░░] ~84%
 ✅ Sprint 2 — Phase 4C: Explorer Profile & Digital Glovebox (/profile) (100% DONE)
 ✅ Sprint 2 — Phase 4E: Native Mobile App Shell & Bottom Navigation (100% DONE)
 ✅ Sprint 2 — Phase 4D: Northeast Stays & Viral Cottages Hub (/stays) (100% DONE)
-🔄 Sprint 3: Route Intelligence, Multi-Route Engine & Survival Architecture (IN PROGRESS: 8/12 Phase 5 items; Phase 6 done)
+🔄 Sprint 3: Route Intelligence, Multi-Route Engine & Survival Architecture (~85% DONE: 10/11 Phase 5 items; Phase 6 done)
+⏳ Sprint 4: Design Standards Audit & Native Mobile In-Transit Packaging (IN PROGRESS / NEXT UP)
+🔴 Security Hardening (audit 2026-11-05): 0/20 fixed; 2 critical, 5 high (DO FIRST, see section below)
 ```
 
 ---
@@ -170,23 +172,84 @@ Progress: [████████████████░░░░] ~84%
 - [x] **Early Mountain Sunset Warning**
 - [x] **High-Altitude Acclimatization (AMS) Warning**
 - [x] **Smart Route Event Detection**
-- [ ] **Scenic Pull-Over & Photo-Spot Pins**
+- [x] **Scenic Pull-Over & Photo-Spot Pins**: "Scenic stops" in the `/plan` Route intelligence panel lists viewpoints, waterfalls, lakes, passes and valleys within 1.5 km of the road in route order, and the `/plan` map shows them as amber camera pins with popups ("Hide scenic" toggle) (`src/lib/route-intel/scenic.ts`). Mapbox's own `viewpoint` / `waterfall` categories return nothing in the Northeast, so it searches `tourist_attraction` and keeps places by name (tour agencies, shops, junctions, tunnels, memorials dropped); community waterfall pins from `pit_stops` are merged in and labeled "Community-added, unverified". Checked on Guwahati-Tawang: 41 spots (Sela Lake, Nichiphu waterfalls, Bomdila View Point, Jang Valley…), desktop and mobile. Also fixed the map style button's invisible label. Not in offline packs yet.
 - [x] **Zero-Signal Offline Corridor Caching**
 - [x] **1-Click GPX Track Export**
 - **Status note**: Route Intelligence panel in the `/plan` Route tab (`src/components/planner/RouteIntelPanel.tsx`, logic in `src/lib/route-intel/`): Open-Meteo elevation profile, driving-day plan honoring overnight stops, CDC-style sleeping-altitude AMS rules with one-click acclimatization halts, 4:30 PM / sunset "leave by" times, season + altitude + gradient vehicle warnings, GPX 1.1 (wpt + rte + trk). Multi-route: Mapbox alternatives (start→end only) compared on distance, hill-adjusted time, peak and climbing with relative "why take / why avoid" reasons; active route amber, alternatives slate and clickable on the map. Elevation is capped at 100 points per route to stay within Open-Meteo's 600-coordinates/min free limit, median-smoothed, and peak claims are suppressed when routes share the same summit. Device-adaptive /plan: desktop (>=1024px) 40/60 planner | sticky map split; mobile (<768px) full-screen map + draggable bottom sheet (peek 15% / half 50% / full 90%); tablet keeps the stacked layout with a Map tab. Maps fail gracefully without WebGL. Offline: "Save offline" in Route intelligence stores a self-contained pack (route sketch, stops, turn-by-turn, day plan, warnings, festivals, permits, verified stay contacts, 112 / 1033, GPX) in IndexedDB; `/offline` is precached and readable with zero signal; a global banner points to it when the connection drops. The emergency-mechanics directory is deliberately excluded (see Maintenance).
 - [ ] **BRO Snow & Pass Clearance Radar**
-- [ ] **Convoy Pack Link**
+- [x] **Convoy Pack Code & Invite Share (Web Layer)**: 6-character room codes (e.g. `#SELA26`), group ride rosters, and 1-click WhatsApp pack invite links in `src/components/hearth/HearthRidesHub.tsx` and `/plan`. *(Note: Active in-transit GPS fog tracking moved to Sprint 4 Native Mobile App milestone where background GPS and haptics are natively supported).*
+
+---
 
 ### Phase 6: Northeast Events & Scarcity Data Engine (`northeast_events`)
 - [x] Supabase table & pre-seeded dataset for Top 10 Northeast festivals.
 - [x] Lifecycle state machine (`upcoming` → `live_now` → `concluded`).
 - **Status note**: `northeast_events` holds one row per festival edition (11 seeded: Hornbill, Cherry Blossom, Sangai, Nyokum, Aoling, Mopin, Bohag Bihu, Moatsu, Ambubachi, Dree, Solung) with `date_status` = confirmed / fixed_annual / expected, and the UI labels non-confirmed dates. Dates checked 2026-11-04 (fixed Cherry Blossom: Nov 20–21, not Nov 14–17). Ticket links, camping and taxi-union details are intentionally empty until official sources exist. Migration `supabase/migrations/20261104130000_northeast_events.sql` applied to production 2026-11-04 (11 rows live; the bundled seed is now only an offline/error fallback). FestivalSpotlight now reads this data; `/plan` shows a festival banner when trip dates + route overlap an event.
 
-### Phase 7: Design Standards & Responsive QA
-- [ ] Audit 100% monochrome Lucide line icons.
-- [ ] Enforce `tabular-nums` and `font-mono` across all telemetry.
-- [ ] Complete viewport audits on Mobile (320px–640px), Tablet (768px–1024px), Desktop (1200px–1440px+).
-- **Status note (2026-11-05)**: Viewport pass done for signed-out views of `/`, `/plan`, `/stays`, `/community`, `/auth`, `/offline`, `/northeast` at 360/390/768/1024/1280/1440 — 0 horizontal overflow at every width. Fixed: undefined `scroll-x` / `no-scrollbar` utilities (rows pushed the page wide on `/community` and 3 other screens); floating buttons covering the bottom nav Profile tab (`.bottom-safe` reset `bottom-4` to 0) — new `.fab-offset` / `.fab-offset-2` stack Ask the guide, Scout Report and the incident button; `/community` content sliding under the fixed header; unreadable header over the dark `/stays` hero (`DARK_HERO_ROUTES` in `Header.tsx`); footers hidden behind the bottom nav (in-flow spacer); bottom nav highlighting Home on `/stays` and `/offline`. Still to do: signed-in screens (`/profile`, Command Center), and the icon and tabular-nums items above (~270 emoji lines in 40+ files need a case-by-case sort — some are content, not icons).
+---
+
+### Phase 7: Design Standards & Responsive QA (In Progress)
+- [ ] Audit 100% monochrome Lucide line icons (~270 emoji occurrences across 40+ files to triage).
+- [ ] Enforce `tabular-nums` and `font-mono` across all remaining telemetry.
+- [x] **Responsive Viewport Audit (Signed-out screens)**: Viewport pass done for signed-out views of `/`, `/plan`, `/stays`, `/community`, `/auth`, `/offline`, `/northeast` at 360/390/768/1024/1280/1440 — 0 horizontal overflow at every width. Fixed: undefined `scroll-x` / `no-scrollbar` utilities; floating buttons covering the bottom nav Profile tab (`.fab-offset`, `.fab-offset-2`); `/community` content header overlap; dynamic header styling on dark heroes (`DARK_HERO_ROUTES`); in-flow spacer for footer clearance; bottom nav active highlighting for `/stays` and `/offline`.
+- [ ] **Responsive Viewport Audit (Signed-in screens)**: Complete signed-in view audit for `/profile`, Signed-in Command Center, `/admin`, and `/messages`.
+
+---
+
+### 📱 Sprint 4: Native Mobile App Packaging & In-Transit Radar (Capacitor iOS & Android)
+
+- [x] **Capacitor 8 Mobile Shell Setup (`capacitor.config.ts`, `docs/mobile-capacitor.md`)**: Configured App ID (`com.tripweave.app`), app name, web assets directory, and Capacitor plugins.
+- [ ] **Handlebar In-Transit Mode**:
+  - Keep-awake screen toggle for motorcycle handlebar and 4x4 dashboard mounts.
+  - High-contrast glanceable HUD for high-glare mountain riding.
+- [ ] **Live Convoy Pack Fog Radar & GPS Beacon**:
+  - Background GPS streaming via native `@capacitor/geolocation` (`NSLocationAlwaysAndWhenInUse` / `ACCESS_FINE_LOCATION`).
+  - Real-time rider proximity radar ("Rider 2 is 1.4 km behind in fog") via Supabase Realtime Broadcast.
+  - Native Haptic Alerts (`@capacitor/haptics`) when a pack member drops beyond the safe fog threshold (>2 km).
+- [ ] **Native App Assets & Binary Build**:
+  - 1024×1024 app icon & splash screen generation.
+  - TestFlight / Google Play internal release build.
+
+---
+
+## 🔴 Security Hardening (Audit 2026-11-05) — Do First
+Found in a read-only audit of the code, git history and the live database policies. Every edge function can currently be called by an anonymous stranger: 11 have `verify_jwt = false` in `supabase/config.toml`, and the other 7 only check for a JWT, which the public anon key in the website bundle already satisfies. Fix order: the first three items, then the rest by severity.
+
+**Critical / High**
+- [ ] **`send-sos-push` is open (Critical)**: no auth; `sos_user_id` and `radius_km` come from the caller. Anyone can push a fake SOS to every subscriber, and repeated calls with a tiny radius reveal where users are (`total_nearby` + `push_subscriptions.lat/lng`). **Fix:** `verify_jwt = true`; take the user from `auth.getUser(token)`; require an active `sos_requests` row owned by that user and use its lat/lng; cap radius at 50 km; about 1 SOS per user per 10 min; return only `{ sent }`.
+- [ ] **`ocr-aadhaar` reads anyone's ID (Critical)**: no auth; it downloads any `filePath` from the private `permit-documents` bucket with the service role and returns the Aadhaar/PAN number, name, address and father's name. **Fix:** `verify_jwt = true`; reject unless `filePath.split('/')[0] === user.id`; 5 MB limit; replace `btoa(String.fromCharCode(...bytes))` (crashes on big files) with a chunked encoder.
+- [ ] **Leaked Google API keys in public git history (High)**: 4 `VITE_GOOGLE_MAPS_API_KEY` values (`AIzaSyAz1…`, `AIzaSyBbJ…`, `AIzaSyBmv…`, `AIzaSyCtI…`) in old `.env` commits and `src/config/googleMaps.ts`. The repo is **public**. **Fix:** delete or rotate all four in Google Cloud Console and check billing; optionally scrub history with `git filter-repo`.
+- [ ] **`send-friend-push` can impersonate users (High)**: `actor_user_id` / `target_user_id` come from the caller, so anyone can send "X sent you a friend request" to anyone. **Fix:** `verify_jwt = true`; actor = token user; only send if a matching `friend_requests` row exists.
+- [ ] **Paid APIs with no auth or rate limits (High)**: `translate` (5,000 chars per call, unlimited calls), `optimize-route` (any number of waypoints, Gemini), `road-scrape` (Firecrawl + Gemini on every call). **Fix:** require `getUser`; per-user daily limit (small `api_usage(user_id, fn, day, count)` table); cap waypoints at 25; make `road-scrape` admin-only or scheduled with cached results.
+- [ ] **AI functions accept the anon key (High)**: `ai-copilot`, `ai-itinerary`, `ai-budget-breakdown`, `ai-recommend-destinations`, `assistant-chat`. No per-user limits; `ai-copilot` has no per-message or `tripContext` size cap. **Fix:** require a real user, same daily limit, about 2,000 chars per message, 50 KB body limit, set `max_tokens`.
+- [ ] **Users can self-verify (High)**: the `profiles` UPDATE policy allows every column, so a user can set `is_verified = true` (which also auto-awards the verified-rider badge) or edit `completed_trips_count` / `eco_points`. **Fix:** `REVOKE UPDATE ON public.profiles FROM authenticated;` then `GRANT UPDATE (full_name, avatar_url, banner_url, bio, location, interest_tags, preferences, last_seen_at) ON public.profiles TO authenticated;`.
+
+**Medium**
+- [ ] **`pit_stops` authors can set `is_verified` / `upvotes`** on their own pins, bypassing admin review. **Fix:** column grants (`name, description, category, must_try, crowd_status, crowd_updated_at` only).
+- [ ] **`user_streaks` and `road_reports.upvotes` are directly writable**. **Fix:** column grants, or RPCs like `checkin_streak`.
+- [ ] **`trip-diary` bucket is public**: photos from unpublished diary entries can be opened by URL. **Fix:** make it private with signed URLs, or a SELECT policy tied to published entries or the owner.
+- [ ] **`community-images` uploads have no owner-folder check, and no bucket has size or file-type limits**. **Fix:** add `(storage.foldername(name))[1] = auth.uid()::text`; set `file_size_limit` and `allowed_mime_types` on all 4 buckets.
+- [ ] **`rental_leads` accepts logged-out inserts** (spam to vendors). **Fix:** `TO authenticated` + `auth.uid() = user_id`, or captcha.
+- [ ] **Vulnerable dependencies**: `@remix-run/router ≤1.23.2` (high), `brace-expansion`, `baseline-browser-mapping`. **Fix:** `npm audit fix`, then build.
+
+**Low**
+- [ ] `geocoding`, `places-nearby`, `compute-routes`, `road-traffic`: anonymous use of the Mapbox server token; `compute-routes` has no limit on intermediate stops. **Fix:** `verify_jwt = true`; cap at 23 intermediates.
+- [ ] `kb-ingest`: anyone can trigger a rebuild (paid embeddings) while the knowledge base is incomplete. **Fix:** remove the bootstrap exception; run once with the service key.
+- [ ] All edge functions send `Access-Control-Allow-Origin: *`. **Fix:** allow only the production domain(s) + Capacitor origin.
+- [ ] `has_role`, `are_friends`, `is_*` helper functions (`SECURITY DEFINER`) are callable by anon (reveals who is an admin, who is friends). **Fix:** `REVOKE EXECUTE … FROM anon`.
+- [ ] `ILPDraftGenerator.tsx` shows full Aadhaar/PAN numbers in toasts. **Fix:** show only the last 4 digits.
+- [ ] `translate` puts `targetLang` straight into the prompt. **Fix:** accept only codes from `langNames`.
+- [ ] Restrict the public Mapbox `pk.` token to the app's domains in the Mapbox dashboard.
+
+**Already fine (checked):** no service-role or VAPID private key in git history (the only JWT is the public anon key); client `VITE_` variables are public by design; no unsafe HTML rendering (`chart.tsx` builds CSS from config only); `permit_documents` / `permit_status` are owner-only and the bucket is private; users cannot grant themselves roles in `user_roles`.
+
+### Data Shown as Live but Hardcoded (Audit 2026-11-05)
+- [ ] **Home `TelemetryHub` (Medium, safety)**: `src/components/home/TelemetryHub.tsx` hardcodes pass status ("Sela Pass: open"), hazards ("landslide KM 42–48"), gate closing times and rider intel with fake "2 hrs ago" times. **Fix:** feed from `road_reports` / real sources, or label it "Typical conditions, not live" and drop the times.
+- [ ] **Demo stays mixed with real ones (Medium)**: `src/hooks/useStays.ts:28` appends `DEMO_STAYS` (phone `+91 00000 00000`) even when the table is live. **Fix:** demo data only when `tableReady` is false.
+- [ ] **Random trip cost (Medium)**: `src/components/planner/DayByDay.tsx:161` uses `3000 + Math.random()*2000`. **Fix:** compute from distance × fuel price + stays, or hide it.
+- [ ] **Road Watch label (Low)**: `RoadWatchDashboard.tsx:281` says "Google Maps Directions API"; the data comes from Mapbox.
+- [ ] **Destination reviews (Low)**: `src/pages/DestinationDetail.tsx:203` attaches the review to the user's first trip and adds the destination name to the text. **Fix:** a `destination_id` column or a `destination_reviews` table.
+- [ ] **`/plan?from=&to=` prefill (Low)**: fills in names but not coordinates, so no route is calculated.
 
 ---
 
@@ -197,6 +260,6 @@ Progress: [████████████████░░░░] ~84%
 - [ ] **RAG Guide Assistant**: Finish knowledge-base ingestion (~33/76 docs) and verify assistant chat widget.
 - [x] **Trip Co-Pilot**: Co-Pilot tab present in the planning tab row; AI Plan → "Import to Day-by-Day" now feeds `importedDays`; AI Plan Stop button wired (`abortItinerary`); Co-Pilot Stop no longer leaves the chat stuck; Co-Pilot "split day" suggestions now split the plan (`src/lib/planner/splitDay.ts`).
 - [ ] **Nagaland ILP Gate Coordinates**: Review against official district administration sources.
-- [ ] **Translate Function**: Migrate Google Translate key away from Google Maps connector to unlink completely.
+- [ ] **Translate Function**: already runs on Gemini (no Google Translate key needed). Remaining: verify `GEMINI_API_KEY` is set in Supabase secrets, and add auth and limits (see Security Hardening).
 - [ ] **Supabase migration history is out of sync — never run `supabase db push`**: remote `schema_migrations` versions (written by Lovable) are a few seconds off the local file names, so the CLI sees ~50 old migrations as unapplied and `db push` would try to re-run them. Apply new migrations individually with `supabase db query --remote -f <file>` and insert the version into `supabase_migrations.schema_migrations`. Also, CLI v3 rejects `[inbucket]` in `supabase/config.toml` (rename to `[local_smtp]` or use a minimal config).
 - [ ] **Admin review page (`/admin`)**: built — approve / reject / unpublish stays, verify or delete community pins, hide or delete road reports; "Review submissions" link in the account menu for admins (`src/pages/Admin.tsx`, `AdminRoute`, `useIsAdmin`). **To finish:** apply `supabase/migrations/20261105100000_admin_moderation.sql` (admin rights on `pit_stops` / `road_reports`) and grant the owner account the `admin` role in `user_roles`. Next in the contributions plan: "Add any place" (visible immediately as *Community-added, unverified*, verified after confirmations).

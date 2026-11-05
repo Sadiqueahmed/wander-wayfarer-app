@@ -5,6 +5,7 @@
  *  - High-altitude (AMS) warnings with acclimatization halt suggestions
  *  - vehicle capability warnings (season + altitude + gradient)
  *  - last fuel & cash radar (long stretches without pumps or ATMs)
+ *  - scenic pull-overs & photo spots beside the road
  *  - 1-click GPX export
  * Alerts only appear when triggered (Contextual Disclosure).
  */
@@ -25,6 +26,12 @@ import {
   WifiOff,
   Fuel,
   Banknote,
+  Camera,
+  Droplets,
+  Waves,
+  MountainSnow,
+  Trees,
+  Users,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useStays } from "@/hooks/useStays";
@@ -37,7 +44,8 @@ import { requestPersistence, savePack } from "@/lib/offline/store";
 import { toast } from "sonner";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { RouteData, TripData, Waypoint } from "@/types";
-import { useRouteIntel, useRouteScarcity } from "@/hooks/useRouteIntel";
+import { useRouteIntel, useRouteScarcity, useScenicSpots } from "@/hooks/useRouteIntel";
+import { SCENIC_LABELS, type ScenicKind, type ScenicSpot } from "@/lib/route-intel/scenic";
 import { GAP_WARN_KM, describeGap, type ScarcityResult } from "@/lib/route-intel/scarcity";
 import { isNightHalt } from "@/lib/geo/nightHalt";
 import type { ProfilePoint } from "@/lib/route-intel/elevation";
@@ -302,6 +310,101 @@ function FuelCashRadar({ isLoading, error, result }: { isLoading: boolean; error
   );
 }
 
+/* ─── Scenic pull-overs & photo spots ─── */
+
+const SCENIC_ICONS: Record<ScenicKind, typeof Camera> = {
+  viewpoint: Camera,
+  waterfall: Droplets,
+  lake: Waves,
+  pass: MountainSnow,
+  valley: Trees,
+};
+
+const SCENIC_PREVIEW = 8;
+
+function ScenicStops({ isLoading, error, spots }: { isLoading: boolean; error: unknown; spots: ScenicSpot[] | null }) {
+  const [showAll, setShowAll] = useState(false);
+  const shown = spots ? (showAll ? spots : spots.slice(0, SCENIC_PREVIEW)) : [];
+  return (
+    <div className="space-y-2.5 pt-4" style={{ borderTop: `1px solid ${FAINT}` }}>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h4 className="text-sm font-semibold" style={{ color: INK }}>
+          Scenic stops
+        </h4>
+        {spots && spots.length > 0 && (
+          <p className="text-[11px] font-mono tabular-nums" style={{ color: MUTED }}>
+            {spots.length} beside the road · pinned on the map
+          </p>
+        )}
+      </div>
+
+      {isLoading && (
+        <p className="flex items-center gap-2 text-xs py-2" style={{ color: MUTED }}>
+          <Loader2 className="h-4 w-4 animate-spin" /> Finding viewpoints and waterfalls along the route…
+        </p>
+      )}
+
+      {!!error && !isLoading && (
+        <p className="flex items-start gap-2 text-xs rounded-lg p-3" style={{ background: "rgba(20,18,15,0.04)", color: MUTED }}>
+          <Info className="h-4 w-4 shrink-0" />
+          Couldn't look up scenic spots along this route right now.
+        </p>
+      )}
+
+      {spots && spots.length === 0 && (
+        <p className="text-xs" style={{ color: MUTED }}>
+          No listed viewpoints or waterfalls right beside this road. Local riders often know unlisted ones, so ask at your halts.
+        </p>
+      )}
+
+      {shown.length > 0 && (
+        <ul className="space-y-1">
+          {shown.map((s) => {
+            const Icon = SCENIC_ICONS[s.kind];
+            const place = s.place && !s.name.toLowerCase().includes(s.place.toLowerCase()) ? s.place : null;
+            return (
+              <li key={s.id} className="flex items-start gap-2.5 rounded-lg px-2 py-1.5" style={{ background: "rgba(20,18,15,0.025)" }}>
+                <Icon className="h-4 w-4 mt-0.5 shrink-0" style={{ color: AMBER }} aria-hidden />
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-medium truncate" style={{ color: INK }}>
+                    {s.name}
+                  </p>
+                  <p className="text-[11px]" style={{ color: MUTED }}>
+                    {SCENIC_LABELS[s.kind]}
+                    {place ? ` · ${place}` : ""}
+                    {s.source === "community" && (
+                      <span className="inline-flex items-center gap-1 ml-1.5">
+                        <Users className="h-3 w-3" aria-hidden />
+                        {s.verified ? "Community, verified" : "Community-added, unverified"}
+                      </span>
+                    )}
+                  </p>
+                </div>
+                <span className="text-[11px] font-mono tabular-nums shrink-0 pt-0.5" style={{ color: MUTED }}>
+                  km {Math.round(s.alongKm)}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {spots && spots.length > SCENIC_PREVIEW && (
+        <button type="button" onClick={() => setShowAll((v) => !v)} className="text-xs font-medium underline-offset-2 hover:underline" style={{ color: AMBER }}>
+          {showAll ? "Show fewer" : `Show all ${spots.length}`}
+        </button>
+      )}
+
+      {spots && spots.length > 0 && (
+        <p className="text-[10px] leading-relaxed" style={{ color: "rgba(20, 18, 15, 0.4)" }}>
+          From Mapbox place listings within 1.5 km of the road, plus waterfalls added by riders. Pull fully off the road to
+          stop, and avoid halting on blind bends or below loose slopes.
+        </p>
+      )}
+    </div>
+  );
+}
+
 /* ─── Panel ─── */
 
 interface Props {
@@ -330,6 +433,7 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
     vehicleType: tripData.vehicleType,
   });
   const scarcity = useRouteScarcity(routeData);
+  const scenic = useScenicSpots(routeData);
 
   const vehicle = asVehicleKind(tripData.vehicleType);
   const VehicleIcon = VEHICLE_ICONS[vehicle];
@@ -470,7 +574,7 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
             Route intelligence
           </h3>
           <p className="text-xs" style={{ color: MUTED }}>
-            Altitude, daylight, vehicle, fuel and cash checks for this plan
+            Altitude, daylight, vehicle, fuel, cash and scenic stops for this plan
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -675,6 +779,7 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
       )}
 
       {scarcity.enabled && <FuelCashRadar isLoading={scarcity.isLoading} error={scarcity.error} result={scarcity.result} />}
+      {scenic.enabled && <ScenicStops isLoading={scenic.isLoading} error={scenic.error} spots={scenic.spots} />}
     </section>
   );
 };

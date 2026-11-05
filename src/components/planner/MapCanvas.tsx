@@ -3,7 +3,7 @@ import mapboxgl from 'mapbox-gl';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { MapPin, Star, Plus, ExternalLink, RefreshCw, AlertCircle, Compass, Layers } from 'lucide-react';
+import { MapPin, Star, Plus, ExternalLink, RefreshCw, AlertCircle, Compass, Layers, Camera } from 'lucide-react';
 import {
   MAPBOX_TOKEN,
   isMapboxConfigured,
@@ -16,6 +16,9 @@ import {
   MAPBOX_NOT_CONFIGURED_MESSAGE,
 } from '@/config/mapbox';
 import { reverseGeocode } from '@/lib/mapbox/geocoding';
+import { escapeHtml } from '@/lib/escapeHtml';
+import { useScenicSpots } from '@/hooks/useRouteIntel';
+import { SCENIC_LABELS } from '@/lib/route-intel/scenic';
 import type { POI, Waypoint, RouteData } from '@/types';
 
 interface MapCanvasProps {
@@ -39,6 +42,10 @@ const ROUTE_LINE_LAYER_ID = 'tripweave-route-line';
 const ALT_SOURCE_ID = 'tripweave-alt-routes-source';
 const ALT_LAYER_ID = 'tripweave-alt-routes';
 const ALT_ROUTE_COLOR = '#64748B';
+const SCENIC_PIN_COLOR = '#D97706';
+/** Lucide "camera" glyph, inlined because Mapbox markers are plain DOM elements. */
+const CAMERA_SVG =
+  '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>';
 
 export const MapCanvas: React.FC<MapCanvasProps> = ({
   waypoints,
@@ -64,6 +71,10 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
   const map = useRef<mapboxgl.Map | null>(null);
   const markersRef = useRef<{ [id: string]: mapboxgl.Marker }>({});
   const pickerMarkerRef = useRef<mapboxgl.Marker | null>(null);
+  const scenicMarkersRef = useRef<mapboxgl.Marker[]>([]);
+  const [showScenic, setShowScenic] = useState(true);
+  const scenic = useScenicSpots(routeData);
+  const scenicSpots = scenic.spots;
 
   const [isMapLoaded, setIsMapLoaded] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
@@ -368,6 +379,41 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
     }
   }, [routeOptions, selectedRouteIndex, isMapLoaded, styleVersion]);
 
+  // Scenic pull-over & photo-spot pins (DOM markers survive style changes).
+  useEffect(() => {
+    if (!map.current || !isMapLoaded) return;
+    const m = map.current;
+    scenicMarkersRef.current.forEach((mk) => mk.remove());
+    scenicMarkersRef.current = [];
+    if (!showScenic || !scenicSpots) return;
+
+    for (const s of scenicSpots) {
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.setAttribute('aria-label', `${SCENIC_LABELS[s.kind]}: ${s.name}`);
+      el.className = 'flex items-center justify-center rounded-full border-2 border-white shadow-md text-white transition-transform hover:scale-110';
+      el.style.cssText = `width:22px;height:22px;background:${SCENIC_PIN_COLOR};cursor:pointer;`;
+      el.innerHTML = CAMERA_SVG;
+
+      const source =
+        s.source === 'community'
+          ? `<div style="margin-top:2px;font-size:10px;color:#78716c">${s.verified ? 'Community, verified' : 'Community-added, unverified'}</div>`
+          : '';
+      const popup = new mapboxgl.Popup({ offset: 14, closeButton: false }).setHTML(
+        `<div style="font-family:inherit;max-width:200px">` +
+          `<div style="font-size:12px;font-weight:600;color:#14120F">${escapeHtml(s.name)}</div>` +
+          `<div style="font-size:11px;color:#57534e">${escapeHtml(SCENIC_LABELS[s.kind])}${s.place ? ` · ${escapeHtml(s.place)}` : ''} · km ${Math.round(s.alongKm)}</div>` +
+          source +
+          `</div>`,
+      );
+      scenicMarkersRef.current.push(new mapboxgl.Marker({ element: el }).setLngLat([s.lng, s.lat]).setPopup(popup).addTo(m));
+    }
+    return () => {
+      scenicMarkersRef.current.forEach((mk) => mk.remove());
+      scenicMarkersRef.current = [];
+    };
+  }, [scenicSpots, showScenic, isMapLoaded]);
+
   // Style switcher
   const handleToggleStyle = () => {
     if (!map.current) return;
@@ -443,11 +489,24 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
             variant="secondary"
             size="sm"
             onClick={handleToggleStyle}
-            className="bg-background/90 backdrop-blur shadow-md hover:bg-background border text-xs"
+            className="bg-background/90 text-foreground backdrop-blur shadow-md hover:bg-background border text-xs"
           >
             <Layers className="h-3.5 w-3.5 mr-1.5 text-primary" />
             <span className="capitalize">{currentStyle}</span>
           </Button>
+          {scenicSpots && scenicSpots.length > 0 && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => setShowScenic((v) => !v)}
+              aria-pressed={showScenic}
+              className="bg-background/90 text-foreground backdrop-blur shadow-md hover:bg-background border text-xs"
+            >
+              <Camera className="h-3.5 w-3.5 mr-1.5" style={{ color: showScenic ? SCENIC_PIN_COLOR : undefined }} />
+              {showScenic ? 'Hide scenic' : 'Scenic stops'}
+            </Button>
+          )}
         </div>
 
         {/* Picker Mode Banner */}
