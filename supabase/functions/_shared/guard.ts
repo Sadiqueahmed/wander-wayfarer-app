@@ -13,11 +13,13 @@
 //     service-only consume_api_quota() function.
 //
 // Allowed origins come from the ALLOWED_ORIGINS secret (comma-separated). The
-// defaults cover production, Vercel previews, local dev and the Capacitor app.
+// defaults cover production (Netlify), deploy previews, local dev and the
+// Capacitor app. A custom domain goes in ALLOWED_ORIGINS (added to the defaults).
 
 import { createClient, type User } from "https://esm.sh/@supabase/supabase-js@2.56.0";
 
 const DEFAULT_ORIGINS = [
+  "https://tripweave.netlify.app", // production (Netlify site "tripweave")
   "https://wander-wayfarer-app.vercel.app",
   "http://localhost:8080",
   "http://localhost:5173",
@@ -25,14 +27,17 @@ const DEFAULT_ORIGINS = [
   "https://localhost", // Android app
   "http://localhost", // Android app (older Capacitor)
 ];
-// Vercel preview deployments of this project.
-const PREVIEW_ORIGIN = /^https:\/\/wander-wayfarer-app-[a-z0-9-]+\.vercel\.app$/;
+// Netlify deploy previews / branch deploys ("deploy-preview-2--tripweave.netlify.app")
+// and Vercel previews of this project.
+const PREVIEW_ORIGIN =
+  /^https:\/\/([a-z0-9-]+--tripweave\.netlify\.app|wander-wayfarer-app-[a-z0-9-]+\.vercel\.app)$/;
 
 const ALLOW_HEADERS = "authorization, x-client-info, apikey, content-type";
 
 function allowedOrigins(): string[] {
   const env = Deno.env.get("ALLOWED_ORIGINS");
-  return env ? env.split(",").map((s) => s.trim()).filter(Boolean) : DEFAULT_ORIGINS;
+  const extra = env ? env.split(",").map((s) => s.trim()).filter(Boolean) : [];
+  return [...DEFAULT_ORIGINS, ...extra];
 }
 
 export function isAllowedOrigin(origin: string | null): boolean {
