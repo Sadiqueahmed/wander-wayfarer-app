@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { mapboxHeaders, mapboxUrl, providerError } from '../_shared/mapboxGateway.ts'
 
+import { guarded } from "../_shared/guard.ts";
 // Predefined NE India routes to check traffic for
 const NE_ROUTES = [
   { id: 'sela-pass', name: 'Sela Pass', origin: '27.1127,92.1015', destination: '27.5856,91.8622', via: 'Sela Pass' },
@@ -100,7 +101,7 @@ async function fetchRouteTraffic(route: { id: string; name: string; origin: stri
   }
 }
 
-serve(async (req) => {
+serve(guarded({ fn: 'road-traffic', auth: 'public' }, async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders })
   }
@@ -162,4 +163,4 @@ serve(async (req) => {
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     )
   }
-})
+}));

@@ -3,6 +3,7 @@
 // `suggest_changes` tool call.
 
 import { readResponsesStream, readErrorMessage } from './sseToolStream';
+import { userFunctionHeaders } from './aiAuth';
 
 export type CopilotSuggestion = {
   kind: 'add_stop' | 'split_day' | 'replace_activity' | 'warn';
@@ -50,10 +51,7 @@ export async function streamCopilot(
     const resp = await fetch(FN_URL, {
       method: 'POST',
       signal: cb.signal,
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-      },
+      headers: await userFunctionHeaders(),
       body: JSON.stringify({ messages, tripContext }),
     });
 

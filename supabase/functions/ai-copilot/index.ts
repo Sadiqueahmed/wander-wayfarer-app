@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { aiFetch, getAIKey, AI_KEY_MISSING_MESSAGE } from '../_shared/ai.ts';
 
+import { guarded } from "../_shared/guard.ts";
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
@@ -87,7 +88,7 @@ ${stops}
 ${dayLines ? `CURRENT DAY PLANS\n${dayLines}` : 'No day plans built yet.'}`;
 }
 
-serve(async (req) => {
+serve(guarded({ fn: 'ai-copilot', auth: 'user', dailyLimit: 60 }, async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
@@ -127,8 +128,9 @@ ${buildContext(tripContext)}`;
     const chatMessages = [
       { role: 'system', content: systemPrompt },
       ...(messages as ChatMessage[]).slice(-20).map((m) => ({
-        role: m.role,
-        content: String(m.content ?? ''),
+        // Only user/assistant turns from the client; never a client-supplied system prompt.
+        role: m.role === 'assistant' ? 'assistant' : 'user',
+        content: String(m.content ?? '').slice(0, 2000),
       })),
     ];
 
@@ -175,4 +177,4 @@ ${buildContext(tripContext)}`;
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
     );
   }
-});
+}));

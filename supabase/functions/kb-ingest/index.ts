@@ -9,6 +9,7 @@ import { aiEmbed, getAIKey, AI_KEY_MISSING_MESSAGE } from '../_shared/ai.ts';
 import { HELP_ARTICLES } from "./content.ts";
 import { ARUNACHAL_GATES_TEXT, NAGALAND_GATES_TEXT } from "./ilpGates.ts";
 
+import { guarded } from "../_shared/guard.ts";
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -66,7 +67,7 @@ async function embedBatch(inputs: string[]): Promise<number[][]> {
   return aiEmbed(inputs, EMBEDDING_MODEL);
 }
 
-serve(async (req) => {
+serve(guarded({ fn: 'kb-ingest', auth: 'public' }, async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders });
 
   try {
@@ -265,4 +266,4 @@ serve(async (req) => {
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
     );
   }
-});
+}));

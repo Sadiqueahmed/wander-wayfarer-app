@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { aiFetch, getAIKey, AI_KEY_MISSING_MESSAGE } from '../_shared/ai.ts';
 
+import { guarded } from "../_shared/guard.ts";
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
@@ -94,7 +95,7 @@ const ITINERARY_TOOL = {
   },
 };
 
-serve(async (req) => {
+serve(guarded({ fn: 'ai-itinerary', auth: 'user', dailyLimit: 20 }, async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
@@ -213,4 +214,4 @@ TRIP DETAILS
       }
     );
   }
-});
+}));

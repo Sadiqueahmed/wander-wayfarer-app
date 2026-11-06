@@ -1,10 +1,11 @@
+import { guarded } from "../_shared/guard.ts";
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
     "authorization, x-client-info, apikey, content-type",
 };
 
-Deno.serve(async (req) => {
+Deno.serve(guarded({ fn: 'vapid-public-key', auth: 'public' }, async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
@@ -22,4 +23,4 @@ Deno.serve(async (req) => {
     JSON.stringify({ publicKey: VAPID_PUBLIC_KEY }),
     { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
   );
-});
+}));

@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { aiFetch, getAIKey, AI_KEY_MISSING_MESSAGE } from "../_shared/ai.ts";
 
+import { guarded } from "../_shared/guard.ts";
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
@@ -19,7 +20,7 @@ const corsHeaders = {
  * Response:
  *   { translatedText: string, detectedSourceLanguage?: string }
  */
-serve(async (req) => {
+serve(guarded({ fn: 'translate', auth: 'user', dailyLimit: 100 }, async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
@@ -71,7 +72,14 @@ serve(async (req) => {
       zh: "Chinese",
     };
 
-    const targetName = langNames[targetLang] ?? targetLang;
+    // Only known codes: never put caller text into the prompt as the language.
+    const targetName = typeof targetLang === "string" ? langNames[targetLang] : undefined;
+    if (!targetName) {
+      return new Response(
+        JSON.stringify({ error: "Unsupported target language" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
 
     const res = await aiFetch({
       method: "POST",
@@ -130,4 +138,4 @@ serve(async (req) => {
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   }
-});
+}));

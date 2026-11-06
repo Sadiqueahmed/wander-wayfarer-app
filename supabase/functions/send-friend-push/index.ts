@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
+import { guarded } from "../_shared/guard.ts";
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
@@ -140,7 +141,7 @@ async function sendWebPush(
   }
 }
 
-Deno.serve(async (req) => {
+Deno.serve(guarded({ fn: 'send-friend-push', auth: 'user', dailyLimit: 50 }, async (req, ctx) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
@@ -158,16 +159,40 @@ Deno.serve(async (req) => {
       );
     }
 
-    const { target_user_id, actor_user_id, type } = await req.json();
+    // The actor is always the signed-in caller; never trust an id from the body.
+    const actor_user_id = ctx.user!.id;
+    const { target_user_id, type } = await req.json().catch(() => ({}));
 
-    if (!target_user_id || !actor_user_id || !type) {
+    if (typeof target_user_id !== "string" || (type !== "friend-request" && type !== "friend-accepted")) {
       return new Response(
-        JSON.stringify({ error: "target_user_id, actor_user_id, and type are required" }),
+        JSON.stringify({ error: "target_user_id and a valid type are required" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
     const supabase = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
+
+    // Only notify about a friend request that really exists between these two users:
+    //  friend-request:  actor sent it to target and it is still pending
+    //  friend-accepted: target sent it to actor and actor accepted it
+    const [sender, receiver, status] =
+      type === "friend-request"
+        ? [actor_user_id, target_user_id, "pending"]
+        : [target_user_id, actor_user_id, "accepted"];
+    const { data: request } = await supabase
+      .from("friend_requests")
+      .select("id")
+      .eq("sender_id", sender)
+      .eq("receiver_id", receiver)
+      .eq("status", status)
+      .limit(1)
+      .maybeSingle();
+    if (!request) {
+      return new Response(
+        JSON.stringify({ error: "No matching friend request" }),
+        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
 
     // Get actor's name
     const { data: actorProfile } = await supabase
@@ -206,9 +231,10 @@ Deno.serve(async (req) => {
       body = `${actorName} accepted your friend request`;
       url = `/user/${actor_user_id}`;
     } else {
-      title = "New notification";
-      body = `${actorName} interacted with you`;
-      url = "/community";
+      return new Response(JSON.stringify({ error: "Unsupported type" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     const pushPayload = JSON.stringify({ title, body, data: { url, type } });
@@ -235,8 +261,8 @@ Deno.serve(async (req) => {
   } catch (err) {
     console.error("send-friend-push error:", err);
     return new Response(
-      JSON.stringify({ error: getErrorMessage(err) }),
+      JSON.stringify({ error: "Could not send notification" }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
-});
+}));

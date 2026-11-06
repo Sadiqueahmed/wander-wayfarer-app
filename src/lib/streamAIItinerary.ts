@@ -4,6 +4,7 @@
 // string deltas that, when concatenated, form the JSON for `create_itinerary`.
 
 import { readErrorMessage, readResponsesStream } from './sseToolStream';
+import { userFunctionHeaders } from './aiAuth';
 type Waypoint = { id: string; name: string; address?: string; type?: string };
 type TripData = {
   start_date?: string;
@@ -93,10 +94,7 @@ export async function streamAIItinerary(
     const resp = await fetch(FN_URL, {
       method: 'POST',
       signal: cb.signal,
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-      },
+      headers: await userFunctionHeaders(),
       body: JSON.stringify({ waypoints, tripData, routeData, stream: true }),
     });
 

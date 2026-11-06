@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { aiFetch, getAIKey, AI_KEY_MISSING_MESSAGE } from '../_shared/ai.ts';
 
+import { guarded } from "../_shared/guard.ts";
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -15,7 +16,7 @@ interface Waypoint {
   address?: string;
 }
 
-serve(async (req) => {
+serve(guarded({ fn: 'optimize-route', auth: 'user', dailyLimit: 20 }, async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
@@ -23,7 +24,13 @@ serve(async (req) => {
   try {
     const { waypoints, preferences } = await req.json();
     
-    if (!waypoints || waypoints.length < 2) {
+    if (!Array.isArray(waypoints) || waypoints.length > 25) {
+      return new Response(
+        JSON.stringify({ error: 'At most 25 waypoints' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+    if (waypoints.length < 2) {
       return new Response(
         JSON.stringify({ error: 'At least 2 waypoints required' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -186,4 +193,4 @@ Return the optimized order of intermediate waypoints as a JSON array of indices 
       }
     );
   }
-});
+}));

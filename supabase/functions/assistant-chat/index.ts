@@ -6,6 +6,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { aiFetch, aiEmbed, getAIKey, AI_KEY_MISSING_MESSAGE } from '../_shared/ai.ts';
 
+import { guarded } from "../_shared/guard.ts";
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -38,7 +39,7 @@ async function embedQuery(text: string): Promise<number[]> {
   return vectors[0];
 }
 
-serve(async (req) => {
+serve(guarded({ fn: 'assistant-chat', auth: 'user', dailyLimit: 60 }, async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders });
 
   const fail = (status: number, error: string) =>
@@ -145,8 +146,9 @@ ${knowledge}`;
     const chatMessages = [
       { role: 'system', content: systemPrompt },
       ...history.map((m) => ({
-        role: m.role,
-        content: String(m.content ?? ''),
+        // Only user/assistant turns from the client; never a client-supplied system prompt.
+        role: m.role === 'assistant' ? 'assistant' : 'user',
+        content: String(m.content ?? '').slice(0, 2000),
       })),
     ];
 
@@ -190,4 +192,4 @@ ${knowledge}`;
     console.error('assistant-chat failed:', error);
     return fail(500, error instanceof Error ? error.message : 'Unknown error');
   }
-});
+}));

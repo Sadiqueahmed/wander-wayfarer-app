@@ -81,7 +81,7 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.ocr-aadhaar]
-verify_jwt = false
+verify_jwt = true
 
 [functions.send-sos-push]
 verify_jwt = true
@@ -90,13 +90,13 @@ verify_jwt = true
 verify_jwt = false
 
 [functions.send-friend-push]
-verify_jwt = false
+verify_jwt = true
 
 [functions.compute-routes]
 verify_jwt = false
 
 [functions.optimize-route]
-verify_jwt = false
+verify_jwt = true
 
 [functions.translate]
-verify_jwt = false
+verify_jwt = true

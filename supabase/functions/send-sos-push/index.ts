@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
+import { guarded } from "../_shared/guard.ts";
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
@@ -224,7 +225,7 @@ function json(body: unknown, status = 200) {
   });
 }
 
-Deno.serve(async (req) => {
+Deno.serve(guarded({ fn: 'send-sos-push', auth: 'public' }, async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
@@ -330,4 +331,4 @@ Deno.serve(async (req) => {
     console.error("send-sos-push error:", getErrorMessage(err));
     return json({ error: "Could not send SOS alerts" }, 500);
   }
-});
+}));

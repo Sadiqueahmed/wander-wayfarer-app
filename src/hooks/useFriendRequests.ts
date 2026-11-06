@@ -101,7 +101,7 @@ export function useFriendRequests(userId?: string | null) {
 
       // Fire-and-forget push notification
       supabase.functions.invoke("send-friend-push", {
-        body: { target_user_id: receiverId, actor_user_id: userId, type: "friend-request" },
+        body: { target_user_id: receiverId, type: "friend-request" },
       }).catch(() => {});
     },
     onSuccess: () => {
@@ -130,7 +130,7 @@ export function useFriendRequests(userId?: string | null) {
       // Fire-and-forget push notification to the original sender
       if (reqData?.sender_id) {
         supabase.functions.invoke("send-friend-push", {
-          body: { target_user_id: reqData.sender_id, actor_user_id: userId, type: "friend-accepted" },
+          body: { target_user_id: reqData.sender_id, type: "friend-accepted" },
         }).catch(() => {});
       }
     },
