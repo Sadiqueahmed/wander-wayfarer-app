@@ -6,7 +6,7 @@ import { guarded } from "../_shared/guard.ts";
 // Northeast India bias point (lng,lat)
 const PROXIMITY = '92.5,26.2'
 
-serve(guarded({ fn: 'places-autocomplete', auth: 'public' }, async (req) => {
+serve(guarded({ fn: 'places-autocomplete', auth: 'optional', dailyLimit: 1000, guestDailyLimit: 300 }, async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
   }

@@ -78,10 +78,20 @@ const TransportRentals = () => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
 
+      // Enquiries are only logged for signed-in users (spam protection);
+      // guests go straight to WhatsApp.
+      if (!user) {
+        const guestMsg = encodeURIComponent(
+          `Hi, I'd like to book a vehicle via TripWeave:\n\nAgency: ${agencyName}\nPickup: ${pickupDate || "TBD"}\nReturn: ${returnDate || "TBD"}\nDestination: ${destination || "TBD"}\nMode: ${mode === "with-driver" ? "With Driver" : "Self-Drive"}\n\nPlease confirm availability.`
+        );
+        window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${guestMsg}`, "_blank");
+        return;
+      }
+
       const { data, error } = await supabase
         .from("rental_leads" as any)
         .insert({
-          user_id: user?.id ?? null,
+          user_id: user.id,
           vehicle_name: agencyName,
           vehicle_id: selectedAgency || "unknown",
           pickup_date: pickupDate || null,

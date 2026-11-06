@@ -16,7 +16,7 @@ const CATEGORY_MAP: Record<string, string> = {
   campground: 'campground',
 }
 
-serve(guarded({ fn: 'places-nearby', auth: 'public' }, async (req) => {
+serve(guarded({ fn: 'places-nearby', auth: 'optional', dailyLimit: 200, guestDailyLimit: 50 }, async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
   }

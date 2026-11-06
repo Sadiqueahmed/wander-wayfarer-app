@@ -101,7 +101,7 @@ async function fetchRouteTraffic(route: { id: string; name: string; origin: stri
   }
 }
 
-serve(guarded({ fn: 'road-traffic', auth: 'public' }, async (req) => {
+serve(guarded({ fn: 'road-traffic', auth: 'optional', dailyLimit: 200, guestDailyLimit: 50 }, async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders })
   }

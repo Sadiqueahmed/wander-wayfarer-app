@@ -18,7 +18,7 @@ function toLegacyResults(features: any[]) {
   }))
 }
 
-serve(guarded({ fn: 'geocoding', auth: 'public' }, async (req) => {
+serve(guarded({ fn: 'geocoding', auth: 'optional', dailyLimit: 500, guestDailyLimit: 150 }, async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
   }

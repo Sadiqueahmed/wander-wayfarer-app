@@ -8,9 +8,15 @@
 //     to the caller's (allowed) origin instead of "*".
 //  2. Auth (auth: "user"): requires a real signed-in user. The public anon key
 //     that ships in the website bundle is NOT enough.
+//     auth: "optional": guests are allowed (search on the public planner);
+//     a valid token is still resolved so signed-in users get their own quota.
 //  3. Body size limit (maxBodyBytes, default 50 KB).
 //  4. Per-user daily quota (dailyLimit), counted in public.api_usage through the
-//     service-only consume_api_quota() function.
+//     service-only consume_api_quota() function. Guests on an "optional"
+//     function get guestDailyLimit per IP address (public.api_guest_usage,
+//     consume_guest_quota()). The IP is stored only as a SHA-256 hash. Per-IP
+//     limits are best effort (shared IPs, spoofed headers); the hard ceiling is
+//     the provider account's own quota.
 //
 // Allowed origins come from the ALLOWED_ORIGINS secret (comma-separated). The
 // defaults cover production (Netlify), deploy previews, local dev and the
@@ -76,10 +82,16 @@ export interface GuardContext {
 export interface GuardOptions {
   /** Function name, used as the quota key. */
   fn: string;
-  /** "user" = a real signed-in user is required. "public" = anyone (CORS only). */
-  auth: "user" | "public";
-  /** Max calls per user per UTC day. Requires auth "user". */
+  /**
+   * "user" = a real signed-in user is required.
+   * "optional" = guests allowed; signed-in users are identified for their quota.
+   * "public" = anyone (CORS only).
+   */
+  auth: "user" | "optional" | "public";
+  /** Max calls per signed-in user per UTC day (auth "user" or "optional"). */
   dailyLimit?: number;
+  /** Max calls per guest IP per UTC day (auth "optional"). Required with "optional". */
+  guestDailyLimit?: number;
   /** Max request body size in bytes (default 50 KB). */
   maxBodyBytes?: number;
 }
@@ -108,6 +120,30 @@ export async function consumeQuota(userId: string, fn: string, limit: number): P
   return data === true;
 }
 
+/** The caller's IP (first X-Forwarded-For entry), hashed so raw IPs are never stored. */
+async function guestKey(req: Request): Promise<string> {
+  const ip =
+    (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() ||
+    req.headers.get("x-real-ip") ||
+    "unknown";
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`tripweave:${ip}`));
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** Same as consumeQuota, keyed by a hashed guest IP. Fails closed. */
+export async function consumeGuestQuota(key: string, fn: string, limit: number): Promise<boolean> {
+  const { data, error } = await serviceClient().rpc("consume_guest_quota", {
+    p_key: key,
+    p_fn: fn,
+    p_limit: limit,
+  });
+  if (error) {
+    console.error(`consume_guest_quota failed for ${fn}:`, error.message);
+    return false;
+  }
+  return data === true;
+}
+
 export function guarded(
   opts: GuardOptions,
   handler: (req: Request, ctx: GuardContext) => Response | Promise<Response>,
@@ -130,6 +166,8 @@ export function guarded(
       const auth = await getUserFromRequest(req);
       if (!auth) return json(req, { error: "Sign in to use this feature", code: "auth_required" }, 401);
       ctx = auth;
+    } else if (opts.auth === "optional") {
+      ctx = (await getUserFromRequest(req)) ?? ctx;
     }
 
     // Body size: check the header first, then the real length.
@@ -144,15 +182,21 @@ export function guarded(
       forward = new Request(req.url, { method: req.method, headers: req.headers, body: text });
     }
 
+    let ok = true;
     if (opts.dailyLimit && ctx.user) {
-      const ok = await consumeQuota(ctx.user.id, opts.fn, opts.dailyLimit);
-      if (!ok) {
-        return json(
-          req,
-          { error: "Daily limit reached for this feature. It resets at 05:30 IST.", code: "quota_exceeded" },
-          429,
-        );
-      }
+      ok = await consumeQuota(ctx.user.id, opts.fn, opts.dailyLimit);
+    } else if (opts.auth === "optional" && !ctx.user) {
+      // Fail closed if a function forgot its guest limit.
+      ok = opts.guestDailyLimit
+        ? await consumeGuestQuota(await guestKey(req), opts.fn, opts.guestDailyLimit)
+        : false;
+    }
+    if (!ok) {
+      return json(
+        req,
+        { error: "Daily limit reached for this feature. It resets at 05:30 IST.", code: "quota_exceeded" },
+        429,
+      );
     }
 
     const res = await handler(forward, ctx);
