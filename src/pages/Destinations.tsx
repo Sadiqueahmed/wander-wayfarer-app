@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import SEO from "@/components/SEO";
+import PhotoCredit from "@/components/PhotoCredit";
+import { creditAt, realImages } from "@/data/placePhotos";
 
 interface Destination {
   id: string;
@@ -29,6 +31,8 @@ interface Destination {
   duration: string | null;
   highlights: string[] | null;
   images: string[] | null;
+  /** jsonb, aligned with images — see creditAt() */
+  image_credits?: unknown;
   discovery_status: string;
   biker_friendly: boolean;
 }
@@ -258,9 +262,20 @@ const Destinations = () => {
                   <Card className="group overflow-hidden rounded-xl border border-stone-200/80 bg-white shadow-sm hover:shadow-xl hover:shadow-stone-200/50 transition-all duration-500">
                     {/* Image Container */}
                     <div className="relative h-52 bg-stone-100 overflow-hidden">
-                      <div className="absolute inset-0 bg-gradient-to-br from-[#14120F]/20 to-[#2a2520]/20 flex items-center justify-center z-10 pointer-events-none">
+                      {/* Fallback sits underneath; the photo (if any) covers it, and hides itself if it fails to load */}
+                      <div className="absolute inset-0 bg-gradient-to-br from-[#14120F]/20 to-[#2a2520]/20 flex items-center justify-center pointer-events-none">
                         <MapPin className="h-12 w-12 text-white/20" />
                       </div>
+                      {realImages(dest.images)[0] && (
+                        <img
+                          src={realImages(dest.images)[0]}
+                          alt={dest.name}
+                          className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                          loading="lazy"
+                          decoding="async"
+                          onError={(e) => { e.currentTarget.style.display = "none"; }}
+                        />
+                      )}
                       {/* Hover zoom effect */}
                       <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
 
@@ -337,6 +352,11 @@ const Destinations = () => {
                           <Eye className="h-3.5 w-3.5 mr-1" />Details
                         </Button>
                       </div>
+
+                      {(() => {
+                        const credit = realImages(dest.images)[0] ? creditAt(dest.image_credits, 0) : undefined;
+                        return credit ? <PhotoCredit photo={credit} className="mt-3 text-center" /> : null;
+                      })()}
                     </CardContent>
                   </Card>
                 </motion.div>

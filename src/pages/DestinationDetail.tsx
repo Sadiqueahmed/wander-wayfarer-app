@@ -17,6 +17,8 @@ import MapUnavailable from "@/components/maps/MapUnavailable";
 import { searchPlaces } from "@/lib/mapbox/geocoding";
 import { toast } from "sonner";
 import SEO from "@/components/SEO";
+import PhotoCredit from "@/components/PhotoCredit";
+import { creditAt, realImages } from "@/data/placePhotos";
 import {
   MapPin, Star, Clock, DollarSign, Calendar, Bike, Navigation,
   ArrowLeft, Gem, AlertTriangle, Sparkles, Share2, Heart,
@@ -38,6 +40,8 @@ interface Destination {
   duration: string | null;
   highlights: string[] | null;
   images: string[] | null;
+  /** jsonb, aligned with images — see creditAt() */
+  image_credits?: unknown;
   discovery_status: string;
   biker_friendly: boolean;
   coordinates: any;
@@ -267,7 +271,10 @@ const DestinationDetail = () => {
 
   const badge = DISCOVERY_BADGE[dest.discovery_status] || DISCOVERY_BADGE.iconic;
   const BadgeIcon = badge.icon;
-  const gallery = dest.images?.length ? dest.images : [];
+  // Seeded rows may only hold "/placeholder.svg"; never show that as a photo.
+  // Credits stay index-aligned because real photos always come first.
+  const gallery = realImages(dest.images);
+  const heroCredit = gallery[0] ? creditAt(dest.image_credits, 0) : undefined;
 
   return (
     <div className="min-h-screen bg-[#FAF7F2]">
@@ -306,9 +313,26 @@ const DestinationDetail = () => {
       <section className="relative h-72 md:h-80 bg-gradient-to-br from-[#14120F] via-[#1a1816] to-[#2a2520] overflow-hidden">
         {/* Grain texture */}
         <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg viewBox=\'0 0 256 256\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'noise\'%3E%3CfeTurbulence baseFrequency=\'0.9\' numOctaves=\'4\' stitchTiles=\'stitch\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23noise)\' opacity=\'1\'/%3E%3C/svg%3E")' }} />
-        <div className="absolute inset-0 flex items-center justify-center">
-          <Mountain className="h-32 w-32 text-white/5" />
-        </div>
+        {gallery[0] ? (
+          <>
+            <img
+              src={gallery[0]}
+              alt=""
+              className="absolute inset-0 w-full h-full object-cover"
+              decoding="async"
+              onError={(e) => { e.currentTarget.style.display = "none"; }}
+            />
+            {/* Darken toward the bottom so the white title stays readable on bright photos */}
+            <div className="absolute inset-0 bg-gradient-to-t from-[#14120F]/90 via-[#14120F]/45 to-[#14120F]/25" />
+            {heroCredit && (
+              <PhotoCredit photo={heroCredit} light className="absolute bottom-2 right-3 z-10 max-w-[60%] text-right" />
+            )}
+          </>
+        ) : (
+          <div className="absolute inset-0 flex items-center justify-center">
+            <Mountain className="h-32 w-32 text-white/5" />
+          </div>
+        )}
         <div className="relative z-10 h-full max-w-6xl mx-auto px-4 flex flex-col justify-end pb-10">
           <Button
             variant="ghost"
@@ -693,8 +717,12 @@ const DestinationDetail = () => {
             className="max-h-[85vh] max-w-[90vw] object-contain rounded-xl"
             onClick={(e) => e.stopPropagation()}
           />
-          <div className="absolute bottom-6 text-white/50 text-xs tracking-widest uppercase">
-            {lightboxIndex + 1} / {gallery.length}
+          <div className="absolute bottom-6 flex flex-col items-center gap-1.5">
+            <span className="text-white/50 text-xs tracking-widest uppercase">{lightboxIndex + 1} / {gallery.length}</span>
+            {(() => {
+              const credit = creditAt(dest.image_credits, lightboxIndex);
+              return credit ? <PhotoCredit photo={credit} light /> : null;
+            })()}
           </div>
         </div>
       )}

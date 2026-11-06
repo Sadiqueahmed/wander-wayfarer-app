@@ -1,0 +1,54 @@
+/**
+ * Real photos of featured places, sourced from Wikimedia Commons.
+ *
+ * Every image is CC BY or CC BY-SA, so a visible credit (author + license,
+ * linked) is a license condition, not a nicety — render <PhotoCredit /> next
+ * to any image taken from here. Files are self-hosted under
+ * public/images/places (1024px WebP) so they load from our origin and work
+ * offline.
+ */
+/** Attribution for one photo. Also the shape of destinations.image_credits entries. */
+export interface PhotoCreditInfo {
+  author: string;
+  license: string;
+  licenseUrl: string;
+  /** Commons file page — the canonical attribution link. */
+  sourceUrl: string;
+}
+
+export interface PlacePhoto extends PhotoCreditInfo {
+  src: string;
+}
+
+/** destinations.images minus the legacy "/placeholder.svg" stand-in some rows were seeded with. */
+export const realImages = (images: string[] | null | undefined): string[] =>
+  (images ?? []).filter((src) => src && src !== "/placeholder.svg");
+
+/** Reads the credit for images[index] from a destinations.image_credits value (untyped jsonb). */
+export const creditAt = (credits: unknown, index: number): PhotoCreditInfo | undefined => {
+  const c = Array.isArray(credits) ? credits[index] : undefined;
+  return c && typeof c === "object" && typeof (c as PhotoCreditInfo).author === "string" && typeof (c as PhotoCreditInfo).sourceUrl === "string"
+    ? (c as PhotoCreditInfo)
+    : undefined;
+};
+
+const commons = (file: string) => `https://commons.wikimedia.org/wiki/File:${file}`;
+const BY_SA_4 = { license: "CC BY-SA 4.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0" };
+const BY_SA_3 = { license: "CC BY-SA 3.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0" };
+const BY_4 = { license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0" };
+
+/** Keyed by the place name used in the UI. */
+export const PLACE_PHOTOS: Record<string, PlacePhoto> = {
+  Shillong: { src: "/images/places/shillong.webp", author: "Prasanta Kr Dutta", ...BY_SA_4, sourceUrl: commons("Elephant_Falls_II,_Shillong.jpg") },
+  "Kaziranga National Park": { src: "/images/places/kaziranga.webp", author: "Diganta Talukdar", ...BY_SA_4, sourceUrl: commons("Beauty_of_Kaziranga_National_Park.jpg") },
+  Tawang: { src: "/images/places/tawang.webp", author: "Kthatapalli", ...BY_SA_4, sourceUrl: commons("The_buddist_monastry.jpg") },
+  "Majuli Island": { src: "/images/places/majuli.webp", author: "Dhrubazaan Photography", ...BY_SA_4, sourceUrl: commons("Doriya_River_of_Majuli.jpg") },
+  Darjeeling: { src: "/images/places/darjeeling.webp", author: "DaLoetz", ...BY_4, sourceUrl: commons("Kanchenjunga_above_roofs_of_Darjeeling_1.jpg") },
+  Kohima: { src: "/images/places/kohima.webp", author: "PP Yoonus", ...BY_SA_3, sourceUrl: commons("Cemetery_with_kohima.jpeg") },
+  "Ziro Valley": { src: "/images/places/ziro.webp", author: "Arunachal2007", ...BY_SA_4, sourceUrl: commons("A_cross_section_of_luch_green_valley_of_Ziro.jpg") },
+  Mawlynnong: { src: "/images/places/mawlynnong.webp", author: "Madhumita Das", ...BY_SA_4, sourceUrl: commons("Mawlynnong_-_Cleanest_village_of_Asia.jpg") },
+  Dirang: { src: "/images/places/dirang.webp", author: "Itrajib", ...BY_SA_4, sourceUrl: commons("Dirang_Valley.jpg") },
+  Mokokchung: { src: "/images/places/mokokchung.webp", author: "Rocktim2019", ...BY_SA_3, sourceUrl: commons("Mokokchung_town.jpg") },
+  Cherrapunji: { src: "/images/places/cherrapunji.webp", author: "Vikramjit Kakati", ...BY_SA_4, sourceUrl: commons("NohKaLikai_Falls_V2_Wiki.jpg") },
+  Bomdila: { src: "/images/places/bomdila.webp", author: "TassoRija", ...BY_SA_4, sourceUrl: commons("Bomdila.jpg") },
+};

@@ -10,6 +10,8 @@ import CheckpointTracker from "@/components/northeast/CheckpointTracker";
 import IlpCheckGateMap from "@/components/northeast/IlpCheckGateMap";
 import ImageLightbox, { useLightbox } from "@/components/ui/image-lightbox";
 import SEO from "@/components/SEO";
+import PhotoCredit from "@/components/PhotoCredit";
+import { PLACE_PHOTOS } from "@/data/placePhotos";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -36,12 +38,12 @@ const Northeast = () => {
   const { lightboxOpen, setLightboxOpen, lightboxIndex, openLightbox } = useLightbox();
 
   const destinations = [
-    { id: 1, name: "Shillong", state: "Meghalaya", image: "https://images.unsplash.com/photo-1598091383021-15ddea10925d?q=80&w=2070", rating: 4.8, reviews: 1250, description: "Scotland of the East with rolling hills and cascading waterfalls", bestTime: "Oct-May", duration: "3-4 days", highlights: ["Living Root Bridges", "Elephant Falls", "Umiam Lake"], coordinates: [91.8933, 25.5788] },
-    { id: 2, name: "Kaziranga National Park", state: "Assam", image: "https://images.unsplash.com/photo-1557050543-4d5f4e07ef46?q=80&w=2070", rating: 4.9, reviews: 856, description: "Home to the one-horned rhinoceros and rich biodiversity", bestTime: "Nov-Apr", duration: "2-3 days", highlights: ["One-horned Rhino", "Tiger Safari", "Elephant Safari"], coordinates: [93.3712, 26.5775] },
-    { id: 3, name: "Tawang", state: "Arunachal Pradesh", image: "https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?q=80&w=2070", rating: 4.7, reviews: 634, description: "Mystical monastery town with breathtaking mountain views", bestTime: "Mar-Oct", duration: "4-5 days", highlights: ["Tawang Monastery", "Sela Pass", "Jaswant Garh"], coordinates: [91.8622, 27.5856] },
-    { id: 4, name: "Majuli Island", state: "Assam", image: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?q=80&w=2070", rating: 4.6, reviews: 423, description: "World's largest river island with unique Vaishnavite culture", bestTime: "Oct-Mar", duration: "2-3 days", highlights: ["Satras", "River Life", "Cultural Heritage"], coordinates: [94.2037, 27.0530] },
-    { id: 5, name: "Ziro Valley", state: "Arunachal Pradesh", image: "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?q=80&w=2070", rating: 4.8, reviews: 567, description: "UNESCO World Heritage Site with Apatani tribal culture", bestTime: "Mar-May, Sep-Nov", duration: "3-4 days", highlights: ["Music Festival", "Pine Groves", "Tribal Culture"], coordinates: [93.8548, 27.5883] },
-    { id: 6, name: "Kohima", state: "Nagaland", image: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?q=80&w=2070", rating: 4.5, reviews: 389, description: "Historical town with rich Naga heritage and war memorials", bestTime: "Oct-May", duration: "2-3 days", highlights: ["War Cemetery", "Hornbill Festival", "Naga Heritage"], coordinates: [94.1086, 25.6747] },
+    { id: 1, name: "Shillong", state: "Meghalaya", image: PLACE_PHOTOS["Shillong"].src, rating: 4.8, reviews: 1250, description: "Scotland of the East with rolling hills and cascading waterfalls", bestTime: "Oct-May", duration: "3-4 days", highlights: ["Living Root Bridges", "Elephant Falls", "Umiam Lake"], coordinates: [91.8933, 25.5788] },
+    { id: 2, name: "Kaziranga National Park", state: "Assam", image: PLACE_PHOTOS["Kaziranga National Park"].src, rating: 4.9, reviews: 856, description: "Home to the one-horned rhinoceros and rich biodiversity", bestTime: "Nov-Apr", duration: "2-3 days", highlights: ["One-horned Rhino", "Tiger Safari", "Elephant Safari"], coordinates: [93.3712, 26.5775] },
+    { id: 3, name: "Tawang", state: "Arunachal Pradesh", image: PLACE_PHOTOS["Tawang"].src, rating: 4.7, reviews: 634, description: "Mystical monastery town with breathtaking mountain views", bestTime: "Mar-Oct", duration: "4-5 days", highlights: ["Tawang Monastery", "Sela Pass", "Jaswant Garh"], coordinates: [91.8622, 27.5856] },
+    { id: 4, name: "Majuli Island", state: "Assam", image: PLACE_PHOTOS["Majuli Island"].src, rating: 4.6, reviews: 423, description: "World's largest river island with unique Vaishnavite culture", bestTime: "Oct-Mar", duration: "2-3 days", highlights: ["Satras", "River Life", "Cultural Heritage"], coordinates: [94.2037, 27.0530] },
+    { id: 5, name: "Ziro Valley", state: "Arunachal Pradesh", image: PLACE_PHOTOS["Ziro Valley"].src, rating: 4.8, reviews: 567, description: "UNESCO World Heritage Site with Apatani tribal culture", bestTime: "Mar-May, Sep-Nov", duration: "3-4 days", highlights: ["Music Festival", "Pine Groves", "Tribal Culture"], coordinates: [93.8548, 27.5883] },
+    { id: 6, name: "Kohima", state: "Nagaland", image: PLACE_PHOTOS["Kohima"].src, rating: 4.5, reviews: 389, description: "Historical town with rich Naga heritage and war memorials", bestTime: "Oct-May", duration: "2-3 days", highlights: ["War Cemetery", "Hornbill Festival", "Naga Heritage"], coordinates: [94.1086, 25.6747] },
   ];
 
   const experiences = [
@@ -323,6 +325,8 @@ const Northeast = () => {
                         Learn More
                       </Button>
                     </div>
+
+                    <PhotoCredit photo={PLACE_PHOTOS[destination.name]} className="mt-3 text-center" />
                   </CardContent>
                 </Card>
               </motion.div>

@@ -475,6 +475,7 @@ export type Database = {
           entry_fee: string | null
           highlights: string[] | null
           id: string
+          image_credits: Json
           images: string[] | null
           is_featured: boolean | null
           location: string
@@ -496,6 +497,7 @@ export type Database = {
           entry_fee?: string | null
           highlights?: string[] | null
           id?: string
+          image_credits?: Json
           images?: string[] | null
           is_featured?: boolean | null
           location: string
@@ -517,6 +519,7 @@ export type Database = {
           entry_fee?: string | null
           highlights?: string[] | null
           id?: string
+          image_credits?: Json
           images?: string[] | null
           is_featured?: boolean | null
           location?: string

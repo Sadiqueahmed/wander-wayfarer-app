@@ -98,6 +98,16 @@ export default defineConfig(() => ({
             urlPattern: /\/(rest|realtime|auth|storage)\/v1\//,
             handler: "NetworkOnly",
           },
+          // Self-hosted place/destination photos (public/images/{places,destinations}) — cached on first view
+          {
+            urlPattern: /\/images\/(places|destinations)\/[^/]+\.webp$/,
+            handler: "CacheFirst",
+            options: {
+              cacheName: "place-photo-cache",
+              expiration: { maxEntries: 60, maxAgeSeconds: 60 * 60 * 24 * 30 }, // 30 days
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
           // Cache Unsplash / external images
           {
             urlPattern: /^https:\/\/images\.unsplash\.com\//,
