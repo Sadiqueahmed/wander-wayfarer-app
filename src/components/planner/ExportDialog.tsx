@@ -16,6 +16,7 @@ import jsPDF from 'jspdf';
 import { withSafeText } from "@/lib/pdf/safeText";
 import { useToast } from '@/hooks/use-toast';
 import { getStaticMapUrl } from '@/lib/mapbox/staticMap';
+import { estimateDayCost } from '@/lib/planner/estimateDayCost';
 
 /* ══════════════════════════════════════════════════════
    Types
@@ -334,7 +335,7 @@ function generateFallbackDays(waypoints: any[], routeData: any) {
       id: `day-${i}`,
       date: startDate.toISOString().split('T')[0],
       items,
-      summary: { distanceKm: dayDist, durationMin: dayDur, estimatedCost: 3000 + Math.round(dayDist * 4) },
+      summary: { distanceKm: dayDist, durationMin: dayDur, estimatedCost: estimateDayCost(dayDist) },
     });
   }
   return days;

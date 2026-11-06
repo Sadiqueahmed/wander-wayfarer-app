@@ -23,6 +23,7 @@ import {
   Coffee
 } from 'lucide-react';
 import type { DayItem, DayPlan } from '@/types';
+import { estimateDayCost } from '@/lib/planner/estimateDayCost';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 
 // Shared with the planner state, the AI importer and the Co-Pilot day split.
@@ -158,12 +159,11 @@ const DayByDay: React.FC<DayByDayProps> = ({ waypoints, routeData, onDaysChange,
         summary: {
           distanceKm: dayDistance,
           durationMin: dayDuration,
-          estimatedCost: 3000 + (Math.random() * 2000) // Mock cost calculation
+          estimatedCost: estimateDayCost(dayDistance)
         }
       });
     }
 
-    console.log('DayByDay: Generated days:', newDays.length);
     setDays(newDays);
   }, [waypoints, routeData]);
 
@@ -332,7 +332,7 @@ const DayByDay: React.FC<DayByDayProps> = ({ waypoints, routeData, onDaysChange,
         ...day.summary,
         distanceKm: day.summary.distanceKm / 2,
         durationMin: day.summary.durationMin / 2,
-        estimatedCost: day.summary.estimatedCost / 2
+        estimatedCost: estimateDayCost(day.summary.distanceKm / 2)
       }
     };
 
@@ -345,7 +345,7 @@ const DayByDay: React.FC<DayByDayProps> = ({ waypoints, routeData, onDaysChange,
         ...day.summary,
         distanceKm: day.summary.distanceKm / 2,
         durationMin: day.summary.durationMin / 2,
-        estimatedCost: day.summary.estimatedCost / 2
+        estimatedCost: estimateDayCost(day.summary.distanceKm / 2)
       }
     };
 
@@ -367,7 +367,7 @@ const DayByDay: React.FC<DayByDayProps> = ({ waypoints, routeData, onDaysChange,
       summary: {
         distanceKm: currentDay.summary.distanceKm + nextDay.summary.distanceKm,
         durationMin: currentDay.summary.durationMin + nextDay.summary.durationMin,
-        estimatedCost: currentDay.summary.estimatedCost + nextDay.summary.estimatedCost
+        estimatedCost: estimateDayCost(currentDay.summary.distanceKm + nextDay.summary.distanceKm)
       }
     };
 
@@ -441,7 +441,7 @@ const DayByDay: React.FC<DayByDayProps> = ({ waypoints, routeData, onDaysChange,
           </Badge>
           <Badge variant="outline" className="gap-1">
             <DollarSign className="h-3 w-3" />
-            ₹{days.reduce((acc, day) => acc + day.summary.estimatedCost, 0).toFixed(0)}
+            approx. ₹{days.reduce((acc, day) => acc + day.summary.estimatedCost, 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
           </Badge>
         </div>
       </div>
@@ -506,7 +506,7 @@ const DayByDay: React.FC<DayByDayProps> = ({ waypoints, routeData, onDaysChange,
                   </div>
                   <div className="flex items-center gap-1.5 px-3 py-1.5 bg-background rounded-full">
                     <DollarSign className="h-4 w-4 text-green-500" />
-                    <span className="font-medium">₹{day.summary.estimatedCost.toFixed(0)}</span>
+                    <span className="font-medium" title="Approximate: fuel at about ₹4/km plus stay and food">approx. ₹{day.summary.estimatedCost.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</span>
                   </div>
                 </div>
               </CardHeader>

@@ -24,8 +24,9 @@ async function fetchStays(): Promise<{ stays: Stay[]; tableReady: boolean }> {
     throw error;
   }
 
-  // Real (verified or own pending) stays first, then the clearly-labeled demo set.
-  return { stays: [...(data ?? []), ...DEMO_STAYS], tableReady: true };
+  // Live table: real (verified or own pending) stays only. Demo data is shown
+  // only while the table does not exist yet.
+  return { stays: data ?? [], tableReady: true };
 }
 
 export function useStays() {
@@ -33,11 +34,11 @@ export function useStays() {
     queryKey: stayKeys.all,
     queryFn: fetchStays,
     staleTime: 5 * 60_000,
-    placeholderData: { stays: DEMO_STAYS, tableReady: true },
+    placeholderData: { stays: [], tableReady: true },
   });
 
   return {
-    stays: query.data?.stays ?? DEMO_STAYS,
+    stays: query.data?.stays ?? [],
     tableReady: query.data?.tableReady ?? true,
     isLoading: query.isLoading,
     error: query.error,

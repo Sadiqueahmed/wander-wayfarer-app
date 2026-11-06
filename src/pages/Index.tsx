@@ -7,7 +7,6 @@ import { useAuth } from "@/hooks/useAuth";
 import GuestHero from "@/components/home/GuestHero";
 import SeasonalShowcase from "@/components/home/SeasonalShowcase";
 import TravelManifesto from "@/components/home/TravelManifesto";
-import CommunityStories from "@/components/home/CommunityStories";
 import Newsletter from "@/components/Newsletter";
 
 /* ─── Signed-In Traveler Command Center ─── */
@@ -66,10 +65,7 @@ const GuestHome = () => (
     {/* 3. Biker & Overland Travel Manifesto */}
     <TravelManifesto />
 
-    {/* 4. Curated Trust & Community Stories */}
-    <CommunityStories />
-
-    {/* 5. Newsletter */}
+    {/* 4. Newsletter */}
     <Newsletter />
 
     <Footer />

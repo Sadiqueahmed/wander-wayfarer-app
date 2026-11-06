@@ -1,91 +1,61 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { formatDistanceToNow } from "date-fns";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Mountain,
   AlertTriangle,
   Shield,
-  Clock,
-  Thermometer,
   ExternalLink,
   Radio,
-  Construction,
+  Info,
 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 
 const EASE: [number, number, number, number] = [0.25, 0.46, 0.45, 0.94];
 
-/* ═══ Tab A: Mountain Passes Data ═══ */
+/* ═══ Tab A: Mountain Passes (typical seasonal conditions, not live) ═══ */
 interface PassData {
   name: string;
   altitude: string;
-  altitudeFt: number;
-  status: "open" | "restricted" | "closed";
-  tempC: number | null;
-  broNote: string;
+  note: string;
 }
 
 const PASSES: PassData[] = [
-  {
-    name: "Sela Pass",
-    altitude: "13,700 ft",
-    altitudeFt: 13700,
-    status: "open",
-    tempC: -2,
-    broNote: "Project VARTAK — road clear, light snow dusting.",
-  },
-  {
-    name: "Bum La Pass",
-    altitude: "15,200 ft",
-    altitudeFt: 15200,
-    status: "restricted",
-    tempC: -8,
-    broNote: "Army permit required. Open 8 AM – 1 PM only.",
-  },
-  {
-    name: "Zuluk Silk Route",
-    altitude: "9,400 ft",
-    altitudeFt: 9400,
-    status: "open",
-    tempC: 5,
-    broNote: "All 32 hairpin turns accessible. Caution: fog after 3 PM.",
-  },
-  {
-    name: "Dzükou Valley",
-    altitude: "8,000 ft",
-    altitudeFt: 8000,
-    status: "open",
-    tempC: 8,
-    broNote: "Trek route clear. Carry water — no streams on ridge.",
-  },
+  { name: "Sela Pass", altitude: "13,700 ft", note: "Usually open year-round. Snow and black ice are common Dec–Mar." },
+  { name: "Bum La Pass", altitude: "15,200 ft", note: "Army permit required. Usually open to visitors in the morning only." },
+  { name: "Zuluk Silk Route", altitude: "9,400 ft", note: "Permit needed. Fog is common in the afternoon; snow Dec–Mar." },
+  { name: "Dzükou Valley", altitude: "8,000 ft", note: "Trek route. Carry water, there are no streams on the ridge." },
 ];
 
-const STATUS_STYLES = {
-  open: { dot: "bg-emerald-500", label: "Open", text: "text-emerald-600", bg: "bg-emerald-500/10" },
-  restricted: { dot: "bg-amber-500", label: "Restricted", text: "text-amber-600", bg: "bg-amber-500/10" },
-  closed: { dot: "bg-red-500", label: "Closed", text: "text-red-600", bg: "bg-red-500/10" },
-};
-
-/* ═══ Tab B: Road Hazards & Gate Timings ═══ */
-interface HazardNotice {
-  route: string;
-  type: "landslide" | "roadwork" | "gate";
-  message: string;
-  severity: "warning" | "danger" | "info";
+/* ═══ Tab B: Rider road reports (real, from road_reports) & usual gate timings ═══ */
+interface RoadReport {
+  id: string;
+  route_name: string;
+  location: string;
+  description: string | null;
+  severity: string;
+  created_at: string;
 }
 
-const HAZARDS: HazardNotice[] = [
-  {
-    route: "NH-13 (Bhalukpong – Bomdila)",
-    type: "landslide",
-    message: "Active landslide zone between KM 42–48. Single-lane traffic with army convoy escort.",
-    severity: "danger",
-  },
-  {
-    route: "NH-29 (Kohima – Imphal)",
-    type: "roadwork",
-    message: "BRO widening project near Mao Gate. Expect 30–45 min delays.",
-    severity: "warning",
-  },
-];
+function useRecentRoadReports() {
+  return useQuery({
+    queryKey: ["road_reports", "recent", 3],
+    queryFn: async (): Promise<RoadReport[]> => {
+      const { data, error } = await supabase
+        .from("road_reports")
+        .select("id, route_name, location, description, severity, created_at")
+        .eq("is_active", true)
+        .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
+        .order("created_at", { ascending: false })
+        .limit(3);
+      if (error) throw error;
+      return data ?? [];
+    },
+    staleTime: 2 * 60_000,
+  });
+}
 
 interface GateTiming {
   name: string;
@@ -98,17 +68,6 @@ const GATES: GateTiming[] = [
   { name: "Bhalukpong Check Gate", closingTime: "8:00 PM", closingHour: 20, state: "Arunachal Pradesh" },
   { name: "Mao Gate", closingTime: "5:00 PM", closingHour: 17, state: "Manipur" },
   { name: "Rangpo Check Post", closingTime: "9:00 PM", closingHour: 21, state: "Sikkim" },
-];
-
-interface RiderIntel {
-  message: string;
-  time: string;
-}
-
-const RIDER_INTEL: RiderIntel[] = [
-  { message: "Black ice on north descent of Sela after 3:30 PM — go slow.", time: "2 hrs ago" },
-  { message: "Fuel available at Dirang IOC pump. Bomdila pump dry since yesterday.", time: "5 hrs ago" },
-  { message: "Bhalukpong gate opened 30 min early today. Smooth entry.", time: "8 hrs ago" },
 ];
 
 /* ═══ Tab C: ILP State Matrix ═══ */
@@ -136,17 +95,19 @@ const PERMIT_BADGE_STYLES = {
   "Free Entry": "bg-emerald-500/12 text-emerald-700 border-emerald-500/20",
 };
 
-const SEVERITY_ICON = {
-  danger: AlertTriangle,
-  warning: Construction,
-  info: Radio,
+const SEVERITY_STYLE: Record<string, string> = {
+  high: "border-red-500/20 bg-red-500/5",
+  critical: "border-red-500/20 bg-red-500/5",
+  moderate: "border-amber-500/20 bg-amber-500/5",
+  low: "border-blue-500/20 bg-blue-500/5",
 };
 
-const SEVERITY_STYLE = {
-  danger: "border-red-500/20 bg-red-500/5",
-  warning: "border-amber-500/20 bg-amber-500/5",
-  info: "border-blue-500/20 bg-blue-500/5",
-};
+const NotLiveNote = ({ children }: { children: React.ReactNode }) => (
+  <p className="flex items-start gap-1.5 text-[11px] leading-relaxed mb-3" style={{ color: "#14120F", opacity: 0.5 }}>
+    <Info className="h-3 w-3 mt-0.5 flex-shrink-0" />
+    <span>{children}</span>
+  </p>
+);
 
 /* ═══ Countdown hook ═══ */
 function useCountdown(hour: number) {
@@ -176,8 +137,8 @@ type TabId = "passes" | "hazards" | "permits";
 
 const TABS: { id: TabId; label: string; icon: typeof Mountain }[] = [
   { id: "passes", label: "Mountain Passes", icon: Mountain },
-  { id: "hazards", label: "Road & Gates", icon: AlertTriangle },
-  { id: "permits", label: "ILP Matrix", icon: Shield },
+  { id: "hazards", label: "Road Reports", icon: AlertTriangle },
+  { id: "permits", label: "Permits", icon: Shield },
 ];
 
 /* ═══ Gate Countdown Sub-Component ═══ */
@@ -197,7 +158,7 @@ const GateRow = ({ gate }: { gate: GateTiming }) => {
       </div>
       <div className="text-right">
         <p className="text-xs font-mono tabular-nums font-semibold" style={{ color: "#D97706" }}>
-          Closes {gate.closingTime}
+          Usually closes {gate.closingTime}
         </p>
         <p className="text-[10px] font-mono tabular-nums" style={{ color: "#14120F", opacity: 0.35 }}>
           {countdown} remaining
@@ -210,6 +171,7 @@ const GateRow = ({ gate }: { gate: GateTiming }) => {
 /* ═══ Main Component ═══ */
 const TelemetryHub = () => {
   const [activeTab, setActiveTab] = useState<TabId>("passes");
+  const reports = useRecentRoadReports();
 
   return (
     <motion.div
@@ -259,45 +221,28 @@ const TelemetryHub = () => {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.25, ease: EASE }}
-              className="grid grid-cols-1 sm:grid-cols-2 gap-3"
             >
-              {PASSES.map((p) => {
-                const s = STATUS_STYLES[p.status];
-                return (
-                  <div
-                    key={p.name}
-                    className="rounded-xl border border-[#14120F]/[0.05] p-4 hover:border-[#14120F]/[0.1] transition-colors"
-                  >
-                    <div className="flex items-start justify-between gap-3 mb-2.5">
-                      <div>
-                        <h4 className="text-sm font-semibold" style={{ color: "#14120F" }}>
-                          {p.name}
-                        </h4>
-                        <span className="text-xs font-mono tabular-nums" style={{ color: "#14120F", opacity: 0.4 }}>
-                          {p.altitude}
-                        </span>
-                      </div>
-                      <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${s.bg} ${s.text}`}>
-                        <span className={`w-1.5 h-1.5 rounded-full ${s.dot}`} />
-                        {s.label}
-                      </span>
-                    </div>
-
-                    {p.tempC !== null && (
-                      <div className="flex items-center gap-1.5 mb-2">
-                        <Thermometer className="h-3 w-3" style={{ color: "#D97706" }} />
-                        <span className="text-xs font-mono tabular-nums font-medium" style={{ color: "#14120F", opacity: 0.6 }}>
-                          {p.tempC}°C
-                        </span>
-                      </div>
-                    )}
-
-                    <p className="text-[11px] leading-relaxed" style={{ color: "#14120F", opacity: 0.4 }}>
-                      {p.broNote}
-                    </p>
+              <NotLiveNote>Typical seasonal conditions, not live. Check locally before you ride.</NotLiveNote>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {PASSES.map((p) => (
+                <div
+                  key={p.name}
+                  className="rounded-xl border border-[#14120F]/[0.05] p-4 hover:border-[#14120F]/[0.1] transition-colors"
+                >
+                  <div className="mb-2">
+                    <h4 className="text-sm font-semibold" style={{ color: "#14120F" }}>
+                      {p.name}
+                    </h4>
+                    <span className="text-xs font-mono tabular-nums" style={{ color: "#14120F", opacity: 0.4 }}>
+                      {p.altitude}
+                    </span>
                   </div>
-                );
-              })}
+                  <p className="text-[11px] leading-relaxed" style={{ color: "#14120F", opacity: 0.5 }}>
+                    {p.note}
+                  </p>
+                </div>
+              ))}
+              </div>
             </motion.div>
           )}
 
@@ -310,39 +255,59 @@ const TelemetryHub = () => {
               transition={{ duration: 0.25, ease: EASE }}
               className="space-y-4"
             >
-              {/* Hazard notices */}
+              {/* Recent rider reports (real data) */}
               <div className="space-y-2.5">
-                <h4 className="text-xs font-semibold tracking-wide uppercase" style={{ color: "#14120F", opacity: 0.4 }}>
-                  Live Notices
+                <h4 className="text-xs font-semibold tracking-wide uppercase inline-flex items-center gap-1.5" style={{ color: "#14120F", opacity: 0.4 }}>
+                  <Radio className="h-3 w-3 text-[#D97706]" />
+                  Recent rider reports
                 </h4>
-                {HAZARDS.map((h, i) => {
-                  const Icon = SEVERITY_ICON[h.severity];
-                  return (
+                {reports.isLoading ? (
+                  <div className="h-16 rounded-xl bg-[#14120F]/[0.03] animate-pulse" />
+                ) : reports.isError ? (
+                  <p className="text-xs" style={{ color: "#14120F", opacity: 0.5 }}>
+                    Couldn't load road reports right now.
+                  </p>
+                ) : (reports.data ?? []).length === 0 ? (
+                  <p className="text-xs" style={{ color: "#14120F", opacity: 0.5 }}>
+                    No recent reports.{" "}
+                    <Link to="/community" className="font-semibold text-[#D97706] hover:underline">
+                      Add one
+                    </Link>{" "}
+                    from the road to help other riders.
+                  </p>
+                ) : (
+                  (reports.data ?? []).map((r) => (
                     <div
-                      key={i}
-                      className={`rounded-xl border p-3.5 ${SEVERITY_STYLE[h.severity]}`}
+                      key={r.id}
+                      className={`rounded-xl border p-3.5 ${SEVERITY_STYLE[r.severity] ?? "border-[#14120F]/[0.06]"}`}
                     >
                       <div className="flex items-start gap-2.5">
-                        <Icon className="h-4 w-4 flex-shrink-0 mt-0.5" style={{ color: "#D97706" }} />
-                        <div>
+                        <AlertTriangle className="h-4 w-4 flex-shrink-0 mt-0.5" style={{ color: "#D97706" }} />
+                        <div className="min-w-0">
                           <p className="text-xs font-semibold mb-0.5" style={{ color: "#14120F" }}>
-                            {h.route}
+                            {r.route_name} · {r.location}
                           </p>
-                          <p className="text-[11px] leading-relaxed" style={{ color: "#14120F", opacity: 0.55 }}>
-                            {h.message}
-                          </p>
+                          {r.description && (
+                            <p className="text-[11px] leading-relaxed" style={{ color: "#14120F", opacity: 0.55 }}>
+                              {r.description}
+                            </p>
+                          )}
+                          <span className="text-[10px] font-mono tabular-nums" style={{ color: "#14120F", opacity: 0.35 }}>
+                            {formatDistanceToNow(new Date(r.created_at), { addSuffix: true })}
+                          </span>
                         </div>
                       </div>
                     </div>
-                  );
-                })}
+                  ))
+                )}
               </div>
 
               {/* Gate timings */}
               <div>
                 <h4 className="text-xs font-semibold tracking-wide uppercase mb-2" style={{ color: "#14120F", opacity: 0.4 }}>
-                  Checkpoint Gate Closing Countdown
+                  Usual checkpoint closing times
                 </h4>
+                <NotLiveNote>Gate times can change. Confirm with the checkpoint or your host.</NotLiveNote>
                 <div className="rounded-xl border border-[#14120F]/[0.05] px-4">
                   {GATES.map((g) => (
                     <GateRow key={g.name} gate={g} />
@@ -350,36 +315,6 @@ const TelemetryHub = () => {
                 </div>
               </div>
 
-              {/* Rider Intel Micro-Feed */}
-              <div>
-                <h4 className="text-xs font-semibold tracking-wide uppercase mb-2" style={{ color: "#14120F", opacity: 0.4 }}>
-                  <span className="inline-flex items-center gap-1.5">
-                    <Radio className="h-3 w-3 text-[#D97706]" />
-                    Live Rider Intel Drops
-                  </span>
-                </h4>
-                <div className="space-y-2">
-                  {RIDER_INTEL.map((r, i) => (
-                    <div
-                      key={i}
-                      className="flex items-start gap-2.5 rounded-lg border border-[#14120F]/[0.04] px-3.5 py-2.5"
-                    >
-                      <span className="relative flex h-2 w-2 mt-1.5 flex-shrink-0">
-                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#D97706] opacity-40" />
-                        <span className="relative inline-flex rounded-full h-2 w-2 bg-[#D97706]" />
-                      </span>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-xs leading-relaxed" style={{ color: "#14120F", opacity: 0.65 }}>
-                          {r.message}
-                        </p>
-                        <span className="text-[10px] font-mono tabular-nums" style={{ color: "#14120F", opacity: 0.3 }}>
-                          {r.time}
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
             </motion.div>
           )}
 
