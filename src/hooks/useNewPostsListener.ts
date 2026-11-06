@@ -67,7 +67,7 @@ export function useNewPostsListener() {
     setCount(0);
     try {
       localStorage.setItem(storageKey, new Date().toISOString());
-    } catch {}
+    } catch { /* storage unavailable (private mode); ignore */ }
   };
 
   return { count, reset };

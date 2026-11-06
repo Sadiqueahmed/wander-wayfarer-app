@@ -48,7 +48,7 @@ export const MAP_COLORS = {
   start: '#10B981',
   end: '#EF4444',
   waypoint: '#3B82F6',
-  route: '#F97316',
+  route: '#D97706', // amber-gold: the active route
   routeCasing: '#7C2D12',
   fuel: '#2563EB',
   food: '#F59E0B',
@@ -97,4 +97,22 @@ export function createPinMarkerEl(src: string, width = 30, height = 38): HTMLEle
   el.style.backgroundRepeat = 'no-repeat';
   el.style.cursor = 'pointer';
   return el;
+}
+
+/** Shown when the browser can't start Mapbox GL (WebGL off/unsupported, GPU blocklisted). */
+export const MAP_DEVICE_UNSUPPORTED_MESSAGE =
+  "Your browser couldn't start the interactive map (WebGL is turned off or unsupported). Everything else on this page still works.";
+
+/**
+ * Creates a map, returning null instead of throwing when WebGL is unavailable.
+ * `new mapboxgl.Map()` throws synchronously in that case, which would otherwise
+ * crash the whole page through the error boundary.
+ */
+export function createMapSafely(options: mapboxgl.MapOptions): mapboxgl.Map | null {
+  try {
+    return new mapboxgl.Map(options);
+  } catch (err) {
+    console.warn('[Mapbox GL] Map could not start:', err);
+    return null;
+  }
 }

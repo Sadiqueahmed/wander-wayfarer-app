@@ -20,6 +20,7 @@ import { PERMIT_DATA, type PermitInfo } from "@/components/northeast/PermitGate"
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import jsPDF from "jspdf";
+import { withSafeText } from "@/lib/pdf/safeText";
 
 interface UserDetails {
   fullName: string;
@@ -43,6 +44,9 @@ interface ILPDraftGeneratorProps {
   aadhaarFilePath?: string | null;
   panFilePath?: string | null;
 }
+
+/** Show only the last 4 characters of an ID number on screen. */
+const maskId = (id: string) => `•••• ${String(id).replace(/\s/g, "").slice(-4)}`;
 
 const PROGRESS_STEPS = [
   { label: "Upload Docs", icon: Upload },
@@ -176,7 +180,7 @@ const ILPDraftGenerator = ({
           ...(data.address && !prev.address ? { address: data.address } : {}),
         }));
         toast.success("Aadhaar details extracted!", {
-          description: `Number: ${data.aadhaarNumber}`,
+          description: `Number: ${maskId(data.aadhaarNumber)}`,
         });
       } else {
         toast.info("Could not detect an Aadhaar number. Please enter it manually.");
@@ -208,7 +212,7 @@ const ILPDraftGenerator = ({
           ...(data.fatherName && !prev.fatherName ? { fatherName: data.fatherName } : {}),
         }));
         toast.success("PAN details extracted!", {
-          description: `PAN: ${data.panNumber}`,
+          description: `PAN: ${maskId(data.panNumber)}`,
         });
       } else {
         toast.info("Could not detect a PAN number. Please enter it manually.");
@@ -249,7 +253,7 @@ const ILPDraftGenerator = ({
                 ...(data.fullName && !prev.fullName ? { fullName: data.fullName } : {}),
                 ...(data.address && !prev.address ? { address: data.address } : {}),
               }));
-              results.push(`Aadhaar: ${data.aadhaarNumber}`);
+              results.push(`Aadhaar: ${maskId(data.aadhaarNumber)}`);
             }
           })
         );
@@ -268,7 +272,7 @@ const ILPDraftGenerator = ({
                 ...(data.fullName && !prev.fullName ? { fullName: data.fullName } : {}),
                 ...(data.fatherName && !prev.fatherName ? { fatherName: data.fatherName } : {}),
               }));
-              results.push(`PAN: ${data.panNumber}`);
+              results.push(`PAN: ${maskId(data.panNumber)}`);
             }
           })
         );
@@ -305,7 +309,7 @@ const ILPDraftGenerator = ({
   const generateDraft = async () => {
     setGenerating(true);
     try {
-      const pdf = new jsPDF();
+      const pdf = withSafeText(new jsPDF());
       const pageW = pdf.internal.pageSize.getWidth();
       const margin = 18;
       let y = margin;

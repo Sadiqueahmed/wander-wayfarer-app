@@ -13,6 +13,7 @@ import {
 } from '@/lib/streamAssistant';
 import { Loader2, Send, Square, X, MessageCircleQuestion, ArrowRight, BookOpen } from 'lucide-react';
 import guideMark from '@/assets/guide-mark.png';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 interface Entry {
   id: string;
@@ -23,6 +24,7 @@ interface Entry {
 }
 
 const STARTERS = [
+  
   'How do I plan a trip here?',
   'Do I need a permit for Arunachal?',
   'Where can I see road conditions?',
@@ -35,6 +37,10 @@ const AssistantWidget: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  // On phones, /plan is a full-screen map with a bottom sheet (which has its own
+  // Co-Pilot chat); the floating launcher would cover the sheet.
+  const isMobilePlanner = useIsMobile() && location.pathname.startsWith('/plan');
+  const hideLauncher = isMobilePlanner;
   const [entries, setEntries] = useState<Entry[]>([]);
   const [input, setInput] = useState('');
   const [streaming, setStreaming] = useState(false);
@@ -116,11 +122,11 @@ const AssistantWidget: React.FC = () => {
 
   return (
     <>
-      {!open && (
+      {!open && !hideLauncher && (
         <button
           onClick={() => setOpen(true)}
           aria-label="Open the TripWeave guide"
-          className="fixed bottom-4 right-4 bottom-safe z-[60] flex items-center gap-2 rounded-full bg-primary text-primary-foreground shadow-lg pl-2 pr-4 py-2 hover:opacity-90 transition-opacity tap-target"
+          className="fixed fab-offset right-4 md:right-6 z-[60] flex items-center gap-2 rounded-full bg-primary text-primary-foreground shadow-lg pl-2 pr-4 py-2 hover:opacity-90 transition-opacity tap-target"
         >
           <img src={guideMark} alt="" width={512} height={512} loading="lazy" className="h-8 w-8 rounded-full bg-background/90 p-0.5" />
           <span className="text-sm font-medium hidden sm:inline">Ask the guide</span>

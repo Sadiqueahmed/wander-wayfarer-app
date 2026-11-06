@@ -13,6 +13,8 @@
 const DEFAULT_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/openai';
 const DEFAULT_MODEL = 'gemini-2.5-flash';
 const DEFAULT_EMBEDDING_MODEL = 'text-embedding-004';
+// Generous enough for a multi-day itinerary JSON, small enough to bound a runaway reply.
+const MAX_OUTPUT_TOKENS = 16384;
 
 export function getAIKey(): string | undefined {
   return Deno.env.get('AI_API_KEY') ?? Deno.env.get('GEMINI_API_KEY');
@@ -67,6 +69,8 @@ export async function aiFetch(init: RequestInit): Promise<Response> {
     try {
       const parsed = JSON.parse(body);
       parsed.model = resolveModel(parsed.model);
+      // Hard ceiling on output size (cost guard); callers may ask for less.
+      parsed.max_tokens = Math.min(Number(parsed.max_tokens) || MAX_OUTPUT_TOKENS, MAX_OUTPUT_TOKENS);
       if (Array.isArray(parsed.tools)) parsed.tools = sanitizeSchema(parsed.tools);
       body = JSON.stringify(parsed);
     } catch {

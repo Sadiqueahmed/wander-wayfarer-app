@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 import type { Trip, TripDataPayload } from '@/types';
+import type { TablesUpdate } from '@/integrations/supabase/types';
 
 /* ------------------------------------------------------------------ */
 /*  Query keys                                                         */
@@ -31,7 +32,7 @@ async function fetchTrips(userId: string): Promise<Trip[]> {
     .order('created_at', { ascending: false });
 
   if (error) throw error;
-  return (data as Trip[]) || [];
+  return (data as unknown as Trip[]) || [];
 }
 
 /* ------------------------------------------------------------------ */
@@ -69,7 +70,7 @@ export const useTrips = () => {
         .single();
 
       if (error) throw error;
-      return data as Trip;
+      return data as unknown as Trip;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: tripKeys.lists() });
@@ -94,15 +95,17 @@ export const useTrips = () => {
       id: string;
       updates: Partial<Trip>;
     }) => {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { waypoints, ...dbUpdates } = updates;
       const { data, error } = await supabase
         .from('trips')
-        .update(updates)
+        .update(dbUpdates as unknown as TablesUpdate<'trips'>)
         .eq('id', id)
         .select()
         .single();
 
       if (error) throw error;
-      return data as Trip;
+      return data as unknown as Trip;
     },
     onSuccess: (data) => {
       // Optimistically update the cache

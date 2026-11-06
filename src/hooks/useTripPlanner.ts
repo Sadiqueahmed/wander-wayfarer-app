@@ -4,6 +4,8 @@ import { useMapInteraction } from '@/hooks/useMapInteraction';
 import { useTripAI } from '@/hooks/useTripAI';
 import { useTripPersistence } from '@/hooks/useTripPersistence';
 import { useCallback } from 'react';
+import { insertNightHalt, NIGHT_HALT_PREFIX } from '@/lib/geo/nightHalt';
+import type { Stay } from '@/types/stay';
 
 /* ------------------------------------------------------------------ */
 /*  Thin orchestrator — composes focused sub-hooks into a single       */
@@ -43,6 +45,33 @@ export function useTripPlanner() {
     });
   }, [state]);
 
+  /** Add an overnight stop at known coordinates, placed in route order. */
+  const { setWaypoints, routeData } = state;
+  const addNightHalt = useCallback(
+    (halt: { key: string; name: string; address: string; lat: number; lng: number }) => {
+      setWaypoints((prev) =>
+        insertNightHalt(
+          prev,
+          { id: `${NIGHT_HALT_PREFIX}${halt.key}-${Date.now()}`, name: halt.name, address: halt.address, lat: halt.lat, lng: halt.lng, type: 'waypoint' as const },
+          routeData.coordinates,
+        ),
+      );
+    },
+    [setWaypoints, routeData.coordinates],
+  );
+
+  /** Add a homestay as a night-halt stop. */
+  const addStayAsNightHalt = useCallback((stay: Stay) => {
+    if (stay.latitude == null || stay.longitude == null) return;
+    addNightHalt({
+      key: stay.id,
+      name: stay.is_demo ? `Night halt: ${stay.village}` : `${stay.name}, ${stay.village}`,
+      address: `${stay.village}, ${stay.state}`,
+      lat: stay.latitude,
+      lng: stay.longitude,
+    });
+  }, [addNightHalt]);
+
   return {
     // ---- Auth (from persistence) ----
     user: persist.user,
@@ -56,6 +85,9 @@ export function useTripPlanner() {
     setRouteData: state.setRouteData,
     dayPlans: state.dayPlans,
     setDayPlans: state.setDayPlans,
+    routeOptions: state.routeOptions,
+    selectedRouteIndex: state.selectedRouteIndex,
+    setSelectedRouteIndex: state.setSelectedRouteIndex,
 
     // ---- Derived values (from useTripState) ----
     permitStates: state.permitStates,
@@ -96,6 +128,8 @@ export function useTripPlanner() {
     getDestinationRecommendations: ai.getDestinationRecommendations,
     generateBudgetBreakdown: ai.generateBudgetBreakdown,
     addStopByName,
+    addStayAsNightHalt,
+    addNightHalt,
 
     // ---- Persistence (from useTripPersistence) ----
     saving: persist.saving,

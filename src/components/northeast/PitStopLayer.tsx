@@ -23,6 +23,7 @@ const CATEGORIES = [
   { key: "dhaba", label: "Highway Dhaba", emoji: "🏪" },
   { key: "cafe", label: "Cafe", emoji: "☕" },
   { key: "jhalmuri", label: "Jhalmuri / Chaat", emoji: "🥜" },
+  { key: "waterfall", label: "Hidden Waterfall", emoji: "💧" },
 ];
 
 const CROWD_OPTIONS = [

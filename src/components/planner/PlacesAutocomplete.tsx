@@ -1,9 +1,14 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Input } from '@/components/ui/input';
-import { MapPin, Search, Clock, Loader2, AlertCircle } from 'lucide-react';
+import {
+  MapPin, Search, Clock, Loader2, AlertCircle,
+  MountainSnow, ShieldCheck, Tent, TreePine, Droplets, Landmark,
+  ArrowUpRight, Waves, Route
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { isMapboxConfigured, MAPBOX_NOT_CONFIGURED_MESSAGE } from '@/config/mapbox';
 import { searchPlaces, type GeocodeResult } from '@/lib/mapbox/geocoding';
+import { isGazetteerResult } from '@/lib/mapbox/northeast-gazetteer';
 
 interface PlacesAutocompleteProps {
   value: string;
@@ -13,6 +18,36 @@ interface PlacesAutocompleteProps {
   placeholder?: string;
   className?: string;
   isGeocoding?: boolean;
+}
+
+/**
+ * Returns the appropriate Lucide icon component for a gazetteer entry type.
+ */
+function getTypeIcon(type: string) {
+  switch (type) {
+    case 'pass': return MountainSnow;
+    case 'valley': return TreePine;
+    case 'lake': return Droplets;
+    case 'waterfall': return Waves;
+    case 'border': return ShieldCheck;
+    case 'campsite': return Tent;
+    case 'monastery': return Landmark;
+    case 'bridge': return Route;
+    default: return MapPin;
+  }
+}
+
+/**
+ * Returns the CSS color class for a permit type badge.
+ */
+function getPermitBadgeStyle(permit: string | false | undefined): string | null {
+  if (!permit) return null;
+  switch (permit) {
+    case 'ILP': return 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300';
+    case 'PAP': return 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300';
+    case 'RAP': return 'bg-violet-100 text-violet-800 dark:bg-violet-900/30 dark:text-violet-300';
+    default: return 'bg-gray-100 text-gray-700';
+  }
 }
 
 const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
@@ -30,6 +65,7 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const [searching, setSearching] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -61,6 +97,12 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
     }
 
     if (!isMapboxConfigured) {
+      // Even without Mapbox, search the local gazetteer
+      const { searchGazetteer } = await import('@/lib/mapbox/northeast-gazetteer');
+      const local = searchGazetteer(q, 6);
+      setPredictions(local);
+      setShowPredictions(local.length > 0);
+      setSelectedIndex(-1);
       setSearching(false);
       return;
     }
@@ -120,11 +162,19 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
     switch (e.key) {
       case 'ArrowDown':
         e.preventDefault();
-        setSelectedIndex((prev) => (prev < predictions.length - 1 ? prev + 1 : prev));
+        setSelectedIndex((prev) => {
+          const next = prev < predictions.length - 1 ? prev + 1 : prev;
+          scrollToIndex(next);
+          return next;
+        });
         break;
       case 'ArrowUp':
         e.preventDefault();
-        setSelectedIndex((prev) => (prev > 0 ? prev - 1 : -1));
+        setSelectedIndex((prev) => {
+          const next = prev > 0 ? prev - 1 : -1;
+          if (next >= 0) scrollToIndex(next);
+          return next;
+        });
         break;
       case 'Enter':
         e.preventDefault();
@@ -139,6 +189,13 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
         setSelectedIndex(-1);
         break;
     }
+  };
+
+  /** Scroll the dropdown to ensure the highlighted item is visible */
+  const scrollToIndex = (index: number) => {
+    if (!listRef.current) return;
+    const items = listRef.current.querySelectorAll('[data-autocomplete-item]');
+    items[index]?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   };
 
   const handleRecentSearchClick = (search: string) => {
@@ -182,40 +239,89 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
           onBlur={handleBlur}
           placeholder={isMissingConfig ? 'Mapbox token needed in .env' : placeholder}
           className={cn('pl-10', isLoading && 'pr-8 animate-pulse', className)}
+          role="combobox"
+          aria-expanded={showPredictions}
+          aria-autocomplete="list"
+          aria-controls="autocomplete-listbox"
         />
       </div>
 
       {showPredictions && (predictions.length > 0 || recentSearches.length > 0) && (
-        <div className="absolute top-full left-0 right-0 z-50 mt-1 bg-background border rounded-md shadow-lg max-h-60 overflow-y-auto">
+        <div
+          ref={listRef}
+          id="autocomplete-listbox"
+          role="listbox"
+          className="absolute top-full left-0 right-0 z-50 mt-1 bg-background border border-border/60 rounded-lg shadow-xl max-h-72 overflow-y-auto backdrop-blur-sm"
+        >
           {predictions.length > 0 ? (
-            predictions.map((prediction, index) => (
-              <button
-                key={prediction.id}
-                type="button"
-                onClick={() => handleSelectResult(prediction)}
-                className={cn(
-                  'w-full text-left px-4 py-3 hover:bg-muted transition-colors flex items-center space-x-3',
-                  selectedIndex === index && 'bg-muted'
-                )}
-              >
-                <MapPin className="h-4 w-4 text-muted-foreground flex-shrink-0" />
-                <div className="flex-1 min-w-0">
-                  <div className="font-medium text-sm truncate">{prediction.name}</div>
-                  <div className="text-xs text-muted-foreground truncate">{prediction.address}</div>
-                </div>
-              </button>
-            ))
+            predictions.map((prediction, index) => {
+              const isGaz = isGazetteerResult(prediction);
+              const Icon = isGaz ? getTypeIcon(prediction.meta.type) : MapPin;
+              const permitStyle = isGaz ? getPermitBadgeStyle(prediction.meta.permitRequired) : null;
+
+              return (
+                <button
+                  key={prediction.id}
+                  type="button"
+                  data-autocomplete-item
+                  role="option"
+                  aria-selected={selectedIndex === index}
+                  onClick={() => handleSelectResult(prediction)}
+                  className={cn(
+                    'w-full text-left px-4 py-3 hover:bg-muted/70 transition-colors flex items-start gap-3 border-b border-border/20 last:border-b-0',
+                    selectedIndex === index && 'bg-muted/70'
+                  )}
+                >
+                  <div className={cn(
+                    'mt-0.5 flex-shrink-0 rounded-md p-1.5',
+                    isGaz ? 'bg-primary/10 text-primary' : 'text-muted-foreground'
+                  )}>
+                    <Icon className="h-4 w-4" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium text-sm truncate">{prediction.name}</span>
+                      {isGaz && prediction.meta.altitude && (
+                        <span className="flex-shrink-0 text-[10px] font-mono tabular-nums font-semibold text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded">
+                          {prediction.meta.altitude.toLocaleString()} ft
+                        </span>
+                      )}
+                      {permitStyle && (
+                        <span className={cn(
+                          'flex-shrink-0 text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded',
+                          permitStyle
+                        )}>
+                          {isGaz && prediction.meta.permitRequired}
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-xs text-muted-foreground truncate mt-0.5">
+                      {prediction.address}
+                    </div>
+                    {isGaz && prediction.meta.note && (
+                      <div className="text-[11px] text-muted-foreground/70 truncate mt-0.5 italic">
+                        {prediction.meta.note}
+                      </div>
+                    )}
+                  </div>
+                  {isGaz && (
+                    <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground/40 flex-shrink-0 mt-1" />
+                  )}
+                </button>
+              );
+            })
           ) : recentSearches.length > 0 ? (
             <>
-              <div className="px-4 py-2 text-xs font-medium text-muted-foreground border-b">
+              <div className="px-4 py-2 text-xs font-medium text-muted-foreground border-b border-border/30 uppercase tracking-wider">
                 Recent Searches
               </div>
               {recentSearches.map((search, index) => (
                 <button
                   key={index}
                   type="button"
+                  data-autocomplete-item
                   onClick={() => handleRecentSearchClick(search)}
-                  className="w-full text-left px-4 py-3 hover:bg-muted transition-colors flex items-center space-x-3"
+                  className="w-full text-left px-4 py-3 hover:bg-muted/70 transition-colors flex items-center gap-3"
                 >
                   <Clock className="h-4 w-4 text-muted-foreground flex-shrink-0" />
                   <div className="flex-1 text-sm truncate">{search}</div>

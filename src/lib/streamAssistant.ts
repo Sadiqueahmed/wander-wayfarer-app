@@ -1,6 +1,7 @@
 // Streams the in-app TripWeave Guide from the `assistant-chat` edge function.
 
 import { readResponsesStream, readErrorMessage } from './sseToolStream';
+import { AuthRequiredError } from './aiAuth';
 
 export type AssistantMessage = { role: 'user' | 'assistant'; content: string };
 
@@ -26,12 +27,13 @@ export async function streamAssistant(
   cb: AssistantCallbacks,
 ): Promise<void> {
   try {
+    if (!accessToken) throw new AuthRequiredError();
     const resp = await fetch(FN_URL, {
       method: 'POST',
       signal: cb.signal,
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${accessToken || import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+        Authorization: `Bearer ${accessToken}`,
         apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
       },
       body: JSON.stringify({ messages, currentPath }),

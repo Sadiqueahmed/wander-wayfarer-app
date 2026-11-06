@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Mail, Phone, MapPin, Loader2, ArrowUpRight, Sparkles } from "lucide-react";
+import { Mail, MapPin, Loader2, ArrowUpRight, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 
@@ -21,20 +21,11 @@ const Footer = () => {
     { name: "AI Planner", href: "/ai-planner" },
     { name: "Write a Guide", href: "/guides/write" },
     { name: "Messages", href: "/messages" },
-    { name: "Reputation", href: "/reputation" },
   ];
 
   const company = [
     { name: "About Us", href: "/about" },
     { name: "Profile", href: "/profile" },
-    { name: "Vendor Dashboard", href: "/vendor-dashboard" },
-  ];
-
-  const socials = [
-    { name: "Twitter", url: "#" },
-    { name: "Instagram", url: "#" },
-    { name: "YouTube", url: "#" },
-    { name: "Facebook", url: "#" },
   ];
 
   const handleNewsletterSubmit = async (e: React.FormEvent) => {
@@ -81,10 +72,6 @@ const Footer = () => {
               <a href="mailto:sadiqueahmed40@gmail.com" className="flex items-center gap-3 text-white/35 hover:text-primary transition-colors duration-300">
                 <div className="w-8 h-8 rounded-lg bg-white/[0.05] flex items-center justify-center"><Mail className="h-3.5 w-3.5 text-primary/70" /></div>
                 sadiqueahmed40@gmail.com
-              </a>
-              <a href="tel:+918472039629" className="flex items-center gap-3 text-white/35 hover:text-primary transition-colors duration-300">
-                <div className="w-8 h-8 rounded-lg bg-white/[0.05] flex items-center justify-center"><Phone className="h-3.5 w-3.5 text-primary/70" /></div>
-                +91 84720 39629
               </a>
               <div className="flex items-center gap-3 text-white/35">
                 <div className="w-8 h-8 rounded-lg bg-white/[0.05] flex items-center justify-center"><MapPin className="h-3.5 w-3.5 text-primary/70" /></div>
@@ -155,19 +142,6 @@ const Footer = () => {
               Made for Indian travellers.
             </p>
 
-            <div className="flex items-center gap-5">
-              {socials.map((social) => (
-                <a
-                  key={social.name}
-                  href={social.url}
-                  aria-label={social.name}
-                  className="text-xs text-white/25 hover:text-white transition-colors duration-300 relative group"
-                >
-                  {social.name}
-                  <span className="absolute inset-x-0 -bottom-0.5 h-px bg-primary scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-left" />
-                </a>
-              ))}
-            </div>
           </div>
         </div>
       </div>

@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { mapboxHeaders, mapboxUrl, providerError } from '../_shared/mapboxGateway.ts'
 
+import { guarded } from "../_shared/guard.ts";
 // Maps Mapbox Geocoding v6 features into the legacy Google-style shape the
 // frontend already consumes: { results: [{ formatted_address, place_id, geometry.location }] }
 function toLegacyResults(features: any[]) {
@@ -17,7 +18,7 @@ function toLegacyResults(features: any[]) {
   }))
 }
 
-serve(async (req) => {
+serve(guarded({ fn: 'geocoding', auth: 'public' }, async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
   }
@@ -75,4 +76,4 @@ serve(async (req) => {
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     )
   }
-})
+}));

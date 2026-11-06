@@ -2,7 +2,8 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { mapboxHeaders, mapboxUrl, providerError } from '../_shared/mapboxGateway.ts';
 
-serve(async (req) => {
+import { guarded } from "../_shared/guard.ts";
+serve(guarded({ fn: 'compute-routes', auth: 'public' }, async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
@@ -56,4 +57,4 @@ serve(async (req) => {
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
-});
+}));

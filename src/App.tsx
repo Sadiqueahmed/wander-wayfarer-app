@@ -12,8 +12,10 @@ import DiagnosticsPanel from "./components/DiagnosticsPanel";
 import RealtimeProvider from "./components/RealtimeProvider";
 import { AuthProvider } from "./providers/AuthProvider";
 import { ProtectedRoute } from "./components/auth/ProtectedRoute";
+import { AdminRoute } from "./components/auth/AdminRoute";
 import { AnimatedRoutes, HashScroller } from "./components/layout/PageTransition";
 import RouteProgress from "./components/layout/RouteProgress";
+import OfflineBanner from "./components/OfflineBanner";
 
 const PlanTrip = lazy(() => import("./pages/PlanTrip"));
 const CommunityDetail = lazy(() => import("./pages/CommunityDetail"));
@@ -22,6 +24,8 @@ const About = lazy(() => import("./pages/About"));
 const Destinations = lazy(() => import("./pages/Destinations"));
 const DestinationDetail = lazy(() => import("./pages/DestinationDetail"));
 const Campendium = lazy(() => import("./pages/Campendium"));
+const Stays = lazy(() => import("./pages/Stays"));
+const OfflineTrips = lazy(() => import("./pages/OfflineTrips"));
 const Northeast = lazy(() => import("./pages/Northeast"));
 const Guides = lazy(() => import("./pages/Guides"));
 const GuideDetail = lazy(() => import("./pages/GuideDetail"));
@@ -35,8 +39,10 @@ const Messages = lazy(() => import("./pages/Messages"));
 const VendorDashboard = lazy(() => import("./pages/VendorDashboard"));
 const Reputation = lazy(() => import("./pages/Reputation"));
 const SavedPosts = lazy(() => import("./pages/SavedPosts"));
+const Admin = lazy(() => import("./pages/Admin"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const AssistantWidget = lazy(() => import("./components/assistant/AssistantWidget"));
+const MobileBottomNav = lazy(() => import("./components/navigation/MobileBottomNav"));
 
 
 function createQueryClient() {
@@ -86,6 +92,7 @@ const App = () => {
           <BrowserRouter>
             <a href="#main-content" className="skip-link">Skip to main content</a>
             <RouteProgress />
+            <OfflineBanner />
             <HashScroller />
             <ErrorBoundary>
               <main id="main-content" tabIndex={-1} className="relative min-h-screen">
@@ -99,6 +106,8 @@ const App = () => {
               <Route path="/destinations" element={<Destinations />} />
               <Route path="/destinations/:id" element={<DestinationDetail />} />
               <Route path="/campendium" element={<Campendium />} />
+              <Route path="/stays" element={<Stays />} />
+              <Route path="/offline" element={<OfflineTrips />} />
               <Route path="/northeast" element={<Northeast />} />
               <Route path="/guides" element={<Guides />} />
               <Route path="/guides/write" element={<ProtectedRoute><WriteGuide /></ProtectedRoute>} />
@@ -113,6 +122,7 @@ const App = () => {
               <Route path="/vendor-dashboard" element={<ProtectedRoute><VendorDashboard /></ProtectedRoute>} />
               <Route path="/reputation" element={<Reputation />} />
               <Route path="/saved" element={<ProtectedRoute><SavedPosts /></ProtectedRoute>} />
+              <Route path="/admin" element={<AdminRoute><Admin /></AdminRoute>} />
               
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
@@ -122,6 +132,7 @@ const App = () => {
               </main>
               <Suspense fallback={null}>
                 <AssistantWidget />
+                <MobileBottomNav />
               </Suspense>
             </ErrorBoundary>
           </BrowserRouter>

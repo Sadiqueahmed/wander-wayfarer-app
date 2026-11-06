@@ -9,12 +9,14 @@
  * cannot load.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
+import { escapeHtml } from "@/lib/escapeHtml";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ShieldCheck, MapPin, Search, ExternalLink, Navigation, Landmark } from "lucide-react";
-import { useMapbox, MAPBOX_STYLE, createPinMarkerEl } from "@/config/mapbox";
+import { useMapbox, MAPBOX_STYLE, createPinMarkerEl, createMapSafely } from "@/config/mapbox";
+import MapUnavailable from "@/components/maps/MapUnavailable";
 import type mapboxgl from "mapbox-gl";
 import {
   ILP_CHECK_GATES,
@@ -96,17 +98,23 @@ export default function IlpCheckGateMap({ className = "" }: { className?: string
   }, [query, district, active]);
 
   const [mapReady, setMapReady] = useState(false);
+  const [mapUnavailable, setMapUnavailable] = useState(false);
 
   // Initialise the map once
   useEffect(() => {
     if (!isLoaded || !mapboxgl || !containerRef.current || mapRef.current) return;
 
-    mapRef.current = new mapboxgl.Map({
+    const created = createMapSafely({
       container: containerRef.current,
       style: MAPBOX_STYLE,
       center: [active.center.lng, active.center.lat],
       zoom: active.zoom,
     });
+    if (!created) {
+      setMapUnavailable(true);
+      return;
+    }
+    mapRef.current = created;
     mapRef.current.addControl(new mapboxgl.FullscreenControl(), 'bottom-right');
     mapRef.current.on('load', () => setMapReady(true));
 
@@ -144,7 +152,7 @@ export default function IlpCheckGateMap({ className = "" }: { className?: string
         popupRef.current = new mapboxgl.Popup({ offset: 24 })
           .setLngLat([g.lng, g.lat])
           .setHTML(
-            `<div style="font:600 13px system-ui;padding:2px 4px">${g.name} Check Gate<div style="font:400 12px system-ui;color:#666;margin-top:2px">${g.district} district</div></div>`
+            `<div style="font:600 13px system-ui;padding:2px 4px">${escapeHtml(g.name)} Check Gate<div style="font:400 12px system-ui;color:#666;margin-top:2px">${escapeHtml(g.district)} district</div></div>`
           )
           .addTo(map);
       });
@@ -163,9 +171,9 @@ export default function IlpCheckGateMap({ className = "" }: { className?: string
           popupRef.current = new mapboxgl.Popup({ offset: 24 })
             .setLngLat([p.lng, p.lat])
             .setHTML(
-              `<div style="font:600 13px system-ui;padding:2px 4px">${p.name}<div style="font:400 12px system-ui;color:#666;margin-top:2px">${
+              `<div style="font:600 13px system-ui;padding:2px 4px">${escapeHtml(p.name)}<div style="font:400 12px system-ui;color:#666;margin-top:2px">${escapeHtml(
                 p.entryPoint ? `Entry via ${p.entryPoint} gate` : active.placeLegend
-              }</div></div>`
+              )}</div></div>`
             )
             .addTo(map);
         });
@@ -266,7 +274,10 @@ export default function IlpCheckGateMap({ className = "" }: { className?: string
               </div>
             ) : (
               <>
-                <div ref={containerRef} className="h-[320px] sm:h-[460px] w-full" />
+                <div className="relative">
+                  <div ref={containerRef} className="h-[320px] sm:h-[460px] w-full" />
+                  {mapUnavailable && <MapUnavailable />}
+                </div>
                 {!mapReady && (
                   <div className="absolute inset-0 flex items-center justify-center bg-muted/40 text-sm text-muted-foreground">
                     Loading map…

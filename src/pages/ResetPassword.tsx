@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { motion } from "framer-motion";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
@@ -78,38 +79,77 @@ const ResetPassword = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen" style={{ background: "#FAF7F2" }}>
       <Header />
       <main className="container mx-auto px-4 py-16">
-        <div className="mx-auto max-w-md">
+        <motion.div
+          className="mx-auto max-w-md"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, ease: [0.25, 0.46, 0.45, 0.94] }}
+        >
           <div className="mb-8 text-center">
             <div className="mb-4 flex items-center justify-center space-x-2">
-              <Globe className="h-8 w-8 text-primary" />
-              <span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-2xl font-bold text-transparent">
+              <Globe className="h-8 w-8" style={{ color: "hsl(38, 75%, 48%)" }} />
+              <span
+                className="text-2xl font-bold"
+                style={{
+                  fontFamily: "'DM Serif Display', serif",
+                  background: "linear-gradient(135deg, hsl(35, 90%, 60%), hsl(20, 85%, 50%))",
+                  WebkitBackgroundClip: "text",
+                  WebkitTextFillColor: "transparent",
+                }}
+              >
                 TripWeave
               </span>
             </div>
-            <h1 className="mb-2 text-2xl font-bold">Reset Password</h1>
-            <p className="text-muted-foreground">Choose a new password for your account</p>
+            <h1
+              className="mb-2 text-2xl font-bold"
+              style={{ fontFamily: "'DM Serif Display', serif", color: "hsl(35, 25%, 18%)" }}
+            >
+              Reset Password
+            </h1>
+            <p style={{ color: "hsl(35, 15%, 50%)" }}>Choose a new password for your account</p>
           </div>
 
-          <Card>
-            <CardContent className="p-6">
+          <Card
+            className="border-0 overflow-hidden"
+            style={{
+              background: "#fff",
+              boxShadow: "0 1px 3px hsla(35, 20%, 40%, 0.08), 0 8px 32px hsla(35, 30%, 40%, 0.06)",
+              borderRadius: "1rem",
+            }}
+          >
+            <CardContent className="p-7">
               {!ready ? (
                 <div className="space-y-4 text-center">
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-sm" style={{ color: "hsl(35, 15%, 50%)" }}>
                     Open this page from the password reset link in your email.
                   </p>
-                  <Button variant="outline" onClick={() => navigate("/auth")} className="w-full">
+                  <Button
+                    variant="outline"
+                    onClick={() => navigate("/auth")}
+                    className="w-full rounded-xl"
+                    style={{ borderColor: "hsl(35, 20%, 85%)", color: "hsl(35, 20%, 30%)" }}
+                  >
                     Back to login
                   </Button>
                 </div>
               ) : (
-                <form onSubmit={handleSubmit} className="space-y-4">
+                <form onSubmit={handleSubmit} className="space-y-5">
                   <div className="space-y-2">
-                    <Label htmlFor="new-password">New password</Label>
+                    <Label
+                      htmlFor="new-password"
+                      className="text-sm font-semibold"
+                      style={{ color: "hsl(35, 20%, 28%)" }}
+                    >
+                      New password
+                    </Label>
                     <div className="relative">
-                      <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                      <Lock
+                        className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                        style={{ color: "hsl(35, 15%, 55%)" }}
+                      />
                       <Input
                         id="new-password"
                         type="password"
@@ -118,17 +158,29 @@ const ResetPassword = () => {
                           setPassword(e.target.value);
                           setErrors((current) => ({ ...current, password: undefined }));
                         }}
-                        className="pl-10"
+                        className="pl-10 h-11 rounded-xl border-0"
+                        style={{ background: "hsl(35, 20%, 96%)", color: "hsl(35, 20%, 20%)" }}
                         disabled={loading}
                       />
                     </div>
-                    {errors.password && <p className="text-sm text-destructive">{errors.password}</p>}
+                    {errors.password && (
+                      <p className="text-sm" style={{ color: "hsl(0, 72%, 51%)" }}>{errors.password}</p>
+                    )}
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="confirm-new-password">Confirm password</Label>
+                    <Label
+                      htmlFor="confirm-new-password"
+                      className="text-sm font-semibold"
+                      style={{ color: "hsl(35, 20%, 28%)" }}
+                    >
+                      Confirm password
+                    </Label>
                     <div className="relative">
-                      <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                      <Lock
+                        className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                        style={{ color: "hsl(35, 15%, 55%)" }}
+                      />
                       <Input
                         id="confirm-new-password"
                         type="password"
@@ -137,14 +189,26 @@ const ResetPassword = () => {
                           setConfirmPassword(e.target.value);
                           setErrors((current) => ({ ...current, confirmPassword: undefined }));
                         }}
-                        className="pl-10"
+                        className="pl-10 h-11 rounded-xl border-0"
+                        style={{ background: "hsl(35, 20%, 96%)", color: "hsl(35, 20%, 20%)" }}
                         disabled={loading}
                       />
                     </div>
-                    {errors.confirmPassword && <p className="text-sm text-destructive">{errors.confirmPassword}</p>}
+                    {errors.confirmPassword && (
+                      <p className="text-sm" style={{ color: "hsl(0, 72%, 51%)" }}>{errors.confirmPassword}</p>
+                    )}
                   </div>
 
-                  <Button type="submit" className="w-full gradient-hero border-0 text-primary-foreground" disabled={loading}>
+                  <Button
+                    type="submit"
+                    className="w-full h-11 rounded-xl font-semibold border-0"
+                    style={{
+                      background: "linear-gradient(135deg, hsl(30, 50%, 18%), hsl(25, 55%, 14%))",
+                      color: "#FAF7F2",
+                      boxShadow: "0 4px 14px hsla(30, 50%, 18%, 0.25)",
+                    }}
+                    disabled={loading}
+                  >
                     {loading ? (
                       <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -156,7 +220,7 @@ const ResetPassword = () => {
               )}
             </CardContent>
           </Card>
-        </div>
+        </motion.div>
       </main>
       <Footer />
     </div>

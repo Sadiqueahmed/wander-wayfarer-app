@@ -3,7 +3,7 @@ import mapboxgl from 'mapbox-gl';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { MapPin, Star, Plus, ExternalLink, RefreshCw, AlertCircle, Compass, Layers } from 'lucide-react';
+import { MapPin, Star, Plus, ExternalLink, RefreshCw, AlertCircle, Compass, Layers, Camera, BedDouble } from 'lucide-react';
 import {
   MAPBOX_TOKEN,
   isMapboxConfigured,
@@ -16,7 +16,21 @@ import {
   MAPBOX_NOT_CONFIGURED_MESSAGE,
 } from '@/config/mapbox';
 import { reverseGeocode } from '@/lib/mapbox/geocoding';
+import { escapeHtml } from '@/lib/escapeHtml';
+import { useScenicSpots } from '@/hooks/useRouteIntel';
+import { SCENIC_LABELS } from '@/lib/route-intel/scenic';
+import { toast } from 'sonner';
+import { useStays } from '@/hooks/useStays';
+import { isSamePlace } from '@/lib/geo/nightHalt';
+import {
+  addStayLayers,
+  bindStayHandlers,
+  setStayData,
+  setStayVisibility,
+  staysToGeoJSON,
+} from '@/components/planner/stayLayer';
 import type { POI, Waypoint, RouteData } from '@/types';
+import type { Stay } from '@/types/stay';
 
 interface MapCanvasProps {
   waypoints: Waypoint[];
@@ -27,11 +41,24 @@ interface MapCanvasProps {
   poiFilters?: { fuel: boolean; food: boolean };
   isPickerMode?: boolean;
   className?: string;
+  /** All route options (recommended + alternatives); non-selected ones are drawn muted. */
+  routeOptions?: RouteData[];
+  selectedRouteIndex?: number;
+  onSelectRoute?: (index: number) => void;
+  /** When set, stay pins are drawn and their popup offers "Add as night halt". */
+  onAddStay?: (stay: Stay) => void;
 }
 
 const ROUTE_SOURCE_ID = 'tripweave-route-source';
 const ROUTE_CASING_LAYER_ID = 'tripweave-route-casing';
 const ROUTE_LINE_LAYER_ID = 'tripweave-route-line';
+const ALT_SOURCE_ID = 'tripweave-alt-routes-source';
+const ALT_LAYER_ID = 'tripweave-alt-routes';
+const ALT_ROUTE_COLOR = '#64748B';
+const SCENIC_PIN_COLOR = '#D97706';
+/** Lucide "camera" glyph, inlined because Mapbox markers are plain DOM elements. */
+const CAMERA_SVG =
+  '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>';
 
 export const MapCanvas: React.FC<MapCanvasProps> = ({
   waypoints,
@@ -42,14 +69,37 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
   poiFilters = { fuel: false, food: false },
   isPickerMode = false,
   className = '',
+  routeOptions = [],
+  selectedRouteIndex = 0,
+  onSelectRoute,
+  onAddStay,
 }) => {
+  const onSelectRouteRef = useRef(onSelectRoute);
+  onSelectRouteRef.current = onSelectRoute;
+  const staysEnabled = Boolean(onAddStay);
+  const { stays } = useStays();
+  const [showStays, setShowStays] = useState(true);
+  // Popup handlers read through refs so the once-bound map listeners see fresh data.
+  const stayCtxRef = useRef({ stays, waypoints, onAddStay });
+  stayCtxRef.current = { stays, waypoints, onAddStay };
+  const stayHandlersBoundRef = useRef(false);
+  // Bumped on every style load: setStyle() wipes custom sources/layers, so
+  // route effects must re-run to re-add them.
+  const [styleVersion, setStyleVersion] = useState(0);
+  // Layer listeners survive setStyle(); register them only once per map.
+  const altHandlersBoundRef = useRef(false);
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
   const markersRef = useRef<{ [id: string]: mapboxgl.Marker }>({});
   const pickerMarkerRef = useRef<mapboxgl.Marker | null>(null);
+  const scenicMarkersRef = useRef<mapboxgl.Marker[]>([]);
+  const [showScenic, setShowScenic] = useState(true);
+  const scenic = useScenicSpots(routeData);
+  const scenicSpots = scenic.spots;
 
   const [isMapLoaded, setIsMapLoaded] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
+  const [deviceMapError, setDeviceMapError] = useState(false);
   const [selectedPOI, setSelectedPOI] = useState<POI | null>(null);
   const [currentStyle, setCurrentStyle] = useState<keyof typeof MAP_STYLES>(DEFAULT_MAP_STYLE);
 
@@ -65,13 +115,22 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
     setMapError(null);
     mapboxgl.accessToken = MAPBOX_TOKEN;
 
-    const mapInstance = new mapboxgl.Map({
-      container: mapContainer.current,
-      style: MAP_STYLES[currentStyle],
-      center: NORTHEAST_CENTER,
-      zoom: DEFAULT_ZOOM,
-      attributionControl: true,
-    });
+    let mapInstance: mapboxgl.Map;
+    try {
+      mapInstance = new mapboxgl.Map({
+        container: mapContainer.current,
+        style: MAP_STYLES[currentStyle],
+        center: NORTHEAST_CENTER,
+        zoom: DEFAULT_ZOOM,
+        attributionControl: true,
+      });
+    } catch (err) {
+      // Typically "Failed to initialize WebGL" (old/low-end devices, GPU
+      // blocklists, locked-down browsers). The planner must keep working.
+      console.warn('[Mapbox GL] Map could not start:', err);
+      setDeviceMapError(true);
+      return;
+    }
 
     mapInstance.addControl(new mapboxgl.NavigationControl({ visualizePitch: true }), 'top-right');
     mapInstance.addControl(new mapboxgl.ScaleControl({ unit: 'metric' }), 'bottom-left');
@@ -80,6 +139,7 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
       setIsMapLoaded(true);
       map.current = mapInstance;
     });
+    mapInstance.on('style.load', () => setStyleVersion((v) => v + 1));
 
     mapInstance.on('error', (e) => {
       console.error('[Mapbox GL] Map error:', e);
@@ -92,6 +152,8 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
       setIsMapLoaded(false);
       mapInstance.remove();
       map.current = null;
+      altHandlersBoundRef.current = false;
+      stayHandlersBoundRef.current = false;
     };
   }, []);
 
@@ -292,7 +354,123 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
     } else {
       source.setData(geojsonData);
     }
-  }, [routeData?.coordinates, isMapLoaded]);
+  }, [routeData?.coordinates, isMapLoaded, styleVersion]);
+
+  // Alternative routes (muted, clickable to select), drawn beneath the active route.
+  useEffect(() => {
+    if (!map.current || !isMapLoaded) return;
+    const m = map.current;
+    const data: GeoJSON.FeatureCollection<GeoJSON.LineString, { index: number }> = {
+      type: 'FeatureCollection',
+      features: routeOptions
+        .map((r, index) => ({ r, index }))
+        .filter(({ r, index }) => index !== selectedRouteIndex && (r.coordinates?.length ?? 0) >= 2)
+        .map(({ r, index }) => ({
+          type: 'Feature',
+          properties: { index },
+          geometry: { type: 'LineString', coordinates: r.coordinates!.map((c) => [c.lng, c.lat]) },
+        })),
+    };
+
+    const source = m.getSource(ALT_SOURCE_ID) as mapboxgl.GeoJSONSource | undefined;
+    if (source) {
+      source.setData(data);
+      return;
+    }
+    if (data.features.length === 0) return;
+
+    m.addSource(ALT_SOURCE_ID, { type: 'geojson', data });
+    m.addLayer(
+      {
+        id: ALT_LAYER_ID,
+        type: 'line',
+        source: ALT_SOURCE_ID,
+        layout: { 'line-join': 'round', 'line-cap': 'round' },
+        paint: { 'line-color': ALT_ROUTE_COLOR, 'line-width': 5, 'line-opacity': 0.75 },
+      },
+      m.getLayer(ROUTE_CASING_LAYER_ID) ? ROUTE_CASING_LAYER_ID : undefined,
+    );
+    if (!altHandlersBoundRef.current) {
+      altHandlersBoundRef.current = true;
+      m.on('click', ALT_LAYER_ID, (e) => {
+        const index = e.features?.[0]?.properties?.index;
+        if (typeof index === 'number') onSelectRouteRef.current?.(index);
+      });
+      m.on('mouseenter', ALT_LAYER_ID, () => (m.getCanvas().style.cursor = 'pointer'));
+      m.on('mouseleave', ALT_LAYER_ID, () => (m.getCanvas().style.cursor = ''));
+    }
+  }, [routeOptions, selectedRouteIndex, isMapLoaded, styleVersion]);
+
+  // Scenic pull-over & photo-spot pins (DOM markers survive style changes).
+  useEffect(() => {
+    if (!map.current || !isMapLoaded) return;
+    const m = map.current;
+    scenicMarkersRef.current.forEach((mk) => mk.remove());
+    scenicMarkersRef.current = [];
+    if (!showScenic || !scenicSpots) return;
+
+    for (const s of scenicSpots) {
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.setAttribute('aria-label', `${SCENIC_LABELS[s.kind]}: ${s.name}`);
+      el.className = 'flex items-center justify-center rounded-full border-2 border-white shadow-md text-white transition-transform hover:scale-110';
+      el.style.cssText = `width:22px;height:22px;background:${SCENIC_PIN_COLOR};cursor:pointer;`;
+      el.innerHTML = CAMERA_SVG;
+
+      const source =
+        s.source === 'community'
+          ? `<div style="margin-top:2px;font-size:10px;color:#78716c">${s.verified ? 'Community, verified' : 'Community-added, unverified'}</div>`
+          : '';
+      const popup = new mapboxgl.Popup({ offset: 14, closeButton: false }).setHTML(
+        `<div style="font-family:inherit;max-width:200px">` +
+          `<div style="font-size:12px;font-weight:600;color:#14120F">${escapeHtml(s.name)}</div>` +
+          `<div style="font-size:11px;color:#57534e">${escapeHtml(SCENIC_LABELS[s.kind])}${s.place ? ` · ${escapeHtml(s.place)}` : ''} · km ${Math.round(s.alongKm)}</div>` +
+          source +
+          `</div>`,
+      );
+      scenicMarkersRef.current.push(new mapboxgl.Marker({ element: el }).setLngLat([s.lng, s.lat]).setPopup(popup).addTo(m));
+    }
+    return () => {
+      scenicMarkersRef.current.forEach((mk) => mk.remove());
+      scenicMarkersRef.current = [];
+    };
+  }, [scenicSpots, showScenic, isMapLoaded]);
+
+  // Stay pins: GeoJSON layers, so re-add after every style load.
+  useEffect(() => {
+    if (!staysEnabled || !map.current || !isMapLoaded) return;
+    const m = map.current;
+    const data = staysToGeoJSON(stays);
+    if (m.getSource('tripweave-stays')) {
+      setStayData(m, data);
+      setStayVisibility(m, showStays);
+      return;
+    }
+    let cancelled = false;
+    addStayLayers(m, data).then(() => {
+      if (cancelled || map.current !== m) return;
+      setStayVisibility(m, showStays);
+      if (!stayHandlersBoundRef.current) {
+        stayHandlersBoundRef.current = true;
+        bindStayHandlers(m, {
+          getStay: (id) => stayCtxRef.current.stays.find((s) => s.id === id),
+          isAdded: (s) =>
+            s.latitude != null &&
+            s.longitude != null &&
+            stayCtxRef.current.waypoints.some((w) => isSamePlace(w, { lat: s.latitude!, lng: s.longitude! })),
+          onAdd: (s) => {
+            stayCtxRef.current.onAddStay?.(s);
+            toast.success(`${s.is_demo ? s.village : s.name} added as a night halt`, {
+              description: 'Placed in route order. The route will recalculate.',
+            });
+          },
+        });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [staysEnabled, stays, showStays, isMapLoaded, styleVersion]);
 
   // Style switcher
   const handleToggleStyle = () => {
@@ -302,6 +480,23 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
     setCurrentStyle(nextStyle);
     map.current.setStyle(MAP_STYLES[nextStyle]);
   };
+
+  if (deviceMapError) {
+    return (
+      <div className={`relative h-full min-h-[240px] ${className}`}>
+        <div className="w-full h-full rounded-2xl border bg-muted/30 flex items-center justify-center p-6">
+          <div className="text-center max-w-sm">
+            <AlertCircle className="h-10 w-10 mx-auto mb-3 text-amber-500" />
+            <h3 className="font-semibold mb-1.5">Map unavailable on this device</h3>
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              Your browser couldn't start the interactive map (WebGL is turned off or unsupported). You can still plan
+              your route, stops and itinerary, and the map will appear in a supported browser.
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (mapError) {
     return (
@@ -352,11 +547,37 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
             variant="secondary"
             size="sm"
             onClick={handleToggleStyle}
-            className="bg-background/90 backdrop-blur shadow-md hover:bg-background border text-xs"
+            className="bg-background/90 text-foreground backdrop-blur shadow-md hover:bg-background border text-xs"
           >
             <Layers className="h-3.5 w-3.5 mr-1.5 text-primary" />
             <span className="capitalize">{currentStyle}</span>
           </Button>
+          {staysEnabled && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => setShowStays((v) => !v)}
+              aria-pressed={showStays}
+              className="bg-background/90 text-foreground backdrop-blur shadow-md hover:bg-background border text-xs"
+            >
+              <BedDouble className="h-3.5 w-3.5 mr-1.5" style={{ color: showStays ? '#D97706' : undefined }} />
+              {showStays ? 'Hide stays' : 'Stays'}
+            </Button>
+          )}
+          {scenicSpots && scenicSpots.length > 0 && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => setShowScenic((v) => !v)}
+              aria-pressed={showScenic}
+              className="bg-background/90 text-foreground backdrop-blur shadow-md hover:bg-background border text-xs"
+            >
+              <Camera className="h-3.5 w-3.5 mr-1.5" style={{ color: showScenic ? SCENIC_PIN_COLOR : undefined }} />
+              {showScenic ? 'Hide scenic' : 'Scenic stops'}
+            </Button>
+          )}
         </div>
 
         {/* Picker Mode Banner */}

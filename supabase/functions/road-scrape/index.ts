@@ -1,6 +1,13 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { aiFetch, getAIKey, AI_KEY_MISSING_MESSAGE } from '../_shared/ai.ts';
 
+import { guarded } from "../_shared/guard.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.56.0";
+
+// Firecrawl + AI cost money on every run, and the result is the same for every
+// visitor, so it is computed at most once per CACHE_MS and shared.
+const CACHE_MS = 3 * 60 * 60 * 1000; // 3 hours
+const REFRESH_LEASE_MS = 5 * 60 * 1000; // one refresh at a time
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
@@ -13,11 +20,8 @@ const SCRAPE_TARGETS = [
   { url: 'https://nhai.gov.in', name: 'NHAI Official', search: 'highway advisory northeast' },
 ]
 
-serve(async (req) => {
-  if (req.method === 'OPTIONS') {
-    return new Response(null, { headers: corsHeaders })
-  }
-
+/** Runs the paid scrape + parse. Only called by the cache wrapper below. */
+async function scrapeFresh(): Promise<Response> {
   try {
     const firecrawlApiKey = Deno.env.get('FIRECRAWL_API_KEY')
     if (!firecrawlApiKey) {
@@ -58,7 +62,7 @@ serve(async (req) => {
     if (!searchResponse.ok) {
       console.error('Firecrawl search error:', searchData)
       return new Response(
-        JSON.stringify({ success: false, error: 'Failed to search for road conditions', details: searchData }),
+        JSON.stringify({ success: false, error: 'Failed to search for road conditions' }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
@@ -154,8 +158,44 @@ Return ONLY the JSON array, no other text.`
   } catch (error) {
     console.error('Error in road-scrape:', error)
     return new Response(
-      JSON.stringify({ success: false, error: error instanceof Error ? error.message : 'Internal server error' }),
+      JSON.stringify({ success: false, error: 'Internal server error' }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     )
   }
-})
+}
+
+const json = (body: unknown) =>
+  new Response(JSON.stringify(body), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+
+serve(guarded({ fn: 'road-scrape', auth: 'public' }, async () => {
+  const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
+  const { data: cache } = await db.from('road_scrape_cache').select('data, fetched_at').eq('id', 1).maybeSingle()
+
+  const age = cache?.fetched_at ? Date.now() - Date.parse(cache.fetched_at) : Infinity
+  if (cache?.data && age < CACHE_MS) return json(cache.data)
+
+  // Claim the refresh so parallel visitors don't each trigger a paid scrape.
+  const now = new Date().toISOString()
+  const leaseCutoff = new Date(Date.now() - REFRESH_LEASE_MS).toISOString()
+  const { data: claimed } = await db
+    .from('road_scrape_cache')
+    .update({ refreshing_at: now })
+    .eq('id', 1)
+    .or(`refreshing_at.is.null,refreshing_at.lt.${leaseCutoff}`)
+    .select('id')
+  if (!claimed?.length) {
+    return json(cache?.data ?? { success: true, data: [], message: 'Road updates are refreshing. Check back in a few minutes.', updatedAt: now })
+  }
+
+  const res = await scrapeFresh()
+  let body: { success?: boolean } | null = null
+  try { body = await res.clone().json() } catch { /* non-JSON error */ }
+  if (res.ok && body?.success) {
+    await db.from('road_scrape_cache').update({ data: body, fetched_at: now, refreshing_at: null }).eq('id', 1)
+  } else {
+    await db.from('road_scrape_cache').update({ refreshing_at: null }).eq('id', 1)
+    // Serve the last good result rather than an error, if we have one.
+    if (cache?.data) return json(cache.data)
+  }
+  return res
+}));

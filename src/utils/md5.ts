@@ -67,8 +67,8 @@ function md5blk(s: string) {
 }
 
 export function md5(s: string): string {
-  let n = s.length;
-  let state = [1732584193, -271733879, -1732584194, 271733878];
+  const n = s.length;
+  const state = [1732584193, -271733879, -1732584194, 271733878];
   let i: number;
   for (i = 64; i <= n; i += 64) md5cycle(state, md5blk(s.substring(i - 64, i)));
   s = s.substring(i - 64);

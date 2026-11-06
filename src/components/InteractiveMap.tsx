@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { escapeHtml } from '@/lib/escapeHtml';
 import mapboxgl from 'mapbox-gl';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -39,6 +40,8 @@ import {
   MAP_COLORS,
   isValidCoordinate,
   MAPBOX_NOT_CONFIGURED_MESSAGE,
+  createMapSafely,
+  MAP_DEVICE_UNSUPPORTED_MESSAGE,
 } from '@/config/mapbox';
 import { searchPlaces } from '@/lib/mapbox/geocoding';
 import { useSosRequests, SosRequest } from '@/hooks/useSosRequests';
@@ -107,6 +110,7 @@ const pitStopPinColor: Record<string, string> = {
   'viewpoint': '#8b5cf6',
   'fuel-station': '#3b82f6',
   'camping-spot': '#10b981',
+  'waterfall': '#0ea5e9',
 };
 
 const pitStopIcons: Record<string, string> = {
@@ -117,6 +121,7 @@ const pitStopIcons: Record<string, string> = {
   'viewpoint': '📸',
   'fuel-station': '⛽',
   'camping-spot': '⛺',
+  'waterfall': '💧',
 };
 
 const sosTypeLabels: Record<string, string> = {
@@ -164,6 +169,12 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   const [sosMessage, setSosMessage] = useState('');
   const [selectedSos, setSelectedSos] = useState<SosRequest | null>(null);
 
+  // Latest values for the map click handler, which is registered once on init.
+  const sosDropModeRef = useRef(sosDropMode);
+  const bikerModeRef = useRef(bikerMode);
+  sosDropModeRef.current = sosDropMode;
+  bikerModeRef.current = bikerMode;
+
   const { sosQuery, createSos } = useSosRequests();
   const activeSos = sosQuery.data || [];
 
@@ -188,12 +199,16 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
     mapboxgl.accessToken = MAPBOX_TOKEN;
 
-    const mapInstance = new mapboxgl.Map({
+    const mapInstance = createMapSafely({
       container: mapContainer.current,
       style: MAP_STYLES.outdoors,
       center: [initialCenter.lng, initialCenter.lat],
       zoom: initialZoom,
     });
+    if (!mapInstance) {
+      setMapError(MAP_DEVICE_UNSUPPORTED_MESSAGE);
+      return;
+    }
 
     if (showControls) {
       mapInstance.addControl(new mapboxgl.NavigationControl(), 'top-right');
@@ -206,7 +221,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
     });
 
     mapInstance.on('click', (e) => {
-      if (sosDropMode && bikerMode) {
+      if (sosDropModeRef.current && bikerModeRef.current) {
         setSosPendingLatLng({ lat: e.lngLat.lat, lng: e.lngLat.lng });
         setSosDropMode(false);
       }
@@ -246,7 +261,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           : '#3b82f6';
 
       const popup = new mapboxgl.Popup({ offset: 10 }).setHTML(
-        `<div class="p-2"><h4 class="font-bold text-xs">${poi.name}</h4><p class="text-[10px] text-gray-500 capitalize">${poi.type.replace('-', ' ')}</p></div>`
+        `<div class="p-2"><h4 class="font-bold text-xs">${escapeHtml(poi.name)}</h4><p class="text-[10px] text-gray-500 capitalize">${escapeHtml(poi.type.replace('-', ' '))}</p></div>`
       );
 
       const marker = new mapboxgl.Marker({ element: el })
@@ -282,9 +297,9 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
         const popup = new mapboxgl.Popup({ offset: 12 }).setHTML(
           `<div class="p-2.5 max-w-[200px]">
-            <h4 class="font-bold text-xs">${poi.name}</h4>
-            <p class="text-[11px] font-semibold mt-0.5" style="color:${bikerPinColor[poi.type]}">${typeLabel}</p>
-            <p class="text-[10px] text-gray-600 mt-1">${poi.description}</p>
+            <h4 class="font-bold text-xs">${escapeHtml(poi.name)}</h4>
+            <p class="text-[11px] font-semibold mt-0.5" style="color:${escapeHtml(bikerPinColor[poi.type])}">${escapeHtml(typeLabel)}</p>
+            <p class="text-[10px] text-gray-600 mt-1">${escapeHtml(poi.description)}</p>
           </div>`
         );
 
@@ -327,9 +342,9 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
         const popup = new mapboxgl.Popup({ offset: 12 }).setHTML(
           `<div class="p-2 max-w-[220px]">
-            <div class="text-xs font-bold">${icon} ${stop.name}</div>
-            <div class="text-[10px] text-gray-500 capitalize mt-0.5">${stop.category.replace('-', ' ')}</div>
-            ${stop.must_try ? `<div class="text-[10px] text-amber-700 mt-1 font-medium">⭐ ${stop.must_try}</div>` : ''}
+            <div class="text-xs font-bold">${escapeHtml(icon)} ${escapeHtml(stop.name)}</div>
+            <div class="text-[10px] text-gray-500 capitalize mt-0.5">${escapeHtml(String(stop.category).replace('-', ' '))}</div>
+            ${stop.must_try ? `<div class="text-[10px] text-amber-700 mt-1 font-medium">⭐ ${escapeHtml(stop.must_try)}</div>` : ''}
             ${crowdBadge ? `<div class="text-[10px] text-gray-600 mt-0.5">${crowdBadge}</div>` : ''}
           </div>`
         );

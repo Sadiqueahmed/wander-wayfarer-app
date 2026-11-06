@@ -18,13 +18,21 @@ import MapPickerModal from './MapPickerModal';
 import PlacesAutocomplete from './PlacesAutocomplete';
 import { isValidCoordinate, isMapboxConfigured } from '@/config/mapbox';
 import { searchPlaces } from '@/lib/mapbox/geocoding';
-import { getDirections } from '@/lib/mapbox/directions';
+import { getRouteOptions } from '@/lib/mapbox/directions';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import type { Waypoint, RouteData } from '@/types';
 
+export interface RouteChoice {
+  /** Recommended route first, then Mapbox alternatives (only without intermediate stops). */
+  options: RouteData[];
+  selectedIndex: number;
+}
+
 interface RoutePlannerProps {
-  onRouteChange: (waypoints: Waypoint[], routeData: RouteData) => void;
+  onRouteChange: (waypoints: Waypoint[], routeData: RouteData, choice?: RouteChoice) => void;
   initialWaypoints?: Waypoint[];
+  /** Which of the route options to use; changing it switches the active route. */
+  selectedRouteIndex?: number;
 }
 
 const LOCATION_COLORS = {
@@ -34,7 +42,7 @@ const LOCATION_COLORS = {
 } as const;
 
 // Route planner - uses Mapbox APIs for geocoding and driving directions
-const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypoints }) => {
+const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypoints, selectedRouteIndex }) => {
   const { toast } = useToast();
   const geocodeRequestRef = useRef<Record<string, number>>({});
   // Track whether a waypoint change originated internally (to prevent parent-sync from re-firing)
@@ -54,6 +62,7 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
   const [showFilters, setShowFilters] = useState(false);
   const [filters, setFilters] = useState({ fuel: false, food: false });
   const [routeData, setRouteData] = useState<RouteData>({});
+  const [routeOptions, setRouteOptions] = useState<RouteData[]>([]);
   const [nearbyPOIs, setNearbyPOIs] = useState<any[]>([]);
   const [resolvingWaypointId, setResolvingWaypointId] = useState<string | null>(null);
 
@@ -207,25 +216,30 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
         (wp) => [wp.lng, wp.lat]
       );
 
-      const calculated = await getDirections(coordsInOrder);
+      const options = await getRouteOptions(coordsInOrder);
+      const calculated = options[0];
 
       if (!calculated) {
         throw new Error('Unable to find driving directions between these locations.');
       }
 
+      setRouteOptions(options);
       setRouteData(calculated);
       internalChangeRef.current = true;
-      onRouteChange(waypoints, calculated);
+      onRouteChange(waypoints, calculated, { options, selectedIndex: 0 });
 
       toast({
         title: 'Route Calculated',
         description: `${calculated.distance!.toFixed(0)} km in ${Math.floor(
           calculated.duration! / 60
-        )}h ${Math.floor(calculated.duration! % 60)}m`,
+        )}h ${Math.floor(calculated.duration! % 60)}m${
+          options.length > 1 ? ` · ${options.length - 1} alternative${options.length > 2 ? 's' : ''} to compare` : ''
+        }`,
       });
     } catch (error) {
       console.error('[RoutePlanner] Route calculation error:', error);
       setRouteData({});
+      setRouteOptions([]);
       toast({
         title: 'Route Error',
         description:
@@ -383,6 +397,17 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
       }
     }
   }, [initialWaypoints]);
+
+  // Switch the active route when the parent picks a different option.
+  useEffect(() => {
+    if (selectedRouteIndex == null) return;
+    const option = routeOptions[selectedRouteIndex];
+    if (!option || option === routeData) return;
+    setRouteData(option);
+    internalChangeRef.current = true;
+    onRouteChange(waypoints, option, { options: routeOptions, selectedIndex: selectedRouteIndex });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- react only to a new selection
+  }, [selectedRouteIndex]);
 
   // Cleanup debounce timer on unmount
   useEffect(() => {

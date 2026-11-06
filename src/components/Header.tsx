@@ -14,6 +14,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
 
@@ -35,10 +36,14 @@ const prefetchRoute = (href: string) => {
   fn().catch(() => prefetched.delete(href));
 };
 
+/** Pages whose hero is dark right under the header; text goes light until the header turns solid on scroll. */
+const DARK_HERO_ROUTES = new Set(["/stays"]);
+
 const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const { user } = useAuth();
+  const { isAdmin } = useIsAdmin();
   const [profile, setProfile] = useState<{ full_name?: string | null; avatar_url?: string | null } | null>(null);
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -70,6 +75,8 @@ const Header = () => {
     };
   }, [user]);
 
+  const onDark = !scrolled && DARK_HERO_ROUTES.has(pathname);
+
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
   const handleLogout = async () => {
@@ -82,6 +89,7 @@ const Header = () => {
     { name: "Plan Trip", href: "/plan" },
     { name: "Destinations", href: "/destinations" },
     { name: "Northeast", href: "/northeast" },
+    { name: "Stays", href: "/stays" },
     { name: "Guides", href: "/guides" },
     { name: "Community", href: "/community" },
     { name: "AI Planner", href: "/ai-planner" },
@@ -107,7 +115,7 @@ const Header = () => {
             <span className="flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-br from-primary to-[hsl(var(--aurora-2))] text-primary-foreground font-display text-lg shadow-glow transition-all duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:shadow-glow-lg group-hover:rotate-[-8deg] group-hover:scale-105">
               T
             </span>
-            <span className="text-xl font-semibold tracking-tight text-foreground group-hover:text-gradient-warm transition-all duration-300">
+            <span className={cn("text-xl font-semibold tracking-tight transition-all duration-300", onDark ? "text-white" : "text-foreground group-hover:text-gradient-warm")}>
               TripWeave
             </span>
           </Link>
@@ -126,13 +134,15 @@ const Header = () => {
                 onFocus={() => prefetchRoute(item.href)}
                 className={cn(
                   'group relative px-4 py-2 text-sm font-medium rounded-full transition-colors duration-300',
-                  active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
+                  onDark
+                    ? (active ? 'text-white' : 'text-white/70 hover:text-white')
+                    : (active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground')
                 )}
               >
                 {active && (
                   <motion.span
                     layoutId="nav-active-pill"
-                    className="absolute inset-0 rounded-full bg-primary/[0.09] ring-1 ring-primary/15"
+                    className={cn("absolute inset-0 rounded-full", onDark ? "bg-white/10 ring-1 ring-white/20" : "bg-primary/[0.09] ring-1 ring-primary/15")}
                     transition={{ type: 'spring', stiffness: 380, damping: 32 }}
                   />
                 )}
@@ -175,6 +185,7 @@ const Header = () => {
                   <DropdownMenuItem onClick={() => navigate('/profile')}>Profile</DropdownMenuItem>
                   <DropdownMenuItem onClick={() => navigate('/plan')}>My Trips</DropdownMenuItem>
                   <DropdownMenuItem onClick={() => navigate('/saved')}>Saved</DropdownMenuItem>
+                  {isAdmin && <DropdownMenuItem onClick={() => navigate('/admin')}>Review submissions</DropdownMenuItem>}
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleLogout}>Sign out</DropdownMenuItem>
                 </DropdownMenuContent>
@@ -183,7 +194,7 @@ const Header = () => {
               <>
                 <Link
                   to={`/auth?redirect=${encodeURIComponent(pathname)}`}
-                  className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors duration-200 px-3 py-2"
+                  className={cn("text-sm font-medium transition-colors duration-200 px-3 py-2", onDark ? "text-white/80 hover:text-white" : "text-muted-foreground hover:text-foreground")}
                 >
                   Sign in
                 </Link>
@@ -198,11 +209,11 @@ const Header = () => {
           <Sheet open={isMenuOpen} onOpenChange={setIsMenuOpen}>
             <SheetTrigger asChild className="lg:hidden">
               <button
-                className="flex items-center gap-2 px-3 py-2 rounded-xl border border-border/60 hover:bg-primary/[0.04] hover:border-primary/20 transition-all duration-300"
+                className={cn("flex items-center gap-2 px-3 py-2 rounded-xl border transition-all duration-300", onDark ? "border-white/25 text-white hover:bg-white/10" : "border-border/60 hover:bg-primary/[0.04] hover:border-primary/20")}
                 aria-label="Open menu"
                 aria-expanded={isMenuOpen}
               >
-                <span className="text-sm font-medium text-foreground hidden sm:block">Menu</span>
+                <span className={cn("text-sm font-medium hidden sm:block", onDark ? "text-white" : "text-foreground")}>Menu</span>
                 <span className="relative flex h-3.5 w-5 flex-col items-end justify-between" aria-hidden="true">
                   <span className="h-px bg-current transition-all duration-200 w-full" />
                   <span className="h-px bg-current transition-all duration-200 w-[65%]" />
@@ -254,6 +265,11 @@ const Header = () => {
                           <p className="text-xs text-muted-foreground truncate">{user.email}</p>
                         </div>
                       </div>
+                      {isAdmin && (
+                        <Button variant="outline" className="w-full rounded-xl" onClick={() => { navigate('/admin'); setIsMenuOpen(false); }}>
+                          Review submissions
+                        </Button>
+                      )}
                       <Button variant="outline" className="w-full rounded-xl" onClick={() => { navigate('/profile'); setIsMenuOpen(false); }}>
                         Profile
                       </Button>

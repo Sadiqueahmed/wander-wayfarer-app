@@ -69,6 +69,26 @@ const STATUS_BADGE: Record<string, string> = {
   completed: "bg-forest/10 text-forest border-forest/20",
 };
 
+/**
+ * The trip-diary bucket is private, so stored URLs (saved as public URLs) can't
+ * be opened directly. Swap each for a short-lived signed URL for display.
+ */
+async function withSignedDiaryUrls<T extends { image_url: string }>(photos: T[]): Promise<T[]> {
+  const pathOf = (url: string) => {
+    const i = url.indexOf("/trip-diary/");
+    return i === -1 ? null : decodeURIComponent(url.slice(i + "/trip-diary/".length).split("?")[0]);
+  };
+  const paths = photos.map((p) => pathOf(p.image_url)).filter((p): p is string => !!p);
+  if (paths.length === 0) return photos;
+  const { data } = await supabase.storage.from("trip-diary").createSignedUrls(paths, 60 * 60);
+  const signed = new Map((data ?? []).filter((d) => d.signedUrl).map((d) => [d.path, d.signedUrl]));
+  return photos.map((p) => {
+    const path = pathOf(p.image_url);
+    const url = path ? signed.get(path) : undefined;
+    return url ? { ...p, image_url: url } : p;
+  });
+}
+
 const TripCard = ({ trip, variant, userId, onUpdate }: TripCardProps) => {
   const { toast } = useToast();
   const [expanded, setExpanded] = useState(false);
@@ -108,6 +128,7 @@ const TripCard = ({ trip, variant, userId, onUpdate }: TripCardProps) => {
           .in("diary_entry_id", entryIds)
           .order("display_order", { ascending: true });
         photos = (photoData || []) as any[];
+        photos = await withSignedDiaryUrls(photos);
       }
 
       setDiaryEntries(

@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
+import { guarded } from "../_shared/guard.ts";
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
@@ -212,10 +213,23 @@ async function sendWebPush(
   }
 }
 
-Deno.serve(async (req) => {
+const SOS_RADIUS_KM = 50;
+const SOS_MAX_AGE_MIN = 30; // only broadcast for a freshly created SOS
+const SOS_COOLDOWN_MIN = 10; // at most one broadcast per user per 10 minutes
+const MAX_MESSAGE_CHARS = 200;
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
+
+Deno.serve(guarded({ fn: 'send-sos-push', auth: 'public' }, async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   try {
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -224,76 +238,97 @@ Deno.serve(async (req) => {
     const VAPID_PRIVATE_KEY = Deno.env.get("VAPID_PRIVATE_KEY");
 
     if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) {
-      return new Response(
-        JSON.stringify({ error: "VAPID keys not configured" }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+      return json({ error: "VAPID keys not configured" }, 500);
     }
 
-    const { sos_lat, sos_lng, sos_type, sos_user_id, sos_message, radius_km = 50 } = await req.json();
-
-    if (!sos_lat || !sos_lng) {
-      return new Response(
-        JSON.stringify({ error: "sos_lat and sos_lng are required" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    // Use service role to bypass RLS and read all push subscriptions
     const supabase = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
+
+    // 1. The caller must be a signed-in user (the public anon key is not enough).
+    const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+    if (!token) return json({ error: "Unauthorized" }, 401);
+    const { data: userData, error: userError } = await supabase.auth.getUser(token);
+    const user = userData?.user;
+    if (userError || !user) return json({ error: "Unauthorized" }, 401);
+
+    // 2. The SOS must exist, belong to the caller, be active and recent.
+    //    Location, type and message come from that row, never from the request.
+    let body: { sos_id?: unknown } = {};
+    try { body = await req.json(); } catch { /* handled below */ }
+    const sosId = typeof body.sos_id === "string" ? body.sos_id : "";
+    if (!/^[0-9a-f-]{36}$/i.test(sosId)) return json({ error: "sos_id is required" }, 400);
+
+    const { data: sos, error: sosError } = await supabase
+      .from("sos_requests")
+      .select("id, user_id, lat, lng, sos_type, message, is_active, created_at")
+      .eq("id", sosId)
+      .maybeSingle();
+    if (sosError) throw sosError;
+    if (!sos || sos.user_id !== user.id) return json({ error: "SOS not found" }, 404);
+    if (!sos.is_active) return json({ error: "SOS is no longer active" }, 409);
+    const ageMin = (Date.now() - new Date(sos.created_at).getTime()) / 60000;
+    if (ageMin > SOS_MAX_AGE_MIN) return json({ error: "SOS is too old to broadcast" }, 409);
+
+    // 3. Rate limit: one broadcast per user per 10 minutes.
+    const since = new Date(Date.now() - SOS_COOLDOWN_MIN * 60000).toISOString();
+    const { count: recent, error: recentError } = await supabase
+      .from("sos_push_log")
+      .select("sos_id", { count: "exact", head: true })
+      .eq("user_id", user.id)
+      .gte("sent_at", since);
+    if (recentError) throw recentError;
+    if ((recent ?? 0) > 0) {
+      return json({ error: "An SOS alert was already sent in the last 10 minutes" }, 429);
+    }
+
+    // 4. One broadcast per SOS: the primary key on sos_id rejects a second send.
+    const { error: logError } = await supabase
+      .from("sos_push_log")
+      .insert({ sos_id: sos.id, user_id: user.id });
+    if (logError) {
+      if (logError.code === "23505") return json({ error: "Alert already sent for this SOS" }, 409);
+      throw logError;
+    }
 
     const { data: subscriptions, error } = await supabase
       .from("push_subscriptions")
-      .select("*")
+      .select("user_id, endpoint, p256dh, auth, lat, lng")
       .not("lat", "is", null)
       .not("lng", "is", null);
-
     if (error) throw error;
 
-    // Filter to within radius and exclude the SOS sender
-    const nearby = (subscriptions || []).filter((sub: any) => {
-      if (sub.user_id === sos_user_id) return false;
-      const dist = haversineKm(sos_lat, sos_lng, sub.lat, sub.lng);
-      return dist <= radius_km;
-    });
-
-    console.log(`Found ${nearby.length} subscribers within ${radius_km}km`);
+    const nearby = (subscriptions || []).filter((sub: any) =>
+      sub.user_id !== user.id &&
+      haversineKm(sos.lat, sos.lng, sub.lat, sub.lng) <= SOS_RADIUS_KM
+    );
 
     const typeLabels: Record<string, string> = {
       breakdown: "Breakdown", accident: "Accident", fuel: "Out of Fuel",
       flat_tire: "Flat Tire", lost: "Lost/Stranded", other: "Other",
     };
 
+    const message = (sos.message || "").slice(0, MAX_MESSAGE_CHARS);
     const pushPayload = JSON.stringify({
-      title: `⚡ SOS: ${typeLabels[sos_type] || sos_type}`,
-      body: sos_message || "A fellow biker needs help nearby!",
-      data: { url: "/plan", lat: sos_lat, lng: sos_lng, type: "sos" },
+      title: `SOS: ${typeLabels[sos.sos_type] || "Rider needs help"}`,
+      body: message || "A fellow rider needs help nearby!",
+      data: { url: "/plan", lat: sos.lat, lng: sos.lng, type: "sos" },
     });
 
     let sent = 0;
-    let failed = 0;
-
     for (const sub of nearby) {
-      const success = await sendWebPush(
+      const ok = await sendWebPush(
         { endpoint: sub.endpoint, p256dh: sub.p256dh, auth: sub.auth },
         pushPayload,
         VAPID_PUBLIC_KEY,
         VAPID_PRIVATE_KEY,
         "mailto:sos@tripweave.app"
       );
-      if (success) sent++;
-      else failed++;
+      if (ok) sent++;
     }
 
-    return new Response(
-      JSON.stringify({ sent, failed, total_nearby: nearby.length }),
-      { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+    // Only the number delivered: never how many people are nearby.
+    return json({ sent });
   } catch (err) {
-    console.error("send-sos-push error:", err);
-    return new Response(
-      JSON.stringify({ error: getErrorMessage(err) }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+    console.error("send-sos-push error:", getErrorMessage(err));
+    return json({ error: "Could not send SOS alerts" }, 500);
   }
-});
+}));

@@ -140,27 +140,14 @@ export function usePushSubscription() {
 }
 
 /**
- * Trigger push notifications to nearby bikers after SOS creation
+ * Trigger push notifications to nearby riders after SOS creation.
+ * The server reads location, type and message from the caller's own
+ * sos_requests row, so only its id is sent.
  */
-export async function triggerSosPush(params: {
-  lat: number;
-  lng: number;
-  sos_type: string;
-  message?: string;
-}) {
+export async function triggerSosPush(sosId: string) {
   try {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-
     const { data, error } = await supabase.functions.invoke("send-sos-push", {
-      body: {
-        sos_lat: params.lat,
-        sos_lng: params.lng,
-        sos_type: params.sos_type,
-        sos_user_id: user.id,
-        sos_message: params.message,
-        radius_km: 50,
-      },
+      body: { sos_id: sosId },
     });
 
     if (error) {

@@ -475,6 +475,7 @@ export type Database = {
           entry_fee: string | null
           highlights: string[] | null
           id: string
+          image_credits: Json
           images: string[] | null
           is_featured: boolean | null
           location: string
@@ -496,6 +497,7 @@ export type Database = {
           entry_fee?: string | null
           highlights?: string[] | null
           id?: string
+          image_credits?: Json
           images?: string[] | null
           is_featured?: boolean | null
           location: string
@@ -517,6 +519,7 @@ export type Database = {
           entry_fee?: string | null
           highlights?: string[] | null
           id?: string
+          image_credits?: Json
           images?: string[] | null
           is_featured?: boolean | null
           location?: string
@@ -918,6 +921,81 @@ export type Database = {
           id?: string
           is_active?: boolean
           subscribed_at?: string
+        }
+        Relationships: []
+      }
+      northeast_events: {
+        Row: {
+          community: string | null
+          created_at: string
+          date_status: string
+          edition_year: number
+          end_date: string
+          id: string
+          image_url: string | null
+          is_published: boolean
+          latitude: number | null
+          longitude: number | null
+          match_radius_km: number
+          name: string
+          plan_destination: string
+          slug: string
+          source_url: string | null
+          start_date: string
+          state: string
+          summary: string
+          ticket_url: string | null
+          travel_notes: string | null
+          updated_at: string
+          venue: string
+        }
+        Insert: {
+          community?: string | null
+          created_at?: string
+          date_status: string
+          edition_year: number
+          end_date: string
+          id?: string
+          image_url?: string | null
+          is_published?: boolean
+          latitude?: number | null
+          longitude?: number | null
+          match_radius_km?: number
+          name: string
+          plan_destination: string
+          slug: string
+          source_url?: string | null
+          start_date: string
+          state: string
+          summary: string
+          ticket_url?: string | null
+          travel_notes?: string | null
+          updated_at?: string
+          venue: string
+        }
+        Update: {
+          community?: string | null
+          created_at?: string
+          date_status?: string
+          edition_year?: number
+          end_date?: string
+          id?: string
+          image_url?: string | null
+          is_published?: boolean
+          latitude?: number | null
+          longitude?: number | null
+          match_radius_km?: number
+          name?: string
+          plan_destination?: string
+          slug?: string
+          source_url?: string | null
+          start_date?: string
+          state?: string
+          summary?: string
+          ticket_url?: string | null
+          travel_notes?: string | null
+          updated_at?: string
+          venue?: string
         }
         Relationships: []
       }
@@ -1762,6 +1840,84 @@ export type Database = {
           sos_type?: string
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      stays: {
+        Row: {
+          created_at: string
+          description: string | null
+          has_bike_parking: boolean
+          has_fireplace: boolean
+          has_hot_water: boolean
+          host_community: string | null
+          host_name: string | null
+          host_phone: string | null
+          host_whatsapp: string | null
+          id: string
+          image_url: string | null
+          latitude: number | null
+          longitude: number | null
+          name: string
+          network_reliability: string
+          price_max: number | null
+          price_min: number | null
+          state: string
+          status: string
+          stay_type: string
+          submitted_by: string | null
+          updated_at: string
+          village: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          has_bike_parking?: boolean
+          has_fireplace?: boolean
+          has_hot_water?: boolean
+          host_community?: string | null
+          host_name?: string | null
+          host_phone?: string | null
+          host_whatsapp?: string | null
+          id?: string
+          image_url?: string | null
+          latitude?: number | null
+          longitude?: number | null
+          name: string
+          network_reliability?: string
+          price_max?: number | null
+          price_min?: number | null
+          state: string
+          status?: string
+          stay_type?: string
+          submitted_by?: string | null
+          updated_at?: string
+          village: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          has_bike_parking?: boolean
+          has_fireplace?: boolean
+          has_hot_water?: boolean
+          host_community?: string | null
+          host_name?: string | null
+          host_phone?: string | null
+          host_whatsapp?: string | null
+          id?: string
+          image_url?: string | null
+          latitude?: number | null
+          longitude?: number | null
+          name?: string
+          network_reliability?: string
+          price_max?: number | null
+          price_min?: number | null
+          state?: string
+          status?: string
+          stay_type?: string
+          submitted_by?: string | null
+          updated_at?: string
+          village?: string
         }
         Relationships: []
       }

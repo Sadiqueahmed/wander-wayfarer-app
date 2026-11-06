@@ -1,6 +1,6 @@
 import { useState, useCallback, useRef, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
-import { supabase } from '@/integrations/supabase/client';
+import { invokeUserFunction } from '@/lib/aiAuth';
 import { streamAIItinerary } from '@/lib/streamAIItinerary';
 import type { TripState } from '@/hooks/useTripState';
 import type { AIItinerary, AIRecommendations, AIBudget } from '@/types';
@@ -65,17 +65,16 @@ export function useTripAI(state: TripState) {
 
     setOptimizing(true);
     try {
-      const { data, error } = await supabase.functions.invoke('optimize-route', {
-        body: {
+      const data = await invokeUserFunction<any>('optimize-route', {
           waypoints: validWaypoints,
           preferences: {
             priority: 'distance',
             vehicleType: state.tripData.vehicleType,
             fuelType: state.tripData.fuelType,
           },
-        },
-      });
-      if (error) throw error;
+        }
+      );
+      
 
       if (data?.optimized_waypoints) {
         state.setWaypoints(data.optimized_waypoints);
@@ -214,10 +213,7 @@ export function useTripAI(state: TripState) {
   const getDestinationRecommendations = useCallback(async () => {
     setGeneratingRecommendations(true);
     try {
-      const { data, error } = await supabase.functions.invoke(
-        'ai-recommend-destinations',
-        {
-          body: {
+      const data = await invokeUserFunction<any>('ai-recommend-destinations', {
             preferences: {
               travelStyle: state.tripData.vehicleType,
               budget: state.tripData.budget,
@@ -239,10 +235,9 @@ export function useTripAI(state: TripState) {
                   })
                 : undefined,
             },
-          },
-        },
+          }
       );
-      if (error) throw error;
+      
       if (data) {
         setAiRecommendations(data);
         toast({
@@ -279,10 +274,7 @@ export function useTripAI(state: TripState) {
 
     setGeneratingBudget(true);
     try {
-      const { data, error } = await supabase.functions.invoke(
-        'ai-budget-breakdown',
-        {
-          body: {
+      const data = await invokeUserFunction<any>('ai-budget-breakdown', {
             waypoints: state.waypoints.map(wp => ({
               id: wp.id,
               name: wp.name,
@@ -298,10 +290,9 @@ export function useTripAI(state: TripState) {
               total_distance: state.routeData.distance,
               mileage: state.tripData.mileage,
             },
-          },
-        },
+          }
       );
-      if (error) throw error;
+      
       if (data) {
         setAiBudget(data);
         toast({

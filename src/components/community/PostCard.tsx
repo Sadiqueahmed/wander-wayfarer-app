@@ -18,6 +18,7 @@ import PollBlock from "./PollBlock";
 import PresenceDot from "./PresenceDot";
 import { getDefaultAvatar } from "@/utils/defaultAvatar";
 import { useToast } from "@/hooks/use-toast";
+import { invokeUserFunction } from "@/lib/aiAuth";
 
 interface PostCardProps {
   post: CommunityPost;
@@ -186,13 +187,17 @@ const PostCard = ({ post }: PostCardProps) => {
               }
               setTranslating(true);
               try {
-                const { data, error } = await supabase.functions.invoke("translate", {
-                  body: { text: post.content, targetLang },
+                const data = await invokeUserFunction<{ translatedText: string }>("translate", {
+                  text: post.content,
+                  targetLang,
                 });
-                if (error) throw error;
                 setTranslatedText(data.translatedText);
-              } catch {
-                // silent fail
+              } catch (err) {
+                toast({
+                  title: "Couldn't translate",
+                  description: err instanceof Error ? err.message : "Please try again.",
+                  variant: "destructive",
+                });
               } finally {
                 setTranslating(false);
               }

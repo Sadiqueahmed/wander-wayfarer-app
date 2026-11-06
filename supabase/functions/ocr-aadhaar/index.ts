@@ -1,12 +1,23 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { encodeBase64 } from "https://deno.land/std@0.224.0/encoding/base64.ts";
 import { aiFetch, getAIKey, AI_KEY_MISSING_MESSAGE } from '../_shared/ai.ts';
 
+import { guarded } from "../_shared/guard.ts";
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
+
+const MAX_BYTES = 5 * 1024 * 1024; // 5 MB
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
 
 const PROMPTS: Record<string, { system: string; user: string }> = {
   aadhaar: {
@@ -21,49 +32,59 @@ const PROMPTS: Record<string, { system: string; user: string }> = {
   },
 };
 
-serve(async (req) => {
+serve(guarded({ fn: 'ocr-aadhaar', auth: 'user', dailyLimit: 20, maxBodyBytes: 4_000 }, async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    const { filePath, docType = "aadhaar" } = await req.json();
-    if (!filePath) {
-      return new Response(JSON.stringify({ error: "filePath is required" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+    const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+    const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
+    const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+
+    // 1. The caller must be a signed-in user (the public anon key is not enough).
+    const authHeader = req.headers.get("Authorization") || "";
+    const token = authHeader.replace(/^Bearer\s+/i, "");
+    if (!token) return json({ error: "Unauthorized" }, 401);
+    const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
+    const { data: userData, error: userError } = await admin.auth.getUser(token);
+    const user = userData?.user;
+    if (userError || !user) return json({ error: "Unauthorized" }, 401);
+
+    let body: { filePath?: unknown; docType?: unknown } = {};
+    try { body = await req.json(); } catch { /* handled below */ }
+    const filePath = typeof body.filePath === "string" ? body.filePath : "";
+    const docType = typeof body.docType === "string" ? body.docType : "aadhaar";
+    if (!filePath) return json({ error: "filePath is required" }, 400);
+
+    // 2. Only the caller's own documents: <user id>/<file>, no path tricks.
+    const parts = filePath.split("/");
+    if (parts.length < 2 || parts[0] !== user.id || parts.some((p) => p === "" || p === "." || p === "..")) {
+      return json({ error: "Forbidden" }, 403);
     }
 
     const prompt = PROMPTS[docType];
-    if (!prompt) {
-      return new Response(JSON.stringify({ error: `Unsupported docType: ${docType}` }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
+    if (!prompt) return json({ error: "Unsupported docType" }, 400);
 
     const AI_API_KEY = getAIKey();
     if (!AI_API_KEY) throw new Error(AI_KEY_MISSING_MESSAGE);
 
-    const supabaseAdmin = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
-    );
-
-    const { data: fileData, error: downloadError } = await supabaseAdmin.storage
+    // 3. Download as the user, so storage RLS also enforces ownership.
+    const userClient = createClient(SUPABASE_URL, ANON_KEY, {
+      global: { headers: { Authorization: `Bearer ${token}` } },
+    });
+    const { data: fileData, error: downloadError } = await userClient.storage
       .from("permit-documents")
       .download(filePath);
 
     if (downloadError || !fileData) {
-      return new Response(
-        JSON.stringify({ error: "Could not download file: " + (downloadError?.message || "unknown") }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+      return json({ error: "Document not found" }, 404);
+    }
+    if (fileData.size > MAX_BYTES) {
+      return json({ error: "Document is larger than 5 MB" }, 413);
     }
 
-    const arrayBuffer = await fileData.arrayBuffer();
-    const base64 = btoa(String.fromCharCode(...new Uint8Array(arrayBuffer)));
+    const base64 = encodeBase64(new Uint8Array(await fileData.arrayBuffer()));
 
     const ext = filePath.split(".").pop()?.toLowerCase();
     let mimeType = "image/jpeg";
@@ -127,9 +148,6 @@ serve(async (req) => {
     });
   } catch (e) {
     console.error("ocr error:", e);
-    return new Response(
-      JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error" }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+    return json({ error: "OCR failed" }, 500);
   }
-});
+}));

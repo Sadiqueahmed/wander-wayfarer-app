@@ -84,7 +84,7 @@ export function useCommunityPosts(
       // Fetch follow status and mutual communities for current user
       let followingSet = new Set<string>();
       let myCommIds = new Set<string>();
-      let authorCommMap = new Map<string, string[]>();
+      const authorCommMap = new Map<string, string[]>();
 
       if (user && userIds.length) {
         const [followsRes, myCommsRes, authorCommsRes] = await Promise.all([

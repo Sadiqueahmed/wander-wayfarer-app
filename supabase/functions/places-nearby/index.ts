@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { mapboxHeaders, mapboxUrl, providerError } from '../_shared/mapboxGateway.ts'
 
+import { guarded } from "../_shared/guard.ts";
 // Legacy Google place types → Mapbox category slugs
 const CATEGORY_MAP: Record<string, string> = {
   gas_station: 'fuel',
@@ -15,7 +16,7 @@ const CATEGORY_MAP: Record<string, string> = {
   campground: 'campground',
 }
 
-serve(async (req) => {
+serve(guarded({ fn: 'places-nearby', auth: 'public' }, async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
   }
@@ -75,4 +76,4 @@ serve(async (req) => {
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     )
   }
-})
+}));

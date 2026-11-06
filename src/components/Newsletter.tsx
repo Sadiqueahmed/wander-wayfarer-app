@@ -80,7 +80,7 @@ const Newsletter = () => {
             <span className="text-gradient-warm" style={{ WebkitTextFillColor: 'transparent' }}>exclusive deals</span>
           </h2>
           <p className="text-white/55 mb-10 text-lg leading-relaxed">
-            Join 25,000+ travellers receiving weekly insights on Northeast India,
+            Get weekly insights on Northeast India,
             permit updates, and hidden gem recommendations.
           </p>
 

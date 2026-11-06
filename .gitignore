@@ -28,3 +28,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Platform remnants
+.lovable
+
+
+# Supabase CLI local link cache
+supabase/.temp/

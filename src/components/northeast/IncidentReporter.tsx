@@ -73,9 +73,14 @@ const INCIDENT_TYPES: Incident[] = [
 
 interface IncidentReporterProps {
   currentLocation?: string;
+  /** Overrides the floating button's position/size classes. */
+  buttonClassName?: string;
 }
 
-const IncidentReporter = ({ currentLocation }: IncidentReporterProps) => {
+const IncidentReporter = ({
+  currentLocation,
+  buttonClassName = "fixed fab-offset-2 right-4 md:right-6 z-40 h-14 w-14",
+}: IncidentReporterProps) => {
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<IncidentType | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -143,7 +148,7 @@ const IncidentReporter = ({ currentLocation }: IncidentReporterProps) => {
       {/* Floating report button */}
       <Button
         onClick={() => setOpen(true)}
-        className="fixed bottom-safe right-4 sm:right-6 z-40 h-14 w-14 rounded-full shadow-lg bg-danger hover:bg-danger/90 text-white p-0"
+        className={`${buttonClassName} rounded-full shadow-lg bg-danger hover:bg-danger/90 text-white p-0`}
         title="Report a Road Issue"
       >
         <Plus className="h-6 w-6" />
