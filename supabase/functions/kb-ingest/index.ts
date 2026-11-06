@@ -91,6 +91,12 @@ serve(guarded({ fn: 'kb-ingest', auth: 'public' }, async (req) => {
         authorized = Boolean(isAdmin);
       }
     }
+    // Only the service key or an admin may (re)build: every run pays for embeddings.
+    if (!authorized) {
+      return new Response(JSON.stringify({ error: 'Not authorized to rebuild the knowledge base.' }), {
+        status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
     const maxDocs = Number(new URL(req.url).searchParams.get('max_docs') || 40);
 
 
@@ -179,15 +185,6 @@ serve(guarded({ fn: 'kb-ingest', auth: 'public' }, async (req) => {
     const existingMap = new Map(
       (existing ?? []).map((row: any) => [`${row.source_kind}:${row.source_id}`, row]),
     );
-
-    // Bootstrap allowance: an unauthenticated caller may only finish an
-    // incomplete first build, never rebuild a complete knowledge base.
-    if (!authorized) authorized = (existing?.length ?? 0) < docs.length;
-    if (!authorized) {
-      return new Response(JSON.stringify({ error: 'Not authorized to rebuild the knowledge base.' }), {
-        status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
 
 
     let updated = 0;

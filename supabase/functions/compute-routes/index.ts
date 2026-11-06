@@ -3,7 +3,7 @@ import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { mapboxHeaders, mapboxUrl, providerError } from '../_shared/mapboxGateway.ts';
 
 import { guarded } from "../_shared/guard.ts";
-serve(guarded({ fn: 'compute-routes', auth: 'public' }, async (req) => {
+serve(guarded({ fn: 'compute-routes', auth: 'user', dailyLimit: 100 }, async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
@@ -12,6 +12,13 @@ serve(guarded({ fn: 'compute-routes', auth: 'public' }, async (req) => {
     const { origin, destination, intermediates } = await req.json();
     if (!origin || !destination || !Number.isFinite(origin.lat) || !Number.isFinite(origin.lng) || !Number.isFinite(destination.lat) || !Number.isFinite(destination.lng)) {
       return new Response(JSON.stringify({ error: 'Valid origin and destination coordinates are required' }), {
+        status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      });
+    }
+
+    // Mapbox Directions takes at most 25 coordinates: origin + 23 stops + destination.
+    if (intermediates != null && (!Array.isArray(intermediates) || intermediates.length > 23)) {
+      return new Response(JSON.stringify({ error: 'At most 23 stops between origin and destination' }), {
         status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
       });
     }
