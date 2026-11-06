@@ -95,8 +95,8 @@ function createAmbientSound(
       });
       setTimeout(() => {
         nodes.forEach((n) => {
-          try { (n as any).stop?.(); } catch {}
-          try { n.disconnect(); } catch {}
+          try { (n as any).stop?.(); } catch { /* already stopped */ }
+          try { n.disconnect(); } catch { /* already disconnected */ }
         });
       }, 600);
     },

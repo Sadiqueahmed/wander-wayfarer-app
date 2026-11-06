@@ -220,7 +220,7 @@ export const exportItineraryPdf = async (
     }
 
     // Legend
-    let legendY = 280;
+    const legendY = 280;
     pdf.setFontSize(12);
     pdf.setFont('helvetica', 'bold');
     pdf.text('Legend:', margin, legendY);

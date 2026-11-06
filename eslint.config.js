@@ -24,6 +24,9 @@ export default tseslint.config(
         { allowConstantExport: true },
       ],
       "@typescript-eslint/no-unused-vars": "off",
+      // 435 existing `any`s: a warning for now so CI can gate on real errors.
+      // Remove them as files are touched (review step 10: TypeScript strict).
+      "@typescript-eslint/no-explicit-any": "warn",
     },
   }
 );

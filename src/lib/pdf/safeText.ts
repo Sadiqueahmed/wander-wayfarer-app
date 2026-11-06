@@ -9,7 +9,7 @@
 import type { jsPDF } from "jspdf";
 
 const EMOJI =
-  /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{2300}-\u{23FF}\u{1F1E6}-\u{1F1FF}\u{FE0F}\u{200D}\u{20E3}]/gu;
+  /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{2300}-\u{23FF}\u{1F1E6}-\u{1F1FF}]|\u{FE0F}|\u{200D}|\u{20E3}/gu;
 
 export function pdfSafe(text: string): string {
   return text
@@ -22,7 +22,7 @@ export function pdfSafe(text: string): string {
     .replace(/…/g, "...")
     .replace(/[•·]/g, "-") // bullets
     .replace(/[←-⇿]/g, "->") // arrows
-    .replace(/ /g, " ")
+    .replace(/\u00A0/g, " ") // non-breaking space
     .replace(/^[ \t]+/, "") // emoji removal can leave leading spaces
     .replace(/[ \t]{3,}/g, "  ");
 }
