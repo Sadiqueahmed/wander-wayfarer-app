@@ -13,7 +13,7 @@ export type FeaturedPlace = Pick<
   "id" | "name" | "state" | "category" | "best_time" | "description" | "images" | "image_credits"
 >;
 
-/** Featured destinations, best rated first, one per name (the table has a few duplicates). */
+/** Featured destinations, one per name. Ratings were seed numbers (cleared in P3.1), so order is by name. */
 export function useFeaturedPlaces(limit = 6) {
   return useQuery({
     queryKey: ["home", "featured-places", limit],
@@ -22,12 +22,12 @@ export function useFeaturedPlaces(limit = 6) {
         .from("destinations")
         .select("id, name, state, category, best_time, description, images, image_credits")
         .eq("is_featured", true)
-        .order("rating", { ascending: false, nullsFirst: false })
+        .order("name")
         .limit(limit * 3);
       if (error) throw error;
       const seen = new Set<string>();
       const unique = (data ?? []).filter((d) => !seen.has(d.name) && seen.add(d.name));
-      // Places with a real photo first; the rest keep their rating order.
+      // Places with a real photo first.
       const hasPhoto = (d: FeaturedPlace) => (d.images ?? []).some((src) => src && src !== "/placeholder.svg");
       return [...unique.filter(hasPhoto), ...unique.filter((d) => !hasPhoto(d))].slice(0, limit);
     },

@@ -289,6 +289,7 @@ const LanguageEtiquetteHelper = () => {
                               className="h-7 w-7 shrink-0 text-river hover:text-river hover:bg-river/10"
                               onClick={() => speakPhrase(phrase, pack.language)}
                               disabled={isPlaying}
+                              aria-label={`Hear "${phrase.english}" in ${pack.language}`}
                             >
                               {isPlaying ? (
                                 <Loader2 className="h-3.5 w-3.5 animate-spin" />

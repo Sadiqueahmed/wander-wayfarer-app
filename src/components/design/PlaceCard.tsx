@@ -16,6 +16,8 @@ export interface PlaceCardProps {
   description?: string;
   image?: CardImage | null;
   trust?: TrustStatus;
+  /** Short extra chips, e.g. "Rider-friendly". */
+  tags?: string[];
   /** Makes the whole card a link (place detail page). */
   to?: string;
   /** Footer actions such as "Add to trip". Clicks don't follow the card link. */
@@ -33,6 +35,7 @@ const PlaceCard = ({
   description,
   image,
   trust,
+  tags,
   to,
   actions,
   layout = "grid",
@@ -75,7 +78,7 @@ const PlaceCard = ({
           </p>
         )}
         {description && !row && <p className="line-clamp-2 text-sm leading-relaxed text-muted-foreground">{description}</p>}
-        {(trust || season) && (
+        {(trust || season || (tags && tags.length > 0)) && (
           <div className="flex flex-wrap items-center gap-1.5">
             {trust && <TrustBadge status={trust} />}
             {season && (
@@ -83,6 +86,11 @@ const PlaceCard = ({
                 Best {season}
               </span>
             )}
+            {tags?.map((tag) => (
+              <span key={tag} className="rounded-full bg-forest/10 px-2 py-0.5 text-[11px] font-medium text-forest">
+                {tag}
+              </span>
+            ))}
           </div>
         )}
         {actions && <div className="relative z-10 mt-auto flex flex-wrap gap-2 pt-2">{actions}</div>}

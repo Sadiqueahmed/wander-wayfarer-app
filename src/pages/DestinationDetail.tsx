@@ -21,6 +21,7 @@ import { toast } from "sonner";
 import SEO from "@/components/SEO";
 import PhotoCredit from "@/components/PhotoCredit";
 import { creditAt, realImages } from "@/data/placePhotos";
+import { placeTypeLabel } from "@/lib/places";
 import {
   MapPin, Star, Clock, DollarSign, Calendar, Bike, Navigation,
   ArrowLeft, Gem, AlertTriangle, Sparkles, Share2, Heart,
@@ -284,7 +285,7 @@ const DestinationDetail = () => {
         title={`${dest.name} — ${dest.state ?? "Northeast India"} Travel Guide`}
         description={
           dest.description ||
-          `Visit ${dest.name} in ${dest.location}. Best time: ${dest.best_time ?? "year-round"}. ${dest.category} destination in Northeast India.`
+          `Visit ${dest.name} in ${dest.location}. Best time: ${dest.best_time ?? "year-round"}. ${placeTypeLabel(dest.category)} in Northeast India.`
         }
         image={gallery[0]}
         type="article"
@@ -300,13 +301,7 @@ const DestinationDetail = () => {
             addressRegion: dest.state ?? undefined,
             addressCountry: "IN",
           },
-          aggregateRating: dest.rating
-            ? {
-                "@type": "AggregateRating",
-                ratingValue: dest.rating,
-                reviewCount: dest.review_count || 1,
-              }
-            : undefined,
+          // No aggregateRating until ratings come from real reviews (P3.2).
         }}
       />
       <Header />
@@ -628,7 +623,7 @@ const DestinationDetail = () => {
                 <div className="space-y-2.5 text-sm">
                   <div className="flex justify-between py-1.5 border-b border-border">
                     <span className="text-muted-foreground">Category</span>
-                    <span className="font-semibold capitalize text-foreground">{dest.category}</span>
+                    <span className="font-semibold text-foreground">{placeTypeLabel(dest.category)}</span>
                   </div>
                   {dest.state && (
                     <div className="flex justify-between py-1.5 border-b border-border">

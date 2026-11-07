@@ -17,16 +17,18 @@ import RouteProgress from "./components/layout/RouteProgress";
 import OfflineBanner from "./components/OfflineBanner";
 import AIPlannerRedirect from "./components/routing/AIPlannerRedirect";
 import Redirect from "./components/routing/Redirect";
+import NortheastRedirect from "./components/routing/NortheastRedirect";
 
 const PlanTrip = lazy(() => import("./pages/PlanTrip"));
 const CommunityDetail = lazy(() => import("./pages/CommunityDetail"));
 const About = lazy(() => import("./pages/About"));
-const Destinations = lazy(() => import("./pages/Destinations"));
+const Explore = lazy(() => import("./pages/Explore"));
 const DestinationDetail = lazy(() => import("./pages/DestinationDetail"));
 const Stays = lazy(() => import("./pages/Stays"));
 const Road = lazy(() => import("./pages/Road"));
 const OfflineTrips = lazy(() => import("./pages/OfflineTrips"));
-const Northeast = lazy(() => import("./pages/Northeast"));
+const Permits = lazy(() => import("./pages/Permits"));
+const Cultures = lazy(() => import("./pages/Cultures"));
 const Guides = lazy(() => import("./pages/Guides"));
 const GuideDetail = lazy(() => import("./pages/GuideDetail"));
 const WriteGuide = lazy(() => import("./pages/WriteGuide"));
@@ -105,7 +107,7 @@ const App = () => {
               {/* Retired pages: keep old links working. */}
               <Route path="/ai-planner" element={<AIPlannerRedirect />} />
               <Route path="/about" element={<About />} />
-              <Route path="/explore" element={<Destinations />} />
+              <Route path="/explore" element={<Explore />} />
               <Route path="/explore/:id" element={<DestinationDetail />} />
               <Route path="/destinations" element={<Redirect to="/explore" />} />
               <Route path="/destinations/:id" element={<Redirect to="/explore/:id" />} />
@@ -113,7 +115,9 @@ const App = () => {
               <Route path="/campendium" element={<Navigate to="/stays" replace />} />
               <Route path="/stays" element={<Stays />} />
               <Route path="/offline" element={<OfflineTrips />} />
-              <Route path="/northeast" element={<Northeast />} />
+              <Route path="/northeast" element={<NortheastRedirect />} />
+              <Route path="/permits" element={<Permits />} />
+              <Route path="/cultures" element={<Cultures />} />
               <Route path="/guides" element={<Guides />} />
               <Route path="/guides/write" element={<ProtectedRoute><WriteGuide /></ProtectedRoute>} />
               <Route path="/guides/:slug" element={<GuideDetail />} />

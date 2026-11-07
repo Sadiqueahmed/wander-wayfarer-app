@@ -1,0 +1,275 @@
+/**
+ * /explore (P3.1) — every place in one map + list, replacing /destinations
+ * and /northeast. Filters live in the URL so a filtered view can be shared:
+ * ?q=&state=&type=&month=1-12&rider=1&view=map
+ */
+import { lazy, useCallback, useMemo } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Bike, List, Map as MapIcon, MapPin, Mountain, Navigation, X } from "lucide-react";
+import Header from "@/components/Header";
+import Footer from "@/components/Footer";
+import SEO from "@/components/SEO";
+import { EmptyState, FilterBar, MapPanel, PageHeader, PlaceCard, type FilterOption } from "@/components/design";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { creditAt, realImages } from "@/data/placePhotos";
+import { useExplorePlaces, type ExplorePlace } from "@/hooks/useExplorePlaces";
+import { MONTH_NAMES, NE_STATES, PLACE_TYPES, isGoodInMonth, placeTypeLabel } from "@/lib/places";
+import { cn } from "@/lib/utils";
+
+const ExploreMap = lazy(() => import("@/components/explore/ExploreMap"));
+
+const ANY = "all";
+
+const placeImage = (p: ExplorePlace) => {
+  const images = realImages(p.images);
+  if (images.length === 0) return null;
+  const idx = p.images?.indexOf(images[0]) ?? 0;
+  return { src: images[0], alt: p.name, credit: creditAt(p.image_credits, idx) };
+};
+
+const chipClass = (active: boolean) =>
+  cn(
+    "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors",
+    active ? "border-secondary bg-secondary text-secondary-foreground" : "border-border bg-card text-foreground hover:border-foreground/30",
+  );
+
+const Explore = () => {
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const { data: places = [], isLoading, isError, refetch } = useExplorePlaces();
+
+  const q = params.get("q") ?? "";
+  const state = params.get("state") ?? ANY;
+  const type = params.get("type") ?? ANY;
+  const monthParam = Number(params.get("month"));
+  const month = monthParam >= 1 && monthParam <= 12 ? monthParam - 1 : null;
+  const rider = params.get("rider") === "1";
+  const view = params.get("view") === "map" ? "map" : "list";
+  const thisMonth = new Date().getMonth();
+
+  const setParam = useCallback(
+    (key: string, value: string | null) => {
+      setParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (value == null || value === "" || value === ANY) next.delete(key);
+          else next.set(key, value);
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    [setParams],
+  );
+
+  // Everything except the state filter, so the state chips can show honest counts.
+  const matchesExceptState = useCallback(
+    (p: ExplorePlace) => {
+      const needle = q.trim().toLowerCase();
+      if (needle && ![p.name, p.location, p.description, p.state].some((f) => f?.toLowerCase().includes(needle))) return false;
+      if (type !== ANY && p.category !== type) return false;
+      if (month != null && !isGoodInMonth(p.best_time, month)) return false;
+      if (rider && !p.biker_friendly) return false;
+      return true;
+    },
+    [q, type, month, rider],
+  );
+
+  const base = useMemo(() => places.filter(matchesExceptState), [places, matchesExceptState]);
+  const filtered = useMemo(() => (state === ANY ? base : base.filter((p) => p.state === state)), [base, state]);
+  const unmapped = filtered.filter((p) => !p.lngLat).length;
+
+  const stateOptions: FilterOption[] = useMemo(
+    () => [
+      { value: ANY, label: "All states", count: base.length },
+      ...NE_STATES.map((s) => ({ value: s.value, label: s.label, count: base.filter((p) => p.state === s.value).length })),
+    ],
+    [base],
+  );
+
+  // Only offer types that exist, plus whatever is selected (so a shared link never shows a blank select).
+  const typeOptions = useMemo(() => {
+    const present = new Set(places.map((p) => p.category));
+    return PLACE_TYPES.filter((t) => present.has(t.value) || t.value === type);
+  }, [places, type]);
+
+  const filtersOn = q !== "" || state !== ANY || type !== ANY || month != null || rider;
+  const clearAll = () => setParams((prev) => (prev.get("view") ? new URLSearchParams({ view: prev.get("view")! }) : new URLSearchParams()), { replace: true });
+
+  const stateCount = new Set(places.map((p) => p.state).filter(Boolean)).size;
+  const openPlace = useCallback((id: string) => navigate(`/explore/${id}`), [navigate]);
+
+  const list = isLoading ? (
+    <div className="grid gap-4 sm:grid-cols-2">
+      {Array.from({ length: 6 }).map((_, i) => (
+        <Skeleton key={i} className="aspect-[4/3] rounded-2xl" />
+      ))}
+    </div>
+  ) : isError ? (
+    <EmptyState
+      icon={Mountain}
+      title="Places didn't load"
+      description="Check your connection and try again."
+      action={{ label: "Try again", onClick: () => refetch() }}
+    />
+  ) : filtered.length === 0 ? (
+    <EmptyState
+      icon={MapPin}
+      title="No places match these filters"
+      description="Try another month or state, or clear the filters to see every place."
+      action={filtersOn ? { label: "Clear filters", onClick: clearAll } : undefined}
+    />
+  ) : (
+    <ul className="grid gap-4 sm:grid-cols-2">
+      {filtered.map((p) => (
+        <li key={p.id} className="flex">
+          <PlaceCard
+            className="w-full"
+            name={p.name}
+            region={p.state ?? p.location}
+            kind={placeTypeLabel(p.category)}
+            season={p.best_time ?? undefined}
+            description={p.description ?? undefined}
+            image={placeImage(p)}
+            tags={p.biker_friendly ? ["Rider-friendly"] : undefined}
+            to={`/explore/${p.id}`}
+            actions={
+              <Link
+                to={`/plan?to=${encodeURIComponent(p.name)}`}
+                className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:border-foreground/30"
+              >
+                <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
+                Plan a trip
+              </Link>
+            }
+          />
+        </li>
+      ))}
+    </ul>
+  );
+
+  return (
+    <div className="min-h-screen bg-background">
+      <SEO
+        title="Explore Northeast India — valleys, passes, villages and waterfalls"
+        description="Every place on TripWeave across Assam, Meghalaya, Arunachal Pradesh, Nagaland, Manipur, Mizoram, Tripura and Sikkim, on one map. Filter by state, type, season and rider-friendly roads."
+      />
+      <Header />
+      <div className="pt-16 lg:pt-[4.5rem]">
+        <PageHeader
+          eyebrow="Explore"
+          title="Places across the Northeast"
+          description={
+            places.length > 0
+              ? `${places.length} places across ${stateCount} states, from living root bridges to high passes. Filter by when you're going and how you travel.`
+              : "Living root bridges, high passes, river islands and villages across the eight states."
+          }
+          actions={
+            <Link to="/cultures" className="text-sm font-medium text-primary hover:underline">
+              Cultures & festivals →
+            </Link>
+          }
+        >
+          <div className="flex flex-col gap-3">
+            <FilterBar
+              label="Filter by state"
+              options={stateOptions}
+              value={state}
+              onChange={(v) => setParam("state", v)}
+              search={{ value: q, onChange: (v) => setParam("q", v), placeholder: "Search places" }}
+            />
+            <div className="flex flex-wrap items-center gap-2">
+              <Select value={type} onValueChange={(v) => setParam("type", v)}>
+                <SelectTrigger className="h-9 w-auto min-w-[9.5rem] rounded-full bg-card" aria-label="Place type">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ANY}>All types</SelectItem>
+                  {typeOptions.map((t) => (
+                    <SelectItem key={t.value} value={t.value}>
+                      {t.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select value={month == null ? ANY : String(month + 1)} onValueChange={(v) => setParam("month", v)}>
+                <SelectTrigger className="h-9 w-auto min-w-[9.5rem] rounded-full bg-card" aria-label="Good to visit in">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ANY}>Any month</SelectItem>
+                  {MONTH_NAMES.map((name, i) => (
+                    <SelectItem key={name} value={String(i + 1)}>
+                      {i === thisMonth ? `${name} (this month)` : name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <button type="button" aria-pressed={rider} onClick={() => setParam("rider", rider ? null : "1")} className={chipClass(rider)}>
+                <Bike className="h-3.5 w-3.5" aria-hidden="true" />
+                Rider-friendly
+              </button>
+              {filtersOn && (
+                <button
+                  type="button"
+                  onClick={clearAll}
+                  className="inline-flex h-9 items-center gap-1 rounded-full px-3 text-sm font-medium text-muted-foreground hover:text-foreground"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  Clear
+                </button>
+              )}
+              <div role="group" aria-label="View" className="ml-auto flex rounded-full border border-border bg-card p-0.5 lg:hidden">
+                {(["list", "map"] as const).map((v) => {
+                  const Icon = v === "list" ? List : MapIcon;
+                  return (
+                    <button
+                      key={v}
+                      type="button"
+                      aria-pressed={view === v}
+                      onClick={() => setParam("view", v === "list" ? null : "map")}
+                      className={cn(
+                        "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-medium capitalize",
+                        view === v ? "bg-secondary text-secondary-foreground" : "text-muted-foreground",
+                      )}
+                    >
+                      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                      {v}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </PageHeader>
+
+        <div className="mx-auto grid w-full max-w-6xl gap-6 px-4 pb-16 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
+          <section aria-labelledby="explore-results" className={cn(view === "map" && "hidden lg:block")}>
+            <h2 id="explore-results" className="mb-4 text-sm text-muted-foreground" aria-live="polite">
+              {isLoading ? "Loading places…" : `${filtered.length} ${filtered.length === 1 ? "place" : "places"}`}
+              {!isLoading && unmapped > 0 && ` · ${unmapped} not on the map yet`}
+            </h2>
+            {list}
+          </section>
+
+          <aside aria-label="Map" className={cn("lg:block", view === "list" && "hidden")}>
+            <div className="lg:sticky lg:top-[5.5rem]">
+              <MapPanel heightClassName="h-[70vh] lg:h-[calc(100vh-7.5rem)]">
+                <ExploreMap places={filtered} onOpen={openPlace} />
+              </MapPanel>
+              {unmapped > 0 && (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  {unmapped} {unmapped === 1 ? "place doesn't" : "places don't"} have a map location yet. They're in the list.
+                </p>
+              )}
+            </div>
+          </aside>
+        </div>
+      </div>
+      <Footer />
+    </div>
+  );
+};
+
+export default Explore;

@@ -116,7 +116,7 @@ serve(guarded({ fn: 'kb-ingest', auth: 'public' }, async (req) => {
       source_kind: 'permit',
       source_id: 'ilp-gates-arunachal',
       title: 'Arunachal Pradesh ILP check gates',
-      url: '/northeast#ilp-gates',
+      url: '/permits#ilp-gates',
       content: ARUNACHAL_GATES_TEXT,
       metadata: { state: 'Arunachal Pradesh' },
     });
@@ -124,7 +124,7 @@ serve(guarded({ fn: 'kb-ingest', auth: 'public' }, async (req) => {
       source_kind: 'permit',
       source_id: 'ilp-gates-nagaland',
       title: 'Nagaland ILP entry checkposts',
-      url: '/northeast#ilp-gates',
+      url: '/permits#ilp-gates',
       content: NAGALAND_GATES_TEXT,
       metadata: { state: 'Nagaland' },
     });
@@ -150,7 +150,7 @@ serve(guarded({ fn: 'kb-ingest', auth: 'public' }, async (req) => {
         source_kind: 'destination',
         source_id: d.id,
         title: d.name,
-        url: `/destinations/${d.id}`,
+        url: `/explore/${d.id}`,
         content: parts.join('\n'),
         metadata: { state: d.state, category: d.category },
       });

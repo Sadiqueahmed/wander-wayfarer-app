@@ -90,7 +90,13 @@
   - Found: `/plan?trip=<id>` (used by profile trip cards) isn't handled by the planner, so the home trip card links to My trips for now (P4.1). Road alerts match by place name until trips store route geometry (P7.2). One public post reads like a scam ("disable your credit card…"); it's kept off the home teaser but needs moderation (P6). The footer still says "exclusive deals" and "AI-powered" (copy pass).
 
 ## Phase 3 — Explore
-- [ ] **P3.1 Unified `/explore`** (map + list) merging `/destinations` and `/northeast`. Filters: state, type, season, rider-friendly.
+- [x] **P3.1 Unified `/explore`** (map + list) merging `/destinations` and `/northeast`. Filters: state, type, season, rider-friendly. Done 2026-11-07.
+  - `/explore` is one page: list + clustered Mapbox map (sticky side map on desktop, List/Map switch on phones). Filters are state chips with counts, place type, "good to visit in" month, rider-friendly and search, all kept in the URL (`?q=&state=&type=&month=&rider=1&view=map`) so a view can be shared. Built from the P2.2 kit; Mapbox loads only with the map chunk.
+  - Migration `20261107160000_explore_place_types_and_coordinates.sql`: `category` becomes a place type (town, village, valley, pass, lake, waterfall, trek, viewpoint, monastery, park, heritage, island, cave, river, campsite) with a CHECK constraint; 42 places got coordinates (OpenStreetMap, Wikipedia or Mapbox POI, each reverse-checked to its state/district), so 48 of 49 are on the map; outdated districts fixed (Kiphire, Meluri, Shi Yomi, Eastern West Khasi Hills, West Khasi Hills).
+  - Found: every `rating` / `review_count` was seed data with no reviews behind it, and the place page published it as SEO `aggregateRating`. Cleared (P3.2 brings real ratings). Also removed a duplicate Ziro Valley row (it called Ziro a World Heritage Site) and the Hornbill Festival row (an event; it's in `northeast_events`). Lake Shilloi's description credited the wrong community; now sourced.
+  - `/northeast` split up and redirects by section: cultural map + language helper → `/cultures` (interim, P3.6), checkpoints + ILP gates → `/permits` (interim, P4.3), pit stops → `/road#pit-stops`, everything else → `/explore`. Its hardcoded top-6 and "experiences" cards are deleted. `Destinations.tsx` and `Northeast.tsx` removed.
+  - Season filter parses the free-text `best_time` (`src/lib/places.ts`, 11 tests). Assistant help content points to the new pages (re-run `kb-ingest` after the function deploy).
+  - Needs a human check: **Mt Sielkal Peak** is listed in Tamenglong, Manipur, but the only match is in Dima Hasao, Assam; it stays off the map, and its "highest trek in Manipur" claim is doubtful.
 - [ ] **P3.2 Place detail pages** with slugs, photos, nearby places, reviews (a proper `destination_id`) and "Add to trip".
 - [ ] **P3.3 Community-added places, end to end.**
   - Add from a map pin or from search.
