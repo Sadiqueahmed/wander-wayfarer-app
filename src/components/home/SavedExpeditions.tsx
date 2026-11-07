@@ -65,7 +65,7 @@ const SavedExpeditions = ({ userId }: Props) => {
           size="sm"
           className="h-7 text-xs gap-1"
           style={{ color: "#D97706" }}
-          onClick={() => navigate("/profile?tab=trips")}
+          onClick={() => navigate("/me?tab=trips")}
         >
           View All
           <ArrowRight className="h-3 w-3" />

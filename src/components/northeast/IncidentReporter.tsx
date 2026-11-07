@@ -75,10 +75,13 @@ interface IncidentReporterProps {
   currentLocation?: string;
   /** Overrides the floating button's position/size classes. */
   buttonClassName?: string;
+  /** Visible button text; without it the button is an icon-only floating action. */
+  label?: string;
 }
 
 const IncidentReporter = ({
   currentLocation,
+  label,
   buttonClassName = "fixed fab-offset-2 right-4 md:right-6 z-40 h-14 w-14",
 }: IncidentReporterProps) => {
   const [open, setOpen] = useState(false);
@@ -148,10 +151,12 @@ const IncidentReporter = ({
       {/* Floating report button */}
       <Button
         onClick={() => setOpen(true)}
-        className={`${buttonClassName} rounded-full shadow-lg bg-danger hover:bg-danger/90 text-white p-0`}
-        title="Report a Road Issue"
+        className={`${buttonClassName} rounded-full shadow-lg bg-danger hover:bg-danger/90 text-white ${label ? "gap-2" : "p-0"}`}
+        title="Report a road issue"
+        aria-label={label ? undefined : "Report a road issue"}
       >
-        <Plus className="h-6 w-6" />
+        <Plus className={label ? "h-5 w-5" : "h-6 w-6"} aria-hidden="true" />
+        {label}
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>

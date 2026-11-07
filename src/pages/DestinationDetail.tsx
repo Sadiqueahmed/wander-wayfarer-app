@@ -108,7 +108,7 @@ const DestinationDetail = () => {
       .single();
 
     if (error || !data) {
-      navigate("/destinations");
+      navigate("/explore");
       return;
     }
     setDest(data as any);
@@ -340,7 +340,7 @@ const DestinationDetail = () => {
             variant="ghost"
             size="sm"
             className="text-stone-400 hover:text-white w-fit mb-4 -ml-2 rounded-full"
-            onClick={() => navigate("/destinations")}
+            onClick={() => navigate("/explore")}
           >
             <ArrowLeft className="h-4 w-4 mr-1" />Back to Destinations
           </Button>
@@ -562,7 +562,7 @@ const DestinationDetail = () => {
                   {nearby.map((n: any) => (
                     <Link
                       key={n.id}
-                      to={`/destinations/${n.id}`}
+                      to={`/explore/${n.id}`}
                       className="flex items-center gap-3 p-4 rounded-xl border border-stone-200/80 bg-white hover:shadow-md transition-all duration-300 group"
                     >
                       <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-amber-50 to-stone-100 flex items-center justify-center flex-shrink-0 border border-stone-200/50">
@@ -666,7 +666,7 @@ const DestinationDetail = () => {
                   {related.map((r) => (
                     <Link
                       key={r.id}
-                      to={`/destinations/${r.id}`}
+                      to={`/explore/${r.id}`}
                       className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-stone-50 transition-colors group"
                     >
                       <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-amber-50 to-stone-100 flex items-center justify-center flex-shrink-0 border border-stone-200/50">

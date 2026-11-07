@@ -17,15 +17,19 @@ import { useToast } from "@/hooks/use-toast";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
+import { PRIMARY_NAV, isNavActive } from "@/config/navigation";
+import NotificationsBell from "@/components/navigation/NotificationsBell";
+import SearchDialog from "@/components/navigation/SearchDialog";
+import { Search } from "lucide-react";
 
 // Hover prefetch — warms the lazy chunk so route transitions feel instant.
 const ROUTE_PREFETCH: Record<string, () => Promise<unknown>> = {
+  "/explore": () => import("@/pages/Destinations"),
   "/plan": () => import("@/pages/PlanTrip"),
-  "/destinations": () => import("@/pages/Destinations"),
-  "/guides": () => import("@/pages/Guides"),
+  "/stays": () => import("@/pages/Stays"),
   "/community": () => import("@/pages/Community"),
-  "/about": () => import("@/pages/About"),
-  "/profile": () => import("@/pages/Profile"),
+  "/road": () => import("@/pages/Road"),
+  "/me": () => import("@/pages/Profile"),
 };
 const prefetched = new Set<string>();
 const prefetchRoute = (href: string) => {
@@ -40,6 +44,7 @@ const DARK_HERO_ROUTES = new Set(["/stays"]);
 
 const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const { user } = useAuth();
   const { isAdmin } = useIsAdmin();
@@ -74,9 +79,25 @@ const Header = () => {
     };
   }, [user]);
 
-  const onDark = !scrolled && DARK_HERO_ROUTES.has(pathname);
+  // ⌘K / Ctrl+K opens search from anywhere the header is shown.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen((v) => !v);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
-  const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  const onDark = !scrolled && DARK_HERO_ROUTES.has(pathname);
+  const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
+
+  const isActive = (href: string) => {
+    const item = PRIMARY_NAV.find((n) => n.href === href);
+    return item ? isNavActive(item, pathname) : pathname === href || pathname.startsWith(`${href}/`);
+  };
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -84,13 +105,10 @@ const Header = () => {
     navigate('/');
   };
 
-  const navigation = [
-    { name: "Plan Trip", href: "/plan" },
-    { name: "Destinations", href: "/destinations" },
-    { name: "Northeast", href: "/northeast" },
-    { name: "Stays", href: "/stays" },
+  const navigation = PRIMARY_NAV.map((n) => ({ name: n.label, href: n.href, icon: n.icon }));
+  const moreLinks = [
     { name: "Guides", href: "/guides" },
-    { name: "Community", href: "/community" },
+    { name: "About", href: "/about" },
   ];
 
   return (
@@ -110,7 +128,7 @@ const Header = () => {
 
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2.5 group" aria-label="TripWeave home">
-            <span className="flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-br from-primary to-clay text-primary-foreground font-display text-lg shadow-glow transition-all duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:shadow-glow-lg group-hover:rotate-[-8deg] group-hover:scale-105">
+            <span className="flex items-center justify-center w-9 h-9 rounded-xl bg-primary text-primary-foreground font-display text-lg shadow-sm transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:rotate-[-8deg]">
               T
             </span>
             <span className={cn("text-xl font-semibold tracking-tight transition-all duration-300", onDark ? "text-white" : "text-foreground group-hover:text-primary")}>
@@ -156,11 +174,26 @@ const Header = () => {
           </LayoutGroup>
 
           {/* Desktop Actions */}
-          <div className="hidden lg:flex items-center gap-3">
+          <div className="hidden lg:flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              className={cn(
+                "flex h-9 items-center gap-2 rounded-full border px-3 text-sm transition-colors",
+                onDark ? "border-white/25 text-white/80 hover:text-white" : "border-border bg-card/60 text-muted-foreground hover:text-foreground"
+              )}
+              aria-label="Search"
+              aria-keyshortcuts={isMac ? "Meta+K" : "Control+K"}
+            >
+              <Search className="h-4 w-4" aria-hidden="true" />
+              <span>Search</span>
+              <kbd className="rounded border border-current/30 px-1 text-[10px]">{isMac ? '⌘K' : 'Ctrl K'}</kbd>
+            </button>
+            {user && <NotificationsBell className={onDark ? "text-white/80 hover:bg-white/10 hover:text-white" : undefined} />}
             {user ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <button className="flex items-center gap-2.5 px-3 py-1.5 rounded-full border border-border/60 hover:border-primary/30 hover:shadow-glow transition-all duration-300 bg-background/50 backdrop-blur-sm" aria-label="Account menu">
+                  <button className="flex items-center gap-2.5 px-3 py-1.5 rounded-full border border-border/60 hover:border-primary/30 transition-colors duration-300 bg-background/50 backdrop-blur-sm" aria-label="Account menu">
                     <Avatar className="h-7 w-7 ring-2 ring-primary/20">
                       <AvatarImage src={profile?.avatar_url} alt={profile?.full_name || user.email} />
                       <AvatarFallback className="text-xs font-medium bg-gradient-to-br from-primary/20 to-accent/20 text-primary">
@@ -180,9 +213,10 @@ const Header = () => {
                     </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => navigate('/profile')}>Profile</DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => navigate('/plan')}>My Trips</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate('/me')}>Profile</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate('/me?tab=trips')}>My trips</DropdownMenuItem>
                   <DropdownMenuItem onClick={() => navigate('/saved')}>Saved</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate('/messages')}>Messages</DropdownMenuItem>
                   {isAdmin && <DropdownMenuItem onClick={() => navigate('/admin')}>Review submissions</DropdownMenuItem>}
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleLogout}>Sign out</DropdownMenuItem>
@@ -196,14 +230,24 @@ const Header = () => {
                 >
                   Sign in
                 </Link>
-                <Button size="sm" className="rounded-full px-6 h-9 font-medium btn-shimmer bg-gradient-to-r from-primary to-primary/90 hover:shadow-glow transition-all duration-300" asChild>
+                <Button size="sm" className="rounded-full px-6 h-9 font-medium" asChild>
                   <Link to={`/auth?redirect=${encodeURIComponent(pathname)}`}>Get started</Link>
                 </Button>
               </>
             )}
           </div>
 
-          {/* Mobile Menu */}
+          {/* Mobile: search, notifications, menu */}
+          <div className="flex items-center gap-1 lg:hidden">
+          <button
+            type="button"
+            onClick={() => setSearchOpen(true)}
+            className={cn("flex h-9 w-9 items-center justify-center rounded-full transition-colors", onDark ? "text-white hover:bg-white/10" : "text-foreground hover:bg-muted")}
+            aria-label="Search"
+          >
+            <Search className="h-[18px] w-[18px]" aria-hidden="true" />
+          </button>
+          {user && <NotificationsBell className={onDark ? "text-white hover:bg-white/10" : "text-foreground"} />}
           <Sheet open={isMenuOpen} onOpenChange={setIsMenuOpen}>
             <SheetTrigger asChild className="lg:hidden">
               <button
@@ -219,10 +263,10 @@ const Header = () => {
                 </span>
               </button>
             </SheetTrigger>
-            <SheetContent side="right" className="w-80 glass" id="mobile-menu" aria-label="Main navigation">
+            <SheetContent side="right" className="w-80 bg-background" id="mobile-menu" aria-label="Main navigation">
               <div className="flex flex-col space-y-6 pt-6">
                 <Link to="/" className="flex items-center gap-2.5" onClick={() => setIsMenuOpen(false)}>
-                  <span className="flex items-center justify-center w-8 h-8 rounded-xl bg-gradient-to-br from-primary to-primary/80 text-primary-foreground font-display text-base shadow-glow">
+                  <span className="flex items-center justify-center w-8 h-8 rounded-xl bg-primary text-primary-foreground font-display text-base">
                     T
                   </span>
                   <span className="text-lg font-semibold tracking-tight text-foreground">TripWeave</span>
@@ -241,6 +285,23 @@ const Header = () => {
                           ? 'bg-primary/[0.09] text-primary'
                           : 'text-foreground hover:text-primary hover:bg-primary/[0.06] hover:translate-x-1'
                       )}
+                      onClick={() => setIsMenuOpen(false)}
+                    >
+                      <span className="flex items-center gap-3">
+                        <item.icon className="h-4 w-4 opacity-70" aria-hidden="true" />
+                        {item.name}
+                      </span>
+                    </Link>
+                  ))}
+                </nav>
+
+                <nav className="flex flex-col space-y-1 border-t border-border/50 pt-4" aria-label="More">
+                  {moreLinks.map((item) => (
+                    <Link
+                      key={item.name}
+                      to={item.href}
+                      aria-current={isActive(item.href) ? 'page' : undefined}
+                      className="rounded-xl px-3 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
                       onClick={() => setIsMenuOpen(false)}
                     >
                       {item.name}
@@ -268,7 +329,7 @@ const Header = () => {
                           Review submissions
                         </Button>
                       )}
-                      <Button variant="outline" className="w-full rounded-xl" onClick={() => { navigate('/profile'); setIsMenuOpen(false); }}>
+                      <Button variant="outline" className="w-full rounded-xl" onClick={() => { navigate('/me'); setIsMenuOpen(false); }}>
                         Profile
                       </Button>
                       <Button variant="ghost" className="w-full text-muted-foreground rounded-xl" onClick={handleLogout}>
@@ -280,7 +341,7 @@ const Header = () => {
                       <Button variant="outline" className="w-full rounded-xl" asChild>
                         <Link to={`/auth?redirect=${encodeURIComponent(pathname)}`} onClick={() => setIsMenuOpen(false)}>Sign in</Link>
                       </Button>
-                      <Button className="w-full rounded-xl btn-shimmer bg-gradient-to-r from-primary to-primary/90" asChild>
+                      <Button className="w-full rounded-xl" asChild>
                         <Link to={`/auth?redirect=${encodeURIComponent(pathname)}`} onClick={() => setIsMenuOpen(false)}>Get started</Link>
                       </Button>
                     </>
@@ -289,8 +350,10 @@ const Header = () => {
               </div>
             </SheetContent>
           </Sheet>
+          </div>
         </div>
       </div>
+      <SearchDialog open={searchOpen} onOpenChange={setSearchOpen} />
     </header>
   );
 };

@@ -70,10 +70,12 @@
   - Dev-only gallery at `/dev/kit` (not in production builds). axe finds 0 WCAG A/AA violations there in light and dark at 1280px and 375px.
   - `--primary` deepened to `#9B4808` so amber text also passes AA on the muted band and its own tint. The old navy tint in dialog/sheet overlays is now espresso; the guide launcher no longer sits above open dialogs.
   - `EmptyState` moved into the kit (3 callers updated). Pages adopt the rest as they're rebuilt (P2.5 onward).
-- [ ] **P2.3 New navigation.**
-  - Desktop: Explore · Plan · Stays · Community · Road, plus ⌘K search, notifications and the avatar.
-  - Mobile tabs: Home · Explore · Plan · Community · Me.
-  - Redirects for every old route.
+- [x] **P2.3 New navigation.** Done 2026-11-07.
+  - Desktop: Explore · Plan · Stays · Community · Road, plus ⌘K search, notifications and the avatar. One source in `src/config/navigation.ts`.
+  - Mobile tabs: Home · Explore · Plan · Community · Me; Stays, Road, Guides and About are in the menu.
+  - New routes: `/explore` (today's Destinations page until P3.1), `/explore/:id`, `/me` (Profile) and `/road` (a first hub of the existing safety tools: emergency numbers, incident reports, road conditions, mechanics; P7.1 builds the full hub). Redirects keep query and hash: `/destinations` → `/explore`, `/destinations/:id` → `/explore/:id`, `/profile` → `/me`. `/northeast` stays until P3.1 merges it into Explore.
+  - ⌘K / Ctrl+K search finds real places (destinations table) and sections. The notifications bell reads the existing `notifications` table live; the full centre and deep links are P6.3.
+  - Footer contrast fixed (axe-clean on `/road`). Assistant help content updated to the new routes (re-run `kb-ingest`).
 - [ ] **P2.4 Consistency pass.**
   - Emoji → Lucide; jargon → plain labels.
   - Inline hex → tokens; nested `<main>` fixed. Includes the categorical colour sets still on the Tailwind rainbow (map marker types, the 8 state colours, presence dots, passport stamps, badge defaults) → an earth-tone categorical set.

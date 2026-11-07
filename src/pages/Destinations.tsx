@@ -347,7 +347,7 @@ const Destinations = () => {
                           size="sm"
                           variant="outline"
                           className="flex-1 border-stone-300 text-stone-600 hover:bg-stone-50 rounded-full text-xs"
-                          onClick={() => navigate(`/destinations/${dest.id}`)}
+                          onClick={() => navigate(`/explore/${dest.id}`)}
                         >
                           <Eye className="h-3.5 w-3.5 mr-1" />Details
                         </Button>
