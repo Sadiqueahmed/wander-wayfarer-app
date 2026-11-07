@@ -145,3 +145,50 @@ export function visitedLabel(visitedOn: string | null | undefined): string | nul
   if (month < 1 || month > 12) return null;
   return `Visited ${MONTHS[month - 1]} ${m[1]}`;
 }
+
+/* ─── Community-added places (P3.3) ─────────────────────────────────────── */
+
+/** Confirmations from other riders that verify a community-added place (refresh_place_confirmations). */
+export const CONFIRMATIONS_TO_VERIFY = 3;
+
+/** Rough box around the eight states; mirrors guard_community_place(). */
+export const NE_BOUNDS = { west: 88.0, east: 97.5, south: 21.9, north: 29.5 } as const;
+
+export function isInNortheast(lng: number, lat: number): boolean {
+  return lng >= NE_BOUNDS.west && lng <= NE_BOUNDS.east && lat >= NE_BOUNDS.south && lat <= NE_BOUNDS.north;
+}
+
+/**
+ * Best guess at state and area from a reverse-geocoded address such as
+ * "Dzükou Valley, Kohima, Nagaland, India". Unknown parts are null.
+ */
+export function placeFromAddress(address: string | null | undefined): { state: string | null; area: string | null } {
+  const parts = (address ?? "").split(",").map((p) => p.trim()).filter(Boolean);
+  const stateIdx = parts.findIndex((p) => NE_STATES.some((s) => s.value.toLowerCase() === p.toLowerCase()));
+  if (stateIdx === -1) return { state: null, area: null };
+  const state = NE_STATES.find((s) => s.value.toLowerCase() === parts[stateIdx].toLowerCase())!.value;
+  // The part just before the state is usually the district or town.
+  const area = stateIdx > 0 && !/^\d/.test(parts[stateIdx - 1]) ? parts[stateIdx - 1] : null;
+  return { state, area };
+}
+
+/** True when a name or description looks like it holds a phone number (mirrors the DB check). */
+export function hasPhoneNumber(text: string): boolean {
+  return /(\d[\s-]?){10,}/.test(text);
+}
+
+/**
+ * A rider-facing message for an error from adding a place. The database
+ * raises plain-language messages for its own checks; anything else is generic.
+ */
+export function addPlaceErrorMessage(error: { code?: string; message?: string; hint?: string } | null | undefined): {
+  message: string;
+  /** Slug of the existing place when the new one is a duplicate. */
+  existingSlug?: string;
+} {
+  if (!error) return { message: "Something went wrong. Please try again." };
+  if (error.code === "23505" && error.hint) return { message: "This place is already on TripWeave.", existingSlug: error.hint };
+  if (error.code === "22023" || error.code === "54000") return { message: error.message ?? "Please check the details." };
+  if (error.code === "42501") return { message: "Please sign in again to add a place." };
+  return { message: "Couldn't add the place. Please try again." };
+}

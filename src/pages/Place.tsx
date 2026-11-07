@@ -25,6 +25,7 @@ import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
 import PhotoCredit from "@/components/PhotoCredit";
 import { EmptyState, MapPanel, PageHeader, PlaceCard, Section, StatPill } from "@/components/design";
+import CommunityStatus from "@/components/place/CommunityStatus";
 import PlaceReviews from "@/components/place/PlaceReviews";
 import { Button } from "@/components/ui/button";
 import ImageLightbox from "@/components/ui/image-lightbox";
@@ -236,6 +237,12 @@ function PlaceView({ place, photos, onOpenPhoto, onShare, around }: ViewProps) {
           {place.discovery_status === "hidden-gem" && <StatPill icon={Gem} tone="river" value="Hidden gem" label="Fewer visitors" />}
         </div>
       </PageHeader>
+
+      {place.added_by && (
+        <div className="mx-auto mb-6 w-full max-w-6xl px-4 sm:px-6">
+          <CommunityStatus place={place} />
+        </div>
+      )}
 
       {closed && (
         <div className="mx-auto mb-6 w-full max-w-6xl px-4 sm:px-6">

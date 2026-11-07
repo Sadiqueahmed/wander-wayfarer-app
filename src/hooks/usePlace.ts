@@ -149,3 +149,56 @@ function invalidate(qc: ReturnType<typeof useQueryClient>, place: Place) {
   qc.invalidateQueries({ queryKey: ["place", place.slug] });
   qc.invalidateQueries({ queryKey: ["place", place.id] });
 }
+
+/* ─── Community-added places (P3.3) ─────────────────────────────────────── */
+
+/** Who added a community place: their display name, or null. */
+export function useContributor(userId: string | null | undefined) {
+  return useQuery({
+    queryKey: ["profile-name", userId],
+    enabled: !!userId,
+    staleTime: 30 * 60_000,
+    queryFn: async (): Promise<string | null> => {
+      const { data, error } = await supabase.from("profiles").select("full_name").eq("user_id", userId!).maybeSingle();
+      if (error) throw error;
+      return data?.full_name?.trim() || null;
+    },
+  });
+}
+
+/** Whether the signed-in rider has confirmed this place. */
+export function useMyConfirmation(placeId: string | undefined, userId: string | undefined) {
+  return useQuery({
+    queryKey: ["place", "confirmed", placeId, userId],
+    enabled: !!placeId && !!userId,
+    queryFn: async (): Promise<boolean> => {
+      const { data, error } = await supabase
+        .from("place_confirmations")
+        .select("destination_id")
+        .eq("destination_id", placeId!)
+        .eq("user_id", userId!)
+        .maybeSingle();
+      if (error) throw error;
+      return !!data;
+    },
+  });
+}
+
+/** Confirm (or take back a confirmation of) a community-added place. */
+export function useConfirmPlace(place: Place) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ userId, confirm }: { userId: string; confirm: boolean }) => {
+      const { error } = confirm
+        ? await supabase.from("place_confirmations").insert({ destination_id: place.id, user_id: userId })
+        : await supabase.from("place_confirmations").delete().eq("destination_id", place.id).eq("user_id", userId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["place", "confirmed", place.id] });
+      qc.invalidateQueries({ queryKey: ["place", place.slug] });
+      qc.invalidateQueries({ queryKey: ["place", place.id] });
+      qc.invalidateQueries({ queryKey: ["explore", "places"] });
+    },
+  });
+}

@@ -19,7 +19,7 @@ Main areas of the app:
 - Home (/) — search a destination and start a trip.
 - Plan Trip (/plan) — the full planner: route, stops, day-by-day itinerary, AI itinerary, Trip Co-Pilot, weather, rentals, export and share.
 - Stays (/stays) — homestays, camps and guesthouses on a map and list.
-- Explore (/explore) — every place on one map and list, filtered by state, type, month and rider-friendly roads.
+- Explore (/explore) — every place on one map and list, filtered by state, type, month and rider-friendly roads; add a missing place at /explore/add.
 - Cultures (/cultures) — a map of communities and festivals, plus phrases and etiquette.
 - Permits (/permits) — ILP check gates and inter-state checkpoints.
 - On the road (/road) — emergency numbers, road conditions, incident reports, mechanics and pit stops.
@@ -128,7 +128,9 @@ SOS sends an alert with your location to travellers within about 50 km and opens
     url: '/explore',
     body: `Explore (/explore) shows Northeast places on a map and in a list, with photos, description and best time to visit. Filters cover state, place type (town, village, valley, mountain pass, lake, waterfall, trek, viewpoint, monastery, national park, heritage, island, cave, river), the month you are going and rider-friendly roads; search matches name or location. Filtered views can be shared as a link.
 
-A destination page shows nearby places within about 100 km and a "Plan Visit" action that opens the planner with that destination pre-filled.`,
+Each place has its own page at /explore/<name>, for example /explore/tawang-monastery, with photos, quick facts, a map pin, nearby places within about 100 km, places in the same state, a "Plan a trip here" button and reviews. Signed-in travellers can leave one star-rated review per place and edit or delete it later; a place's rating comes only from these reviews.
+
+Anyone signed in can add a missing place at /explore/add (also reachable from the "Add a place" button on Explore, or from search when nothing matches). Find it by search, tap the map or use your current location, then give a name, type, state and a short description. Phone numbers are not allowed; homestays go through Stays. A new place shows straight away, labelled "Community-added, unverified", with a blue pin on the map. It becomes verified when 3 other riders press "I've been here, it's real" on its page, or when the TripWeave team checks it. Each rider can add up to 5 places a day.`,
   },
   {
     id: 'guides',

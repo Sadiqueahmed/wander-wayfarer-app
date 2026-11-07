@@ -5,7 +5,7 @@
  */
 import { lazy, useCallback, useMemo } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Bike, List, Map as MapIcon, MapPin, Mountain, Navigation, X } from "lucide-react";
+import { Bike, List, Map as MapIcon, MapPin, Mountain, Navigation, Plus, X } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
@@ -114,12 +114,21 @@ const Explore = () => {
       action={{ label: "Try again", onClick: () => refetch() }}
     />
   ) : filtered.length === 0 ? (
-    <EmptyState
-      icon={MapPin}
-      title="No places match these filters"
-      description="Try another month or state, or clear the filters to see every place."
-      action={filtersOn ? { label: "Clear filters", onClick: clearAll } : undefined}
-    />
+    q.trim() ? (
+      <EmptyState
+        icon={MapPin}
+        title={`"${q.trim()}" isn't on TripWeave yet`}
+        description="If you know where it is, add it for the next rider. Or clear the filters to see every place."
+        action={{ label: `Add "${q.trim()}"`, to: `/explore/add?name=${encodeURIComponent(q.trim())}` }}
+      />
+    ) : (
+      <EmptyState
+        icon={MapPin}
+        title="No places match these filters"
+        description="Try another month or state, or clear the filters to see every place."
+        action={filtersOn ? { label: "Clear filters", onClick: clearAll } : undefined}
+      />
+    )
   ) : (
     <ul className="grid gap-4 sm:grid-cols-2">
       {filtered.map((p) => (
@@ -133,6 +142,7 @@ const Explore = () => {
             description={p.description ?? undefined}
             image={placeImage(p)}
             tags={p.biker_friendly ? ["Rider-friendly"] : undefined}
+            trust={p.verification === "community" ? "community" : undefined}
             to={placePath(p)}
             actions={
               <Link
@@ -166,9 +176,18 @@ const Explore = () => {
               : "Living root bridges, high passes, river islands and villages across the eight states."
           }
           actions={
-            <Link to="/cultures" className="text-sm font-medium text-primary hover:underline">
-              Cultures & festivals →
-            </Link>
+            <div className="flex items-center gap-4">
+              <Link to="/cultures" className="text-sm font-medium text-primary hover:underline">
+                Cultures & festivals →
+              </Link>
+              <Link
+                to="/explore/add"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-secondary px-4 py-2 text-sm font-medium text-secondary-foreground hover:opacity-90"
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Add a place
+              </Link>
+            </div>
           }
         >
           <div className="flex flex-col gap-3">
@@ -258,6 +277,18 @@ const Explore = () => {
               <MapPanel heightClassName="h-[70vh] lg:h-[calc(100vh-7.5rem)]">
                 <ExploreMap places={filtered} onOpen={openPlace} />
               </MapPanel>
+              {filtered.some((p) => p.verification === "community" && p.lngLat) && (
+                <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-full bg-brand ring-2 ring-paper" aria-hidden="true" />
+                    Listed by TripWeave or confirmed by riders
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-full bg-river ring-2 ring-paper" aria-hidden="true" />
+                    Community-added, unverified
+                  </span>
+                </p>
+              )}
               {unmapped > 0 && (
                 <p className="mt-2 text-xs text-muted-foreground">
                   {unmapped} {unmapped === 1 ? "place doesn't" : "places don't"} have a map location yet. They're in the list.

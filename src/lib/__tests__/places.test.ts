@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isGoodInMonth, isUuid, parseBestMonths, parsePoint, placePath, placeTypeLabel, ratingSummary, visitedLabel } from "@/lib/places";
+import { addPlaceErrorMessage, hasPhoneNumber, isGoodInMonth, isInNortheast, isUuid, placeFromAddress, parseBestMonths, parsePoint, placePath, placeTypeLabel, ratingSummary, visitedLabel } from "@/lib/places";
 
 const months = (text: string) => {
   const set = parseBestMonths(text);
@@ -108,5 +108,61 @@ describe("visitedLabel", () => {
     expect(visitedLabel(null)).toBeNull();
     expect(visitedLabel("2026-13-01")).toBeNull();
     expect(visitedLabel("soon")).toBeNull();
+  });
+});
+
+describe("isInNortheast", () => {
+  it("accepts the eight states and refuses elsewhere", () => {
+    expect(isInNortheast(93.82, 27.54)).toBe(true); // Ziro
+    expect(isInNortheast(88.61, 27.33)).toBe(true); // Gangtok
+    expect(isInNortheast(77.2, 28.6)).toBe(false); // Delhi
+    expect(isInNortheast(88.36, 22.57)).toBe(true); // box edge: Kolkata is inside the rough box, the state check catches it
+  });
+});
+
+describe("placeFromAddress", () => {
+  it("finds the state and the part before it", () => {
+    expect(placeFromAddress("Dzükou Valley, Kohima, Nagaland, India")).toEqual({ state: "Nagaland", area: "Kohima" });
+  });
+
+  it("skips a postcode before the state", () => {
+    expect(placeFromAddress("Sohra, 793108, Meghalaya, India")).toEqual({ state: "Meghalaya", area: null });
+  });
+
+  it("is empty outside the Northeast", () => {
+    expect(placeFromAddress("Manali, Himachal Pradesh, India")).toEqual({ state: null, area: null });
+    expect(placeFromAddress(null)).toEqual({ state: null, area: null });
+  });
+});
+
+describe("hasPhoneNumber", () => {
+  it("spots Indian mobile numbers in any spacing", () => {
+    expect(hasPhoneNumber("call 9876543210")).toBe(true);
+    expect(hasPhoneNumber("+91 98765 43210")).toBe(true);
+    expect(hasPhoneNumber("98-7654-3210")).toBe(true);
+  });
+
+  it("leaves altitudes and years alone", () => {
+    expect(hasPhoneNumber("At 4,200 m, best in 2025")).toBe(false);
+  });
+});
+
+describe("addPlaceErrorMessage", () => {
+  it("points to the existing place on a duplicate", () => {
+    expect(addPlaceErrorMessage({ code: "23505", message: "x", hint: "ziro-valley" })).toEqual({
+      message: "This place is already on TripWeave.",
+      existingSlug: "ziro-valley",
+    });
+  });
+
+  it("passes the database's own checks through", () => {
+    expect(addPlaceErrorMessage({ code: "22023", message: "Please leave out phone numbers" }).message).toBe(
+      "Please leave out phone numbers",
+    );
+    expect(addPlaceErrorMessage({ code: "54000", message: "You can add 5 places a day." }).message).toMatch(/5 places/);
+  });
+
+  it("hides unknown errors", () => {
+    expect(addPlaceErrorMessage({ code: "XX000", message: "internal detail" }).message).not.toMatch(/internal/);
   });
 });
