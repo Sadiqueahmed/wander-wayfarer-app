@@ -31,7 +31,7 @@ interface PillarDef {
 }
 
 const PILLARS: PillarDef[] = [
-  { key: "feed", label: "Expedition Feed", shortLabel: "Feed", icon: Compass },
+  { key: "feed", label: "Feed", shortLabel: "Feed", icon: Compass },
   { key: "rides", label: "Rides & Groups", shortLabel: "Rides", icon: Bike },
 ];
 
@@ -51,7 +51,7 @@ const Community = () => {
   return (
     <div className="min-h-screen" style={{ background: "#FAF7F2" }}>
       <SEO
-        title="The Community Hearth — TripWeave"
+        title="Community — TripWeave"
         description="Pull up a stool by the fire. Share road stories and join group rides across all 8 Northeast states."
       />
       <Header />
@@ -107,7 +107,7 @@ const Community = () => {
       {/* Northeast Scout FAB */}
       <motion.button
         onClick={() => setScoutOpen(true)}
-        aria-label="Scout Report"
+        aria-label="Share a tip"
         className="fixed fab-offset-2 right-4 md:right-6 z-40 flex items-center gap-2 h-12 px-4 sm:px-5 rounded-full shadow-lg transition-all hover:shadow-xl"
         style={{
           background: "linear-gradient(135deg, #D97706 0%, #F59E0B 100%)",
@@ -120,7 +120,7 @@ const Community = () => {
         whileTap={{ scale: 0.96 }}
       >
         <Plus className="h-4 w-4" />
-        <span className="text-sm font-medium hidden sm:inline">Scout Report</span>
+        <span className="text-sm font-medium hidden sm:inline">Share a tip</span>
       </motion.button>
 
       {/* Scout Modal */}

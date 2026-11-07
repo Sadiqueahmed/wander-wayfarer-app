@@ -19,7 +19,7 @@ const difficultyColors: Record<string, string> = {
 };
 
 const difficultyLabel: Record<string, string> = {
-  easy: "🟢 Easy", moderate: "🟡 Moderate", hard: "🟠 Pro", extreme: "🔴 Extreme",
+  easy: "Easy", moderate: "Moderate", hard: "Hard", extreme: "Extreme",
 };
 
 interface RideCardProps {

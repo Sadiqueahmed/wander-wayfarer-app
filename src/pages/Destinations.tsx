@@ -38,15 +38,15 @@ interface Destination {
 }
 
 const NE_STATES = [
-  { id: 'all', label: 'All States', emoji: '🗺️' },
-  { id: 'Assam', label: 'Assam', emoji: '🦏' },
-  { id: 'Meghalaya', label: 'Meghalaya', emoji: '🌧️' },
-  { id: 'Arunachal Pradesh', label: 'Arunachal', emoji: '🏔️' },
-  { id: 'Nagaland', label: 'Nagaland', emoji: '🎭' },
-  { id: 'Manipur', label: 'Manipur', emoji: '💃' },
-  { id: 'Mizoram', label: 'Mizoram', emoji: '⛪' },
-  { id: 'Tripura', label: 'Tripura', emoji: '🏛️' },
-  { id: 'Sikkim', label: 'Sikkim', emoji: '🙏' },
+  { id: 'all', label: 'All States' },
+  { id: 'Assam', label: 'Assam' },
+  { id: 'Meghalaya', label: 'Meghalaya' },
+  { id: 'Arunachal Pradesh', label: 'Arunachal' },
+  { id: 'Nagaland', label: 'Nagaland' },
+  { id: 'Manipur', label: 'Manipur' },
+  { id: 'Mizoram', label: 'Mizoram' },
+  { id: 'Tripura', label: 'Tripura' },
+  { id: 'Sikkim', label: 'Sikkim' },
 ];
 
 const CATEGORIES = [
@@ -184,7 +184,7 @@ const Destinations = () => {
                     : 'border-stone-300 text-stone-600 hover:border-stone-400 hover:bg-stone-100'
                 }`}
               >
-                <span className="mr-1">{s.emoji}</span>{s.label}
+                {s.label}
               </Button>
             ))}
           </div>

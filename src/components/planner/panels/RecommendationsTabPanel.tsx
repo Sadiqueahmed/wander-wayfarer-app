@@ -1,7 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Star, Gem, ShieldAlert, Route, Loader2 } from "lucide-react";
+import { Star, Gem, ShieldAlert, Route, Loader2, Lightbulb, CalendarDays, Wallet } from "lucide-react";
 
 interface RecommendationsTabPanelProps {
   generatingRecommendations: boolean;
@@ -50,7 +50,7 @@ export default function RecommendationsTabPanel({
             {aiRecommendations.overall_tips && aiRecommendations.overall_tips.length > 0 && (
               <Card className="bg-muted/50 border-dashed">
                 <CardContent className="p-4">
-                  <h4 className="font-semibold text-sm mb-2">💡 Travel Tips</h4>
+                  <h4 className="font-semibold text-sm mb-2">Travel tips</h4>
                   <ul className="text-sm text-muted-foreground space-y-1">
                     {aiRecommendations.overall_tips.map((tip: string, i: number) => (
                       <li key={i}>• {tip}</li>
@@ -72,7 +72,7 @@ export default function RecommendationsTabPanel({
                       )}
                       {rec.discovery_status === 'off_the_map' && (
                         <Badge variant="secondary" className="text-xs bg-amber-500/10 text-amber-600">
-                          🗺️ Off the Map
+                          Off the beaten path
                         </Badge>
                       )}
                       {rec.permit_required && (
@@ -86,11 +86,11 @@ export default function RecommendationsTabPanel({
                   <p className="text-sm text-muted-foreground mb-2">{rec.location}, {rec.state}</p>
                   <p className="text-sm mt-2">{rec.description}</p>
                   {rec.why_recommended && (
-                    <p className="text-sm text-primary mt-2">💡 {rec.why_recommended}</p>
+                    <p className="text-sm text-primary mt-2"><Lightbulb className="inline h-3.5 w-3.5 mr-1" aria-hidden="true" />{rec.why_recommended}</p>
                   )}
                   <div className="flex items-center gap-3 mt-3 text-xs text-muted-foreground flex-wrap">
-                    {rec.best_time_to_visit && <span>📅 {rec.best_time_to_visit}</span>}
-                    {rec.estimated_cost_per_day && <span>💰 ₹{rec.estimated_cost_per_day}/day</span>}
+                    {rec.best_time_to_visit && <span className="inline-flex items-center gap-1"><CalendarDays className="h-3 w-3" aria-hidden="true" />{rec.best_time_to_visit}</span>}
+                    {rec.estimated_cost_per_day && <span className="inline-flex items-center gap-1"><Wallet className="h-3 w-3" aria-hidden="true" />₹{rec.estimated_cost_per_day}/day</span>}
                     {rec.best_for && rec.best_for.length > 0 && (
                       <div className="flex gap-1">
                         {rec.best_for.slice(0, 3).map((tag: string, i: number) => (

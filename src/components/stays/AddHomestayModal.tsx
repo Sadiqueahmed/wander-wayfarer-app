@@ -156,7 +156,7 @@ const AddHomestayModal = ({ open, onOpenChange }: Props) => {
               <CheckCircle2 className="h-7 w-7" style={{ color: "#059669" }} />
             </div>
             <h3 className="text-lg font-semibold" style={{ color: "#14120F" }}>
-              Thank you, Scout
+              Thank you
             </h3>
             <p className="text-sm mt-2 max-w-xs mx-auto" style={{ color: "rgba(20, 18, 15, 0.5)" }}>
               Your homestay is waiting for review. You'll see it in the hub marked "Awaiting review" until it's

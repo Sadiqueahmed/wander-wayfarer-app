@@ -129,7 +129,7 @@ const IncidentReporter = ({
       setLocation("");
       setDescription("");
       toast({
-        title: "📍 Report Submitted",
+        title: "Report submitted",
         description: "Thank you! Other travellers on this route have been notified.",
       });
     } catch (err) {

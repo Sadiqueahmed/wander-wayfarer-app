@@ -40,7 +40,7 @@ const containerVariants = {
 
 const categories = [
   { key: "all", label: "All Guides", icon: BookOpen },
-  { key: "bike-expeditions", label: "Bike Expeditions", icon: Bike },
+  { key: "bike-expeditions", label: "Bike trips", icon: Bike },
   { key: "bike-maintenance", label: "Bike Maintenance", icon: Wrench },
   { key: "itinerary", label: "Itineraries", icon: Compass },
   { key: "permits-logistics", label: "Permits & Logistics", icon: FileText },
@@ -55,7 +55,7 @@ const neStates = [
 
 const badgeConfig: Record<string, { label: string; color: string; icon: React.ElementType }> = {
   "veteran-biker": { label: "Veteran Biker", color: "hsl(var(--primary))", icon: Bike },
-  "verified-local-pilot": { label: "Verified Local Pilot", color: "hsl(142 71% 45%)", icon: CheckCircle2 },
+  "verified-local-pilot": { label: "Verified local guide", color: "hsl(142 71% 45%)", icon: CheckCircle2 },
   "community-expert": { label: "Community Expert", color: "hsl(221 83% 53%)", icon: Shield },
 };
 
@@ -112,7 +112,7 @@ const Guides = () => {
     <div className="min-h-screen" style={{ background: "#FAF7F2" }}>
       <SEO
         title="Travel Guides — Northeast India Bikers, Permits & Itineraries"
-        description="In-depth Northeast India guides on bike expeditions, permits, food, photography, and survival tips written by verified locals and veteran riders."
+        description="In-depth Northeast India guides on bike trips, permits, food, photography, and survival tips written by verified locals and veteran riders."
       />
       <Header />
 

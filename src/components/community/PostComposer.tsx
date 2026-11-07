@@ -4,7 +4,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { Camera, MapPin, Send, X, HandCoins, BarChart3, Plus, Smile, Video, Play } from "lucide-react";
+import { Camera, MapPin, Send, X, HandCoins, BarChart3, Plus, Smile, Video, Play, Heart, Sparkles, Sun, PartyPopper, Leaf, Brain, Moon, Footprints, Mountain, Waves, UtensilsCrossed, type LucideIcon } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -14,19 +14,20 @@ import { supabase } from "@/integrations/supabase/client";
 
 export type ComposerMode = "photo" | "video" | "location" | "feeling" | "poll";
 
-const FEELINGS: { emoji: string; label: string }[] = [
-  { emoji: "😊", label: "happy" },
-  { emoji: "🥰", label: "loved" },
-  { emoji: "🤩", label: "excited" },
-  { emoji: "😎", label: "cool" },
-  { emoji: "🥳", label: "celebrating" },
-  { emoji: "😌", label: "relaxed" },
-  { emoji: "🤔", label: "thoughtful" },
-  { emoji: "😴", label: "tired" },
-  { emoji: "🥾", label: "adventurous" },
-  { emoji: "🏔️", label: "in the mountains" },
-  { emoji: "🌊", label: "by the sea" },
-  { emoji: "🍜", label: "hungry" },
+type Feeling = { icon: LucideIcon; label: string };
+const FEELINGS: Feeling[] = [
+  { icon: Smile, label: "happy" },
+  { icon: Heart, label: "loved" },
+  { icon: Sparkles, label: "excited" },
+  { icon: Sun, label: "cool" },
+  { icon: PartyPopper, label: "celebrating" },
+  { icon: Leaf, label: "relaxed" },
+  { icon: Brain, label: "thoughtful" },
+  { icon: Moon, label: "tired" },
+  { icon: Footprints, label: "adventurous" },
+  { icon: Mountain, label: "in the mountains" },
+  { icon: Waves, label: "by the water" },
+  { icon: UtensilsCrossed, label: "hungry" },
 ];
 
 interface PostComposerProps {
@@ -48,7 +49,7 @@ const PostComposer = ({ initialText = "", onClear, communityId, initialMode }: P
   const [pollOpen, setPollOpen] = useState(false);
   const [pollQ, setPollQ] = useState("");
   const [pollOptions, setPollOptions] = useState<string[]>(["", ""]);
-  const [feeling, setFeeling] = useState<{ emoji: string; label: string } | null>(null);
+  const [feeling, setFeeling] = useState<Feeling | null>(null);
   const [showFeelings, setShowFeelings] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLInputElement>(null);
@@ -127,7 +128,7 @@ const PostComposer = ({ initialText = "", onClear, communityId, initialMode }: P
     if (!content.trim() && !hasMedia) return;
     let finalContent = content;
     if (feeling) {
-      finalContent = `${feeling.emoji} feeling ${feeling.label}${content ? "\n\n" + content : ""}`;
+      finalContent = `Feeling ${feeling.label}${content ? "\n\n" + content : ""}`;
     }
     const tags = finalContent.match(/#\w+/g)?.map((t) => t.slice(1)) || [];
     if (costSharing && !tags.includes("cost-sharing")) tags.push("cost-sharing");
@@ -180,7 +181,7 @@ const PostComposer = ({ initialText = "", onClear, communityId, initialMode }: P
           <div className="flex-1">
             {feeling && (
               <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-accent/20 px-2.5 py-1 text-xs">
-                <span>{feeling.emoji}</span>
+                <feeling.icon className="h-4 w-4 text-primary" aria-hidden="true" />
                 <span>is feeling <strong>{feeling.label}</strong></span>
                 <button onClick={() => setFeeling(null)} className="ml-1 text-muted-foreground hover:text-foreground">
                   <X className="h-3 w-3" />
@@ -249,7 +250,7 @@ const PostComposer = ({ initialText = "", onClear, communityId, initialMode }: P
                   onClick={() => { setFeeling(f); setShowFeelings(false); }}
                   className={`flex items-center gap-1.5 rounded-md border bg-background px-2 py-1.5 text-xs hover:bg-accent/20 transition ${feeling?.label === f.label ? "border-primary bg-accent/30" : ""}`}
                 >
-                  <span className="text-base">{f.emoji}</span>
+                  <f.icon className="h-4 w-4 text-primary" aria-hidden="true" />
                   <span className="truncate">{f.label}</span>
                 </button>
               ))}

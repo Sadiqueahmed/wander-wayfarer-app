@@ -1,15 +1,16 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Heart, Flame, Sparkles, HandHeart, Laugh, Zap, type LucideIcon } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 export type ReactionType = "heart" | "fire" | "wow" | "pray" | "laugh" | "mind";
 
-export const REACTION_META: Record<ReactionType, { emoji: string; label: string; color: string }> = {
-  heart: { emoji: "❤️", label: "Love", color: "text-red-500" },
-  fire:  { emoji: "🔥", label: "Fire", color: "text-amber-500" },
-  wow:   { emoji: "😍", label: "Wow", color: "text-clay" },
-  pray:  { emoji: "🙏", label: "Thanks", color: "text-amber-500" },
-  laugh: { emoji: "😂", label: "Haha", color: "text-yellow-500" },
-  mind:  { emoji: "🤯", label: "Mind-blown", color: "text-river" },
+export const REACTION_META: Record<ReactionType, { icon: LucideIcon; label: string; color: string }> = {
+  heart: { icon: Heart, label: "Love", color: "text-danger" },
+  fire:  { icon: Flame, label: "Fire", color: "text-amber-600" },
+  wow:   { icon: Sparkles, label: "Wow", color: "text-clay" },
+  pray:  { icon: HandHeart, label: "Thanks", color: "text-primary" },
+  laugh: { icon: Laugh, label: "Haha", color: "text-amber-600" },
+  mind:  { icon: Zap, label: "Mind-blown", color: "text-river" },
 };
 
 export function usePostReactions(postId: string) {

@@ -213,7 +213,7 @@ const PostCard = ({ post }: PostCardProps) => {
               className="text-[10px] h-6 px-1.5 text-muted-foreground"
               onClick={() => setTargetLang(targetLang === "en" ? "as" : "en")}
             >
-              {targetLang === "en" ? "🇮🇳 → 🇬🇧" : "🇬🇧 → 🇮🇳"}
+              <Languages className="h-3 w-3 mr-1" aria-hidden="true" />{targetLang === "en" ? "Show in Assamese" : "Show in English"}
             </Button>
           )}
         </div>

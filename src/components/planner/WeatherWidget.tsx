@@ -7,19 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import {
-  CloudSun,
-  Droplets,
-  Wind,
-  Thermometer,
-  RefreshCw,
-  Sun,
-  Cloud,
-  CloudRain,
-  CloudSnow,
-  CloudLightning,
-  CloudFog,
-} from "lucide-react";
+import { CloudSun, Droplets, Wind, Thermometer, RefreshCw, Sun, Cloud, CloudRain, CloudSnow, CloudLightning, CloudFog, Umbrella, Shirt, Snowflake, Flashlight, Glasses, Footprints, Backpack, type LucideIcon } from "lucide-react";
 
 interface WeatherWidgetProps {
   lat: number;
@@ -71,7 +59,7 @@ function getWeatherInfo(code: number) {
 }
 
 interface PackingSuggestion {
-  emoji: string;
+  icon: LucideIcon;
   item: string;
   reason: string;
 }
@@ -88,28 +76,28 @@ function getPackingSuggestions(forecast: DayForecast[]): PackingSuggestion[] {
   const hasFog = forecast.some((d) => [45, 48].includes(d.weatherCode));
 
   if (maxPrecip > 40 || hasThunder) {
-    suggestions.push({ emoji: "☂️", item: "Umbrella & Rain Jacket", reason: `${maxPrecip}% rain chance` });
+    suggestions.push({ icon: Umbrella, item: "Umbrella & Rain Jacket", reason: `${maxPrecip}% rain chance` });
   }
   if (maxTemp > 30) {
-    suggestions.push({ emoji: "🧴", item: "Sunscreen & Hat", reason: `Up to ${maxTemp}°C expected` });
+    suggestions.push({ icon: Sun, item: "Sunscreen & Hat", reason: `Up to ${maxTemp}°C expected` });
   }
   if (minTemp < 15) {
-    suggestions.push({ emoji: "🧥", item: "Warm Jacket & Layers", reason: `Lows of ${minTemp}°C` });
+    suggestions.push({ icon: Shirt, item: "Warm Jacket & Layers", reason: `Lows of ${minTemp}°C` });
   }
   if (minTemp < 5 || hasSnow) {
-    suggestions.push({ emoji: "🧤", item: "Gloves & Thermals", reason: hasSnow ? "Snowfall expected" : `${minTemp}°C — very cold` });
+    suggestions.push({ icon: Snowflake, item: "Gloves & Thermals", reason: hasSnow ? "Snowfall expected" : `${minTemp}°C — very cold` });
   }
   if (maxWind > 30) {
-    suggestions.push({ emoji: "🧣", item: "Windbreaker", reason: `Gusts up to ${maxWind} km/h` });
+    suggestions.push({ icon: Wind, item: "Windbreaker", reason: `Gusts up to ${maxWind} km/h` });
   }
   if (hasFog) {
-    suggestions.push({ emoji: "🔦", item: "Torch / Fog Lights", reason: "Foggy conditions ahead" });
+    suggestions.push({ icon: Flashlight, item: "Torch / Fog Lights", reason: "Foggy conditions ahead" });
   }
   if (maxTemp > 25 && maxPrecip < 30) {
-    suggestions.push({ emoji: "🕶️", item: "Sunglasses", reason: "Bright & clear days" });
+    suggestions.push({ icon: Glasses, item: "Sunglasses", reason: "Bright & clear days" });
   }
   if (maxPrecip > 20) {
-    suggestions.push({ emoji: "👟", item: "Waterproof Shoes", reason: "Wet trails likely" });
+    suggestions.push({ icon: Footprints, item: "Waterproof Shoes", reason: "Wet trails likely" });
   }
 
   return suggestions.slice(0, 5);
@@ -230,7 +218,7 @@ const WeatherWidget = ({ lat, lng, locationName }: WeatherWidgetProps) => {
               return (
                 <div className="mt-3 pt-3 border-t border-border">
                   <p className="text-xs font-semibold text-foreground mb-2 flex items-center gap-1.5">
-                    🎒 Pack This
+                    <Backpack className="inline h-4 w-4 mr-1.5" aria-hidden="true" />Pack this
                   </p>
                   <div className="flex flex-wrap gap-1.5">
                     {suggestions.map((s, i) => (
@@ -240,7 +228,7 @@ const WeatherWidget = ({ lat, lng, locationName }: WeatherWidgetProps) => {
                         className="text-[11px] py-1 gap-1 bg-muted/50 border-border"
                         title={s.reason}
                       >
-                        {s.emoji} {s.item}
+                        <s.icon className="inline h-3.5 w-3.5 mr-1.5 text-primary" aria-hidden="true" />{s.item}
                       </Badge>
                     ))}
                   </div>

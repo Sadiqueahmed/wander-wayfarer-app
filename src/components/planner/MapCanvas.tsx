@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useCallback, useState } from 'react';
+import { iconSvg } from '@/lib/map/markerIcon';
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import { Button } from '@/components/ui/button';
@@ -172,7 +173,7 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
       if (!pickerMarkerRef.current) {
         const el = document.createElement('div');
         el.className = 'w-8 h-8 rounded-full bg-amber-600 border-2 border-white shadow-xl flex items-center justify-center text-white text-sm font-bold animate-bounce';
-        el.textContent = '📍';
+        el.innerHTML = iconSvg(MapPin, 16, '#fff');
 
         pickerMarkerRef.current = new mapboxgl.Marker({ element: el })
           .setLngLat([lng, lat])

@@ -184,9 +184,9 @@ const DayByDay: React.FC<DayByDayProps> = ({ waypoints, routeData, onDaysChange,
 
         try {
           const poiTypes = [
-            { type: 'gas_station', itemType: 'fuel' as const, icon: '⛽', label: 'Fuel Station' },
-            { type: 'restaurant', itemType: 'food' as const, icon: '🍽️', label: 'Restaurant' },
-            { type: 'lodging', itemType: 'lodging' as const, icon: '🏨', label: 'Hotel/Stay' },
+            { type: 'gas_station', itemType: 'fuel' as const, label: 'Fuel Station' },
+            { type: 'restaurant', itemType: 'food' as const, label: 'Restaurant' },
+            { type: 'lodging', itemType: 'lodging' as const, label: 'Hotel/Stay' },
           ];
 
           for (const pt of poiTypes) {

@@ -58,7 +58,7 @@ const SavedExpeditions = ({ userId }: Props) => {
           className="text-xs font-semibold tracking-[0.12em] uppercase"
           style={{ color: "#14120F", opacity: 0.4 }}
         >
-          Recent Expeditions
+          Recent trips
         </h3>
         <Button
           variant="ghost"

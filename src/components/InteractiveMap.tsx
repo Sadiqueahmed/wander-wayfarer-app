@@ -12,26 +12,35 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import {
-  Search,
-  Navigation,
-  Layers,
-  Bike,
-  ShieldCheck,
-  Zap,
-  ParkingCircle,
-  AlertTriangle,
-  Crosshair,
-  X,
-  Phone,
-  Coffee,
-  Fuel,
-  UtensilsCrossed,
-  Tent,
-  Star,
   AlertCircle,
+  AlertTriangle,
+  Bike,
+  Camera,
   Check,
+  Coffee,
+  Crosshair,
+  Droplets,
+  Fuel,
+  Layers,
   Loader2,
+  MapPin,
+  Navigation,
+  ParkingCircle,
+  Phone,
+  Search,
+  ShieldCheck,
+  Siren,
+  Soup,
+  SquareParking,
+  Star,
+  Tent,
+  UtensilsCrossed,
+  Wrench,
+  X,
+  Zap,
+  type LucideIcon,
 } from 'lucide-react';
+import { iconSvg } from '@/lib/map/markerIcon';
 import { MAPBOX_TOKEN, isMapboxConfigured, MAP_STYLES, DEFAULT_MAP_STYLE, NORTHEAST_CENTER, MAP_COLORS, isValidCoordinate, MAPBOX_NOT_CONFIGURED_MESSAGE, MAP_DEVICE_UNSUPPORTED_MESSAGE } from '@/config/mapbox';
 import { createMapSafely } from '@/lib/mapbox/gl';
 import { searchPlaces } from '@/lib/mapbox/geocoding';
@@ -104,15 +113,15 @@ const pitStopPinColor: Record<string, string> = {
   'waterfall': '#0ea5e9',
 };
 
-const pitStopIcons: Record<string, string> = {
-  'chai-stall': '☕',
-  'dhaba': '🍛',
-  'momo-point': '🥟',
-  'mechanic-shop': '🔧',
-  'viewpoint': '📸',
-  'fuel-station': '⛽',
-  'camping-spot': '⛺',
-  'waterfall': '💧',
+const pitStopIcons: Record<string, LucideIcon> = {
+  'chai-stall': Coffee,
+  'dhaba': UtensilsCrossed,
+  'momo-point': Soup,
+  'mechanic-shop': Wrench,
+  'viewpoint': Camera,
+  'fuel-station': Fuel,
+  'camping-spot': Tent,
+  'waterfall': Droplets,
 };
 
 const sosTypeLabels: Record<string, string> = {
@@ -277,14 +286,14 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         const el = document.createElement('div');
         el.className = 'w-6 h-6 rounded-full border-2 border-white shadow-lg flex items-center justify-center text-xs text-white font-bold cursor-pointer hover:scale-125 transition-transform';
         el.style.backgroundColor = bikerPinColor[poi.type];
-        el.textContent = poi.type === 'secure-parking' ? '🅿️' : poi.type === 'mechanic' ? '🔧' : '⚡';
+        el.innerHTML = iconSvg(poi.type === 'secure-parking' ? SquareParking : poi.type === 'mechanic' ? Wrench : Zap, 12, '#fff');
 
         const typeLabel =
           poi.type === 'secure-parking'
-            ? '🅿️ Secure Parking'
+            ? 'Secure parking'
             : poi.type === 'mechanic'
-            ? '🔧 Verified Mechanic'
-            : '⚡ SOS Point';
+            ? 'Mechanic'
+            : 'SOS point';
 
         const popup = new mapboxgl.Popup({ offset: 12 }).setHTML(
           `<div class="p-2.5 max-w-[200px]">
@@ -316,26 +325,26 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       pitStops.forEach((stop) => {
         const el = document.createElement('div');
         const color = pitStopPinColor[stop.category] || '#f59e0b';
-        const icon = pitStopIcons[stop.category] || '📍';
+        const Icon = pitStopIcons[stop.category] || MapPin;
 
         el.className = 'w-6 h-6 rounded-full border-2 border-white shadow-md flex items-center justify-center text-xs cursor-pointer hover:scale-125 transition-transform';
         el.style.backgroundColor = color;
-        el.textContent = icon;
+        el.innerHTML = iconSvg(Icon, 12, '#fff');
 
         const crowdBadge =
           stop.crowd_status === 'peaceful'
-            ? '🟢 Peaceful'
+            ? 'Peaceful right now'
             : stop.crowd_status === 'moderate'
-            ? '🟡 Moderate'
+            ? 'Moderately busy'
             : stop.crowd_status === 'crowded'
-            ? '🔴 Crowded'
+            ? 'Crowded right now'
             : '';
 
         const popup = new mapboxgl.Popup({ offset: 12 }).setHTML(
           `<div class="p-2 max-w-[220px]">
-            <div class="text-xs font-bold">${escapeHtml(icon)} ${escapeHtml(stop.name)}</div>
+            <div class="text-xs font-bold">${escapeHtml(stop.name)}</div>
             <div class="text-[10px] text-gray-500 capitalize mt-0.5">${escapeHtml(String(stop.category).replace('-', ' '))}</div>
-            ${stop.must_try ? `<div class="text-[10px] text-amber-700 mt-1 font-medium">⭐ ${escapeHtml(stop.must_try)}</div>` : ''}
+            ${stop.must_try ? `<div class="text-[10px] text-amber-700 mt-1 font-medium">Must try: ${escapeHtml(stop.must_try)}</div>` : ''}
             ${crowdBadge ? `<div class="text-[10px] text-gray-600 mt-0.5">${crowdBadge}</div>` : ''}
           </div>`
         );
@@ -363,7 +372,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
     activeSos.forEach((sos) => {
       const el = document.createElement('div');
       el.className = 'w-7 h-7 rounded-full bg-red-600 border-2 border-amber-300 shadow-xl flex items-center justify-center text-xs text-white font-bold animate-ping cursor-pointer';
-      el.textContent = '🚨';
+      el.innerHTML = iconSvg(Siren, 14, '#fff');
 
       const marker = new mapboxgl.Marker({ element: el })
         .setLngLat([sos.lng, sos.lat])
@@ -547,11 +556,11 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="breakdown">🔧 Mechanical Breakdown</SelectItem>
-                  <SelectItem value="medical">🚑 Medical Emergency</SelectItem>
-                  <SelectItem value="fuel">⛽ Out of Fuel</SelectItem>
-                  <SelectItem value="accident">💥 Road Accident</SelectItem>
-                  <SelectItem value="other">⚠️ Other</SelectItem>
+                  <SelectItem value="breakdown">Mechanical breakdown</SelectItem>
+                  <SelectItem value="medical">Medical emergency</SelectItem>
+                  <SelectItem value="fuel">Out of fuel</SelectItem>
+                  <SelectItem value="accident">Road accident</SelectItem>
+                  <SelectItem value="other">Other</SelectItem>
                 </SelectContent>
               </Select>
             </div>

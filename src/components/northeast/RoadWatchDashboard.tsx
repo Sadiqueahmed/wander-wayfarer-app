@@ -182,7 +182,7 @@ const RoadWatchDashboard = ({ filterRoute }: RoadWatchDashboardProps) => {
         <div className="mx-4 mt-4 flex items-start gap-3 p-3 rounded-lg bg-travel-warning/10 border border-travel-warning/30">
           <CloudRain className="h-5 w-5 text-travel-warning mt-0.5 flex-shrink-0" />
           <div>
-            <p className="text-sm font-semibold text-foreground">🌧️ Monsoon Advisory (June – September)</p>
+            <p className="text-sm font-semibold text-foreground">Monsoon advisory (June – September)</p>
             <p className="text-xs text-muted-foreground mt-0.5">
               Heavy rainfall may cause landslides, road blocks, and bridge closures across Northeast hill routes — especially NH-13 (Tawang), NH-6 (Shillong–Cherrapunji), and NH-2 (Kohima–Imphal). Check conditions before departing and carry emergency supplies.
             </p>
@@ -278,7 +278,7 @@ const RoadWatchDashboard = ({ filterRoute }: RoadWatchDashboardProps) => {
               </p>
             )}
             <p className="text-xs text-muted-foreground text-center pt-1">
-              📡 Real-time data from Google Maps Directions API
+              Live travel times from the Mapbox Directions API
             </p>
           </TabsContent>
 
@@ -305,7 +305,7 @@ const RoadWatchDashboard = ({ filterRoute }: RoadWatchDashboardProps) => {
               </div>
             )}
             <p className="text-xs text-muted-foreground text-center pt-1">
-              🔍 AI-parsed from BRO & NHAI web sources via Firecrawl
+              Summarised by AI from BRO and NHAI public notices
             </p>
           </TabsContent>
 
@@ -320,7 +320,7 @@ const RoadWatchDashboard = ({ filterRoute }: RoadWatchDashboardProps) => {
               </p>
             )}
             <p className="text-xs text-muted-foreground text-center pt-1">
-              👥 Crowdsourced from travellers — reports expire after 24h
+              Reported by travellers — reports expire after 24h
             </p>
           </TabsContent>
         </Tabs>

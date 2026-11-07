@@ -82,7 +82,7 @@ export function useSosRequests() {
     },
     onSuccess: (sosId) => {
       queryClient.invalidateQueries({ queryKey: ["sos-requests"] });
-      toast.success("⚡ SOS sent! Nearby riders will see your pin.");
+      toast.success("SOS sent. Riders nearby can see your location.");
       // Trigger push notifications to nearby bikers
       triggerSosPush(sosId);
     },
@@ -102,7 +102,7 @@ export function useSosRequests() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["sos-requests"] });
-      toast.success("🤘 You're responding! The rider has been notified.");
+      toast.success("You're responding. The rider has been told.");
     },
     onError: (err: any) => toast.error(err.message),
   });
@@ -117,7 +117,7 @@ export function useSosRequests() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["sos-requests"] });
-      toast.success("SOS resolved! Glad you're safe. 🙏");
+      toast.success("SOS resolved. Glad you're safe.");
     },
     onError: (err: any) => toast.error(err.message),
   });

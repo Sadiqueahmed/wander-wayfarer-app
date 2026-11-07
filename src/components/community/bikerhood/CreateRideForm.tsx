@@ -94,7 +94,7 @@ const CreateRideForm = () => {
           </div>
           <div>
             <Label className="text-primary text-xs uppercase tracking-wide">Description</Label>
-            <Textarea value={description} onChange={e => setDescription(e.target.value)} placeholder="Road conditions, stops, vibe..." rows={3} className="bg-background/10 border-border/30" />
+            <Textarea value={description} onChange={e => setDescription(e.target.value)} placeholder="Road conditions, stops, pace…" rows={3} className="bg-background/10 border-border/30" />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
@@ -111,10 +111,10 @@ const CreateRideForm = () => {
             <Select value={difficulty} onValueChange={setDifficulty}>
               <SelectTrigger className="bg-background/10 border-border/30"><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="easy">🟢 Easy</SelectItem>
-                <SelectItem value="moderate">🟡 Moderate</SelectItem>
-                <SelectItem value="hard">🟠 Pro</SelectItem>
-                <SelectItem value="extreme">🔴 Extreme</SelectItem>
+                <SelectItem value="easy">Easy</SelectItem>
+                <SelectItem value="moderate">Moderate</SelectItem>
+                <SelectItem value="hard">Hard</SelectItem>
+                <SelectItem value="extreme">Extreme</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -155,14 +155,14 @@ const CreateRideForm = () => {
           <div className="flex items-center gap-3 p-3 rounded-lg bg-river/10 border border-river/20">
             <CloudRain className="h-5 w-5 text-river" />
             <div className="flex-1">
-              <Label className="text-sm font-medium">Rain-Ready Ride 🌧️</Label>
+              <Label className="text-sm font-medium">Riding in the rain is fine</Label>
               <p className="text-xs text-muted-foreground">Auto-set for June–September dates</p>
             </div>
             <Switch checked={isRainReady} onCheckedChange={setIsRainReady} />
           </div>
           <Button onClick={handleSubmit} disabled={createRide.isPending || !title || !route || !rideDate}
             className="w-full bg-primary hover:opacity-90 text-primary-foreground font-bold">
-            {createRide.isPending ? "Creating..." : "🏍️ Start the Pack"}
+            {createRide.isPending ? "Creating..." : "Create ride"}
           </Button>
         </div>
       </DialogContent>

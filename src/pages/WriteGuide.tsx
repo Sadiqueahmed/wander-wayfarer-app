@@ -15,7 +15,7 @@ import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, BookOpen, Plus, X } from "lucide-react";
 
 const categories = [
-  { key: "bike-expeditions", label: "Bike Expeditions" },
+  { key: "bike-expeditions", label: "Bike trips" },
   { key: "bike-maintenance", label: "Bike Maintenance" },
   { key: "itinerary", label: "Itineraries" },
   { key: "permits-logistics", label: "Permits & Logistics" },

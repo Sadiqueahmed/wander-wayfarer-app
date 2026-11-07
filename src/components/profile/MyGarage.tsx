@@ -67,7 +67,7 @@ const MyGarage = ({ userId }: MyGarageProps) => {
       toast.error("Failed to save garage");
     } else {
       setGarage(updated);
-      toast.success("Garage updated! 🏍️");
+      toast.success("Garage updated");
     }
   };
 
@@ -91,10 +91,10 @@ const MyGarage = ({ userId }: MyGarageProps) => {
     setAddKm("");
   };
 
-  const kmBadge = garage.km_logged >= 10000 ? "🏆 Legend" :
-                  garage.km_logged >= 5000 ? "🥇 Veteran" :
-                  garage.km_logged >= 1000 ? "🥈 Explorer" :
-                  garage.km_logged >= 100 ? "🥉 Rookie" : "🏁 New Rider";
+  const kmBadge = garage.km_logged >= 10000 ? "Legend" :
+                  garage.km_logged >= 5000 ? "Veteran" :
+                  garage.km_logged >= 1000 ? "Explorer" :
+                  garage.km_logged >= 100 ? "Rookie" : "New rider";
 
   return (
     <div className="space-y-6">

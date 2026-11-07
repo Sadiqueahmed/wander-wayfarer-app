@@ -650,7 +650,7 @@ const DestinationDetail = () => {
                   )}
                   <div className="flex justify-between py-1.5">
                     <span className="text-stone-500">Biker Friendly</span>
-                    <span className="font-semibold text-[#14120F]">{dest.biker_friendly ? "✅ Yes" : "❌ No"}</span>
+                    <span className="font-semibold text-[#14120F]">{dest.biker_friendly ? "Yes" : "No"}</span>
                   </div>
                 </div>
               </CardContent>

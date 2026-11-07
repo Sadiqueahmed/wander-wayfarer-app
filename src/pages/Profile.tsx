@@ -193,7 +193,7 @@ const Profile = () => {
                 }}
               >
                 <Compass className="h-4 w-4 shrink-0 text-amber-600" />
-                <span>My Expeditions</span>
+                <span>My trips</span>
               </button>
 
               {/* Hub 2: Digital Glovebox & Permits */}
@@ -208,7 +208,7 @@ const Profile = () => {
                 }}
               >
                 <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
-                <span>Digital Glovebox</span>
+                <span>Documents & permits</span>
               </button>
 
               {/* Hub 3: Garage & Gear */}
@@ -238,7 +238,7 @@ const Profile = () => {
                 }}
               >
                 <Settings className="h-4 w-4 shrink-0 text-river" />
-                <span>Settings & Hearth</span>
+                <span>Settings</span>
               </button>
             </div>
           </div>

@@ -17,7 +17,7 @@ import SEO from "@/components/SEO";
 
 const badgeConfig: Record<string, { label: string; color: string; icon: React.ElementType }> = {
   "veteran-biker": { label: "Veteran Biker", color: "hsl(25 95% 53%)", icon: Bike },
-  "verified-local-pilot": { label: "Verified Local Pilot", color: "hsl(142 71% 45%)", icon: CheckCircle2 },
+  "verified-local-pilot": { label: "Verified local guide", color: "hsl(142 71% 45%)", icon: CheckCircle2 },
   "community-expert": { label: "Community Expert", color: "hsl(221 83% 53%)", icon: Shield },
 };
 

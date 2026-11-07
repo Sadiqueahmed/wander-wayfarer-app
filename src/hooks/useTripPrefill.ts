@@ -62,7 +62,7 @@ export function useTripPrefill(state: TripState) {
     setSearchParams({}, { replace: true });
 
     toast({
-      title: `🎉 ${festival}`,
+      title: festival,
       description: `Trip pre-filled for ${fmtDate(start)} → ${fmtDate(end)} in ${stateParam}. Set your starting point and plan your route!`,
     });
   }, []); // Run once on mount

@@ -9,10 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  FileCheck, MapPin, Clock, AlertTriangle, ChevronRight,
-  CheckCircle2, Search, ArrowRight, Shield,
-} from "lucide-react";
+import { FileCheck, MapPin, Clock, AlertTriangle, ChevronRight, CheckCircle2, Search, ArrowRight, Shield, Building2, Laptop } from "lucide-react";
 
 interface Checkpoint {
   id: string;
@@ -138,7 +135,7 @@ const CheckpointTracker = () => {
                   {/* Gate vs Online Poll */}
                   {cp.from_state !== cp.to_state && cp.documents_required.some(d => d.includes("ILP")) && (
                     <div className="mt-3 pt-3 border-t">
-                      <p className="text-xs font-medium mb-2">⚡ What's faster right now?</p>
+                      <p className="text-xs font-medium mb-2">Which is faster right now?</p>
                       <div className="flex gap-2">
                         <Button
                           size="sm"
@@ -146,7 +143,7 @@ const CheckpointTracker = () => {
                           className="flex-1 text-xs h-8"
                           onClick={() => setGateVsOnline(prev => ({ ...prev, [cp.id]: "gate" }))}
                         >
-                          🏢 Gate ILP
+                          <Building2 className="h-3.5 w-3.5 mr-1" aria-hidden="true" />ILP at the gate
                         </Button>
                         <Button
                           size="sm"
@@ -154,7 +151,7 @@ const CheckpointTracker = () => {
                           className="flex-1 text-xs h-8"
                           onClick={() => setGateVsOnline(prev => ({ ...prev, [cp.id]: "online" }))}
                         >
-                          💻 Online ILP
+                          <Laptop className="h-3.5 w-3.5 mr-1" aria-hidden="true" />ILP online
                         </Button>
                       </div>
                     </div>

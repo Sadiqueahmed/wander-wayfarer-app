@@ -121,7 +121,7 @@ const ExpeditionAnchor = ({ user }: Props) => {
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
                 </span>
                 <span className="text-[10px] font-semibold tracking-[0.12em] uppercase" style={{ color: "#D97706" }}>
-                  Resume Active Expedition
+                  Resume your trip
                 </span>
               </div>
 

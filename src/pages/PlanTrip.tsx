@@ -521,11 +521,11 @@ const PlanTrip = () => {
                 <div className="flex items-center gap-2">
                   <Compass className="h-4 w-4 text-primary animate-pulse-glow" />
                   <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-primary">
-                    Expedition Planner
+                    Trip planner
                   </span>
                 </div>
                 <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-foreground font-display tracking-tight">
-                  {tp.tripData.title || "Untitled Expedition"}
+                  {tp.tripData.title || "Untitled trip"}
                 </h1>
                 {tp.tripData.description && (
                   <p className="text-sm text-muted-foreground max-w-md leading-relaxed">
@@ -616,7 +616,7 @@ const PlanTrip = () => {
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <h1 className="text-base font-bold font-display tracking-tight truncate">
-                    {tp.tripData.title || "Untitled Expedition"}
+                    {tp.tripData.title || "Untitled trip"}
                   </h1>
                   <p className="text-xs text-muted-foreground font-mono tabular-nums truncate">{routeSummary}</p>
                 </div>

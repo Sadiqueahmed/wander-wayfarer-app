@@ -379,9 +379,9 @@ const ILPDraftGenerator = ({
 
       addSection("DOCUMENTS ATTACHED");
       const docs = [
-        `[${hasAadhaar ? "✓" : " "}] Aadhaar Card (self-attested copy)`,
-        `[${hasPhoto ? "✓" : " "}] 2 Passport-size Photographs`,
-        `[${hasPAN ? "✓" : " "}] PAN Card (if available)`,
+        `[${hasAadhaar ? "x" : " "}] Aadhaar Card (self-attested copy)`,
+        `[${hasPhoto ? "x" : " "}] 2 Passport-size Photographs`,
+        `[${hasPAN ? "x" : " "}] PAN Card (if available)`,
         `[ ] Address Proof (Voter ID / Driving License)`,
       ];
       pdf.setFontSize(10);

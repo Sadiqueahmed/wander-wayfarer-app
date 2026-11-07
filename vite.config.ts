@@ -143,6 +143,8 @@ export default defineConfig(({ mode }) => ({
         // loads with the pages that show a map.
         manualChunks(id: string) {
           if (!id.includes("node_modules")) return undefined;
+          // react-dom/server is only used to draw map marker icons; keep it out of the up-front react chunk.
+          if (/node_modules\/react-dom\/(server|cjs\/react-dom-server)/.test(id)) return undefined;
           if (/node_modules\/(react|react-dom|scheduler|react-router|react-router-dom|@remix-run)\//.test(id)) return "react";
           if (id.includes("node_modules/@supabase/")) return "supabase";
           if (/node_modules\/(framer-motion|motion-dom|motion-utils)\//.test(id)) return "motion";

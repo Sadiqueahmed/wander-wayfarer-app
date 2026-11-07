@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Camera, MapPin, Calendar, Route, BookHeart, ImagePlus, Loader2, Pencil } from "lucide-react";
+import { Camera, MapPin, Calendar, Route, BookHeart, ImagePlus, Loader2, Pencil, BadgeCheck, Sprout } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { getDefaultAvatar } from "@/utils/defaultAvatar";
@@ -157,12 +157,9 @@ const ProfileHeader = ({ user, profile, trips, diaryCount, onProfileUpdate }: Pr
         <div className="absolute bottom-3 right-4 flex gap-2">
           {profile?.is_verified && (
             <Badge variant="secondary" className="bg-background/20 backdrop-blur-sm text-primary-foreground border-0 text-xs">
-              ✅ Verified Traveller
+              <BadgeCheck className="h-3 w-3 mr-1" aria-hidden="true" />Verified traveller
             </Badge>
           )}
-          <Badge variant="secondary" className="bg-background/20 backdrop-blur-sm text-primary-foreground border-0 text-xs">
-            🌿 Northeast Explorer
-          </Badge>
         </div>
       </div>
 
@@ -210,7 +207,7 @@ const ProfileHeader = ({ user, profile, trips, diaryCount, onProfileUpdate }: Pr
               </span>
             )}
             {profile?.eco_points > 0 && (
-              <Badge variant="outline" className="text-xs">🌱 {profile.eco_points} Eco Points</Badge>
+              <Badge variant="outline" className="text-xs"><Sprout className="h-3 w-3 mr-1" aria-hidden="true" />{profile.eco_points} eco points</Badge>
             )}
             <VibeScoreBadge userId={user.id} compact />
           </div>

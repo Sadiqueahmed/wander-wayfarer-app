@@ -113,7 +113,7 @@ export function useMapInteraction(state: TripState) {
       setPickingFor(null);
 
       toast({
-        title: '✓ Location Selected',
+        title: 'Location selected',
         description: `${locationLabel} location: ${address.length > 50 ? address.substring(0, 50) + '...' : address}`,
       });
     },
@@ -149,7 +149,7 @@ export function useMapInteraction(state: TripState) {
   const addRecommendationAsWaypoint = useCallback(
     async (rec: { name: string; location: string; state: string }) => {
       const query = `${rec.name}, ${rec.location}, ${rec.state}`;
-      toast({ title: '📍 Adding to route...', description: query });
+      toast({ title: 'Adding to route…', description: query });
 
       try {
         const results = await searchPlaces(query, { limit: 1 });
@@ -177,7 +177,7 @@ export function useMapInteraction(state: TripState) {
         });
 
         toast({
-          title: '✅ Added to route',
+          title: 'Added to route',
           description: `${rec.name} added as a waypoint`,
         });
       } catch {

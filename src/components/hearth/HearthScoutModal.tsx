@@ -114,7 +114,7 @@ const HearthScoutModal = ({ isOpen, onClose }: HearthScoutModalProps) => {
     }
 
     if (!user) {
-      toast({ title: "Sign in to submit", description: "Scout reports are linked to your account.", variant: "destructive" });
+      toast({ title: "Sign in to submit", description: "Tips you share are linked to your account.", variant: "destructive" });
       return;
     }
     if (category?.id === "waterfall" && !place) {
@@ -156,7 +156,7 @@ const HearthScoutModal = ({ isOpen, onClose }: HearthScoutModalProps) => {
       setStep("done");
       toast({
         title: "Intel submitted",
-        description: "Your contribution helps every traveler in the Northeast. Thank you, Scout.",
+        description: "Your contribution helps every traveler in the Northeast. Thank you.",
       });
     } catch (err) {
       toast({
@@ -201,7 +201,7 @@ const HearthScoutModal = ({ isOpen, onClose }: HearthScoutModalProps) => {
           <motion.div
             role="dialog"
             aria-modal="true"
-            aria-label="Northeast Scout"
+            aria-label="Share a tip"
             className="pointer-events-auto w-full max-w-lg max-h-[80vh] overflow-y-auto rounded-2xl shadow-2xl"
             style={{
               background: "#FAF7F2",
@@ -220,7 +220,7 @@ const HearthScoutModal = ({ isOpen, onClose }: HearthScoutModalProps) => {
             >
               <div>
                 <h2 className="text-base font-semibold" style={{ color: "#14120F" }}>
-                  Northeast Scout
+                  Share a tip
                 </h2>
                 <p className="text-xs" style={{ color: "rgba(20, 18, 15, 0.45)" }}>
                   30-second crowdsource submission
@@ -429,7 +429,7 @@ const HearthScoutModal = ({ isOpen, onClose }: HearthScoutModalProps) => {
                         ) : (
                           <>
                             <Send className="h-4 w-4" />
-                            Submit Scout Report
+                            Share tip
                           </>
                         )}
                       </button>
@@ -453,7 +453,7 @@ const HearthScoutModal = ({ isOpen, onClose }: HearthScoutModalProps) => {
                       <CheckCircle2 className="h-7 w-7" style={{ color: "#059669" }} />
                     </div>
                     <h3 className="text-lg font-semibold" style={{ color: "#14120F" }}>
-                      Thank you, Scout
+                      Thank you
                     </h3>
                     <p className="text-sm mt-2 max-w-xs mx-auto" style={{ color: "rgba(20, 18, 15, 0.5)" }}>
                       Your report has been submitted and will be reviewed by the community.

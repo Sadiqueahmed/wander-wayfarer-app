@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, useMemo } from 'react';
+import { iconSvg } from '@/lib/map/markerIcon';
 import { useNavigate } from 'react-router-dom';
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
@@ -431,7 +432,7 @@ const NortheastCulturalMap: React.FC<NortheastCulturalMapProps> = ({ className =
         isLive ? 'animate-bounce' : ''
       }`;
       pin.style.backgroundColor = fest.color;
-      pin.textContent = '🎉';
+      pin.innerHTML = iconSvg(PartyPopper, 13, '#fff');
 
       const label = document.createElement('div');
       label.className =
@@ -602,7 +603,7 @@ const NortheastCulturalMap: React.FC<NortheastCulturalMapProps> = ({ className =
             <div className="flex items-start justify-between">
               <div>
                 <h4 className="font-semibold text-sm flex items-center gap-1.5">
-                  <span>🎉</span> {selectedFestival.name}
+                  <PartyPopper className="h-4 w-4 text-primary" aria-hidden="true" /> {selectedFestival.name}
                 </h4>
                 <p className="text-xs text-primary font-medium">{selectedFestival.tribe} • {selectedFestival.state}</p>
               </div>

@@ -91,7 +91,7 @@ const DiagnosticsPanel = () => {
 
           <TabsContent value="errors" className="mt-3 space-y-2">
             {errors.length === 0 && (
-              <p className="text-sm text-muted-foreground">No errors captured. 🎉</p>
+              <p className="text-sm text-muted-foreground">No errors captured.</p>
             )}
             {errors.map((e: any, i: number) => (
               <div key={i} className="rounded-md border p-3">

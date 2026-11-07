@@ -1,7 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Sparkles, Loader2, Square, Calendar, ArrowRight } from "lucide-react";
+import { Sparkles, Loader2, Square, Calendar, ArrowRight, Route, FileCheck } from "lucide-react";
 
 interface AIItineraryTabPanelProps {
   generatingItinerary: boolean;
@@ -142,12 +142,12 @@ export default function AIItineraryTabPanel({
                   )}
                   {day.road_note && (
                     <p className="text-xs text-muted-foreground bg-muted/50 rounded p-2 mt-1">
-                      🛣️ {day.road_note}
+                      <Route className="inline h-3 w-3 mr-1" aria-hidden="true" />{day.road_note}
                     </p>
                   )}
                   {day.permit_note && (
                     <p className="text-xs text-amber-600 bg-amber-50 dark:bg-amber-950/30 rounded p-2 mt-1">
-                      📋 {day.permit_note}
+                      <FileCheck className="inline h-3 w-3 mr-1" aria-hidden="true" />{day.permit_note}
                     </p>
                   )}
                   {day.notes && (
@@ -159,7 +159,7 @@ export default function AIItineraryTabPanel({
             {aiItinerary.tips?.length > 0 && (
               <Card>
                 <CardContent className="p-4">
-                  <p className="text-sm font-medium mb-2">💡 Tips</p>
+                  <p className="text-sm font-medium mb-2">Tips</p>
                   <ul className="text-sm text-muted-foreground space-y-1 list-disc pl-4">
                     {aiItinerary.tips.map((tip: string, i: number) => (
                       <li key={i}>{tip}</li>
