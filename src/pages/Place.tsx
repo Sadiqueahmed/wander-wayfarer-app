@@ -33,6 +33,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { creditAt, realImages, type PhotoCreditInfo } from "@/data/placePhotos";
 import { useNearbyPlaces, usePlace, type Place as PlaceRow } from "@/hooks/usePlace";
 import { isUuid, placePath, placeTypeLabel } from "@/lib/places";
+import { guideForState, stateGuidePath } from "@/data/stateGuides";
 
 const PlaceMap = lazy(() => import("@/components/place/PlaceMap"));
 
@@ -145,6 +146,24 @@ const Place = () => {
   );
 };
 
+/** "Valley · Arunachal Pradesh", with the state linking to its guide (P3.5). */
+function PlaceEyebrow({ kind, state }: { kind: string; state: string | null }) {
+  const guide = guideForState(state);
+  if (!state) return <>{kind}</>;
+  return (
+    <>
+      {kind} ·{" "}
+      {guide ? (
+        <Link to={stateGuidePath(guide)} className="underline-offset-4 hover:underline" title={`${state} guide: permits, season and roads`}>
+          {state}
+        </Link>
+      ) : (
+        state
+      )}
+    </>
+  );
+}
+
 interface ViewProps {
   place: PlaceRow;
   photos: Photo[];
@@ -199,7 +218,7 @@ function PlaceView({ place, photos, onOpenPhoto, onShare, around }: ViewProps) {
 
       <PageHeader
         back={{ to: "/explore", label: "All places" }}
-        eyebrow={[kind, place.state].filter(Boolean).join(" · ")}
+        eyebrow={<PlaceEyebrow kind={kind} state={place.state} />}
         title={place.name}
         description={
           <span className="inline-flex items-center gap-1.5">

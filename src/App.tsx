@@ -32,6 +32,7 @@ const Permits = lazy(() => import("./pages/Permits"));
 const Cultures = lazy(() => import("./pages/Cultures"));
 const Festivals = lazy(() => import("./pages/Festivals"));
 const Festival = lazy(() => import("./pages/Festival"));
+const StateGuide = lazy(() => import("./pages/StateGuide"));
 const Guides = lazy(() => import("./pages/Guides"));
 const GuideDetail = lazy(() => import("./pages/GuideDetail"));
 const WriteGuide = lazy(() => import("./pages/WriteGuide"));
@@ -112,6 +113,7 @@ const App = () => {
               <Route path="/about" element={<About />} />
               <Route path="/explore" element={<Explore />} />
               <Route path="/explore/add" element={<ProtectedRoute><AddPlace /></ProtectedRoute>} />
+              <Route path="/explore/state/:slug" element={<StateGuide />} />
               <Route path="/explore/:slug" element={<Place />} />
               <Route path="/destinations" element={<Redirect to="/explore" />} />
               <Route path="/destinations/:id" element={<Redirect to="/explore/:id" />} />

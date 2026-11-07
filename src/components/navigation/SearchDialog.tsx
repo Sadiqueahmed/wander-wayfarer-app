@@ -5,10 +5,11 @@
 import { useEffect, useId, useMemo, useRef, useState, type ElementType } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarDays, CornerDownLeft, Loader2, MapPin, PartyPopper, Plus, Search } from "lucide-react";
+import { BookOpen, CalendarDays, CornerDownLeft, Loader2, MapPin, PartyPopper, Plus, Search } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { PRIMARY_NAV, HOME, ME } from "@/config/navigation";
+import { PERMIT_LABEL, STATE_GUIDES, stateGuidePath } from "@/data/stateGuides";
 import { useNortheastEvents } from "@/hooks/useNortheastEvents";
 import { festivalPath } from "@/lib/events/calendar";
 import { activeEvents, formatEventDates } from "@/lib/events/lifecycle";
@@ -21,7 +22,7 @@ interface Result {
   hint?: string;
   icon: ElementType;
   href: string;
-  group: "Places" | "Festivals" | "Go to";
+  group: "Places" | "State guides" | "Festivals" | "Go to";
 }
 
 const PAGES: Result[] = [
@@ -95,6 +96,18 @@ const SearchDialog = ({ open, onOpenChange }: SearchDialogProps) => {
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
     const pages = q ? PAGES.filter((p) => p.label.toLowerCase().includes(q)) : PAGES;
+    // State guides: match the state's name ("aruna", "sikkim").
+    const guides: Result[] =
+      q.length >= 2
+        ? STATE_GUIDES.filter((g) => g.state.toLowerCase().includes(q)).map((g) => ({
+            id: `guide:${g.slug}`,
+            label: `${g.state} guide`,
+            hint: PERMIT_LABEL[g.permits.indians],
+            icon: BookOpen,
+            href: stateGuidePath(g),
+            group: "State guides" as const,
+          }))
+        : [];
     // Festivals are a short list already in memory: match name, state or venue.
     const fests: Result[] =
       q.length >= 2
@@ -111,9 +124,9 @@ const SearchDialog = ({ open, onOpenChange }: SearchDialogProps) => {
             }))
         : [];
     // Search is how riders look for offbeat places: offer to add one we don't have
-    // (not when the words match a festival).
+    // (not when the words match a festival or a state).
     const addPlace: Result[] =
-      term.length >= 2 && !isFetching && fests.length === 0 && !places.some((p) => p.label.toLowerCase() === term.toLowerCase())
+      term.length >= 2 && !isFetching && fests.length === 0 && guides.length === 0 && !places.some((p) => p.label.toLowerCase() === term.toLowerCase())
         ? [
             {
               id: "add-place",
@@ -125,7 +138,7 @@ const SearchDialog = ({ open, onOpenChange }: SearchDialogProps) => {
             },
           ]
         : [];
-    return [...(term.length >= 2 ? places : []), ...fests, ...addPlace, ...pages];
+    return [...guides, ...(term.length >= 2 ? places : []), ...fests, ...addPlace, ...pages];
   }, [query, places, term, isFetching, festivals]);
 
   useEffect(() => setActive(0), [results.length]);

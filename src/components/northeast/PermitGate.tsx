@@ -1,9 +1,11 @@
 /**
  * PermitGate — Modular component for state-specific travel permit requirements.
- * Currently supports: Arunachal Pradesh (ILP), Nagaland (ILP), Mizoram (ILP).
+ * Covers Arunachal Pradesh, Nagaland, Mizoram, Manipur (ILP) and Sikkim (restricted areas).
  * Designed for easy extension: add new states by adding entries to PERMIT_DATA.
  */
 import { useState } from "react";
+import { Link } from "react-router-dom";
+import { guideForState, stateGuidePath } from "@/data/stateGuides";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -27,104 +29,85 @@ export interface PermitInfo {
   notes: string[];
 }
 
+// Checked against the official portals on 2026-11-08; the state guides
+// (src/data/stateGuides.ts, /explore/state/:slug) carry the sources.
 export const PERMIT_DATA: Record<string, PermitInfo> = {
   "Arunachal Pradesh": {
     state: "Arunachal Pradesh",
-    permitType: "Inner Line Permit (ILP)",
+    permitType: "Inner Line Permit (Tourist eILP)",
     issuedBy: "Government of Arunachal Pradesh",
-    validFor: "15 days (extendable)",
+    validFor: "Up to 14 days (provisional eILP up to 30 days)",
     requirements: [
-      "Valid Indian passport or Aadhaar card",
-      "2 passport-size photographs",
-      "Completed ILP application form",
-      "Address proof (voter ID, driving license)",
-      "Purpose of visit declaration",
+      "Recent colour photo (35 × 45 mm)",
+      "ID scan: Aadhaar, passport, voter ID, driving licence or ration card",
+      "Mobile number for registration",
     ],
-    officialLink: "https://arunachal.nic.in/ilp/",
-    processingTime: "1–3 working days (online), same day (in-person)",
-    cost: "₹100 for online / ₹50 in-person",
+    officialLink: "https://eilp.arunachal.gov.in/",
+    processingTime: "Online",
+    cost: "₹300 (up to 3 days) / ₹500 (4–14 days)",
     notes: [
-      "Foreign nationals require a Protected Area Permit (PAP) in addition to ILP.",
-      "Permit must be carried at all times and shown at checkpoints.",
-      "Sela Pass, Tawang & Ziro Valley require valid ILP.",
+      "Children under 14 don't need their own eILP but must travel with an adult.",
+      "The fee isn't refunded once paid.",
+      "Foreign nationals need a Protected Area Permit (PAP) through e-FRRO instead.",
+      "Carry the permit with photo ID; it's checked at the entry gates.",
     ],
   },
   "Nagaland": {
     state: "Nagaland",
     permitType: "Inner Line Permit (ILP)",
     issuedBy: "Government of Nagaland",
-    validFor: "30 days (extendable up to 6 months)",
-    requirements: [
-      "Valid government-issued photo ID",
-      "2 passport-size photographs",
-      "Completed ILP application form",
-      "Residential proof",
-    ],
-    officialLink: "https://nagaland.gov.in/ilp",
-    processingTime: "Same day (online), immediate (in-person at border)",
-    cost: "₹50 per person",
+    validFor: "30 days",
+    requirements: ["Valid government-issued photo ID", "Recent photo", "Mobile number for registration"],
+    officialLink: "https://ilp.nagaland.gov.in/",
+    processingTime: "Online, often the same day",
+    cost: "₹200 per person (domestic tourist)",
     notes: [
-      "Hornbill Festival season (Dec 1–10) sees high ILP demand — apply in advance.",
-      "ILP is required for all non-Nagaland Indian residents.",
-      "Available at Nagaland House offices in major cities.",
+      "Also required in Dimapur, Chumoukedima and Niuland.",
+      "Hornbill Festival week (1–10 December) brings a rush of applications. Apply early.",
+      "Foreign tourists pay ₹500 and also need a Protected Area Permit.",
     ],
   },
   "Mizoram": {
     state: "Mizoram",
-    permitType: "Inner Line Permit (ILP)",
+    permitType: "Inner Line Pass (Temporary ILP)",
     issuedBy: "Government of Mizoram",
-    validFor: "15 days (extendable)",
-    requirements: [
-      "Valid government-issued photo ID",
-      "1 passport-size photograph",
-      "Completed ILP application form",
-    ],
-    officialLink: "https://dcaizawl.nic.in/ilp",
-    processingTime: "1–2 working days",
-    cost: "₹40 per person",
+    validFor: "Up to 15 days",
+    requirements: ["Valid government-issued photo ID", "Recent photo"],
+    officialLink: "https://ilp.mizoram.gov.in/",
+    processingTime: "Online, or on arrival at Lengpui Airport",
+    cost: "Shown when you apply",
     notes: [
-      "ILP can be obtained at Silchar, Guwahati, or Aizawl airport.",
-      "Required for all visits including Aizawl city.",
+      "Passes aren't issued at road check gates. Arriving by road via Vairengte or Bairabi, apply at the sub-divisional office or online first.",
+      "Mizoram's Liaison Officers in Guwahati, Silchar, Shillong, Kolkata and New Delhi also issue it.",
     ],
   },
   "Manipur": {
     state: "Manipur",
-    permitType: "Inner Line Permit (ILP)",
+    permitType: "Inner Line Permit (Temporary Permit)",
     issuedBy: "Government of Manipur",
-    validFor: "15 days (extendable)",
-    requirements: [
-      "Valid government-issued photo ID (Aadhaar / Voter ID)",
-      "2 passport-size photographs",
-      "Completed ILP application form",
-      "Purpose of visit declaration",
-    ],
-    officialLink: "https://manipur.gov.in/ilp",
-    processingTime: "1–2 working days (online), same day (in-person at Imphal airport)",
-    cost: "₹50 per person",
+    validFor: "Up to 30 days",
+    requirements: ["Valid government-issued photo ID (Aadhaar gives the fastest approval)", "Mobile number for OTP"],
+    officialLink: "https://manipurilponline.mn.gov.in/",
+    processingTime: "Online",
+    cost: "Shown when you apply",
     notes: [
-      "ILP is mandatory for all non-Manipuri Indian nationals since January 2020.",
-      "Available at Manipur Bhawan offices in Delhi, Kolkata, and Guwahati.",
-      "Sangai Festival season (Nov) sees high demand — apply in advance.",
+      "The Temporary Permit can't be renewed.",
+      "The UK government advises against all but essential travel to Manipur. Check the situation before you go.",
     ],
   },
   "Sikkim": {
     state: "Sikkim",
-    permitType: "Inner Line Permit / Protected Area Permit",
-    issuedBy: "Government of Sikkim",
-    validFor: "15 days (extendable up to 60 days)",
-    requirements: [
-      "Valid government-issued photo ID",
-      "2 passport-size photographs",
-      "Completed permit application form",
-      "Hotel booking confirmation (for restricted areas)",
-    ],
-    officialLink: "https://www.sikkimtourism.gov.in/Public/TravellerServices/permit",
-    processingTime: "Same day (at Rangpo / Melli checkpoints or online)",
-    cost: "Free for basic ILP / ₹200 for restricted areas",
+    permitType: "Protected-area permit (restricted areas only)",
+    issuedBy: "Government of Sikkim, through registered tour operators",
+    validFor: "Varies by area",
+    requirements: ["Photo ID with your address", "Passport-size photos", "A Sikkim-registered tour operator to file it"],
+    officialLink: "https://www.sikkimtourism.gov.in/",
+    processingTime: "Apply at least a day ahead",
+    cost: "Varies; changing in late 2026",
     notes: [
-      "Basic ILP is available free at Rangpo, Melli, and Jorethang checkpoints.",
-      "North Sikkim (Gurudongmar, Yumthang) and Nathula Pass require a separate Protected Area Permit via registered tour operator.",
-      "Foreign nationals need a Restricted Area Permit (RAP) for most of Sikkim.",
+      "No permit is needed to enter Sikkim or for Gangtok, Pelling and most of the south and west.",
+      "Tsomgo Lake, Nathu La, Zuluk and all of North Sikkim need a permit.",
+      "Foreign nationals need a Restricted Area Permit (RAP) for Sikkim.",
     ],
   },
 };
@@ -164,10 +147,10 @@ const PermitGate = ({ detectedStates, compact = false }: PermitGateProps) => {
           <ShieldAlert className="h-5 w-5 text-permit-alert mt-0.5 flex-shrink-0 permit-pulse" />
           <div className="flex-1 min-w-0">
             <p className="font-semibold text-sm text-foreground mb-2">
-              Inner Line Permit (ILP) required
+              Permits needed on this route
             </p>
             <p className="text-xs text-muted-foreground mb-3">
-              Your route passes through restricted states. Indian nationals require an ILP before entering.
+              Your route enters states or areas that need a permit. Sort them out before you set off.
             </p>
             <div className="flex flex-wrap gap-2">
               {detectedStates.map((state) => (
@@ -177,7 +160,7 @@ const PermitGate = ({ detectedStates, compact = false }: PermitGateProps) => {
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-permit-alert text-permit-foreground hover:opacity-90 transition-opacity"
                 >
                   <FileText className="h-3 w-3" />
-                  {state} ILP
+                  {state} permit
                   <ExternalLink className="h-3 w-3" />
                 </button>
               ))}
@@ -266,9 +249,17 @@ const PermitGate = ({ detectedStates, compact = false }: PermitGateProps) => {
                 >
                   <a href={currentPermit.officialLink} target="_blank" rel="noopener noreferrer">
                     <ExternalLink className="h-4 w-4 mr-2" />
-                    Apply for {currentPermit.state} ILP Online
+                    Official {currentPermit.state} permit site
                   </a>
                 </Button>
+                {guideForState(currentPermit.state) && (
+                  <Link
+                    to={`${stateGuidePath(guideForState(currentPermit.state)!)}#permits`}
+                    className="block text-center text-sm font-medium text-primary hover:underline"
+                  >
+                    Full {currentPermit.state} guide, with sources
+                  </Link>
+                )}
               </div>
             </>
           )}
