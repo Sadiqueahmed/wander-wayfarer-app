@@ -1,124 +1,141 @@
+import { Link } from "react-router-dom";
+import type { User } from "@supabase/supabase-js";
+import { Home, Route, Siren } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
+import { Section } from "@/components/design";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/useAuth";
+import { useActiveTrip, useFirstName } from "@/hooks/useHome";
+import HomeHero from "@/components/home/HomeHero";
+import TripTemplates from "@/components/home/TripTemplates";
+import FeaturedPlaces from "@/components/home/FeaturedPlaces";
+import FeaturedStays from "@/components/home/FeaturedStays";
+import CommunityTeaser from "@/components/home/CommunityTeaser";
+import { FestivalRow } from "@/components/home/Festivals";
+import { useUpcomingFestivals } from "@/hooks/useNortheastEvents";
+import { ActiveTripPanel, ClubActivityPanel, NextFestivalPanel, RoadAlertsPanel } from "@/components/home/SignedInCards";
 
-/* ─── Guest Discovery Portal ─── */
-import GuestHero from "@/components/home/GuestHero";
-import SeasonalShowcase from "@/components/home/SeasonalShowcase";
-import TravelManifesto from "@/components/home/TravelManifesto";
-import Newsletter from "@/components/Newsletter";
+const greeting = () => {
+  const h = Number(new Date().toLocaleString("en-IN", { hour: "numeric", hour12: false, timeZone: "Asia/Kolkata" }));
+  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+};
 
-/* ─── Signed-In Traveler Command Center ─── */
-import FestivalSpotlight from "@/components/home/FestivalSpotlight";
-import ExpeditionAnchor from "@/components/home/ExpeditionAnchor";
-import TelemetryHub from "@/components/home/TelemetryHub";
-import QuickActions from "@/components/home/QuickActions";
-import SavedExpeditions from "@/components/home/SavedExpeditions";
+const QUICK_LINKS = [
+  { to: "/plan", label: "Plan a trip", icon: Route },
+  { to: "/road", label: "Road & SOS", icon: Siren },
+  { to: "/stays", label: "Find a stay", icon: Home },
+];
 
-/* ════════════════════════════════════════════════
-   Signed-In Traveler Command Center
-   ════════════════════════════════════════════════ */
-const SignedInHome = () => {
-  const { user } = useAuth();
-  if (!user) return null;
+/* Signed in: what matters for the next ride. */
+const SignedInHome = ({ user }: { user: User }) => {
+  const { data: firstName } = useFirstName(user.id);
+  const { data: trip, isLoading: tripLoading } = useActiveTrip(user.id);
 
   return (
-    <div className="min-h-screen" style={{ background: "hsl(var(--background))" }}>
-      <Header />
+    <>
+      <div className="mx-auto w-full max-w-6xl px-4 pb-12 pt-24 sm:px-6 lg:pt-28">
+        <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-sm text-muted-foreground">{greeting()}</p>
+            <h1 className="font-display text-3xl leading-tight text-foreground sm:text-4xl">
+              {firstName ? `Welcome back, ${firstName}` : "Welcome back"}
+            </h1>
+          </div>
+          <nav aria-label="Quick links" className="flex flex-wrap gap-2">
+            {QUICK_LINKS.map(({ to, label, icon: Icon }) => (
+              <Link
+                key={to}
+                to={to}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+              >
+                <Icon className="h-4 w-4 text-primary" aria-hidden="true" />
+                {label}
+              </Link>
+            ))}
+          </nav>
+        </div>
 
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8 max-w-5xl">
-        {/* 1. Festival Partner Spotlight (single clean banner) */}
-        <FestivalSpotlight />
-
-        {/* 2. Expedition Anchor — Welcome back + active trip */}
-        <ExpeditionAnchor user={user} />
-
-        {/* 3. Segmented Telemetry Hub (3-pill) */}
-        <TelemetryHub />
-
-        {/* 4. Quick Action Launchers */}
-        <QuickActions />
-
-        {/* 5. Recent Saved Expeditions Deck */}
-        <SavedExpeditions userId={user.id} />
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <div className="space-y-8">
+            <ActiveTripPanel trip={trip} isLoading={tripLoading} />
+            {tripLoading ? <Skeleton className="h-32 rounded-2xl" /> : <RoadAlertsPanel trip={trip} />}
+          </div>
+          <div className="space-y-8">
+            <NextFestivalPanel />
+            <ClubActivityPanel userId={user.id} />
+          </div>
+        </div>
       </div>
-
-      <Footer />
-    </div>
+      <TripTemplates />
+    </>
   );
 };
 
-/* ════════════════════════════════════════════════
-   Elevated Guest Discovery Portal
-   ════════════════════════════════════════════════ */
+/* Guests: what TripWeave is, through real routes, festivals, places and hosts. */
+const UpcomingFestivals = () => {
+  const festivals = useUpcomingFestivals(4);
+  if (festivals.length === 0) return null;
+  return (
+    <Section
+      id="festivals"
+      eyebrow="Festival calendar"
+      title="Coming up in the Northeast"
+      description="Plan the ride around a festival. Dates come from the organisers; we mark them when they aren't confirmed yet."
+      link={{ to: "/northeast", label: "Festival map" }}
+    >
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {festivals.map((f) => (
+          <FestivalRow key={f.id} festival={f} />
+        ))}
+      </div>
+    </Section>
+  );
+};
+
 const GuestHome = () => (
-  <div className="min-h-screen" style={{ background: "hsl(var(--background))" }}>
-    <Header />
-
-    {/* 1. Adventure Biker Hero — Full-bleed Himalayan motorcycle photography */}
-    <GuestHero />
-
-    {/* 2. Northeast 8-State Circuit & Seasonal Wonders Showcase */}
-    <SeasonalShowcase />
-
-    {/* 3. Biker & Overland Travel Manifesto */}
-    <TravelManifesto />
-
-    {/* 4. Newsletter */}
-    <Newsletter />
-
-    <Footer />
-  </div>
+  <>
+    <HomeHero />
+    <TripTemplates />
+    <FeaturedPlaces />
+    <UpcomingFestivals />
+    <FeaturedStays />
+    <CommunityTeaser />
+  </>
 );
 
-/* ════════════════════════════════════════════════
-   Dual-State Index — reads auth state
-   ════════════════════════════════════════════════ */
 const Index = () => {
-  const { isAuthenticated, loading } = useAuth();
+  const { user, loading } = useAuth();
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
 
   return (
     <>
       <SEO
-        title="TripWeave — Northeast India Travel Planner"
-        description="Plan, navigate, and survive your Northeast India road trip — even offline. AI itineraries, permits, weather, and survival PDFs for high-altitude regions."
+        title="TripWeave — Northeast India by road"
+        description="Plan road trips across Northeast India: real routes, permits, festivals, local homestays and a community of riders. Works offline on remote roads."
         jsonLd={{
           "@context": "https://schema.org",
           "@type": "WebSite",
           name: "TripWeave",
-          url: typeof window !== "undefined" ? window.location.origin : "",
-          description:
-            "AI-powered Northeast India travel planner with offline survival mode, permits, and biker-friendly routes.",
-          potentialAction: {
-            "@type": "SearchAction",
-            target: `${typeof window !== "undefined" ? window.location.origin : ""}/destinations?q={search_term_string}`,
-            "query-input": "required name=search_term_string",
-          },
+          url: origin,
+          description: "Road-trip planner and community for Northeast India: routes, permits, festivals and local homestays.",
         }}
       />
-
-      {/* Render personal command center if signed in, guest portal if signed out */}
-      {loading ? (
-        <div
-          className="min-h-screen flex items-center justify-center"
-          style={{ background: "hsl(var(--background))" }}
-        >
-          <div className="flex flex-col items-center gap-3">
-            <div
-              className="h-8 w-8 rounded-full border-2 border-t-transparent animate-spin"
-              style={{ borderColor: "hsl(var(--brand))", borderTopColor: "transparent" }}
-            />
-            <p className="text-sm" style={{ color: "hsl(var(--muted-foreground))" }}>
-              Loading TripWeave…
-            </p>
+      <div className="min-h-screen bg-background">
+        <Header />
+        {loading ? (
+          <div className="mx-auto max-w-6xl space-y-4 px-4 pt-28 sm:px-6" aria-busy="true" aria-label="Loading">
+            <Skeleton className="h-10 w-64" />
+            <Skeleton className="h-48 rounded-2xl" />
           </div>
-        </div>
-      ) : isAuthenticated ? (
-        <SignedInHome />
-      ) : (
-        <GuestHome />
-      )}
+        ) : user ? (
+          <SignedInHome user={user} />
+        ) : (
+          <GuestHome />
+        )}
+        <Footer />
+      </div>
     </>
   );
 };

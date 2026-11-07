@@ -18,6 +18,8 @@ interface PlacesAutocompleteProps {
   placeholder?: string;
   className?: string;
   isGeocoding?: boolean;
+  /** id for the input, so a <label htmlFor> can name it. */
+  inputId?: string;
 }
 
 /**
@@ -57,6 +59,7 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
   onManualResolve,
   placeholder = 'Search for a destination...',
   className,
+  inputId,
   isGeocoding = false,
 }) => {
   const [predictions, setPredictions] = useState<GeocodeResult[]>([]);
@@ -232,6 +235,7 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
         )}
         <Input
           ref={inputRef}
+          id={inputId}
           value={value}
           onChange={handleInputChange}
           onKeyDown={handleKeyDown}

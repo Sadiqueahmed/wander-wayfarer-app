@@ -48,3 +48,12 @@ export function activeEvents(events: NortheastEvent[], now: Date = new Date()): 
       return la - lb || a.start_date.localeCompare(b.start_date);
     });
 }
+
+/** "Happening now", "Starts today", "Starts tomorrow", "In 12 days". */
+export function festivalWhen(e: Pick<NortheastEvent, "start_date" | "end_date">, now: Date = new Date()): string {
+  if (eventLifecycle(e, now) === "live_now") return "Happening now";
+  const days = daysBetween(todayIST(now), e.start_date);
+  if (days <= 0) return "Starts today";
+  if (days === 1) return "Starts tomorrow";
+  return `In ${days} days`;
+}
