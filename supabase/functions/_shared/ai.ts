@@ -8,10 +8,16 @@
 //   GEMINI_API_KEY   — or AI_API_KEY for a different provider
 // Optional:
 //   AI_BASE_URL      — defaults to Gemini's OpenAI-compatible endpoint
-//   AI_MODEL         — defaults to gemini-2.5-flash
+//   AI_MODEL         — defaults to gemini-3.8-flash; applies to every function
+//   AI_REASONING_EFFORT — minimal | low | medium | high (Gemini default here: low)
+//
+// gemini-2.5-flash was deprecated on 2026-11-02 and returns 404 for new API
+// keys. Gemini 3.x always "thinks", and thinking tokens count toward the output
+// cap, so without a low effort a long itinerary can stall or get truncated.
 
 const DEFAULT_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/openai';
-const DEFAULT_MODEL = 'gemini-2.5-flash';
+const DEFAULT_MODEL = 'gemini-3.8-flash';
+const DEFAULT_REASONING_EFFORT = 'low';
 const DEFAULT_EMBEDDING_MODEL = 'text-embedding-004';
 // Generous enough for a multi-day itinerary JSON, small enough to bound a runaway reply.
 const MAX_OUTPUT_TOKENS = 16384;
@@ -23,12 +29,18 @@ export function getAIKey(): string | undefined {
 export const AI_KEY_MISSING_MESSAGE =
   'AI is not configured. Set the GEMINI_API_KEY (or AI_API_KEY) secret for edge functions.';
 
-function resolveModel(requested?: string): string {
-  const override = Deno.env.get('AI_MODEL');
+// One model for every function, chosen here or by the AI_MODEL secret. The
+// per-function `model` values in request bodies are ignored: they were all
+// hardcoded to models that have since been retired.
+function resolveModel(): string {
+  return Deno.env.get('AI_MODEL') || DEFAULT_MODEL;
+}
+
+/** Reasoning effort to send, or undefined to send none (non-Gemini providers). */
+function resolveReasoningEffort(): string | undefined {
+  const override = Deno.env.get('AI_REASONING_EFFORT');
   if (override) return override;
-  if (!requested) return DEFAULT_MODEL;
-  // Strip gateway-style vendor prefixes, e.g. "google/gemini-2.5-flash".
-  return requested.includes('/') ? requested.split('/').pop()! : requested;
+  return Deno.env.get('AI_BASE_URL') ? undefined : DEFAULT_REASONING_EFFORT;
 }
 
 function resolveEmbeddingModel(requested?: string): string {
@@ -68,7 +80,9 @@ export async function aiFetch(init: RequestInit): Promise<Response> {
   if (typeof body === 'string') {
     try {
       const parsed = JSON.parse(body);
-      parsed.model = resolveModel(parsed.model);
+      parsed.model = resolveModel();
+      const effort = resolveReasoningEffort();
+      if (effort && parsed.reasoning_effort == null) parsed.reasoning_effort = effort;
       // Hard ceiling on output size (cost guard); callers may ask for less.
       parsed.max_tokens = Math.min(Number(parsed.max_tokens) || MAX_OUTPUT_TOKENS, MAX_OUTPUT_TOKENS);
       if (Array.isArray(parsed.tools)) parsed.tools = sanitizeSchema(parsed.tools);
