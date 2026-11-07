@@ -10,6 +10,8 @@
 //   AI_BASE_URL      — defaults to Gemini's OpenAI-compatible endpoint
 //   AI_MODEL         — defaults to gemini-3.8-flash; applies to every function
 //   AI_REASONING_EFFORT — minimal | low | medium | high (Gemini default here: low)
+//   AI_FALLBACK_MODEL — tried when the main model is overloaded
+//                       (defaults to gemini-3.5-flash-lite on Gemini; "none" disables)
 //
 // gemini-2.5-flash was deprecated on 2026-11-02 and returns 404 for new API
 // keys. Gemini 3.x always "thinks", and thinking tokens count toward the output
@@ -18,6 +20,10 @@
 const DEFAULT_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/openai';
 const DEFAULT_MODEL = 'gemini-3.8-flash';
 const DEFAULT_REASONING_EFFORT = 'low';
+const DEFAULT_FALLBACK_MODEL = 'gemini-3.5-flash-lite';
+// Overloaded / rate-limited / transient upstream errors worth another attempt.
+const RETRYABLE_STATUS = new Set([429, 500, 502, 503, 504]);
+const RETRY_DELAY_MS = 1500;
 const DEFAULT_EMBEDDING_MODEL = 'text-embedding-004';
 // Generous enough for a multi-day itinerary JSON, small enough to bound a runaway reply.
 const MAX_OUTPUT_TOKENS = 16384;
@@ -34,6 +40,13 @@ export const AI_KEY_MISSING_MESSAGE =
 // hardcoded to models that have since been retired.
 function resolveModel(): string {
   return Deno.env.get('AI_MODEL') || DEFAULT_MODEL;
+}
+
+/** Model to try after the main one is overloaded, or undefined for none. */
+function resolveFallbackModel(): string | undefined {
+  const override = Deno.env.get('AI_FALLBACK_MODEL');
+  if (override) return override === 'none' ? undefined : override;
+  return Deno.env.get('AI_BASE_URL') ? undefined : DEFAULT_FALLBACK_MODEL;
 }
 
 /** Reasoning effort to send, or undefined to send none (non-Gemini providers). */
@@ -76,27 +89,42 @@ export async function aiFetch(init: RequestInit): Promise<Response> {
 
   const baseUrl = getBaseUrl();
 
-  let body = init.body;
-  if (typeof body === 'string') {
-    try {
-      const parsed = JSON.parse(body);
-      parsed.model = resolveModel();
-      const effort = resolveReasoningEffort();
-      if (effort && parsed.reasoning_effort == null) parsed.reasoning_effort = effort;
-      // Hard ceiling on output size (cost guard); callers may ask for less.
-      parsed.max_tokens = Math.min(Number(parsed.max_tokens) || MAX_OUTPUT_TOKENS, MAX_OUTPUT_TOKENS);
-      if (Array.isArray(parsed.tools)) parsed.tools = sanitizeSchema(parsed.tools);
-      body = JSON.stringify(parsed);
-    } catch {
-      // Non-JSON body — send as-is.
-    }
-  }
-
   const headers = new Headers(init.headers);
   headers.set('Authorization', `Bearer ${key}`);
   headers.set('Content-Type', 'application/json');
+  const url = `${baseUrl}/chat/completions`;
 
-  return fetch(`${baseUrl}/chat/completions`, { ...init, headers, body });
+  let parsed: Record<string, unknown> | null = null;
+  if (typeof init.body === 'string') {
+    try {
+      parsed = JSON.parse(init.body);
+    } catch {
+      parsed = null; // Non-JSON body — send as-is, no model handling.
+    }
+  }
+  if (!parsed) return fetch(url, { ...init, headers });
+
+  const effort = resolveReasoningEffort();
+  if (effort && parsed.reasoning_effort == null) parsed.reasoning_effort = effort;
+  // Hard ceiling on output size (cost guard); callers may ask for less.
+  parsed.max_tokens = Math.min(Number(parsed.max_tokens) || MAX_OUTPUT_TOKENS, MAX_OUTPUT_TOKENS);
+  if (Array.isArray(parsed.tools)) parsed.tools = sanitizeSchema(parsed.tools);
+
+  // Main model twice (a 503 "high demand" often clears in a second), then the
+  // fallback model once. Only failures before any output is streamed are retried.
+  const main = resolveModel();
+  const fallback = resolveFallbackModel();
+  const attempts = [main, main, ...(fallback && fallback !== main ? [fallback] : [])];
+
+  let res: Response | undefined;
+  for (let i = 0; i < attempts.length; i++) {
+    if (i > 0) await new Promise((r) => setTimeout(r, RETRY_DELAY_MS));
+    res = await fetch(url, { ...init, headers, body: JSON.stringify({ ...parsed, model: attempts[i] }) });
+    if (res.ok || !RETRYABLE_STATUS.has(res.status) || i === attempts.length - 1) return res;
+    console.warn(`AI ${attempts[i]} returned ${res.status}; retrying (${i + 1}/${attempts.length - 1})`);
+    await res.body?.cancel().catch(() => {});
+  }
+  return res!;
 }
 
 /**
