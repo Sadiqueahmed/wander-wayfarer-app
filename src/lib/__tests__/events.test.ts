@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activeEvents, daysBetween, eventLifecycle, formatEventDates, todayIST } from "@/lib/events/lifecycle";
+import { activeEvents, daysBetween, eventLifecycle, formatEventDates, festivalWhen, todayIST } from "@/lib/events/lifecycle";
 import type { NortheastEvent } from "@/types/event";
 
 describe("todayIST", () => {
@@ -47,5 +47,19 @@ describe("formatEventDates", () => {
     expect(formatEventDates(ev("a", "2027-02-26", "2027-02-26"))).toBe("Feb 26, 2027");
     expect(formatEventDates(ev("b", "2026-12-01", "2026-12-10"))).toBe("Dec 1–10, 2026");
     expect(formatEventDates(ev("c", "2026-11-30", "2026-12-02"))).toBe("Nov 30 – Dec 2, 2026");
+  });
+});
+
+describe("festivalWhen", () => {
+  // 2026-11-07 10:00 IST
+  const now = new Date("2026-11-07T04:30:00Z");
+  const e = (start_date: string, end_date: string) => ({ start_date, end_date });
+
+  it("says when a festival is live", () => {
+    expect(festivalWhen(e("2026-11-05", "2026-11-09"), now)).toBe("Happening now");
+  });
+  it("counts days to the start", () => {
+    expect(festivalWhen(e("2026-11-08", "2026-11-10"), now)).toBe("Starts tomorrow");
+    expect(festivalWhen(e("2026-12-01", "2026-12-10"), now)).toBe("In 24 days");
   });
 });

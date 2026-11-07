@@ -82,9 +82,12 @@
   - **C, colours:** a codemod moved ~1,300 hardcoded colours (hex/rgb/hsl classes and inline styles) onto tokens. New `brand` token and an earth-tone categorical palette (`src/lib/palette.ts`) for map paint, pins, state colours, presence and stamps. Mapbox popups follow the theme. PDF/Word exports keep fixed print colours.
   - **D, dark mode on:** `DARK_MODE_ENABLED`, Light/Dark/Match-device menu in the header and the mobile menu, no-flash script in `index.html`. The footer stays espresso, and solid fills use `*-foreground` text.
   - Checked: 12 pages × light/dark × 1280/375 with axe, no horizontal scroll and no page errors. Explore went 120 → 0 contrast failures, home 30 → 1. Remaining a11y items (P10.5): Guides in dark (15, mostly its filter tabs), 4 unlabelled icon buttons and 2 avatar links on Community, 1 icon button on the place page and planner, and the home carousel's keyboard scroll.
-- [ ] **P2.5 Home redesign.**
-  - Guests: editorial hero, trip templates, festivals, community places and stays.
-  - Signed in: active trip, road alerts on the route, next festival, club activity.
+- [x] **P2.5 Home redesign.** Done 2026-11-07.
+  - **Guests:** editorial split hero (headline, destination search → planner, this month's riding conditions), 4 starter road trips (`src/data/tripTemplates.ts`, credited photos, permit note; open `/plan?from=&to=`), featured places (top-rated `is_featured` destinations, de-duplicated), the next 4 festivals with "Plan a trip around this", verified stays (honest empty state; 0 verified today), and an espresso community band with the latest place-tagged posts.
+  - **Signed in:** greeting + quick links (Plan, Road & SOS, Stays), active/next trip, active road reports with ones mentioning the trip's start/end first ("On your route"), next festival, and posts/events from joined clubs. Every panel has an empty state that invites a contribution.
+  - Data in `src/hooks/useHome.ts`, built from the P2.2 kit. Old home components removed (GuestHero, SeasonalShowcase, TravelManifesto, FestivalSpotlight, ExpeditionAnchor, TelemetryHub, QuickActions, SavedExpeditions), plus the home Newsletter band (invisible "exclusive deals" text, hot-linked Unsplash photo; the footer keeps a signup). The P2.4 carousel a11y item goes with it. SEO drops the SearchAction that pointed at a `?q=` search that doesn't exist.
+  - Checked: axe 0 in light/dark at 1280/375, guest and signed-in (fake session); no horizontal scroll, no page errors. Tests for `festivalWhen` and the templates.
+  - Found: `/plan?trip=<id>` (used by profile trip cards) isn't handled by the planner, so the home trip card links to My trips for now (P4.1). Road alerts match by place name until trips store route geometry (P7.2). One public post reads like a scam ("disable your credit card…"); it's kept off the home teaser but needs moderation (P6). The footer still says "exclusive deals" and "AI-powered" (copy pass).
 
 ## Phase 3 — Explore
 - [ ] **P3.1 Unified `/explore`** (map + list) merging `/destinations` and `/northeast`. Filters: state, type, season, rider-friendly.
