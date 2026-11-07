@@ -21,7 +21,6 @@ import { cn } from "@/lib/utils";
 // Hover prefetch — warms the lazy chunk so route transitions feel instant.
 const ROUTE_PREFETCH: Record<string, () => Promise<unknown>> = {
   "/plan": () => import("@/pages/PlanTrip"),
-  "/ai-planner": () => import("@/pages/AIPlanner"),
   "/destinations": () => import("@/pages/Destinations"),
   "/guides": () => import("@/pages/Guides"),
   "/community": () => import("@/pages/Community"),
@@ -92,7 +91,6 @@ const Header = () => {
     { name: "Stays", href: "/stays" },
     { name: "Guides", href: "/guides" },
     { name: "Community", href: "/community" },
-    { name: "AI Planner", href: "/ai-planner" },
   ];
 
   return (

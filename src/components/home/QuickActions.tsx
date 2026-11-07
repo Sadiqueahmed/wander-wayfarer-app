@@ -9,7 +9,7 @@ const ACTIONS = [
     icon: Sparkles,
     label: "AI Itinerary Generator",
     description: "Get a smart day-by-day route in seconds",
-    href: "/ai-planner",
+    href: "/plan",
     accent: "#D97706",
   },
   {
@@ -21,9 +21,9 @@ const ACTIONS = [
   },
   {
     icon: Tent,
-    label: "Campendium Wild Campsites",
-    description: "BYOT spots with GPS & reviews",
-    href: "/campendium",
+    label: "Stays & Camps",
+    description: "Homestays, camps & guesthouses",
+    href: "/stays",
     accent: "#2563EB",
   },
   {

@@ -171,7 +171,7 @@ wander-wayfarer-app/
 │   ├── hooks/               # Custom React hooks (useTrips, useCopilot)
 │   ├── lib/                 # Utilities (PDF Export, AI Streams, MapsService)
 │   ├── store/               # Zustand state management
-│   └── pages/               # Route components (AIPlanner, Northeast, Campendium)
+│   └── pages/               # Route components (PlanTrip, Northeast, Stays)
 │
 ├── supabase/
 │   ├── functions/           # Deno Edge Functions

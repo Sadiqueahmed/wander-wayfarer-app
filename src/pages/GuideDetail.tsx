@@ -278,7 +278,7 @@ const GuideDetail = () => {
                 <p className="text-sm text-muted-foreground">Load this guide into the AI Planner and customize it to your dates and preferences.</p>
               </div>
               <Button
-                onClick={() => navigate(`/ai-planner?destination=${encodeURIComponent(guide.destination_preload)}`)}
+                onClick={() => navigate(`/plan?to=${encodeURIComponent(guide.destination_preload)}`)}
                 className="gap-1.5 w-full sm:w-auto shrink-0"
               >
                 <ArrowRight className="h-4 w-4" /> Load Itinerary

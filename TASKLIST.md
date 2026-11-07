@@ -45,8 +45,15 @@
   - Stays: `demoStays.ts` and all `is_demo` code removed. TelemetryHub needed no change (already real or labelled "not live").
   - Also found and fixed: 53 unverified mechanics in `emergencyMechanics.ts` deleted (the directory now shows 112 plus an empty state; real help points are P7.3); fake ratings on `/northeast` destinations; "4 UNESCO sites" → 3; Ziro is on the tentative list, not a World Heritage Site.
   - New shared `EmptyState` component (P2.2 restyles it on tokens).
-- [ ] **P1.2 Delete `/ai-planner` (mock) and `/campendium`.** Redirect `/ai-planner → /plan` and `/campendium → /stays`.
-- [ ] **P1.3 Delete `/reputation`, Regional Soundscapes and the "Hidden Gem Unlock".** Add a migration that drops the unused `user_streaks`, `challenges`, `challenge_participants`, `comment_reactions` and `bookmark_collections`.
+- [x] **P1.2 Delete `/ai-planner` (mock) and `/campendium`.** Redirect `/ai-planner → /plan` and `/campendium → /stays`. Done 2026-11-07.
+  - Both pages deleted, plus `ShareButton` and `ExportPdfButton` (only Campendium used them).
+  - `/ai-planner?destination=X` redirects to `/plan?to=X`; every "Plan with AI" button now goes to `/plan?to=X`. `/plan` drops the query today because `useTripPrefill` is never called; P4.5 wires it.
+  - Header, footer, home quick actions and mobile nav links updated; the assistant's knowledge base no longer mentions either page (re-run `kb-ingest` after the function deploy).
+- [x] **P1.3 Delete `/reputation`, Regional Soundscapes and the "Hidden Gem Unlock".** Add a migration that drops the unused `user_streaks`, `challenges`, `challenge_participants`, `comment_reactions` and `bookmark_collections`. Done 2026-11-07.
+  - `/reputation` redirects to `/community`. Soundscapes and the Hidden Gem Unlock badges are gone from `/northeast` (and its jump nav).
+  - Migration `20261107140000_drop_unused_gamification.sql` applied: it also drops `checkin_streak()` and the empty `post_bookmarks.collection_id`. Production had 1 streak row and 4 seed challenges; the rest were empty.
+  - `types.ts` regenerated from production (it also picked up `api_usage`, `api_guest_usage`, `road_scrape_cache` and `sos_push_log`, which were missing).
+  - The `kb-ingest` help content no longer mentions challenges, the leaderboard or buddy matching (re-run `kb-ingest` after the function deploy).
 - [ ] **P1.4 DiagnosticsPanel and `console.log`s run in development builds only.**
 
 ## Phase 2 — Brand & design system (warm editorial)

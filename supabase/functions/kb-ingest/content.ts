@@ -18,11 +18,11 @@ export const HELP_ARTICLES: HelpArticle[] = [
 Main areas of the app:
 - Home (/) — search a destination and start a trip.
 - Plan Trip (/plan) — the full planner: route, stops, day-by-day itinerary, AI itinerary, Trip Co-Pilot, weather, rentals, export and share.
-- AI Planner (/ai-planner) — quick AI trip suggestions.
+- Stays (/stays) — homestays, camps and guesthouses on a map and list.
 - Destinations (/destinations) — browse and open destination pages.
 - Northeast India (/northeast) — permits, ILP check gates, Road-Watch, local pilots, cultural spotlights, survival mode.
 - Guides (/guides) — long-form traveller guides, and /guides/write to publish your own.
-- Community (/community) — feed, groups, challenges, events, leaderboard, biker rides.
+- Community (/community) — feed, groups, events, biker rides.
 - Profile (/profile) — saved trips, travel diary, garage badges, document vault, permit tracker.
 - Messages (/messages) — direct messages with friends.
 - Saved (/saved) — posts you bookmarked.`,
@@ -122,13 +122,11 @@ SOS sends an alert with your location to travellers within about 50 km and opens
   },
   {
     id: 'destinations',
-    title: 'Destinations and Campendium',
+    title: 'Destinations',
     url: '/destinations',
     body: `Destinations (/destinations) lists Northeast places with photos, description, best time to visit, entry fee, typical duration, highlights and rating. Filters cover category and featured places, and search matches name or location.
 
-A destination page shows nearby places within about 100 km and a "Plan Visit" action that opens the planner with that destination pre-filled.
-
-Campendium (/campendium) is a split-screen map-and-list view for browsing camping and stay spots.`,
+A destination page shows nearby places within about 100 km and a "Plan Visit" action that opens the planner with that destination pre-filled.`,
   },
   {
     id: 'guides',
@@ -140,11 +138,11 @@ Signed-in travellers can publish their own at /guides/write, with a cover image,
   },
   {
     id: 'community',
-    title: 'Community: feed, groups, challenges and events',
+    title: 'Community: feed, groups and events',
     url: '/community',
     body: `Community (/community) is the social side of TripWeave: a chronological feed with photos, videos, moods, locations and polls; hashtags you can tap to filter; reactions and threaded comments; stories that expire; and a "new posts" pill when fresh posts arrive.
 
-There are also groups and topic rooms, weekly travel challenges with progress and rewards, an events calendar with RSVPs, a reach leaderboard, buddy matching by shared interests, and Bikerhood for organising rides. Friend requests, presence dots and the notification bell keep track of activity.`,
+There are also groups and topic rooms, an events calendar with RSVPs, and Bikerhood for organising rides. Friend requests, presence dots and the notification bell keep track of activity.`,
   },
   {
     id: 'profile',

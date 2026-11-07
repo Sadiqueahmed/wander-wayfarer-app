@@ -45,14 +45,14 @@ const TABS: NavTab[] = [
     label: "Explore",
     icon: Map,
     path: "/northeast",
-    matchPaths: ["/northeast", "/destinations", "/campendium", "/guides", "/stays"],
+    matchPaths: ["/northeast", "/destinations", "/guides", "/stays"],
   },
   {
     key: "plan",
     label: "Plan",
     icon: Route,
     path: "/plan",
-    matchPaths: ["/plan", "/ai-planner", "/offline"],
+    matchPaths: ["/plan", "/offline"],
   },
   {
     key: "hearth",

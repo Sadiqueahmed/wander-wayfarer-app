@@ -4,7 +4,6 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import NortheastCulturalMap from "@/components/northeast/NortheastCulturalMap";
 import LanguageEtiquetteHelper from "@/components/northeast/LanguageEtiquetteHelper";
-import RegionalSoundscapes from "@/components/northeast/RegionalSoundscapes";
 import PitStopLayer from "@/components/northeast/PitStopLayer";
 import CheckpointTracker from "@/components/northeast/CheckpointTracker";
 import IlpCheckGateMap from "@/components/northeast/IlpCheckGateMap";
@@ -16,7 +15,7 @@ import { PLACE_PHOTOS } from "@/data/placePhotos";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Star, MapPin, Calendar, Users, Camera, Mountain, TreePine, ZoomIn, Music, Coffee, FileCheck, Gem, ShieldCheck, Compass } from "lucide-react";
+import { Star, MapPin, Calendar, Users, Camera, Mountain, TreePine, ZoomIn, Coffee, FileCheck, ShieldCheck, Compass } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 /* ─── Stagger animation presets ─── */
@@ -55,20 +54,18 @@ const Northeast = () => {
 
   // Quick jump nav items
   const sections = [
-    { id: "soundscapes", label: "Soundscapes", icon: Music },
     { id: "cultural-map", label: "Cultural Map", icon: MapPin },
     { id: "pit-stops", label: "Pit Stops", icon: Coffee },
     { id: "checkpoints", label: "Checkpoints", icon: FileCheck },
     { id: "ilp-gates", label: "ILP Check Gates", icon: ShieldCheck },
     { id: "destinations", label: "Destinations", icon: Star },
-    { id: "hidden-gems", label: "Hidden Gems", icon: Gem },
   ];
 
   return (
     <div className="min-h-screen bg-[#FAF7F2]">
       <SEO
-        title="Northeast India — Cultures, Pit Stops & Hidden Gems"
-        description="Discover the Seven Sisters: cultural maps, regional soundscapes, biker pit stops, checkpoints, and hidden gems across Northeast India."
+        title="Northeast India — Cultures, Pit Stops & Permits"
+        description="Discover the Seven Sisters: cultural maps, biker pit stops, checkpoints and ILP gates across Northeast India."
       />
       <Header />
 
@@ -103,7 +100,7 @@ const Northeast = () => {
             <Button
               size="lg"
               className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-full px-8 shadow-lg shadow-emerald-900/30"
-              onClick={() => navigate("/ai-planner")}
+              onClick={() => navigate("/plan")}
             >
               Plan Your Journey
             </Button>
@@ -154,11 +151,6 @@ const Northeast = () => {
           </div>
         </div>
       </nav>
-
-      {/* ═══ 1. Regional Soundscapes ═══ */}
-      <div id="soundscapes">
-        <RegionalSoundscapes />
-      </div>
 
       {/* ═══ 2. Cultural Map ═══ */}
       <section id="cultural-map" className="py-20 bg-[#F5F0EA]">
@@ -309,7 +301,7 @@ const Northeast = () => {
                       <Button
                         className="flex-1 bg-[#14120F] hover:bg-[#2a2520] text-white rounded-full text-xs shadow-sm"
                         size="sm"
-                        onClick={() => navigate(`/ai-planner?destination=${encodeURIComponent(destination.name)}`)}
+                        onClick={() => navigate(`/plan?to=${encodeURIComponent(destination.name)}`)}
                       >
                         Plan Visit
                       </Button>
@@ -327,60 +319,6 @@ const Northeast = () => {
                 </Card>
               </motion.div>
             ))}
-          </motion.div>
-        </div>
-      </section>
-
-      {/* ═══ 6. Hidden Gems Teaser ═══ */}
-      <section id="hidden-gems" className="py-20 bg-gradient-to-b from-[#F5F0EA] to-[#FAF7F2]">
-        <div className="max-w-6xl mx-auto px-4 text-center">
-          <motion.div
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: "-60px" }}
-            variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.1 } } }}
-          >
-            <motion.div variants={fadeUp} className="inline-flex items-center gap-3 mb-5">
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-violet-500/15 to-purple-500/15 flex items-center justify-center border border-violet-200/40">
-                <Gem className="h-5 w-5 text-violet-600" />
-              </div>
-              <h2 className="font-display text-3xl sm:text-4xl text-[#14120F]">Hidden Gem Unlock System</h2>
-            </motion.div>
-
-            <motion.p variants={fadeUp} className="text-stone-500 text-base sm:text-lg max-w-2xl mx-auto mb-10 leading-relaxed">
-              Explore responsibly and earn badges for visiting off-the-beaten-path locations. Use Local Pilots and village homestays to earn Eco-Points.
-            </motion.p>
-
-            <motion.div
-              className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 sm:gap-4 max-w-3xl mx-auto mb-10"
-              variants={containerVariants}
-            >
-              {[
-                { emoji: "💎", name: "Hidden Gem Hunter", desc: "Visit 5+ secret spots", bg: "from-sky-50 to-cyan-50" },
-                { emoji: "🌿", name: "Eco Warrior", desc: "100+ eco-points", bg: "from-emerald-50 to-green-50" },
-                { emoji: "💗", name: "Local Champion", desc: "3+ Local Pilot trips", bg: "from-rose-50 to-pink-50" },
-                { emoji: "🏕️", name: "Digital Nomad", desc: "5+ village homestays", bg: "from-amber-50 to-orange-50" },
-                { emoji: "⭐", name: "Seven Sisters", desc: "Visit all 7 states", bg: "from-violet-50 to-purple-50" },
-              ].map((b) => (
-                <motion.div key={b.name} variants={cardVariants}>
-                  <Card className={`p-4 text-center bg-gradient-to-br ${b.bg} border border-stone-200/50 rounded-2xl hover:shadow-md hover:-translate-y-0.5 transition-all duration-300`}>
-                    <p className="text-3xl mb-2">{b.emoji}</p>
-                    <p className="text-xs font-semibold text-[#14120F]">{b.name}</p>
-                    <p className="text-[10px] text-stone-400 mt-0.5">{b.desc}</p>
-                  </Card>
-                </motion.div>
-              ))}
-            </motion.div>
-
-            <motion.div variants={fadeUp}>
-              <Button
-                size="lg"
-                className="bg-[#14120F] hover:bg-[#2a2520] text-white rounded-full px-10 shadow-sm"
-                onClick={() => navigate("/community")}
-              >
-                Start Earning Badges
-              </Button>
-            </motion.div>
           </motion.div>
         </div>
       </section>
@@ -456,7 +394,7 @@ const Northeast = () => {
             <Button
               size="lg"
               className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-full px-10 shadow-lg shadow-emerald-900/30"
-              onClick={() => navigate("/ai-planner")}
+              onClick={() => navigate("/plan")}
             >
               Start Planning
             </Button>
