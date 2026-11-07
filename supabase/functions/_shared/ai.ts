@@ -10,6 +10,7 @@
 //   AI_BASE_URL      — defaults to Gemini's OpenAI-compatible endpoint
 //   AI_MODEL         — defaults to gemini-3.8-flash; applies to every function
 //   AI_REASONING_EFFORT — minimal | low | medium | high (Gemini default here: low)
+//   AI_EMBEDDING_MODEL — defaults to gemini-embedding-2 (must return 3072 dims)
 //   AI_FALLBACK_MODEL — tried when the main model is overloaded
 //                       (defaults to gemini-3.5-flash-lite on Gemini; "none" disables)
 //
@@ -24,7 +25,10 @@ const DEFAULT_FALLBACK_MODEL = 'gemini-3.5-flash-lite';
 // Overloaded / rate-limited / transient upstream errors worth another attempt.
 const RETRYABLE_STATUS = new Set([429, 500, 502, 503, 504]);
 const RETRY_DELAY_MS = 1500;
-const DEFAULT_EMBEDDING_MODEL = 'text-embedding-004';
+// Must produce 3072-dim vectors: kb_chunks.embedding is vector(3072).
+// text-embedding-004 (768-dim) is retired. Override with AI_EMBEDDING_MODEL.
+const DEFAULT_EMBEDDING_MODEL = 'gemini-embedding-2';
+export const EMBEDDING_DIMS = 3072;
 // Generous enough for a multi-day itinerary JSON, small enough to bound a runaway reply.
 const MAX_OUTPUT_TOKENS = 16384;
 
@@ -56,8 +60,13 @@ function resolveReasoningEffort(): string | undefined {
   return Deno.env.get('AI_BASE_URL') ? undefined : DEFAULT_REASONING_EFFORT;
 }
 
+/** The embedding model in use; kb-ingest stores it with every chunk. */
+export function embeddingModel(): string {
+  return Deno.env.get('AI_EMBEDDING_MODEL') || DEFAULT_EMBEDDING_MODEL;
+}
+
 function resolveEmbeddingModel(requested?: string): string {
-  if (!requested) return DEFAULT_EMBEDDING_MODEL;
+  if (!requested) return embeddingModel();
   return requested.includes('/') ? requested.split('/').pop()! : requested;
 }
 
@@ -162,6 +171,10 @@ export async function aiEmbed(
   for (const item of data) ordered[item.index ?? 0] = item.embedding;
   if (ordered.some((v) => !Array.isArray(v))) {
     throw new Error('Embedding response was incomplete');
+  }
+  const wrong = ordered.find((v) => v.length !== EMBEDDING_DIMS);
+  if (wrong) {
+    throw new Error(`Embedding model ${resolvedModel} returned ${wrong.length} dims; expected ${EMBEDDING_DIMS}`);
   }
   return ordered;
 }
