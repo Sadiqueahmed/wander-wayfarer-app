@@ -76,37 +76,37 @@ const FestivalSpotlight = () => {
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: -12, scale: 0.97 }}
         transition={{ duration: 0.45, ease: EASE }}
-        className="relative rounded-2xl overflow-hidden border border-[#14120F]/[0.06]"
-        style={{ background: "#fff" }}
+        className="relative rounded-2xl overflow-hidden border border-foreground/[0.06]"
+        style={{ background: "hsl(var(--card))" }}
       >
         {/* Dismiss button */}
         <button
           onClick={dismiss}
-          className="absolute top-3 right-3 z-20 p-1.5 rounded-full bg-[#14120F]/5 hover:bg-[#14120F]/10 transition-colors"
+          className="absolute top-3 right-3 z-20 p-1.5 rounded-full bg-secondary/5 hover:bg-secondary/10 transition-colors"
           aria-label="Dismiss festival spotlight"
         >
-          <X className="h-3.5 w-3.5" style={{ color: "#14120F", opacity: 0.4 }} />
+          <X className="h-3.5 w-3.5" style={{ color: "hsl(var(--foreground))", opacity: 0.4 }} />
         </button>
 
         <div className="grid grid-cols-1 md:grid-cols-[280px_1fr] lg:grid-cols-[320px_1fr]">
           {/* Image (or a type-led tile when there's no authentic photo yet) */}
-          <div className="relative h-48 md:h-auto overflow-hidden" style={{ background: "linear-gradient(150deg, #2A2119 0%, #14120F 100%)" }}>
+          <div className="relative h-48 md:h-auto overflow-hidden" style={{ background: "linear-gradient(150deg, hsl(var(--espresso)) 0%, hsl(var(--espresso)) 100%)" }}>
             {festival.image_url ? (
               <>
                 <img src={festival.image_url} alt={festival.name} className="w-full h-full object-cover" loading="lazy" />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#14120F]/60 via-transparent to-transparent md:bg-gradient-to-r md:from-transparent md:to-white/10" />
+                <div className="absolute inset-0 bg-gradient-to-t from-espresso/60 via-transparent to-transparent md:bg-gradient-to-r md:from-transparent md:to-white/10" />
               </>
             ) : (
               <div className="absolute inset-0 flex flex-col justify-center px-6">
-                <Calendar className="h-6 w-6 text-[#F59E0B]/80 mb-3" />
-                <p className="font-display text-2xl leading-tight text-[#FAF7F2]">{festival.name}</p>
-                {festival.community && <p className="mt-1 text-xs text-[#FAF7F2]/50">{festival.community}</p>}
+                <Calendar className="h-6 w-6 text-brand/80 mb-3" />
+                <p className="font-display text-2xl leading-tight text-paper">{festival.name}</p>
+                {festival.community && <p className="mt-1 text-xs text-paper/50">{festival.community}</p>}
               </div>
             )}
 
             {/* Live countdown */}
-            <div className="absolute bottom-3 left-3 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#14120F]/70 backdrop-blur-sm">
-              <Clock className="h-3 w-3 text-[#F59E0B]" />
+            <div className="absolute bottom-3 left-3 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-secondary/70 backdrop-blur-sm">
+              <Clock className="h-3 w-3 text-brand" />
               <span className="text-xs font-mono tabular-nums font-semibold text-white">{countdown}</span>
             </div>
           </div>
@@ -114,19 +114,19 @@ const FestivalSpotlight = () => {
           {/* Content */}
           <div className="p-5 sm:p-6 flex flex-col justify-center">
             <div className="flex items-center gap-2 mb-2">
-              <span className="px-2 py-0.5 rounded-full bg-[#D97706]/10 text-[10px] font-semibold tracking-wide text-[#D97706]">
+              <span className="px-2 py-0.5 rounded-full bg-brand/10 text-[10px] font-semibold tracking-wide text-brand">
                 Editorial Spotlight
               </span>
-              <span className="text-[10px] font-mono tabular-nums text-[#14120F]/35">
+              <span className="text-[10px] font-mono tabular-nums text-foreground/35">
                 {festival.state}
               </span>
             </div>
 
-            <h3 className="font-display text-xl sm:text-2xl font-semibold mb-1.5" style={{ color: "#14120F" }}>
+            <h3 className="font-display text-xl sm:text-2xl font-semibold mb-1.5" style={{ color: "hsl(var(--foreground))" }}>
               {festival.name}
             </h3>
 
-            <div className="flex items-center gap-3 mb-3 text-xs" style={{ color: "#14120F", opacity: 0.5 }}>
+            <div className="flex items-center gap-3 mb-3 text-xs" style={{ color: "hsl(var(--foreground))", opacity: 0.5 }}>
               <span className="inline-flex items-center gap-1">
                 <MapPin className="h-3 w-3" />
                 {festival.venue}
@@ -137,10 +137,10 @@ const FestivalSpotlight = () => {
               </span>
             </div>
             {statusNote && (
-              <p className="-mt-2 mb-3 text-[11px]" style={{ color: "#B45309" }}>{statusNote}</p>
+              <p className="-mt-2 mb-3 text-[11px]" style={{ color: "hsl(var(--primary))" }}>{statusNote}</p>
             )}
 
-            <p className="text-[13px] leading-relaxed mb-5" style={{ color: "#14120F", opacity: 0.55 }}>
+            <p className="text-[13px] leading-relaxed mb-5" style={{ color: "hsl(var(--foreground))", opacity: 0.55 }}>
               {festival.summary}
             </p>
 
@@ -151,17 +151,17 @@ const FestivalSpotlight = () => {
                   href={festival.ticket_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 h-9 px-4 rounded-lg text-xs font-semibold border border-[#14120F]/10 hover:border-[#14120F]/20 transition-colors"
-                  style={{ color: "#14120F" }}
+                  className="inline-flex items-center gap-2 h-9 px-4 rounded-lg text-xs font-semibold border border-foreground/10 hover:border-foreground/20 transition-colors"
+                  style={{ color: "hsl(var(--foreground))" }}
                 >
-                  <Ticket className="h-3.5 w-3.5 text-[#D97706]" />
+                  <Ticket className="h-3.5 w-3.5 text-brand" />
                   Official tickets ↗
                 </a>
               )}
               <Button
                 onClick={weaveRoute}
                 className="h-9 px-4 rounded-lg text-xs font-semibold gap-2"
-                style={{ background: "#14120F", color: "#FAF7F2" }}
+                style={{ background: "hsl(var(--secondary))", color: "hsl(var(--paper))" }}
               >
                 <Compass className="h-3.5 w-3.5" />
                 Weave Route in TripWeave

@@ -18,9 +18,9 @@ const EASE: [number, number, number, number] = [0.25, 0.46, 0.45, 0.94];
 type SubTab = "rides" | "group-trips";
 
 const DIFFICULTY_STYLES: Record<string, { bg: string; text: string }> = {
-  Easy: { bg: "rgba(16, 185, 129, 0.1)", text: "#10B981" },
-  Moderate: { bg: "rgba(245, 158, 11, 0.1)", text: "#F59E0B" },
-  Challenging: { bg: "rgba(239, 68, 68, 0.1)", text: "#EF4444" },
+  Easy: { bg: "hsl(var(--safe) / 0.1)", text: "hsl(var(--safe))" },
+  Moderate: { bg: "hsl(var(--primary) / 0.1)", text: "hsl(var(--primary))" },
+  Challenging: { bg: "hsl(var(--danger) / 0.1)", text: "hsl(var(--danger))" },
 };
 
 const HearthRidesHub = () => {
@@ -36,7 +36,7 @@ const HearthRidesHub = () => {
       {/* Sub-tab Switcher: Rides | Group Trips */}
       <div
         className="inline-flex items-center rounded-xl p-1 gap-1"
-        style={{ background: "rgba(20, 18, 15, 0.06)" }}
+        style={{ background: "hsl(var(--foreground) / 0.06)" }}
       >
         {([
           { key: "rides" as SubTab, icon: Bike, label: "Pack Rides" },
@@ -47,11 +47,11 @@ const HearthRidesHub = () => {
             onClick={() => setSubTab(key)}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200"
             style={{
-              background: subTab === key ? "#FFFFFF" : "transparent",
-              color: subTab === key ? "#14120F" : "rgba(20, 18, 15, 0.5)",
+              background: subTab === key ? "hsl(var(--card))" : "transparent",
+              color: subTab === key ? "hsl(var(--foreground))" : "hsl(var(--foreground) / 0.5)",
               boxShadow:
                 subTab === key
-                  ? "0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04)"
+                  ? "var(--shadow-sm)"
                   : "none",
             }}
           >
@@ -67,8 +67,8 @@ const HearthRidesHub = () => {
           <div
             className="rounded-xl p-4"
             style={{
-              background: "#FFFFFF",
-              border: "1px solid rgba(20, 18, 15, 0.06)",
+              background: "hsl(var(--card))",
+              border: "1px solid hsl(var(--foreground) / 0.06)",
             }}
           >
             <CreateRideForm />
@@ -82,8 +82,8 @@ const HearthRidesHub = () => {
                   key={i}
                   className="space-y-3 p-5 rounded-xl"
                   style={{
-                    background: "#FFFFFF",
-                    border: "1px solid rgba(20, 18, 15, 0.06)",
+                    background: "hsl(var(--card))",
+                    border: "1px solid hsl(var(--foreground) / 0.06)",
                   }}
                 >
                   <Skeleton className="h-5 w-48" />
@@ -123,8 +123,8 @@ const HearthRidesHub = () => {
                   key={i}
                   className="rounded-xl overflow-hidden"
                   style={{
-                    background: "#FFFFFF",
-                    border: "1px solid rgba(20, 18, 15, 0.06)",
+                    background: "hsl(var(--card))",
+                    border: "1px solid hsl(var(--foreground) / 0.06)",
                   }}
                 >
                   <Skeleton className="h-40 w-full" />
@@ -150,8 +150,8 @@ const HearthRidesHub = () => {
                     key={trip.id}
                     className="rounded-xl overflow-hidden hover:shadow-md transition-shadow duration-300"
                     style={{
-                      background: "#FFFFFF",
-                      border: "1px solid rgba(20, 18, 15, 0.06)",
+                      background: "hsl(var(--card))",
+                      border: "1px solid hsl(var(--foreground) / 0.06)",
                     }}
                     initial={{ opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -170,7 +170,7 @@ const HearthRidesHub = () => {
                       <div className="flex items-start justify-between gap-2 mb-2">
                         <h3
                           className="text-sm font-semibold leading-snug flex-1"
-                          style={{ color: "#14120F" }}
+                          style={{ color: "hsl(var(--foreground))" }}
                         >
                           {trip.title}
                         </h3>
@@ -181,7 +181,7 @@ const HearthRidesHub = () => {
                           {trip.difficulty}
                         </span>
                       </div>
-                      <div className="flex items-center gap-3 text-xs mb-3" style={{ color: "rgba(20, 18, 15, 0.5)" }}>
+                      <div className="flex items-center gap-3 text-xs mb-3" style={{ color: "hsl(var(--foreground) / 0.5)" }}>
                         <span className="inline-flex items-center gap-1">
                           <Calendar className="h-3 w-3" />
                           {trip.start_date
@@ -200,8 +200,8 @@ const HearthRidesHub = () => {
                         onClick={() => joinTrip.mutate(trip.id)}
                         className="w-full px-3 py-2 rounded-lg text-xs font-medium transition-all duration-200"
                         style={{
-                          background: "#14120F",
-                          color: "#FAF7F2",
+                          background: "hsl(var(--secondary))",
+                          color: "hsl(var(--paper))",
                         }}
                       >
                         Join Expedition

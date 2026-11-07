@@ -8,6 +8,7 @@
  */
 
 import { useState } from "react";
+import { EARTH } from "@/lib/palette";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Award,
@@ -51,7 +52,7 @@ export const PASSPORT_STAMPS: PassportStamp[] = [
     elevationFt: 13700,
     coordinates: "27.5054° N, 92.1036° E",
     icon: Mountain,
-    color: "#1D4ED8",
+    color: EARTH.river,
     description: "Crossed the high alpine pass of Sela Lake under sub-zero mist.",
     lore: "Guarded by twin high-altitude lakes sacred to Tibetan Buddhists, Sela marks the legendary threshold into the Tawang Monpa realm.",
   },
@@ -63,7 +64,7 @@ export const PASSPORT_STAMPS: PassportStamp[] = [
     elevationFt: 4800,
     coordinates: "25.6022° N, 94.1167° E",
     icon: Award,
-    color: "#DC2626",
+    color: "hsl(var(--danger))",
     description: "Attended the Festival of Festivals at Kisama Heritage Village.",
     lore: "Celebrates the 17 indigenous tribes of Nagaland with roaring log drums, morung campfires, and the warrior king's song.",
   },
@@ -75,7 +76,7 @@ export const PASSPORT_STAMPS: PassportStamp[] = [
     elevationFt: 2520,
     coordinates: "24.5519° N, 93.8122° E",
     icon: Compass,
-    color: "#7C3AED",
+    color: EARTH.plum,
     description: "Cycled the perimeter of the world's only floating national park.",
     lore: "Home to ancient circular floating biomass islands (Phumdis) and the endangered dancing Sangai brow-antlered deer.",
   },
@@ -87,7 +88,7 @@ export const PASSPORT_STAMPS: PassportStamp[] = [
     elevationFt: 3100,
     coordinates: "25.2458° N, 91.6705° E",
     icon: Route,
-    color: "#059669",
+    color: "hsl(var(--safe))",
     description: "Descended the 3,500 stone steps to Nongriat Double Decker bridge.",
     lore: "Engineered over centuries by Khasi village elders weaving living Ficus elastica aerial roots across roaring monsoon ravines.",
   },
@@ -99,7 +100,7 @@ export const PASSPORT_STAMPS: PassportStamp[] = [
     elevationFt: 17800,
     coordinates: "28.0258° N, 88.7097° E",
     icon: Star,
-    color: "#0891B2",
+    color: EARTH.slate,
     description: "Reached the sacred glacial lake near the Tibetan Plateau.",
     lore: "Blessed by Guru Padmasambhava so that a portion of the water never freezes even in brutal sub-zero winter blizzards.",
   },
@@ -111,7 +112,7 @@ export const PASSPORT_STAMPS: PassportStamp[] = [
     elevationFt: 280,
     coordinates: "26.9632° N, 94.2541° E",
     icon: MapPin,
-    color: "#EA580C",
+    color: EARTH.clay,
     description: "Crossed the Brahmaputra ferry with bike to the world's river island.",
     lore: "The spiritual cradle of Neo-Vaishnavite culture, traditional mask-making, and pottery shaped by hand without potter wheels.",
   },
@@ -123,7 +124,7 @@ export const PASSPORT_STAMPS: PassportStamp[] = [
     elevationFt: 7100,
     coordinates: "22.6319° N, 93.0361° E",
     icon: Mountain,
-    color: "#2563EB",
+    color: EARTH.river,
     description: "Traversed the misty mountain ridges toward Phawngpui peak.",
     lore: "Revered as the abode of the gods, draped with wild mountain rhododendrons and cliffs overlooking rolling Myanmar valleys.",
   },
@@ -135,7 +136,7 @@ export const PASSPORT_STAMPS: PassportStamp[] = [
     elevationFt: 85,
     coordinates: "23.4983° N, 91.3197° E",
     icon: Shield,
-    color: "#9333EA",
+    color: EARTH.plum,
     description: "Sailed the Rudrasagar lake waters to the water fortress.",
     lore: "Built by Maharaja Bir Bikram Kishore Manikya as an aquatic palace blending Hindu and Islamic architectural mastery.",
   },
@@ -167,30 +168,30 @@ export const ExplorerPassport = ({ onPlanRoute, earned = {} }: ExplorerPassportP
       <div
         className="rounded-3xl p-6 sm:p-8 text-white relative overflow-hidden shadow-xl"
         style={{
-          background: "linear-gradient(135deg, #1C1917 0%, #14120F 50%, #292524 100%)",
-          border: "1px solid rgba(217, 119, 6, 0.35)",
+          background: "linear-gradient(135deg, hsl(var(--secondary)) 0%, hsl(var(--espresso)) 50%, hsl(var(--secondary)) 100%)",
+          border: "1px solid hsl(var(--brand) / 0.35)",
         }}
       >
         {/* Subtle Gold Foil Accent Ribbon */}
         <div
           className="absolute -right-16 -top-16 w-48 h-48 rounded-full blur-3xl opacity-20 pointer-events-none"
-          style={{ background: "#F59E0B" }}
+          style={{ background: "hsl(var(--brand))" }}
         />
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-mono tracking-widest uppercase text-amber-400 font-bold">
+              <span className="text-[10px] font-mono tracking-widest uppercase text-brand font-bold">
                 Your 8-state passport
               </span>
-              <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-400/10 text-amber-300 font-mono border border-amber-400/20">
+              <span className="text-[10px] px-2 py-0.5 rounded-full bg-brand/10 text-brand font-mono border border-brand/20">
                 8 STATES CIRCUIT
               </span>
             </div>
             <h3 className="text-xl sm:text-2xl font-bold tracking-tight font-serif text-white">
               Northeast Explorer Passport
             </h3>
-            <p className="text-xs text-stone-300 max-w-xl">
+            <p className="text-xs text-muted-foreground max-w-xl">
               One stamp for each Northeast state. Stamps for completed trips are on the way; for now, tap a state to read about it and plan a route there.
             </p>
           </div>
@@ -198,12 +199,12 @@ export const ExplorerPassport = ({ onPlanRoute, earned = {} }: ExplorerPassportP
           {/* Stamped Progress Pill */}
           <div className="p-3 sm:p-4 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md shrink-0 flex items-center gap-4">
             <div>
-              <p className="text-[10px] font-mono uppercase text-stone-400 tracking-wider">Stamps earned</p>
-              <p className="text-xl font-bold font-mono tabular-nums text-amber-400">
-                {earnedCount} <span className="text-xs text-stone-400 font-normal">/ {stamps.length} States</span>
+              <p className="text-[10px] font-mono uppercase text-muted-foreground tracking-wider">Stamps earned</p>
+              <p className="text-xl font-bold font-mono tabular-nums text-brand">
+                {earnedCount} <span className="text-xs text-muted-foreground font-normal">/ {stamps.length} States</span>
               </p>
             </div>
-            <div className="w-12 h-12 rounded-full border-2 border-amber-400/40 flex items-center justify-center font-mono font-bold text-xs text-white">
+            <div className="w-12 h-12 rounded-full border-2 border-brand/40 flex items-center justify-center font-mono font-bold text-xs text-white">
               {progressPercent}%
             </div>
           </div>
@@ -211,10 +212,10 @@ export const ExplorerPassport = ({ onPlanRoute, earned = {} }: ExplorerPassportP
 
         {/* State Circuit Progress Bar */}
         <div className="mt-6 pt-4 border-t border-white/10">
-          <div className="w-full bg-stone-800 rounded-full h-2 overflow-hidden">
+          <div className="w-full bg-secondary rounded-full h-2 overflow-hidden">
             <motion.div
               className="h-full rounded-full"
-              style={{ background: "linear-gradient(90deg, #D97706, #F59E0B)" }}
+              style={{ background: "linear-gradient(90deg, hsl(var(--brand)), hsl(var(--brand)))" }}
               initial={{ width: 0 }}
               animate={{ width: `${progressPercent}%` }}
               transition={{ duration: 0.8, ease: EASE }}
@@ -235,27 +236,27 @@ export const ExplorerPassport = ({ onPlanRoute, earned = {} }: ExplorerPassportP
               whileTap={{ scale: 0.98 }}
               className={`cursor-pointer rounded-2xl p-5 border relative transition-all duration-200 overflow-hidden ${
                 stamp.isEarned
-                  ? "bg-white border-stone-200 shadow-sm hover:border-amber-400/60 hover:shadow-md"
-                  : "bg-stone-100/60 border-stone-200/60 opacity-80 hover:opacity-100"
+                  ? "bg-card border-border shadow-sm hover:border-brand/60 hover:shadow-md"
+                  : "bg-muted/60 border-border/60 opacity-80 hover:opacity-100"
               }`}
             >
               {/* Checkpoint Status Indicator */}
               <div className="flex items-center justify-between gap-2 mb-3">
-                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-stone-600">
+                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-muted-foreground">
                   {stamp.state}
                 </span>
 
                 {stamp.isEarned ? (
                   <Badge
                     variant="outline"
-                    className="text-[9px] px-2 py-0.5 rounded-full font-mono bg-emerald-50 text-emerald-700 border-emerald-300 flex items-center gap-1"
+                    className="text-[9px] px-2 py-0.5 rounded-full font-mono bg-safe/10 text-safe border-safe flex items-center gap-1"
                   >
                     <CheckCircle2 className="h-3 w-3" /> INKED
                   </Badge>
                 ) : (
                   <Badge
                     variant="outline"
-                    className="text-[9px] px-2 py-0.5 rounded-full font-mono bg-stone-100 text-stone-500 border-stone-300 flex items-center gap-1"
+                    className="text-[9px] px-2 py-0.5 rounded-full font-mono bg-muted text-muted-foreground border-border flex items-center gap-1"
                   >
                     <Lock className="h-2.5 w-2.5" /> UNLOCKED
                   </Badge>
@@ -267,11 +268,11 @@ export const ExplorerPassport = ({ onPlanRoute, earned = {} }: ExplorerPassportP
                 <div
                   className={`w-20 h-20 rounded-full border-2 border-dashed flex flex-col items-center justify-center p-2 text-center transition-all ${
                     stamp.isEarned
-                      ? "border-amber-600 bg-amber-500/5 rotate-[-4deg]"
-                      : "border-stone-300 bg-stone-50"
+                      ? "border-brand bg-brand/5 rotate-[-4deg]"
+                      : "border-border bg-card"
                   }`}
                   style={{
-                    color: stamp.isEarned ? stamp.color : "#78716C",
+                    color: stamp.isEarned ? stamp.color: "hsl(var(--muted-foreground))",
                   }}
                 >
                   <span
@@ -291,12 +292,12 @@ export const ExplorerPassport = ({ onPlanRoute, earned = {} }: ExplorerPassportP
 
               {/* Title & Telemetry */}
               <div className="text-center mt-2">
-                <h4 className="text-sm font-bold text-stone-900 line-clamp-1">{stamp.checkpoint}</h4>
-                <p className="text-[11px] font-mono tabular-nums text-stone-500 mt-0.5">
+                <h4 className="text-sm font-bold text-foreground line-clamp-1">{stamp.checkpoint}</h4>
+                <p className="text-[11px] font-mono tabular-nums text-muted-foreground mt-0.5">
                   {stamp.elevationFt.toLocaleString()} ft • {stamp.coordinates}
                 </p>
                 {stamp.isEarned && stamp.earnedDate && (
-                  <p className="text-[10px] font-mono text-amber-700 font-medium mt-1">
+                  <p className="text-[10px] font-mono text-primary font-medium mt-1">
                     Stamped: {stamp.earnedDate}
                   </p>
                 )}
@@ -314,63 +315,63 @@ export const ExplorerPassport = ({ onPlanRoute, earned = {} }: ExplorerPassportP
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setSelectedStamp(null)}
-            className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 bg-espresso/70 backdrop-blur-sm flex items-center justify-center p-4"
           >
             <motion.div
               initial={{ scale: 0.9, y: 20 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.9, y: 20 }}
               onClick={(e) => e.stopPropagation()}
-              className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 space-y-6 shadow-2xl relative overflow-hidden"
+              className="bg-card rounded-3xl max-w-lg w-full p-6 sm:p-8 space-y-6 shadow-2xl relative overflow-hidden"
             >
               {/* Header */}
               <div className="flex items-start justify-between gap-4">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-mono uppercase tracking-widest text-amber-600 font-bold">
+                    <span className="text-[10px] font-mono uppercase tracking-widest text-primary font-bold">
                       {selectedStamp.state} Checkpoint
                     </span>
                     {selectedStamp.isEarned && (
-                      <Badge className="bg-emerald-500 text-white text-[10px] font-mono">
+                      <Badge className="bg-safe text-white text-[10px] font-mono">
                         VERIFIED IN PASSPORT
                       </Badge>
                     )}
                   </div>
-                  <h3 className="text-xl font-bold text-stone-950 font-serif">
+                  <h3 className="text-xl font-bold text-foreground font-serif">
                     {selectedStamp.checkpoint}
                   </h3>
                 </div>
 
                 {/* Cultural Seal Badge */}
-                <div className="px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-700 font-serif font-bold text-sm">
+                <div className="px-3 py-1.5 rounded-xl bg-brand/10 border border-brand/30 text-primary font-serif font-bold text-sm">
                   {selectedStamp.nativeScript}
                 </div>
               </div>
 
               {/* Telemetry Strip */}
-              <div className="grid grid-cols-2 gap-3 p-3 rounded-2xl bg-stone-50 border border-stone-200 text-xs font-mono">
+              <div className="grid grid-cols-2 gap-3 p-3 rounded-2xl bg-card border border-border text-xs font-mono">
                 <div>
-                  <p className="text-[10px] uppercase text-stone-600">Elevation</p>
-                  <p className="text-sm font-bold tabular-nums text-stone-900">
+                  <p className="text-[10px] uppercase text-muted-foreground">Elevation</p>
+                  <p className="text-sm font-bold tabular-nums text-foreground">
                     {selectedStamp.elevationFt.toLocaleString()} ft
                   </p>
                 </div>
                 <div>
-                  <p className="text-[10px] uppercase text-stone-600">Coordinates</p>
-                  <p className="text-xs font-bold text-stone-900 tracking-tight">
+                  <p className="text-[10px] uppercase text-muted-foreground">Coordinates</p>
+                  <p className="text-xs font-bold text-foreground tracking-tight">
                     {selectedStamp.coordinates}
                   </p>
                 </div>
               </div>
 
               {/* Lore & Historical Context */}
-              <div className="space-y-3 text-xs leading-relaxed text-stone-700">
-                <p className="font-medium text-stone-900">{selectedStamp.description}</p>
-                <div className="p-3.5 rounded-xl bg-amber-50/60 border border-amber-200/50 space-y-1">
-                  <p className="text-[10px] uppercase font-mono font-bold text-amber-800 flex items-center gap-1">
+              <div className="space-y-3 text-xs leading-relaxed text-muted-foreground">
+                <p className="font-medium text-foreground">{selectedStamp.description}</p>
+                <div className="p-3.5 rounded-xl bg-primary/60 border border-primary/50 space-y-1">
+                  <p className="text-[10px] uppercase font-mono font-bold text-primary flex items-center gap-1">
                     <Sparkles className="h-3 w-3" /> Historical & Cultural Lore
                   </p>
-                  <p className="text-stone-700">{selectedStamp.lore}</p>
+                  <p className="text-muted-foreground">{selectedStamp.lore}</p>
                 </div>
               </div>
 
@@ -390,7 +391,7 @@ export const ExplorerPassport = ({ onPlanRoute, earned = {} }: ExplorerPassportP
                       onPlanRoute(selectedStamp.checkpoint);
                       setSelectedStamp(null);
                     }}
-                    className="rounded-xl text-xs bg-[#14120F] text-white hover:bg-stone-800 gap-1.5"
+                    className="rounded-xl text-xs bg-secondary text-white hover:bg-secondary gap-1.5"
                   >
                     <Route className="h-3.5 w-3.5" />
                     Weave Route to Checkpoint

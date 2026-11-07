@@ -59,6 +59,7 @@ export default {
 				},
 				// Warm editorial palette (values in src/index.css)
 				paper: 'hsl(var(--paper))',
+				brand: 'hsl(var(--brand))',
 				espresso: 'hsl(var(--espresso))',
 				forest: {
 					DEFAULT: 'hsl(var(--forest))',

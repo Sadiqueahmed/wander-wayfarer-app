@@ -39,3 +39,11 @@ describe('dayCount', () => {
   it('counts both ends', () => expect(dayCount('2027-03-12', '2027-03-15')).toBe(4));
   it('is null for a reversed range', () => expect(dayCount('2027-03-15', '2027-03-12')).toBeNull());
 });
+
+import { CATEGORICAL, categoricalFor } from '../palette';
+describe('categoricalFor', () => {
+  it('is stable and always from the palette', () => {
+    expect(categoricalFor('abc')).toBe(categoricalFor('abc'));
+    expect(CATEGORICAL).toContain(categoricalFor('some-user-id'));
+  });
+});

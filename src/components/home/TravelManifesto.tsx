@@ -35,8 +35,8 @@ const TravelManifesto = () => {
           className="w-full h-full object-cover"
           loading="lazy"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#14120F]/92 via-[#14120F]/80 to-[#14120F]/65" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#14120F]/40 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-r from-espresso/92 via-espresso/80 to-espresso/65" />
+        <div className="absolute inset-0 bg-gradient-to-t from-espresso/40 to-transparent" />
       </div>
 
       <div className="relative z-10 container mx-auto px-4 sm:px-6 lg:px-8">
@@ -50,7 +50,7 @@ const TravelManifesto = () => {
             className="mb-6"
           >
             <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.06] backdrop-blur-sm border border-white/[0.08] text-[10px] font-semibold tracking-[0.14em] uppercase text-white/60">
-              <Compass className="h-3 w-3 text-[#D97706]" />
+              <Compass className="h-3 w-3 text-brand" />
               The Overland Philosophy
             </span>
           </motion.div>
@@ -67,7 +67,7 @@ const TravelManifesto = () => {
             <em
               className="not-italic"
               style={{
-                background: "linear-gradient(135deg, #D97706, #F59E0B)",
+                background: "linear-gradient(135deg, hsl(var(--brand)), hsl(var(--brand)))",
                 WebkitBackgroundClip: "text",
                 WebkitTextFillColor: "transparent",
               }}
@@ -105,9 +105,9 @@ const TravelManifesto = () => {
               >
                 <div
                   className="inline-flex items-center justify-center w-10 h-10 rounded-xl mb-4"
-                  style={{ background: "rgba(217, 119, 6, 0.12)" }}
+                  style={{ background: "hsl(var(--brand) / 0.12)" }}
                 >
-                  <p.icon className="h-5 w-5 text-[#D97706]" />
+                  <p.icon className="h-5 w-5 text-brand" />
                 </div>
 
                 <h3 className="font-display text-base font-semibold text-white mb-2">

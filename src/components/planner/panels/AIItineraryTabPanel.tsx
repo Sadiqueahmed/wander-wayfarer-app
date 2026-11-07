@@ -117,13 +117,13 @@ export default function AIItineraryTabPanel({
                 <CardContent className="space-y-2 text-sm">
                   {day.morning?.activity && (
                     <div className="flex gap-2">
-                      <span className="font-medium text-amber-500 w-20 shrink-0">Morning</span>
+                      <span className="font-medium text-brand w-20 shrink-0">Morning</span>
                       <span>{day.morning.activity}{day.morning.time ? ` (${day.morning.time})` : ''}</span>
                     </div>
                   )}
                   {day.afternoon?.activity && (
                     <div className="flex gap-2">
-                      <span className="font-medium text-blue-500 w-20 shrink-0">Afternoon</span>
+                      <span className="font-medium text-river w-20 shrink-0">Afternoon</span>
                       <span>{day.afternoon.activity}{day.afternoon.time ? ` (${day.afternoon.time})` : ''}</span>
                     </div>
                   )}
@@ -135,7 +135,7 @@ export default function AIItineraryTabPanel({
                   )}
                   {day.accommodation?.suggestion && (
                     <div className="flex gap-2 pt-1 border-t">
-                      <span className="font-medium text-emerald-500 w-20 shrink-0">Stay</span>
+                      <span className="font-medium text-safe w-20 shrink-0">Stay</span>
                       <span>{day.accommodation.suggestion}
                         {day.accommodation.estimated_cost ? ` — ₹${day.accommodation.estimated_cost.toLocaleString('en-IN')}` : ''}</span>
                     </div>
@@ -146,7 +146,7 @@ export default function AIItineraryTabPanel({
                     </p>
                   )}
                   {day.permit_note && (
-                    <p className="text-xs text-amber-600 bg-amber-50 dark:bg-amber-950/30 rounded p-2 mt-1">
+                    <p className="text-xs text-primary bg-primary/10  rounded p-2 mt-1">
                       <FileCheck className="inline h-3 w-3 mr-1" aria-hidden="true" />{day.permit_note}
                     </p>
                   )}

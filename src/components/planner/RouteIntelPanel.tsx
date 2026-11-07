@@ -55,12 +55,12 @@ import { formatClock } from "@/lib/route-intel/daylight";
 import { VEHICLE_LABELS, asVehicleKind, type VehicleKind } from "@/lib/route-intel/vehicle";
 import { buildGpx, downloadGpx, gpxFilename } from "@/lib/route-intel/gpx";
 
-const INK = "#14120F";
-const MUTED = "rgba(20, 18, 15, 0.5)";
-const FAINT = "rgba(20, 18, 15, 0.12)";
-const AMBER = "#D97706";
-const SERIOUS = "#B91C1C";
-const WARNING = "#B45309";
+const INK = "hsl(var(--foreground))";
+const MUTED = "hsl(var(--muted-foreground))";
+const FAINT = "hsl(var(--border))";
+const AMBER = "hsl(var(--brand))";
+const SERIOUS = "hsl(var(--danger))";
+const WARNING = "hsl(var(--primary))";
 
 const fmtM = (m: number) => `${Math.round(m).toLocaleString("en-IN")} m`;
 const fmtKm = (km: number) => `${Math.round(km).toLocaleString("en-IN")} km`;
@@ -213,7 +213,7 @@ function ElevationProfile({ profile, days }: { profile: ProfilePoint[]; days: Dr
               top: 0,
               transform: pct(hp.alongKm) > 60 ? "translateX(calc(-100% - 8px))" : "translateX(8px)",
               background: INK,
-              color: "#FAF7F2",
+              color: "hsl(var(--paper))",
             }}
           >
             km {Math.round(hp.alongKm)} · {fmtM(hp.elevM)}
@@ -242,13 +242,13 @@ function Alert({
   return (
     <div
       className="rounded-xl p-3.5"
-      style={{ background: tone === "serious" ? "rgba(185, 28, 28, 0.05)" : "rgba(180, 83, 9, 0.06)", border: `1px solid ${color}22` }}
+      style={{ background: tone === "serious" ? "hsl(var(--danger) / 0.06)" : "hsl(var(--primary) / 0.06)", border: `1px solid ${color}22` }}
     >
       <p className="flex items-center gap-2 text-sm font-semibold" style={{ color }}>
         <Icon className="h-4 w-4 shrink-0" />
         {title}
       </p>
-      <div className="mt-1.5 text-xs leading-relaxed space-y-2" style={{ color: "rgba(20, 18, 15, 0.75)" }}>
+      <div className="mt-1.5 text-xs leading-relaxed space-y-2" style={{ color: "hsl(var(--foreground) / 0.75)" }}>
         {children}
       </div>
     </div>
@@ -278,7 +278,7 @@ function FuelCashRadar({ isLoading, error, result }: { isLoading: boolean; error
       )}
 
       {!!error && !isLoading && (
-        <p className="flex items-start gap-2 text-xs rounded-lg p-3" style={{ background: "rgba(20,18,15,0.04)", color: MUTED }}>
+        <p className="flex items-start gap-2 text-xs rounded-lg p-3" style={{ background: "hsl(var(--foreground) / 0.04)", color: MUTED }}>
           <Info className="h-4 w-4 shrink-0" />
           Couldn't check fuel and ATMs along this route right now. Fill up and carry cash before hill sections.
         </p>
@@ -286,7 +286,7 @@ function FuelCashRadar({ isLoading, error, result }: { isLoading: boolean; error
 
       {result &&
         (result.gaps.length === 0 ? (
-          <p className="flex items-center gap-2 text-xs" style={{ color: "#047857" }}>
+          <p className="flex items-center gap-2 text-xs" style={{ color: "hsl(var(--safe))" }}>
             <CheckCircle2 className="h-4 w-4 shrink-0" /> Fuel and ATMs at least every {GAP_WARN_KM.fuel} km on this route.
           </p>
         ) : (
@@ -301,7 +301,7 @@ function FuelCashRadar({ isLoading, error, result }: { isLoading: boolean; error
         ))}
 
       {result && (
-        <p className="text-[10px] leading-relaxed" style={{ color: "rgba(20, 18, 15, 0.4)" }}>
+        <p className="text-[10px] leading-relaxed" style={{ color: "hsl(var(--foreground) / 0.4)" }}>
           From Mapbox place listings within 2 km of the road. Small pumps and ATMs can be missing, and pumps in remote
           areas sometimes run dry, so top up whenever you can.
         </p>
@@ -345,7 +345,7 @@ function ScenicStops({ isLoading, error, spots }: { isLoading: boolean; error: u
       )}
 
       {!!error && !isLoading && (
-        <p className="flex items-start gap-2 text-xs rounded-lg p-3" style={{ background: "rgba(20,18,15,0.04)", color: MUTED }}>
+        <p className="flex items-start gap-2 text-xs rounded-lg p-3" style={{ background: "hsl(var(--foreground) / 0.04)", color: MUTED }}>
           <Info className="h-4 w-4 shrink-0" />
           Couldn't look up scenic spots along this route right now.
         </p>
@@ -363,7 +363,7 @@ function ScenicStops({ isLoading, error, spots }: { isLoading: boolean; error: u
             const Icon = SCENIC_ICONS[s.kind];
             const place = s.place && !s.name.toLowerCase().includes(s.place.toLowerCase()) ? s.place : null;
             return (
-              <li key={s.id} className="flex items-start gap-2.5 rounded-lg px-2 py-1.5" style={{ background: "rgba(20,18,15,0.025)" }}>
+              <li key={s.id} className="flex items-start gap-2.5 rounded-lg px-2 py-1.5" style={{ background: "hsl(var(--foreground) / 0.025)" }}>
                 <Icon className="h-4 w-4 mt-0.5 shrink-0" style={{ color: AMBER }} aria-hidden />
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-medium truncate" style={{ color: INK }}>
@@ -396,7 +396,7 @@ function ScenicStops({ isLoading, error, spots }: { isLoading: boolean; error: u
       )}
 
       {spots && spots.length > 0 && (
-        <p className="text-[10px] leading-relaxed" style={{ color: "rgba(20, 18, 15, 0.4)" }}>
+        <p className="text-[10px] leading-relaxed" style={{ color: "hsl(var(--foreground) / 0.4)" }}>
           From Mapbox place listings within 1.5 km of the road, plus waterfalls added by riders. Pull fully off the road to
           stop, and avoid halting on blind bends or below loose slopes.
         </p>
@@ -564,7 +564,7 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
   return (
     <section
       className="rounded-2xl p-4 sm:p-5 space-y-4"
-      style={{ background: "#FAF7F2", border: "1px solid rgba(20, 18, 15, 0.08)" }}
+      style={{ background: "hsl(var(--background))", border: "1px solid hsl(var(--foreground) / 0.08)" }}
       aria-label="Route intelligence"
     >
       {/* Header */}
@@ -579,7 +579,7 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Select value={vehicle} onValueChange={(v) => setTripData((p) => ({ ...p, vehicleType: v }))}>
-            <SelectTrigger className="h-9 w-auto gap-2 rounded-lg text-xs bg-white" aria-label="Vehicle">
+            <SelectTrigger className="h-9 w-auto gap-2 rounded-lg text-xs bg-card" aria-label="Vehicle">
               <VehicleIcon className="h-3.5 w-3.5" />
               <SelectValue />
             </SelectTrigger>
@@ -593,7 +593,7 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
           </Select>
           <button
             onClick={exportGpx}
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-xs font-medium bg-white"
+            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-xs font-medium bg-card"
             style={{ color: INK, border: `1px solid ${FAINT}` }}
           >
             <Download className="h-3.5 w-3.5" /> GPX
@@ -602,7 +602,7 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
             onClick={saveOffline}
             disabled={savingOffline}
             className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-xs font-medium disabled:opacity-60"
-            style={{ background: INK, color: "#FAF7F2" }}
+            style={{ background: INK, color: "hsl(var(--paper))" }}
             title="Save route, day plan, warnings and contacts to this device"
           >
             {savingOffline ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <WifiOff className="h-3.5 w-3.5" />} Save offline
@@ -617,7 +617,7 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
       )}
 
       {error && !isLoading && (
-        <p className="flex items-start gap-2 text-xs rounded-lg p-3" style={{ background: "rgba(20,18,15,0.04)", color: MUTED }}>
+        <p className="flex items-start gap-2 text-xs rounded-lg p-3" style={{ background: "hsl(var(--foreground) / 0.04)", color: MUTED }}>
           <Info className="h-4 w-4 shrink-0" />
           Couldn't load elevation data, so altitude, daylight and gradient checks are unavailable right now. GPX export
           still works.
@@ -646,9 +646,9 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
                     title={locked ? "Added as a night halt" : on ? "Overnight stop" : "Mark as overnight stop"}
                     className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium max-w-[200px] disabled:cursor-default"
                     style={{
-                      background: on ? "rgba(217, 119, 6, 0.12)" : "#FFFFFF",
+                      background: on ? "hsl(var(--brand) / 0.12)" : "hsl(var(--card))",
                       color: on ? WARNING : MUTED,
-                      border: `1px solid ${on ? "rgba(217, 119, 6, 0.35)" : FAINT}`,
+                      border: `1px solid ${on ? "hsl(var(--brand) / 0.35)" : FAINT}`,
                     }}
                   >
                     <Moon className="h-3 w-3 shrink-0" />
@@ -660,7 +660,7 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
           )}
 
           {/* Day plan (also the table view of the chart) */}
-          <div className="rounded-xl overflow-hidden" style={{ border: `1px solid ${FAINT}`, background: "#FFFFFF" }}>
+          <div className="rounded-xl overflow-hidden" style={{ border: `1px solid ${FAINT}`, background: "hsl(var(--card))" }}>
             <table className="w-full text-xs">
               <caption className="sr-only">Driving day plan</caption>
               <thead>
@@ -676,7 +676,7 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
                   const dl = result.daylight.find((x) => x.dayIndex === d.index);
                   const flagged = !!dl?.flag;
                   return (
-                    <tr key={d.index} style={{ borderTop: `1px solid ${FAINT}`, background: flagged ? "rgba(185, 28, 28, 0.04)" : undefined }}>
+                    <tr key={d.index} style={{ borderTop: `1px solid ${FAINT}`, background: flagged ? "hsl(var(--danger) / 0.05)" : undefined }}>
                       <td className="px-3 py-2 font-sans" style={{ color: INK }}>
                         <span className="font-semibold">Day {d.index + 1}</span>
                         {dl && <span style={{ color: MUTED }}> · {fmtDate(dl.date)}</span>}
@@ -704,7 +704,7 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
 
           {/* Contextual alerts */}
           {alertCount === 0 ? (
-            <p className="flex items-center gap-2 text-xs" style={{ color: "#047857" }}>
+            <p className="flex items-center gap-2 text-xs" style={{ color: "hsl(var(--safe))" }}>
               <CheckCircle2 className="h-4 w-4" /> No altitude, daylight or vehicle concerns for this plan.
             </p>
           ) : (
@@ -728,7 +728,7 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
                         <button
                           key={s.name}
                           onClick={() => addHalt(s)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium bg-white"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium bg-card"
                           style={{ border: `1px solid ${FAINT}`, color: INK }}
                         >
                           <Plus className="h-3 w-3" /> {s.name} <span className="font-mono" style={{ color: MUTED }}>{fmtM(s.elevM)}</span>
@@ -768,7 +768,7 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
             </div>
           )}
 
-          <p className="text-[10px] leading-relaxed" style={{ color: "rgba(20, 18, 15, 0.4)" }}>
+          <p className="text-[10px] leading-relaxed" style={{ color: "hsl(var(--foreground) / 0.4)" }}>
             Elevation from Open-Meteo (~90 m terrain model), so peaks can read slightly low. Days assume your marked overnight
             stops, otherwise about 8 h of driving a day.
             {result.dateAssumed && " No start date set, so dates and sunset times assume today."} Altitude guidance follows

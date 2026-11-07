@@ -146,7 +146,7 @@ const ImageLightbox = ({ images, initialIndex = 0, open, onOpenChange }: ImageLi
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[95vw] max-h-[95vh] p-0 border-none bg-black/95 overflow-hidden [&>button]:hidden">
+      <DialogContent className="max-w-[95vw] max-h-[95vh] p-0 border-none bg-espresso/95 overflow-hidden [&>button]:hidden">
         {/* Close button */}
         <Button
           size="icon"
@@ -159,13 +159,13 @@ const ImageLightbox = ({ images, initialIndex = 0, open, onOpenChange }: ImageLi
 
         {/* Counter */}
         {images.length > 1 && (
-          <div className="absolute top-3 left-3 z-50 text-white/70 text-sm font-medium bg-black/40 px-2.5 py-1 rounded-full">
+          <div className="absolute top-3 left-3 z-50 text-white/70 text-sm font-medium bg-espresso/40 px-2.5 py-1 rounded-full">
             {currentIndex + 1} / {images.length}
           </div>
         )}
 
         {/* Zoom controls */}
-        <div className="absolute top-3 left-1/2 -translate-x-1/2 z-50 flex items-center gap-1 bg-black/40 rounded-full px-1 py-0.5">
+        <div className="absolute top-3 left-1/2 -translate-x-1/2 z-50 flex items-center gap-1 bg-espresso/40 rounded-full px-1 py-0.5">
           <Button
             size="icon"
             variant="ghost"
@@ -220,7 +220,7 @@ const ImageLightbox = ({ images, initialIndex = 0, open, onOpenChange }: ImageLi
 
         {/* Caption */}
         {current.caption && (
-          <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent px-6 py-4">
+          <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-espresso/80 to-transparent px-6 py-4">
             <p className="text-white text-sm text-center">{current.caption}</p>
           </div>
         )}

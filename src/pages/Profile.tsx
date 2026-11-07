@@ -123,7 +123,7 @@ const Profile = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen" style={{ background: "#FAF7F2" }}>
+      <div className="min-h-screen" style={{ background: "hsl(var(--background))" }}>
         <Header />
         <div className="flex items-center justify-center h-96">
           <motion.div
@@ -146,7 +146,7 @@ const Profile = () => {
   }
 
   return (
-    <div className="min-h-screen" style={{ background: "#FAF7F2" }}>
+    <div className="min-h-screen" style={{ background: "hsl(var(--background))" }}>
       <Header />
 
       <div className="container mx-auto px-4 py-8 sm:py-12">
@@ -169,7 +169,7 @@ const Profile = () => {
           <div
             className="sticky top-0 z-20 py-2 -mx-4 px-4 sm:mx-0 sm:px-0"
             style={{
-              background: "rgba(250, 247, 242, 0.9)",
+              background: "hsl(var(--paper) / 0.9)",
               backdropFilter: "blur(14px) saturate(1.5)",
               WebkitBackdropFilter: "blur(14px) saturate(1.5)",
             }}
@@ -178,7 +178,7 @@ const Profile = () => {
               className="grid grid-cols-2 sm:grid-cols-4 gap-1 p-1 rounded-2xl border"
               style={{
                 background: "hsl(35, 20%, 93%)",
-                borderColor: "rgba(20, 18, 15, 0.08)",
+                borderColor: "hsl(var(--foreground) / 0.08)",
               }}
             >
               {/* Hub 1: My Expeditions */}
@@ -186,13 +186,13 @@ const Profile = () => {
                 onClick={() => handleHubChange("expeditions")}
                 className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all"
                 style={{
-                  background: activeHub === "expeditions" ? "#FFFFFF" : "transparent",
-                  color: activeHub === "expeditions" ? "#14120F" : "rgba(20, 18, 15, 0.55)",
+                  background: activeHub === "expeditions" ? "hsl(var(--card))" : "transparent",
+                  color: activeHub === "expeditions" ? "hsl(var(--foreground))" : "hsl(var(--foreground) / 0.55)",
                   boxShadow:
-                    activeHub === "expeditions" ? "0 1px 3px rgba(20, 18, 15, 0.08)" : "none",
+                    activeHub === "expeditions" ? "var(--shadow-sm)" : "none",
                 }}
               >
-                <Compass className="h-4 w-4 shrink-0 text-amber-600" />
+                <Compass className="h-4 w-4 shrink-0 text-primary" />
                 <span>My trips</span>
               </button>
 
@@ -201,13 +201,13 @@ const Profile = () => {
                 onClick={() => handleHubChange("glovebox")}
                 className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all"
                 style={{
-                  background: activeHub === "glovebox" ? "#FFFFFF" : "transparent",
-                  color: activeHub === "glovebox" ? "#14120F" : "rgba(20, 18, 15, 0.55)",
+                  background: activeHub === "glovebox" ? "hsl(var(--card))" : "transparent",
+                  color: activeHub === "glovebox" ? "hsl(var(--foreground))" : "hsl(var(--foreground) / 0.55)",
                   boxShadow:
-                    activeHub === "glovebox" ? "0 1px 3px rgba(20, 18, 15, 0.08)" : "none",
+                    activeHub === "glovebox" ? "var(--shadow-sm)" : "none",
                 }}
               >
-                <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
+                <ShieldCheck className="h-4 w-4 shrink-0 text-safe" />
                 <span>Documents & permits</span>
               </button>
 
@@ -216,13 +216,13 @@ const Profile = () => {
                 onClick={() => handleHubChange("garage")}
                 className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all"
                 style={{
-                  background: activeHub === "garage" ? "#FFFFFF" : "transparent",
-                  color: activeHub === "garage" ? "#14120F" : "rgba(20, 18, 15, 0.55)",
+                  background: activeHub === "garage" ? "hsl(var(--card))" : "transparent",
+                  color: activeHub === "garage" ? "hsl(var(--foreground))" : "hsl(var(--foreground) / 0.55)",
                   boxShadow:
-                    activeHub === "garage" ? "0 1px 3px rgba(20, 18, 15, 0.08)" : "none",
+                    activeHub === "garage" ? "var(--shadow-sm)" : "none",
                 }}
               >
-                <Bike className="h-4 w-4 shrink-0 text-blue-600" />
+                <Bike className="h-4 w-4 shrink-0 text-river" />
                 <span>Garage & Gear</span>
               </button>
 
@@ -231,10 +231,10 @@ const Profile = () => {
                 onClick={() => handleHubChange("settings")}
                 className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all"
                 style={{
-                  background: activeHub === "settings" ? "#FFFFFF" : "transparent",
-                  color: activeHub === "settings" ? "#14120F" : "rgba(20, 18, 15, 0.55)",
+                  background: activeHub === "settings" ? "hsl(var(--card))" : "transparent",
+                  color: activeHub === "settings" ? "hsl(var(--foreground))" : "hsl(var(--foreground) / 0.55)",
                   boxShadow:
-                    activeHub === "settings" ? "0 1px 3px rgba(20, 18, 15, 0.08)" : "none",
+                    activeHub === "settings" ? "var(--shadow-sm)" : "none",
                 }}
               >
                 <Settings className="h-4 w-4 shrink-0 text-river" />
@@ -257,8 +257,8 @@ const Profile = () => {
               {/* Saved & Active Trip Management */}
               <div className="space-y-3 pt-2">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-base font-bold text-stone-900 flex items-center gap-2">
-                    <Route className="h-4 w-4 text-amber-600" />
+                  <h3 className="text-base font-bold text-foreground flex items-center gap-2">
+                    <Route className="h-4 w-4 text-primary" />
                     Trip Records & Day-by-Day Itineraries
                   </h3>
                 </div>
@@ -283,13 +283,13 @@ const Profile = () => {
               className="space-y-6"
             >
               {/* Sub-tab Navigation Bar for Glovebox */}
-              <div className="flex items-center gap-1.5 p-1 rounded-xl bg-stone-200/60 overflow-x-auto scrollbar-hide">
+              <div className="flex items-center gap-1.5 p-1 rounded-xl bg-muted/60 overflow-x-auto scrollbar-hide">
                 <button
                   onClick={() => setGloveboxSubTab("permits")}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
                     gloveboxSubTab === "permits"
-                      ? "bg-white text-stone-900 shadow-sm"
-                      : "text-stone-600 hover:text-stone-900"
+                      ? "bg-card text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
                   e-ILP Permit Tracker
@@ -298,8 +298,8 @@ const Profile = () => {
                   onClick={() => setGloveboxSubTab("vault")}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
                     gloveboxSubTab === "vault"
-                      ? "bg-white text-stone-900 shadow-sm"
-                      : "text-stone-600 hover:text-stone-900"
+                      ? "bg-card text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
                   Document Vault (Aadhaar/RC/DL)
@@ -308,8 +308,8 @@ const Profile = () => {
                   onClick={() => setGloveboxSubTab("recovery")}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
                     gloveboxSubTab === "recovery"
-                      ? "bg-white text-stone-900 shadow-sm"
-                      : "text-stone-600 hover:text-stone-900"
+                      ? "bg-card text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
                   Emergency Mechanics
@@ -342,13 +342,13 @@ const Profile = () => {
               className="space-y-6"
             >
               {/* Sub-tab switcher */}
-              <div className="flex items-center gap-1.5 p-1 rounded-xl bg-stone-200/60 w-fit">
+              <div className="flex items-center gap-1.5 p-1 rounded-xl bg-muted/60 w-fit">
                 <button
                   onClick={() => setGarageSubTab("garage")}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                     garageSubTab === "garage"
-                      ? "bg-white text-stone-900 shadow-sm"
-                      : "text-stone-600 hover:text-stone-900"
+                      ? "bg-card text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
                   My Garage (Vehicles & Specs)
@@ -357,8 +357,8 @@ const Profile = () => {
                   onClick={() => setGarageSubTab("rides")}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                     garageSubTab === "rides"
-                      ? "bg-white text-stone-900 shadow-sm"
-                      : "text-stone-600 hover:text-stone-900"
+                      ? "bg-card text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
                   My Group Rides & Convoys
@@ -379,13 +379,13 @@ const Profile = () => {
               className="space-y-6"
             >
               {/* Sub-tab switcher */}
-              <div className="flex items-center gap-1.5 p-1 rounded-xl bg-stone-200/60 w-fit">
+              <div className="flex items-center gap-1.5 p-1 rounded-xl bg-muted/60 w-fit">
                 <button
                   onClick={() => setSettingsSubTab("profile")}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                     settingsSubTab === "profile"
-                      ? "bg-white text-stone-900 shadow-sm"
-                      : "text-stone-600 hover:text-stone-900"
+                      ? "bg-card text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
                   Profile & Credentials
@@ -394,8 +394,8 @@ const Profile = () => {
                   onClick={() => setSettingsSubTab("match")}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                     settingsSubTab === "match"
-                      ? "bg-white text-stone-900 shadow-sm"
-                      : "text-stone-600 hover:text-stone-900"
+                      ? "bg-card text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
                   Explorer Match Tags
@@ -404,8 +404,8 @@ const Profile = () => {
                   onClick={() => setSettingsSubTab("friends")}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                     settingsSubTab === "friends"
-                      ? "bg-white text-stone-900 shadow-sm"
-                      : "text-stone-600 hover:text-stone-900"
+                      ? "bg-card text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
                   Rider Friend Requests

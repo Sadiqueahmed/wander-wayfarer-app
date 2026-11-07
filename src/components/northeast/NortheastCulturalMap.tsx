@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, useMemo } from 'react';
+import { EARTH } from "@/lib/palette";
 import { iconSvg } from '@/lib/map/markerIcon';
 import { useNavigate } from 'react-router-dom';
 import mapboxgl from 'mapbox-gl';
@@ -18,7 +19,7 @@ const TRIBAL_REGIONS = [
     name: 'Khasi Hills',
     state: 'Meghalaya',
     tribe: 'Khasi',
-    color: '#8b5cf6',
+    color: EARTH.plum,
     description: 'Matrilineal society known for living root bridges and sacred groves.',
     paths: [
       { lat: 25.75, lng: 91.45 },
@@ -32,7 +33,7 @@ const TRIBAL_REGIONS = [
     name: 'Garo Hills',
     state: 'Meghalaya',
     tribe: 'Garo',
-    color: '#06b6d4',
+    color: EARTH.river,
     description: 'Matrilineal Tibeto-Burman community; hosts the vibrant Wangala harvest festival.',
     paths: [
       { lat: 25.85, lng: 89.85 },
@@ -46,7 +47,7 @@ const TRIBAL_REGIONS = [
     name: 'Angami Region',
     state: 'Nagaland',
     tribe: 'Angami Naga',
-    color: '#ef4444',
+    color: 'hsl(var(--danger))',
     description: 'Warrior tribe famed for Hornbill Festival celebrations and terraced agriculture.',
     paths: [
       { lat: 25.90, lng: 93.90 },
@@ -59,7 +60,7 @@ const TRIBAL_REGIONS = [
     name: 'Ao Region',
     state: 'Nagaland',
     tribe: 'Ao Naga',
-    color: '#f97316',
+    color: EARTH.clay,
     description: 'One of the first Naga tribes to embrace Christianity; known for Moatsu festival.',
     paths: [
       { lat: 26.50, lng: 94.20 },
@@ -72,7 +73,7 @@ const TRIBAL_REGIONS = [
     name: 'Mizo Hills',
     state: 'Mizoram',
     tribe: 'Mizo',
-    color: '#10b981',
+    color: 'hsl(var(--safe))',
     description: 'Hospitable highland people celebrated for Chapchar Kut spring festival.',
     paths: [
       { lat: 23.95, lng: 92.40 },
@@ -86,7 +87,7 @@ const TRIBAL_REGIONS = [
     name: 'Apatani Plateau',
     state: 'Arunachal Pradesh',
     tribe: 'Apatani',
-    color: '#eab308',
+    color: EARTH.ochre,
     description: 'UNESCO-recognized sustainable agriculture; famous Ziro Music Festival venue.',
     paths: [
       { lat: 27.70, lng: 93.70 },
@@ -99,7 +100,7 @@ const TRIBAL_REGIONS = [
     name: 'Monpa Region',
     state: 'Arunachal Pradesh',
     tribe: 'Monpa',
-    color: '#ec4899',
+    color: EARTH.plum,
     description: 'Buddhist community; home to Tawang Monastery, the largest in India.',
     paths: [
       { lat: 27.85, lng: 91.55 },
@@ -112,7 +113,7 @@ const TRIBAL_REGIONS = [
     name: 'Lepcha & Bhutia',
     state: 'Sikkim',
     tribe: 'Lepcha / Bhutia',
-    color: '#14b8a6',
+    color: EARTH.forest,
     description: 'Indigenous Sikkimese peoples with deep Buddhist and animistic traditions.',
     paths: [
       { lat: 27.90, lng: 88.30 },
@@ -136,7 +137,7 @@ const FESTIVALS = [
     endMonth: 12,
     endDay: 10,
     description: '"Festival of Festivals" — 10 days of Naga culture, dance, music & food at Kisama Heritage Village.',
-    color: '#ef4444',
+    color: 'hsl(var(--danger))',
   },
   {
     name: 'Ziro Festival of Music',
@@ -149,7 +150,7 @@ const FESTIVALS = [
     endMonth: 9,
     endDay: 29,
     description: 'Outdoor indie-music festival set in the stunning Ziro Valley rice paddies.',
-    color: '#eab308',
+    color: EARTH.ochre,
   },
   {
     name: 'Bihu (Bohag)',
@@ -162,7 +163,7 @@ const FESTIVALS = [
     endMonth: 4,
     endDay: 20,
     description: 'Assamese New Year harvest celebration with Bihu folk dance and feasting.',
-    color: '#f97316',
+    color: EARTH.clay,
   },
   {
     name: 'Wangala Festival',
@@ -175,7 +176,7 @@ const FESTIVALS = [
     endMonth: 11,
     endDay: 12,
     description: '100-drum post-harvest thanksgiving celebration of the Garo people.',
-    color: '#06b6d4',
+    color: EARTH.river,
   },
   {
     name: 'Chapchar Kut',
@@ -188,7 +189,7 @@ const FESTIVALS = [
     endMonth: 3,
     endDay: 3,
     description: 'Spring festival with bamboo dances, traditional costumes and community feasts.',
-    color: '#10b981',
+    color: 'hsl(var(--safe))',
   },
   {
     name: 'Losar',
@@ -201,7 +202,7 @@ const FESTIVALS = [
     endMonth: 2,
     endDay: 17,
     description: 'Tibetan New Year celebrated with cham dances, prayer flags and monastery rituals.',
-    color: '#ec4899',
+    color: EARTH.plum,
   },
   {
     name: 'Sangai Festival',
@@ -214,7 +215,7 @@ const FESTIVALS = [
     endMonth: 11,
     endDay: 30,
     description: 'Tourism mega-event named after the endangered Sangai deer; showcases all Manipuri cultures.',
-    color: '#8b5cf6',
+    color: EARTH.plum,
   },
   {
     name: 'Me-Dam-Me-Phi',
@@ -227,7 +228,7 @@ const FESTIVALS = [
     endMonth: 1,
     endDay: 31,
     description: 'Ancestral remembrance day of the Ahom kingdom with rituals at royal burial mounds.',
-    color: '#6366f1',
+    color: EARTH.slate,
   },
 ];
 
@@ -436,7 +437,7 @@ const NortheastCulturalMap: React.FC<NortheastCulturalMapProps> = ({ className =
 
       const label = document.createElement('div');
       label.className =
-        'hidden group-hover:block absolute bottom-8 px-2 py-0.5 bg-black/80 text-white text-[10px] rounded shadow-md whitespace-nowrap pointer-events-none z-50';
+        'hidden group-hover:block absolute bottom-8 px-2 py-0.5 bg-espresso/80 text-white text-[10px] rounded shadow-md whitespace-nowrap pointer-events-none z-50';
       label.textContent = fest.name;
 
       el.appendChild(label);
@@ -531,7 +532,7 @@ const NortheastCulturalMap: React.FC<NortheastCulturalMapProps> = ({ className =
                           {fest.name}
                         </span>
                         {isActive ? (
-                          <Badge className="text-[10px] px-1.5 py-0 bg-green-600 text-white shrink-0">
+                          <Badge className="text-[10px] px-1.5 py-0 bg-safe text-white shrink-0">
                             Live
                           </Badge>
                         ) : (
@@ -638,7 +639,7 @@ const NortheastCulturalMap: React.FC<NortheastCulturalMapProps> = ({ className =
       {mapError && (
         <div className="absolute inset-0 flex items-center justify-center bg-background/95 p-6 text-center z-30">
           <div className="max-w-md space-y-2">
-            <AlertCircle className="h-10 w-10 text-amber-500 mx-auto" />
+            <AlertCircle className="h-10 w-10 text-brand mx-auto" />
             <p className="text-base font-semibold text-foreground">Map unavailable</p>
             <p className="text-xs text-muted-foreground">{mapError}</p>
           </div>

@@ -28,7 +28,7 @@ const CATEGORIES = [
 
 const CROWD_OPTIONS = [
   { key: "peaceful", label: "Peaceful", dot: "bg-safe", color: "text-safe" },
-  { key: "moderate", label: "Moderate", dot: "bg-amber-500", color: "text-primary" },
+  { key: "moderate", label: "Moderate", dot: "bg-brand", color: "text-primary" },
   { key: "crowded", label: "Crowded", dot: "bg-danger", color: "text-danger" },
 ];
 
@@ -113,8 +113,8 @@ const PitStopLayer = () => {
       <div className="container mx-auto px-4">
         <div className="text-center mb-10">
           <div className="inline-flex items-center gap-2 mb-4">
-            <div className="w-10 h-10 rounded-full bg-amber-500/10 flex items-center justify-center">
-              <Coffee className="h-5 w-5 text-amber-600" />
+            <div className="w-10 h-10 rounded-full bg-brand/10 flex items-center justify-center">
+              <Coffee className="h-5 w-5 text-primary" />
             </div>
             <h2 className="text-3xl font-bold">Chai & Maggi Pit-Stop Map</h2>
           </div>
@@ -190,14 +190,14 @@ const PitStopLayer = () => {
                         </div>
                       </div>
                       {stop.is_verified && (
-                        <Badge variant="outline" className="text-[10px] gap-0.5 text-green-600 border-green-500/20">
+                        <Badge variant="outline" className="text-[10px] gap-0.5 text-safe border-safe/20">
                           <Star className="h-2.5 w-2.5" /> Verified
                         </Badge>
                       )}
                     </div>
 
                     {stop.must_try && (
-                      <Badge className="bg-amber-500/10 text-amber-700 border-amber-500/20 gap-1 mb-2 text-xs">
+                      <Badge className="bg-brand/10 text-primary border-brand/20 gap-1 mb-2 text-xs">
                         <Utensils className="h-3 w-3" /> Must-try: {stop.must_try}
                       </Badge>
                     )}

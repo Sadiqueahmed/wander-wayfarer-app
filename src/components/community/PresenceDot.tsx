@@ -13,7 +13,7 @@ const PresenceDot = ({ lastSeenAt, className }: Props) => {
     <span
       title="Online now"
       className={cn(
-        "inline-block h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-background",
+        "inline-block h-2.5 w-2.5 rounded-full bg-safe ring-2 ring-background",
         className
       )}
     />

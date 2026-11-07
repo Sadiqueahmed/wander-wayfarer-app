@@ -49,7 +49,7 @@ const Community = () => {
   };
 
   return (
-    <div className="min-h-screen" style={{ background: "#FAF7F2" }}>
+    <div className="min-h-screen" style={{ background: "hsl(var(--background))" }}>
       <SEO
         title="Community — TripWeave"
         description="Pull up a stool by the fire. Share road stories and join group rides across all 8 Northeast states."
@@ -69,7 +69,7 @@ const Community = () => {
         >
           <div
             className="flex items-center gap-1 p-1 rounded-xl overflow-x-auto scrollbar-hide"
-            style={{ background: "rgba(20, 18, 15, 0.04)" }}
+            style={{ background: "hsl(var(--foreground) / 0.04)" }}
           >
             {PILLARS.map(({ key, label, shortLabel, icon: Icon }) => {
               const isActive = activePillar === key;
@@ -79,9 +79,9 @@ const Community = () => {
                   onClick={() => setActivePillar(key)}
                   className="flex-1 min-w-0 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition-all whitespace-nowrap"
                   style={{
-                    background: isActive ? "#FFFFFF" : "transparent",
-                    color: isActive ? "#14120F" : "rgba(20, 18, 15, 0.45)",
-                    boxShadow: isActive ? "0 1px 3px rgba(20, 18, 15, 0.08)" : "none",
+                    background: isActive ? "hsl(var(--card))" : "transparent",
+                    color: isActive ? "hsl(var(--foreground))" : "hsl(var(--foreground) / 0.45)",
+                    boxShadow: isActive ? "0 1px 3px hsl(var(--espresso) / 0.08)" : "none",
                   }}
                 >
                   <Icon className="h-4 w-4 shrink-0" />
@@ -110,7 +110,7 @@ const Community = () => {
         aria-label="Share a tip"
         className="fixed fab-offset-2 right-4 md:right-6 z-40 flex items-center gap-2 h-12 px-4 sm:px-5 rounded-full shadow-lg transition-all hover:shadow-xl"
         style={{
-          background: "linear-gradient(135deg, #D97706 0%, #F59E0B 100%)",
+          background: "linear-gradient(135deg, hsl(var(--brand)) 0%, hsl(var(--brand)) 100%)",
           color: "#FFFFFF",
         }}
         initial={{ opacity: 0, scale: 0.8, y: 20 }}

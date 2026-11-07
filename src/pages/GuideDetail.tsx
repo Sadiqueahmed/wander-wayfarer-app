@@ -22,9 +22,9 @@ const badgeConfig: Record<string, { label: string; color: string; icon: React.El
 };
 
 const difficultyColors: Record<string, string> = {
-  beginner: "bg-green-500/10 text-green-600 border-green-500/20",
-  intermediate: "bg-amber-500/10 text-amber-600 border-amber-500/20",
-  expert: "bg-red-500/10 text-red-600 border-red-500/20",
+  beginner: "bg-safe/10 text-safe border-safe/20",
+  intermediate: "bg-brand/10 text-primary border-brand/20",
+  expert: "bg-danger/10 text-danger border-danger/20",
 };
 
 const GuideDetail = () => {
@@ -207,7 +207,7 @@ const GuideDetail = () => {
             <Eye className="h-3 w-3" /> {(guide.views_count || 0).toLocaleString()} views
           </Badge>
           <div className="flex items-center gap-1">
-            <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
+            <Star className="h-4 w-4 fill-brand text-brand" />
             <span className="text-sm font-semibold">{guide.rating}</span>
           </div>
         </div>
@@ -312,7 +312,7 @@ const GuideDetail = () => {
                     </div>
                     <h3 className="font-semibold text-sm line-clamp-2 text-foreground">{r.title}</h3>
                     <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground">
-                      <span className="flex items-center gap-0.5"><Star className="h-3 w-3 fill-amber-400 text-amber-400" /> {r.rating}</span>
+                      <span className="flex items-center gap-0.5"><Star className="h-3 w-3 fill-brand text-brand" /> {r.rating}</span>
                       <span><Clock className="h-3 w-3 inline" /> {r.read_time_min}m</span>
                     </div>
                   </CardContent>

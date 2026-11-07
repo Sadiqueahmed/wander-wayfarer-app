@@ -34,7 +34,7 @@ const About = () => {
       {/* Hero */}
       <section className="relative overflow-hidden py-24 md:py-32">
         <div className="absolute inset-0 gradient-ne opacity-90" />
-        <div className="absolute inset-0 bg-black/35" />
+        <div className="absolute inset-0 bg-espresso/35" />
         <div className="absolute inset-0 opacity-[0.06]"
           style={{
             backgroundImage: `repeating-linear-gradient(60deg, hsl(var(--forest-foreground)) 0px, hsl(var(--forest-foreground)) 1px, transparent 1px, transparent 30px),
@@ -109,7 +109,7 @@ const About = () => {
                 Plan a safer Northeast India trip — routes, permits, and stays in one place.
               </p>
               <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                <Button size="lg" className="bg-white text-foreground hover:bg-white/90 font-semibold" asChild>
+                <Button size="lg" className="bg-card text-foreground hover:bg-card/90 font-semibold" asChild>
                   <Link to="/plan">Plan Your Trip</Link>
                 </Button>
                 <Button size="lg" variant="outline" className="border-white/40 text-white hover:bg-white/10 font-semibold" asChild>

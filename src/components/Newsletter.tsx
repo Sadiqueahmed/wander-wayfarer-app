@@ -90,7 +90,7 @@ const Newsletter = () => {
               animate={{ scale: 1, opacity: 1 }}
               className="flex items-center justify-center gap-3 text-white glass-card rounded-3xl p-8 bg-white/[0.06]"
             >
-              <CheckCircle className="h-6 w-6 text-emerald-400" />
+              <CheckCircle className="h-6 w-6 text-safe" />
               <span className="text-lg font-medium">You're subscribed! Check your inbox for a welcome gift.</span>
             </motion.div>
           ) : (
@@ -102,7 +102,7 @@ const Newsletter = () => {
                   placeholder="Enter your email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="pl-11 h-14 bg-white border-0 text-foreground placeholder:text-muted-foreground/50 rounded-2xl shadow-xl"
+                  className="pl-11 h-14 bg-card border-0 text-foreground placeholder:text-muted-foreground/50 rounded-2xl shadow-xl"
                   required
                 />
               </div>

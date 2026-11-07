@@ -936,9 +936,9 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
   const PreviewItem = ({ item }: { item: any }) => {
     const meta = ITEM_META[item.type] || ITEM_META.poi;
     const colorMap: Record<string, string> = {
-      leg: 'text-blue-600', poi: 'text-primary', lodging: 'text-river',
-      photo: 'text-clay', note: 'text-muted-foreground', fuel: 'text-amber-600',
-      food: 'text-amber-600', rest: 'text-amber-800',
+      leg: 'text-river', poi: 'text-primary', lodging: 'text-river',
+      photo: 'text-clay', note: 'text-muted-foreground', fuel: 'text-primary',
+      food: 'text-primary', rest: 'text-primary',
     };
     return (
       <div className="flex items-start gap-2.5 py-1.5">
@@ -1089,8 +1089,8 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
                                   <div className="absolute left-[11px] top-[24px] bottom-0 w-0.5 bg-border" />
                                 )}
                                 <div className={`relative z-10 mt-1 h-6 w-6 rounded-full border-2 flex items-center justify-center shrink-0 text-[10px] font-bold ${
-                                  isS ? 'border-green-500 bg-green-50 text-green-700' :
-                                  isE ? 'border-red-500 bg-red-50 text-red-700' :
+                                  isS ? 'border-safe bg-safe/10 text-safe' :
+                                  isE ? 'border-danger bg-danger/10 text-danger' :
                                   'border-primary bg-primary/10 text-primary'
                                 }`}>
                                   {isS ? 'S' : isE ? 'E' : i}
@@ -1151,7 +1151,7 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
                                         <div>
                                           <span className="text-xs font-semibold text-muted-foreground uppercase">{l}</span>
                                           <p className="text-sm">{d.activity}</p>
-                                          {d.tips && <p className="text-xs text-amber-600 mt-0.5">{d.tips}</p>}
+                                          {d.tips && <p className="text-xs text-primary mt-0.5">{d.tips}</p>}
                                         </div>
                                       </div>
                                     ))}
@@ -1224,7 +1224,7 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
                           </table>
                         </div>
                         {aiBudget?.tips && (
-                          <div className="mt-3 p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-800">
+                          <div className="mt-3 p-3 rounded-lg bg-primary/10 border border-primary/30 text-xs text-primary">
                             {(Array.isArray(aiBudget.tips) ? aiBudget.tips : [aiBudget.tips]).map((t: string, i: number) => (
                               <p key={i} className="mb-1 last:mb-0">{t}</p>
                             ))}
@@ -1290,7 +1290,7 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
                                     <ul className="space-y-1">
                                       {info.tips.map((tip, i) => (
                                         <li key={i} className="text-xs text-muted-foreground flex items-start gap-1.5">
-                                          <AlertTriangle className="h-3 w-3 text-amber-500 mt-0.5 shrink-0" />
+                                          <AlertTriangle className="h-3 w-3 text-brand mt-0.5 shrink-0" />
                                           {tip}
                                         </li>
                                       ))}

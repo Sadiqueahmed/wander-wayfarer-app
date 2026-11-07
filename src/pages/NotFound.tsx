@@ -16,7 +16,7 @@ const NotFound = () => {
   }, [location.pathname]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center" style={{ background: "#FAF7F2" }}>
+    <div className="min-h-screen flex items-center justify-center" style={{ background: "hsl(var(--background))" }}>
       <motion.div
         className="text-center px-6"
         initial={{ opacity: 0, y: 20 }}
@@ -55,7 +55,7 @@ const NotFound = () => {
           className="h-11 px-6 rounded-xl font-semibold border-0"
           style={{
             background: "linear-gradient(135deg, hsl(30, 50%, 18%), hsl(25, 55%, 14%))",
-            color: "#FAF7F2",
+            color: "hsl(var(--paper))",
             boxShadow: "0 4px 14px hsla(30, 50%, 18%, 0.25)",
           }}
         >

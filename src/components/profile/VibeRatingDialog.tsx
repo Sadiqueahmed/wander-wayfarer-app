@@ -96,7 +96,7 @@ const VibeRatingDialog = ({
               <Star
                 className={`h-8 w-8 ${
                   star <= (hoverRating || rating)
-                    ? "fill-amber-400 text-amber-400"
+                    ? "fill-brand text-brand"
                     : "text-muted-foreground/30"
                 }`}
               />

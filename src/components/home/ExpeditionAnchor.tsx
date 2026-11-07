@@ -72,27 +72,27 @@ const ExpeditionAnchor = ({ user }: Props) => {
         {/* Avatar */}
         <div
           className="relative flex-shrink-0 w-12 h-12 rounded-full overflow-hidden border-2"
-          style={{ borderColor: "#D97706" }}
+          style={{ borderColor: "hsl(var(--brand))" }}
         >
           {avatarUrl ? (
             <img src={avatarUrl} alt={firstName} className="w-full h-full object-cover" />
           ) : (
             <div
               className="w-full h-full flex items-center justify-center text-sm font-bold"
-              style={{ background: "#14120F", color: "#FAF7F2" }}
+              style={{ background: "hsl(var(--secondary))", color: "hsl(var(--paper))" }}
             >
               {initials}
             </div>
           )}
           {/* Online dot */}
-          <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-[#FAF7F2]" />
+          <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-safe border-2 border-paper" />
         </div>
 
         <div>
-          <h2 className="font-display text-xl sm:text-2xl font-semibold" style={{ color: "#14120F" }}>
+          <h2 className="font-display text-xl sm:text-2xl font-semibold" style={{ color: "hsl(var(--foreground))" }}>
             Welcome back, {firstName}
           </h2>
-          <p className="text-sm" style={{ color: "#14120F", opacity: 0.45 }}>
+          <p className="text-sm" style={{ color: "hsl(var(--foreground))", opacity: 0.45 }}>
             Your Northeast adventure awaits
           </p>
         </div>
@@ -102,37 +102,37 @@ const ExpeditionAnchor = ({ user }: Props) => {
       {loading ? (
         <div
           className="h-28 rounded-2xl animate-pulse"
-          style={{ background: "#14120F/[0.03]" }}
+          style={{ background: "hsl(var(--secondary))/[0.03]" }}
         />
       ) : activeTrip ? (
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, delay: 0.15, ease: EASE }}
-          className="rounded-2xl border border-[#14120F]/[0.06] p-5 cursor-pointer hover:border-[#D97706]/30 transition-colors group"
-          style={{ background: "#fff" }}
+          className="rounded-2xl border border-foreground/[0.06] p-5 cursor-pointer hover:border-brand/30 transition-colors group"
+          style={{ background: "hsl(var(--card))" }}
           onClick={() => navigate("/plan")}
         >
           <div className="flex items-start justify-between gap-4">
             <div className="space-y-2 flex-1 min-w-0">
               <div className="flex items-center gap-2">
                 <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-50" />
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-safe opacity-50" />
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-safe" />
                 </span>
-                <span className="text-[10px] font-semibold tracking-[0.12em] uppercase" style={{ color: "#D97706" }}>
+                <span className="text-[10px] font-semibold tracking-[0.12em] uppercase" style={{ color: "hsl(var(--brand))" }}>
                   Resume your trip
                 </span>
               </div>
 
               <h3
                 className="font-display text-lg font-semibold truncate"
-                style={{ color: "#14120F" }}
+                style={{ color: "hsl(var(--foreground))" }}
               >
                 {activeTrip.title || "Untitled Route"}
               </h3>
 
-              <div className="flex items-center gap-3 text-xs" style={{ color: "#14120F", opacity: 0.45 }}>
+              <div className="flex items-center gap-3 text-xs" style={{ color: "hsl(var(--foreground))", opacity: 0.45 }}>
                 {activeTrip.destination && (
                   <span className="inline-flex items-center gap-1">
                     <MapPin className="h-3 w-3" />
@@ -158,7 +158,7 @@ const ExpeditionAnchor = ({ user }: Props) => {
             <div className="flex-shrink-0">
               <div
                 className="w-10 h-10 rounded-xl flex items-center justify-center group-hover:scale-105 transition-transform"
-                style={{ background: "#D97706" }}
+                style={{ background: "hsl(var(--brand))" }}
               >
                 <ArrowRight className="h-4 w-4 text-white" />
               </div>
@@ -171,22 +171,22 @@ const ExpeditionAnchor = ({ user }: Props) => {
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, delay: 0.15, ease: EASE }}
-          className="rounded-2xl border-2 border-dashed border-[#14120F]/[0.08] p-6 text-center cursor-pointer hover:border-[#D97706]/30 transition-colors"
+          className="rounded-2xl border-2 border-dashed border-foreground/[0.08] p-6 text-center cursor-pointer hover:border-brand/30 transition-colors"
           onClick={() => navigate("/plan")}
         >
           <div
             className="inline-flex items-center justify-center w-12 h-12 rounded-2xl mb-3"
-            style={{ background: "#D97706/10" }}
+            style={{ background: "hsl(var(--brand))/10" }}
           >
-            <Plus className="h-5 w-5" style={{ color: "#D97706" }} />
+            <Plus className="h-5 w-5" style={{ color: "hsl(var(--brand))" }} />
           </div>
           <h3
             className="font-display text-base font-semibold mb-1"
-            style={{ color: "#14120F" }}
+            style={{ color: "hsl(var(--foreground))" }}
           >
             Craft Your First Northeast Route
           </h3>
-          <p className="text-xs" style={{ color: "#14120F", opacity: 0.4 }}>
+          <p className="text-xs" style={{ color: "hsl(var(--foreground))", opacity: 0.4 }}>
             Plan a terrain-aware route with permits, pit stops, and offline survival
           </p>
         </motion.div>

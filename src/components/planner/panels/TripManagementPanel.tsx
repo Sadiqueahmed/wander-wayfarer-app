@@ -38,13 +38,13 @@ export default function TripManagementPanel({
       <div className="p-4 border-b border-border/30">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-primary to-amber-400 flex items-center justify-center">
+            <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-primary to-brand flex items-center justify-center">
               <FolderOpen className="h-4 w-4 text-white" />
             </div>
             <span className="font-semibold text-sm">Trip Manager</span>
           </div>
           {hasUnsavedChanges && currentTripId && (
-            <Badge variant="secondary" className="text-[10px] animate-pulse-glow bg-amber-500/10 text-amber-600 border-amber-500/20">
+            <Badge variant="secondary" className="text-[10px] animate-pulse-glow bg-brand/10 text-primary border-brand/20">
               Unsaved
             </Badge>
           )}

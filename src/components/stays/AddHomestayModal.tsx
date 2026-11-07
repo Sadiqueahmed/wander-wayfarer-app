@@ -38,14 +38,14 @@ const EMPTY = {
   network_reliability: "unknown" as NetworkReliability,
 };
 
-const inputCls = "w-full rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-amber-500/40";
-const inputStyle = { background: "#FFFFFF", border: "1px solid rgba(20, 18, 15, 0.12)", color: "#14120F" };
+const inputCls = "w-full rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand/40";
+const inputStyle = { background: "hsl(var(--card))", border: "1px solid hsl(var(--foreground) / 0.12)", color: "hsl(var(--foreground))" };
 
 const Field = ({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) => (
   <label className="block">
-    <span className="text-xs font-medium mb-1 block" style={{ color: "#14120F" }}>
+    <span className="text-xs font-medium mb-1 block" style={{ color: "hsl(var(--foreground))" }}>
       {label}
-      {hint && <span className="font-normal" style={{ color: "rgba(20, 18, 15, 0.4)" }}> · {hint}</span>}
+      {hint && <span className="font-normal" style={{ color: "hsl(var(--foreground) / 0.4)" }}> · {hint}</span>}
     </span>
     {children}
   </label>
@@ -123,26 +123,26 @@ const AddHomestayModal = ({ open, onOpenChange }: Props) => {
     <Dialog open={open} onOpenChange={close}>
       <DialogContent
         className="max-w-lg max-h-[90vh] overflow-y-auto"
-        style={{ background: "#FAF7F2", borderColor: "rgba(20, 18, 15, 0.08)" }}
+        style={{ background: "hsl(var(--background))", borderColor: "hsl(var(--foreground) / 0.08)" }}
       >
         <DialogHeader>
-          <DialogTitle style={{ color: "#14120F", fontFamily: "'DM Serif Display', serif", fontWeight: 400 }}>
+          <DialogTitle style={{ color: "hsl(var(--foreground))", fontFamily: "'DM Serif Display', serif", fontWeight: 400 }}>
             Add a Homestay
           </DialogTitle>
-          <DialogDescription style={{ color: "rgba(20, 18, 15, 0.5)" }}>
+          <DialogDescription style={{ color: "hsl(var(--foreground) / 0.5)" }}>
             Know a family that hosts travelers? Takes about a minute. We check every listing before it goes public.
           </DialogDescription>
         </DialogHeader>
 
         {!user ? (
           <div className="text-center py-6">
-            <p className="text-sm mb-4" style={{ color: "rgba(20, 18, 15, 0.6)" }}>
+            <p className="text-sm mb-4" style={{ color: "hsl(var(--foreground) / 0.6)" }}>
               Sign in to add a homestay.
             </p>
             <Link
               to="/auth"
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium"
-              style={{ background: "#14120F", color: "#FAF7F2" }}
+              style={{ background: "hsl(var(--secondary))", color: "hsl(var(--paper))" }}
             >
               <LogIn className="h-4 w-4" /> Sign in
             </Link>
@@ -151,21 +151,21 @@ const AddHomestayModal = ({ open, onOpenChange }: Props) => {
           <div className="text-center py-6">
             <div
               className="inline-flex items-center justify-center w-14 h-14 rounded-full mb-4"
-              style={{ background: "rgba(5, 150, 105, 0.1)" }}
+              style={{ background: "hsl(var(--safe) / 0.1)" }}
             >
-              <CheckCircle2 className="h-7 w-7" style={{ color: "#059669" }} />
+              <CheckCircle2 className="h-7 w-7" style={{ color: "hsl(var(--safe))" }} />
             </div>
-            <h3 className="text-lg font-semibold" style={{ color: "#14120F" }}>
+            <h3 className="text-lg font-semibold" style={{ color: "hsl(var(--foreground))" }}>
               Thank you
             </h3>
-            <p className="text-sm mt-2 max-w-xs mx-auto" style={{ color: "rgba(20, 18, 15, 0.5)" }}>
+            <p className="text-sm mt-2 max-w-xs mx-auto" style={{ color: "hsl(var(--foreground) / 0.5)" }}>
               Your homestay is waiting for review. You'll see it in the hub marked "Awaiting review" until it's
               verified.
             </p>
             <button
               onClick={() => close(false)}
               className="mt-6 px-6 py-2.5 rounded-xl text-sm font-medium"
-              style={{ background: "rgba(20, 18, 15, 0.06)", color: "#14120F" }}
+              style={{ background: "hsl(var(--foreground) / 0.06)", color: "hsl(var(--foreground))" }}
             >
               Close
             </button>
@@ -303,7 +303,7 @@ const AddHomestayModal = ({ open, onOpenChange }: Props) => {
             </div>
 
             <div>
-              <span className="text-xs font-medium mb-2 block" style={{ color: "#14120F" }}>
+              <span className="text-xs font-medium mb-2 block" style={{ color: "hsl(var(--foreground))" }}>
                 Biker truth
               </span>
               <div className="flex flex-wrap gap-2">
@@ -323,9 +323,9 @@ const AddHomestayModal = ({ open, onOpenChange }: Props) => {
                       onClick={() => set(key, !on)}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors"
                       style={{
-                        background: on ? "rgba(217, 119, 6, 0.12)" : "#FFFFFF",
-                        color: on ? "#B45309" : "rgba(20, 18, 15, 0.55)",
-                        border: `1px solid ${on ? "rgba(217, 119, 6, 0.35)" : "rgba(20, 18, 15, 0.12)"}`,
+                        background: on ? "hsl(var(--brand) / 0.12)" : "hsl(var(--card))",
+                        color: on ? "hsl(var(--primary))" : "hsl(var(--foreground) / 0.55)",
+                        border: `1px solid ${on ? "hsl(var(--brand) / 0.35)" : "hsl(var(--foreground) / 0.12)"}`,
                       }}
                     >
                       <Icon className="h-3.5 w-3.5" /> {label}
@@ -352,7 +352,7 @@ const AddHomestayModal = ({ open, onOpenChange }: Props) => {
               type="submit"
               disabled={submit.isPending}
               className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-medium disabled:opacity-50"
-              style={{ background: "#14120F", color: "#FAF7F2" }}
+              style={{ background: "hsl(var(--secondary))", color: "hsl(var(--paper))" }}
             >
               {submit.isPending ? (
                 <>

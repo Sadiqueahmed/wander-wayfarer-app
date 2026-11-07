@@ -79,7 +79,7 @@ const ResetPassword = () => {
   };
 
   return (
-    <div className="min-h-screen" style={{ background: "#FAF7F2" }}>
+    <div className="min-h-screen" style={{ background: "hsl(var(--background))" }}>
       <Header />
       <div className="container mx-auto px-4 py-16">
         <motion.div
@@ -115,7 +115,7 @@ const ResetPassword = () => {
           <Card
             className="border-0 overflow-hidden"
             style={{
-              background: "#fff",
+              background: "hsl(var(--card))",
               boxShadow: "0 1px 3px hsla(35, 20%, 40%, 0.08), 0 8px 32px hsla(35, 30%, 40%, 0.06)",
               borderRadius: "1rem",
             }}
@@ -204,7 +204,7 @@ const ResetPassword = () => {
                     className="w-full h-11 rounded-xl font-semibold border-0"
                     style={{
                       background: "linear-gradient(135deg, hsl(30, 50%, 18%), hsl(25, 55%, 14%))",
-                      color: "#FAF7F2",
+                      color: "hsl(var(--paper))",
                       boxShadow: "0 4px 14px hsla(30, 50%, 18%, 0.25)",
                     }}
                     disabled={loading}

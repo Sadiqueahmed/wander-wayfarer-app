@@ -12,10 +12,10 @@ import { MAPBOX_TOKEN, isMapboxConfigured } from "@/config/mapbox";
 import CompatibilityBadge from "@/components/community/CompatibilityBadge";
 
 const difficultyColors: Record<string, string> = {
-  easy: "bg-green-500/20 text-green-400 border-green-500/30",
-  moderate: "bg-yellow-500/20 text-yellow-400 border-yellow-500/30",
+  easy: "bg-safe/20 text-safe border-safe/30",
+  moderate: "bg-brand/20 text-brand border-brand/30",
   hard: "bg-primary/20 text-primary border-primary/30",
-  extreme: "bg-red-500/20 text-red-400 border-red-500/30",
+  extreme: "bg-danger/20 text-danger border-danger/30",
 };
 
 const difficultyLabel: Record<string, string> = {

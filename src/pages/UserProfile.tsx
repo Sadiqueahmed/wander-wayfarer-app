@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { EARTH } from "@/lib/palette";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -105,7 +106,7 @@ const UserProfile = () => {
       setBadges((badgesRes.data as any[]).map((b: any) => ({
         name: b.biker_badges?.name || "Badge",
         icon: b.biker_badges?.icon || "shield",
-        color: b.biker_badges?.color || "#FB923C",
+        color: b.biker_badges?.color || EARTH.amber,
       })));
     }
 
@@ -213,7 +214,7 @@ const UserProfile = () => {
         {profile.banner_url && (
           <img src={profile.banner_url} alt="Banner" className="absolute inset-0 w-full h-full object-cover" loading="lazy" decoding="async" />
         )}
-        <div className="absolute inset-0 bg-black/20" />
+        <div className="absolute inset-0 bg-espresso/20" />
       </div>
 
       <div className="max-w-3xl mx-auto px-4 -mt-16 relative z-10 pb-12">

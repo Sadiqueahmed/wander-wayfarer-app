@@ -41,7 +41,7 @@ const HearthExpeditionFeed = () => {
       {/* Discover / Following Switcher */}
       <div
         className="inline-flex items-center rounded-xl p-1 gap-1"
-        style={{ background: "rgba(20, 18, 15, 0.06)" }}
+        style={{ background: "hsl(var(--foreground) / 0.06)" }}
       >
         {([
           { key: "discover" as const, icon: Sparkles, label: "Discover" },
@@ -52,11 +52,11 @@ const HearthExpeditionFeed = () => {
             onClick={() => setFeedType(key)}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200"
             style={{
-              background: feedType === key ? "#FFFFFF" : "transparent",
-              color: feedType === key ? "#14120F" : "rgba(20, 18, 15, 0.5)",
+              background: feedType === key ? "hsl(var(--card))" : "transparent",
+              color: feedType === key ? "hsl(var(--foreground))" : "hsl(var(--foreground) / 0.5)",
               boxShadow:
                 feedType === key
-                  ? "0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04)"
+                  ? "var(--shadow-sm)"
                   : "none",
             }}
           >
@@ -74,8 +74,8 @@ const HearthExpeditionFeed = () => {
               key={i}
               className="rounded-xl p-5 space-y-4"
               style={{
-                background: "#FFFFFF",
-                border: "1px solid rgba(20, 18, 15, 0.06)",
+                background: "hsl(var(--card))",
+                border: "1px solid hsl(var(--foreground) / 0.06)",
               }}
             >
               <div className="flex gap-3">
@@ -112,9 +112,9 @@ const HearthExpeditionFeed = () => {
                 disabled={postsQuery.isFetchingNextPage}
                 className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200"
                 style={{
-                  background: "rgba(20, 18, 15, 0.04)",
-                  color: "rgba(20, 18, 15, 0.6)",
-                  border: "1px solid rgba(20, 18, 15, 0.08)",
+                  background: "hsl(var(--foreground) / 0.04)",
+                  color: "hsl(var(--foreground) / 0.6)",
+                  border: "1px solid hsl(var(--foreground) / 0.08)",
                 }}
               >
                 <ChevronDown className="h-4 w-4" />

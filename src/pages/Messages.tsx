@@ -73,7 +73,7 @@ const Messages = () => {
 
   if (!userId) {
     return (
-      <div className="min-h-screen" style={{ background: "#FAF7F2" }}>
+      <div className="min-h-screen" style={{ background: "hsl(var(--background))" }}>
         <Header />
         <div className="flex items-center justify-center h-96">
           <div
@@ -86,7 +86,7 @@ const Messages = () => {
   }
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ background: "#FAF7F2" }}>
+    <div className="min-h-screen flex flex-col" style={{ background: "hsl(var(--background))" }}>
       <Header />
 
       <div className="flex-1 container mx-auto px-4 py-6 max-w-5xl">
@@ -134,7 +134,7 @@ const Messages = () => {
           <div
             className={`flex flex-col overflow-hidden rounded-xl ${activeConvoId ? "hidden md:flex" : "flex"}`}
             style={{
-              background: "#fff",
+              background: "hsl(var(--card))",
               border: "1px solid hsl(35, 20%, 92%)",
               boxShadow: "0 1px 3px hsla(35, 20%, 40%, 0.06), 0 4px 16px hsla(35, 30%, 40%, 0.04)",
             }}
@@ -152,7 +152,7 @@ const Messages = () => {
                   className="w-full pl-9 pr-3 h-9 text-sm rounded-lg border-0"
                   style={{
                     background: "hsl(35, 20%, 96%)",
-                    color: "hsl(35, 20%, 20%)",
+                    color: "hsl(var(--foreground))",
                   }}
                 />
               </div>
@@ -250,7 +250,7 @@ const Messages = () => {
           <div
             className={`flex flex-col overflow-hidden rounded-xl ${!activeConvoId ? "hidden md:flex" : "flex"}`}
             style={{
-              background: "#fff",
+              background: "hsl(var(--card))",
               border: "1px solid hsl(35, 20%, 92%)",
               boxShadow: "0 1px 3px hsla(35, 20%, 40%, 0.06), 0 4px 16px hsla(35, 30%, 40%, 0.04)",
             }}
@@ -325,7 +325,7 @@ const Messages = () => {
                               background: isMine
                                 ? "linear-gradient(135deg, hsl(30, 50%, 18%), hsl(25, 55%, 14%))"
                                 : "hsl(35, 20%, 95%)",
-                              color: isMine ? "#FAF7F2" : "hsl(35, 20%, 20%)",
+                              color: isMine ? "hsl(var(--paper))" : "hsl(var(--foreground))",
                             }}
                           >
                             <p className="whitespace-pre-wrap break-words">{msg.content}</p>
@@ -358,7 +358,7 @@ const Messages = () => {
                       className="flex-1 h-10 px-4 rounded-xl border-0 text-sm"
                       style={{
                         background: "hsl(35, 20%, 96%)",
-                        color: "hsl(35, 20%, 20%)",
+                        color: "hsl(var(--foreground))",
                       }}
                       autoFocus
                     />
@@ -368,7 +368,7 @@ const Messages = () => {
                       className="gap-1.5 px-4 h-10 rounded-xl border-0 font-semibold"
                       style={{
                         background: "linear-gradient(135deg, hsl(30, 50%, 18%), hsl(25, 55%, 14%))",
-                        color: "#FAF7F2",
+                        color: "hsl(var(--paper))",
                       }}
                       disabled={!messageInput.trim() || sendMessage.isPending}
                     >

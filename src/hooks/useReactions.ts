@@ -6,10 +6,10 @@ export type ReactionType = "heart" | "fire" | "wow" | "pray" | "laugh" | "mind";
 
 export const REACTION_META: Record<ReactionType, { icon: LucideIcon; label: string; color: string }> = {
   heart: { icon: Heart, label: "Love", color: "text-danger" },
-  fire:  { icon: Flame, label: "Fire", color: "text-amber-600" },
+  fire:  { icon: Flame, label: "Fire", color: "text-primary" },
   wow:   { icon: Sparkles, label: "Wow", color: "text-clay" },
   pray:  { icon: HandHeart, label: "Thanks", color: "text-primary" },
-  laugh: { icon: Laugh, label: "Haha", color: "text-amber-600" },
+  laugh: { icon: Laugh, label: "Haha", color: "text-primary" },
   mind:  { icon: Zap, label: "Mind-blown", color: "text-river" },
 };
 

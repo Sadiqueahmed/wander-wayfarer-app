@@ -10,20 +10,20 @@ import { EmptyState } from "@/components/design";
 
 export const MechanicDirectory = () => (
   <div className="space-y-6">
-    <div className="p-4 sm:p-5 rounded-2xl bg-amber-500/10 border border-amber-500/25 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+    <div className="p-4 sm:p-5 rounded-2xl bg-brand/10 border border-brand/25 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
       <div className="flex items-center gap-3">
-        <div className="h-10 w-10 rounded-xl bg-amber-500/20 flex items-center justify-center shrink-0">
-          <Wrench className="h-5 w-5 text-amber-700" />
+        <div className="h-10 w-10 rounded-xl bg-brand/20 flex items-center justify-center shrink-0">
+          <Wrench className="h-5 w-5 text-primary" />
         </div>
         <div>
-          <h3 className="text-sm font-bold text-stone-900">Emergency Recovery & Mechanics</h3>
-          <p className="text-xs text-stone-600">In an emergency on the road, call 112 first.</p>
+          <h3 className="text-sm font-bold text-foreground">Emergency Recovery & Mechanics</h3>
+          <p className="text-xs text-muted-foreground">In an emergency on the road, call 112 first.</p>
         </div>
       </div>
 
       <a
         href="tel:112"
-        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-mono text-xs font-bold shrink-0 shadow-sm transition-all"
+        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-danger hover:bg-danger text-white font-mono text-xs font-bold shrink-0 shadow-sm transition-all"
       >
         <ShieldAlert className="h-3.5 w-3.5" />
         Emergency Police / Ambulance: 112

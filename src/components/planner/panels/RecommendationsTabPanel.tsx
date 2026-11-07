@@ -66,12 +66,12 @@ export default function RecommendationsTabPanel({
                     <div className="flex items-center gap-2">
                       <h4 className="font-semibold">{rec.name}</h4>
                       {rec.discovery_status === 'hidden_gem' && (
-                        <Badge variant="secondary" className="text-xs bg-emerald-500/10 text-emerald-600">
+                        <Badge variant="secondary" className="text-xs bg-safe/10 text-safe">
                           <Gem className="h-3 w-3 mr-1" />Hidden Gem
                         </Badge>
                       )}
                       {rec.discovery_status === 'off_the_map' && (
-                        <Badge variant="secondary" className="text-xs bg-amber-500/10 text-amber-600">
+                        <Badge variant="secondary" className="text-xs bg-brand/10 text-primary">
                           Off the beaten path
                         </Badge>
                       )}

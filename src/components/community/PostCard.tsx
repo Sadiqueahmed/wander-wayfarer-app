@@ -238,7 +238,7 @@ const PostCard = ({ post }: PostCardProps) => {
                   src={img.image_url}
                   controls
                   playsInline
-                  className="w-full h-48 object-cover bg-black"
+                  className="w-full h-48 object-cover bg-espresso"
                 />
               ) : (
                 <img

@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { EARTH } from "@/lib/palette";
 import { Sparkles, Compass, Tent, Users } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
@@ -10,28 +11,28 @@ const ACTIONS = [
     label: "AI Itinerary Generator",
     description: "Get a smart day-by-day route in seconds",
     href: "/plan",
-    accent: "#D97706",
+    accent: EARTH.amber,
   },
   {
     icon: Compass,
     label: "Northeast 8-State Explorer",
     description: "Cultural maps, pit stops & hidden gems",
     href: "/northeast",
-    accent: "#24573B",
+    accent: EARTH.forest,
   },
   {
     icon: Tent,
     label: "Stays & Camps",
     description: "Homestays, camps & guesthouses",
     href: "/stays",
-    accent: "#1D6A85",
+    accent: EARTH.river,
   },
   {
     icon: Users,
     label: "Verified Local Guides",
     description: "0% commission direct connect",
     href: "/guides",
-    accent: "#A84B26",
+    accent: EARTH.clay,
   },
 ];
 
@@ -46,7 +47,7 @@ const QuickActions = () => {
     >
       <h3
         className="text-xs font-semibold tracking-[0.12em] uppercase mb-3"
-        style={{ color: "#14120F", opacity: 0.4 }}
+        style={{ color: "hsl(var(--foreground))", opacity: 0.4 }}
       >
         Quick Actions
       </h3>
@@ -58,8 +59,8 @@ const QuickActions = () => {
             whileHover={{ y: -2 }}
             whileTap={{ scale: 0.98 }}
             onClick={() => navigate(a.href)}
-            className="group rounded-xl border border-[#14120F]/[0.06] p-4 text-left hover:border-[#14120F]/[0.12] transition-colors"
-            style={{ background: "#fff" }}
+            className="group rounded-xl border border-foreground/[0.06] p-4 text-left hover:border-foreground/[0.12] transition-colors"
+            style={{ background: "hsl(var(--card))" }}
           >
             <div
               className="inline-flex items-center justify-center w-9 h-9 rounded-lg mb-3 transition-transform group-hover:scale-105"
@@ -67,10 +68,10 @@ const QuickActions = () => {
             >
               <a.icon className="h-4 w-4" style={{ color: a.accent }} />
             </div>
-            <p className="text-sm font-semibold mb-0.5" style={{ color: "#14120F" }}>
+            <p className="text-sm font-semibold mb-0.5" style={{ color: "hsl(var(--foreground))" }}>
               {a.label}
             </p>
-            <p className="text-[11px] leading-snug" style={{ color: "#14120F", opacity: 0.4 }}>
+            <p className="text-[11px] leading-snug" style={{ color: "hsl(var(--foreground))", opacity: 0.4 }}>
               {a.description}
             </p>
           </motion.button>

@@ -216,7 +216,7 @@ const PostComposer = ({ initialText = "", onClear, communityId, initialMode }: P
         {videoPreviews.length > 0 && (
           <div className="flex gap-2 flex-wrap">
             {videoPreviews.map((src, i) => (
-              <div key={i} className="relative w-32 h-20 rounded-lg overflow-hidden bg-black">
+              <div key={i} className="relative w-32 h-20 rounded-lg overflow-hidden bg-espresso">
                 <video src={src} className="w-full h-full object-cover" muted />
                 <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                   <Play className="h-6 w-6 text-white/90 drop-shadow" />

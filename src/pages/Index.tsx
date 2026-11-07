@@ -24,7 +24,7 @@ const SignedInHome = () => {
   if (!user) return null;
 
   return (
-    <div className="min-h-screen" style={{ background: "#FAF7F2" }}>
+    <div className="min-h-screen" style={{ background: "hsl(var(--background))" }}>
       <Header />
 
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8 max-w-5xl">
@@ -53,7 +53,7 @@ const SignedInHome = () => {
    Elevated Guest Discovery Portal
    ════════════════════════════════════════════════ */
 const GuestHome = () => (
-  <div className="min-h-screen" style={{ background: "#FAF7F2" }}>
+  <div className="min-h-screen" style={{ background: "hsl(var(--background))" }}>
     <Header />
 
     {/* 1. Adventure Biker Hero — Full-bleed Himalayan motorcycle photography */}
@@ -102,14 +102,14 @@ const Index = () => {
       {loading ? (
         <div
           className="min-h-screen flex items-center justify-center"
-          style={{ background: "#FAF7F2" }}
+          style={{ background: "hsl(var(--background))" }}
         >
           <div className="flex flex-col items-center gap-3">
             <div
               className="h-8 w-8 rounded-full border-2 border-t-transparent animate-spin"
-              style={{ borderColor: "#D97706", borderTopColor: "transparent" }}
+              style={{ borderColor: "hsl(var(--brand))", borderTopColor: "transparent" }}
             />
-            <p className="text-sm" style={{ color: "#14120F", opacity: 0.4 }}>
+            <p className="text-sm" style={{ color: "hsl(var(--foreground))", opacity: 0.4 }}>
               Loading TripWeave…
             </p>
           </div>

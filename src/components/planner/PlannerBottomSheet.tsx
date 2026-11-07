@@ -80,7 +80,7 @@ const PlannerBottomSheet = ({ header, children, initialSnap = "half" }: Props) =
 
   return (
     <motion.div
-      className="fixed inset-x-0 bottom-0 z-40 flex flex-col rounded-t-3xl shadow-[0_-8px_30px_rgba(20,18,15,0.18)]"
+      className="fixed inset-x-0 bottom-0 z-40 flex flex-col rounded-t-3xl shadow-[0_-8px_30px_hsl(var(--espresso)/0.18)]"
       style={{ height: sheetH, y, background: "hsl(var(--background))" }}
       drag="y"
       dragControls={controls}

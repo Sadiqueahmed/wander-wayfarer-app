@@ -56,7 +56,7 @@ const Section = ({
                 <p
                   className={cn(
                     "mb-2 text-[11px] font-semibold uppercase tracking-[0.2em]",
-                    inverse ? "text-amber-500" : "text-primary",
+                    inverse ? "text-brand" : "text-primary",
                   )}
                 >
                   {eyebrow}
@@ -81,7 +81,7 @@ const Section = ({
                     to={link.to}
                     className={cn(
                       "inline-flex items-center gap-1 text-sm font-medium hover:underline underline-offset-4",
-                      inverse ? "text-amber-500" : "text-primary",
+                      inverse ? "text-brand" : "text-primary",
                     )}
                   >
                     {link.label}

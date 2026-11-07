@@ -8,8 +8,8 @@ import { getStoredVitals, getStoredErrors, getStoredRealtime, clearObservability
 import { pendingCount } from "@/lib/offlineQueue";
 
 const ratingColor: Record<string, string> = {
-  good: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-  "needs-improvement": "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+  good: "bg-safe/15 text-safe ",
+  "needs-improvement": "bg-brand/15 text-primary ",
   poor: "bg-destructive/15 text-destructive",
 };
 

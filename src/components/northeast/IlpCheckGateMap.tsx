@@ -153,7 +153,7 @@ export default function IlpCheckGateMap({ className = "" }: { className?: string
         popupRef.current = new mapboxgl.Popup({ offset: 24 })
           .setLngLat([g.lng, g.lat])
           .setHTML(
-            `<div style="font:600 13px system-ui;padding:2px 4px">${escapeHtml(g.name)} Check Gate<div style="font:400 12px system-ui;color:#666;margin-top:2px">${escapeHtml(g.district)} district</div></div>`
+            `<div style="font:600 13px system-ui;padding:2px 4px">${escapeHtml(g.name)} Check Gate<div style="font:400 12px system-ui;color:hsl(var(--muted-foreground));margin-top:2px">${escapeHtml(g.district)} district</div></div>`
           )
           .addTo(map);
       });
@@ -172,7 +172,7 @@ export default function IlpCheckGateMap({ className = "" }: { className?: string
           popupRef.current = new mapboxgl.Popup({ offset: 24 })
             .setLngLat([p.lng, p.lat])
             .setHTML(
-              `<div style="font:600 13px system-ui;padding:2px 4px">${escapeHtml(p.name)}<div style="font:400 12px system-ui;color:#666;margin-top:2px">${escapeHtml(
+              `<div style="font:600 13px system-ui;padding:2px 4px">${escapeHtml(p.name)}<div style="font:400 12px system-ui;color:hsl(var(--muted-foreground));margin-top:2px">${escapeHtml(
                 p.entryPoint ? `Entry via ${p.entryPoint} gate` : active.placeLegend
               )}</div></div>`
             )
@@ -290,11 +290,11 @@ export default function IlpCheckGateMap({ className = "" }: { className?: string
             <div className="absolute bottom-3 left-3 bg-background/95 backdrop-blur-sm rounded-lg border px-3 py-2 text-xs space-y-1 shadow-sm">
               <div className="font-semibold">Categories</div>
               <div className="flex items-center gap-1.5">
-                <span className="inline-block h-2.5 w-2.5 rounded-full bg-red-600" /> Check gate
+                <span className="inline-block h-2.5 w-2.5 rounded-full bg-danger" /> Check gate
               </div>
               {showPlaces && (
                 <div className="flex items-center gap-1.5">
-                  <span className="inline-block h-2.5 w-2.5 rounded-full bg-blue-600" /> {active.placeLegend}
+                  <span className="inline-block h-2.5 w-2.5 rounded-full bg-river" /> {active.placeLegend}
                 </div>
               )}
             </div>

@@ -340,7 +340,7 @@ const PlanTrip = () => {
                     <Card className="premium-card">
                       <CardHeader>
                         <CardTitle className="flex items-center gap-3">
-                          <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-primary to-amber-400 flex items-center justify-center shadow-md">
+                          <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-primary to-brand flex items-center justify-center shadow-md">
                             <MapPin className="h-4 w-4 text-white" />
                           </div>
                           Plan Your Route
@@ -546,7 +546,7 @@ const PlanTrip = () => {
                 className="grid grid-cols-2 sm:grid-cols-4 gap-3"
               >
                 {[
-                  { icon: Navigation, value: String(validCoordWaypoints.length), label: "Stops", gradient: "from-primary to-amber-400" },
+                  { icon: Navigation, value: String(validCoordWaypoints.length), label: "Stops", gradient: "from-primary to-brand" },
                   { icon: Route, value: tp.routeData.distance ? `${tp.routeData.distance.toFixed(0)}` : "—", label: "km Total", gradient: "from-forest to-forest-light" },
                   { icon: Clock, value: tp.adjustedDuration ? `${Math.floor(tp.adjustedDuration / 60)}h` : "—", label: tp.isHillRoute ? "hrs (buffered)" : "hours", gradient: "from-river to-river-light" },
                   { icon: Fuel, value: tp.routeData.distance ? tp.calculateFuelCost() >= 1000 ? `₹${(tp.calculateFuelCost() / 1000).toFixed(1)}k` : `₹${tp.calculateFuelCost()}` : "—", label: "Fuel Est.", gradient: "from-clay to-clay-light" },

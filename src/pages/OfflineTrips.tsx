@@ -29,10 +29,10 @@ import { deletePack, getPack, listPacks } from "@/lib/offline/store";
 import type { OfflinePack, OfflinePackSummary, PackAlert, PackStop } from "@/lib/offline/pack";
 import { downloadGpx, gpxFilename } from "@/lib/route-intel/gpx";
 
-const INK = "#14120F";
-const MUTED = "rgba(20, 18, 15, 0.55)";
-const FAINT = "rgba(20, 18, 15, 0.1)";
-const AMBER = "#D97706";
+const INK = "hsl(var(--foreground))";
+const MUTED = "hsl(var(--muted-foreground))";
+const FAINT = "hsl(var(--border))";
+const AMBER = "hsl(var(--brand))";
 
 const fmtDur = (min: number) => `${Math.floor(min / 60)}h ${String(Math.round(min % 60)).padStart(2, "0")}m`;
 const fmtKm = (km: number) => `${Math.round(km).toLocaleString("en-IN")} km`;
@@ -73,7 +73,7 @@ function RouteSketch({ sketch, stops }: { sketch: OfflinePack["sketch"]; stops: 
   const d = sketch.map((p, i) => `${i ? "L" : "M"}${x(p.lng).toFixed(1)},${y(p.lat).toFixed(1)}`).join("");
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto rounded-xl" style={{ background: "#F3EEE6" }} role="img" aria-label="Route sketch">
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto rounded-xl" style={{ background: "hsl(var(--muted))" }} role="img" aria-label="Route sketch">
       <path d={d} fill="none" stroke={AMBER} strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" />
       {stops.map((s, i) => {
         const cx = x(s.lng);
@@ -93,7 +93,7 @@ function RouteSketch({ sketch, stops }: { sketch: OfflinePack["sketch"]; stops: 
 }
 
 const ALERT_ICON: Record<PackAlert["tone"], React.ElementType> = { serious: Mountain, warning: AlertTriangle, info: PartyPopper };
-const ALERT_COLOR: Record<PackAlert["tone"], string> = { serious: "#B91C1C", warning: "#B45309", info: "#1D4ED8" };
+const ALERT_COLOR: Record<PackAlert["tone"], string> = { serious: "hsl(var(--danger))", warning: "hsl(var(--primary))", info: "hsl(var(--river))" };
 
 function Section({ title, icon: Icon, children }: { title: string; icon: React.ElementType; children: React.ReactNode }) {
   return (
@@ -127,7 +127,7 @@ function PackView({ pack, onDelete }: { pack: OfflinePack; onDelete: () => void 
             key={e.number}
             href={`tel:${e.number}`}
             className="rounded-xl p-3 flex flex-col gap-0.5"
-            style={{ background: "#B91C1C", color: "#FFFFFF" }}
+            style={{ background: "hsl(var(--danger))", color: "#FFFFFF" }}
           >
             <span className="flex items-center gap-1.5 text-lg font-bold font-mono">
               <Phone className="h-4 w-4" /> {e.number}
@@ -140,7 +140,7 @@ function PackView({ pack, onDelete }: { pack: OfflinePack; onDelete: () => void 
       <RouteSketch sketch={pack.sketch} stops={pack.stops} />
 
       <Section title="Stops" icon={Navigation}>
-        <ol className="rounded-xl bg-white text-sm" style={{ border: `1px solid ${FAINT}` }}>
+        <ol className="rounded-xl bg-card text-sm" style={{ border: `1px solid ${FAINT}` }}>
           {pack.stops.map((s, i) => (
             <li key={i} className="flex items-center gap-2 px-3 py-2" style={{ borderTop: i ? `1px solid ${FAINT}` : undefined }}>
               {s.kind === "night_halt" ? <Moon className="h-3.5 w-3.5 shrink-0" style={{ color: AMBER }} /> : <span className="w-3.5 text-center text-[10px] font-mono" style={{ color: MUTED }}>{i + 1}</span>}
@@ -159,7 +159,7 @@ function PackView({ pack, onDelete }: { pack: OfflinePack; onDelete: () => void 
             {pack.alerts.map((a, i) => {
               const Icon = ALERT_ICON[a.tone];
               return (
-                <div key={i} className="rounded-xl bg-white p-3" style={{ border: `1px solid ${ALERT_COLOR[a.tone]}33` }}>
+                <div key={i} className="rounded-xl bg-card p-3" style={{ border: `1px solid ${ALERT_COLOR[a.tone]}33` }}>
                   <p className="flex items-center gap-2 text-sm font-semibold" style={{ color: ALERT_COLOR[a.tone] }}>
                     <Icon className="h-4 w-4 shrink-0" /> {a.title}
                   </p>
@@ -173,7 +173,7 @@ function PackView({ pack, onDelete }: { pack: OfflinePack; onDelete: () => void 
 
       {pack.days.length > 0 && (
         <Section title="Day plan" icon={Sunset}>
-          <table className="w-full text-xs bg-white rounded-xl overflow-hidden" style={{ border: `1px solid ${FAINT}` }}>
+          <table className="w-full text-xs bg-card rounded-xl overflow-hidden" style={{ border: `1px solid ${FAINT}` }}>
             <thead>
               <tr className="text-[10px] uppercase tracking-wider" style={{ color: MUTED }}>
                 <th className="text-left font-medium px-3 py-2">Day</th>
@@ -184,7 +184,7 @@ function PackView({ pack, onDelete }: { pack: OfflinePack; onDelete: () => void 
             </thead>
             <tbody className="font-mono tabular-nums">
               {pack.days.map((d) => (
-                <tr key={d.day} style={{ borderTop: `1px solid ${FAINT}`, color: d.flagged ? "#B91C1C" : INK }}>
+                <tr key={d.day} style={{ borderTop: `1px solid ${FAINT}`, color: d.flagged ? "hsl(var(--danger))" : INK }}>
                   <td className="px-3 py-2">
                     Day {d.day}
                     <div className="text-[10px]" style={{ color: MUTED }}>km {d.fromKm}–{d.toKm}</div>
@@ -201,7 +201,7 @@ function PackView({ pack, onDelete }: { pack: OfflinePack; onDelete: () => void 
 
       {pack.permits.length > 0 && (
         <Section title="Permits" icon={FileCheck}>
-          <p className="text-sm rounded-xl bg-white p-3" style={{ border: `1px solid ${FAINT}`, color: INK }}>
+          <p className="text-sm rounded-xl bg-card p-3" style={{ border: `1px solid ${FAINT}`, color: INK }}>
             Permits needed for <strong>{pack.permits.join(", ")}</strong>. Carry printed copies, because checkposts often have no signal.
           </p>
         </Section>
@@ -213,18 +213,18 @@ function PackView({ pack, onDelete }: { pack: OfflinePack; onDelete: () => void 
         ) : (
           <ul className="space-y-2">
             {pack.contacts.map((c, i) => (
-              <li key={i} className="rounded-xl bg-white p-3 flex items-center gap-3" style={{ border: `1px solid ${FAINT}` }}>
+              <li key={i} className="rounded-xl bg-card p-3 flex items-center gap-3" style={{ border: `1px solid ${FAINT}` }}>
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium truncate" style={{ color: INK }}>{c.name}</p>
                   <p className="text-[11px] truncate" style={{ color: MUTED }}>{[c.place, c.note].filter(Boolean).join(" · ")}</p>
                 </div>
                 {c.phone && (
-                  <a href={`tel:${telDigits(c.phone)}`} className="h-9 w-9 rounded-lg flex items-center justify-center" style={{ background: INK, color: "#FAF7F2" }} aria-label={`Call ${c.name}`}>
+                  <a href={`tel:${telDigits(c.phone)}`} className="h-9 w-9 rounded-lg flex items-center justify-center" style={{ background: INK, color: "hsl(var(--paper))" }} aria-label={`Call ${c.name}`}>
                     <Phone className="h-4 w-4" />
                   </a>
                 )}
                 {c.whatsapp && (
-                  <a href={`https://wa.me/${telDigits(c.whatsapp).replace("+", "")}`} className="h-9 w-9 rounded-lg flex items-center justify-center" style={{ background: "#047857", color: "#FFFFFF" }} aria-label={`WhatsApp ${c.name}`}>
+                  <a href={`https://wa.me/${telDigits(c.whatsapp).replace("+", "")}`} className="h-9 w-9 rounded-lg flex items-center justify-center" style={{ background: "hsl(var(--safe))", color: "#FFFFFF" }} aria-label={`WhatsApp ${c.name}`}>
                     <MessageCircle className="h-4 w-4" />
                   </a>
                 )}
@@ -235,7 +235,7 @@ function PackView({ pack, onDelete }: { pack: OfflinePack; onDelete: () => void 
       </Section>
 
       {pack.directions.length > 0 && (
-        <details className="rounded-xl bg-white" style={{ border: `1px solid ${FAINT}` }}>
+        <details className="rounded-xl bg-card" style={{ border: `1px solid ${FAINT}` }}>
           <summary className="cursor-pointer px-3 py-2.5 text-sm font-medium flex items-center gap-2" style={{ color: INK }}>
             <RouteIcon className="h-4 w-4" /> Turn-by-turn directions ({pack.directions.length} steps)
           </summary>
@@ -256,7 +256,7 @@ function PackView({ pack, onDelete }: { pack: OfflinePack; onDelete: () => void 
       <div className="flex flex-wrap gap-2 pb-8">
         <button
           onClick={() => downloadGpx(pack.gpx, gpxFilename(pack.title))}
-          className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-xs font-medium bg-white"
+          className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-xs font-medium bg-card"
           style={{ color: INK, border: `1px solid ${FAINT}` }}
         >
           <Download className="h-3.5 w-3.5" /> GPX file
@@ -264,7 +264,7 @@ function PackView({ pack, onDelete }: { pack: OfflinePack; onDelete: () => void 
         <button
           onClick={onDelete}
           className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-xs font-medium"
-          style={{ color: "#B91C1C" }}
+          style={{ color: "hsl(var(--danger))" }}
         >
           <Trash2 className="h-3.5 w-3.5" /> Remove from this device
         </button>
@@ -305,7 +305,7 @@ const OfflineTrips = () => {
   };
 
   return (
-    <div className="min-h-screen" style={{ background: "#FAF7F2" }}>
+    <div className="min-h-screen" style={{ background: "hsl(var(--background))" }}>
       <SEO title="Offline trips — TripWeave" description="Trips saved to this device for use without signal." />
       <Header />
       <div className="mx-auto max-w-2xl px-4 pt-24 pb-10 space-y-5">
@@ -319,13 +319,13 @@ const OfflineTrips = () => {
           )}
           <span
             className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium"
-            style={online ? { background: "rgba(5,150,105,0.1)", color: "#047857" } : { background: "rgba(185,28,28,0.1)", color: "#B91C1C" }}
+            style={online ? { background: "hsl(var(--safe) / 0.1)", color: "hsl(var(--safe))" } : { background: "hsl(var(--danger) / 0.1)", color: "hsl(var(--danger))" }}
           >
             {online ? <Wifi className="h-3 w-3" /> : <WifiOff className="h-3 w-3" />} {online ? "Online" : "No signal: showing saved data"}
           </span>
         </div>
 
-        {error && <p className="text-sm rounded-xl p-3 bg-white" style={{ color: "#B91C1C", border: `1px solid ${FAINT}` }}>{error}</p>}
+        {error && <p className="text-sm rounded-xl p-3 bg-card" style={{ color: "hsl(var(--danger))", border: `1px solid ${FAINT}` }}>{error}</p>}
 
         {openId ? (
           pack ? (
@@ -339,13 +339,13 @@ const OfflineTrips = () => {
           <Loader2 className="h-5 w-5 animate-spin mx-auto" style={{ color: MUTED }} />
         ) : packs.length === 0 ? (
           <div className="text-center py-14 space-y-3">
-            <WifiOff className="h-8 w-8 mx-auto" style={{ color: "rgba(20,18,15,0.25)" }} />
+            <WifiOff className="h-8 w-8 mx-auto" style={{ color: "hsl(var(--foreground) / 0.25)" }} />
             <p className="text-sm font-medium" style={{ color: INK }}>No trips saved on this device yet</p>
             <p className="text-xs max-w-xs mx-auto" style={{ color: MUTED }}>
               Plan a route, then tap <strong>Save offline</strong> in Route intelligence. The route, day plan, warnings and
               contacts will be here even with no signal.
             </p>
-            <Link to="/plan" className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium" style={{ background: INK, color: "#FAF7F2" }}>
+            <Link to="/plan" className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium" style={{ background: INK, color: "hsl(var(--paper))" }}>
               Plan a trip
             </Link>
           </div>
@@ -355,7 +355,7 @@ const OfflineTrips = () => {
               <li key={p.id}>
                 <button
                   onClick={() => setParams({ pack: p.id })}
-                  className="w-full text-left rounded-xl bg-white p-4 transition-shadow hover:shadow-md"
+                  className="w-full text-left rounded-xl bg-card p-4 transition-shadow hover:shadow-md"
                   style={{ border: `1px solid ${FAINT}` }}
                 >
                   <p className="font-semibold text-sm" style={{ color: INK }}>{p.title}</p>

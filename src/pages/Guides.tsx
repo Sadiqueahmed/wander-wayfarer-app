@@ -60,9 +60,9 @@ const badgeConfig: Record<string, { label: string; color: string; icon: React.El
 };
 
 const difficultyColors: Record<string, string> = {
-  beginner: "bg-green-500/10 text-green-600 border-green-500/20",
-  intermediate: "bg-amber-500/10 text-amber-600 border-amber-500/20",
-  expert: "bg-red-500/10 text-red-600 border-red-500/20",
+  beginner: "bg-safe/10 text-safe border-safe/20",
+  intermediate: "bg-brand/10 text-primary border-brand/20",
+  expert: "bg-danger/10 text-danger border-danger/20",
 };
 
 const Guides = () => {
@@ -109,7 +109,7 @@ const Guides = () => {
   };
 
   return (
-    <div className="min-h-screen" style={{ background: "#FAF7F2" }}>
+    <div className="min-h-screen" style={{ background: "hsl(var(--background))" }}>
       <SEO
         title="Travel Guides — Northeast India Bikers, Permits & Itineraries"
         description="In-depth Northeast India guides on bike trips, permits, food, photography, and survival tips written by verified locals and veteran riders."
@@ -166,7 +166,7 @@ const Guides = () => {
               className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight mb-4"
               style={{
                 fontFamily: "'DM Serif Display', serif",
-                color: "#FAF7F2",
+                color: "hsl(var(--paper))",
                 lineHeight: 1.15,
               }}
             >
@@ -207,8 +207,8 @@ const Guides = () => {
                 placeholder="Search guides — Sela Pass, ILP, Monsoon trails..."
                 className="w-full pl-12 pr-4 py-3.5 text-base rounded-xl border-0"
                 style={{
-                  background: "rgba(250, 247, 242, 0.1)",
-                  color: "#FAF7F2",
+                  background: "hsl(var(--paper) / 0.1)",
+                  color: "hsl(var(--paper))",
                   backdropFilter: "blur(12px)",
                   border: "1px solid hsla(35, 40%, 60%, 0.2)",
                 }}
@@ -248,7 +248,7 @@ const Guides = () => {
       <div
         className="sticky top-0 z-30 border-b"
         style={{
-          background: "rgba(250, 247, 242, 0.88)",
+          background: "hsl(var(--paper) / 0.88)",
           backdropFilter: "blur(16px) saturate(1.6)",
           WebkitBackdropFilter: "blur(16px) saturate(1.6)",
           borderColor: "hsl(35, 25%, 88%)",
@@ -268,7 +268,7 @@ const Guides = () => {
                     background: isActive
                       ? "linear-gradient(135deg, hsl(30, 50%, 18%), hsl(25, 55%, 14%))"
                       : "hsl(35, 20%, 94%)",
-                    color: isActive ? "#FAF7F2" : "hsl(35, 15%, 40%)",
+                    color: isActive ? "hsl(var(--paper))" : "hsl(var(--muted-foreground))",
                     boxShadow: isActive
                       ? "0 3px 10px hsla(30, 50%, 18%, 0.25)"
                       : "none",
@@ -304,7 +304,7 @@ const Guides = () => {
 
       {/* ═══ FEATURED GUIDE ═══ */}
       {featured && !isLoading && (
-        <section className="py-14" style={{ background: "#FAF7F2" }}>
+        <section className="py-14" style={{ background: "hsl(var(--background))" }}>
           <div className="container mx-auto px-4">
             <motion.div
               className="text-center mb-8"
@@ -343,7 +343,7 @@ const Guides = () => {
               <Card
                 className="max-w-4xl mx-auto overflow-hidden border-0 transition-shadow duration-300 hover:shadow-xl"
                 style={{
-                  background: "#fff",
+                  background: "hsl(var(--card))",
                   boxShadow: "0 1px 3px hsla(35, 20%, 40%, 0.08), 0 8px 32px hsla(35, 30%, 40%, 0.06)",
                   borderRadius: "1rem",
                 }}
@@ -372,7 +372,7 @@ const Guides = () => {
                         {categories.find(c => c.key === featured.category)?.label || featured.category}
                       </span>
                       <div className="flex items-center gap-1">
-                        <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
+                        <Star className="h-4 w-4 fill-brand text-brand" />
                         <span className="text-sm font-medium" style={{ color: "hsl(35, 25%, 25%)" }}>
                           {featured.rating}
                         </span>
@@ -423,7 +423,7 @@ const Guides = () => {
                         <span
                           key={tag}
                           className="text-xs px-2 py-0.5 rounded-md font-medium"
-                          style={{ background: "hsl(35, 20%, 95%)", color: "hsl(35, 15%, 40%)" }}
+                          style={{ background: "hsl(35, 20%, 95%)", color: "hsl(var(--muted-foreground))" }}
                         >
                           #{tag}
                         </span>
@@ -435,7 +435,7 @@ const Guides = () => {
                         className="flex-1 h-10 rounded-xl font-semibold border-0"
                         style={{
                           background: "linear-gradient(135deg, hsl(30, 50%, 18%), hsl(25, 55%, 14%))",
-                          color: "#FAF7F2",
+                          color: "hsl(var(--paper))",
                         }}
                         onClick={() => navigate(`/guides/${featured.slug}`)}
                       >
@@ -478,7 +478,7 @@ const Guides = () => {
           {isLoading ? (
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
               {Array.from({ length: 6 }).map((_, i) => (
-                <Card key={i} className="overflow-hidden border-0" style={{ borderRadius: "1rem", background: "#fff" }}>
+                <Card key={i} className="overflow-hidden border-0" style={{ borderRadius: "1rem", background: "hsl(var(--card))" }}>
                   <Skeleton className="h-48 w-full" />
                   <div className="p-5 space-y-3">
                     <Skeleton className="h-5 w-3/4" />
@@ -491,7 +491,7 @@ const Guides = () => {
           ) : gridGuides.length === 0 ? (
             <motion.div
               className="text-center py-16 rounded-2xl"
-              style={{ background: "#fff" }}
+              style={{ background: "hsl(var(--card))" }}
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
             >
@@ -542,7 +542,7 @@ const Guides = () => {
             <motion.h2
               variants={fadeUp}
               className="text-3xl font-bold mb-4"
-              style={{ fontFamily: "'DM Serif Display', serif", color: "#FAF7F2" }}
+              style={{ fontFamily: "'DM Serif Display', serif", color: "hsl(var(--paper))" }}
             >
               Share Your Knowledge
             </motion.h2>
@@ -607,7 +607,7 @@ const GuideCard = ({ guide, onLike, onLoadItinerary, AuthorBadge }: GuideCardPro
       <Card
         className="overflow-hidden border-0 group transition-shadow duration-300 hover:shadow-xl h-full flex flex-col"
         style={{
-          background: "#fff",
+          background: "hsl(var(--card))",
           boxShadow: "0 1px 3px hsla(35, 20%, 40%, 0.06), 0 4px 16px hsla(35, 30%, 40%, 0.04)",
           borderRadius: "1rem",
         }}
@@ -623,7 +623,7 @@ const GuideCard = ({ guide, onLike, onLoadItinerary, AuthorBadge }: GuideCardPro
             <span
               className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold"
               style={{
-                background: "rgba(250, 247, 242, 0.92)",
+                background: "hsl(var(--paper) / 0.92)",
                 backdropFilter: "blur(8px)",
                 color: "hsl(35, 25%, 25%)",
               }}
@@ -640,7 +640,7 @@ const GuideCard = ({ guide, onLike, onLoadItinerary, AuthorBadge }: GuideCardPro
             <button
               className="h-8 w-8 rounded-lg flex items-center justify-center transition-colors"
               style={{
-                background: "rgba(250, 247, 242, 0.92)",
+                background: "hsl(var(--paper) / 0.92)",
                 backdropFilter: "blur(8px)",
                 color: guide.user_has_liked ? "hsl(0, 75%, 55%)" : "hsl(35, 15%, 45%)",
               }}
@@ -651,7 +651,7 @@ const GuideCard = ({ guide, onLike, onLoadItinerary, AuthorBadge }: GuideCardPro
             <button
               className="h-8 w-8 rounded-lg flex items-center justify-center transition-colors"
               style={{
-                background: "rgba(250, 247, 242, 0.92)",
+                background: "hsl(var(--paper) / 0.92)",
                 backdropFilter: "blur(8px)",
                 color: "hsl(35, 15%, 45%)",
               }}
@@ -664,7 +664,7 @@ const GuideCard = ({ guide, onLike, onLoadItinerary, AuthorBadge }: GuideCardPro
               <span
                 className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-lg font-medium"
                 style={{
-                  background: "rgba(250, 247, 242, 0.85)",
+                  background: "hsl(var(--paper) / 0.85)",
                   backdropFilter: "blur(8px)",
                   color: "hsl(35, 15%, 35%)",
                 }}
@@ -678,7 +678,7 @@ const GuideCard = ({ guide, onLike, onLoadItinerary, AuthorBadge }: GuideCardPro
         <CardHeader className="pb-3 pt-5 px-5">
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-1">
-              <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
+              <Star className="h-4 w-4 fill-brand text-brand" />
               <span className="text-sm font-medium" style={{ color: "hsl(35, 25%, 25%)" }}>
                 {guide.rating}
               </span>
@@ -726,7 +726,7 @@ const GuideCard = ({ guide, onLike, onLoadItinerary, AuthorBadge }: GuideCardPro
               <span
                 key={tag}
                 className="text-xs px-2 py-0.5 rounded-md font-medium"
-                style={{ background: "hsl(35, 20%, 95%)", color: "hsl(35, 15%, 40%)" }}
+                style={{ background: "hsl(35, 20%, 95%)", color: "hsl(var(--muted-foreground))" }}
               >
                 #{tag}
               </span>
@@ -756,7 +756,7 @@ const GuideCard = ({ guide, onLike, onLoadItinerary, AuthorBadge }: GuideCardPro
                 className="gap-1 rounded-xl font-medium border-0 h-9"
                 style={{
                   background: "linear-gradient(135deg, hsl(30, 50%, 18%), hsl(25, 55%, 14%))",
-                  color: "#FAF7F2",
+                  color: "hsl(var(--paper))",
                 }}
                 onClick={onLoadItinerary}
               >

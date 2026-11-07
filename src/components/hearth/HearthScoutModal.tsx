@@ -52,7 +52,7 @@ const SCOUT_CATEGORIES: ScoutCategory[] = [
     label: "Add a Family Homestay",
     description: "Help fellow travelers find remote homes to stay",
     icon: Home,
-    color: "#059669",
+    color: "hsl(var(--safe))",
     placeholder: "e.g. Nanu's bamboo home in Ziro, ₹800/night, meals included, 2 rooms available, speaks Hindi & Apatani…",
   },
   {
@@ -60,7 +60,7 @@ const SCOUT_CATEGORIES: ScoutCategory[] = [
     label: "Pin a Hidden Waterfall",
     description: "Share a secret spot only locals know about",
     icon: Droplets,
-    color: "#2563EB",
+    color: "hsl(var(--river))",
     placeholder: "e.g. Unmarked waterfall 3 km past Nongriat village, take left fork at the bamboo bridge, 15-min hike…",
   },
   {
@@ -68,7 +68,7 @@ const SCOUT_CATEGORIES: ScoutCategory[] = [
     label: "Report Road / Landslide Intel",
     description: "Warn riders about hazards and closures",
     icon: AlertTriangle,
-    color: "#DC2626",
+    color: "hsl(var(--danger))",
     placeholder: "e.g. NH-13 blocked at km 42 near Bomdila, landslide since Oct 25, BRO clearing expected 3 days, alt route via Kalaktang available…",
   },
 ];
@@ -188,7 +188,7 @@ const HearthScoutModal = ({ isOpen, onClose }: HearthScoutModalProps) => {
           {/* Backdrop */}
           <motion.div
             className="fixed inset-0 z-50"
-            style={{ background: "rgba(20, 18, 15, 0.6)", backdropFilter: "blur(4px)" }}
+            style={{ background: "hsl(var(--foreground) / 0.6)", backdropFilter: "blur(4px)" }}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -204,8 +204,8 @@ const HearthScoutModal = ({ isOpen, onClose }: HearthScoutModalProps) => {
             aria-label="Share a tip"
             className="pointer-events-auto w-full max-w-lg max-h-[80vh] overflow-y-auto rounded-2xl shadow-2xl"
             style={{
-              background: "#FAF7F2",
-              border: "1px solid rgba(20, 18, 15, 0.08)",
+              background: "hsl(var(--background))",
+              border: "1px solid hsl(var(--foreground) / 0.08)",
             }}
             initial={{ opacity: 0, y: 32, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -216,22 +216,22 @@ const HearthScoutModal = ({ isOpen, onClose }: HearthScoutModalProps) => {
             {/* Header */}
             <div
               className="flex items-center justify-between px-6 py-4"
-              style={{ borderBottom: "1px solid rgba(20, 18, 15, 0.06)" }}
+              style={{ borderBottom: "1px solid hsl(var(--foreground) / 0.06)" }}
             >
               <div>
-                <h2 className="text-base font-semibold" style={{ color: "#14120F" }}>
+                <h2 className="text-base font-semibold" style={{ color: "hsl(var(--foreground))" }}>
                   Share a tip
                 </h2>
-                <p className="text-xs" style={{ color: "rgba(20, 18, 15, 0.45)" }}>
+                <p className="text-xs" style={{ color: "hsl(var(--foreground) / 0.45)" }}>
                   30-second crowdsource submission
                 </p>
               </div>
               <button
                 onClick={resetAndClose}
                 className="h-8 w-8 rounded-full flex items-center justify-center transition-colors"
-                style={{ background: "rgba(20, 18, 15, 0.04)" }}
+                style={{ background: "hsl(var(--foreground) / 0.04)" }}
               >
-                <X className="h-4 w-4" style={{ color: "rgba(20, 18, 15, 0.4)" }} />
+                <X className="h-4 w-4" style={{ color: "hsl(var(--foreground) / 0.4)" }} />
               </button>
             </div>
 
@@ -248,7 +248,7 @@ const HearthScoutModal = ({ isOpen, onClose }: HearthScoutModalProps) => {
                     transition={{ duration: 0.25, ease: EASE }}
                     className="space-y-3"
                   >
-                    <p className="text-sm mb-4" style={{ color: "rgba(20, 18, 15, 0.6)" }}>
+                    <p className="text-sm mb-4" style={{ color: "hsl(var(--foreground) / 0.6)" }}>
                       What would you like to share?
                     </p>
                     {SCOUT_CATEGORIES.map((cat) => {
@@ -259,8 +259,8 @@ const HearthScoutModal = ({ isOpen, onClose }: HearthScoutModalProps) => {
                           onClick={() => selectCategory(cat)}
                           className="w-full rounded-xl border p-4 flex items-center gap-4 text-left transition-all hover:shadow-md"
                           style={{
-                            background: "#FFFFFF",
-                            borderColor: "rgba(20, 18, 15, 0.08)",
+                            background: "hsl(var(--card))",
+                            borderColor: "hsl(var(--foreground) / 0.08)",
                           }}
                         >
                           <div
@@ -270,14 +270,14 @@ const HearthScoutModal = ({ isOpen, onClose }: HearthScoutModalProps) => {
                             <Icon className="h-5 w-5" style={{ color: cat.color }} />
                           </div>
                           <div className="flex-1 min-w-0">
-                            <p className="text-sm font-medium" style={{ color: "#14120F" }}>
+                            <p className="text-sm font-medium" style={{ color: "hsl(var(--foreground))" }}>
                               {cat.label}
                             </p>
-                            <p className="text-xs mt-0.5" style={{ color: "rgba(20, 18, 15, 0.45)" }}>
+                            <p className="text-xs mt-0.5" style={{ color: "hsl(var(--foreground) / 0.45)" }}>
                               {cat.description}
                             </p>
                           </div>
-                          <ChevronRight className="h-4 w-4 shrink-0" style={{ color: "rgba(20, 18, 15, 0.2)" }} />
+                          <ChevronRight className="h-4 w-4 shrink-0" style={{ color: "hsl(var(--foreground) / 0.2)" }} />
                         </button>
                       );
                     })}
@@ -299,11 +299,11 @@ const HearthScoutModal = ({ isOpen, onClose }: HearthScoutModalProps) => {
                       <button
                         onClick={() => setStep("pick")}
                         className="text-xs underline"
-                        style={{ color: "rgba(20, 18, 15, 0.4)" }}
+                        style={{ color: "hsl(var(--foreground) / 0.4)" }}
                       >
                         Back
                       </button>
-                      <span className="text-xs" style={{ color: "rgba(20, 18, 15, 0.2)" }}>
+                      <span className="text-xs" style={{ color: "hsl(var(--foreground) / 0.2)" }}>
                         /
                       </span>
                       <span
@@ -316,7 +316,7 @@ const HearthScoutModal = ({ isOpen, onClose }: HearthScoutModalProps) => {
 
                     {/* Title */}
                     <div>
-                      <label className="text-xs font-medium mb-1.5 block" style={{ color: "#14120F" }}>
+                      <label className="text-xs font-medium mb-1.5 block" style={{ color: "hsl(var(--foreground))" }}>
                         Title
                       </label>
                       <input
@@ -332,9 +332,9 @@ const HearthScoutModal = ({ isOpen, onClose }: HearthScoutModalProps) => {
                         }
                         className="w-full rounded-lg px-3 py-2.5 text-sm outline-none transition-all"
                         style={{
-                          background: "#FFFFFF",
-                          border: "1px solid rgba(20, 18, 15, 0.1)",
-                          color: "#14120F",
+                          background: "hsl(var(--card))",
+                          border: "1px solid hsl(var(--foreground) / 0.1)",
+                          color: "hsl(var(--foreground))",
                         }}
                       />
                     </div>
@@ -351,9 +351,9 @@ const HearthScoutModal = ({ isOpen, onClose }: HearthScoutModalProps) => {
                             onClick={() => setRoadType(t.key)}
                             className="px-2.5 py-1 rounded-full text-xs font-medium transition-colors"
                             style={{
-                              background: roadType === t.key ? "#DC262614" : "#FFFFFF",
-                              color: roadType === t.key ? "#DC2626" : "rgba(20, 18, 15, 0.6)",
-                              border: `1px solid ${roadType === t.key ? "#DC262655" : "rgba(20, 18, 15, 0.1)"}`,
+                              background: roadType === t.key ? "#DC262614" : "hsl(var(--card))",
+                              color: roadType === t.key ? "hsl(var(--danger))" : "hsl(var(--foreground) / 0.6)",
+                              border: `1px solid ${roadType === t.key ? "#DC262655" : "hsl(var(--foreground) / 0.1)"}`,
                             }}
                           >
                             {t.label}
@@ -364,7 +364,7 @@ const HearthScoutModal = ({ isOpen, onClose }: HearthScoutModalProps) => {
 
                     {/* Location */}
                     <div>
-                      <label className="text-xs font-medium mb-1.5 block" style={{ color: "#14120F" }}>
+                      <label className="text-xs font-medium mb-1.5 block" style={{ color: "hsl(var(--foreground))" }}>
                         <MapPin className="h-3 w-3 inline mr-1" />
                         Location
                       </label>
@@ -377,7 +377,7 @@ const HearthScoutModal = ({ isOpen, onClose }: HearthScoutModalProps) => {
                         onPlaceSelect={(pl) => setPlace({ lat: pl.lat, lng: pl.lng, address: pl.address })}
                         placeholder="Search a place, e.g. Nongriat, Meghalaya"
                       />
-                      <p className="mt-1 text-[11px]" style={{ color: place ? "#047857" : "rgba(20, 18, 15, 0.45)" }}>
+                      <p className="mt-1 text-[11px]" style={{ color: place ? "hsl(var(--safe))" : "hsl(var(--muted-foreground))" }}>
                         {place
                           ? `Pinned at ${place.lat.toFixed(4)}, ${place.lng.toFixed(4)}`
                           : category.id === "waterfall"
@@ -388,7 +388,7 @@ const HearthScoutModal = ({ isOpen, onClose }: HearthScoutModalProps) => {
 
                     {/* Details */}
                     <div>
-                      <label className="text-xs font-medium mb-1.5 block" style={{ color: "#14120F" }}>
+                      <label className="text-xs font-medium mb-1.5 block" style={{ color: "hsl(var(--foreground))" }}>
                         Details
                       </label>
                       <textarea
@@ -398,9 +398,9 @@ const HearthScoutModal = ({ isOpen, onClose }: HearthScoutModalProps) => {
                         rows={4}
                         className="w-full rounded-lg px-3 py-2.5 text-sm outline-none resize-none transition-all"
                         style={{
-                          background: "#FFFFFF",
-                          border: "1px solid rgba(20, 18, 15, 0.1)",
-                          color: "#14120F",
+                          background: "hsl(var(--card))",
+                          border: "1px solid hsl(var(--foreground) / 0.1)",
+                          color: "hsl(var(--foreground))",
                         }}
                       />
                     </div>
@@ -410,7 +410,7 @@ const HearthScoutModal = ({ isOpen, onClose }: HearthScoutModalProps) => {
                       <Link
                         to="/auth?redirect=/community"
                         className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-medium"
-                        style={{ background: "#14120F", color: "#FAF7F2" }}
+                        style={{ background: "hsl(var(--secondary))", color: "hsl(var(--paper))" }}
                       >
                         Sign in to submit
                       </Link>
@@ -419,7 +419,7 @@ const HearthScoutModal = ({ isOpen, onClose }: HearthScoutModalProps) => {
                         onClick={handleSubmit}
                         disabled={submitting}
                         className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-medium transition-all disabled:opacity-50"
-                        style={{ background: "#14120F", color: "#FAF7F2" }}
+                        style={{ background: "hsl(var(--secondary))", color: "hsl(var(--paper))" }}
                       >
                         {submitting ? (
                           <>
@@ -448,21 +448,21 @@ const HearthScoutModal = ({ isOpen, onClose }: HearthScoutModalProps) => {
                   >
                     <div
                       className="inline-flex items-center justify-center w-14 h-14 rounded-full mb-4"
-                      style={{ background: "rgba(5, 150, 105, 0.1)" }}
+                      style={{ background: "hsl(var(--safe) / 0.1)" }}
                     >
-                      <CheckCircle2 className="h-7 w-7" style={{ color: "#059669" }} />
+                      <CheckCircle2 className="h-7 w-7" style={{ color: "hsl(var(--safe))" }} />
                     </div>
-                    <h3 className="text-lg font-semibold" style={{ color: "#14120F" }}>
+                    <h3 className="text-lg font-semibold" style={{ color: "hsl(var(--foreground))" }}>
                       Thank you
                     </h3>
-                    <p className="text-sm mt-2 max-w-xs mx-auto" style={{ color: "rgba(20, 18, 15, 0.5)" }}>
+                    <p className="text-sm mt-2 max-w-xs mx-auto" style={{ color: "hsl(var(--foreground) / 0.5)" }}>
                       Your report has been submitted and will be reviewed by the community.
                       Every contribution makes Northeast travel safer for everyone.
                     </p>
                     <button
                       onClick={resetAndClose}
                       className="mt-6 px-6 py-2.5 rounded-xl text-sm font-medium transition-all"
-                      style={{ background: "rgba(20, 18, 15, 0.06)", color: "#14120F" }}
+                      style={{ background: "hsl(var(--foreground) / 0.06)", color: "hsl(var(--foreground))" }}
                     >
                       Close
                     </button>

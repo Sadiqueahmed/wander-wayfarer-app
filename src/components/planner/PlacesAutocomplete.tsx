@@ -43,10 +43,10 @@ function getTypeIcon(type: string) {
 function getPermitBadgeStyle(permit: string | false | undefined): string | null {
   if (!permit) return null;
   switch (permit) {
-    case 'ILP': return 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300';
-    case 'PAP': return 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300';
+    case 'ILP': return 'bg-primary/10 text-primary  ';
+    case 'PAP': return 'bg-river/10 text-river  ';
     case 'RAP': return 'bg-river/10 text-river dark:bg-river/20 dark:text-river-light';
-    default: return 'bg-gray-100 text-gray-700';
+    default: return 'bg-muted text-muted-foreground';
   }
 }
 
@@ -225,7 +225,7 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
           <Loader2 className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-primary animate-spin" />
         ) : isMissingConfig ? (
           <span title={MAPBOX_NOT_CONFIGURED_MESSAGE}>
-            <AlertCircle className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-amber-500" />
+            <AlertCircle className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-brand" />
           </span>
         ) : (
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
