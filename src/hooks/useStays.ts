@@ -1,7 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { DEMO_STAYS } from "@/data/demoStays";
 import type { Stay, StayInsert } from "@/types/stay";
 
 export const stayKeys = {
@@ -19,13 +18,12 @@ async function fetchStays(): Promise<{ stays: Stay[]; tableReady: boolean }> {
 
   if (error) {
     if (MISSING_TABLE_CODES.has(error.code)) {
-      return { stays: DEMO_STAYS, tableReady: false };
+      return { stays: [], tableReady: false };
     }
     throw error;
   }
 
-  // Live table: real (verified or own pending) stays only. Demo data is shown
-  // only while the table does not exist yet.
+  // Real (verified or own pending) stays only.
   return { stays: data ?? [], tableReady: true };
 }
 

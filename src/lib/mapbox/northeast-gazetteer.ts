@@ -162,7 +162,7 @@ export const NORTHEAST_GAZETTEER: GazetteerEntry[] = [
     type: 'valley',
     altitude: 5700,
     permitRequired: 'ILP',
-    note: 'UNESCO World Heritage Site. Apatani tribal heartland. Ziro Music Festival.',
+    note: 'On the UNESCO tentative list. Apatani tribal heartland. Ziro Music Festival.',
   },
   {
     name: 'Dong Valley',

@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import { EMERGENCY_MECHANICS, MECHANICS_ARE_DEMO } from "@/data/emergencyMechanics";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import Header from "@/components/Header";
@@ -27,13 +26,12 @@ import MyGarage from "@/components/profile/MyGarage";
 import MyRides from "@/components/profile/MyRides";
 import FriendRequests from "@/components/profile/FriendRequests";
 import InterestTagsEditor from "@/components/profile/InterestTagsEditor";
-import DigitalGlovebox from "@/components/profile/DigitalGlovebox";
 import ExplorerPassport from "@/components/profile/ExplorerPassport";
 import MechanicDirectory from "@/components/profile/MechanicDirectory";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 
 type PrimaryHub = "expeditions" | "glovebox" | "garage" | "settings";
-type GloveboxSubTab = "quickpass" | "permits" | "vault" | "recovery";
+type GloveboxSubTab = "permits" | "vault" | "recovery";
 type GarageSubTab = "garage" | "rides";
 type SettingsSubTab = "profile" | "match" | "friends";
 
@@ -57,7 +55,7 @@ const Profile = () => {
   const [gloveboxSubTab, setGloveboxSubTab] = useState<GloveboxSubTab>(() => {
     if (rawTab === "permits") return "permits";
     if (rawTab === "documents") return "vault";
-    return "quickpass";
+    return "permits";
   });
   const [garageSubTab, setGarageSubTab] = useState<GarageSubTab>(() => {
     if (rawTab === "rides") return "rides";
@@ -287,16 +285,6 @@ const Profile = () => {
               {/* Sub-tab Navigation Bar for Glovebox */}
               <div className="flex items-center gap-1.5 p-1 rounded-xl bg-stone-200/60 overflow-x-auto scrollbar-hide">
                 <button
-                  onClick={() => setGloveboxSubTab("quickpass")}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
-                    gloveboxSubTab === "quickpass"
-                      ? "bg-white text-stone-900 shadow-sm"
-                      : "text-stone-600 hover:text-stone-900"
-                  }`}
-                >
-                  Army Checkpost Quick-Pass
-                </button>
-                <button
                   onClick={() => setGloveboxSubTab("permits")}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
                     gloveboxSubTab === "permits"
@@ -324,20 +312,11 @@ const Profile = () => {
                       : "text-stone-600 hover:text-stone-900"
                   }`}
                 >
-                  Emergency Mechanic Directory{MECHANICS_ARE_DEMO ? " (demo)" : ` (${EMERGENCY_MECHANICS.length})`}
+                  Emergency Mechanics
                 </button>
               </div>
 
               {/* Sub-tab Content */}
-              {gloveboxSubTab === "quickpass" && (
-                <DigitalGlovebox
-                  user={user!}
-                  profile={profile}
-                  onOpenVault={() => setGloveboxSubTab("vault")}
-                  onOpenPermits={() => setGloveboxSubTab("permits")}
-                />
-              )}
-
               {gloveboxSubTab === "permits" && (
                 <div className="space-y-4">
                   <PermitStatusTracker userId={user!.id} />

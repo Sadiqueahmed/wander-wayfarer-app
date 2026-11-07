@@ -69,7 +69,7 @@ const NightHaltDrawer = ({ waypoints, routeData, onAdd }: Props) => {
 
   const handleAdd = (s: Stay) => {
     onAdd(s);
-    toast.success(`${s.is_demo ? s.village : s.name} added as a night halt`, {
+    toast.success(`${s.name} added as a night halt`, {
       description: "Placed in route order. The route will recalculate.",
     });
   };
@@ -167,7 +167,6 @@ const NightHaltDrawer = ({ waypoints, routeData, onAdd }: Props) => {
                     <div className="min-w-0">
                       <p className="text-[10px] uppercase tracking-wider" style={{ color: "#B45309" }}>
                         {STAY_TYPES[s.stay_type as StayType] ?? "Stay"}
-                        {s.is_demo && " · DEMO"}
                       </p>
                       <p className="text-sm font-semibold truncate" style={{ color: "#14120F" }}>
                         {s.name}
@@ -236,7 +235,7 @@ const NightHaltDrawer = ({ waypoints, routeData, onAdd }: Props) => {
 };
 
 const DestinationCard = ({ stay: s, distanceKm }: { stay: Stay; distanceKm: number }) => {
-  const canContact = !s.is_demo && s.status === "verified";
+  const canContact = s.status === "verified";
   const phone = canContact && s.host_phone ? digitsOnly(s.host_phone) : "";
   const whatsapp = canContact && s.host_whatsapp ? digitsOnly(s.host_whatsapp) : "";
   const linkCls = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium";
@@ -247,7 +246,6 @@ const DestinationCard = ({ stay: s, distanceKm }: { stay: Stay; distanceKm: numb
         <div className="min-w-0">
           <p className="text-[10px] uppercase tracking-wider" style={{ color: "#B45309" }}>
             {STAY_TYPES[s.stay_type as StayType] ?? "Stay"}
-            {s.is_demo && " · DEMO"}
           </p>
           <p className="text-sm font-semibold truncate" style={{ color: "#14120F" }}>{s.name}</p>
           <p className="text-xs" style={{ color: "rgba(20, 18, 15, 0.5)" }}>{s.village}, {s.state}</p>
@@ -283,7 +281,7 @@ const DestinationCard = ({ stay: s, distanceKm }: { stay: Stay; distanceKm: numb
           </div>
         ) : (
           <span className="text-[10px]" style={{ color: "rgba(20, 18, 15, 0.45)" }}>
-            {s.is_demo ? "Demo listing" : s.status === "verified" ? "No contact listed" : "Contact after admin verifies"}
+            {s.status === "verified" ? "No contact listed" : "Contact after admin verifies"}
           </span>
         )}
       </div>

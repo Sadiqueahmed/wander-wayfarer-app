@@ -14,12 +14,9 @@ import {
 } from "@/components/ui/select";
 import {
   Car,
-  Shield,
-  Star,
   MapPin,
   AlertTriangle,
   MessageCircle,
-  Phone,
   FileDown,
   Loader2,
   Bike,
@@ -33,10 +30,9 @@ import { toast } from "@/hooks/use-toast";
 import { exportRentalVoucherPdf } from "@/utils/exportUtils";
 import UnionHelper from "./UnionHelper";
 import RentalAgencyCard from "./RentalAgencyCard";
-import { RENTAL_AGENCIES, NE_STATES, type NEState } from "./rental-data";
+import { RENTAL_AGENCIES, NE_STATES, toWhatsAppNumber, type NEState } from "./rental-data";
 
 const TAXI_UNION_STATES = ["meghalaya", "arunachal pradesh", "arunachal"];
-const WHATSAPP_NUMBER = "919876543210";
 
 type CategoryFilter = "all" | "car" | "bike" | "both";
 
@@ -69,10 +65,18 @@ const TransportRentals = () => {
     return matchesCategory && matchesDrive && matchesState && matchesSearch;
   });
 
-  const handleWhatsAppBook = async () => {
-    const agency = RENTAL_AGENCIES.find((a) => a.id === selectedAgency);
-    const agencyName = agency?.name ?? "Not selected";
+  const chosenAgency = RENTAL_AGENCIES.find((a) => a.id === selectedAgency);
+  const agencyWhatsApp = chosenAgency ? toWhatsAppNumber(chosenAgency.phone) : null;
+
+  // The enquiry goes straight to the agency's own number (zero commission, no middleman).
+  const handleWhatsAppEnquiry = async () => {
+    if (!chosenAgency || !agencyWhatsApp) return;
     const mode = withDriver ? "with-driver" : "self-drive";
+    const details =
+      `Pickup: ${pickupDate || "TBD"}\nReturn: ${returnDate || "TBD"}\nDestination: ${destination || "TBD"}\n` +
+      `Mode: ${mode === "with-driver" ? "With Driver" : "Self-Drive"}\n\nIs a vehicle available?`;
+    const openWhatsApp = (text: string) =>
+      window.open(`https://wa.me/${agencyWhatsApp}?text=${encodeURIComponent(text)}`, "_blank");
 
     setIsSubmitting(true);
     try {
@@ -81,10 +85,7 @@ const TransportRentals = () => {
       // Enquiries are only logged for signed-in users (spam protection);
       // guests go straight to WhatsApp.
       if (!user) {
-        const guestMsg = encodeURIComponent(
-          `Hi, I'd like to book a vehicle via TripWeave:\n\nAgency: ${agencyName}\nPickup: ${pickupDate || "TBD"}\nReturn: ${returnDate || "TBD"}\nDestination: ${destination || "TBD"}\nMode: ${mode === "with-driver" ? "With Driver" : "Self-Drive"}\n\nPlease confirm availability.`
-        );
-        window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${guestMsg}`, "_blank");
+        openWhatsApp(`Hi ${chosenAgency.name}, I found you on TripWeave and would like to rent a vehicle.\n\n${details}`);
         return;
       }
 
@@ -92,8 +93,8 @@ const TransportRentals = () => {
         .from("rental_leads" as any)
         .insert({
           user_id: user.id,
-          vehicle_name: agencyName,
-          vehicle_id: selectedAgency || "unknown",
+          vehicle_name: chosenAgency.name,
+          vehicle_id: chosenAgency.id,
           pickup_date: pickupDate || null,
           return_date: returnDate || null,
           destination: destination || null,
@@ -109,19 +110,15 @@ const TransportRentals = () => {
       setLastBooking({ bookingId });
 
       toast({
-        title: "Booking lead saved!",
-        description: `Your booking ID is ${bookingId}. Redirecting to WhatsApp...`,
+        title: "Enquiry saved",
+        description: `Your reference is ${bookingId}. Opening WhatsApp so you can message ${chosenAgency.name}.`,
       });
 
-      const msg = encodeURIComponent(
-        `Hi, I'd like to book a vehicle via TripWeave:\n\n🆔 Booking: ${bookingId}\n🏢 Agency: ${agencyName}\n📅 Pickup: ${pickupDate || "TBD"}\n📅 Return: ${returnDate || "TBD"}\n🗺️ Destination: ${destination || "TBD"}\n🧑‍✈️ Mode: ${mode === "with-driver" ? "With Driver" : "Self-Drive"}\n\nPlease confirm availability.`
-      );
-      window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`, "_blank");
+      openWhatsApp(`Hi ${chosenAgency.name}, I found you on TripWeave and would like to rent a vehicle.\n\nReference: ${bookingId}\n${details}`);
     } catch (err) {
       console.error("Failed to save lead:", err);
-      toast({ title: "Something went wrong", description: "We still opened WhatsApp for you.", variant: "destructive" });
-      const msg = encodeURIComponent(`Hi, I'd like to book via TripWeave from ${agencyName}.`);
-      window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`, "_blank");
+      toast({ title: "Couldn't save your enquiry", description: "We still opened WhatsApp for you.", variant: "destructive" });
+      openWhatsApp(`Hi ${chosenAgency.name}, I found you on TripWeave and would like to rent a vehicle.\n\n${details}`);
     } finally {
       setIsSubmitting(false);
     }
@@ -129,11 +126,10 @@ const TransportRentals = () => {
 
   const handleDownloadVoucher = async () => {
     if (!lastBooking) return;
-    const agency = RENTAL_AGENCIES.find((a) => a.id === selectedAgency);
     try {
       await exportRentalVoucherPdf({
         bookingId: lastBooking.bookingId,
-        vehicleName: agency?.name ?? "N/A",
+        vehicleName: chosenAgency?.name ?? "N/A",
         pickupDate,
         returnDate,
         destination,
@@ -143,7 +139,7 @@ const TransportRentals = () => {
       });
     } catch (err) {
       console.error("Voucher PDF failed:", err);
-      toast({ title: "Could not create the voucher", description: "Please check your connection and try again.", variant: "destructive" });
+      toast({ title: "Could not create the PDF", description: "Please check your connection and try again.", variant: "destructive" });
     }
   };
 
@@ -257,9 +253,9 @@ const TransportRentals = () => {
         <CardHeader className="pb-2">
           <CardTitle className="text-lg flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-[hsl(var(--earth))]" />
-            Book via TripWeave
+            Enquire with an agency
           </CardTitle>
-          <p className="text-xs text-muted-foreground">Fill in your trip details and we'll connect you with the agency.</p>
+          <p className="text-xs text-muted-foreground">Add your trip details and message the agency directly on WhatsApp.</p>
         </CardHeader>
         <CardContent>
           <div className="grid md:grid-cols-2 gap-6">
@@ -314,7 +310,7 @@ const TransportRentals = () => {
                   <SelectContent>
                     {filteredAgencies.map((a) => (
                       <SelectItem key={a.id} value={a.id}>
-                        {a.name} — ⭐ {a.rating}
+                        {a.name}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -322,24 +318,28 @@ const TransportRentals = () => {
               </div>
               <Button
                 className="w-full bg-[hsl(142,71%,38%)] hover:bg-[hsl(142,71%,32%)] text-[hsl(var(--forest-foreground))] text-base py-5"
-                onClick={handleWhatsAppBook}
-                disabled={isSubmitting}
+                onClick={handleWhatsAppEnquiry}
+                disabled={isSubmitting || !agencyWhatsApp}
               >
                 {isSubmitting ? (
                   <Loader2 className="h-5 w-5 mr-2 animate-spin" />
                 ) : (
                   <MessageCircle className="h-5 w-5 mr-2" />
                 )}
-                {isSubmitting ? "Saving..." : "Book via WhatsApp"}
+                {isSubmitting ? "Saving..." : "Message on WhatsApp"}
               </Button>
               {lastBooking && (
                 <Button variant="outline" className="w-full" onClick={handleDownloadVoucher}>
                   <FileDown className="h-4 w-4 mr-2" />
-                  Download Voucher ({lastBooking.bookingId})
+                  Download enquiry summary ({lastBooking.bookingId})
                 </Button>
               )}
               <p className="text-[10px] text-center text-muted-foreground">
-                Our team typically responds within 15 minutes during business hours.
+                {!chosenAgency
+                  ? "Pick an agency to message them."
+                  : agencyWhatsApp
+                  ? "You'll chat with the agency directly. TripWeave takes no commission."
+                  : "This agency has no WhatsApp number listed. Call them from their card instead."}
               </p>
             </div>
           </div>
@@ -349,23 +349,6 @@ const TransportRentals = () => {
       {/* Union Helper — rate cards & handover info (separate section) */}
       {destination && <UnionHelper destination={destination} />}
 
-      {/* Trust strip */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-5 rounded-xl bg-[hsl(var(--forest))]">
-        {[
-          { icon: Shield, label: "Verified Partners", sub: "All agencies vetted" },
-          { icon: Star, label: "4.8+ Avg Rating", sub: "Across 4000+ reviews" },
-          { icon: Phone, label: "Direct Contact", sub: "Call agencies directly" },
-          { icon: MapPin, label: "Guwahati Based", sub: "Airport & railway pickup" },
-        ].map((item, i) => (
-          <div key={i} className="flex flex-col items-center gap-1.5 text-center">
-            <div className="w-9 h-9 rounded-full bg-[hsl(var(--forest-foreground))]/10 flex items-center justify-center">
-              <item.icon className="h-4 w-4 text-[hsl(var(--forest-foreground))]" />
-            </div>
-            <p className="text-xs font-semibold text-[hsl(var(--forest-foreground))]">{item.label}</p>
-            <p className="text-[10px] text-[hsl(var(--forest-foreground))]/60">{item.sub}</p>
-          </div>
-        ))}
-      </div>
     </div>
   );
 };

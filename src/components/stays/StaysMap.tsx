@@ -21,7 +21,7 @@ const AMBER = "#D97706";
 const ESPRESSO = "#14120F";
 const PAPER = "#FAF7F2";
 
-type StayProps = { id: string; name: string; place: string; type: string; demo: boolean };
+type StayProps = { id: string; name: string; place: string; type: string };
 
 function toGeoJSON(stays: Stay[]): FeatureCollection<Point, StayProps> {
   return {
@@ -36,7 +36,6 @@ function toGeoJSON(stays: Stay[]): FeatureCollection<Point, StayProps> {
           name: s.name,
           place: `${s.village}, ${s.state}`,
           type: STAY_TYPES[s.stay_type as StayType] ?? "Stay",
-          demo: !!s.is_demo,
         },
       })),
   };
@@ -47,7 +46,7 @@ function popupNode(p: StayProps): HTMLElement {
   const root = document.createElement("div");
   root.style.cssText = `font-family: inherit; color: ${ESPRESSO}; min-width: 160px;`;
   const type = document.createElement("div");
-  type.textContent = p.demo ? `${p.type} · DEMO` : p.type;
+  type.textContent = p.type;
   type.style.cssText = "font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: #B45309;";
   const name = document.createElement("div");
   name.textContent = p.name;
@@ -131,7 +130,7 @@ const StaysMap = ({ stays, onVisibleChange }: Props) => {
         source: SOURCE_ID,
         filter: ["!", ["has", "point_count"]],
         paint: {
-          "circle-color": ["case", ["get", "demo"], "#F59E0B", AMBER],
+          "circle-color": AMBER,
           "circle-radius": 8,
           "circle-stroke-width": 2.5,
           "circle-stroke-color": PAPER,

@@ -38,8 +38,6 @@ export interface PassportStamp {
   coordinates: string;
   icon: React.ElementType;
   color: string;
-  isEarned: boolean;
-  earnedDate?: string;
   description: string;
   lore: string;
 }
@@ -54,8 +52,6 @@ export const PASSPORT_STAMPS: PassportStamp[] = [
     coordinates: "27.5054° N, 92.1036° E",
     icon: Mountain,
     color: "#1D4ED8",
-    isEarned: true,
-    earnedDate: "14 Oct 2026",
     description: "Crossed the high alpine pass of Sela Lake under sub-zero mist.",
     lore: "Guarded by twin high-altitude lakes sacred to Tibetan Buddhists, Sela marks the legendary threshold into the Tawang Monpa realm.",
   },
@@ -68,8 +64,6 @@ export const PASSPORT_STAMPS: PassportStamp[] = [
     coordinates: "25.6022° N, 94.1167° E",
     icon: Award,
     color: "#DC2626",
-    isEarned: true,
-    earnedDate: "02 Dec 2025",
     description: "Attended the Festival of Festivals at Kisama Heritage Village.",
     lore: "Celebrates the 17 indigenous tribes of Nagaland with roaring log drums, morung campfires, and the warrior king's song.",
   },
@@ -82,7 +76,6 @@ export const PASSPORT_STAMPS: PassportStamp[] = [
     coordinates: "24.5519° N, 93.8122° E",
     icon: Compass,
     color: "#7C3AED",
-    isEarned: false,
     description: "Cycled the perimeter of the world's only floating national park.",
     lore: "Home to ancient circular floating biomass islands (Phumdis) and the endangered dancing Sangai brow-antlered deer.",
   },
@@ -95,8 +88,6 @@ export const PASSPORT_STAMPS: PassportStamp[] = [
     coordinates: "25.2458° N, 91.6705° E",
     icon: Route,
     color: "#059669",
-    isEarned: true,
-    earnedDate: "21 Sep 2026",
     description: "Descended the 3,500 stone steps to Nongriat Double Decker bridge.",
     lore: "Engineered over centuries by Khasi village elders weaving living Ficus elastica aerial roots across roaring monsoon ravines.",
   },
@@ -109,7 +100,6 @@ export const PASSPORT_STAMPS: PassportStamp[] = [
     coordinates: "28.0258° N, 88.7097° E",
     icon: Star,
     color: "#0891B2",
-    isEarned: false,
     description: "Reached the sacred glacial lake near the Tibetan Plateau.",
     lore: "Blessed by Guru Padmasambhava so that a portion of the water never freezes even in brutal sub-zero winter blizzards.",
   },
@@ -122,8 +112,6 @@ export const PASSPORT_STAMPS: PassportStamp[] = [
     coordinates: "26.9632° N, 94.2541° E",
     icon: MapPin,
     color: "#EA580C",
-    isEarned: true,
-    earnedDate: "05 Nov 2025",
     description: "Crossed the Brahmaputra ferry with bike to the world's river island.",
     lore: "The spiritual cradle of Neo-Vaishnavite culture, traditional mask-making, and pottery shaped by hand without potter wheels.",
   },
@@ -136,7 +124,6 @@ export const PASSPORT_STAMPS: PassportStamp[] = [
     coordinates: "22.6319° N, 93.0361° E",
     icon: Mountain,
     color: "#2563EB",
-    isEarned: false,
     description: "Traversed the misty mountain ridges toward Phawngpui peak.",
     lore: "Revered as the abode of the gods, draped with wild mountain rhododendrons and cliffs overlooking rolling Myanmar valleys.",
   },
@@ -149,7 +136,6 @@ export const PASSPORT_STAMPS: PassportStamp[] = [
     coordinates: "23.4983° N, 91.3197° E",
     icon: Shield,
     color: "#9333EA",
-    isEarned: false,
     description: "Sailed the Rudrasagar lake waters to the water fortress.",
     lore: "Built by Maharaja Bir Bikram Kishore Manikya as an aquatic palace blending Hindu and Islamic architectural mastery.",
   },
@@ -157,13 +143,23 @@ export const PASSPORT_STAMPS: PassportStamp[] = [
 
 interface ExplorerPassportProps {
   onPlanRoute?: (checkpoint: string) => void;
+  /** Stamp id → date earned. Empty until real stamps are wired up (P8.2). */
+  earned?: Record<string, string>;
 }
 
-export const ExplorerPassport = ({ onPlanRoute }: ExplorerPassportProps) => {
-  const [selectedStamp, setSelectedStamp] = useState<PassportStamp | null>(null);
+/** A stamp as shown: the static definition plus whether this user has earned it. */
+type StampView = PassportStamp & { isEarned: boolean; earnedDate?: string };
 
-  const earnedCount = PASSPORT_STAMPS.filter((s) => s.isEarned).length;
-  const progressPercent = Math.round((earnedCount / PASSPORT_STAMPS.length) * 100);
+export const ExplorerPassport = ({ onPlanRoute, earned = {} }: ExplorerPassportProps) => {
+  const [selectedStamp, setSelectedStamp] = useState<StampView | null>(null);
+
+  const stamps: StampView[] = PASSPORT_STAMPS.map((s) => ({
+    ...s,
+    isEarned: s.id in earned,
+    earnedDate: earned[s.id],
+  }));
+  const earnedCount = stamps.filter((s) => s.isEarned).length;
+  const progressPercent = Math.round((earnedCount / stamps.length) * 100);
 
   return (
     <div className="space-y-6">
@@ -185,7 +181,7 @@ export const ExplorerPassport = ({ onPlanRoute }: ExplorerPassportProps) => {
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <span className="text-[10px] font-mono tracking-widest uppercase text-amber-400 font-bold">
-                OFFICIAL RECORD OF EXPEDITION
+                Your 8-state passport
               </span>
               <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-400/10 text-amber-300 font-mono border border-amber-400/20">
                 8 STATES CIRCUIT
@@ -195,16 +191,16 @@ export const ExplorerPassport = ({ onPlanRoute }: ExplorerPassportProps) => {
               Northeast Explorer Passport
             </h3>
             <p className="text-xs text-stone-300 max-w-xl">
-              Authentic native script stamps awarded upon checkpoint verification across the 8 Sister States.
+              One stamp for each Northeast state. Stamps for completed trips are on the way; for now, tap a state to read about it and plan a route there.
             </p>
           </div>
 
           {/* Stamped Progress Pill */}
           <div className="p-3 sm:p-4 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md shrink-0 flex items-center gap-4">
             <div>
-              <p className="text-[10px] font-mono uppercase text-stone-400 tracking-wider">Passports Inked</p>
+              <p className="text-[10px] font-mono uppercase text-stone-400 tracking-wider">Stamps earned</p>
               <p className="text-xl font-bold font-mono tabular-nums text-amber-400">
-                {earnedCount} <span className="text-xs text-stone-400 font-normal">/ {PASSPORT_STAMPS.length} States</span>
+                {earnedCount} <span className="text-xs text-stone-400 font-normal">/ {stamps.length} States</span>
               </p>
             </div>
             <div className="w-12 h-12 rounded-full border-2 border-amber-400/40 flex items-center justify-center font-mono font-bold text-xs text-white">
@@ -229,7 +225,7 @@ export const ExplorerPassport = ({ onPlanRoute }: ExplorerPassportProps) => {
 
       {/* ─── The 8-State Stamp Grid ─── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {PASSPORT_STAMPS.map((stamp) => {
+        {stamps.map((stamp) => {
           const Icon = stamp.icon;
           return (
             <motion.div

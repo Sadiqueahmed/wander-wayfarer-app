@@ -65,7 +65,7 @@ export function useTripPlanner() {
     if (stay.latitude == null || stay.longitude == null) return;
     addNightHalt({
       key: stay.id,
-      name: stay.is_demo ? `Night halt: ${stay.village}` : `${stay.name}, ${stay.village}`,
+      name: `${stay.name}, ${stay.village}`,
       address: `${stay.village}, ${stay.state}`,
       lat: stay.latitude,
       lng: stay.longitude,

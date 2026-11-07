@@ -1,6 +1,6 @@
 /**
  * StayCard — one Northeast stay with Biker Truth Badges and Direct Host Connect.
- * Demo entries (is_demo) are labeled and their contact actions are disabled.
+ * Pending entries are labeled and their contact actions stay hidden until verified.
  */
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
@@ -22,7 +22,6 @@ import {
   Sprout,
   Warehouse,
   Clock,
-  Info,
 } from "lucide-react";
 import { STAY_TYPES, NETWORK_LABELS, type Stay, type StayType, type NetworkReliability } from "@/types/stay";
 
@@ -88,7 +87,7 @@ const StayCard = ({ stay, index }: StayCardProps) => {
     : "unknown") as NetworkReliability;
   const NetIcon = NETWORK_ICONS[network];
   const isPending = stay.status === "pending";
-  const canContact = !stay.is_demo && !isPending;
+  const canContact = !isPending;
   const phone = stay.host_phone ? digitsOnly(stay.host_phone) : "";
   const whatsapp = stay.host_whatsapp ? digitsOnly(stay.host_whatsapp) : "";
 
@@ -126,15 +125,6 @@ const StayCard = ({ stay, index }: StayCardProps) => {
             <TypeIcon className="h-3 w-3" />
             {STAY_TYPES[type]}
           </span>
-          {stay.is_demo && (
-            <span
-              className="px-2 py-0.5 rounded text-[10px] font-bold tracking-widest"
-              style={{ background: "#F59E0B", color: "#14120F" }}
-              title="Placeholder listing: host details are not real"
-            >
-              DEMO
-            </span>
-          )}
           {isPending && (
             <span
               className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold"
@@ -248,12 +238,6 @@ const StayCard = ({ stay, index }: StayCardProps) => {
             <Route className="h-3.5 w-3.5" /> Route
           </button>
         </div>
-        {stay.is_demo && (
-          <p className="flex items-start gap-1.5 text-[11px] leading-snug" style={{ color: "rgba(20, 18, 15, 0.45)" }}>
-            <Info className="h-3 w-3 mt-0.5 shrink-0" />
-            Demo listing. The place is real; host, price and contact details are placeholders.
-          </p>
-        )}
       </div>
     </motion.article>
   );

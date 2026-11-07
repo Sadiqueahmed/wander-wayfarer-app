@@ -38,12 +38,12 @@ const Northeast = () => {
   const { lightboxOpen, setLightboxOpen, lightboxIndex, openLightbox } = useLightbox();
 
   const destinations = [
-    { id: 1, name: "Shillong", state: "Meghalaya", image: PLACE_PHOTOS["Shillong"].src, rating: 4.8, reviews: 1250, description: "Scotland of the East with rolling hills and cascading waterfalls", bestTime: "Oct-May", duration: "3-4 days", highlights: ["Living Root Bridges", "Elephant Falls", "Umiam Lake"], coordinates: [91.8933, 25.5788] },
-    { id: 2, name: "Kaziranga National Park", state: "Assam", image: PLACE_PHOTOS["Kaziranga National Park"].src, rating: 4.9, reviews: 856, description: "Home to the one-horned rhinoceros and rich biodiversity", bestTime: "Nov-Apr", duration: "2-3 days", highlights: ["One-horned Rhino", "Tiger Safari", "Elephant Safari"], coordinates: [93.3712, 26.5775] },
-    { id: 3, name: "Tawang", state: "Arunachal Pradesh", image: PLACE_PHOTOS["Tawang"].src, rating: 4.7, reviews: 634, description: "Mystical monastery town with breathtaking mountain views", bestTime: "Mar-Oct", duration: "4-5 days", highlights: ["Tawang Monastery", "Sela Pass", "Jaswant Garh"], coordinates: [91.8622, 27.5856] },
-    { id: 4, name: "Majuli Island", state: "Assam", image: PLACE_PHOTOS["Majuli Island"].src, rating: 4.6, reviews: 423, description: "World's largest river island with unique Vaishnavite culture", bestTime: "Oct-Mar", duration: "2-3 days", highlights: ["Satras", "River Life", "Cultural Heritage"], coordinates: [94.2037, 27.0530] },
-    { id: 5, name: "Ziro Valley", state: "Arunachal Pradesh", image: PLACE_PHOTOS["Ziro Valley"].src, rating: 4.8, reviews: 567, description: "UNESCO World Heritage Site with Apatani tribal culture", bestTime: "Mar-May, Sep-Nov", duration: "3-4 days", highlights: ["Music Festival", "Pine Groves", "Tribal Culture"], coordinates: [93.8548, 27.5883] },
-    { id: 6, name: "Kohima", state: "Nagaland", image: PLACE_PHOTOS["Kohima"].src, rating: 4.5, reviews: 389, description: "Historical town with rich Naga heritage and war memorials", bestTime: "Oct-May", duration: "2-3 days", highlights: ["War Cemetery", "Hornbill Festival", "Naga Heritage"], coordinates: [94.1086, 25.6747] },
+    { id: 1, name: "Shillong", state: "Meghalaya", image: PLACE_PHOTOS["Shillong"].src, description: "Scotland of the East with rolling hills and cascading waterfalls", bestTime: "Oct-May", duration: "3-4 days", highlights: ["Living Root Bridges", "Elephant Falls", "Umiam Lake"], coordinates: [91.8933, 25.5788] },
+    { id: 2, name: "Kaziranga National Park", state: "Assam", image: PLACE_PHOTOS["Kaziranga National Park"].src, description: "Home to the one-horned rhinoceros and rich biodiversity", bestTime: "Nov-Apr", duration: "2-3 days", highlights: ["One-horned Rhino", "Tiger Safari", "Elephant Safari"], coordinates: [93.3712, 26.5775] },
+    { id: 3, name: "Tawang", state: "Arunachal Pradesh", image: PLACE_PHOTOS["Tawang"].src, description: "Mystical monastery town with breathtaking mountain views", bestTime: "Mar-Oct", duration: "4-5 days", highlights: ["Tawang Monastery", "Sela Pass", "Jaswant Garh"], coordinates: [91.8622, 27.5856] },
+    { id: 4, name: "Majuli Island", state: "Assam", image: PLACE_PHOTOS["Majuli Island"].src, description: "World's largest river island with unique Vaishnavite culture", bestTime: "Oct-Mar", duration: "2-3 days", highlights: ["Satras", "River Life", "Cultural Heritage"], coordinates: [94.2037, 27.0530] },
+    { id: 5, name: "Ziro Valley", state: "Arunachal Pradesh", image: PLACE_PHOTOS["Ziro Valley"].src, description: "On UNESCO's tentative World Heritage list, home of the Apatani people", bestTime: "Mar-May, Sep-Nov", duration: "3-4 days", highlights: ["Music Festival", "Pine Groves", "Tribal Culture"], coordinates: [93.8548, 27.5883] },
+    { id: 6, name: "Kohima", state: "Nagaland", image: PLACE_PHOTOS["Kohima"].src, description: "Historical town with rich Naga heritage and war memorials", bestTime: "Oct-May", duration: "2-3 days", highlights: ["War Cemetery", "Hornbill Festival", "Naga Heritage"], coordinates: [94.1086, 25.6747] },
   ];
 
   const experiences = [
@@ -123,7 +123,7 @@ const Northeast = () => {
               { n: "8", l: "States" },
               { n: "200+", l: "Tribes" },
               { n: "60+", l: "Destinations" },
-              { n: "4", l: "UNESCO Sites" },
+              { n: "3", l: "UNESCO Sites" },
             ].map((s) => (
               <div key={s.l} className="text-center">
                 <div className="text-2xl sm:text-3xl font-display text-white">{s.n}</div>
@@ -288,10 +288,6 @@ const Northeast = () => {
                       <h3 className="font-display text-lg text-[#14120F] group-hover:text-emerald-800 transition-colors line-clamp-1 leading-tight">
                         {destination.name}
                       </h3>
-                      <div className="flex items-center gap-1 flex-shrink-0 ml-2">
-                        <Star className="h-3.5 w-3.5 text-amber-500 fill-amber-500" />
-                        <span className="text-sm font-semibold text-[#14120F]">{destination.rating}</span>
-                      </div>
                     </div>
 
                     <p className="text-sm text-stone-500 mb-3 line-clamp-2 leading-relaxed">{destination.description}</p>

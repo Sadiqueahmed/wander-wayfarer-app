@@ -498,7 +498,7 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
 
       // Only real, verified stays with contact details; demo listings are never saved.
       const contacts = withinCorridor(
-        stays.filter((x) => !x.is_demo && x.status === "verified" && (x.host_phone || x.host_whatsapp)),
+        stays.filter((x) => x.status === "verified" && (x.host_phone || x.host_whatsapp)),
         (x) => (x.latitude != null && x.longitude != null ? { lat: x.latitude, lng: x.longitude } : null),
         line,
         10,
