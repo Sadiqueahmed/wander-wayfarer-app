@@ -134,7 +134,7 @@ const Stays = () => {
         </div>
       </section>
 
-      <main className="container mx-auto px-4 max-w-5xl py-8 space-y-5">
+      <div className="container mx-auto px-4 max-w-5xl py-8 space-y-5">
         {/* State pills */}
         <div
           className="flex items-center gap-1 p-1 rounded-xl overflow-x-auto scrollbar-hide"
@@ -272,7 +272,7 @@ const Stays = () => {
             </button>
           </div>
         )}
-      </main>
+      </div>
 
       <AddHomestayModal open={addOpen} onOpenChange={setAddOpen} />
       <Footer />

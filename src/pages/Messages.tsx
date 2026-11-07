@@ -89,7 +89,7 @@ const Messages = () => {
     <div className="min-h-screen flex flex-col" style={{ background: "#FAF7F2" }}>
       <Header />
 
-      <main className="flex-1 container mx-auto px-4 py-6 max-w-5xl">
+      <div className="flex-1 container mx-auto px-4 py-6 max-w-5xl">
         <motion.div
           className="flex items-center gap-3 mb-5"
           initial={{ opacity: 0, y: -10 }}
@@ -380,7 +380,7 @@ const Messages = () => {
             )}
           </div>
         </motion.div>
-      </main>
+      </div>
     </div>
   );
 };

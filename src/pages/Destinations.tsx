@@ -191,7 +191,7 @@ const Destinations = () => {
         </div>
       </section>
 
-      <main className="max-w-6xl mx-auto px-4 py-8">
+      <div className="max-w-6xl mx-auto px-4 py-8">
         {/* ═══ Category + Biker Filter ═══ */}
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mb-6">
           {CATEGORIES.map(c => {
@@ -364,7 +364,7 @@ const Destinations = () => {
             })}
           </motion.div>
         )}
-      </main>
+      </div>
 
       <Footer />
     </div>

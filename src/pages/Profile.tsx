@@ -149,7 +149,7 @@ const Profile = () => {
     <div className="min-h-screen" style={{ background: "#FAF7F2" }}>
       <Header />
 
-      <main className="container mx-auto px-4 py-8 sm:py-12">
+      <div className="container mx-auto px-4 py-8 sm:py-12">
         <motion.div
           className="max-w-5xl mx-auto space-y-6"
           initial={{ opacity: 0, y: 16 }}
@@ -432,7 +432,7 @@ const Profile = () => {
             </motion.div>
           )}
         </motion.div>
-      </main>
+      </div>
 
       <Footer />
     </div>

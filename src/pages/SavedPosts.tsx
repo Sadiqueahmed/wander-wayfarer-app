@@ -72,7 +72,7 @@ const SavedPosts = () => {
         canonical="/saved"
       />
       <Header />
-      <main className="container mx-auto px-4 py-8 max-w-2xl">
+      <div className="container mx-auto px-4 py-8 max-w-2xl">
         <div className="flex items-center gap-2 mb-6">
           <Bookmark className="h-5 w-5 text-primary" />
           <h1 className="text-2xl font-bold">Saved Posts</h1>
@@ -109,7 +109,7 @@ const SavedPosts = () => {
             {data.posts.map((p) => <PostCard key={p.id} post={p} />)}
           </div>
         )}
-      </main>
+      </div>
       <Footer />
     </div>
   );

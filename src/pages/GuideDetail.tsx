@@ -189,7 +189,7 @@ const GuideDetail = () => {
       </div>
 
       {/* Content */}
-      <main className="container mx-auto px-4 max-w-4xl -mt-12 relative z-10 pb-16">
+      <div className="container mx-auto px-4 max-w-4xl -mt-12 relative z-10 pb-16">
         {/* Meta badges */}
         <div className="flex flex-wrap gap-2 mb-4">
           {guide.difficulty && (
@@ -321,7 +321,7 @@ const GuideDetail = () => {
             </div>
           </div>
         )}
-      </main>
+      </div>
 
       <Footer />
     </div>

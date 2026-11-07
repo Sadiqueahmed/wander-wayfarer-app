@@ -308,7 +308,7 @@ const OfflineTrips = () => {
     <div className="min-h-screen" style={{ background: "#FAF7F2" }}>
       <SEO title="Offline trips — TripWeave" description="Trips saved to this device for use without signal." />
       <Header />
-      <main className="mx-auto max-w-2xl px-4 pt-24 pb-10 space-y-5">
+      <div className="mx-auto max-w-2xl px-4 pt-24 pb-10 space-y-5">
         <div className="flex items-center justify-between gap-3">
           {openId ? (
             <button onClick={() => setParams({})} className="inline-flex items-center gap-1.5 text-sm" style={{ color: MUTED }}>
@@ -368,7 +368,7 @@ const OfflineTrips = () => {
             ))}
           </ul>
         )}
-      </main>
+      </div>
     </div>
   );
 };

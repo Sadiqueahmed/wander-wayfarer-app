@@ -56,7 +56,7 @@ const Community = () => {
       />
       <Header />
 
-      <main className="container mx-auto px-4 sm:px-6 lg:px-8 pt-20 sm:pt-24 lg:pt-28 pb-12 sm:pb-16 max-w-5xl space-y-6">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 pt-20 sm:pt-24 lg:pt-28 pb-12 sm:pb-16 max-w-5xl space-y-6">
         {/* 1. Cultural Greeting Banner */}
         <HearthGreeting />
 
@@ -102,7 +102,7 @@ const Community = () => {
         >
           {renderPillar()}
         </motion.div>
-      </main>
+      </div>
 
       {/* Northeast Scout FAB */}
       <motion.button

@@ -13,22 +13,23 @@ export default defineConfig(({ mode }) => ({
     react(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["favicon.ico", "placeholder.svg", "robots.txt"],
+      includeAssets: ["favicon.ico", "icons/apple-touch-icon.png", "robots.txt"],
       manifest: {
         name: "TripWeave — Northeast India Travel Planner",
         short_name: "TripWeave",
-        description: "Plan, navigate, and survive your Northeast India road trip — even offline.",
-        theme_color: "#166534",
-        background_color: "#ffffff",
+        description: "Plan your Northeast India road trip: routes, permits, local homestays and road conditions. Works offline.",
+        theme_color: "#FAF7F2",
+        background_color: "#FAF7F2",
         display: "standalone",
+        orientation: "portrait",
         scope: "/",
         start_url: "/",
+        lang: "en-IN",
+        categories: ["travel", "navigation"],
         icons: [
-          {
-            src: "/favicon.ico",
-            sizes: "64x64",
-            type: "image/x-icon",
-          },
+          { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+          { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+          { src: "/icons/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
         ],
       },
       workbox: {

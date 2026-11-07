@@ -666,7 +666,7 @@ const PlanTrip = () => {
         />
         <Header />
         {hero}
-        <main className="mx-auto max-w-[1600px] px-6 lg:px-8 py-6">
+        <div className="mx-auto max-w-[1600px] px-6 lg:px-8 py-6">
           <div className="grid gap-6" style={{ gridTemplateColumns: "minmax(0, 2fr) minmax(0, 3fr)" }}>
             <div className="min-w-0 space-y-4">
               {paneSwitch}
@@ -676,7 +676,7 @@ const PlanTrip = () => {
               <div className="sticky top-20 h-[calc(100vh-6rem)]">{renderMap("fill")}</div>
             </div>
           </div>
-        </main>
+        </div>
         <IncidentReporter currentLocation={tp.waypoints.find(wp => wp.type === 'start')?.name} />
         <Footer />
       </div>
@@ -695,7 +695,7 @@ const PlanTrip = () => {
       {hero}
 
       {/* ═══ MAIN CONTENT ═══ */}
-      <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
         <div className="flex flex-col lg:grid gap-6 lg:gap-8" style={{ gridTemplateColumns: sidebarOpen ? '1fr 2fr' : '0fr 1fr' }}>
 
           {/* ── LEFT SIDEBAR — Trip Settings ── */}
@@ -736,7 +736,7 @@ const PlanTrip = () => {
             {renderPlannerTabs(true)}
           </div>
         </div>
-      </main>
+      </div>
 
       {/* Floating incident reporter */}
       <IncidentReporter currentLocation={tp.waypoints.find(wp => wp.type === 'start')?.name} />

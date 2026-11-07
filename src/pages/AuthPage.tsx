@@ -256,7 +256,7 @@ const AuthPage = () => {
     <div className="min-h-screen bg-background">
       <Header />
 
-      <main className="relative overflow-hidden">
+      <div className="relative overflow-hidden">
         {/* Aurora background */}
         <div className="absolute inset-0 pointer-events-none">
           <div className="absolute inset-0 bg-background opacity-60" />
@@ -545,7 +545,7 @@ const AuthPage = () => {
             </div>
           </div>
         </div>
-      </main>
+      </div>
 
       <Footer />
     </div>

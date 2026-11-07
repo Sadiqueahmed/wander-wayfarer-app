@@ -216,7 +216,7 @@ const UserProfile = () => {
         <div className="absolute inset-0 bg-black/20" />
       </div>
 
-      <main className="max-w-3xl mx-auto px-4 -mt-16 relative z-10 pb-12">
+      <div className="max-w-3xl mx-auto px-4 -mt-16 relative z-10 pb-12">
         {/* Profile Card */}
         <Card className="overflow-visible">
           <CardContent className="p-6">
@@ -414,7 +414,7 @@ const UserProfile = () => {
             })()}
           </TabsContent>
         </Tabs>
-      </main>
+      </div>
 
       {/* Add Friend Dialog */}
       <Dialog open={showAddFriendDialog} onOpenChange={setShowAddFriendDialog}>

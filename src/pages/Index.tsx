@@ -27,7 +27,7 @@ const SignedInHome = () => {
     <div className="min-h-screen" style={{ background: "#FAF7F2" }}>
       <Header />
 
-      <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8 max-w-5xl">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8 max-w-5xl">
         {/* 1. Festival Partner Spotlight (single clean banner) */}
         <FestivalSpotlight />
 
@@ -42,7 +42,7 @@ const SignedInHome = () => {
 
         {/* 5. Recent Saved Expeditions Deck */}
         <SavedExpeditions userId={user.id} />
-      </main>
+      </div>
 
       <Footer />
     </div>

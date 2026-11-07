@@ -2,41 +2,41 @@
 
 
 
-# 🌍 Wander Wayfarer
+# TripWeave
 
 **AI-Powered Travel & Community Platform**
 
 *Intelligent itinerary planning, peer communities, and dedicated expedition tools for Northeast India.*
 
 > [!WARNING]
-> 🚧 **Work in Progress:** *Wander Wayfarer is currently in active development and testing. This is not the final version, and features are subject to rapid iteration and improvement.*
+> 🚧 **Work in Progress:** *TripWeave is currently in active development and testing. This is not the final version, and features are subject to rapid iteration and improvement.*
 
 ---
 
 ### ✈️ Live Application Preview
 
-<a href="https://wander-wayfarer-app.vercel.app/">
-  <img src="https://api.microlink.io?url=https%3A%2F%2Fwander-wayfarer-app.vercel.app&screenshot=true&meta=false&embed=screenshot.url" alt="Wander Wayfarer Live Preview" width="100%" style="border-radius: 12px; border: 1px solid #eaeaea;" />
+<a href="https://tripweave.netlify.app/">
+  <img src="https://api.microlink.io?url=https%3A%2F%2Ftripweave.netlify.app&screenshot=true&meta=false&embed=screenshot.url" alt="TripWeave live preview" width="100%" style="border-radius: 12px; border: 1px solid #eaeaea;" />
 </a>
 
 > [!TIP]
-> **Ready for an adventure?** [Explore Wander Wayfarer Live](https://wander-wayfarer-app.vercel.app/) 🌍
+> **Ready for an adventure?** [Open TripWeave](https://tripweave.netlify.app/) 🌍
 
 ---
 
 ## 📖 Table of Contents
 
-* [Problem Statement](https://www.google.com/search?q=%23-problem-statement)
-* [Solution Overview](https://www.google.com/search?q=%23-solution-overview)
-* [How It Works](https://www.google.com/search?q=%23-how-it-works)
-* [Architecture](https://www.google.com/search?q=%23-architecture)
-* [Tech Stack](https://www.google.com/search?q=%23-tech-stack)
-* [Features](https://www.google.com/search?q=%23-features)
-* [Installation](https://www.google.com/search?q=%23-installation)
-* [Usage](https://www.google.com/search?q=%23-usage)
-* [API Documentation](https://www.google.com/search?q=%23-api-documentation)
-* [Contributing](https://www.google.com/search?q=%23-contributing)
-* [Team](https://www.google.com/search?q=%23-team)
+* [Problem Statement](#-problem-statement)
+* [Solution Overview](#-solution-overview)
+* [How It Works](#-how-it-works)
+* [Architecture](#-architecture)
+* [Tech Stack](#-tech-stack)
+* [Features](#-features)
+* [Installation](#-installation)
+* [Usage](#-usage)
+* [API Documentation](#-api-documentation)
+* [Contributing](#-contributing)
+* [Team](#-team)
 
 ---
 
@@ -62,7 +62,7 @@ Planning a comprehensive trip, especially in geographically diverse and logistic
 
 ## 💡 Solution Overview
 
-**Wander Wayfarer** is a full-stack, AI-augmented travel community platform that centralizes exploration.
+**TripWeave** is a full-stack, AI-augmented travel community platform that centralizes exploration.
 
 ### Core Philosophy
 
@@ -241,7 +241,7 @@ wander-wayfarer-app/
 
 ### Prerequisites
 
-* [Bun](https://www.google.com/search?q=https://bun.sh/) 1.0+
+* [Bun](https://bun.sh/) 1.0+
 * Supabase CLI (for local backend development)
 
 ### Quick Start
@@ -334,7 +334,7 @@ git push origin feature/amazing-feature
 
 ## 📄 License
 
-This project is licensed under the MIT License - see the [LICENSE](https://www.google.com/search?q=LICENSE) file for details.
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
 ---
 
@@ -350,5 +350,5 @@ This project is licensed under the MIT License - see the [LICENSE](https://www.g
 
 For questions or support:
 
-* 📧 Email: [sadiqueahmed40@gmail.com](https://www.google.com/search?q=mailto%3Asadiqueahmed40%40gmail.com)
+* 📧 Email: [sadiqueahmed40@gmail.com](mailto:sadiqueahmed40@gmail.com)
 * 🌐 Portfolio: [https://sadique-ahmed.netlify.app/](https://sadique-ahmed.netlify.app/)

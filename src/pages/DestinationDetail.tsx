@@ -380,7 +380,7 @@ const DestinationDetail = () => {
         </div>
       </section>
 
-      <main className="max-w-6xl mx-auto px-4 py-10">
+      <div className="max-w-6xl mx-auto px-4 py-10">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* ═══ Left Column — Main Content ═══ */}
           <div className="lg:col-span-2 space-y-10">
@@ -689,7 +689,7 @@ const DestinationDetail = () => {
             )}
           </div>
         </div>
-      </main>
+      </div>
 
       {/* ═══ Lightbox ═══ */}
       {lightboxIndex !== null && gallery.length > 0 && (

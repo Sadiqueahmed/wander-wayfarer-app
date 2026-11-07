@@ -81,7 +81,7 @@ const ResetPassword = () => {
   return (
     <div className="min-h-screen" style={{ background: "#FAF7F2" }}>
       <Header />
-      <main className="container mx-auto px-4 py-16">
+      <div className="container mx-auto px-4 py-16">
         <motion.div
           className="mx-auto max-w-md"
           initial={{ opacity: 0, y: 20 }}
@@ -221,7 +221,7 @@ const ResetPassword = () => {
             </CardContent>
           </Card>
         </motion.div>
-      </main>
+      </div>
       <Footer />
     </div>
   );

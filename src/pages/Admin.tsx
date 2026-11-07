@@ -459,7 +459,7 @@ const Admin = () => {
     <div className="min-h-screen" style={{ background: "#FAF7F2" }}>
       <SEO title="Review submissions — TripWeave" description="Admin review of community submissions." />
       <Header />
-      <main className="container mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 pt-24 lg:pt-28 pb-16 space-y-6">
+      <div className="container mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 pt-24 lg:pt-28 pb-16 space-y-6">
         <div>
           <h1 className="text-3xl" style={{ fontFamily: "'DM Serif Display', serif", color: INK }}>
             Review submissions
@@ -497,7 +497,7 @@ const Admin = () => {
         {section === "stays" && <StaysSection />}
         {section === "pins" && <PinsSection />}
         {section === "reports" && <ReportsSection />}
-      </main>
+      </div>
       <Footer />
     </div>
   );
