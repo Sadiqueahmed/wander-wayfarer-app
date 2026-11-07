@@ -339,7 +339,7 @@ const OfflineTrips = () => {
           <Loader2 className="h-5 w-5 animate-spin mx-auto" style={{ color: MUTED }} />
         ) : packs.length === 0 ? (
           <div className="text-center py-14 space-y-3">
-            <WifiOff className="h-8 w-8 mx-auto" style={{ color: "hsl(var(--foreground) / 0.25)" }} />
+            <WifiOff className="h-8 w-8 mx-auto" style={{ color: "hsl(var(--muted-foreground))" }} />
             <p className="text-sm font-medium" style={{ color: INK }}>No trips saved on this device yet</p>
             <p className="text-xs max-w-xs mx-auto" style={{ color: MUTED }}>
               Plan a route, then tap <strong>Save offline</strong> in Route intelligence. The route, day plan, warnings and

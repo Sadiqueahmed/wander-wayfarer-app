@@ -45,7 +45,7 @@ export default function AIItineraryTabPanel({
           {generatingItinerary ? (
             <>
               <Button
-                className="flex-1 bg-primary text-white border-0"
+                className="flex-1 bg-primary text-primary-foreground border-0"
                 disabled
               >
                 <Loader2 className="h-4 w-4 mr-2 animate-spin" />
@@ -66,7 +66,7 @@ export default function AIItineraryTabPanel({
             <Button
               onClick={onGenerate}
               disabled={waypointCount < 2 || !hasStartDate || !hasEndDate}
-              className="w-full bg-primary text-white border-0"
+              className="w-full bg-primary text-primary-foreground border-0"
             >
               <Sparkles className="h-4 w-4 mr-2" />
               Generate Smart Itinerary
@@ -117,7 +117,7 @@ export default function AIItineraryTabPanel({
                 <CardContent className="space-y-2 text-sm">
                   {day.morning?.activity && (
                     <div className="flex gap-2">
-                      <span className="font-medium text-brand w-20 shrink-0">Morning</span>
+                      <span className="font-medium text-primary w-20 shrink-0">Morning</span>
                       <span>{day.morning.activity}{day.morning.time ? ` (${day.morning.time})` : ''}</span>
                     </div>
                   )}

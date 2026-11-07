@@ -109,7 +109,7 @@ const Index = () => {
               className="h-8 w-8 rounded-full border-2 border-t-transparent animate-spin"
               style={{ borderColor: "hsl(var(--brand))", borderTopColor: "transparent" }}
             />
-            <p className="text-sm" style={{ color: "hsl(var(--foreground))", opacity: 0.4 }}>
+            <p className="text-sm" style={{ color: "hsl(var(--muted-foreground))" }}>
               Loading TripWeave…
             </p>
           </div>

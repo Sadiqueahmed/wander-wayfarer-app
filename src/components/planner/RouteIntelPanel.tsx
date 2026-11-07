@@ -301,7 +301,7 @@ function FuelCashRadar({ isLoading, error, result }: { isLoading: boolean; error
         ))}
 
       {result && (
-        <p className="text-[10px] leading-relaxed" style={{ color: "hsl(var(--foreground) / 0.4)" }}>
+        <p className="text-[10px] leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>
           From Mapbox place listings within 2 km of the road. Small pumps and ATMs can be missing, and pumps in remote
           areas sometimes run dry, so top up whenever you can.
         </p>
@@ -396,7 +396,7 @@ function ScenicStops({ isLoading, error, spots }: { isLoading: boolean; error: u
       )}
 
       {spots && spots.length > 0 && (
-        <p className="text-[10px] leading-relaxed" style={{ color: "hsl(var(--foreground) / 0.4)" }}>
+        <p className="text-[10px] leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>
           From Mapbox place listings within 1.5 km of the road, plus waterfalls added by riders. Pull fully off the road to
           stop, and avoid halting on blind bends or below loose slopes.
         </p>
@@ -768,7 +768,7 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
             </div>
           )}
 
-          <p className="text-[10px] leading-relaxed" style={{ color: "hsl(var(--foreground) / 0.4)" }}>
+          <p className="text-[10px] leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>
             Elevation from Open-Meteo (~90 m terrain model), so peaks can read slightly low. Days assume your marked overnight
             stops, otherwise about 8 h of driving a day.
             {result.dateAssumed && " No start date set, so dates and sunset times assume today."} Altitude guidance follows

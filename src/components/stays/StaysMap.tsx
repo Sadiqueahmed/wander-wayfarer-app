@@ -207,7 +207,7 @@ const StaysMap = ({ stays, onVisibleChange }: Props) => {
     return (
       <div
         className="h-[420px] rounded-2xl flex items-center justify-center text-sm px-6 text-center"
-        style={{ background: "hsl(var(--foreground) / 0.04)", color: "hsl(var(--foreground) / 0.5)" }}
+        style={{ background: "hsl(var(--foreground) / 0.04)", color: "hsl(var(--muted-foreground))" }}
       >
         {deviceError
           ? "This browser couldn't start the interactive map (WebGL is off or unsupported). The stays list below still works."

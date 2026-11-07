@@ -92,7 +92,7 @@ const ExpeditionAnchor = ({ user }: Props) => {
           <h2 className="font-display text-xl sm:text-2xl font-semibold" style={{ color: "hsl(var(--foreground))" }}>
             Welcome back, {firstName}
           </h2>
-          <p className="text-sm" style={{ color: "hsl(var(--foreground))", opacity: 0.45 }}>
+          <p className="text-sm" style={{ color: "hsl(var(--muted-foreground))" }}>
             Your Northeast adventure awaits
           </p>
         </div>
@@ -120,7 +120,7 @@ const ExpeditionAnchor = ({ user }: Props) => {
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-safe opacity-50" />
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-safe" />
                 </span>
-                <span className="text-[10px] font-semibold tracking-[0.12em] uppercase" style={{ color: "hsl(var(--brand))" }}>
+                <span className="text-[10px] font-semibold tracking-[0.12em] uppercase" style={{ color: "hsl(var(--primary))" }}>
                   Resume your trip
                 </span>
               </div>
@@ -132,7 +132,7 @@ const ExpeditionAnchor = ({ user }: Props) => {
                 {activeTrip.title || "Untitled Route"}
               </h3>
 
-              <div className="flex items-center gap-3 text-xs" style={{ color: "hsl(var(--foreground))", opacity: 0.45 }}>
+              <div className="flex items-center gap-3 text-xs" style={{ color: "hsl(var(--muted-foreground))" }}>
                 {activeTrip.destination && (
                   <span className="inline-flex items-center gap-1">
                     <MapPin className="h-3 w-3" />
@@ -178,7 +178,7 @@ const ExpeditionAnchor = ({ user }: Props) => {
             className="inline-flex items-center justify-center w-12 h-12 rounded-2xl mb-3"
             style={{ background: "hsl(var(--brand))/10" }}
           >
-            <Plus className="h-5 w-5" style={{ color: "hsl(var(--brand))" }} />
+            <Plus className="h-5 w-5" style={{ color: "hsl(var(--primary))" }} />
           </div>
           <h3
             className="font-display text-base font-semibold mb-1"
@@ -186,7 +186,7 @@ const ExpeditionAnchor = ({ user }: Props) => {
           >
             Craft Your First Northeast Route
           </h3>
-          <p className="text-xs" style={{ color: "hsl(var(--foreground))", opacity: 0.4 }}>
+          <p className="text-xs" style={{ color: "hsl(var(--muted-foreground))" }}>
             Plan a terrain-aware route with permits, pit stops, and offline survival
           </p>
         </motion.div>

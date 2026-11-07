@@ -181,10 +181,10 @@ export const ExplorerPassport = ({ onPlanRoute, earned = {} }: ExplorerPassportP
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-mono tracking-widest uppercase text-brand font-bold">
+              <span className="text-[10px] font-mono tracking-widest uppercase text-primary font-bold">
                 Your 8-state passport
               </span>
-              <span className="text-[10px] px-2 py-0.5 rounded-full bg-brand/10 text-brand font-mono border border-brand/20">
+              <span className="text-[10px] px-2 py-0.5 rounded-full bg-brand/10 text-primary font-mono border border-brand/20">
                 8 STATES CIRCUIT
               </span>
             </div>
@@ -200,7 +200,7 @@ export const ExplorerPassport = ({ onPlanRoute, earned = {} }: ExplorerPassportP
           <div className="p-3 sm:p-4 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md shrink-0 flex items-center gap-4">
             <div>
               <p className="text-[10px] font-mono uppercase text-muted-foreground tracking-wider">Stamps earned</p>
-              <p className="text-xl font-bold font-mono tabular-nums text-brand">
+              <p className="text-xl font-bold font-mono tabular-nums text-primary">
                 {earnedCount} <span className="text-xs text-muted-foreground font-normal">/ {stamps.length} States</span>
               </p>
             </div>
@@ -332,7 +332,7 @@ export const ExplorerPassport = ({ onPlanRoute, earned = {} }: ExplorerPassportP
                       {selectedStamp.state} Checkpoint
                     </span>
                     {selectedStamp.isEarned && (
-                      <Badge className="bg-safe text-white text-[10px] font-mono">
+                      <Badge className="bg-safe text-safe-foreground text-[10px] font-mono">
                         VERIFIED IN PASSPORT
                       </Badge>
                     )}

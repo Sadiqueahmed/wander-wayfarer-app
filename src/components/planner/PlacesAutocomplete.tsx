@@ -225,7 +225,7 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
           <Loader2 className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-primary animate-spin" />
         ) : isMissingConfig ? (
           <span title={MAPBOX_NOT_CONFIGURED_MESSAGE}>
-            <AlertCircle className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-brand" />
+            <AlertCircle className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-primary" />
           </span>
         ) : (
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -299,13 +299,13 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
                       {prediction.address}
                     </div>
                     {isGaz && prediction.meta.note && (
-                      <div className="text-[11px] text-muted-foreground/70 truncate mt-0.5 italic">
+                      <div className="text-[11px] text-muted-foreground truncate mt-0.5 italic">
                         {prediction.meta.note}
                       </div>
                     )}
                   </div>
                   {isGaz && (
-                    <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground/40 flex-shrink-0 mt-1" />
+                    <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0 mt-1" />
                   )}
                 </button>
               );

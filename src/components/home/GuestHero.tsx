@@ -24,7 +24,7 @@ function getSeasonLevel(month: number): { level: SeasonLevel; label: string; ico
 
 const SEASON_STYLES: Record<SeasonLevel, { bg: string; dot: string; text: string }> = {
   optimal: { bg: "bg-safe/12", dot: "bg-safe", text: "text-safe" },
-  challenging: { bg: "bg-brand/12", dot: "bg-brand", text: "text-brand" },
+  challenging: { bg: "bg-brand/12", dot: "bg-brand", text: "text-primary" },
   extreme: { bg: "bg-danger/12", dot: "bg-danger", text: "text-danger" },
 };
 
@@ -76,7 +76,7 @@ const GuestHero = () => {
           {/* Eyebrow */}
           <motion.div {...fadeUp(0.15)} className="flex items-center gap-3 mb-7">
             <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/[0.06] backdrop-blur-md border border-white/[0.08] text-[10px] font-semibold tracking-[0.14em] uppercase text-white/70">
-              <Compass className="h-3.5 w-3.5 text-brand" />
+              <Compass className="h-3.5 w-3.5 text-primary" />
               Northeast India · Eight States · Permits Handled
             </span>
           </motion.div>

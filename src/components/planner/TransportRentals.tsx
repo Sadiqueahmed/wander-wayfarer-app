@@ -242,7 +242,7 @@ const TransportRentals = () => {
 
       {filteredAgencies.length === 0 && (
         <div className="text-center py-12 space-y-2">
-          <Car className="h-10 w-10 mx-auto text-muted-foreground/40" />
+          <Car className="h-10 w-10 mx-auto text-muted-foreground" />
           <p className="text-muted-foreground font-medium">No agencies match your filter</p>
           <p className="text-xs text-muted-foreground">Try changing the drive mode or vehicle category</p>
         </div>

@@ -151,7 +151,7 @@ const IncidentReporter = ({
       {/* Floating report button */}
       <Button
         onClick={() => setOpen(true)}
-        className={`${buttonClassName} rounded-full shadow-lg bg-danger hover:bg-danger/90 text-white ${label ? "gap-2" : "p-0"}`}
+        className={`${buttonClassName} rounded-full shadow-lg bg-danger hover:bg-danger/90 text-danger-foreground ${label ? "gap-2" : "p-0"}`}
         title="Report a road issue"
         aria-label={label ? undefined : "Report a road issue"}
       >

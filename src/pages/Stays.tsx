@@ -78,7 +78,7 @@ const Stays = () => {
       <section
         className="relative overflow-hidden"
         style={{
-          background: "linear-gradient(160deg, hsl(30, 45%, 14%) 0%, hsl(25, 50%, 10%) 60%, hsl(20, 40%, 8%) 100%)",
+          background: "linear-gradient(160deg, hsl(var(--espresso)) 0%, hsl(var(--espresso)) 60%, hsl(var(--espresso)) 100%)",
           paddingTop: "6rem",
           paddingBottom: "3.5rem",
         }}
@@ -91,7 +91,7 @@ const Stays = () => {
             width: 460,
             height: 460,
             borderRadius: "50%",
-            background: "radial-gradient(circle, hsla(35, 85%, 55%, 0.1) 0%, transparent 70%)",
+            background: "radial-gradient(circle, hsl(var(--brand) / 0.1) 0%, transparent 70%)",
             filter: "blur(50px)",
           }}
         />
@@ -103,7 +103,7 @@ const Stays = () => {
           >
             <span
               className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium tracking-wider uppercase"
-              style={{ background: "hsla(35, 70%, 55%, 0.15)", color: "hsl(35, 60%, 70%)" }}
+              style={{ background: "hsl(var(--brand) / 0.15)", color: "hsl(35, 60%, 70%)" }}
             >
               <Home className="h-3 w-3" /> Stays & Viral Cottages
             </span>
@@ -112,7 +112,7 @@ const Stays = () => {
               style={{ fontFamily: "'DM Serif Display', serif", color: "hsl(var(--paper))", lineHeight: 1.15 }}
             >
               Sleep where the road{" "}
-              <span style={{ color: "hsl(var(--brand))" }}>runs out.</span>
+              <span style={{ color: "hsl(var(--primary))" }}>runs out.</span>
             </h1>
             <p className="mt-4 text-sm sm:text-base max-w-xl" style={{ color: "hsl(var(--paper) / 0.6)" }}>
               Bamboo huts over the Umngot, floating huts on Loktak, Apatani homes in Ziro. Call the family directly,
@@ -153,7 +153,7 @@ const Stays = () => {
                 className="px-3 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-all"
                 style={{
                   background: active ? "hsl(var(--card))" : "transparent",
-                  color: active ? "hsl(var(--foreground))" : "hsl(var(--foreground) / 0.45)",
+                  color: active ? "hsl(var(--foreground))" : "hsl(var(--muted-foreground))",
                   boxShadow: active ? "0 1px 3px hsl(var(--espresso) / 0.08)" : "none",
                 }}
               >
@@ -165,7 +165,7 @@ const Stays = () => {
 
         {/* Biker Truth filters */}
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[11px] uppercase tracking-wider mr-1" style={{ color: "hsl(var(--foreground) / 0.4)" }}>
+          <span className="text-[11px] uppercase tracking-wider mr-1" style={{ color: "hsl(var(--muted-foreground))" }}>
             Biker truth
           </span>
           {BADGE_FILTERS.map(({ key, label, icon: Icon }) => {
@@ -178,7 +178,7 @@ const Stays = () => {
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors"
                 style={{
                   background: on ? "hsl(var(--brand) / 0.12)" : "hsl(var(--card))",
-                  color: on ? "hsl(var(--primary))" : "hsl(var(--foreground) / 0.55)",
+                  color: on ? "hsl(var(--primary))" : "hsl(var(--muted-foreground))",
                   border: `1px solid ${on ? "hsl(var(--brand) / 0.35)" : "hsl(var(--foreground) / 0.1)"}`,
                 }}
               >
@@ -205,7 +205,7 @@ const Stays = () => {
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all"
                 style={{
                   background: view === key ? "hsl(var(--card))" : "transparent",
-                  color: view === key ? "hsl(var(--foreground))" : "hsl(var(--foreground) / 0.5)",
+                  color: view === key ? "hsl(var(--foreground))" : "hsl(var(--muted-foreground))",
                   boxShadow: view === key ? "0 1px 2px hsl(var(--espresso) / 0.08)" : "none",
                 }}
               >
@@ -224,7 +224,7 @@ const Stays = () => {
             >
               <StaysMap stays={filtered} onVisibleChange={setVisibleIds} />
             </Suspense>
-            <p className="text-xs font-mono tabular-nums" style={{ color: "hsl(var(--foreground) / 0.45)" }}>
+            <p className="text-xs font-mono tabular-nums" style={{ color: "hsl(var(--muted-foreground))" }}>
               {listed.length} of {filtered.length} stays in view · pan or zoom to search an area
             </p>
           </div>
@@ -256,11 +256,11 @@ const Stays = () => {
           </div>
         ) : (
           <div className="text-center py-16">
-            <SearchX className="h-8 w-8 mx-auto mb-3" style={{ color: "hsl(var(--foreground) / 0.25)" }} />
+            <SearchX className="h-8 w-8 mx-auto mb-3" style={{ color: "hsl(var(--muted-foreground))" }} />
             <p className="text-sm font-medium" style={{ color: "hsl(var(--foreground))" }}>
               {view === "map" && filtered.length > 0 ? "No stays in this part of the map" : "No stays match these filters yet"}
             </p>
-            <p className="text-xs mt-1 mb-5" style={{ color: "hsl(var(--foreground) / 0.45)" }}>
+            <p className="text-xs mt-1 mb-5" style={{ color: "hsl(var(--muted-foreground))" }}>
               Know one? Add it, and it helps the next rider who comes through.
             </p>
             <button

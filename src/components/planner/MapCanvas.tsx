@@ -173,7 +173,7 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
       // Update or create picker marker
       if (!pickerMarkerRef.current) {
         const el = document.createElement('div');
-        el.className = 'w-8 h-8 rounded-full bg-brand border-2 border-white shadow-xl flex items-center justify-center text-white text-sm font-bold animate-bounce';
+        el.className = 'w-8 h-8 rounded-full bg-brand border-2 border-white shadow-xl flex items-center justify-center text-brand-foreground text-sm font-bold animate-bounce';
         el.innerHTML = iconSvg(MapPin, 16, '#fff');
 
         pickerMarkerRef.current = new mapboxgl.Marker({ element: el })
@@ -489,7 +489,7 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
       <div className={`relative h-full min-h-[240px] ${className}`}>
         <div className="w-full h-full rounded-2xl border bg-muted/30 flex items-center justify-center p-6">
           <div className="text-center max-w-sm">
-            <AlertCircle className="h-10 w-10 mx-auto mb-3 text-brand" />
+            <AlertCircle className="h-10 w-10 mx-auto mb-3 text-primary" />
             <h3 className="font-semibold mb-1.5">Map unavailable on this device</h3>
             <p className="text-sm text-muted-foreground leading-relaxed">
               Your browser couldn't start the interactive map (WebGL is turned off or unsupported). You can still plan
@@ -506,7 +506,7 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
       <div className={`relative h-full min-h-[420px] ${className}`}>
         <div className="w-full h-full rounded-2xl overflow-hidden border bg-muted/30 flex items-center justify-center p-6">
           <div className="text-center max-w-md">
-            <AlertCircle className="h-12 w-12 mx-auto mb-3 text-brand" />
+            <AlertCircle className="h-12 w-12 mx-auto mb-3 text-primary" />
             <h3 className="font-semibold text-lg mb-2">Mapbox Setup Required</h3>
             <p className="text-sm text-muted-foreground mb-4 leading-relaxed">{mapError}</p>
             <div className="flex justify-center gap-3">
@@ -564,7 +564,7 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
               aria-pressed={showStays}
               className="bg-background/90 text-foreground backdrop-blur shadow-md hover:bg-background border text-xs"
             >
-              <BedDouble className="h-3.5 w-3.5 mr-1.5" style={{ color: showStays ? 'hsl(var(--brand))' : undefined }} />
+              <BedDouble className="h-3.5 w-3.5 mr-1.5" style={{ color: showStays ? 'hsl(var(--primary))' : undefined }} />
               {showStays ? 'Hide stays' : 'Stays'}
             </Button>
           )}
@@ -587,7 +587,7 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
         {isPickerMode && (
           <div className="absolute top-4 left-1/2 transform -translate-x-1/2 bg-primary/95 text-primary-foreground backdrop-blur px-4 py-2.5 rounded-full shadow-xl border border-primary-foreground/20 z-20 animate-in fade-in slide-in-from-top-3">
             <div className="flex items-center text-xs sm:text-sm font-medium">
-              <MapPin className="h-4 w-4 mr-2 animate-pulse text-brand" />
+              <MapPin className="h-4 w-4 mr-2 animate-pulse text-primary" />
               Click anywhere on the map to set this location
             </div>
           </div>

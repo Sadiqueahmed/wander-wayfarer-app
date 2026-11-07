@@ -45,7 +45,7 @@ const Field = ({ label, children, hint }: { label: string; children: React.React
   <label className="block">
     <span className="text-xs font-medium mb-1 block" style={{ color: "hsl(var(--foreground))" }}>
       {label}
-      {hint && <span className="font-normal" style={{ color: "hsl(var(--foreground) / 0.4)" }}> · {hint}</span>}
+      {hint && <span className="font-normal" style={{ color: "hsl(var(--muted-foreground))" }}> · {hint}</span>}
     </span>
     {children}
   </label>
@@ -129,14 +129,14 @@ const AddHomestayModal = ({ open, onOpenChange }: Props) => {
           <DialogTitle style={{ color: "hsl(var(--foreground))", fontFamily: "'DM Serif Display', serif", fontWeight: 400 }}>
             Add a Homestay
           </DialogTitle>
-          <DialogDescription style={{ color: "hsl(var(--foreground) / 0.5)" }}>
+          <DialogDescription style={{ color: "hsl(var(--muted-foreground))" }}>
             Know a family that hosts travelers? Takes about a minute. We check every listing before it goes public.
           </DialogDescription>
         </DialogHeader>
 
         {!user ? (
           <div className="text-center py-6">
-            <p className="text-sm mb-4" style={{ color: "hsl(var(--foreground) / 0.6)" }}>
+            <p className="text-sm mb-4" style={{ color: "hsl(var(--muted-foreground))" }}>
               Sign in to add a homestay.
             </p>
             <Link
@@ -158,7 +158,7 @@ const AddHomestayModal = ({ open, onOpenChange }: Props) => {
             <h3 className="text-lg font-semibold" style={{ color: "hsl(var(--foreground))" }}>
               Thank you
             </h3>
-            <p className="text-sm mt-2 max-w-xs mx-auto" style={{ color: "hsl(var(--foreground) / 0.5)" }}>
+            <p className="text-sm mt-2 max-w-xs mx-auto" style={{ color: "hsl(var(--muted-foreground))" }}>
               Your homestay is waiting for review. You'll see it in the hub marked "Awaiting review" until it's
               verified.
             </p>
@@ -324,7 +324,7 @@ const AddHomestayModal = ({ open, onOpenChange }: Props) => {
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors"
                       style={{
                         background: on ? "hsl(var(--brand) / 0.12)" : "hsl(var(--card))",
-                        color: on ? "hsl(var(--primary))" : "hsl(var(--foreground) / 0.55)",
+                        color: on ? "hsl(var(--primary))" : "hsl(var(--muted-foreground))",
                         border: `1px solid ${on ? "hsl(var(--brand) / 0.35)" : "hsl(var(--foreground) / 0.12)"}`,
                       }}
                     >

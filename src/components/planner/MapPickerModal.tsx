@@ -76,7 +76,7 @@ const MapPickerModal: React.FC<MapPickerModalProps> = ({
       } else {
         const el = document.createElement('div');
         el.className =
-          'w-7 h-7 rounded-full bg-brand border-2 border-white shadow-xl flex items-center justify-center text-white text-xs font-bold';
+          'w-7 h-7 rounded-full bg-brand border-2 border-white shadow-xl flex items-center justify-center text-brand-foreground text-xs font-bold';
         el.innerHTML = iconSvg(MapPin, 14, '#fff');
         marker.current = new mapboxgl.Marker({ element: el })
           .setLngLat([lng, lat])
@@ -142,7 +142,7 @@ const MapPickerModal: React.FC<MapPickerModalProps> = ({
       } else {
         const el = document.createElement('div');
         el.className =
-          'w-7 h-7 rounded-full bg-brand border-2 border-white shadow-xl flex items-center justify-center text-white text-xs font-bold';
+          'w-7 h-7 rounded-full bg-brand border-2 border-white shadow-xl flex items-center justify-center text-brand-foreground text-xs font-bold';
         el.innerHTML = iconSvg(MapPin, 14, '#fff');
         marker.current = new mapboxgl.Marker({ element: el })
           .setLngLat([res.lng, res.lat])

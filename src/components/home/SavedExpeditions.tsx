@@ -56,7 +56,7 @@ const SavedExpeditions = ({ userId }: Props) => {
       <div className="flex items-center justify-between mb-3">
         <h3
           className="text-xs font-semibold tracking-[0.12em] uppercase"
-          style={{ color: "hsl(var(--foreground))", opacity: 0.4 }}
+          style={{ color: "hsl(var(--muted-foreground))" }}
         >
           Recent trips
         </h3>
@@ -64,7 +64,7 @@ const SavedExpeditions = ({ userId }: Props) => {
           variant="ghost"
           size="sm"
           className="h-7 text-xs gap-1"
-          style={{ color: "hsl(var(--brand))" }}
+          style={{ color: "hsl(var(--primary))" }}
           onClick={() => navigate("/me?tab=trips")}
         >
           View All
@@ -87,8 +87,8 @@ const SavedExpeditions = ({ userId }: Props) => {
           className="rounded-xl border-2 border-dashed border-foreground/[0.07] p-8 text-center cursor-pointer hover:border-brand/30 transition-colors"
           onClick={() => navigate("/plan")}
         >
-          <Plus className="h-6 w-6 mx-auto mb-2" style={{ color: "hsl(var(--brand))", opacity: 0.5 }} />
-          <p className="text-sm font-medium" style={{ color: "hsl(var(--foreground))", opacity: 0.5 }}>
+          <Plus className="h-6 w-6 mx-auto mb-2" style={{ color: "hsl(var(--primary))", opacity: 0.5 }} />
+          <p className="text-sm font-medium" style={{ color: "hsl(var(--muted-foreground))" }}>
             No expeditions yet. Start planning your first route.
           </p>
         </div>
@@ -113,8 +113,8 @@ const SavedExpeditions = ({ userId }: Props) => {
 
               {trip.destination && (
                 <div className="flex items-center gap-1 mb-1.5">
-                  <MapPin className="h-3 w-3 flex-shrink-0" style={{ color: "hsl(var(--brand))" }} />
-                  <span className="text-xs truncate" style={{ color: "hsl(var(--foreground))", opacity: 0.5 }}>
+                  <MapPin className="h-3 w-3 flex-shrink-0" style={{ color: "hsl(var(--primary))" }} />
+                  <span className="text-xs truncate" style={{ color: "hsl(var(--muted-foreground))" }}>
                     {trip.destination}
                   </span>
                 </div>
@@ -122,10 +122,10 @@ const SavedExpeditions = ({ userId }: Props) => {
 
               {trip.start_date && (
                 <div className="flex items-center gap-1">
-                  <Calendar className="h-3 w-3 flex-shrink-0" style={{ color: "hsl(var(--foreground))", opacity: 0.3 }} />
+                  <Calendar className="h-3 w-3 flex-shrink-0" style={{ color: "hsl(var(--muted-foreground))" }} />
                   <span
                     className="text-[11px] font-mono tabular-nums"
-                    style={{ color: "hsl(var(--foreground))", opacity: 0.35 }}
+                    style={{ color: "hsl(var(--muted-foreground))" }}
                   >
                     {new Date(trip.start_date).toLocaleDateString("en-IN", {
                       month: "short",
@@ -138,7 +138,7 @@ const SavedExpeditions = ({ userId }: Props) => {
 
               {/* Resume arrow */}
               <div className="flex justify-end mt-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                <ArrowRight className="h-3.5 w-3.5" style={{ color: "hsl(var(--brand))" }} />
+                <ArrowRight className="h-3.5 w-3.5" style={{ color: "hsl(var(--primary))" }} />
               </div>
             </motion.div>
           ))}

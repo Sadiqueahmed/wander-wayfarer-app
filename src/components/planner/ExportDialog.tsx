@@ -1290,7 +1290,7 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
                                     <ul className="space-y-1">
                                       {info.tips.map((tip, i) => (
                                         <li key={i} className="text-xs text-muted-foreground flex items-start gap-1.5">
-                                          <AlertTriangle className="h-3 w-3 text-brand mt-0.5 shrink-0" />
+                                          <AlertTriangle className="h-3 w-3 text-primary mt-0.5 shrink-0" />
                                           {tip}
                                         </li>
                                       ))}

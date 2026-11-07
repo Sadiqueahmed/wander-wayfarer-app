@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Search, Clock, MapPin, Star, BookOpen, Camera, Mountain, Utensils,
-  Heart, Share2, Filter, Bike, FileText, Shield, CheckCircle2, Compass,
+  Heart, Filter, Bike, FileText, Shield, CheckCircle2, Compass,
   Wrench, CloudRain, ArrowRight, Sparkles,
 } from "lucide-react";
 import { useGuides, useGuideInteractions, useGuideStats } from "@/hooks/useGuides";
@@ -120,7 +120,7 @@ const Guides = () => {
       <section
         className="relative overflow-hidden grain"
         style={{
-          background: "linear-gradient(160deg, hsl(30, 45%, 14%) 0%, hsl(25, 50%, 10%) 60%, hsl(20, 40%, 8%) 100%)",
+          background: "linear-gradient(160deg, hsl(var(--espresso)) 0%, hsl(var(--espresso)) 60%, hsl(var(--espresso)) 100%)",
           paddingTop: "5rem",
           paddingBottom: "4.5rem",
         }}
@@ -134,7 +134,7 @@ const Guides = () => {
             width: "500px",
             height: "500px",
             borderRadius: "50%",
-            background: "radial-gradient(circle, hsla(35, 85%, 55%, 0.1) 0%, transparent 70%)",
+            background: "radial-gradient(circle, hsl(var(--brand) / 0.1) 0%, transparent 70%)",
             filter: "blur(50px)",
           }}
         />
@@ -150,7 +150,7 @@ const Guides = () => {
               <Badge
                 className="mb-4 px-4 py-1.5 text-xs font-medium tracking-wider uppercase border-0"
                 style={{
-                  background: "hsla(35, 70%, 55%, 0.15)",
+                  background: "hsl(var(--brand) / 0.15)",
                   color: "hsl(35, 60%, 70%)",
                   backdropFilter: "blur(8px)",
                 }}
@@ -173,7 +173,7 @@ const Guides = () => {
               Northeast India{" "}
               <span
                 style={{
-                  background: "linear-gradient(135deg, hsl(35, 90%, 65%), hsl(20, 85%, 55%))",
+                  background: "linear-gradient(135deg, hsl(35, 90%, 65%), hsl(var(--brand)))",
                   WebkitBackgroundClip: "text",
                   WebkitTextFillColor: "transparent",
                 }}
@@ -186,7 +186,7 @@ const Guides = () => {
               variants={fadeUp}
               custom={2}
               className="text-lg max-w-xl mx-auto mb-8"
-              style={{ color: "hsla(35, 20%, 80%, 0.8)" }}
+              style={{ color: "hsl(var(--paper) / 0.8)" }}
             >
               Rider-tested routes, local pilot insights, and community-contributed guides for India's last frontier
             </motion.p>
@@ -199,7 +199,7 @@ const Guides = () => {
             >
               <Search
                 className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5"
-                style={{ color: "hsl(35, 15%, 50%)" }}
+                style={{ color: "hsl(var(--muted-foreground))" }}
               />
               <input
                 value={searchInput}
@@ -229,7 +229,7 @@ const Guides = () => {
                   <div
                     className="text-2xl font-bold"
                     style={{
-                      background: "linear-gradient(135deg, hsl(35, 90%, 70%), hsl(25, 85%, 60%))",
+                      background: "linear-gradient(135deg, hsl(35, 90%, 70%), hsl(var(--brand)))",
                       WebkitBackgroundClip: "text",
                       WebkitTextFillColor: "transparent",
                     }}
@@ -251,7 +251,7 @@ const Guides = () => {
           background: "hsl(var(--paper) / 0.88)",
           backdropFilter: "blur(16px) saturate(1.6)",
           WebkitBackdropFilter: "blur(16px) saturate(1.6)",
-          borderColor: "hsl(35, 25%, 88%)",
+          borderColor: "hsl(var(--muted))",
         }}
       >
         <div className="container mx-auto px-4 py-3">
@@ -290,8 +290,8 @@ const Guides = () => {
                   onClick={() => setActiveState(s === "All States" ? undefined : s)}
                   className="px-3 py-1 rounded-md text-xs font-medium transition-all duration-200"
                   style={{
-                    background: isActive || isAllActive ? "hsl(35, 20%, 90%)" : "transparent",
-                    color: isActive || isAllActive ? "hsl(35, 25%, 20%)" : "hsl(35, 15%, 55%)",
+                    background: isActive || isAllActive ? "hsl(var(--muted))" : "transparent",
+                    color: isActive || isAllActive ? "hsl(var(--foreground))" : "hsl(var(--muted-foreground))",
                   }}
                 >
                   {s}
@@ -317,7 +317,7 @@ const Guides = () => {
                 <Badge
                   className="mb-3 px-3 py-1 text-xs font-semibold border-0"
                   style={{
-                    background: "linear-gradient(135deg, hsl(38, 85%, 52%), hsl(25, 80%, 48%))",
+                    background: "linear-gradient(135deg, hsl(var(--brand)), hsl(var(--brand)))",
                     color: "#fff",
                   }}
                 >
@@ -328,7 +328,7 @@ const Guides = () => {
                 variants={fadeUp}
                 custom={1}
                 className="text-3xl font-bold"
-                style={{ fontFamily: "'DM Serif Display', serif", color: "hsl(35, 25%, 18%)" }}
+                style={{ fontFamily: "'DM Serif Display', serif", color: "hsl(var(--foreground))" }}
               >
                 Featured Guide
               </motion.h2>
@@ -344,7 +344,7 @@ const Guides = () => {
                 className="max-w-4xl mx-auto overflow-hidden border-0 transition-shadow duration-300 hover:shadow-xl"
                 style={{
                   background: "hsl(var(--card))",
-                  boxShadow: "0 1px 3px hsla(35, 20%, 40%, 0.08), 0 8px 32px hsla(35, 30%, 40%, 0.06)",
+                  boxShadow: "0 1px 3px hsl(var(--espresso) / 0.08), 0 8px 32px hsl(var(--espresso) / 0.06)",
                   borderRadius: "1rem",
                 }}
               >
@@ -367,20 +367,20 @@ const Guides = () => {
                     <div className="flex items-center gap-2 mb-3 flex-wrap">
                       <span
                         className="text-xs px-2.5 py-1 rounded-md font-semibold"
-                        style={{ background: "hsl(35, 20%, 94%)", color: "hsl(35, 20%, 35%)" }}
+                        style={{ background: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" }}
                       >
                         {categories.find(c => c.key === featured.category)?.label || featured.category}
                       </span>
                       <div className="flex items-center gap-1">
-                        <Star className="h-4 w-4 fill-brand text-brand" />
-                        <span className="text-sm font-medium" style={{ color: "hsl(35, 25%, 25%)" }}>
+                        <Star className="h-4 w-4 fill-brand text-primary" />
+                        <span className="text-sm font-medium" style={{ color: "hsl(var(--foreground))" }}>
                           {featured.rating}
                         </span>
                       </div>
                       {featured.state && (
                         <span
                           className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-md"
-                          style={{ background: "hsl(35, 20%, 94%)", color: "hsl(35, 15%, 45%)" }}
+                          style={{ background: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" }}
                         >
                           <MapPin className="h-3 w-3" /> {featured.state}
                         </span>
@@ -389,11 +389,11 @@ const Guides = () => {
 
                     <h3
                       className="text-2xl font-bold mb-3"
-                      style={{ fontFamily: "'DM Serif Display', serif", color: "hsl(35, 25%, 18%)" }}
+                      style={{ fontFamily: "'DM Serif Display', serif", color: "hsl(var(--foreground))" }}
                     >
                       {featured.title}
                     </h3>
-                    <p className="mb-4" style={{ color: "hsl(35, 15%, 45%)" }}>
+                    <p className="mb-4" style={{ color: "hsl(var(--muted-foreground))" }}>
                       {featured.excerpt}
                     </p>
 
@@ -403,7 +403,7 @@ const Guides = () => {
                         <AvatarFallback>{(featured.author?.full_name || "A").substring(0, 2)}</AvatarFallback>
                       </Avatar>
                       <div>
-                        <span className="text-sm font-medium" style={{ color: "hsl(35, 25%, 20%)" }}>
+                        <span className="text-sm font-medium" style={{ color: "hsl(var(--foreground))" }}>
                           {featured.author?.full_name || "TripWeave Author"}
                         </span>
                         <div className="flex items-center gap-2">
@@ -412,7 +412,7 @@ const Guides = () => {
                       </div>
                       <div
                         className="flex items-center gap-1 text-sm ml-auto"
-                        style={{ color: "hsl(35, 15%, 55%)" }}
+                        style={{ color: "hsl(var(--muted-foreground))" }}
                       >
                         <Clock className="h-4 w-4" /> {featured.read_time_min} min
                       </div>
@@ -423,7 +423,7 @@ const Guides = () => {
                         <span
                           key={tag}
                           className="text-xs px-2 py-0.5 rounded-md font-medium"
-                          style={{ background: "hsl(35, 20%, 95%)", color: "hsl(var(--muted-foreground))" }}
+                          style={{ background: "hsl(var(--card))", color: "hsl(var(--muted-foreground))" }}
                         >
                           #{tag}
                         </span>
@@ -434,7 +434,7 @@ const Guides = () => {
                       <Button
                         className="flex-1 h-10 rounded-xl font-semibold border-0"
                         style={{
-                          background: "linear-gradient(135deg, hsl(30, 50%, 18%), hsl(25, 55%, 14%))",
+                          background: "linear-gradient(135deg, hsl(var(--espresso)), hsl(var(--espresso)))",
                           color: "hsl(var(--paper))",
                         }}
                         onClick={() => navigate(`/guides/${featured.slug}`)}
@@ -445,7 +445,7 @@ const Guides = () => {
                         <Button
                           variant="outline"
                           className="gap-1.5 rounded-xl"
-                          style={{ borderColor: "hsl(35, 20%, 85%)", color: "hsl(35, 20%, 30%)" }}
+                          style={{ borderColor: "hsl(var(--muted))", color: "hsl(var(--foreground))" }}
                           onClick={() => handleLoadItinerary(featured)}
                         >
                           <ArrowRight className="h-4 w-4" /> Load Itinerary
@@ -461,16 +461,16 @@ const Guides = () => {
       )}
 
       {/* ═══ GUIDE GRID ═══ */}
-      <section className="py-14" style={{ background: "hsl(35, 25%, 96%)" }}>
+      <section className="py-14" style={{ background: "hsl(var(--card))" }}>
         <div className="container mx-auto px-4">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-8">
             <h2
               className="text-2xl sm:text-3xl font-bold"
-              style={{ fontFamily: "'DM Serif Display', serif", color: "hsl(35, 25%, 18%)" }}
+              style={{ fontFamily: "'DM Serif Display', serif", color: "hsl(var(--foreground))" }}
             >
               {activeCategory === "all" ? "Latest Guides" : categories.find(c => c.key === activeCategory)?.label}
             </h2>
-            <span className="text-sm" style={{ color: "hsl(35, 15%, 55%)" }}>
+            <span className="text-sm" style={{ color: "hsl(var(--muted-foreground))" }}>
               {gridGuides.length} guide{gridGuides.length !== 1 ? "s" : ""}
             </span>
           </div>
@@ -496,8 +496,8 @@ const Guides = () => {
               animate={{ opacity: 1, scale: 1 }}
             >
               <BookOpen className="h-12 w-12 mx-auto mb-3" style={{ color: "hsl(35, 15%, 75%)" }} />
-              <p className="text-lg font-semibold" style={{ color: "hsl(35, 20%, 30%)" }}>No guides found</p>
-              <p className="text-sm" style={{ color: "hsl(35, 15%, 55%)" }}>
+              <p className="text-lg font-semibold" style={{ color: "hsl(var(--foreground))" }}>No guides found</p>
+              <p className="text-sm" style={{ color: "hsl(var(--muted-foreground))" }}>
                 Try a different category or search term
               </p>
             </motion.div>
@@ -527,7 +527,7 @@ const Guides = () => {
       <section
         className="relative overflow-hidden grain"
         style={{
-          background: "linear-gradient(160deg, hsl(30, 50%, 16%) 0%, hsl(25, 55%, 12%) 100%)",
+          background: "linear-gradient(160deg, hsl(var(--espresso)) 0%, hsl(var(--espresso)) 100%)",
           paddingTop: "4.5rem",
           paddingBottom: "4.5rem",
         }}
@@ -550,7 +550,7 @@ const Guides = () => {
               variants={fadeUp}
               custom={1}
               className="text-xl mb-8 max-w-lg mx-auto"
-              style={{ color: "hsla(35, 20%, 80%, 0.8)" }}
+              style={{ color: "hsl(var(--paper) / 0.8)" }}
             >
               Convert your trip diary into a guide and help fellow travelers explore the Northeast
             </motion.p>
@@ -559,9 +559,9 @@ const Guides = () => {
                 size="lg"
                 className="rounded-xl font-semibold border-0 h-12 px-6"
                 style={{
-                  background: "linear-gradient(135deg, hsl(38, 85%, 52%), hsl(25, 80%, 48%))",
+                  background: "linear-gradient(135deg, hsl(var(--brand)), hsl(var(--brand)))",
                   color: "#fff",
-                  boxShadow: "0 4px 14px hsla(38, 80%, 50%, 0.35)",
+                  boxShadow: "0 4px 14px hsl(var(--brand) / 0.35)",
                 }}
                 onClick={() => navigate("/guides/write")}
               >
@@ -573,7 +573,7 @@ const Guides = () => {
                 className="rounded-xl font-medium h-12 px-6"
                 style={{
                   borderColor: "hsla(35, 40%, 60%, 0.3)",
-                  color: "hsl(35, 20%, 80%)",
+                  color: "hsl(var(--paper))",
                 }}
                 onClick={() => {}}
               >
@@ -608,7 +608,7 @@ const GuideCard = ({ guide, onLike, onLoadItinerary, AuthorBadge }: GuideCardPro
         className="overflow-hidden border-0 group transition-shadow duration-300 hover:shadow-xl h-full flex flex-col"
         style={{
           background: "hsl(var(--card))",
-          boxShadow: "0 1px 3px hsla(35, 20%, 40%, 0.06), 0 4px 16px hsla(35, 30%, 40%, 0.04)",
+          boxShadow: "0 1px 3px hsl(var(--espresso) / 0.06), 0 4px 16px hsl(var(--espresso) / 0.04)",
           borderRadius: "1rem",
         }}
       >
@@ -625,7 +625,7 @@ const GuideCard = ({ guide, onLike, onLoadItinerary, AuthorBadge }: GuideCardPro
               style={{
                 background: "hsl(var(--paper) / 0.92)",
                 backdropFilter: "blur(8px)",
-                color: "hsl(35, 25%, 25%)",
+                color: "hsl(var(--foreground))",
               }}
             >
               <CatIcon className="h-3 w-3" /> {catLabel}
@@ -642,21 +642,14 @@ const GuideCard = ({ guide, onLike, onLoadItinerary, AuthorBadge }: GuideCardPro
               style={{
                 background: "hsl(var(--paper) / 0.92)",
                 backdropFilter: "blur(8px)",
-                color: guide.user_has_liked ? "hsl(0, 75%, 55%)" : "hsl(35, 15%, 45%)",
+                // The chip is always paper, so its icon uses fixed dark colours in both themes.
+                color: guide.user_has_liked ? "hsl(0 74% 42%)" : "hsl(var(--espresso) / 0.75)",
               }}
+              aria-label={guide.user_has_liked ? "Unlike guide" : "Like guide"}
+              aria-pressed={!!guide.user_has_liked}
               onClick={(e) => { e.stopPropagation(); onLike(); }}
             >
               <Heart className={`h-4 w-4 ${guide.user_has_liked ? "fill-current" : ""}`} />
-            </button>
-            <button
-              className="h-8 w-8 rounded-lg flex items-center justify-center transition-colors"
-              style={{
-                background: "hsl(var(--paper) / 0.92)",
-                backdropFilter: "blur(8px)",
-                color: "hsl(35, 15%, 45%)",
-              }}
-            >
-              <Share2 className="h-4 w-4" />
             </button>
           </div>
           {guide.state && (
@@ -666,7 +659,7 @@ const GuideCard = ({ guide, onLike, onLoadItinerary, AuthorBadge }: GuideCardPro
                 style={{
                   background: "hsl(var(--paper) / 0.85)",
                   backdropFilter: "blur(8px)",
-                  color: "hsl(35, 15%, 35%)",
+                  color: "hsl(var(--muted-foreground))",
                 }}
               >
                 <MapPin className="h-3 w-3" /> {guide.state}
@@ -678,28 +671,28 @@ const GuideCard = ({ guide, onLike, onLoadItinerary, AuthorBadge }: GuideCardPro
         <CardHeader className="pb-3 pt-5 px-5">
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-1">
-              <Star className="h-4 w-4 fill-brand text-brand" />
-              <span className="text-sm font-medium" style={{ color: "hsl(35, 25%, 25%)" }}>
+              <Star className="h-4 w-4 fill-brand text-primary" />
+              <span className="text-sm font-medium" style={{ color: "hsl(var(--foreground))" }}>
                 {guide.rating}
               </span>
-              <span className="text-xs" style={{ color: "hsl(35, 15%, 55%)" }}>
+              <span className="text-xs" style={{ color: "hsl(var(--muted-foreground))" }}>
                 ({guide.views_count.toLocaleString()} views)
               </span>
             </div>
-            <div className="flex items-center gap-1 text-xs" style={{ color: "hsl(35, 15%, 55%)" }}>
+            <div className="flex items-center gap-1 text-xs" style={{ color: "hsl(var(--muted-foreground))" }}>
               <Clock className="h-3 w-3" /> {guide.read_time_min} min
             </div>
           </div>
           <CardTitle
             className="text-lg leading-tight line-clamp-2"
-            style={{ color: "hsl(35, 25%, 18%)" }}
+            style={{ color: "hsl(var(--foreground))" }}
           >
             {guide.title}
           </CardTitle>
         </CardHeader>
 
         <CardContent className="pt-0 px-5 pb-5 flex-1 flex flex-col">
-          <p className="text-sm mb-4 line-clamp-2" style={{ color: "hsl(35, 15%, 50%)" }}>
+          <p className="text-sm mb-4 line-clamp-2" style={{ color: "hsl(var(--muted-foreground))" }}>
             {guide.excerpt}
           </p>
 
@@ -711,10 +704,10 @@ const GuideCard = ({ guide, onLike, onLoadItinerary, AuthorBadge }: GuideCardPro
               </AvatarFallback>
             </Avatar>
             <div className="flex flex-col">
-              <span className="text-sm font-medium flex items-center gap-1" style={{ color: "hsl(35, 25%, 20%)" }}>
+              <span className="text-sm font-medium flex items-center gap-1" style={{ color: "hsl(var(--foreground))" }}>
                 {guide.author?.full_name || "TripWeave Author"}
                 {guide.author?.is_verified && (
-                  <CheckCircle2 className="h-3 w-3" style={{ color: "hsl(145, 55%, 42%)" }} />
+                  <CheckCircle2 className="h-3 w-3" style={{ color: "hsl(var(--safe))" }} />
                 )}
               </span>
               <AuthorBadge badge={guide.author_badge} />
@@ -726,7 +719,7 @@ const GuideCard = ({ guide, onLike, onLoadItinerary, AuthorBadge }: GuideCardPro
               <span
                 key={tag}
                 className="text-xs px-2 py-0.5 rounded-md font-medium"
-                style={{ background: "hsl(35, 20%, 95%)", color: "hsl(var(--muted-foreground))" }}
+                style={{ background: "hsl(var(--card))", color: "hsl(var(--muted-foreground))" }}
               >
                 #{tag}
               </span>
@@ -734,7 +727,7 @@ const GuideCard = ({ guide, onLike, onLoadItinerary, AuthorBadge }: GuideCardPro
             {guide.tags.length > 3 && (
               <span
                 className="text-xs px-2 py-0.5 rounded-md font-medium"
-                style={{ background: "hsl(35, 20%, 95%)", color: "hsl(35, 15%, 55%)" }}
+                style={{ background: "hsl(var(--card))", color: "hsl(var(--muted-foreground))" }}
               >
                 +{guide.tags.length - 3}
               </span>
@@ -745,7 +738,7 @@ const GuideCard = ({ guide, onLike, onLoadItinerary, AuthorBadge }: GuideCardPro
             <Button
               className="flex-1 rounded-xl font-medium h-9"
               variant="outline"
-              style={{ borderColor: "hsl(35, 20%, 88%)", color: "hsl(35, 20%, 28%)" }}
+              style={{ borderColor: "hsl(var(--muted))", color: "hsl(var(--foreground))" }}
               onClick={() => navigate(`/guides/${guide.slug}`)}
             >
               Read Guide
@@ -755,7 +748,7 @@ const GuideCard = ({ guide, onLike, onLoadItinerary, AuthorBadge }: GuideCardPro
                 size="sm"
                 className="gap-1 rounded-xl font-medium border-0 h-9"
                 style={{
-                  background: "linear-gradient(135deg, hsl(30, 50%, 18%), hsl(25, 55%, 14%))",
+                  background: "linear-gradient(135deg, hsl(var(--espresso)), hsl(var(--espresso)))",
                   color: "hsl(var(--paper))",
                 }}
                 onClick={onLoadItinerary}

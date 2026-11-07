@@ -63,7 +63,7 @@ const TruthBadge = ({ icon: Icon, label, active }: BadgeProps) => (
     className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium"
     style={{
       background: active ? "hsl(var(--brand) / 0.1)" : "hsl(var(--foreground) / 0.04)",
-      color: active ? "hsl(var(--primary))" : "hsl(var(--foreground) / 0.35)",
+      color: active ? "hsl(var(--primary))" : "hsl(var(--muted-foreground))",
       textDecoration: active ? "none" : "line-through",
     }}
     title={active ? label : `No ${label.toLowerCase()}`}
@@ -169,7 +169,7 @@ const StayCard = ({ stay, index }: StayCardProps) => {
             className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium"
             style={{
               background: network === "good" ? "hsl(var(--safe) / 0.08)" : "hsl(var(--foreground) / 0.04)",
-              color: network === "good" ? "hsl(var(--safe))" : "hsl(var(--foreground) / 0.55)",
+              color: network === "good" ? "hsl(var(--safe))" : "hsl(var(--muted-foreground))",
             }}
           >
             <NetIcon className="h-3 w-3" />
@@ -180,7 +180,7 @@ const StayCard = ({ stay, index }: StayCardProps) => {
         {/* Price + host */}
         <div className="flex items-end justify-between gap-3 mt-auto">
           <div>
-            <p className="text-[10px] uppercase tracking-wider" style={{ color: "hsl(var(--foreground) / 0.4)" }}>
+            <p className="text-[10px] uppercase tracking-wider" style={{ color: "hsl(var(--muted-foreground))" }}>
               Per night
             </p>
             <p className="text-sm font-semibold font-mono tabular-nums" style={{ color: "hsl(var(--foreground))" }}>
@@ -192,13 +192,13 @@ const StayCard = ({ stay, index }: StayCardProps) => {
             </p>
           </div>
           <div className="text-right min-w-0">
-            <p className="text-[10px] uppercase tracking-wider" style={{ color: "hsl(var(--foreground) / 0.4)" }}>
+            <p className="text-[10px] uppercase tracking-wider" style={{ color: "hsl(var(--muted-foreground))" }}>
               Host · 0% commission
             </p>
             <p className="text-sm truncate" style={{ color: "hsl(var(--foreground))" }}>
               {stay.host_name || "Host not listed"}
               {stay.host_community && (
-                <span style={{ color: "hsl(var(--foreground) / 0.45)" }}> · {stay.host_community}</span>
+                <span style={{ color: "hsl(var(--muted-foreground))" }}> · {stay.host_community}</span>
               )}
             </p>
           </div>
@@ -247,7 +247,7 @@ const ContactDisabled = ({ icon: Icon, label }: { icon: React.ElementType; label
   <span
     aria-disabled="true"
     className="flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-medium cursor-not-allowed"
-    style={{ background: "hsl(var(--foreground) / 0.05)", color: "hsl(var(--foreground) / 0.3)" }}
+    style={{ background: "hsl(var(--foreground) / 0.05)", color: "hsl(var(--muted-foreground))" }}
     title="Contact unavailable for this listing"
   >
     <Icon className="h-3.5 w-3.5" /> {label}

@@ -76,12 +76,12 @@
   - New routes: `/explore` (today's Destinations page until P3.1), `/explore/:id`, `/me` (Profile) and `/road` (a first hub of the existing safety tools: emergency numbers, incident reports, road conditions, mechanics; P7.1 builds the full hub). Redirects keep query and hash: `/destinations` → `/explore`, `/destinations/:id` → `/explore/:id`, `/profile` → `/me`. `/northeast` stays until P3.1 merges it into Explore.
   - ⌘K / Ctrl+K search finds real places (destinations table) and sections. The notifications bell reads the existing `notifications` table live; the full centre and deep links are P6.3.
   - Footer contrast fixed (axe-clean on `/road`). Assistant help content updated to the new routes (re-run `kb-ingest`).
-- [ ] **P2.4 Consistency pass.**
-  - Emoji → Lucide; jargon → plain labels.
-  - Inline hex → tokens; nested `<main>` fixed. Includes the categorical colour sets still on the Tailwind rainbow (map marker types, the 8 state colours, presence dots, passport stamps, badge defaults) → an earth-tone categorical set.
-  - Then turn on dark mode: set `DARK_MODE_ENABLED`, add the toggle (avatar menu), prevent the first-paint flash, and check every page in dark at desktop and 375px.
-  - TripWeave everywhere: README, manifest, OG tags, and 192/512/maskable PWA icons.
-  - Remove the splash loader.
+- [x] **P2.4 Consistency pass.** Done 2026-11-07 (one PR, four commits).
+  - **A, brand & structure:** TripWeave app icons (192, 512, maskable, Apple, favicon), absolute OG/Twitter image URLs, paper/espresso theme colours, README rebranded (and its broken links fixed). Splash loader removed. Pages no longer nest a second `<main>`.
+  - **B, icons & words:** on-screen emoji → Lucide (map markers via `src/lib/map/markerIcon.ts`, reactions, feelings, tags, weather, pit stops, export preview, toasts). Jargon → plain labels (My trips, Documents & permits, Trip planner, Feed, Share a tip, Verified local guide). The ILP draft prints `[x]` (the PDF filter had blanked its check marks). Road Watch credits Mapbox (the P7.2 label fix).
+  - **C, colours:** a codemod moved ~1,300 hardcoded colours (hex/rgb/hsl classes and inline styles) onto tokens. New `brand` token and an earth-tone categorical palette (`src/lib/palette.ts`) for map paint, pins, state colours, presence and stamps. Mapbox popups follow the theme. PDF/Word exports keep fixed print colours.
+  - **D, dark mode on:** `DARK_MODE_ENABLED`, Light/Dark/Match-device menu in the header and the mobile menu, no-flash script in `index.html`. The footer stays espresso, and solid fills use `*-foreground` text.
+  - Checked: 12 pages × light/dark × 1280/375 with axe, no horizontal scroll and no page errors. Explore went 120 → 0 contrast failures, home 30 → 1. Remaining a11y items (P10.5): Guides in dark (15, mostly its filter tabs), 4 unlabelled icon buttons and 2 avatar links on Community, 1 icon button on the place page and planner, and the home carousel's keyboard scroll.
 - [ ] **P2.5 Home redesign.**
   - Guests: editorial hero, trip templates, festivals, community places and stays.
   - Signed in: active trip, road alerts on the route, next festival, club activity.

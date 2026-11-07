@@ -13,7 +13,7 @@ import CompatibilityBadge from "@/components/community/CompatibilityBadge";
 
 const difficultyColors: Record<string, string> = {
   easy: "bg-safe/20 text-safe border-safe/30",
-  moderate: "bg-brand/20 text-brand border-brand/30",
+  moderate: "bg-brand/20 text-primary border-brand/30",
   hard: "bg-primary/20 text-primary border-primary/30",
   extreme: "bg-danger/20 text-danger border-danger/30",
 };

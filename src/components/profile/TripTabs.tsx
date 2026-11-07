@@ -55,7 +55,7 @@ const EmptyState = ({ type }: { type: string }) => (
           : "Complete a trip to start your digital diary."}
       </p>
       {type === "upcoming" && (
-        <Button className="bg-primary text-white border-0" asChild>
+        <Button className="bg-primary text-primary-foreground border-0" asChild>
           <a href="/plan">Plan Your Trip</a>
         </Button>
       )}

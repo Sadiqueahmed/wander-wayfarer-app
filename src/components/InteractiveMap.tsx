@@ -372,7 +372,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
     activeSos.forEach((sos) => {
       const el = document.createElement('div');
-      el.className = 'w-7 h-7 rounded-full bg-danger border-2 border-brand shadow-xl flex items-center justify-center text-xs text-white font-bold animate-ping cursor-pointer';
+      el.className = 'w-7 h-7 rounded-full bg-danger border-2 border-brand shadow-xl flex items-center justify-center text-xs text-danger-foreground font-bold animate-ping cursor-pointer';
       el.innerHTML = iconSvg(Siren, 14, '#fff');
 
       const marker = new mapboxgl.Marker({ element: el })
@@ -518,7 +518,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-1.5 text-xs font-semibold">
-            <Coffee className="h-3.5 w-3.5 text-brand" />
+            <Coffee className="h-3.5 w-3.5 text-primary" />
             <span>Pit Stops</span>
           </div>
           <Switch checked={showPitStops} onCheckedChange={setShowPitStops} />
@@ -612,7 +612,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       {mapError && (
         <div className="absolute inset-0 flex items-center justify-center bg-background/95 p-6 text-center z-30">
           <div className="max-w-md space-y-2">
-            <AlertCircle className="h-10 w-10 text-brand mx-auto" />
+            <AlertCircle className="h-10 w-10 text-primary mx-auto" />
             <p className="text-base font-semibold text-foreground">Map unavailable</p>
             <p className="text-xs text-muted-foreground">{mapError}</p>
           </div>

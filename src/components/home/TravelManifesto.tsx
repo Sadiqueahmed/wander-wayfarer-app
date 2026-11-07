@@ -50,7 +50,7 @@ const TravelManifesto = () => {
             className="mb-6"
           >
             <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.06] backdrop-blur-sm border border-white/[0.08] text-[10px] font-semibold tracking-[0.14em] uppercase text-white/60">
-              <Compass className="h-3 w-3 text-brand" />
+              <Compass className="h-3 w-3 text-primary" />
               The Overland Philosophy
             </span>
           </motion.div>
@@ -107,7 +107,7 @@ const TravelManifesto = () => {
                   className="inline-flex items-center justify-center w-10 h-10 rounded-xl mb-4"
                   style={{ background: "hsl(var(--brand) / 0.12)" }}
                 >
-                  <p.icon className="h-5 w-5 text-brand" />
+                  <p.icon className="h-5 w-5 text-primary" />
                 </div>
 
                 <h3 className="font-display text-base font-semibold text-white mb-2">

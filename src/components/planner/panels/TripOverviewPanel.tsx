@@ -102,7 +102,7 @@ export default function TripOverviewPanel({
                 </div>
               </div>
               {isHillRoute && adjustedDuration && (
-                <div className="flex items-center gap-1 text-[10px] text-brand bg-brand/10 px-2 py-1 rounded-lg">
+                <div className="flex items-center gap-1 text-[10px] text-primary bg-brand/10 px-2 py-1 rounded-lg">
                   <Mountain className="h-3 w-3" />
                   1.5× Buffer
                 </div>

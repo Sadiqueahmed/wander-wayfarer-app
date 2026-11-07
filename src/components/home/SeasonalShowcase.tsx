@@ -145,7 +145,7 @@ const SeasonalShowcase = () => {
           >
             Seasonal Wonders of the Northeast
           </h2>
-          <p className="text-base sm:text-lg max-w-2xl mx-auto leading-relaxed" style={{ color: "hsl(var(--foreground))", opacity: 0.5 }}>
+          <p className="text-base sm:text-lg max-w-2xl mx-auto leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>
             Each state holds a distinct landscape that blooms in its own season — timed right,
             every journey becomes a once-in-a-lifetime encounter.
           </p>
@@ -191,21 +191,21 @@ const SeasonalShowcase = () => {
                   <h3 className="font-display text-lg font-semibold" style={{ color: "hsl(var(--foreground))" }}>
                     {s.state}
                   </h3>
-                  <p className="text-xs font-medium" style={{ color: "hsl(var(--brand))" }}>
+                  <p className="text-xs font-medium" style={{ color: "hsl(var(--primary))" }}>
                     {s.tagline}
                   </p>
                 </div>
 
-                <p className="text-[13px] leading-relaxed" style={{ color: "hsl(var(--foreground))", opacity: 0.55 }}>
+                <p className="text-[13px] leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>
                   {s.highlight}
                 </p>
 
                 {/* Best months */}
                 <div className="flex items-center gap-1.5 pt-1">
-                  <Calendar className="h-3 w-3 flex-shrink-0" style={{ color: "hsl(var(--brand))" }} />
+                  <Calendar className="h-3 w-3 flex-shrink-0" style={{ color: "hsl(var(--primary))" }} />
                   <span
                     className="text-xs font-mono tabular-nums font-medium"
-                    style={{ color: "hsl(var(--foreground))", opacity: 0.65 }}
+                    style={{ color: "hsl(var(--muted-foreground))" }}
                   >
                     {s.bestMonths}
                   </span>
@@ -232,7 +232,7 @@ const SeasonalShowcase = () => {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-[13px]">
               <thead>
-                <tr className="border-b border-foreground/[0.05]" style={{ color: "hsl(var(--foreground))", opacity: 0.45 }}>
+                <tr className="border-b border-foreground/[0.05]" style={{ color: "hsl(var(--muted-foreground))" }}>
                   <th className="px-5 py-3 font-medium">State</th>
                   <th className="px-5 py-3 font-medium">Highlight</th>
                   <th className="px-5 py-3 font-medium whitespace-nowrap">Best Months</th>
@@ -245,10 +245,10 @@ const SeasonalShowcase = () => {
                     <td className="px-5 py-3 font-semibold whitespace-nowrap" style={{ color: "hsl(var(--foreground))" }}>
                       {s.state}
                     </td>
-                    <td className="px-5 py-3 max-w-xs" style={{ color: "hsl(var(--foreground))", opacity: 0.6 }}>
+                    <td className="px-5 py-3 max-w-xs" style={{ color: "hsl(var(--muted-foreground))" }}>
                       {s.tagline}
                     </td>
-                    <td className="px-5 py-3 font-mono tabular-nums whitespace-nowrap" style={{ color: "hsl(var(--brand))" }}>
+                    <td className="px-5 py-3 font-mono tabular-nums whitespace-nowrap" style={{ color: "hsl(var(--primary))" }}>
                       {s.bestMonths}
                     </td>
                     <td className="px-5 py-3">

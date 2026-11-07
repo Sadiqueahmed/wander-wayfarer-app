@@ -134,9 +134,9 @@ const Profile = () => {
           >
             <div
               className="h-10 w-10 rounded-full border-2 border-t-transparent animate-spin"
-              style={{ borderColor: "hsl(38, 75%, 48%)", borderTopColor: "transparent" }}
+              style={{ borderColor: "hsl(var(--brand))", borderTopColor: "transparent" }}
             />
-            <p className="text-sm" style={{ color: "hsl(35, 15%, 55%)" }}>
+            <p className="text-sm" style={{ color: "hsl(var(--muted-foreground))" }}>
               Loading your explorer credentials…
             </p>
           </motion.div>
@@ -177,7 +177,7 @@ const Profile = () => {
             <div
               className="grid grid-cols-2 sm:grid-cols-4 gap-1 p-1 rounded-2xl border"
               style={{
-                background: "hsl(35, 20%, 93%)",
+                background: "hsl(var(--muted))",
                 borderColor: "hsl(var(--foreground) / 0.08)",
               }}
             >
@@ -187,7 +187,7 @@ const Profile = () => {
                 className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all"
                 style={{
                   background: activeHub === "expeditions" ? "hsl(var(--card))" : "transparent",
-                  color: activeHub === "expeditions" ? "hsl(var(--foreground))" : "hsl(var(--foreground) / 0.55)",
+                  color: activeHub === "expeditions" ? "hsl(var(--foreground))" : "hsl(var(--muted-foreground))",
                   boxShadow:
                     activeHub === "expeditions" ? "var(--shadow-sm)" : "none",
                 }}
@@ -202,7 +202,7 @@ const Profile = () => {
                 className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all"
                 style={{
                   background: activeHub === "glovebox" ? "hsl(var(--card))" : "transparent",
-                  color: activeHub === "glovebox" ? "hsl(var(--foreground))" : "hsl(var(--foreground) / 0.55)",
+                  color: activeHub === "glovebox" ? "hsl(var(--foreground))" : "hsl(var(--muted-foreground))",
                   boxShadow:
                     activeHub === "glovebox" ? "var(--shadow-sm)" : "none",
                 }}
@@ -217,7 +217,7 @@ const Profile = () => {
                 className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all"
                 style={{
                   background: activeHub === "garage" ? "hsl(var(--card))" : "transparent",
-                  color: activeHub === "garage" ? "hsl(var(--foreground))" : "hsl(var(--foreground) / 0.55)",
+                  color: activeHub === "garage" ? "hsl(var(--foreground))" : "hsl(var(--muted-foreground))",
                   boxShadow:
                     activeHub === "garage" ? "var(--shadow-sm)" : "none",
                 }}
@@ -232,7 +232,7 @@ const Profile = () => {
                 className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all"
                 style={{
                   background: activeHub === "settings" ? "hsl(var(--card))" : "transparent",
-                  color: activeHub === "settings" ? "hsl(var(--foreground))" : "hsl(var(--foreground) / 0.55)",
+                  color: activeHub === "settings" ? "hsl(var(--foreground))" : "hsl(var(--muted-foreground))",
                   boxShadow:
                     activeHub === "settings" ? "var(--shadow-sm)" : "none",
                 }}

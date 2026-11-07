@@ -44,7 +44,7 @@ const Footer = () => {
   };
 
   return (
-    <footer className="relative bg-foreground text-background/80 overflow-hidden">
+    <footer className="relative bg-espresso text-paper/80 overflow-hidden">
       {/* Subtle gradient accent at top */}
       <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent" />
 

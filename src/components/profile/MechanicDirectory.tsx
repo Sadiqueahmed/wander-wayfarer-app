@@ -23,7 +23,7 @@ export const MechanicDirectory = () => (
 
       <a
         href="tel:112"
-        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-danger hover:bg-danger text-white font-mono text-xs font-bold shrink-0 shadow-sm transition-all"
+        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-danger hover:bg-danger text-danger-foreground font-mono text-xs font-bold shrink-0 shadow-sm transition-all"
       >
         <ShieldAlert className="h-3.5 w-3.5" />
         Emergency Police / Ambulance: 112

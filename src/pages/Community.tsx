@@ -80,7 +80,7 @@ const Community = () => {
                   className="flex-1 min-w-0 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition-all whitespace-nowrap"
                   style={{
                     background: isActive ? "hsl(var(--card))" : "transparent",
-                    color: isActive ? "hsl(var(--foreground))" : "hsl(var(--foreground) / 0.45)",
+                    color: isActive ? "hsl(var(--foreground))" : "hsl(var(--muted-foreground))",
                     boxShadow: isActive ? "0 1px 3px hsl(var(--espresso) / 0.08)" : "none",
                   }}
                 >

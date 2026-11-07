@@ -85,7 +85,7 @@ const FestivalSpotlight = () => {
           className="absolute top-3 right-3 z-20 p-1.5 rounded-full bg-secondary/5 hover:bg-secondary/10 transition-colors"
           aria-label="Dismiss festival spotlight"
         >
-          <X className="h-3.5 w-3.5" style={{ color: "hsl(var(--foreground))", opacity: 0.4 }} />
+          <X className="h-3.5 w-3.5" style={{ color: "hsl(var(--muted-foreground))" }} />
         </button>
 
         <div className="grid grid-cols-1 md:grid-cols-[280px_1fr] lg:grid-cols-[320px_1fr]">
@@ -98,7 +98,7 @@ const FestivalSpotlight = () => {
               </>
             ) : (
               <div className="absolute inset-0 flex flex-col justify-center px-6">
-                <Calendar className="h-6 w-6 text-brand/80 mb-3" />
+                <Calendar className="h-6 w-6 text-primary/80 mb-3" />
                 <p className="font-display text-2xl leading-tight text-paper">{festival.name}</p>
                 {festival.community && <p className="mt-1 text-xs text-paper/50">{festival.community}</p>}
               </div>
@@ -106,7 +106,7 @@ const FestivalSpotlight = () => {
 
             {/* Live countdown */}
             <div className="absolute bottom-3 left-3 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-secondary/70 backdrop-blur-sm">
-              <Clock className="h-3 w-3 text-brand" />
+              <Clock className="h-3 w-3 text-primary" />
               <span className="text-xs font-mono tabular-nums font-semibold text-white">{countdown}</span>
             </div>
           </div>
@@ -114,7 +114,7 @@ const FestivalSpotlight = () => {
           {/* Content */}
           <div className="p-5 sm:p-6 flex flex-col justify-center">
             <div className="flex items-center gap-2 mb-2">
-              <span className="px-2 py-0.5 rounded-full bg-brand/10 text-[10px] font-semibold tracking-wide text-brand">
+              <span className="px-2 py-0.5 rounded-full bg-brand/10 text-[10px] font-semibold tracking-wide text-primary">
                 Editorial Spotlight
               </span>
               <span className="text-[10px] font-mono tabular-nums text-foreground/35">
@@ -126,7 +126,7 @@ const FestivalSpotlight = () => {
               {festival.name}
             </h3>
 
-            <div className="flex items-center gap-3 mb-3 text-xs" style={{ color: "hsl(var(--foreground))", opacity: 0.5 }}>
+            <div className="flex items-center gap-3 mb-3 text-xs" style={{ color: "hsl(var(--muted-foreground))" }}>
               <span className="inline-flex items-center gap-1">
                 <MapPin className="h-3 w-3" />
                 {festival.venue}
@@ -140,7 +140,7 @@ const FestivalSpotlight = () => {
               <p className="-mt-2 mb-3 text-[11px]" style={{ color: "hsl(var(--primary))" }}>{statusNote}</p>
             )}
 
-            <p className="text-[13px] leading-relaxed mb-5" style={{ color: "hsl(var(--foreground))", opacity: 0.55 }}>
+            <p className="text-[13px] leading-relaxed mb-5" style={{ color: "hsl(var(--muted-foreground))" }}>
               {festival.summary}
             </p>
 
@@ -154,7 +154,7 @@ const FestivalSpotlight = () => {
                   className="inline-flex items-center gap-2 h-9 px-4 rounded-lg text-xs font-semibold border border-foreground/10 hover:border-foreground/20 transition-colors"
                   style={{ color: "hsl(var(--foreground))" }}
                 >
-                  <Ticket className="h-3.5 w-3.5 text-brand" />
+                  <Ticket className="h-3.5 w-3.5 text-primary" />
                   Official tickets ↗
                 </a>
               )}

@@ -48,7 +48,7 @@ const HearthRidesHub = () => {
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200"
             style={{
               background: subTab === key ? "hsl(var(--card))" : "transparent",
-              color: subTab === key ? "hsl(var(--foreground))" : "hsl(var(--foreground) / 0.5)",
+              color: subTab === key ? "hsl(var(--foreground))" : "hsl(var(--muted-foreground))",
               boxShadow:
                 subTab === key
                   ? "var(--shadow-sm)"
@@ -181,7 +181,7 @@ const HearthRidesHub = () => {
                           {trip.difficulty}
                         </span>
                       </div>
-                      <div className="flex items-center gap-3 text-xs mb-3" style={{ color: "hsl(var(--foreground) / 0.5)" }}>
+                      <div className="flex items-center gap-3 text-xs mb-3" style={{ color: "hsl(var(--muted-foreground))" }}>
                         <span className="inline-flex items-center gap-1">
                           <Calendar className="h-3 w-3" />
                           {trip.start_date

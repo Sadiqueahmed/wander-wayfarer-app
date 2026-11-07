@@ -92,7 +92,7 @@ const NightHaltDrawer = ({ waypoints, routeData, onAdd }: Props) => {
               <span className="block text-sm font-medium" style={{ color: "hsl(var(--foreground))" }}>
                 Night halts along your route
               </span>
-              <span className="block text-xs" style={{ color: "hsl(var(--foreground) / 0.5)" }}>
+              <span className="block text-xs" style={{ color: "hsl(var(--muted-foreground))" }}>
                 {hasRoute
                   ? `${hits.length} along the route` + (end ? ` · ${nearEnd.length} near ${endLabel}` : "")
                   : end
@@ -132,11 +132,11 @@ const NightHaltDrawer = ({ waypoints, routeData, onAdd }: Props) => {
               <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider" style={{ color: "hsl(var(--foreground))" }}>
                 <Flag className="h-3.5 w-3.5" style={{ color: "hsl(var(--primary))" }} /> Near {endLabel}
               </h3>
-              <p className="text-xs -mt-1.5" style={{ color: "hsl(var(--foreground) / 0.5)" }}>
+              <p className="text-xs -mt-1.5" style={{ color: "hsl(var(--muted-foreground))" }}>
                 Where to sleep when you arrive: within {DESTINATION_KM} km of your end point, nearest first.
               </p>
               {nearEnd.length === 0 ? (
-                <p className="text-xs rounded-xl px-4 py-3" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--foreground) / 0.08)", color: "hsl(var(--foreground) / 0.55)" }}>
+                <p className="text-xs rounded-xl px-4 py-3" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--foreground) / 0.08)", color: "hsl(var(--muted-foreground))" }}>
                   No homestays listed within {DESTINATION_KM} km of {endLabel} yet.
                 </p>
               ) : (
@@ -171,11 +171,11 @@ const NightHaltDrawer = ({ waypoints, routeData, onAdd }: Props) => {
                       <p className="text-sm font-semibold truncate" style={{ color: "hsl(var(--foreground))" }}>
                         {s.name}
                       </p>
-                      <p className="text-xs" style={{ color: "hsl(var(--foreground) / 0.5)" }}>
+                      <p className="text-xs" style={{ color: "hsl(var(--muted-foreground))" }}>
                         {s.village}, {s.state}
                       </p>
                     </div>
-                    <div className="text-right shrink-0 font-mono tabular-nums text-[11px] leading-relaxed" style={{ color: "hsl(var(--foreground) / 0.55)" }}>
+                    <div className="text-right shrink-0 font-mono tabular-nums text-[11px] leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>
                       <div className="flex items-center justify-end gap-1">
                         <Route className="h-3 w-3" /> km {Math.round(alongKm)}
                       </div>
@@ -184,7 +184,7 @@ const NightHaltDrawer = ({ waypoints, routeData, onAdd }: Props) => {
                   </div>
 
                   <div className="mt-3 flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2" style={{ color: "hsl(var(--foreground) / 0.35)" }}>
+                    <div className="flex items-center gap-2" style={{ color: "hsl(var(--muted-foreground))" }}>
                       {s.has_bike_parking && <Bike className="h-3.5 w-3.5" aria-label="Bike parking" />}
                       {s.has_hot_water && <ShowerHead className="h-3.5 w-3.5" aria-label="Hot water" />}
                       {s.has_fireplace && <Flame className="h-3.5 w-3.5" aria-label="Fireplace" />}
@@ -224,7 +224,7 @@ const NightHaltDrawer = ({ waypoints, routeData, onAdd }: Props) => {
           <Link
             to="/stays"
             className="flex items-center justify-center gap-1 pt-2 text-xs underline-offset-2 hover:underline"
-            style={{ color: "hsl(var(--foreground) / 0.5)" }}
+            style={{ color: "hsl(var(--muted-foreground))" }}
           >
             Browse all stays <ArrowUpRight className="h-3 w-3" />
           </Link>
@@ -248,14 +248,14 @@ const DestinationCard = ({ stay: s, distanceKm }: { stay: Stay; distanceKm: numb
             {STAY_TYPES[s.stay_type as StayType] ?? "Stay"}
           </p>
           <p className="text-sm font-semibold truncate" style={{ color: "hsl(var(--foreground))" }}>{s.name}</p>
-          <p className="text-xs" style={{ color: "hsl(var(--foreground) / 0.5)" }}>{s.village}, {s.state}</p>
+          <p className="text-xs" style={{ color: "hsl(var(--muted-foreground))" }}>{s.village}, {s.state}</p>
         </div>
-        <div className="text-right shrink-0 font-mono tabular-nums text-[11px]" style={{ color: "hsl(var(--foreground) / 0.55)" }}>
+        <div className="text-right shrink-0 font-mono tabular-nums text-[11px]" style={{ color: "hsl(var(--muted-foreground))" }}>
           {distanceKm < 1 ? "<1" : distanceKm.toFixed(1)} km away
         </div>
       </div>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2" style={{ color: "hsl(var(--foreground) / 0.35)" }}>
+        <div className="flex items-center gap-2" style={{ color: "hsl(var(--muted-foreground))" }}>
           {s.has_bike_parking && <Bike className="h-3.5 w-3.5" aria-label="Bike parking" />}
           {s.has_hot_water && <ShowerHead className="h-3.5 w-3.5" aria-label="Hot water" />}
           {s.has_fireplace && <Flame className="h-3.5 w-3.5" aria-label="Fireplace" />}
@@ -280,7 +280,7 @@ const DestinationCard = ({ stay: s, distanceKm }: { stay: Stay; distanceKm: numb
             )}
           </div>
         ) : (
-          <span className="text-[10px]" style={{ color: "hsl(var(--foreground) / 0.45)" }}>
+          <span className="text-[10px]" style={{ color: "hsl(var(--muted-foreground))" }}>
             {s.status === "verified" ? "No contact listed" : "Contact after admin verifies"}
           </span>
         )}
@@ -291,8 +291,8 @@ const DestinationCard = ({ stay: s, distanceKm }: { stay: Stay; distanceKm: numb
 
 const EmptyState = ({ text }: { text: string }) => (
   <div className="text-center py-10 px-4">
-    <BedDouble className="h-7 w-7 mx-auto mb-3" style={{ color: "hsl(var(--foreground) / 0.2)" }} />
-    <p className="text-sm" style={{ color: "hsl(var(--foreground) / 0.55)" }}>
+    <BedDouble className="h-7 w-7 mx-auto mb-3" style={{ color: "hsl(var(--muted-foreground))" }} />
+    <p className="text-sm" style={{ color: "hsl(var(--muted-foreground))" }}>
       {text}
     </p>
   </div>

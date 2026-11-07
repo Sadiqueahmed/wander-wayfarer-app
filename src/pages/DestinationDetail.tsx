@@ -351,12 +351,12 @@ const DestinationDetail = () => {
                   <BadgeIcon className="h-3 w-3 mr-1" />{badge.label}
                 </Badge>
                 {dest.biker_friendly && (
-                  <Badge className="bg-brand/20 text-brand text-[10px] backdrop-blur-md border border-brand/30 shadow-sm">
+                  <Badge className="bg-brand/20 text-primary text-[10px] backdrop-blur-md border border-brand/30 shadow-sm">
                     <Bike className="h-3 w-3 mr-1" />Biker Friendly
                   </Badge>
                 )}
                 {dest.is_featured && (
-                  <Badge className="bg-brand/20 text-brand text-[10px] backdrop-blur-md border border-brand/30 shadow-sm">
+                  <Badge className="bg-brand/20 text-primary text-[10px] backdrop-blur-md border border-brand/30 shadow-sm">
                     <Sparkles className="h-3 w-3 mr-1" />Featured
                   </Badge>
                 )}
@@ -393,7 +393,7 @@ const DestinationDetail = () => {
               {dest.rating && (
                 <motion.div custom={0} variants={fadeUp}>
                   <Card className="text-center p-5 bg-card border border-border/80 shadow-sm hover:shadow-md transition-shadow">
-                    <Star className="h-5 w-5 mx-auto mb-1.5 text-brand fill-brand" />
+                    <Star className="h-5 w-5 mx-auto mb-1.5 text-primary fill-brand" />
                     <div className="text-2xl font-display text-foreground">{dest.rating}</div>
                     <div className="text-[10px] tracking-[0.15em] uppercase text-muted-foreground mt-0.5">{dest.review_count || 0} reviews</div>
                   </Card>
@@ -487,7 +487,7 @@ const DestinationDetail = () => {
                     <div className="flex gap-1">
                       {[1, 2, 3, 4, 5].map((s) => (
                         <button key={s} onClick={() => setNewRating(s)} className="transition-transform hover:scale-110">
-                          <Star className={`h-5 w-5 ${s <= newRating ? "text-brand fill-brand" : "text-muted-foreground"}`} />
+                          <Star className={`h-5 w-5 ${s <= newRating ? "text-primary fill-brand" : "text-muted-foreground"}`} />
                         </button>
                       ))}
                     </div>
@@ -536,7 +536,7 @@ const DestinationDetail = () => {
                           </div>
                           <div className="ml-auto flex gap-0.5">
                             {[1, 2, 3, 4, 5].map((s) => (
-                              <Star key={s} className={`h-3.5 w-3.5 ${s <= r.rating ? "text-brand fill-brand" : "text-muted-foreground"}`} />
+                              <Star key={s} className={`h-3.5 w-3.5 ${s <= r.rating ? "text-primary fill-brand" : "text-muted-foreground"}`} />
                             ))}
                           </div>
                         </div>
@@ -574,7 +574,7 @@ const DestinationDetail = () => {
                       </div>
                       {n.rating && (
                         <div className="flex items-center gap-0.5 flex-shrink-0">
-                          <Star className="h-3.5 w-3.5 text-brand fill-brand" />
+                          <Star className="h-3.5 w-3.5 text-primary fill-brand" />
                           <span className="text-xs font-semibold text-foreground">{n.rating}</span>
                         </div>
                       )}
@@ -678,7 +678,7 @@ const DestinationDetail = () => {
                       </div>
                       {r.rating && (
                         <div className="ml-auto flex items-center gap-0.5 flex-shrink-0">
-                          <Star className="h-3 w-3 text-brand fill-brand" />
+                          <Star className="h-3 w-3 text-primary fill-brand" />
                           <span className="text-xs font-semibold text-foreground">{r.rating}</span>
                         </div>
                       )}

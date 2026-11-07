@@ -99,7 +99,7 @@ const Northeast = () => {
           <motion.div variants={fadeUp} className="flex gap-3 sm:gap-4 justify-center flex-wrap">
             <Button
               size="lg"
-              className="bg-safe hover:bg-safe text-white rounded-full px-8 shadow-lg shadow-safe/30"
+              className="bg-safe hover:bg-safe text-safe-foreground rounded-full px-8 shadow-lg shadow-safe/30"
               onClick={() => navigate("/plan")}
             >
               Plan Your Journey
@@ -393,7 +393,7 @@ const Northeast = () => {
           <motion.div variants={fadeUp} className="flex gap-4 justify-center flex-wrap">
             <Button
               size="lg"
-              className="bg-safe hover:bg-safe text-white rounded-full px-10 shadow-lg shadow-safe/30"
+              className="bg-safe hover:bg-safe text-safe-foreground rounded-full px-10 shadow-lg shadow-safe/30"
               onClick={() => navigate("/plan")}
             >
               Start Planning

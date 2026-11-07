@@ -386,8 +386,8 @@ const DayByDay: React.FC<DayByDayProps> = ({ waypoints, routeData, onDaysChange,
       case 'note': return 'text-muted-foreground';
       case 'lodging': return 'text-river';
       case 'photo': return 'text-clay';
-      case 'fuel': return 'text-brand';
-      case 'food': return 'text-brand';
+      case 'fuel': return 'text-primary';
+      case 'food': return 'text-primary';
       default: return 'text-muted-foreground';
     }
   };
@@ -491,7 +491,7 @@ const DayByDay: React.FC<DayByDayProps> = ({ waypoints, routeData, onDaysChange,
                     <span className="text-muted-foreground">km</span>
                   </div>
                   <div className="flex items-center gap-1.5 px-3 py-1.5 bg-background rounded-full">
-                    <Clock className="h-4 w-4 text-brand" />
+                    <Clock className="h-4 w-4 text-primary" />
                     <span className="font-medium">{Math.floor(day.summary.durationMin / 60)}h {Math.floor(day.summary.durationMin % 60)}m</span>
                   </div>
                   <div className="flex items-center gap-1.5 px-3 py-1.5 bg-background rounded-full">

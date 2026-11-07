@@ -81,9 +81,9 @@ const RichComposerTrigger = ({ composerInitialText, onComposerClear }: Props) =>
         <div className="scroll-x no-scrollbar mt-3 flex gap-1 border-t pt-2 lg:grid lg:grid-cols-7">
           <QuickAction icon={<ImageIcon className="h-4 w-4 text-safe" />} label="Photo" onClick={() => openWith("photo")} />
           <QuickAction icon={<Video className="h-4 w-4 text-river" />} label="Video" onClick={() => openWith("video")} />
-          <QuickAction icon={<BarChart3 className="h-4 w-4 text-brand" />} label="Poll" onClick={() => openWith("poll")} />
+          <QuickAction icon={<BarChart3 className="h-4 w-4 text-primary" />} label="Poll" onClick={() => openWith("poll")} />
           <QuickAction icon={<MapPin className="h-4 w-4 text-clay" />} label="Location" onClick={() => openWith("location")} />
-          <QuickAction icon={<Smile className="h-4 w-4 text-brand" />} label="Feeling" onClick={() => openWith("feeling")} />
+          <QuickAction icon={<Smile className="h-4 w-4 text-primary" />} label="Feeling" onClick={() => openWith("feeling")} />
           <QuickAction icon={<Route className="h-4 w-4 text-primary" />} label="Trip" onClick={() => setTripOpen(true)} />
           <Link to="/me?tab=safety" className="contents">
             <QuickAction icon={<ShieldAlert className="h-4 w-4 text-destructive" />} label="SOS" />

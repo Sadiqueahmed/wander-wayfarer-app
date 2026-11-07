@@ -47,7 +47,7 @@ const QuickActions = () => {
     >
       <h3
         className="text-xs font-semibold tracking-[0.12em] uppercase mb-3"
-        style={{ color: "hsl(var(--foreground))", opacity: 0.4 }}
+        style={{ color: "hsl(var(--muted-foreground))" }}
       >
         Quick Actions
       </h3>
@@ -71,7 +71,7 @@ const QuickActions = () => {
             <p className="text-sm font-semibold mb-0.5" style={{ color: "hsl(var(--foreground))" }}>
               {a.label}
             </p>
-            <p className="text-[11px] leading-snug" style={{ color: "hsl(var(--foreground))", opacity: 0.4 }}>
+            <p className="text-[11px] leading-snug" style={{ color: "hsl(var(--muted-foreground))" }}>
               {a.description}
             </p>
           </motion.button>

@@ -54,7 +54,7 @@ const HearthGreeting = () => (
         animate={{ scale: 1, opacity: 1 }}
         transition={{ delay: 0.2, duration: 0.5, ease: EASE }}
       >
-        <Flame className="h-6 w-6" style={{ color: "hsl(var(--brand))" }} />
+        <Flame className="h-6 w-6" style={{ color: "hsl(var(--primary))" }} />
       </motion.div>
 
       {/* Welcome message */}
@@ -89,7 +89,7 @@ const HearthGreeting = () => (
           <span key={g.state} className="inline-flex items-center gap-1.5">
             <span
               className="text-sm sm:text-base font-medium"
-              style={{ color: "hsl(var(--brand))" }}
+              style={{ color: "hsl(var(--primary))" }}
             >
               {g.script}
             </span>
@@ -112,7 +112,7 @@ const HearthGreeting = () => (
         animate={{ opacity: 1 }}
         transition={{ delay: 0.7, duration: 0.5, ease: EASE }}
       >
-        <Heart className="h-3 w-3" style={{ color: "hsl(var(--brand))" }} />
+        <Heart className="h-3 w-3" style={{ color: "hsl(var(--primary))" }} />
         Welcome Home
       </motion.div>
     </div>

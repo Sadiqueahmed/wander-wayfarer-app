@@ -93,6 +93,9 @@
     --input: 36 29% 86%;
     --ring: 32 95% 44%;             /* brand amber #D97706 */
     --brand: 32 95% 44%;            /* #D97706: icons, accents, large text; not small text on paper */
+    --brand-foreground: var(--espresso);
+    --danger-foreground: 0 0% 100%;
+    --safe-foreground: 0 0% 100%;
 
     --radius: 0.875rem;
 
@@ -164,6 +167,9 @@
     --input: 32 15% 17%;
     --ring: 38 92% 50%;
     --brand: 38 92% 50%;            /* #F59E0B */
+    --brand-foreground: var(--espresso);
+    --danger-foreground: var(--espresso);
+    --safe-foreground: var(--espresso);
 
     --forest: 145 32% 46%;
     --forest-light: 145 35% 60%;

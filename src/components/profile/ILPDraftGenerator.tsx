@@ -629,7 +629,7 @@ const ILPDraftGenerator = ({
             {/* Actions */}
             <div className="flex gap-2">
               <Button
-                className="flex-1 bg-forest hover:bg-forest/90 text-white"
+                className="flex-1 bg-forest hover:bg-forest/90 text-forest-foreground"
                 onClick={generateDraft}
                 disabled={!canGenerate || generating}
               >

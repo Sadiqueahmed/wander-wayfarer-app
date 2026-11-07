@@ -532,7 +532,7 @@ const NortheastCulturalMap: React.FC<NortheastCulturalMapProps> = ({ className =
                           {fest.name}
                         </span>
                         {isActive ? (
-                          <Badge className="text-[10px] px-1.5 py-0 bg-safe text-white shrink-0">
+                          <Badge className="text-[10px] px-1.5 py-0 bg-safe text-safe-foreground shrink-0">
                             Live
                           </Badge>
                         ) : (
@@ -639,7 +639,7 @@ const NortheastCulturalMap: React.FC<NortheastCulturalMapProps> = ({ className =
       {mapError && (
         <div className="absolute inset-0 flex items-center justify-center bg-background/95 p-6 text-center z-30">
           <div className="max-w-md space-y-2">
-            <AlertCircle className="h-10 w-10 text-brand mx-auto" />
+            <AlertCircle className="h-10 w-10 text-primary mx-auto" />
             <p className="text-base font-semibold text-foreground">Map unavailable</p>
             <p className="text-xs text-muted-foreground">{mapError}</p>
           </div>

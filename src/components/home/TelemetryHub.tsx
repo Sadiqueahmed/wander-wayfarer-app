@@ -103,7 +103,7 @@ const SEVERITY_STYLE: Record<string, string> = {
 };
 
 const NotLiveNote = ({ children }: { children: React.ReactNode }) => (
-  <p className="flex items-start gap-1.5 text-[11px] leading-relaxed mb-3" style={{ color: "hsl(var(--foreground))", opacity: 0.5 }}>
+  <p className="flex items-start gap-1.5 text-[11px] leading-relaxed mb-3" style={{ color: "hsl(var(--muted-foreground))" }}>
     <Info className="h-3 w-3 mt-0.5 flex-shrink-0" />
     <span>{children}</span>
   </p>
@@ -152,15 +152,15 @@ const GateRow = ({ gate }: { gate: GateTiming }) => {
         <p className="text-sm font-medium" style={{ color: "hsl(var(--foreground))" }}>
           {gate.name}
         </p>
-        <p className="text-xs" style={{ color: "hsl(var(--foreground))", opacity: 0.4 }}>
+        <p className="text-xs" style={{ color: "hsl(var(--muted-foreground))" }}>
           {gate.state}
         </p>
       </div>
       <div className="text-right">
-        <p className="text-xs font-mono tabular-nums font-semibold" style={{ color: "hsl(var(--brand))" }}>
+        <p className="text-xs font-mono tabular-nums font-semibold" style={{ color: "hsl(var(--primary))" }}>
           Usually closes {gate.closingTime}
         </p>
-        <p className="text-[10px] font-mono tabular-nums" style={{ color: "hsl(var(--foreground))", opacity: 0.35 }}>
+        <p className="text-[10px] font-mono tabular-nums" style={{ color: "hsl(var(--muted-foreground))" }}>
           {countdown} remaining
         </p>
       </div>
@@ -185,7 +185,7 @@ const TelemetryHub = () => {
       <div className="px-4 pt-4 pb-0">
         <div
           className="inline-flex p-1 rounded-xl gap-0.5 w-full sm:w-auto"
-          style={{ background: "hsl(35, 20%, 93%)" }}
+          style={{ background: "hsl(var(--muted))" }}
         >
           {TABS.map((tab) => {
             const isActive = activeTab === tab.id;
@@ -233,11 +233,11 @@ const TelemetryHub = () => {
                     <h4 className="text-sm font-semibold" style={{ color: "hsl(var(--foreground))" }}>
                       {p.name}
                     </h4>
-                    <span className="text-xs font-mono tabular-nums" style={{ color: "hsl(var(--foreground))", opacity: 0.4 }}>
+                    <span className="text-xs font-mono tabular-nums" style={{ color: "hsl(var(--muted-foreground))" }}>
                       {p.altitude}
                     </span>
                   </div>
-                  <p className="text-[11px] leading-relaxed" style={{ color: "hsl(var(--foreground))", opacity: 0.5 }}>
+                  <p className="text-[11px] leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>
                     {p.note}
                   </p>
                 </div>
@@ -257,20 +257,20 @@ const TelemetryHub = () => {
             >
               {/* Recent rider reports (real data) */}
               <div className="space-y-2.5">
-                <h4 className="text-xs font-semibold tracking-wide uppercase inline-flex items-center gap-1.5" style={{ color: "hsl(var(--foreground))", opacity: 0.4 }}>
-                  <Radio className="h-3 w-3 text-brand" />
+                <h4 className="text-xs font-semibold tracking-wide uppercase inline-flex items-center gap-1.5" style={{ color: "hsl(var(--muted-foreground))" }}>
+                  <Radio className="h-3 w-3 text-primary" />
                   Recent rider reports
                 </h4>
                 {reports.isLoading ? (
                   <div className="h-16 rounded-xl bg-secondary/[0.03] animate-pulse" />
                 ) : reports.isError ? (
-                  <p className="text-xs" style={{ color: "hsl(var(--foreground))", opacity: 0.5 }}>
+                  <p className="text-xs" style={{ color: "hsl(var(--muted-foreground))" }}>
                     Couldn't load road reports right now.
                   </p>
                 ) : (reports.data ?? []).length === 0 ? (
-                  <p className="text-xs" style={{ color: "hsl(var(--foreground))", opacity: 0.5 }}>
+                  <p className="text-xs" style={{ color: "hsl(var(--muted-foreground))" }}>
                     No recent reports.{" "}
-                    <Link to="/community" className="font-semibold text-brand hover:underline">
+                    <Link to="/community" className="font-semibold text-primary hover:underline">
                       Add one
                     </Link>{" "}
                     from the road to help other riders.
@@ -282,17 +282,17 @@ const TelemetryHub = () => {
                       className={`rounded-xl border p-3.5 ${SEVERITY_STYLE[r.severity] ?? "border-foreground/[0.06]"}`}
                     >
                       <div className="flex items-start gap-2.5">
-                        <AlertTriangle className="h-4 w-4 flex-shrink-0 mt-0.5" style={{ color: "hsl(var(--brand))" }} />
+                        <AlertTriangle className="h-4 w-4 flex-shrink-0 mt-0.5" style={{ color: "hsl(var(--primary))" }} />
                         <div className="min-w-0">
                           <p className="text-xs font-semibold mb-0.5" style={{ color: "hsl(var(--foreground))" }}>
                             {r.route_name} · {r.location}
                           </p>
                           {r.description && (
-                            <p className="text-[11px] leading-relaxed" style={{ color: "hsl(var(--foreground))", opacity: 0.55 }}>
+                            <p className="text-[11px] leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>
                               {r.description}
                             </p>
                           )}
-                          <span className="text-[10px] font-mono tabular-nums" style={{ color: "hsl(var(--foreground))", opacity: 0.35 }}>
+                          <span className="text-[10px] font-mono tabular-nums" style={{ color: "hsl(var(--muted-foreground))" }}>
                             {formatDistanceToNow(new Date(r.created_at), { addSuffix: true })}
                           </span>
                         </div>
@@ -304,7 +304,7 @@ const TelemetryHub = () => {
 
               {/* Gate timings */}
               <div>
-                <h4 className="text-xs font-semibold tracking-wide uppercase mb-2" style={{ color: "hsl(var(--foreground))", opacity: 0.4 }}>
+                <h4 className="text-xs font-semibold tracking-wide uppercase mb-2" style={{ color: "hsl(var(--muted-foreground))" }}>
                   Usual checkpoint closing times
                 </h4>
                 <NotLiveNote>Gate times can change. Confirm with the checkpoint or your host.</NotLiveNote>
@@ -329,7 +329,7 @@ const TelemetryHub = () => {
               <div className="rounded-xl border border-foreground/[0.05] overflow-hidden">
                 <table className="w-full text-left text-[13px]">
                   <thead>
-                    <tr className="border-b border-foreground/[0.05]" style={{ color: "hsl(var(--foreground))", opacity: 0.4 }}>
+                    <tr className="border-b border-foreground/[0.05]" style={{ color: "hsl(var(--muted-foreground))" }}>
                       <th className="px-4 py-2.5 font-medium">State</th>
                       <th className="px-4 py-2.5 font-medium">Permit</th>
                       <th className="px-4 py-2.5 font-medium hidden sm:table-cell">Note</th>
@@ -352,7 +352,7 @@ const TelemetryHub = () => {
                             {s.permitType}
                           </span>
                         </td>
-                        <td className="px-4 py-2.5 hidden sm:table-cell" style={{ color: "hsl(var(--foreground))", opacity: 0.5 }}>
+                        <td className="px-4 py-2.5 hidden sm:table-cell" style={{ color: "hsl(var(--muted-foreground))" }}>
                           {s.note}
                         </td>
                         <td className="px-4 py-2.5">
@@ -364,7 +364,7 @@ const TelemetryHub = () => {
                               className="inline-flex items-center justify-center w-7 h-7 rounded-lg hover:bg-secondary/5 transition-colors"
                               title={`Official ${s.state} permit portal`}
                             >
-                              <ExternalLink className="h-3.5 w-3.5" style={{ color: "hsl(var(--brand))" }} />
+                              <ExternalLink className="h-3.5 w-3.5" style={{ color: "hsl(var(--primary))" }} />
                             </a>
                           )}
                         </td>

@@ -222,7 +222,7 @@ const HearthScoutModal = ({ isOpen, onClose }: HearthScoutModalProps) => {
                 <h2 className="text-base font-semibold" style={{ color: "hsl(var(--foreground))" }}>
                   Share a tip
                 </h2>
-                <p className="text-xs" style={{ color: "hsl(var(--foreground) / 0.45)" }}>
+                <p className="text-xs" style={{ color: "hsl(var(--muted-foreground))" }}>
                   30-second crowdsource submission
                 </p>
               </div>
@@ -231,7 +231,7 @@ const HearthScoutModal = ({ isOpen, onClose }: HearthScoutModalProps) => {
                 className="h-8 w-8 rounded-full flex items-center justify-center transition-colors"
                 style={{ background: "hsl(var(--foreground) / 0.04)" }}
               >
-                <X className="h-4 w-4" style={{ color: "hsl(var(--foreground) / 0.4)" }} />
+                <X className="h-4 w-4" style={{ color: "hsl(var(--muted-foreground))" }} />
               </button>
             </div>
 
@@ -248,7 +248,7 @@ const HearthScoutModal = ({ isOpen, onClose }: HearthScoutModalProps) => {
                     transition={{ duration: 0.25, ease: EASE }}
                     className="space-y-3"
                   >
-                    <p className="text-sm mb-4" style={{ color: "hsl(var(--foreground) / 0.6)" }}>
+                    <p className="text-sm mb-4" style={{ color: "hsl(var(--muted-foreground))" }}>
                       What would you like to share?
                     </p>
                     {SCOUT_CATEGORIES.map((cat) => {
@@ -273,11 +273,11 @@ const HearthScoutModal = ({ isOpen, onClose }: HearthScoutModalProps) => {
                             <p className="text-sm font-medium" style={{ color: "hsl(var(--foreground))" }}>
                               {cat.label}
                             </p>
-                            <p className="text-xs mt-0.5" style={{ color: "hsl(var(--foreground) / 0.45)" }}>
+                            <p className="text-xs mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>
                               {cat.description}
                             </p>
                           </div>
-                          <ChevronRight className="h-4 w-4 shrink-0" style={{ color: "hsl(var(--foreground) / 0.2)" }} />
+                          <ChevronRight className="h-4 w-4 shrink-0" style={{ color: "hsl(var(--muted-foreground))" }} />
                         </button>
                       );
                     })}
@@ -299,11 +299,11 @@ const HearthScoutModal = ({ isOpen, onClose }: HearthScoutModalProps) => {
                       <button
                         onClick={() => setStep("pick")}
                         className="text-xs underline"
-                        style={{ color: "hsl(var(--foreground) / 0.4)" }}
+                        style={{ color: "hsl(var(--muted-foreground))" }}
                       >
                         Back
                       </button>
-                      <span className="text-xs" style={{ color: "hsl(var(--foreground) / 0.2)" }}>
+                      <span className="text-xs" style={{ color: "hsl(var(--muted-foreground))" }}>
                         /
                       </span>
                       <span
@@ -352,7 +352,7 @@ const HearthScoutModal = ({ isOpen, onClose }: HearthScoutModalProps) => {
                             className="px-2.5 py-1 rounded-full text-xs font-medium transition-colors"
                             style={{
                               background: roadType === t.key ? "#DC262614" : "hsl(var(--card))",
-                              color: roadType === t.key ? "hsl(var(--danger))" : "hsl(var(--foreground) / 0.6)",
+                              color: roadType === t.key ? "hsl(var(--danger))" : "hsl(var(--muted-foreground))",
                               border: `1px solid ${roadType === t.key ? "#DC262655" : "hsl(var(--foreground) / 0.1)"}`,
                             }}
                           >
@@ -455,7 +455,7 @@ const HearthScoutModal = ({ isOpen, onClose }: HearthScoutModalProps) => {
                     <h3 className="text-lg font-semibold" style={{ color: "hsl(var(--foreground))" }}>
                       Thank you
                     </h3>
-                    <p className="text-sm mt-2 max-w-xs mx-auto" style={{ color: "hsl(var(--foreground) / 0.5)" }}>
+                    <p className="text-sm mt-2 max-w-xs mx-auto" style={{ color: "hsl(var(--muted-foreground))" }}>
                       Your report has been submitted and will be reviewed by the community.
                       Every contribution makes Northeast travel safer for everyone.
                     </p>

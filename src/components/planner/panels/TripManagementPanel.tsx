@@ -95,7 +95,7 @@ export default function TripManagementPanel({
                 </div>
               ) : trips.length === 0 ? (
                 <div className="text-center py-8">
-                  <FolderOpen className="h-8 w-8 mx-auto mb-2 text-muted-foreground/40" />
+                  <FolderOpen className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
                   <p className="text-sm text-muted-foreground">No saved trips yet</p>
                 </div>
               ) : (
@@ -113,7 +113,7 @@ export default function TripManagementPanel({
                         <p className="text-xs text-muted-foreground flex items-center gap-1">
                           {trip.start_location} <ChevronRight className="h-3 w-3" /> {trip.end_location}
                         </p>
-                        <p className="text-[10px] text-muted-foreground/60">
+                        <p className="text-[10px] text-muted-foreground">
                           {new Date(trip.created_at).toLocaleDateString()}
                         </p>
                       </div>
@@ -132,7 +132,7 @@ export default function TripManagementPanel({
         </Dialog>
 
         {currentTripId && (
-          <div className="text-[10px] text-center text-muted-foreground/50 font-mono">
+          <div className="text-[10px] text-center text-muted-foreground font-mono">
             {currentTripId.slice(0, 8)}…
           </div>
         )}

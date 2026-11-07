@@ -26,37 +26,37 @@ const NotFound = () => {
         <motion.div
           className="w-20 h-20 rounded-2xl flex items-center justify-center mx-auto mb-6"
           style={{
-            background: "linear-gradient(135deg, hsla(38, 85%, 52%, 0.12), hsla(25, 80%, 48%, 0.08))",
+            background: "linear-gradient(135deg, hsl(var(--brand) / 0.12), hsl(var(--brand) / 0.08))",
           }}
           animate={{ rotate: [0, 15, -15, 0] }}
           transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
         >
-          <Compass className="h-10 w-10" style={{ color: "hsl(38, 75%, 48%)" }} />
+          <Compass className="h-10 w-10" style={{ color: "hsl(var(--primary))" }} />
         </motion.div>
         <h1
           className="text-6xl font-bold mb-3"
           style={{
             fontFamily: "'DM Serif Display', serif",
-            background: "linear-gradient(135deg, hsl(35, 90%, 60%), hsl(20, 85%, 50%))",
+            background: "linear-gradient(135deg, hsl(var(--brand)), hsl(var(--brand)))",
             WebkitBackgroundClip: "text",
             WebkitTextFillColor: "transparent",
           }}
         >
           404
         </h1>
-        <p className="text-xl mb-2 font-medium" style={{ color: "hsl(35, 25%, 25%)" }}>
+        <p className="text-xl mb-2 font-medium" style={{ color: "hsl(var(--foreground))" }}>
           Trail not found
         </p>
-        <p className="text-sm mb-8 max-w-sm mx-auto" style={{ color: "hsl(35, 15%, 55%)" }}>
+        <p className="text-sm mb-8 max-w-sm mx-auto" style={{ color: "hsl(var(--muted-foreground))" }}>
           Looks like this path doesn't exist. Let's get you back on track.
         </p>
         <Button
           onClick={() => navigate("/")}
           className="h-11 px-6 rounded-xl font-semibold border-0"
           style={{
-            background: "linear-gradient(135deg, hsl(30, 50%, 18%), hsl(25, 55%, 14%))",
+            background: "linear-gradient(135deg, hsl(var(--espresso)), hsl(var(--espresso)))",
             color: "hsl(var(--paper))",
-            boxShadow: "0 4px 14px hsla(30, 50%, 18%, 0.25)",
+            boxShadow: "0 4px 14px hsl(var(--espresso) / 0.25)",
           }}
         >
           Return to Home

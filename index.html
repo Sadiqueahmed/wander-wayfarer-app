@@ -31,6 +31,18 @@
     <meta name="twitter:title" content="TripWeave — Northeast India Travel Planner" />
     <meta name="twitter:description" content="Plan your Northeast India road trip: routes, permits, homestays run by locals, road conditions and a community of riders." />
     <meta name="twitter:image" content="https://tripweave.netlify.app/og-image.jpg" />
+
+    <script>
+      // Apply the saved theme before first paint (no light flash). Mirrors src/lib/theme.ts.
+      (function () {
+        try {
+          var p = localStorage.getItem("tw_theme");
+          var dark = p === "dark" || ((p === null || p === "system") && window.matchMedia("(prefers-color-scheme: dark)").matches);
+          if (dark) document.documentElement.classList.add("dark");
+          document.documentElement.style.colorScheme = dark ? "dark" : "light";
+        } catch (e) {}
+      })();
+    </script>
   </head>
 
   <body>

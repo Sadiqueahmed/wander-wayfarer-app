@@ -20,7 +20,7 @@ export interface MapPanelProps {
 
 const MapSkeleton = () => (
   <div className="skeleton-shimmer absolute inset-0 flex items-center justify-center">
-    <MapIcon className="h-8 w-8 text-muted-foreground/40" aria-hidden="true" />
+    <MapIcon className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
     <span className="sr-only">Loading map</span>
   </div>
 );

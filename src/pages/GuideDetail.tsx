@@ -207,7 +207,7 @@ const GuideDetail = () => {
             <Eye className="h-3 w-3" /> {(guide.views_count || 0).toLocaleString()} views
           </Badge>
           <div className="flex items-center gap-1">
-            <Star className="h-4 w-4 fill-brand text-brand" />
+            <Star className="h-4 w-4 fill-brand text-primary" />
             <span className="text-sm font-semibold">{guide.rating}</span>
           </div>
         </div>
@@ -312,7 +312,7 @@ const GuideDetail = () => {
                     </div>
                     <h3 className="font-semibold text-sm line-clamp-2 text-foreground">{r.title}</h3>
                     <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground">
-                      <span className="flex items-center gap-0.5"><Star className="h-3 w-3 fill-brand text-brand" /> {r.rating}</span>
+                      <span className="flex items-center gap-0.5"><Star className="h-3 w-3 fill-brand text-primary" /> {r.rating}</span>
                       <span><Clock className="h-3 w-3 inline" /> {r.read_time_min}m</span>
                     </div>
                   </CardContent>

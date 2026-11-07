@@ -134,7 +134,7 @@ const Destinations = () => {
             Curated Collection
           </p>
           <h1 className="font-display text-4xl sm:text-5xl md:text-6xl text-white mb-4 leading-[1.1]">
-            Discover <span className="italic text-brand/90">Northeast India</span>
+            Discover <span className="italic text-primary/90">Northeast India</span>
           </h1>
           <p className="text-muted-foreground text-base sm:text-lg max-w-2xl mx-auto mb-8 leading-relaxed">
             {stats.total}+ destinations across {stats.states} states — {stats.hidden} hidden gems waiting to be explored
@@ -219,7 +219,7 @@ const Destinations = () => {
               onClick={() => setShowBikerOnly(!showBikerOnly)}
               className={`text-xs sm:text-sm rounded-full transition-all duration-200 ${
                 showBikerOnly
-                  ? 'bg-brand text-white hover:bg-brand'
+                  ? 'bg-brand text-brand-foreground hover:bg-brand'
                   : 'border-border text-muted-foreground hover:border-border'
               }`}
             >
@@ -291,7 +291,7 @@ const Destinations = () => {
                         )}
                       </div>
                       {dest.is_featured && (
-                        <Badge className="absolute top-3 right-3 bg-secondary/80 text-brand text-[10px] backdrop-blur-md border border-white/10 shadow-sm z-20">
+                        <Badge className="absolute top-3 right-3 bg-secondary/80 text-primary text-[10px] backdrop-blur-md border border-white/10 shadow-sm z-20">
                           <Sparkles className="h-3 w-3 mr-1" />Featured
                         </Badge>
                       )}
@@ -304,7 +304,7 @@ const Destinations = () => {
                         </h3>
                         {dest.rating && (
                           <div className="flex items-center gap-1 flex-shrink-0 ml-2">
-                            <Star className="h-3.5 w-3.5 text-brand fill-brand" />
+                            <Star className="h-3.5 w-3.5 text-primary fill-brand" />
                             <span className="text-sm font-semibold text-foreground">{dest.rating}</span>
                           </div>
                         )}

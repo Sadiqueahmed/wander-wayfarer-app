@@ -31,7 +31,7 @@ export default function RecommendationsTabPanel({
         <Button
           onClick={onGenerate}
           disabled={generatingRecommendations}
-          className="w-full mb-4 bg-primary text-white border-0"
+          className="w-full mb-4 bg-primary text-primary-foreground border-0"
         >
           {generatingRecommendations ? (
             <>
@@ -81,7 +81,7 @@ export default function RecommendationsTabPanel({
                         </Badge>
                       )}
                     </div>
-                    <Badge className="bg-primary text-white border-0">{rec.match_score}% Match</Badge>
+                    <Badge className="bg-primary text-primary-foreground border-0">{rec.match_score}% Match</Badge>
                   </div>
                   <p className="text-sm text-muted-foreground mb-2">{rec.location}, {rec.state}</p>
                   <p className="text-sm mt-2">{rec.description}</p>

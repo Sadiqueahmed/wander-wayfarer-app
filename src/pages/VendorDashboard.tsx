@@ -156,7 +156,7 @@ const VendorDashboard = () => {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
           {[
             { label: "Total Leads", value: stats.total, icon: TrendingUp, color: "text-foreground" },
-            { label: "New", value: stats.pending, icon: Clock, color: "text-brand" },
+            { label: "New", value: stats.pending, icon: Clock, color: "text-primary" },
             { label: "Claimed", value: stats.claimed, icon: Eye, color: "text-primary" },
             { label: "Confirmed", value: stats.confirmed, icon: CheckCircle, color: "text-safe" },
           ].map((s) => (

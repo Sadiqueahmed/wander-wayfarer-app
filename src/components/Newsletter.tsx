@@ -96,13 +96,13 @@ const Newsletter = () => {
           ) : (
             <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto">
               <div className="relative flex-1">
-                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/60" />
+                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
                   type="email"
                   placeholder="Enter your email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="pl-11 h-14 bg-card border-0 text-foreground placeholder:text-muted-foreground/50 rounded-2xl shadow-xl"
+                  className="pl-11 h-14 bg-card border-0 text-foreground placeholder:text-muted-foreground rounded-2xl shadow-xl"
                   required
                 />
               </div>
