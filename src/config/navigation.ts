@@ -17,10 +17,9 @@ export const EXPLORE: NavItem = {
   label: "Explore",
   href: "/explore",
   icon: Compass,
-  // /northeast joins Explore in P3.1; until then it still counts as Explore.
-  match: ["/explore", "/northeast"],
+  match: ["/explore", "/cultures"],
 };
-export const PLAN: NavItem = { label: "Plan", href: "/plan", icon: Route, match: ["/plan", "/offline"] };
+export const PLAN: NavItem = { label: "Plan", href: "/plan", icon: Route, match: ["/plan", "/offline", "/permits"] };
 export const STAYS: NavItem = { label: "Stays", href: "/stays", icon: BedDouble, match: ["/stays", "/vendor-dashboard"] };
 export const COMMUNITY: NavItem = {
   label: "Community",

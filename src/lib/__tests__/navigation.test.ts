@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COMMUNITY, EXPLORE, HOME, ME, isNavActive } from '@/config/navigation';
+import { COMMUNITY, EXPLORE, HOME, ME, PLAN, isNavActive } from '@/config/navigation';
 
 describe('isNavActive', () => {
   it('matches home only on /', () => {
@@ -8,7 +8,8 @@ describe('isNavActive', () => {
   });
   it('matches sub-pages', () => {
     expect(isNavActive(EXPLORE, '/explore/abc')).toBe(true);
-    expect(isNavActive(EXPLORE, '/northeast')).toBe(true);
+    expect(isNavActive(EXPLORE, '/cultures')).toBe(true);
+    expect(isNavActive(PLAN, '/permits')).toBe(true);
     expect(isNavActive(COMMUNITY, '/guides/some-slug')).toBe(true);
     expect(isNavActive(ME, '/saved')).toBe(true);
   });

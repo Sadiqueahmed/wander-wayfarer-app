@@ -1,6 +1,6 @@
 /**
  * /road — "On the road". A first, honest hub for the safety tools that
- * already exist (P2.3). P7.1 turns it into the full hub with SOS in two
+ * already exist (P2.3), plus the pit-stop map from the old /northeast page (P3.1). P7.1 turns it into the full hub with SOS in two
  * taps, live conditions and help points. Always free.
  */
 import { lazy, Suspense } from "react";
@@ -12,6 +12,7 @@ import SEO from "@/components/SEO";
 import { PageHeader, Section } from "@/components/design";
 import IncidentReporter from "@/components/northeast/IncidentReporter";
 import MechanicDirectory from "@/components/profile/MechanicDirectory";
+import PitStopLayer from "@/components/northeast/PitStopLayer";
 import { Skeleton } from "@/components/ui/skeleton";
 
 const RoadWatchDashboard = lazy(() => import("@/components/northeast/RoadWatchDashboard"));
@@ -31,7 +32,7 @@ const LINKS = [
     description: "Save your itinerary for stretches with no signal.",
   },
   {
-    to: "/northeast#ilp-gates",
+    to: "/permits#ilp-gates",
     icon: FileCheck,
     title: "Permit check gates",
     description: "Where Inner Line Permits are checked on the way in.",
@@ -90,6 +91,11 @@ const Road = () => (
       <Section id="help" title="Mechanics and recovery">
         <MechanicDirectory />
       </Section>
+
+      {/* Moved from /northeast in P3.1. */}
+      <div id="pit-stops">
+        <PitStopLayer />
+      </div>
 
       <Section id="tools" title="Before you ride" tone="muted">
         <div className="grid gap-3 sm:grid-cols-2">

@@ -27,7 +27,7 @@ const NAVIGATE_TOOL = {
       type: 'object',
       required: ['path', 'label'],
       properties: {
-        path: { type: 'string', description: 'In-app path, e.g. "/plan" or "/northeast#ilp-gates".' },
+        path: { type: 'string', description: 'In-app path, e.g. "/plan" or "/permits#ilp-gates".' },
         label: { type: 'string', description: 'Short button label, e.g. "Open Plan Trip".' },
       },
     },

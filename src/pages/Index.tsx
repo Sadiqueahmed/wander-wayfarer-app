@@ -83,7 +83,7 @@ const UpcomingFestivals = () => {
       eyebrow="Festival calendar"
       title="Coming up in the Northeast"
       description="Plan the ride around a festival. Dates come from the organisers; we mark them when they aren't confirmed yet."
-      link={{ to: "/northeast", label: "Festival map" }}
+      link={{ to: "/cultures#cultural-map", label: "Festival map" }}
     >
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {festivals.map((f) => (

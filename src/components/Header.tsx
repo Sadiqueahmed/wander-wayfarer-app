@@ -25,7 +25,7 @@ import { Search } from "lucide-react";
 
 // Hover prefetch — warms the lazy chunk so route transitions feel instant.
 const ROUTE_PREFETCH: Record<string, () => Promise<unknown>> = {
-  "/explore": () => import("@/pages/Destinations"),
+  "/explore": () => import("@/pages/Explore"),
   "/plan": () => import("@/pages/PlanTrip"),
   "/stays": () => import("@/pages/Stays"),
   "/community": () => import("@/pages/Community"),

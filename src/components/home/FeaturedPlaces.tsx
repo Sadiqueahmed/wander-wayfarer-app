@@ -3,14 +3,8 @@ import { EmptyState, PlaceCard, Section } from "@/components/design";
 import { Skeleton } from "@/components/ui/skeleton";
 import { creditAt, realImages } from "@/data/placePhotos";
 import { useFeaturedPlaces, type FeaturedPlace } from "@/hooks/useHome";
+import { placeTypeLabel } from "@/lib/places";
 
-const KIND: Record<string, string> = {
-  nature: "Nature",
-  adventure: "Adventure",
-  heritage: "Heritage",
-  waterfall: "Waterfall",
-  culture: "Culture",
-};
 
 const placeImage = (d: FeaturedPlace) => {
   const images = realImages(d.images);
@@ -52,7 +46,7 @@ const FeaturedPlaces = () => {
               key={d.id}
               name={d.name}
               region={d.state ?? undefined}
-              kind={KIND[d.category] ?? d.category}
+              kind={placeTypeLabel(d.category)}
               season={d.best_time ?? undefined}
               description={d.description ?? undefined}
               image={placeImage(d)}

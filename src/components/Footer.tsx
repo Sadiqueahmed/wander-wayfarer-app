@@ -17,7 +17,8 @@ const Footer = () => {
   ];
 
   const explore = [
-    { name: "Northeast India", href: "/northeast" },
+    { name: "Cultures & festivals", href: "/cultures" },
+    { name: "Permits", href: "/permits" },
     { name: "Guides", href: "/guides" },
     { name: "Write a guide", href: "/guides/write" },
     { name: "Offline trips", href: "/offline" },

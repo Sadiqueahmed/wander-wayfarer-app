@@ -19,9 +19,10 @@ Main areas of the app:
 - Home (/) — search a destination and start a trip.
 - Plan Trip (/plan) — the full planner: route, stops, day-by-day itinerary, AI itinerary, Trip Co-Pilot, weather, rentals, export and share.
 - Stays (/stays) — homestays, camps and guesthouses on a map and list.
-- Explore (/explore) — browse and open destination pages.
-- On the road (/road) — emergency numbers, road conditions and incident reports.
-- Northeast India (/northeast) — permits, ILP check gates, Road-Watch, local pilots, cultural spotlights, survival mode.
+- Explore (/explore) — every place on one map and list, filtered by state, type, month and rider-friendly roads.
+- Cultures (/cultures) — a map of communities and festivals, plus phrases and etiquette.
+- Permits (/permits) — ILP check gates and inter-state checkpoints.
+- On the road (/road) — emergency numbers, road conditions, incident reports, mechanics and pit stops.
 - Guides (/guides) — long-form traveller guides, and /guides/write to publish your own.
 - Community (/community) — feed, groups, events, biker rides.
 - Profile (/me) — saved trips, travel diary, garage badges, document vault, permit tracker.
@@ -103,19 +104,19 @@ The Union Helper explains local taxi-union rules that apply on some Northeast ro
   {
     id: 'permits',
     title: 'Permits, ILP and the document vault',
-    url: '/northeast',
+    url: '/permits',
     body: `Arunachal Pradesh, Nagaland, Mizoram and Manipur require an Inner Line Permit (ILP) for Indian visitors from other states; foreign nationals follow separate rules. Apply online on the state portal before you travel and carry a printed copy plus photo ID.
 
 In TripWeave:
-- The Northeast India page (/northeast) has the ILP Check Gates map with the official Arunachal Pradesh gates and Nagaland entry checkposts, searchable by gate or district, with directions links and a link to apply.
+- The Permits page (/permits) has the ILP Check Gates map with the official Arunachal Pradesh gates and Nagaland entry checkposts, searchable by gate or district, with directions links and a link to apply.
 - Your Profile has a Document Vault for storing ID and permit copies privately, an ILP Draft Generator that reads details from an uploaded Aadhaar to pre-fill an application draft, and a Permit Status Tracker for applied, received and expiry dates.
 - The planner warns you when your route enters a permit state.`,
   },
   {
     id: 'roadwatch',
     title: 'Road-Watch, safety and SOS',
-    url: '/northeast',
-    body: `Road-Watch on the Northeast India page shows current road conditions, landslide and closure reports, infrastructure health and a seasonal outlook. Travellers can file an incident report so others see it.
+    url: '/road',
+    body: `Road-Watch on the On the road page (/road) shows current road conditions, landslide and closure reports, infrastructure health and a seasonal outlook. Travellers can file an incident report so others see it.
 
 Survival Mode produces an offline PDF with emergency numbers, hospitals, fuel stops and checkpoint details for your route — useful where there is no network.
 
@@ -125,7 +126,7 @@ SOS sends an alert with your location to travellers within about 50 km and opens
     id: 'destinations',
     title: 'Destinations',
     url: '/explore',
-    body: `Explore (/explore) lists Northeast places with photos, description, best time to visit, entry fee, typical duration, highlights and rating. Filters cover category and featured places, and search matches name or location.
+    body: `Explore (/explore) shows Northeast places on a map and in a list, with photos, description and best time to visit. Filters cover state, place type (town, village, valley, mountain pass, lake, waterfall, trek, viewpoint, monastery, national park, heritage, island, cave, river), the month you are going and rider-friendly roads; search matches name or location. Filtered views can be shared as a link.
 
 A destination page shows nearby places within about 100 km and a "Plan Visit" action that opens the planner with that destination pre-filled.`,
   },
