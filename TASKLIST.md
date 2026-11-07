@@ -38,10 +38,13 @@
   - Embeddings were silently broken (retired 768-dim `text-embedding-004` vs a `vector(3072)` column). Switched to `gemini-embedding-2` (`AI_EMBEDDING_MODEL` overrides it); `kb-ingest` re-embedded 76 docs into 77 chunks.
 
 ## Phase 1 — Truth & subtraction
-- [ ] **P1.1 Remove every fake or hardcoded user-facing item** and replace it with a warm EmptyState.
-  - Community `STATS`, Milestones, Passport `isEarned`, the Explorer Match mock, TelemetryHub pass data, `SAMPLE_PILOTS` and the fake "Book" toast.
-  - The placeholder WhatsApp number `919876543210`, Glovebox placeholder documents, demo stays, `SEEDED_STORIES` and `SEEDED_RIDES`.
-  - *Done when:* searching the code finds none of them.
+- [x] **P1.1 Remove every fake or hardcoded user-facing item** and replace it with a warm EmptyState. Done 2026-11-07.
+  - Community: `STATS` bar removed; Explorer Match and Milestones tabs deleted (fake explorers, clubs, stamps, badges, leaderboard; real versions are P6.4 and P8.2); `SEEDED_STORIES` / `SEEDED_RIDES` replaced with empty states.
+  - Profile Passport: no stamp is earned until real data is passed in (`earned` prop, for P8.2). Glovebox Quick-Pass deleted (invented licence, blood group, insurance, ILP and a fake QR).
+  - Plan: Local Pilots tab and `SAMPLE_PILOTS` deleted (guides return as listings in P5.1). Rental enquiries now WhatsApp the chosen agency directly instead of the placeholder `919876543210`; unsourced ratings, quotes, "Sponsored" badges, `#` website links and the fake trust strip removed; the voucher PDF is now an honest "enquiry reference" (no fake support number or cancellation policy).
+  - Stays: `demoStays.ts` and all `is_demo` code removed. TelemetryHub needed no change (already real or labelled "not live").
+  - Also found and fixed: 53 unverified mechanics in `emergencyMechanics.ts` deleted (the directory now shows 112 plus an empty state; real help points are P7.3); fake ratings on `/northeast` destinations; "4 UNESCO sites" → 3; Ziro is on the tentative list, not a World Heritage Site.
+  - New shared `EmptyState` component (P2.2 restyles it on tokens).
 - [ ] **P1.2 Delete `/ai-planner` (mock) and `/campendium`.** Redirect `/ai-planner → /plan` and `/campendium → /stays`.
 - [ ] **P1.3 Delete `/reputation`, Regional Soundscapes and the "Hidden Gem Unlock".** Add a migration that drops the unused `user_streaks`, `challenges`, `challenge_participants`, `comment_reactions` and `bookmark_collections`.
 - [ ] **P1.4 DiagnosticsPanel and `console.log`s run in development builds only.**

@@ -66,8 +66,6 @@ const Stays = () => {
     [view, visibleIds, filtered],
   );
 
-  const hasDemo = listed.some((s) => s.is_demo);
-
   return (
     <div className="min-h-screen" style={{ background: "#FAF7F2" }}>
       <SEO
@@ -232,18 +230,14 @@ const Stays = () => {
           </div>
         )}
 
-        {/* Single contextual notice: demo content and/or table not live yet */}
-        {(hasDemo || !tableReady) && (
+        {/* Notice while the stays table is not live yet */}
+        {!tableReady && (
           <p
             className="flex items-start gap-2 rounded-xl px-4 py-3 text-xs leading-relaxed"
             style={{ background: "rgba(245, 158, 11, 0.08)", color: "#92400E" }}
           >
             <Info className="h-4 w-4 shrink-0 mt-px" />
-            <span>
-              Listings marked <strong>DEMO</strong> are placeholders. The places are real, but host names, prices and
-              contact numbers aren't, so calling and WhatsApp are switched off for them.
-              {!tableReady && " Community submissions open once the stays database goes live."}
-            </span>
+            <span>Stay listings and community submissions open once the stays database goes live.</span>
           </p>
         )}
 

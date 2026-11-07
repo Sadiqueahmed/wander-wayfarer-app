@@ -11,7 +11,6 @@ import WeatherWidget from "@/components/planner/WeatherWidget";
 import IncidentReporter from "@/components/northeast/IncidentReporter";
 import SurvivalPDF from "@/components/northeast/SurvivalPDF";
 import TransportRentals from "@/components/planner/TransportRentals";
-import LocalPilotsSection from "@/components/northeast/LocalPilotsSection";
 import CulturalSpotlight, { CULTURAL_SPOTS } from "@/components/northeast/CulturalSpotlight";
 import CoPilotPanel from "@/components/planner/CoPilotPanel";
 import NightHaltDrawer from "@/components/planner/NightHaltDrawer";
@@ -47,7 +46,6 @@ import {
   Loader2,
   Sparkles,
   Calculator,
-  UserCheck,
   Gem,
   Car,
   Bot,
@@ -313,7 +311,7 @@ const PlanTrip = () => {
 
               {/* Row 2 — Explore Tabs */}
               <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 scrollbar-hide">
-                <TabsList className="inline-flex w-max sm:grid sm:w-full sm:grid-cols-5 h-auto p-1 gap-1 bg-muted/40 backdrop-blur-sm rounded-2xl">
+                <TabsList className="inline-flex w-max sm:grid sm:w-full sm:grid-cols-4 h-auto p-1 gap-1 bg-muted/40 backdrop-blur-sm rounded-2xl">
                   <TabsTrigger value="recommendations" className="gap-1.5 rounded-xl data-[state=active]:shadow-md data-[state=active]:bg-background transition-all">
                     <Star className="h-4 w-4" />
                     Suggest
@@ -321,11 +319,6 @@ const PlanTrip = () => {
                   <TabsTrigger value="budget" className="gap-1.5 rounded-xl data-[state=active]:shadow-md data-[state=active]:bg-background transition-all">
                     <Calculator className="h-4 w-4" />
                     Budget
-                  </TabsTrigger>
-                  <TabsTrigger value="pilots" className="gap-1.5 rounded-xl data-[state=active]:shadow-md data-[state=active]:bg-background transition-all">
-                    <UserCheck className="h-4 w-4" />
-                    <span className="hidden sm:inline">Local Pilots</span>
-                    <span className="sm:hidden">Pilots</span>
                   </TabsTrigger>
                   <TabsTrigger value="culture" className="gap-1.5 rounded-xl data-[state=active]:shadow-md data-[state=active]:bg-background transition-all">
                     <Gem className="h-4 w-4" />
@@ -472,13 +465,6 @@ const PlanTrip = () => {
                       waypointCount={tp.waypoints.length}
                       onGenerate={tp.generateBudgetBreakdown}
                     />
-                  </motion.div>
-                </TabsContent>
-
-                {/* Local Pilots Tab */}
-                <TabsContent value="pilots" className="space-y-4 mt-0">
-                  <motion.div {...tabFade}>
-                    <LocalPilotsSection />
                   </motion.div>
                 </TabsContent>
 

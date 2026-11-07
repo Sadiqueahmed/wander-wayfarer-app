@@ -164,14 +164,14 @@ export const exportRentalVoucherPdf = async (voucher: RentalVoucher) => {
   pdf.setTextColor(255, 255, 255);
   pdf.setFontSize(22);
   pdf.setFont('helvetica', 'bold');
-  pdf.text('TripWeave — Rental Voucher', margin, 27);
+  pdf.text('TripWeave — Rental Enquiry', margin, 27);
 
   // Booking ID
   pdf.setTextColor(0, 0, 0);
   y = 55;
   pdf.setFontSize(14);
   pdf.setFont('helvetica', 'bold');
-  pdf.text(`Booking ID: ${voucher.bookingId}`, margin, y);
+  pdf.text(`Enquiry reference: ${voucher.bookingId}`, margin, y);
   y += 12;
 
   pdf.setFontSize(10);
@@ -188,7 +188,9 @@ export const exportRentalVoucherPdf = async (voucher: RentalVoucher) => {
     ['Pickup Date', voucher.pickupDate || 'TBD'],
     ['Return Date', voucher.returnDate || 'TBD'],
     ['Destination', voucher.destination || 'TBD'],
-    ['Price / Day', `₹${voucher.pricePerDay.toLocaleString('en-IN')}`],
+    ...(voucher.pricePerDay > 0
+      ? [['Price / Day', `₹${voucher.pricePerDay.toLocaleString('en-IN')}`] as [string, string]]
+      : []),
   ];
 
   rows.forEach(([label, value]) => {
@@ -208,9 +210,9 @@ export const exportRentalVoucherPdf = async (voucher: RentalVoucher) => {
   pdf.setFontSize(9);
   pdf.setTextColor(120, 120, 120);
   const notes = [
-    '• Present this voucher at pickup.',
-    '• Cancellation is free up to 24 hours before pickup date.',
-    '• For support, contact us via WhatsApp or call +91-98765-43210.',
+    '• This is an enquiry reference, not a confirmed booking.',
+    '• Confirm price, availability and cancellation terms directly with the agency.',
+    '• Quote the reference above when you message them.',
   ];
   notes.forEach((n) => { pdf.text(n, margin, y); y += 7; });
 
@@ -223,5 +225,5 @@ export const exportRentalVoucherPdf = async (voucher: RentalVoucher) => {
     { align: 'center' }
   );
 
-  pdf.save(`TripWeave_Voucher_${voucher.bookingId}.pdf`);
+  pdf.save(`TripWeave_Enquiry_${voucher.bookingId}.pdf`);
 };

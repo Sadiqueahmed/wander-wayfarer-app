@@ -1,7 +1,7 @@
 import type { Tables, TablesInsert } from "@/integrations/supabase/types";
 
-/** A stay row from `public.stays`, or a client-side demo entry (`is_demo`). */
-export type Stay = Tables<"stays"> & { is_demo?: boolean };
+/** A stay row from `public.stays`. */
+export type Stay = Tables<"stays">;
 export type StayInsert = TablesInsert<"stays">;
 
 export const NE_STATES = [

@@ -15,7 +15,6 @@ const ICON_LAYER = "tripweave-stay-icon";
 const BED_IMAGE = "tripweave-bed";
 
 const AMBER = "#D97706";
-const DEMO_AMBER = "#F59E0B";
 const ESPRESSO = "#14120F";
 const PAPER = "#FAF7F2";
 
@@ -37,7 +36,7 @@ export const digitsOnly = (phone: string) => {
   return d.length === 10 ? `91${d}` : d;
 };
 
-export function staysToGeoJSON(stays: Stay[]): FeatureCollection<Point, { id: string; demo: boolean }> {
+export function staysToGeoJSON(stays: Stay[]): FeatureCollection<Point, { id: string }> {
   return {
     type: "FeatureCollection",
     features: stays
@@ -45,7 +44,7 @@ export function staysToGeoJSON(stays: Stay[]): FeatureCollection<Point, { id: st
       .map((s) => ({
         type: "Feature",
         geometry: { type: "Point", coordinates: [s.longitude as number, s.latitude as number] },
-        properties: { id: s.id, demo: !!s.is_demo },
+        properties: { id: s.id },
       })),
   };
 }
@@ -61,7 +60,7 @@ function popupNode(stay: Stay, handlers: StayLayerHandlers, close: () => void): 
   const root = el("div", `font-family:inherit;color:${ESPRESSO};min-width:190px;max-width:230px;`);
 
   const typeLabel = STAY_TYPES[stay.stay_type as StayType] ?? "Stay";
-  const tag = stay.is_demo ? " · DEMO" : stay.status === "pending" ? " · Pending review" : "";
+  const tag = stay.status === "pending" ? " · Pending review" : "";
   root.append(
     el("div", "font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#B45309;", typeLabel + tag),
     el("div", "font-size:13px;font-weight:600;margin-top:2px;", stay.name),
@@ -101,7 +100,7 @@ function popupNode(stay: Stay, handlers: StayLayerHandlers, close: () => void): 
   const btnCss =
     "font-size:11px;font-weight:500;padding:5px 8px;border-radius:7px;cursor:pointer;text-decoration:none;display:inline-block;";
 
-  const canContact = !stay.is_demo && stay.status !== "pending";
+  const canContact = stay.status !== "pending";
   const phone = stay.host_phone ? digitsOnly(stay.host_phone) : "";
   const whatsapp = stay.host_whatsapp ? digitsOnly(stay.host_whatsapp) : "";
   if (canContact && phone) {
@@ -138,7 +137,7 @@ function popupNode(stay: Stay, handlers: StayLayerHandlers, close: () => void): 
       el(
         "div",
         "font-size:10px;color:rgba(20,18,15,.45);margin-top:6px;",
-        stay.is_demo ? "Demo listing: contact disabled." : "Contact shown once an admin verifies this stay.",
+        "Contact shown once an admin verifies this stay.",
       ),
     );
   }
@@ -193,7 +192,7 @@ export async function addStayLayers(map: mapboxgl.Map, data: FeatureCollection):
     source: STAY_SOURCE_ID,
     filter: ["!", ["has", "point_count"]],
     paint: {
-      "circle-color": ["case", ["get", "demo"], DEMO_AMBER, AMBER],
+      "circle-color": AMBER,
       "circle-radius": 11,
       "circle-stroke-width": 2.5,
       "circle-stroke-color": PAPER,

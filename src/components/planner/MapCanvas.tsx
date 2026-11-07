@@ -461,7 +461,7 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
             stayCtxRef.current.waypoints.some((w) => isSamePlace(w, { lat: s.latitude!, lng: s.longitude! })),
           onAdd: (s) => {
             stayCtxRef.current.onAddStay?.(s);
-            toast.success(`${s.is_demo ? s.village : s.name} added as a night halt`, {
+            toast.success(`${s.name} added as a night halt`, {
               description: 'Placed in route order. The route will recalculate.',
             });
           },
