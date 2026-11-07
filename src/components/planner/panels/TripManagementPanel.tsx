@@ -38,13 +38,13 @@ export default function TripManagementPanel({
       <div className="p-4 border-b border-border/30">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-primary to-amber-400 flex items-center justify-center">
+            <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-primary to-brand flex items-center justify-center">
               <FolderOpen className="h-4 w-4 text-white" />
             </div>
             <span className="font-semibold text-sm">Trip Manager</span>
           </div>
           {hasUnsavedChanges && currentTripId && (
-            <Badge variant="secondary" className="text-[10px] animate-pulse-glow bg-amber-500/10 text-amber-600 border-amber-500/20">
+            <Badge variant="secondary" className="text-[10px] animate-pulse-glow bg-brand/10 text-primary border-brand/20">
               Unsaved
             </Badge>
           )}
@@ -95,7 +95,7 @@ export default function TripManagementPanel({
                 </div>
               ) : trips.length === 0 ? (
                 <div className="text-center py-8">
-                  <FolderOpen className="h-8 w-8 mx-auto mb-2 text-muted-foreground/40" />
+                  <FolderOpen className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
                   <p className="text-sm text-muted-foreground">No saved trips yet</p>
                 </div>
               ) : (
@@ -113,7 +113,7 @@ export default function TripManagementPanel({
                         <p className="text-xs text-muted-foreground flex items-center gap-1">
                           {trip.start_location} <ChevronRight className="h-3 w-3" /> {trip.end_location}
                         </p>
-                        <p className="text-[10px] text-muted-foreground/60">
+                        <p className="text-[10px] text-muted-foreground">
                           {new Date(trip.created_at).toLocaleDateString()}
                         </p>
                       </div>
@@ -132,7 +132,7 @@ export default function TripManagementPanel({
         </Dialog>
 
         {currentTripId && (
-          <div className="text-[10px] text-center text-muted-foreground/50 font-mono">
+          <div className="text-[10px] text-center text-muted-foreground font-mono">
             {currentTripId.slice(0, 8)}…
           </div>
         )}

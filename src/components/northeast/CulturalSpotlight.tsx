@@ -4,7 +4,7 @@
  */
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { Gem, Home, ShoppingBag, Info, ExternalLink } from "lucide-react";
+import { Gem, Home, ShoppingBag, Info, ExternalLink, Tag } from "lucide-react";
 
 export type SpotlightType = "homestay" | "handicraft" | "hidden_gem";
 
@@ -112,7 +112,7 @@ const CulturalSpotlight = ({ spot }: CulturalSpotlightProps) => {
               </Badge>
               {spot.giTag && (
                 <Badge variant="outline" className="text-xs bg-primary/5 text-primary border-primary/20">
-                  🏷️ GI Tagged
+                  <Tag className="h-3 w-3 mr-1" aria-hidden="true" />GI tagged
                 </Badge>
               )}
             </div>

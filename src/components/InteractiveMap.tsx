@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { EARTH } from "@/lib/palette";
 import { escapeHtml } from '@/lib/escapeHtml';
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
@@ -12,26 +13,35 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import {
-  Search,
-  Navigation,
-  Layers,
-  Bike,
-  ShieldCheck,
-  Zap,
-  ParkingCircle,
-  AlertTriangle,
-  Crosshair,
-  X,
-  Phone,
-  Coffee,
-  Fuel,
-  UtensilsCrossed,
-  Tent,
-  Star,
   AlertCircle,
+  AlertTriangle,
+  Bike,
+  Camera,
   Check,
+  Coffee,
+  Crosshair,
+  Droplets,
+  Fuel,
+  Layers,
   Loader2,
+  MapPin,
+  Navigation,
+  ParkingCircle,
+  Phone,
+  Search,
+  ShieldCheck,
+  Siren,
+  Soup,
+  SquareParking,
+  Star,
+  Tent,
+  UtensilsCrossed,
+  Wrench,
+  X,
+  Zap,
+  type LucideIcon,
 } from 'lucide-react';
+import { iconSvg } from '@/lib/map/markerIcon';
 import { MAPBOX_TOKEN, isMapboxConfigured, MAP_STYLES, DEFAULT_MAP_STYLE, NORTHEAST_CENTER, MAP_COLORS, isValidCoordinate, MAPBOX_NOT_CONFIGURED_MESSAGE, MAP_DEVICE_UNSUPPORTED_MESSAGE } from '@/config/mapbox';
 import { createMapSafely } from '@/lib/mapbox/gl';
 import { searchPlaces } from '@/lib/mapbox/geocoding';
@@ -88,31 +98,31 @@ const generalPOIs = [
 ];
 
 const bikerPinColor: Record<string, string> = {
-  'secure-parking': '#22d3ee',
-  'mechanic': '#84cc16',
-  'sos': '#ef4444',
+  'secure-parking': EARTH.river,
+  'mechanic': EARTH.moss,
+  'sos': EARTH.danger,
 };
 
 const pitStopPinColor: Record<string, string> = {
-  'chai-stall': '#f59e0b',
-  'dhaba': '#ef4444',
-  'momo-point': '#ec4899',
-  'mechanic-shop': '#84cc16',
-  'viewpoint': '#8b5cf6',
-  'fuel-station': '#3b82f6',
-  'camping-spot': '#10b981',
-  'waterfall': '#0ea5e9',
+  'chai-stall': EARTH.amber,
+  'dhaba': EARTH.clay,
+  'momo-point': EARTH.plum,
+  'mechanic-shop': EARTH.moss,
+  'viewpoint': EARTH.slate,
+  'fuel-station': EARTH.ochre,
+  'camping-spot': EARTH.forest,
+  'waterfall': EARTH.river,
 };
 
-const pitStopIcons: Record<string, string> = {
-  'chai-stall': '☕',
-  'dhaba': '🍛',
-  'momo-point': '🥟',
-  'mechanic-shop': '🔧',
-  'viewpoint': '📸',
-  'fuel-station': '⛽',
-  'camping-spot': '⛺',
-  'waterfall': '💧',
+const pitStopIcons: Record<string, LucideIcon> = {
+  'chai-stall': Coffee,
+  'dhaba': UtensilsCrossed,
+  'momo-point': Soup,
+  'mechanic-shop': Wrench,
+  'viewpoint': Camera,
+  'fuel-station': Fuel,
+  'camping-spot': Tent,
+  'waterfall': Droplets,
 };
 
 const sosTypeLabels: Record<string, string> = {
@@ -244,15 +254,15 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       el.className = 'w-4 h-4 rounded-full border-2 border-white shadow-md cursor-pointer hover:scale-125 transition-transform';
       el.style.backgroundColor =
         poi.type === 'nature'
-          ? '#22c55e'
+          ? EARTH.forest
           : poi.type === 'heritage'
-          ? '#f59e0b'
+          ? EARTH.amber
           : poi.type === 'religious'
-          ? '#8b5cf6'
-          : '#3b82f6';
+          ? EARTH.plum
+          : EARTH.river;
 
       const popup = new mapboxgl.Popup({ offset: 10 }).setHTML(
-        `<div class="p-2"><h4 class="font-bold text-xs">${escapeHtml(poi.name)}</h4><p class="text-[10px] text-gray-500 capitalize">${escapeHtml(poi.type.replace('-', ' '))}</p></div>`
+        `<div class="p-2"><h4 class="font-bold text-xs">${escapeHtml(poi.name)}</h4><p class="text-[10px] text-muted-foreground capitalize">${escapeHtml(poi.type.replace('-', ' '))}</p></div>`
       );
 
       const marker = new mapboxgl.Marker({ element: el })
@@ -277,20 +287,20 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         const el = document.createElement('div');
         el.className = 'w-6 h-6 rounded-full border-2 border-white shadow-lg flex items-center justify-center text-xs text-white font-bold cursor-pointer hover:scale-125 transition-transform';
         el.style.backgroundColor = bikerPinColor[poi.type];
-        el.textContent = poi.type === 'secure-parking' ? '🅿️' : poi.type === 'mechanic' ? '🔧' : '⚡';
+        el.innerHTML = iconSvg(poi.type === 'secure-parking' ? SquareParking : poi.type === 'mechanic' ? Wrench : Zap, 12, '#fff');
 
         const typeLabel =
           poi.type === 'secure-parking'
-            ? '🅿️ Secure Parking'
+            ? 'Secure parking'
             : poi.type === 'mechanic'
-            ? '🔧 Verified Mechanic'
-            : '⚡ SOS Point';
+            ? 'Mechanic'
+            : 'SOS point';
 
         const popup = new mapboxgl.Popup({ offset: 12 }).setHTML(
           `<div class="p-2.5 max-w-[200px]">
             <h4 class="font-bold text-xs">${escapeHtml(poi.name)}</h4>
             <p class="text-[11px] font-semibold mt-0.5" style="color:${escapeHtml(bikerPinColor[poi.type])}">${escapeHtml(typeLabel)}</p>
-            <p class="text-[10px] text-gray-600 mt-1">${escapeHtml(poi.description)}</p>
+            <p class="text-[10px] text-muted-foreground mt-1">${escapeHtml(poi.description)}</p>
           </div>`
         );
 
@@ -315,28 +325,28 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
     if (showPitStops && pitStops.length > 0) {
       pitStops.forEach((stop) => {
         const el = document.createElement('div');
-        const color = pitStopPinColor[stop.category] || '#f59e0b';
-        const icon = pitStopIcons[stop.category] || '📍';
+        const color = pitStopPinColor[stop.category] || EARTH.amber;
+        const Icon = pitStopIcons[stop.category] || MapPin;
 
         el.className = 'w-6 h-6 rounded-full border-2 border-white shadow-md flex items-center justify-center text-xs cursor-pointer hover:scale-125 transition-transform';
         el.style.backgroundColor = color;
-        el.textContent = icon;
+        el.innerHTML = iconSvg(Icon, 12, '#fff');
 
         const crowdBadge =
           stop.crowd_status === 'peaceful'
-            ? '🟢 Peaceful'
+            ? 'Peaceful right now'
             : stop.crowd_status === 'moderate'
-            ? '🟡 Moderate'
+            ? 'Moderately busy'
             : stop.crowd_status === 'crowded'
-            ? '🔴 Crowded'
+            ? 'Crowded right now'
             : '';
 
         const popup = new mapboxgl.Popup({ offset: 12 }).setHTML(
           `<div class="p-2 max-w-[220px]">
-            <div class="text-xs font-bold">${escapeHtml(icon)} ${escapeHtml(stop.name)}</div>
-            <div class="text-[10px] text-gray-500 capitalize mt-0.5">${escapeHtml(String(stop.category).replace('-', ' '))}</div>
-            ${stop.must_try ? `<div class="text-[10px] text-amber-700 mt-1 font-medium">⭐ ${escapeHtml(stop.must_try)}</div>` : ''}
-            ${crowdBadge ? `<div class="text-[10px] text-gray-600 mt-0.5">${crowdBadge}</div>` : ''}
+            <div class="text-xs font-bold">${escapeHtml(stop.name)}</div>
+            <div class="text-[10px] text-muted-foreground capitalize mt-0.5">${escapeHtml(String(stop.category).replace('-', ' '))}</div>
+            ${stop.must_try ? `<div class="text-[10px] text-primary mt-1 font-medium">Must try: ${escapeHtml(stop.must_try)}</div>` : ''}
+            ${crowdBadge ? `<div class="text-[10px] text-muted-foreground mt-0.5">${crowdBadge}</div>` : ''}
           </div>`
         );
 
@@ -362,8 +372,8 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
     activeSos.forEach((sos) => {
       const el = document.createElement('div');
-      el.className = 'w-7 h-7 rounded-full bg-red-600 border-2 border-amber-300 shadow-xl flex items-center justify-center text-xs text-white font-bold animate-ping cursor-pointer';
-      el.textContent = '🚨';
+      el.className = 'w-7 h-7 rounded-full bg-danger border-2 border-brand shadow-xl flex items-center justify-center text-xs text-danger-foreground font-bold animate-ping cursor-pointer';
+      el.innerHTML = iconSvg(Siren, 14, '#fff');
 
       const marker = new mapboxgl.Marker({ element: el })
         .setLngLat([sos.lng, sos.lat])
@@ -508,7 +518,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-1.5 text-xs font-semibold">
-            <Coffee className="h-3.5 w-3.5 text-amber-500" />
+            <Coffee className="h-3.5 w-3.5 text-primary" />
             <span>Pit Stops</span>
           </div>
           <Switch checked={showPitStops} onCheckedChange={setShowPitStops} />
@@ -521,7 +531,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
             className="w-full h-7 text-xs mt-1"
             onClick={() => setSosDropMode(!sosDropMode)}
           >
-            <AlertTriangle className="h-3.5 w-3.5 mr-1 text-red-500" />
+            <AlertTriangle className="h-3.5 w-3.5 mr-1 text-danger" />
             {sosDropMode ? 'Cancel SOS Pin' : 'Drop SOS Beacon'}
           </Button>
         )}
@@ -547,11 +557,11 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="breakdown">🔧 Mechanical Breakdown</SelectItem>
-                  <SelectItem value="medical">🚑 Medical Emergency</SelectItem>
-                  <SelectItem value="fuel">⛽ Out of Fuel</SelectItem>
-                  <SelectItem value="accident">💥 Road Accident</SelectItem>
-                  <SelectItem value="other">⚠️ Other</SelectItem>
+                  <SelectItem value="breakdown">Mechanical breakdown</SelectItem>
+                  <SelectItem value="medical">Medical emergency</SelectItem>
+                  <SelectItem value="fuel">Out of fuel</SelectItem>
+                  <SelectItem value="accident">Road accident</SelectItem>
+                  <SelectItem value="other">Other</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -602,7 +612,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       {mapError && (
         <div className="absolute inset-0 flex items-center justify-center bg-background/95 p-6 text-center z-30">
           <div className="max-w-md space-y-2">
-            <AlertCircle className="h-10 w-10 text-amber-500 mx-auto" />
+            <AlertCircle className="h-10 w-10 text-primary mx-auto" />
             <p className="text-base font-semibold text-foreground">Map unavailable</p>
             <p className="text-xs text-muted-foreground">{mapError}</p>
           </div>

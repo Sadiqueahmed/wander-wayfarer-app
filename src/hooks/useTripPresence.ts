@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from "react";
+import { CATEGORICAL } from "@/lib/palette";
 import { supabase } from "@/integrations/supabase/client";
 import { recordRealtime } from "@/lib/observability";
 
@@ -22,8 +23,7 @@ export type ItineraryEdit =
   | { type: "update-day"; dayId: string; patch: any; by: PresenceUser; at: number };
 
 const PALETTE = [
-  "#ef4444", "#f97316", "#eab308", "#22c55e",
-  "#06b6d4", "#3b82f6", "#8b5cf6", "#ec4899",
+  ...CATEGORICAL,
 ];
 
 function colorFor(id: string) {

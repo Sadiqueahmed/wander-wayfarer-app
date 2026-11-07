@@ -79,7 +79,7 @@ export function useTripAI(state: TripState) {
       if (data?.optimized_waypoints) {
         state.setWaypoints(data.optimized_waypoints);
         toast({
-          title: '✨ Route Optimized!',
+          title: 'Route optimised',
           description:
             data.reasoning || 'Your route has been optimized for efficiency.',
         });
@@ -184,7 +184,7 @@ export function useTripAI(state: TripState) {
           setGeneratingItinerary(false);
           itineraryAbortRef.current = null;
           toast({
-            title: '✨ Itinerary Generated!',
+            title: 'Itinerary ready',
             description: `Created a ${final.days?.length || 0}-day detailed plan for your trip`,
           });
         },
@@ -241,7 +241,7 @@ export function useTripAI(state: TripState) {
       if (data) {
         setAiRecommendations(data);
         toast({
-          title: '✨ NE Recommendations Ready!',
+          title: 'Recommendations ready',
           description: `Found ${data.recommendations?.length || 0} Northeast India destinations for you`,
         });
       }
@@ -296,7 +296,7 @@ export function useTripAI(state: TripState) {
       if (data) {
         setAiBudget(data);
         toast({
-          title: '✨ Budget Breakdown Ready!',
+          title: 'Budget ready',
           description: `Total estimated: ₹${data.total_estimated_cost?.toLocaleString() || 0}`,
         });
       }

@@ -3,6 +3,12 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Smile } from "lucide-react";
 import { REACTION_META, ReactionType, usePostReactions } from "@/hooks/useReactions";
+import { cn } from "@/lib/utils";
+
+const ReactionIcon = ({ type, className }: { type: ReactionType; className?: string }) => {
+  const { icon: Icon, color } = REACTION_META[type];
+  return <Icon className={cn(color, className)} fill="currentColor" fillOpacity={0.15} aria-hidden="true" />;
+};
 
 interface Props {
   postId: string;
@@ -45,11 +51,13 @@ const ReactionBar = ({ postId }: Props) => {
           }}
         >
           {mine ? (
-            <span className="text-base leading-none">{REACTION_META[mine].emoji}</span>
+            <ReactionIcon type={mine} className="h-4 w-4" />
           ) : topThree.length ? (
             <span className="flex -space-x-1">
               {topThree.map(([t]) => (
-                <span key={t} className="text-sm leading-none">{REACTION_META[t].emoji}</span>
+                <span key={t} className="flex h-5 w-5 items-center justify-center rounded-full bg-card ring-1 ring-border">
+                  <ReactionIcon type={t} className="h-3 w-3" />
+                </span>
               ))}
             </span>
           ) : (
@@ -64,12 +72,13 @@ const ReactionBar = ({ postId }: Props) => {
             key={t}
             type="button"
             onClick={() => handlePick(t)}
-            className={`text-2xl hover:scale-125 transition-transform p-1 rounded ${
+            aria-label={REACTION_META[t].label}
+            className={`flex h-9 w-9 items-center justify-center hover:scale-125 transition-transform rounded ${
               mine === t ? "bg-primary/10" : ""
             }`}
             title={REACTION_META[t].label}
           >
-            {REACTION_META[t].emoji}
+            <ReactionIcon type={t} className="h-5 w-5" />
           </button>
         ))}
       </PopoverContent>

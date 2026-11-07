@@ -1,5 +1,5 @@
 import { Badge } from "@/components/ui/badge";
-import { Car, Plane, RefreshCw } from "lucide-react";
+import { Car, Plane, RefreshCw, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { STATUS_CONFIG, MAJOR_HIGHWAYS } from "./constants";
 import LoadingSkeleton from "./LoadingSkeleton";
@@ -71,7 +71,7 @@ const InfrastructureHealthTab = ({ liveData, loading, onRefresh }: Infrastructur
                     <p className="text-xs text-muted-foreground mt-0.5">{hw.statusText}</p>
                     {hw.trafficDuration && hw.normalDuration && (
                       <p className="text-xs text-muted-foreground mt-0.5">
-                        🕐 {hw.trafficDuration} (normally {hw.normalDuration})
+                        <Clock className="inline h-3 w-3 mr-1" aria-hidden="true" />{hw.trafficDuration} (normally {hw.normalDuration})
                       </p>
                     )}
                     <div className="flex items-center gap-1 mt-1.5">
@@ -94,7 +94,7 @@ const InfrastructureHealthTab = ({ liveData, loading, onRefresh }: Infrastructur
       )}
 
       <p className="text-xs text-muted-foreground text-center pt-1">
-        🛣️ Major highway status — helps decide flight vs. drive
+        Major highway status — helps decide flight vs. drive
       </p>
     </div>
   );

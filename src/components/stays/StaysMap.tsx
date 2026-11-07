@@ -4,6 +4,7 @@
  * "stays in view".
  */
 import { useEffect, useRef, useState } from "react";
+import { EARTH } from "@/lib/palette";
 import mapboxgl from "mapbox-gl";
 import 'mapbox-gl/dist/mapbox-gl.css';
 import type { FeatureCollection, Point } from "geojson";
@@ -17,9 +18,9 @@ import {
 import { STAY_TYPES, type Stay, type StayType } from "@/types/stay";
 
 const SOURCE_ID = "stays";
-const AMBER = "#D97706";
-const ESPRESSO = "#14120F";
-const PAPER = "#FAF7F2";
+const AMBER = EARTH.amber;
+const ESPRESSO = EARTH.espresso;
+const PAPER = EARTH.paper;
 
 type StayProps = { id: string; name: string; place: string; type: string };
 
@@ -47,13 +48,13 @@ function popupNode(p: StayProps): HTMLElement {
   root.style.cssText = `font-family: inherit; color: ${ESPRESSO}; min-width: 160px;`;
   const type = document.createElement("div");
   type.textContent = p.type;
-  type.style.cssText = "font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: #B45309;";
+  type.style.cssText = "font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: hsl(var(--primary));";
   const name = document.createElement("div");
   name.textContent = p.name;
   name.style.cssText = "font-size: 13px; font-weight: 600; margin-top: 2px;";
   const place = document.createElement("div");
   place.textContent = p.place;
-  place.style.cssText = "font-size: 11px; color: rgba(20,18,15,.55); margin-top: 1px;";
+  place.style.cssText = "font-size: 11px; color: hsl(var(--foreground) / .55); margin-top: 1px;";
   root.append(type, name, place);
   return root;
 }
@@ -206,7 +207,7 @@ const StaysMap = ({ stays, onVisibleChange }: Props) => {
     return (
       <div
         className="h-[420px] rounded-2xl flex items-center justify-center text-sm px-6 text-center"
-        style={{ background: "rgba(20, 18, 15, 0.04)", color: "rgba(20, 18, 15, 0.5)" }}
+        style={{ background: "hsl(var(--foreground) / 0.04)", color: "hsl(var(--muted-foreground))" }}
       >
         {deviceError
           ? "This browser couldn't start the interactive map (WebGL is off or unsupported). The stays list below still works."
@@ -219,7 +220,7 @@ const StaysMap = ({ stays, onVisibleChange }: Props) => {
     <div
       ref={containerRef}
       className="h-[420px] sm:h-[480px] w-full rounded-2xl overflow-hidden"
-      style={{ border: "1px solid rgba(20, 18, 15, 0.08)" }}
+      style={{ border: "1px solid hsl(var(--foreground) / 0.08)" }}
       aria-label="Map of Northeast stays"
     />
   );

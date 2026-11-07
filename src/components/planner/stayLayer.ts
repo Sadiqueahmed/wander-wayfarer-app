@@ -4,6 +4,7 @@
  * All popup text uses textContent, since stay names are user-submitted.
  */
 import mapboxgl from "mapbox-gl";
+import { EARTH } from "@/lib/palette";
 import type { FeatureCollection, Point } from "geojson";
 import { STAY_TYPES, NETWORK_LABELS, type Stay, type StayType, type NetworkReliability } from "@/types/stay";
 
@@ -14,9 +15,9 @@ const POINT_LAYER = "tripweave-stay-point";
 const ICON_LAYER = "tripweave-stay-icon";
 const BED_IMAGE = "tripweave-bed";
 
-const AMBER = "#D97706";
-const ESPRESSO = "#14120F";
-const PAPER = "#FAF7F2";
+const AMBER = EARTH.amber;
+const ESPRESSO = EARTH.espresso;
+const PAPER = EARTH.paper;
 
 /** Lucide "bed-double" glyph, rasterised once for the symbol layer. */
 const BED_SVG =
@@ -62,9 +63,9 @@ function popupNode(stay: Stay, handlers: StayLayerHandlers, close: () => void): 
   const typeLabel = STAY_TYPES[stay.stay_type as StayType] ?? "Stay";
   const tag = stay.status === "pending" ? " · Pending review" : "";
   root.append(
-    el("div", "font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#B45309;", typeLabel + tag),
+    el("div", "font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:hsl(var(--primary));", typeLabel + tag),
     el("div", "font-size:13px;font-weight:600;margin-top:2px;", stay.name),
-    el("div", "font-size:11px;color:rgba(20,18,15,.55);margin-top:1px;", `${stay.village}, ${stay.state}`),
+    el("div", "font-size:11px;color:hsl(var(--foreground) / .55);margin-top:1px;", `${stay.village}, ${stay.state}`),
   );
 
   if (stay.price_min != null) {
@@ -88,7 +89,7 @@ function popupNode(stay: Stay, handlers: StayLayerHandlers, close: () => void): 
       el(
         "span",
         `font-size:10px;padding:2px 6px;border-radius:5px;${
-          on ? "background:rgba(217,119,6,.1);color:#B45309;" : "background:rgba(20,18,15,.04);color:rgba(20,18,15,.35);text-decoration:line-through;"
+          on ? "background:hsl(var(--brand) / .1);color:hsl(var(--primary));" : "background:hsl(var(--foreground) / .04);color:hsl(var(--foreground) / .35);text-decoration:line-through;"
         }`,
         label,
       ),
@@ -104,12 +105,12 @@ function popupNode(stay: Stay, handlers: StayLayerHandlers, close: () => void): 
   const phone = stay.host_phone ? digitsOnly(stay.host_phone) : "";
   const whatsapp = stay.host_whatsapp ? digitsOnly(stay.host_whatsapp) : "";
   if (canContact && phone) {
-    const a = el("a", `${btnCss}border:1px solid rgba(20,18,15,.12);color:${ESPRESSO};`, "Call");
+    const a = el("a", `${btnCss}border:1px solid hsl(var(--foreground) / .12);color:hsl(var(--foreground));`, "Call");
     a.href = `tel:+${phone}`;
     actions.append(a);
   }
   if (canContact && whatsapp) {
-    const a = el("a", `${btnCss}border:1px solid rgba(20,18,15,.12);color:${ESPRESSO};`, "WhatsApp");
+    const a = el("a", `${btnCss}border:1px solid hsl(var(--foreground) / .12);color:hsl(var(--foreground));`, "WhatsApp");
     a.href = `https://wa.me/${whatsapp}`;
     a.target = "_blank";
     a.rel = "noopener noreferrer";
@@ -120,7 +121,7 @@ function popupNode(stay: Stay, handlers: StayLayerHandlers, close: () => void): 
     const added = handlers.isAdded(stay);
     const b = el(
       "button",
-      `${btnCss}border:none;${added ? "background:rgba(20,18,15,.06);color:rgba(20,18,15,.45);cursor:default;" : `background:${ESPRESSO};color:${PAPER};`}`,
+      `${btnCss}border:none;${added ? "background:hsl(var(--foreground) / .06);color:hsl(var(--foreground) / .45);cursor:default;" : "background:hsl(var(--secondary));color:hsl(var(--secondary-foreground));"}`,
       added ? "Added to trip" : "Add as night halt",
     );
     b.type = "button";
@@ -136,7 +137,7 @@ function popupNode(stay: Stay, handlers: StayLayerHandlers, close: () => void): 
     root.append(
       el(
         "div",
-        "font-size:10px;color:rgba(20,18,15,.45);margin-top:6px;",
+        "font-size:10px;color:hsl(var(--foreground) / .45);margin-top:6px;",
         "Contact shown once an admin verifies this stay.",
       ),
     );

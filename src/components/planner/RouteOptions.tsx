@@ -4,18 +4,19 @@
  * reasons. Only rendered when there is more than one option.
  */
 import { useQueries } from "@tanstack/react-query";
+import { EARTH } from "@/lib/palette";
 import { Check, ThumbsUp, TriangleAlert, Route as RouteIcon, Loader2 } from "lucide-react";
 import type { RouteData } from "@/types";
 import { routeProfileQuery } from "@/hooks/useRouteIntel";
 import { routeMetrics, compareRoutes } from "@/lib/route-intel/compare";
 import { parseTripDate } from "@/lib/route-intel/daylight";
 
-export const ACTIVE_ROUTE_COLOR = "#D97706";
-export const ALT_ROUTE_COLOR = "#64748B";
+export const ACTIVE_ROUTE_COLOR = EARTH.amber;
+export const ALT_ROUTE_COLOR = EARTH.slate;
 
-const INK = "#14120F";
-const MUTED = "rgba(20, 18, 15, 0.5)";
-const FAINT = "rgba(20, 18, 15, 0.1)";
+const INK = "hsl(var(--foreground))";
+const MUTED = "hsl(var(--muted-foreground))";
+const FAINT = "hsl(var(--border))";
 
 const fmtDur = (min: number) => {
   const h = Math.floor(min / 60);
@@ -69,9 +70,9 @@ const RouteOptions = ({ options, selectedIndex, onSelect, durationFactor, startD
               onClick={() => onSelect(i)}
               className="text-left rounded-xl p-3.5 transition-shadow hover:shadow-md flex flex-col gap-2.5"
               style={{
-                background: "#FFFFFF",
+                background: "hsl(var(--card))",
                 border: `1.5px solid ${active ? ACTIVE_ROUTE_COLOR : FAINT}`,
-                boxShadow: active ? "0 0 0 3px rgba(217, 119, 6, 0.12)" : undefined,
+                boxShadow: active ? "0 0 0 3px hsl(var(--brand) / 0.12)" : undefined,
               }}
             >
               <div className="flex items-start justify-between gap-2">
@@ -123,13 +124,13 @@ const RouteOptions = ({ options, selectedIndex, onSelect, durationFactor, startD
               {(v.pros.length > 0 || v.cons.length > 0) && (
                 <ul className="space-y-1 text-xs leading-snug">
                   {v.pros.map((p) => (
-                    <li key={p} className="flex items-start gap-1.5" style={{ color: "#047857" }}>
+                    <li key={p} className="flex items-start gap-1.5" style={{ color: "hsl(var(--safe))" }}>
                       <ThumbsUp className="h-3.5 w-3.5 mt-px shrink-0" />
                       <span style={{ color: INK }}>{p}</span>
                     </li>
                   ))}
                   {v.cons.map((c) => (
-                    <li key={c} className="flex items-start gap-1.5" style={{ color: "#B45309" }}>
+                    <li key={c} className="flex items-start gap-1.5" style={{ color: "hsl(var(--primary))" }}>
                       <TriangleAlert className="h-3.5 w-3.5 mt-px shrink-0" />
                       <span style={{ color: INK }}>{c}</span>
                     </li>

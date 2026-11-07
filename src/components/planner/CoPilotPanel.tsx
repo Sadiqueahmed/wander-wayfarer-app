@@ -208,7 +208,7 @@ const CoPilotPanel: React.FC<CoPilotPanelProps> = ({ tripContext, onAddStop, onS
 
       {/* No-route notice */}
       {!hasRoute && (
-        <div className="p-4 rounded-xl bg-amber-500/5 border border-amber-500/15 text-sm text-amber-600 dark:text-amber-400 flex items-start gap-2">
+        <div className="p-4 rounded-xl bg-brand/5 border border-brand/15 text-sm text-primary  flex items-start gap-2">
           <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
           Add your start and end locations first so the Co-Pilot can reason about the real route.
         </div>
@@ -250,7 +250,7 @@ const CoPilotPanel: React.FC<CoPilotPanelProps> = ({ tripContext, onAddStop, onS
         {entries.map((e) => (
           <div key={e.id} className={e.role === 'user' ? 'flex justify-end' : 'space-y-2'}>
             {e.role === 'user' ? (
-              <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-gradient-to-r from-primary to-amber-400 text-white px-4 py-2.5 text-sm whitespace-pre-wrap shadow-md">
+              <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-gradient-to-r from-primary to-brand text-white px-4 py-2.5 text-sm whitespace-pre-wrap shadow-md">
                 {e.content}
               </div>
             ) : (
@@ -334,7 +334,7 @@ const CoPilotPanel: React.FC<CoPilotPanelProps> = ({ tripContext, onAddStop, onS
           <Button
             onClick={() => send(input)}
             disabled={!input.trim()}
-            className="rounded-xl h-12 w-12 shrink-0 bg-gradient-to-r from-primary to-amber-400 text-white shadow-md hover:shadow-lg hover:shadow-primary/20"
+            className="rounded-xl h-12 w-12 shrink-0 bg-gradient-to-r from-primary to-brand text-white shadow-md hover:shadow-lg hover:shadow-primary/20"
           >
             <Send className="h-4 w-4" />
           </Button>

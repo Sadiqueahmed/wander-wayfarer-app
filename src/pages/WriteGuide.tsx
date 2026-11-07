@@ -15,7 +15,7 @@ import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, BookOpen, Plus, X } from "lucide-react";
 
 const categories = [
-  { key: "bike-expeditions", label: "Bike Expeditions" },
+  { key: "bike-expeditions", label: "Bike trips" },
   { key: "bike-maintenance", label: "Bike Maintenance" },
   { key: "itinerary", label: "Itineraries" },
   { key: "permits-logistics", label: "Permits & Logistics" },
@@ -94,7 +94,7 @@ const WriteGuide = () => {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <main className="container mx-auto px-4 py-8 max-w-3xl">
+      <div className="container mx-auto px-4 py-8 max-w-3xl">
         <Button variant="ghost" size="sm" className="mb-6" onClick={() => navigate("/guides")}>
           <ArrowLeft className="h-4 w-4 mr-1" /> Back to Guides
         </Button>
@@ -251,7 +251,7 @@ const WriteGuide = () => {
             <Button variant="outline" onClick={() => navigate("/guides")}>Cancel</Button>
           </div>
         </div>
-      </main>
+      </div>
       <Footer />
     </div>
   );

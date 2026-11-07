@@ -23,9 +23,9 @@ function getSeasonLevel(month: number): { level: SeasonLevel; label: string; ico
 }
 
 const SEASON_STYLES: Record<SeasonLevel, { bg: string; dot: string; text: string }> = {
-  optimal: { bg: "bg-emerald-500/12", dot: "bg-emerald-500", text: "text-emerald-300" },
-  challenging: { bg: "bg-amber-500/12", dot: "bg-amber-500", text: "text-amber-300" },
-  extreme: { bg: "bg-red-500/12", dot: "bg-red-500", text: "text-red-300" },
+  optimal: { bg: "bg-safe/12", dot: "bg-safe", text: "text-safe" },
+  challenging: { bg: "bg-brand/12", dot: "bg-brand", text: "text-primary" },
+  extreme: { bg: "bg-danger/12", dot: "bg-danger", text: "text-danger" },
 };
 
 const GuestHero = () => {
@@ -57,18 +57,18 @@ const GuestHero = () => {
           fetchPriority="high"
         />
         {/* Multi-layer depth overlays */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#14120F]/95 via-[#14120F]/45 to-[#14120F]/8" />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#14120F]/55 via-transparent to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-espresso/95 via-espresso/45 to-espresso/8" />
+        <div className="absolute inset-0 bg-gradient-to-r from-espresso/55 via-transparent to-transparent" />
         {/* Warm amber wash */}
-        <div className="absolute inset-0 bg-gradient-to-br from-[#D97706]/6 via-transparent to-[#F59E0B]/4 mix-blend-overlay" />
+        <div className="absolute inset-0 bg-gradient-to-br from-brand/6 via-transparent to-brand/4 mix-blend-overlay" />
       </div>
 
       {/* ── Floating ambient particles ── */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        <div className="absolute top-[18%] left-[12%] w-1.5 h-1.5 rounded-full bg-[#D97706]/25 animate-float" style={{ animationDelay: "0s" }} />
-        <div className="absolute top-[28%] right-[18%] w-1 h-1 rounded-full bg-[#F59E0B]/20 animate-float" style={{ animationDelay: "2.5s" }} />
+        <div className="absolute top-[18%] left-[12%] w-1.5 h-1.5 rounded-full bg-brand/25 animate-float" style={{ animationDelay: "0s" }} />
+        <div className="absolute top-[28%] right-[18%] w-1 h-1 rounded-full bg-brand/20 animate-float" style={{ animationDelay: "2.5s" }} />
         <div className="absolute top-[14%] right-[40%] w-1 h-1 rounded-full bg-white/15 animate-float" style={{ animationDelay: "5s" }} />
-        <div className="absolute bottom-[35%] left-[35%] w-2 h-2 rounded-full bg-[#D97706]/15 animate-float-slow" />
+        <div className="absolute bottom-[35%] left-[35%] w-2 h-2 rounded-full bg-brand/15 animate-float-slow" />
       </div>
 
       <div className="relative z-10 container mx-auto px-4 sm:px-6 lg:px-8 pb-14 lg:pb-20 pt-32 w-full">
@@ -76,7 +76,7 @@ const GuestHero = () => {
           {/* Eyebrow */}
           <motion.div {...fadeUp(0.15)} className="flex items-center gap-3 mb-7">
             <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/[0.06] backdrop-blur-md border border-white/[0.08] text-[10px] font-semibold tracking-[0.14em] uppercase text-white/70">
-              <Compass className="h-3.5 w-3.5 text-[#D97706]" />
+              <Compass className="h-3.5 w-3.5 text-primary" />
               Northeast India · Eight States · Permits Handled
             </span>
           </motion.div>
@@ -92,7 +92,7 @@ const GuestHero = () => {
               <em
                 className="not-italic font-display"
                 style={{
-                  background: "linear-gradient(135deg, #D97706, #F59E0B)",
+                  background: "linear-gradient(135deg, hsl(var(--brand)), hsl(var(--brand)))",
                   WebkitBackgroundClip: "text",
                   WebkitTextFillColor: "transparent",
                 }}
@@ -117,7 +117,7 @@ const GuestHero = () => {
             {...fadeUp(0.55)}
             className="relative max-w-2xl rounded-2xl border border-white/[0.08] p-5 sm:p-6"
             style={{
-              background: "rgba(20, 18, 15, 0.65)",
+              background: "hsl(var(--foreground) / 0.65)",
               backdropFilter: "blur(24px) saturate(1.4)",
               WebkitBackdropFilter: "blur(24px) saturate(1.4)",
             }}
@@ -142,7 +142,7 @@ const GuestHero = () => {
                 onClick={handleSearch}
                 className="h-11 px-6 rounded-xl font-semibold text-sm gap-2 whitespace-nowrap"
                 style={{
-                  background: "linear-gradient(135deg, #D97706, #B45309)",
+                  background: "linear-gradient(135deg, hsl(var(--brand)), hsl(var(--primary)))",
                   color: "#fff",
                   border: "none",
                 }}

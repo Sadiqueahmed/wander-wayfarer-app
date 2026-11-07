@@ -319,7 +319,7 @@ const TripCard = ({ trip, variant, userId, onUpdate }: TripCardProps) => {
                 </a>
               </Button>
               <Badge variant="outline" className="bg-safe/10 text-safe border-safe/30 animate-pulse">
-                🟢 In Progress
+                In progress
               </Badge>
             </>
           )}

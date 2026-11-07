@@ -121,7 +121,7 @@ export function useRidePlans() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["ride-plans"] });
-      toast.success("Ride created! Pack is open 🏍️");
+      toast.success("Ride created. Others can join now.");
     },
     onError: (err: any) => toast.error(err.message),
   });
@@ -139,7 +139,7 @@ export function useRidePlans() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["ride-plans"] });
-      toast.success("You joined the pack! 🤘");
+      toast.success("You joined the ride");
     },
     onError: (err: any) => {
       if (err.message?.includes("duplicate")) {

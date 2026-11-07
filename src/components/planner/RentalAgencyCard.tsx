@@ -17,7 +17,7 @@ const RentalAgencyCard = ({ agency }: Props) => {
   };
 
   const categoryLabel =
-    agency.category === "car" ? "🚗 Cars" : agency.category === "bike" ? "🏍️ Bikes" : "🚗 Cars & 🏍️ Bikes";
+    agency.category === "car" ? "Cars" : agency.category === "bike" ? "Bikes" : "Cars & bikes";
 
   return (
     <Card className="overflow-hidden hover:shadow-md transition-shadow border-border/60">

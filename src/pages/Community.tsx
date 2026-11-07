@@ -31,7 +31,7 @@ interface PillarDef {
 }
 
 const PILLARS: PillarDef[] = [
-  { key: "feed", label: "Expedition Feed", shortLabel: "Feed", icon: Compass },
+  { key: "feed", label: "Feed", shortLabel: "Feed", icon: Compass },
   { key: "rides", label: "Rides & Groups", shortLabel: "Rides", icon: Bike },
 ];
 
@@ -49,14 +49,14 @@ const Community = () => {
   };
 
   return (
-    <div className="min-h-screen" style={{ background: "#FAF7F2" }}>
+    <div className="min-h-screen" style={{ background: "hsl(var(--background))" }}>
       <SEO
-        title="The Community Hearth — TripWeave"
+        title="Community — TripWeave"
         description="Pull up a stool by the fire. Share road stories and join group rides across all 8 Northeast states."
       />
       <Header />
 
-      <main className="container mx-auto px-4 sm:px-6 lg:px-8 pt-20 sm:pt-24 lg:pt-28 pb-12 sm:pb-16 max-w-5xl space-y-6">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 pt-20 sm:pt-24 lg:pt-28 pb-12 sm:pb-16 max-w-5xl space-y-6">
         {/* 1. Cultural Greeting Banner */}
         <HearthGreeting />
 
@@ -69,7 +69,7 @@ const Community = () => {
         >
           <div
             className="flex items-center gap-1 p-1 rounded-xl overflow-x-auto scrollbar-hide"
-            style={{ background: "rgba(20, 18, 15, 0.04)" }}
+            style={{ background: "hsl(var(--foreground) / 0.04)" }}
           >
             {PILLARS.map(({ key, label, shortLabel, icon: Icon }) => {
               const isActive = activePillar === key;
@@ -79,9 +79,9 @@ const Community = () => {
                   onClick={() => setActivePillar(key)}
                   className="flex-1 min-w-0 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition-all whitespace-nowrap"
                   style={{
-                    background: isActive ? "#FFFFFF" : "transparent",
-                    color: isActive ? "#14120F" : "rgba(20, 18, 15, 0.45)",
-                    boxShadow: isActive ? "0 1px 3px rgba(20, 18, 15, 0.08)" : "none",
+                    background: isActive ? "hsl(var(--card))" : "transparent",
+                    color: isActive ? "hsl(var(--foreground))" : "hsl(var(--muted-foreground))",
+                    boxShadow: isActive ? "0 1px 3px hsl(var(--espresso) / 0.08)" : "none",
                   }}
                 >
                   <Icon className="h-4 w-4 shrink-0" />
@@ -102,15 +102,15 @@ const Community = () => {
         >
           {renderPillar()}
         </motion.div>
-      </main>
+      </div>
 
       {/* Northeast Scout FAB */}
       <motion.button
         onClick={() => setScoutOpen(true)}
-        aria-label="Scout Report"
+        aria-label="Share a tip"
         className="fixed fab-offset-2 right-4 md:right-6 z-40 flex items-center gap-2 h-12 px-4 sm:px-5 rounded-full shadow-lg transition-all hover:shadow-xl"
         style={{
-          background: "linear-gradient(135deg, #D97706 0%, #F59E0B 100%)",
+          background: "linear-gradient(135deg, hsl(var(--brand)) 0%, hsl(var(--brand)) 100%)",
           color: "#FFFFFF",
         }}
         initial={{ opacity: 0, scale: 0.8, y: 20 }}
@@ -120,7 +120,7 @@ const Community = () => {
         whileTap={{ scale: 0.96 }}
       >
         <Plus className="h-4 w-4" />
-        <span className="text-sm font-medium hidden sm:inline">Scout Report</span>
+        <span className="text-sm font-medium hidden sm:inline">Share a tip</span>
       </motion.button>
 
       {/* Scout Modal */}

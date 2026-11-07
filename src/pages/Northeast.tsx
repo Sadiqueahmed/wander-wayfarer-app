@@ -46,9 +46,9 @@ const Northeast = () => {
   ];
 
   const experiences = [
-    { title: "Wildlife Safaris", description: "Spot one-horned rhinos, tigers, and elephants", icon: TreePine, locations: ["Kaziranga", "Manas", "Nameri"], accent: "from-emerald-500/15 to-green-500/15" },
-    { title: "Cultural Immersion", description: "Experience unique tribal cultures and traditions", icon: Users, locations: ["Ziro Valley", "Majuli", "Kohima"], accent: "from-amber-500/15 to-amber-500/15" },
-    { title: "Adventure Trekking", description: "Trek through pristine mountains and valleys", icon: Mountain, locations: ["Tawang", "Dzukou Valley", "Mechuka"], accent: "from-sky-500/15 to-blue-500/15" },
+    { title: "Wildlife Safaris", description: "Spot one-horned rhinos, tigers, and elephants", icon: TreePine, locations: ["Kaziranga", "Manas", "Nameri"], accent: "from-safe/15 to-safe/15" },
+    { title: "Cultural Immersion", description: "Experience unique tribal cultures and traditions", icon: Users, locations: ["Ziro Valley", "Majuli", "Kohima"], accent: "from-brand/15 to-brand/15" },
+    { title: "Adventure Trekking", description: "Trek through pristine mountains and valleys", icon: Mountain, locations: ["Tawang", "Dzukou Valley", "Mechuka"], accent: "from-river/15 to-river/15" },
     { title: "Photography Tours", description: "Capture stunning landscapes and wildlife", icon: Camera, locations: ["Shillong", "Tawang", "Kaziranga"], accent: "from-river/15 to-river/15" },
   ];
 
@@ -62,7 +62,7 @@ const Northeast = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2]">
+    <div className="min-h-screen bg-background">
       <SEO
         title="Northeast India — Cultures, Pit Stops & Permits"
         description="Discover the Seven Sisters: cultural maps, biker pit stops, checkpoints and ILP gates across Northeast India."
@@ -70,11 +70,11 @@ const Northeast = () => {
       <Header />
 
       {/* ═══ Hero — Deep forest-jade ═══ */}
-      <section className="relative py-24 sm:py-28 lg:py-32 px-4 bg-gradient-to-br from-[#0a1f15] via-[#0f2a1c] to-[#142018] overflow-hidden">
+      <section className="relative py-24 sm:py-28 lg:py-32 px-4 bg-gradient-to-br from-espresso via-forest/40 to-espresso overflow-hidden">
         {/* Decorative grain overlay */}
         <div className="absolute inset-0 opacity-[0.04]" style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg viewBox=\'0 0 256 256\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'noise\'%3E%3CfeTurbulence baseFrequency=\'0.9\' numOctaves=\'4\' stitchTiles=\'stitch\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23noise)\' opacity=\'1\'/%3E%3C/svg%3E")' }} />
         {/* Subtle radial glow */}
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_50%_40%,rgba(52,211,153,0.08),transparent)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_50%_40%,hsl(var(--forest)/0.1),transparent)]" />
 
         <motion.div
           className="max-w-4xl mx-auto text-center relative z-10"
@@ -83,23 +83,23 @@ const Northeast = () => {
           variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.12 } } }}
         >
           <motion.div variants={fadeUp}>
-            <Badge className="mb-4 gap-1.5 bg-emerald-500/10 text-emerald-300 border border-emerald-400/20 backdrop-blur-sm text-[10px] tracking-[0.2em] uppercase font-semibold px-3 py-1">
+            <Badge className="mb-4 gap-1.5 bg-safe/10 text-safe border border-safe/20 backdrop-blur-sm text-[10px] tracking-[0.2em] uppercase font-semibold px-3 py-1">
               <Compass className="h-3 w-3" /> Eight States · India's Last Frontier
             </Badge>
           </motion.div>
 
           <motion.h1 variants={fadeUp} className="font-display text-4xl sm:text-5xl lg:text-6xl text-white mb-4 leading-[1.1]">
-            Discover <span className="italic text-emerald-300/90">Northeast India</span>
+            Discover <span className="italic text-safe/90">Northeast India</span>
           </motion.h1>
 
-          <motion.p variants={fadeUp} className="text-stone-400 text-base sm:text-lg max-w-2xl mx-auto mb-10 leading-relaxed">
+          <motion.p variants={fadeUp} className="text-muted-foreground text-base sm:text-lg max-w-2xl mx-auto mb-10 leading-relaxed">
             Beyond tourist trails — experience the sounds, flavors, and secret paths of India's most extraordinary region
           </motion.p>
 
           <motion.div variants={fadeUp} className="flex gap-3 sm:gap-4 justify-center flex-wrap">
             <Button
               size="lg"
-              className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-full px-8 shadow-lg shadow-emerald-900/30"
+              className="bg-safe hover:bg-safe text-safe-foreground rounded-full px-8 shadow-lg shadow-safe/30"
               onClick={() => navigate("/plan")}
             >
               Plan Your Journey
@@ -107,7 +107,7 @@ const Northeast = () => {
             <Button
               size="lg"
               variant="outline"
-              className="border-stone-600 text-stone-300 hover:bg-white/5 hover:text-white rounded-full px-8"
+              className="border-foreground/20 text-muted-foreground hover:bg-white/5 hover:text-white rounded-full px-8"
               onClick={() => navigate("/guides")}
             >
               Read Guides
@@ -124,7 +124,7 @@ const Northeast = () => {
             ].map((s) => (
               <div key={s.l} className="text-center">
                 <div className="text-2xl sm:text-3xl font-display text-white">{s.n}</div>
-                <div className="text-[10px] tracking-[0.2em] uppercase text-stone-500 mt-0.5">{s.l}</div>
+                <div className="text-[10px] tracking-[0.2em] uppercase text-muted-foreground mt-0.5">{s.l}</div>
               </div>
             ))}
           </motion.div>
@@ -132,7 +132,7 @@ const Northeast = () => {
       </section>
 
       {/* ═══ Quick Jump Nav — Frosted sticky pill bar ═══ */}
-      <nav className="sticky top-0 z-30 bg-[#FAF7F2]/90 backdrop-blur-md border-b border-stone-200/80">
+      <nav className="sticky top-0 z-30 bg-background/90 backdrop-blur-md border-b border-border/80">
         <div className="max-w-6xl mx-auto px-4 py-2.5 overflow-x-auto">
           <div className="flex gap-1.5 min-w-max justify-start sm:justify-center">
             {sections.map((s) => {
@@ -140,7 +140,7 @@ const Northeast = () => {
               return (
                 <button
                   key={s.id}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium text-stone-500 hover:text-[#0a1f15] hover:bg-emerald-50 transition-all duration-200 whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium text-muted-foreground hover:text-forest hover:bg-forest/10 transition-all duration-200 whitespace-nowrap shrink-0"
                   onClick={() => document.getElementById(s.id)?.scrollIntoView({ behavior: "smooth" })}
                 >
                   <Icon className="h-3.5 w-3.5" />
@@ -153,7 +153,7 @@ const Northeast = () => {
       </nav>
 
       {/* ═══ 2. Cultural Map ═══ */}
-      <section id="cultural-map" className="py-20 bg-[#F5F0EA]">
+      <section id="cultural-map" className="py-20 bg-muted">
         <div className="max-w-6xl mx-auto px-4">
           <motion.div
             className="text-center mb-12"
@@ -162,14 +162,14 @@ const Northeast = () => {
             viewport={{ once: true, margin: "-60px" }}
             variants={fadeUp}
           >
-            <p className="text-[10px] tracking-[0.25em] uppercase font-semibold text-stone-400 mb-2">Interactive Explorer</p>
-            <h2 className="font-display text-3xl sm:text-4xl text-[#14120F] mb-3">Cultural & Tribal Map</h2>
-            <p className="text-stone-500 text-base sm:text-lg max-w-2xl mx-auto leading-relaxed">
+            <p className="text-[10px] tracking-[0.25em] uppercase font-semibold text-muted-foreground mb-2">Interactive Explorer</p>
+            <h2 className="font-display text-3xl sm:text-4xl text-foreground mb-3">Cultural & Tribal Map</h2>
+            <p className="text-muted-foreground text-base sm:text-lg max-w-2xl mx-auto leading-relaxed">
               Toggle tribal boundaries and discover live & upcoming festivals across the Seven Sisters and Sikkim
             </p>
           </motion.div>
           <motion.div
-            className="bg-white rounded-2xl shadow-sm border border-stone-200/60 overflow-hidden"
+            className="bg-card rounded-2xl shadow-sm border border-border/60 overflow-hidden"
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
@@ -181,15 +181,15 @@ const Northeast = () => {
       </section>
 
       {/* ═══ Language Helper — Collapsible ═══ */}
-      <section className="py-14 bg-[#FAF7F2]">
+      <section className="py-14 bg-background">
         <div className="max-w-6xl mx-auto px-4">
           <details className="group">
-            <summary className="flex items-center justify-between cursor-pointer list-none rounded-2xl border border-stone-200/80 bg-white p-5 hover:shadow-sm transition-all duration-200">
+            <summary className="flex items-center justify-between cursor-pointer list-none rounded-2xl border border-border/80 bg-card p-5 hover:shadow-sm transition-all duration-200">
               <div>
-                <h2 className="font-display text-xl text-[#14120F]">Language & Etiquette Helper</h2>
-                <p className="text-sm text-stone-400 mt-0.5">Essential phrases with audio pronunciation and cultural etiquette</p>
+                <h2 className="font-display text-xl text-foreground">Language & Etiquette Helper</h2>
+                <p className="text-sm text-muted-foreground mt-0.5">Essential phrases with audio pronunciation and cultural etiquette</p>
               </div>
-              <span className="text-stone-400 text-sm group-open:rotate-180 transition-transform duration-300">▼</span>
+              <span className="text-muted-foreground text-sm group-open:rotate-180 transition-transform duration-300">▼</span>
             </summary>
             <div className="mt-4">
               <LanguageEtiquetteHelper />
@@ -209,7 +209,7 @@ const Northeast = () => {
       </div>
 
       {/* ═══ 4b. ILP Check Gates Map ═══ */}
-      <section id="ilp-gates" className="py-20 bg-[#F5F0EA]">
+      <section id="ilp-gates" className="py-20 bg-muted">
         <div className="max-w-6xl mx-auto px-4">
           <motion.div
             className="text-center mb-10"
@@ -218,11 +218,11 @@ const Northeast = () => {
             viewport={{ once: true, margin: "-60px" }}
             variants={fadeUp}
           >
-            <Badge className="mb-3 gap-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200/60 text-[10px] tracking-[0.15em] uppercase font-semibold">
+            <Badge className="mb-3 gap-1.5 bg-safe/10 text-safe border border-safe/60 text-[10px] tracking-[0.15em] uppercase font-semibold">
               <ShieldCheck className="h-3 w-3" /> Official ILP Data
             </Badge>
-            <h2 className="font-display text-3xl sm:text-4xl text-[#14120F] mb-3">Map of ILP Check Gates</h2>
-            <p className="text-stone-500 text-base sm:text-lg max-w-2xl mx-auto leading-relaxed">
+            <h2 className="font-display text-3xl sm:text-4xl text-foreground mb-3">Map of ILP Check Gates</h2>
+            <p className="text-muted-foreground text-base sm:text-lg max-w-2xl mx-auto leading-relaxed">
               Switch between Arunachal Pradesh and Nagaland to see every Inner Line Permit check gate, the tourist towns
               each gate opens up and the offices authorised to issue permits. Search, filter by district and get
               turn-by-turn directions to the gate on your route.
@@ -235,7 +235,7 @@ const Northeast = () => {
 
 
       {/* ═══ 5. Destinations Grid ═══ */}
-      <section id="destinations" className="py-20 bg-[#FAF7F2]">
+      <section id="destinations" className="py-20 bg-background">
         <div className="max-w-6xl mx-auto px-4">
           <motion.div
             className="text-center mb-14"
@@ -244,9 +244,9 @@ const Northeast = () => {
             viewport={{ once: true, margin: "-60px" }}
             variants={fadeUp}
           >
-            <p className="text-[10px] tracking-[0.25em] uppercase font-semibold text-stone-400 mb-2">Curated Collection</p>
-            <h2 className="font-display text-3xl sm:text-4xl text-[#14120F] mb-3">Top Destinations</h2>
-            <p className="text-stone-500 text-base sm:text-lg">Must-visit places in Northeast India</p>
+            <p className="text-[10px] tracking-[0.25em] uppercase font-semibold text-muted-foreground mb-2">Curated Collection</p>
+            <h2 className="font-display text-3xl sm:text-4xl text-foreground mb-3">Top Destinations</h2>
+            <p className="text-muted-foreground text-base sm:text-lg">Must-visit places in Northeast India</p>
           </motion.div>
 
           <motion.div
@@ -258,7 +258,7 @@ const Northeast = () => {
           >
             {destinations.map((destination, idx) => (
               <motion.div key={destination.id} variants={cardVariants}>
-                <Card className="overflow-hidden group bg-white border border-stone-200/60 shadow-sm hover:shadow-md transition-all duration-300 rounded-2xl">
+                <Card className="overflow-hidden group bg-card border border-border/60 shadow-sm hover:shadow-md transition-all duration-300 rounded-2xl">
                   <div className="relative cursor-pointer overflow-hidden" onClick={() => openLightbox(idx)}>
                     <img
                       src={destination.image}
@@ -267,24 +267,24 @@ const Northeast = () => {
                       loading="lazy"
                       decoding="async"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
+                    <div className="absolute inset-0 bg-gradient-to-t from-espresso/30 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
                       <ZoomIn className="h-8 w-8 text-white drop-shadow-lg" />
                     </div>
-                    <Badge className="absolute top-3 right-3 bg-white/90 text-[#14120F] backdrop-blur-md border border-white/40 text-[10px] tracking-wide uppercase font-semibold shadow-sm">
+                    <Badge className="absolute top-3 right-3 bg-card/90 text-foreground backdrop-blur-md border border-white/40 text-[10px] tracking-wide uppercase font-semibold shadow-sm">
                       {destination.state}
                     </Badge>
                   </div>
 
                   <CardContent className="p-5">
                     <div className="flex items-start justify-between mb-1.5">
-                      <h3 className="font-display text-lg text-[#14120F] group-hover:text-emerald-800 transition-colors line-clamp-1 leading-tight">
+                      <h3 className="font-display text-lg text-foreground group-hover:text-safe transition-colors line-clamp-1 leading-tight">
                         {destination.name}
                       </h3>
                     </div>
 
-                    <p className="text-sm text-stone-500 mb-3 line-clamp-2 leading-relaxed">{destination.description}</p>
+                    <p className="text-sm text-muted-foreground mb-3 line-clamp-2 leading-relaxed">{destination.description}</p>
 
-                    <div className="flex justify-between text-[11px] text-stone-400 mb-3 border-t border-stone-100 pt-3">
+                    <div className="flex justify-between text-[11px] text-muted-foreground mb-3 border-t border-border pt-3">
                       <div className="flex items-center gap-1"><Calendar className="h-3 w-3" /><span>Best: {destination.bestTime}</span></div>
                       <div className="flex items-center gap-1"><MapPin className="h-3 w-3" /><span>{destination.duration}</span></div>
                     </div>
@@ -292,14 +292,14 @@ const Northeast = () => {
                     <div className="mb-4">
                       <div className="flex flex-wrap gap-1">
                         {destination.highlights.map((h, i) => (
-                          <Badge key={i} variant="outline" className="text-[10px] border-stone-200 text-stone-500 rounded-full">{h}</Badge>
+                          <Badge key={i} variant="outline" className="text-[10px] border-border text-muted-foreground rounded-full">{h}</Badge>
                         ))}
                       </div>
                     </div>
 
                     <div className="flex gap-2">
                       <Button
-                        className="flex-1 bg-[#14120F] hover:bg-[#2a2520] text-white rounded-full text-xs shadow-sm"
+                        className="flex-1 bg-secondary hover:bg-secondary text-white rounded-full text-xs shadow-sm"
                         size="sm"
                         onClick={() => navigate(`/plan?to=${encodeURIComponent(destination.name)}`)}
                       >
@@ -308,7 +308,7 @@ const Northeast = () => {
                       <Button
                         variant="outline"
                         size="sm"
-                        className="flex-1 border-stone-300 text-stone-600 hover:bg-stone-50 rounded-full text-xs"
+                        className="flex-1 border-border text-muted-foreground hover:bg-card rounded-full text-xs"
                       >
                         Learn More
                       </Button>
@@ -324,7 +324,7 @@ const Northeast = () => {
       </section>
 
       {/* ═══ Experiences ═══ */}
-      <section className="py-20 bg-[#F5F0EA]">
+      <section className="py-20 bg-muted">
         <div className="max-w-6xl mx-auto px-4">
           <motion.div
             className="text-center mb-14"
@@ -333,9 +333,9 @@ const Northeast = () => {
             viewport={{ once: true, margin: "-60px" }}
             variants={fadeUp}
           >
-            <p className="text-[10px] tracking-[0.25em] uppercase font-semibold text-stone-400 mb-2">What Makes It Special</p>
-            <h2 className="font-display text-3xl sm:text-4xl text-[#14120F] mb-3">Unique Experiences</h2>
-            <p className="text-stone-500 text-base sm:text-lg">What makes Northeast India special</p>
+            <p className="text-[10px] tracking-[0.25em] uppercase font-semibold text-muted-foreground mb-2">What Makes It Special</p>
+            <h2 className="font-display text-3xl sm:text-4xl text-foreground mb-3">Unique Experiences</h2>
+            <p className="text-muted-foreground text-base sm:text-lg">What makes Northeast India special</p>
           </motion.div>
 
           <motion.div
@@ -349,18 +349,18 @@ const Northeast = () => {
               const Icon = exp.icon;
               return (
                 <motion.div key={i} variants={cardVariants}>
-                  <Card className="text-center bg-white border border-stone-200/60 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 rounded-2xl overflow-hidden">
+                  <Card className="text-center bg-card border border-border/60 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 rounded-2xl overflow-hidden">
                     <CardHeader className="pb-2">
-                      <div className={`w-16 h-16 bg-gradient-to-br ${exp.accent} rounded-2xl flex items-center justify-center mx-auto mb-4 border border-stone-200/30`}>
-                        <Icon className="h-7 w-7 text-[#14120F]" />
+                      <div className={`w-16 h-16 bg-gradient-to-br ${exp.accent} rounded-2xl flex items-center justify-center mx-auto mb-4 border border-border/30`}>
+                        <Icon className="h-7 w-7 text-foreground" />
                       </div>
-                      <CardTitle className="font-display text-lg text-[#14120F]">{exp.title}</CardTitle>
+                      <CardTitle className="font-display text-lg text-foreground">{exp.title}</CardTitle>
                     </CardHeader>
                     <CardContent>
-                      <p className="text-sm text-stone-500 mb-4 leading-relaxed">{exp.description}</p>
+                      <p className="text-sm text-muted-foreground mb-4 leading-relaxed">{exp.description}</p>
                       <div className="flex flex-wrap gap-1 justify-center">
                         {exp.locations.map((loc, idx) => (
-                          <Badge key={idx} variant="outline" className="text-[10px] border-stone-200 text-stone-400 rounded-full">{loc}</Badge>
+                          <Badge key={idx} variant="outline" className="text-[10px] border-border text-muted-foreground rounded-full">{loc}</Badge>
                         ))}
                       </div>
                     </CardContent>
@@ -373,9 +373,9 @@ const Northeast = () => {
       </section>
 
       {/* ═══ CTA — Deep forest ═══ */}
-      <section className="relative py-20 bg-gradient-to-br from-[#0a1f15] via-[#0f2a1c] to-[#142018] overflow-hidden">
+      <section className="relative py-20 bg-gradient-to-br from-espresso via-forest/40 to-espresso overflow-hidden">
         <div className="absolute inset-0 opacity-[0.04]" style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg viewBox=\'0 0 256 256\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'noise\'%3E%3CfeTurbulence baseFrequency=\'0.9\' numOctaves=\'4\' stitchTiles=\'stitch\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23noise)\' opacity=\'1\'/%3E%3C/svg%3E")' }} />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_50%_50%_at_50%_50%,rgba(52,211,153,0.06),transparent)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_50%_50%_at_50%_50%,hsl(var(--forest)/0.08),transparent)]" />
 
         <motion.div
           className="max-w-3xl mx-auto px-4 text-center relative z-10"
@@ -385,15 +385,15 @@ const Northeast = () => {
           variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.1 } } }}
         >
           <motion.h2 variants={fadeUp} className="font-display text-3xl sm:text-4xl text-white mb-4">
-            Ready to Explore <span className="italic text-emerald-300/90">Northeast India</span>?
+            Ready to Explore <span className="italic text-safe/90">Northeast India</span>?
           </motion.h2>
-          <motion.p variants={fadeUp} className="text-stone-400 text-lg mb-10 leading-relaxed">
+          <motion.p variants={fadeUp} className="text-muted-foreground text-lg mb-10 leading-relaxed">
             Let us help you plan the perfect Northeast India adventure
           </motion.p>
           <motion.div variants={fadeUp} className="flex gap-4 justify-center flex-wrap">
             <Button
               size="lg"
-              className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-full px-10 shadow-lg shadow-emerald-900/30"
+              className="bg-safe hover:bg-safe text-safe-foreground rounded-full px-10 shadow-lg shadow-safe/30"
               onClick={() => navigate("/plan")}
             >
               Start Planning
@@ -401,7 +401,7 @@ const Northeast = () => {
             <Button
               size="lg"
               variant="outline"
-              className="border-stone-600 text-stone-300 hover:bg-white/5 hover:text-white rounded-full px-10"
+              className="border-foreground/20 text-muted-foreground hover:bg-white/5 hover:text-white rounded-full px-10"
               onClick={() => navigate("/guides")}
             >
               Get Travel Guide

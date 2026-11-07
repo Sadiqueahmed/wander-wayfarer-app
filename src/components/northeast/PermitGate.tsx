@@ -164,7 +164,7 @@ const PermitGate = ({ detectedStates, compact = false }: PermitGateProps) => {
           <ShieldAlert className="h-5 w-5 text-permit-alert mt-0.5 flex-shrink-0 permit-pulse" />
           <div className="flex-1 min-w-0">
             <p className="font-semibold text-sm text-foreground mb-2">
-              ⚠️ Inner Line Permit (ILP) Required
+              Inner Line Permit (ILP) required
             </p>
             <p className="text-xs text-muted-foreground mb-3">
               Your route passes through restricted states. Indian nationals require an ILP before entering.

@@ -256,7 +256,7 @@ const AuthPage = () => {
     <div className="min-h-screen bg-background">
       <Header />
 
-      <main className="relative overflow-hidden">
+      <div className="relative overflow-hidden">
         {/* Aurora background */}
         <div className="absolute inset-0 pointer-events-none">
           <div className="absolute inset-0 bg-background opacity-60" />
@@ -319,7 +319,7 @@ const AuthPage = () => {
               {/* Desktop heading above card */}
               <div className="hidden lg:block mb-6">
                 <h2 className="text-2xl font-bold font-display tracking-tight">Welcome Back</h2>
-                <p className="text-sm text-muted-foreground mt-1">Sign in to continue your expedition</p>
+                <p className="text-sm text-muted-foreground mt-1">Sign in to keep planning</p>
               </div>
 
               <Card className="premium-card shadow-lg">
@@ -545,7 +545,7 @@ const AuthPage = () => {
             </div>
           </div>
         </div>
-      </main>
+      </div>
 
       <Footer />
     </div>

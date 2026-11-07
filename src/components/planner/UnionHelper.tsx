@@ -266,7 +266,7 @@ const UnionHelper = ({ destination }: UnionHelperProps) => {
           </Button>
 
           <div className="p-3 rounded-lg bg-muted/50 text-xs text-muted-foreground space-y-1">
-            <p className="font-semibold text-foreground">💡 Pro Tips</p>
+            <p className="font-semibold text-foreground">Tips</p>
             <ul className="list-disc list-inside space-y-0.5">
               <li>Always confirm fares at the official taxi stand counter before boarding.</li>
               <li>Shared Sumos are the most budget-friendly option between cities.</li>

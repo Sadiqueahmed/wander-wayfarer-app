@@ -51,9 +51,9 @@ const CompatibilityBadge = ({ authorId }: CompatibilityBadgeProps) => {
   if (!score) return null;
 
   const color =
-    score >= 75 ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/30" :
+    score >= 75 ? "bg-safe/10 text-safe border-safe/30" :
     score >= 50 ? "bg-primary/10 text-primary border-primary/30" :
-    "bg-amber-500/10 text-amber-600 border-amber-500/30";
+    "bg-brand/10 text-primary border-brand/30";
 
   return (
     <Tooltip>

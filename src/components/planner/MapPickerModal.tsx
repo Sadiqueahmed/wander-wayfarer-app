@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { iconSvg } from '@/lib/map/markerIcon';
 import MapUnavailable from '@/components/maps/MapUnavailable';
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
@@ -75,8 +76,8 @@ const MapPickerModal: React.FC<MapPickerModalProps> = ({
       } else {
         const el = document.createElement('div');
         el.className =
-          'w-7 h-7 rounded-full bg-amber-600 border-2 border-white shadow-xl flex items-center justify-center text-white text-xs font-bold';
-        el.textContent = '📍';
+          'w-7 h-7 rounded-full bg-brand border-2 border-white shadow-xl flex items-center justify-center text-brand-foreground text-xs font-bold';
+        el.innerHTML = iconSvg(MapPin, 14, '#fff');
         marker.current = new mapboxgl.Marker({ element: el })
           .setLngLat([lng, lat])
           .addTo(mapInstance);
@@ -141,8 +142,8 @@ const MapPickerModal: React.FC<MapPickerModalProps> = ({
       } else {
         const el = document.createElement('div');
         el.className =
-          'w-7 h-7 rounded-full bg-amber-600 border-2 border-white shadow-xl flex items-center justify-center text-white text-xs font-bold';
-        el.textContent = '📍';
+          'w-7 h-7 rounded-full bg-brand border-2 border-white shadow-xl flex items-center justify-center text-brand-foreground text-xs font-bold';
+        el.innerHTML = iconSvg(MapPin, 14, '#fff');
         marker.current = new mapboxgl.Marker({ element: el })
           .setLngLat([res.lng, res.lat])
           .addTo(map.current);

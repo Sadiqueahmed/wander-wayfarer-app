@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useCallback, useState } from 'react';
+import { EARTH } from "@/lib/palette";
+import { iconSvg } from '@/lib/map/markerIcon';
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import { Button } from '@/components/ui/button';
@@ -55,8 +57,8 @@ const ROUTE_CASING_LAYER_ID = 'tripweave-route-casing';
 const ROUTE_LINE_LAYER_ID = 'tripweave-route-line';
 const ALT_SOURCE_ID = 'tripweave-alt-routes-source';
 const ALT_LAYER_ID = 'tripweave-alt-routes';
-const ALT_ROUTE_COLOR = '#64748B';
-const SCENIC_PIN_COLOR = '#D97706';
+const ALT_ROUTE_COLOR = EARTH.slate;
+const SCENIC_PIN_COLOR = EARTH.amber;
 /** Lucide "camera" glyph, inlined because Mapbox markers are plain DOM elements. */
 const CAMERA_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>';
@@ -171,8 +173,8 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
       // Update or create picker marker
       if (!pickerMarkerRef.current) {
         const el = document.createElement('div');
-        el.className = 'w-8 h-8 rounded-full bg-amber-600 border-2 border-white shadow-xl flex items-center justify-center text-white text-sm font-bold animate-bounce';
-        el.textContent = '📍';
+        el.className = 'w-8 h-8 rounded-full bg-brand border-2 border-white shadow-xl flex items-center justify-center text-brand-foreground text-sm font-bold animate-bounce';
+        el.innerHTML = iconSvg(MapPin, 16, '#fff');
 
         pickerMarkerRef.current = new mapboxgl.Marker({ element: el })
           .setLngLat([lng, lat])
@@ -221,7 +223,7 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
 
     const tooltip = document.createElement('div');
     tooltip.className =
-      'hidden group-hover:block absolute bottom-9 px-2 py-1 bg-black/80 text-white text-[11px] rounded shadow-md whitespace-nowrap pointer-events-none z-50';
+      'hidden group-hover:block absolute bottom-9 px-2 py-1 bg-espresso/80 text-white text-[11px] rounded shadow-md whitespace-nowrap pointer-events-none z-50';
     tooltip.textContent = waypoint.name || waypoint.address || 'Stop';
 
     el.appendChild(tooltip);
@@ -420,12 +422,12 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
 
       const source =
         s.source === 'community'
-          ? `<div style="margin-top:2px;font-size:10px;color:#78716c">${s.verified ? 'Community, verified' : 'Community-added, unverified'}</div>`
+          ? `<div style="margin-top:2px;font-size:10px;color:hsl(var(--muted-foreground))">${s.verified ? 'Community, verified' : 'Community-added, unverified'}</div>`
           : '';
       const popup = new mapboxgl.Popup({ offset: 14, closeButton: false }).setHTML(
         `<div style="font-family:inherit;max-width:200px">` +
-          `<div style="font-size:12px;font-weight:600;color:#14120F">${escapeHtml(s.name)}</div>` +
-          `<div style="font-size:11px;color:#57534e">${escapeHtml(SCENIC_LABELS[s.kind])}${s.place ? ` · ${escapeHtml(s.place)}` : ''} · km ${Math.round(s.alongKm)}</div>` +
+          `<div style="font-size:12px;font-weight:600;color:hsl(var(--foreground))">${escapeHtml(s.name)}</div>` +
+          `<div style="font-size:11px;color:hsl(var(--muted-foreground))">${escapeHtml(SCENIC_LABELS[s.kind])}${s.place ? ` · ${escapeHtml(s.place)}` : ''} · km ${Math.round(s.alongKm)}</div>` +
           source +
           `</div>`,
       );
@@ -487,7 +489,7 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
       <div className={`relative h-full min-h-[240px] ${className}`}>
         <div className="w-full h-full rounded-2xl border bg-muted/30 flex items-center justify-center p-6">
           <div className="text-center max-w-sm">
-            <AlertCircle className="h-10 w-10 mx-auto mb-3 text-amber-500" />
+            <AlertCircle className="h-10 w-10 mx-auto mb-3 text-primary" />
             <h3 className="font-semibold mb-1.5">Map unavailable on this device</h3>
             <p className="text-sm text-muted-foreground leading-relaxed">
               Your browser couldn't start the interactive map (WebGL is turned off or unsupported). You can still plan
@@ -504,7 +506,7 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
       <div className={`relative h-full min-h-[420px] ${className}`}>
         <div className="w-full h-full rounded-2xl overflow-hidden border bg-muted/30 flex items-center justify-center p-6">
           <div className="text-center max-w-md">
-            <AlertCircle className="h-12 w-12 mx-auto mb-3 text-amber-500" />
+            <AlertCircle className="h-12 w-12 mx-auto mb-3 text-primary" />
             <h3 className="font-semibold text-lg mb-2">Mapbox Setup Required</h3>
             <p className="text-sm text-muted-foreground mb-4 leading-relaxed">{mapError}</p>
             <div className="flex justify-center gap-3">
@@ -562,7 +564,7 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
               aria-pressed={showStays}
               className="bg-background/90 text-foreground backdrop-blur shadow-md hover:bg-background border text-xs"
             >
-              <BedDouble className="h-3.5 w-3.5 mr-1.5" style={{ color: showStays ? '#D97706' : undefined }} />
+              <BedDouble className="h-3.5 w-3.5 mr-1.5" style={{ color: showStays ? 'hsl(var(--primary))' : undefined }} />
               {showStays ? 'Hide stays' : 'Stays'}
             </Button>
           )}
@@ -585,7 +587,7 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
         {isPickerMode && (
           <div className="absolute top-4 left-1/2 transform -translate-x-1/2 bg-primary/95 text-primary-foreground backdrop-blur px-4 py-2.5 rounded-full shadow-xl border border-primary-foreground/20 z-20 animate-in fade-in slide-in-from-top-3">
             <div className="flex items-center text-xs sm:text-sm font-medium">
-              <MapPin className="h-4 w-4 mr-2 animate-pulse text-amber-300" />
+              <MapPin className="h-4 w-4 mr-2 animate-pulse text-primary" />
               Click anywhere on the map to set this location
             </div>
           </div>

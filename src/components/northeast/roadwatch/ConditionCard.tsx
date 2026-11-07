@@ -1,5 +1,5 @@
 import { Badge } from "@/components/ui/badge";
-import { MapPin } from "lucide-react";
+import { MapPin, Clock } from "lucide-react";
 import { STATUS_CONFIG } from "./constants";
 import type { TrafficCondition } from "./types";
 
@@ -22,7 +22,7 @@ const ConditionCard = ({ cond }: { cond: TrafficCondition }) => {
             <p className="text-xs text-muted-foreground mt-0.5">{cond.statusText}</p>
             {cond.trafficDuration && cond.normalDuration && (
               <p className="text-xs text-muted-foreground mt-0.5">
-                🕐 {cond.trafficDuration} (normally {cond.normalDuration})
+                <Clock className="inline h-3 w-3 mr-1" aria-hidden="true" />{cond.trafficDuration} (normally {cond.normalDuration})
               </p>
             )}
             {cond.source && (

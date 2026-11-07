@@ -6,7 +6,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Index from "./pages/Index";
 import { usePushSubscription } from "./hooks/usePushSubscription";
-import SplashLoader from "./components/SplashLoader";
 import ErrorBoundary from "./components/ErrorBoundary";
 import RealtimeProvider from "./components/RealtimeProvider";
 import { AuthProvider } from "./providers/AuthProvider";
@@ -73,17 +72,11 @@ function PushSubscriptionManager() {
 }
 
 const App = () => {
-  const [showSplash, setShowSplash] = useState(() => {
-    if (sessionStorage.getItem("tw_splash_shown")) return false;
-    sessionStorage.setItem("tw_splash_shown", "1");
-    return true;
-  });
   // Stable for the lifetime of the app (survives re-renders and HMR).
   const [queryClient] = useState(createQueryClient);
 
   return (
     <>
-      {showSplash && <SplashLoader onComplete={() => setShowSplash(false)} />}
       <ThemeProvider>
       <QueryClientProvider client={queryClient}>
         <AuthProvider>

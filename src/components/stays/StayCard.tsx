@@ -62,8 +62,8 @@ const TruthBadge = ({ icon: Icon, label, active }: BadgeProps) => (
   <span
     className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium"
     style={{
-      background: active ? "rgba(217, 119, 6, 0.1)" : "rgba(20, 18, 15, 0.04)",
-      color: active ? "#B45309" : "rgba(20, 18, 15, 0.35)",
+      background: active ? "hsl(var(--brand) / 0.1)" : "hsl(var(--foreground) / 0.04)",
+      color: active ? "hsl(var(--primary))" : "hsl(var(--muted-foreground))",
       textDecoration: active ? "none" : "line-through",
     }}
     title={active ? label : `No ${label.toLowerCase()}`}
@@ -99,9 +99,9 @@ const StayCard = ({ stay, index }: StayCardProps) => {
     <motion.article
       className="flex flex-col rounded-2xl overflow-hidden"
       style={{
-        background: "#FFFFFF",
-        border: "1px solid rgba(20, 18, 15, 0.08)",
-        boxShadow: "0 1px 3px rgba(20, 18, 15, 0.04)",
+        background: "hsl(var(--card))",
+        border: "1px solid hsl(var(--foreground) / 0.08)",
+        boxShadow: "0 1px 3px hsl(var(--espresso) / 0.04)",
       }}
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
@@ -112,15 +112,15 @@ const StayCard = ({ stay, index }: StayCardProps) => {
         className="relative px-5 pt-5 pb-4"
         style={{
           background: stay.image_url
-            ? `linear-gradient(180deg, rgba(20,18,15,0.15), rgba(20,18,15,0.8)), url(${stay.image_url}) center/cover`
-            : "linear-gradient(150deg, #2A2119 0%, #14120F 100%)",
+            ? `linear-gradient(180deg, hsl(var(--espresso) / 0.15), hsl(var(--espresso) / 0.8)), url(${stay.image_url}) center/cover`
+            : "linear-gradient(150deg, hsl(var(--secondary)) 0%, hsl(var(--espresso)) 100%)",
           minHeight: 132,
         }}
       >
         <div className="flex items-start justify-between gap-2">
           <span
             className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium"
-            style={{ background: "rgba(250, 247, 242, 0.12)", color: "#F5E6C8" }}
+            style={{ background: "hsl(var(--paper) / 0.12)", color: "hsl(var(--paper) / 0.9)" }}
           >
             <TypeIcon className="h-3 w-3" />
             {STAY_TYPES[type]}
@@ -128,7 +128,7 @@ const StayCard = ({ stay, index }: StayCardProps) => {
           {isPending && (
             <span
               className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold"
-              style={{ background: "rgba(250, 247, 242, 0.9)", color: "#14120F" }}
+              style={{ background: "hsl(var(--paper) / 0.9)", color: "hsl(var(--foreground))" }}
             >
               <Clock className="h-3 w-3" />
               Awaiting review
@@ -137,15 +137,15 @@ const StayCard = ({ stay, index }: StayCardProps) => {
         </div>
         <h3
           className="mt-4 text-lg leading-snug"
-          style={{ fontFamily: "'DM Serif Display', serif", color: "#FAF7F2" }}
+          style={{ fontFamily: "'DM Serif Display', serif", color: "hsl(var(--paper))" }}
         >
           {stay.name}
         </h3>
-        <p className="mt-1 flex items-center gap-1 text-xs" style={{ color: "rgba(250, 247, 242, 0.6)" }}>
+        <p className="mt-1 flex items-center gap-1 text-xs" style={{ color: "hsl(var(--paper) / 0.6)" }}>
           <MapPin className="h-3 w-3" />
           {stay.village}, {stay.state}
           {stay.latitude != null && stay.longitude != null && (
-            <span className="ml-1 font-mono tabular-nums" style={{ color: "rgba(250, 247, 242, 0.35)" }}>
+            <span className="ml-1 font-mono tabular-nums" style={{ color: "hsl(var(--paper) / 0.35)" }}>
               {stay.latitude.toFixed(2)}°N {stay.longitude.toFixed(2)}°E
             </span>
           )}
@@ -155,7 +155,7 @@ const StayCard = ({ stay, index }: StayCardProps) => {
       {/* Body */}
       <div className="flex flex-col flex-1 p-5 gap-4">
         {stay.description && (
-          <p className="text-sm leading-relaxed" style={{ color: "rgba(20, 18, 15, 0.7)" }}>
+          <p className="text-sm leading-relaxed" style={{ color: "hsl(var(--foreground) / 0.7)" }}>
             {stay.description}
           </p>
         )}
@@ -168,8 +168,8 @@ const StayCard = ({ stay, index }: StayCardProps) => {
           <span
             className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium"
             style={{
-              background: network === "good" ? "rgba(5, 150, 105, 0.08)" : "rgba(20, 18, 15, 0.04)",
-              color: network === "good" ? "#047857" : "rgba(20, 18, 15, 0.55)",
+              background: network === "good" ? "hsl(var(--safe) / 0.08)" : "hsl(var(--foreground) / 0.04)",
+              color: network === "good" ? "hsl(var(--safe))" : "hsl(var(--muted-foreground))",
             }}
           >
             <NetIcon className="h-3 w-3" />
@@ -180,10 +180,10 @@ const StayCard = ({ stay, index }: StayCardProps) => {
         {/* Price + host */}
         <div className="flex items-end justify-between gap-3 mt-auto">
           <div>
-            <p className="text-[10px] uppercase tracking-wider" style={{ color: "rgba(20, 18, 15, 0.4)" }}>
+            <p className="text-[10px] uppercase tracking-wider" style={{ color: "hsl(var(--muted-foreground))" }}>
               Per night
             </p>
-            <p className="text-sm font-semibold font-mono tabular-nums" style={{ color: "#14120F" }}>
+            <p className="text-sm font-semibold font-mono tabular-nums" style={{ color: "hsl(var(--foreground))" }}>
               {stay.price_min != null
                 ? stay.price_max != null && stay.price_max !== stay.price_min
                   ? `${formatINR(stay.price_min)}–${formatINR(stay.price_max)}`
@@ -192,13 +192,13 @@ const StayCard = ({ stay, index }: StayCardProps) => {
             </p>
           </div>
           <div className="text-right min-w-0">
-            <p className="text-[10px] uppercase tracking-wider" style={{ color: "rgba(20, 18, 15, 0.4)" }}>
+            <p className="text-[10px] uppercase tracking-wider" style={{ color: "hsl(var(--muted-foreground))" }}>
               Host · 0% commission
             </p>
-            <p className="text-sm truncate" style={{ color: "#14120F" }}>
+            <p className="text-sm truncate" style={{ color: "hsl(var(--foreground))" }}>
               {stay.host_name || "Host not listed"}
               {stay.host_community && (
-                <span style={{ color: "rgba(20, 18, 15, 0.45)" }}> · {stay.host_community}</span>
+                <span style={{ color: "hsl(var(--muted-foreground))" }}> · {stay.host_community}</span>
               )}
             </p>
           </div>
@@ -210,7 +210,7 @@ const StayCard = ({ stay, index }: StayCardProps) => {
             <a
               href={`tel:+${phone}`}
               className="flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-medium"
-              style={{ background: "#14120F", color: "#FAF7F2" }}
+              style={{ background: "hsl(var(--secondary))", color: "hsl(var(--paper))" }}
             >
               <Phone className="h-3.5 w-3.5" /> Call
             </a>
@@ -223,7 +223,7 @@ const StayCard = ({ stay, index }: StayCardProps) => {
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-medium"
-              style={{ background: "#047857", color: "#FFFFFF" }}
+              style={{ background: "hsl(var(--safe))", color: "#FFFFFF" }}
             >
               <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
             </a>
@@ -233,7 +233,7 @@ const StayCard = ({ stay, index }: StayCardProps) => {
           <button
             onClick={weaveRoute}
             className="flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-medium transition-colors"
-            style={{ background: "rgba(217, 119, 6, 0.1)", color: "#B45309" }}
+            style={{ background: "hsl(var(--brand) / 0.1)", color: "hsl(var(--primary))" }}
           >
             <Route className="h-3.5 w-3.5" /> Route
           </button>
@@ -247,7 +247,7 @@ const ContactDisabled = ({ icon: Icon, label }: { icon: React.ElementType; label
   <span
     aria-disabled="true"
     className="flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-medium cursor-not-allowed"
-    style={{ background: "rgba(20, 18, 15, 0.05)", color: "rgba(20, 18, 15, 0.3)" }}
+    style={{ background: "hsl(var(--foreground) / 0.05)", color: "hsl(var(--muted-foreground))" }}
     title="Contact unavailable for this listing"
   >
     <Icon className="h-3.5 w-3.5" /> {label}

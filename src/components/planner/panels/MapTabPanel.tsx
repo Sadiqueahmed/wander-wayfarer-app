@@ -85,7 +85,7 @@ export default function MapTabPanel({
                         variant="default"
                         size="sm"
                         onClick={() => onEnablePickerMode('waypoint')}
-                        className="bg-primary text-white border-0"
+                        className="bg-primary text-primary-foreground border-0"
                       >
                         <MapPin className="h-4 w-4 mr-1" />
                         <span className="hidden sm:inline">Add Location on Map</span>

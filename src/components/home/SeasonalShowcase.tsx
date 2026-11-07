@@ -53,7 +53,7 @@ const STATES: StateWonder[] = [
     highlight: "The ancient floating circular Phumdis of Loktak Lake — world's only floating national park — and rare Shirui Lilies of Ukhrul.",
     bestMonths: "Oct – Mar",
     image: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&q=80&w=600",
-    gradient: "from-emerald-600/20 to-teal-800/20",
+    gradient: "from-safe/20 to-river/20",
     badge: "ILP Required",
     nativeScript: "ꯈꯨꯔꯨꯃꯖꯔꯤ",
     scriptPronunciation: "Khurumjari",
@@ -64,7 +64,7 @@ const STATES: StateWonder[] = [
     highlight: "Autumn Himalayan Cherry Blossoms in Shillong, the transparent glass-water of Dawki, and double-decker living root bridges.",
     bestMonths: "Oct – May",
     image: "https://images.unsplash.com/photo-1598091383021-15ddea10925d?auto=format&fit=crop&q=80&w=600",
-    gradient: "from-sky-600/20 to-blue-800/20",
+    gradient: "from-river/20 to-river/20",
     badge: "Free Entry",
     nativeScript: "Khublei",
     scriptPronunciation: "Blessings",
@@ -75,7 +75,7 @@ const STATES: StateWonder[] = [
     highlight: "Yumthang Rhododendron Valley of Flowers and Gurudongmar glacial lake at 17,800 ft amidst prayer flags.",
     bestMonths: "Mar – Jun, Oct – Dec",
     image: "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&q=80&w=600",
-    gradient: "from-amber-600/20 to-amber-800/20",
+    gradient: "from-brand/20 to-brand/20",
     badge: "PAP Required",
     nativeScript: "བཀྲ་ཤིས་བདེ་ལེགས",
     scriptPronunciation: "Tashi Delek",
@@ -86,7 +86,7 @@ const STATES: StateWonder[] = [
     highlight: "Golden sunset sandbars of Majuli Island — world's largest river island — and the wild one-horned rhino marshes of Kaziranga.",
     bestMonths: "Nov – Apr",
     image: "https://images.unsplash.com/photo-1557050543-4d5f4e07ef46?auto=format&fit=crop&q=80&w=600",
-    gradient: "from-lime-600/20 to-green-800/20",
+    gradient: "from-safe/20 to-safe/20",
     badge: "Free Entry",
     nativeScript: "নমস্কাৰ",
     scriptPronunciation: "Nomoskar",
@@ -97,7 +97,7 @@ const STATES: StateWonder[] = [
     highlight: "The rolling misty ridges and orchid cliffs of Phawngpui (Blue Mountain) — Mizoram's highest peak at 2,157 m.",
     bestMonths: "Oct – Mar",
     image: "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&q=80&w=600",
-    gradient: "from-river/20 to-slate-800/20",
+    gradient: "from-river/20 to-espresso/20",
     badge: "ILP Required",
     nativeScript: "Chibai",
     scriptPronunciation: "Greetings",
@@ -108,7 +108,7 @@ const STATES: StateWonder[] = [
     highlight: "The floating water palace of Neermahal on Rudrasagar Lake — India's largest lake palace, lit golden at sunset.",
     bestMonths: "Sep – Mar",
     image: "https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&q=80&w=600",
-    gradient: "from-cyan-600/20 to-teal-800/20",
+    gradient: "from-river/20 to-river/20",
     badge: "Free Entry",
     nativeScript: "খুলুমখা",
     scriptPronunciation: "Khulumkha",
@@ -116,16 +116,16 @@ const STATES: StateWonder[] = [
 ];
 
 const PERMIT_COLORS: Record<string, string> = {
-  "ILP Required": "bg-amber-500/15 text-amber-600 border-amber-500/20",
-  "PAP Required": "bg-blue-500/15 text-blue-600 border-blue-500/20",
-  "Free Entry": "bg-emerald-500/15 text-emerald-600 border-emerald-500/20",
+  "ILP Required": "bg-brand/15 text-primary border-brand/20",
+  "PAP Required": "bg-river/15 text-river border-river/20",
+  "Free Entry": "bg-safe/15 text-safe border-safe/20",
 };
 
 const SeasonalShowcase = () => {
   const navigate = useNavigate();
 
   return (
-    <section className="py-20 sm:py-28 px-4" style={{ background: "#FAF7F2" }}>
+    <section className="py-20 sm:py-28 px-4" style={{ background: "hsl(var(--background))" }}>
       <div className="max-w-7xl mx-auto">
         {/* Section header */}
         <motion.div
@@ -135,17 +135,17 @@ const SeasonalShowcase = () => {
           viewport={{ once: true, margin: "-80px" }}
           transition={{ duration: 0.6, ease: EASE }}
         >
-          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#14120F]/5 text-[10px] font-semibold tracking-[0.16em] uppercase text-[#14120F]/50 mb-4">
+          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-secondary/5 text-[10px] font-semibold tracking-[0.16em] uppercase text-foreground/50 mb-4">
             <Compass className="h-3 w-3" />
             Eight States · Infinite Wonders
           </span>
           <h2
             className="font-display text-3xl sm:text-4xl lg:text-5xl leading-tight mb-4"
-            style={{ color: "#14120F" }}
+            style={{ color: "hsl(var(--foreground))" }}
           >
             Seasonal Wonders of the Northeast
           </h2>
-          <p className="text-base sm:text-lg max-w-2xl mx-auto leading-relaxed" style={{ color: "#14120F", opacity: 0.5 }}>
+          <p className="text-base sm:text-lg max-w-2xl mx-auto leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>
             Each state holds a distinct landscape that blooms in its own season — timed right,
             every journey becomes a once-in-a-lifetime encounter.
           </p>
@@ -163,8 +163,8 @@ const SeasonalShowcase = () => {
             <motion.div
               key={s.state}
               variants={card}
-              className="group relative rounded-2xl overflow-hidden border border-[#14120F]/[0.06] cursor-pointer"
-              style={{ background: "#fff" }}
+              className="group relative rounded-2xl overflow-hidden border border-foreground/[0.06] cursor-pointer"
+              style={{ background: "hsl(var(--card))" }}
               onClick={() => navigate(`/northeast`)}
             >
               {/* Image */}
@@ -188,24 +188,24 @@ const SeasonalShowcase = () => {
               {/* Content */}
               <div className="p-4 space-y-2.5">
                 <div>
-                  <h3 className="font-display text-lg font-semibold" style={{ color: "#14120F" }}>
+                  <h3 className="font-display text-lg font-semibold" style={{ color: "hsl(var(--foreground))" }}>
                     {s.state}
                   </h3>
-                  <p className="text-xs font-medium" style={{ color: "#D97706" }}>
+                  <p className="text-xs font-medium" style={{ color: "hsl(var(--primary))" }}>
                     {s.tagline}
                   </p>
                 </div>
 
-                <p className="text-[13px] leading-relaxed" style={{ color: "#14120F", opacity: 0.55 }}>
+                <p className="text-[13px] leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>
                   {s.highlight}
                 </p>
 
                 {/* Best months */}
                 <div className="flex items-center gap-1.5 pt-1">
-                  <Calendar className="h-3 w-3 flex-shrink-0" style={{ color: "#D97706" }} />
+                  <Calendar className="h-3 w-3 flex-shrink-0" style={{ color: "hsl(var(--primary))" }} />
                   <span
                     className="text-xs font-mono tabular-nums font-medium"
-                    style={{ color: "#14120F", opacity: 0.65 }}
+                    style={{ color: "hsl(var(--muted-foreground))" }}
                   >
                     {s.bestMonths}
                   </span>
@@ -217,22 +217,22 @@ const SeasonalShowcase = () => {
 
         {/* Best Months Matrix Summary */}
         <motion.div
-          className="mt-14 rounded-2xl border border-[#14120F]/[0.06] overflow-hidden"
-          style={{ background: "#fff" }}
+          className="mt-14 rounded-2xl border border-foreground/[0.06] overflow-hidden"
+          style={{ background: "hsl(var(--card))" }}
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.5, delay: 0.2, ease: EASE }}
         >
-          <div className="px-5 py-4 border-b border-[#14120F]/[0.06]">
-            <h3 className="font-display text-sm font-semibold tracking-wide" style={{ color: "#14120F" }}>
+          <div className="px-5 py-4 border-b border-foreground/[0.06]">
+            <h3 className="font-display text-sm font-semibold tracking-wide" style={{ color: "hsl(var(--foreground))" }}>
               State Seasonality & Best Travel Windows
             </h3>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-[13px]">
               <thead>
-                <tr className="border-b border-[#14120F]/[0.05]" style={{ color: "#14120F", opacity: 0.45 }}>
+                <tr className="border-b border-foreground/[0.05]" style={{ color: "hsl(var(--muted-foreground))" }}>
                   <th className="px-5 py-3 font-medium">State</th>
                   <th className="px-5 py-3 font-medium">Highlight</th>
                   <th className="px-5 py-3 font-medium whitespace-nowrap">Best Months</th>
@@ -241,14 +241,14 @@ const SeasonalShowcase = () => {
               </thead>
               <tbody>
                 {STATES.map((s) => (
-                  <tr key={s.state} className="border-b border-[#14120F]/[0.03] last:border-0 hover:bg-[#14120F]/[0.015] transition-colors">
-                    <td className="px-5 py-3 font-semibold whitespace-nowrap" style={{ color: "#14120F" }}>
+                  <tr key={s.state} className="border-b border-foreground/[0.03] last:border-0 hover:bg-secondary/[0.015] transition-colors">
+                    <td className="px-5 py-3 font-semibold whitespace-nowrap" style={{ color: "hsl(var(--foreground))" }}>
                       {s.state}
                     </td>
-                    <td className="px-5 py-3 max-w-xs" style={{ color: "#14120F", opacity: 0.6 }}>
+                    <td className="px-5 py-3 max-w-xs" style={{ color: "hsl(var(--muted-foreground))" }}>
                       {s.tagline}
                     </td>
-                    <td className="px-5 py-3 font-mono tabular-nums whitespace-nowrap" style={{ color: "#D97706" }}>
+                    <td className="px-5 py-3 font-mono tabular-nums whitespace-nowrap" style={{ color: "hsl(var(--primary))" }}>
                       {s.bestMonths}
                     </td>
                     <td className="px-5 py-3">
@@ -274,7 +274,7 @@ const SeasonalShowcase = () => {
           <Button
             onClick={() => navigate("/northeast")}
             className="h-12 px-8 rounded-xl font-semibold gap-2 text-sm"
-            style={{ background: "#14120F", color: "#FAF7F2" }}
+            style={{ background: "hsl(var(--secondary))", color: "hsl(var(--paper))" }}
           >
             <MapPin className="h-4 w-4" />
             Explore All 8 States

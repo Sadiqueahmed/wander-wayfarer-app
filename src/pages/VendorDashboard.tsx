@@ -40,9 +40,9 @@ type Lead = {
 };
 
 const statusConfig: Record<string, { label: string; color: string; icon: typeof Clock }> = {
-  pending: { label: "New Lead", color: "bg-amber-500/10 text-amber-600 border-amber-500/30", icon: Clock },
+  pending: { label: "New Lead", color: "bg-brand/10 text-primary border-brand/30", icon: Clock },
   claimed: { label: "Claimed", color: "bg-primary/10 text-primary border-primary/30", icon: Eye },
-  confirmed: { label: "Confirmed", color: "bg-emerald-500/10 text-emerald-600 border-emerald-500/30", icon: CheckCircle },
+  confirmed: { label: "Confirmed", color: "bg-safe/10 text-safe border-safe/30", icon: CheckCircle },
   cancelled: { label: "Cancelled", color: "bg-destructive/10 text-destructive border-destructive/30", icon: XCircle },
 };
 
@@ -140,7 +140,7 @@ const VendorDashboard = () => {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <main className="container mx-auto px-4 py-8 max-w-7xl">
+      <div className="container mx-auto px-4 py-8 max-w-7xl">
         {/* Hero */}
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-foreground flex items-center gap-3">
@@ -156,9 +156,9 @@ const VendorDashboard = () => {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
           {[
             { label: "Total Leads", value: stats.total, icon: TrendingUp, color: "text-foreground" },
-            { label: "New", value: stats.pending, icon: Clock, color: "text-amber-500" },
+            { label: "New", value: stats.pending, icon: Clock, color: "text-primary" },
             { label: "Claimed", value: stats.claimed, icon: Eye, color: "text-primary" },
-            { label: "Confirmed", value: stats.confirmed, icon: CheckCircle, color: "text-emerald-500" },
+            { label: "Confirmed", value: stats.confirmed, icon: CheckCircle, color: "text-safe" },
           ].map((s) => (
             <Card key={s.label}>
               <CardContent className="p-4 flex items-center gap-3">
@@ -292,7 +292,7 @@ const VendorDashboard = () => {
             )}
           </CardContent>
         </Card>
-      </main>
+      </div>
 
       {/* Lead Detail Dialog */}
       <Dialog open={!!selectedLead} onOpenChange={(o) => { if (!o) setSelectedLead(null); }}>
@@ -356,7 +356,7 @@ const VendorDashboard = () => {
               </Button>
             )}
             {(selectedLead?.status === "claimed" || selectedLead?.status === "pending") && (
-              <Button onClick={() => handleClaim("confirmed")} disabled={saving} variant="default" className="flex-1 bg-emerald-600 hover:bg-emerald-700">
+              <Button onClick={() => handleClaim("confirmed")} disabled={saving} variant="default" className="flex-1 bg-safe hover:bg-safe">
                 {saving ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <CheckCircle className="h-4 w-4 mr-1" />}
                 Confirm Booking
               </Button>

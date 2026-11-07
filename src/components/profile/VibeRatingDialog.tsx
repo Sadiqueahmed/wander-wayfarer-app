@@ -6,19 +6,19 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Star, Loader2 } from "lucide-react";
+import { Star, Loader2, Clock, Compass, Shield, PartyPopper, Handshake, MessageCircle, Mountain, HandHeart } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 
 const VIBE_TAGS = [
-  { label: "Punctual", emoji: "⏰" },
-  { label: "Great Navigator", emoji: "🗺️" },
-  { label: "Safe Rider", emoji: "🛡️" },
-  { label: "Fun Company", emoji: "🎉" },
-  { label: "Helpful", emoji: "🤝" },
-  { label: "Good Communicator", emoji: "💬" },
-  { label: "Adventurous", emoji: "🏔️" },
-  { label: "Respectful", emoji: "🙏" },
+  { label: "Punctual", icon: Clock },
+  { label: "Great Navigator", icon: Compass },
+  { label: "Safe Rider", icon: Shield },
+  { label: "Fun Company", icon: PartyPopper },
+  { label: "Helpful", icon: Handshake },
+  { label: "Good Communicator", icon: MessageCircle },
+  { label: "Adventurous", icon: Mountain },
+  { label: "Respectful", icon: HandHeart },
 ];
 
 interface VibeRatingDialogProps {
@@ -67,7 +67,7 @@ const VibeRatingDialog = ({
     if (error) {
       toast({ variant: "destructive", title: "Rating failed", description: error.message });
     } else {
-      toast({ title: "Vibe rated! 🤙", description: `You rated ${ratedUserName}` });
+      toast({ title: "Rating saved", description: `You rated ${ratedUserName}` });
       onRated?.();
       onOpenChange(false);
     }
@@ -96,7 +96,7 @@ const VibeRatingDialog = ({
               <Star
                 className={`h-8 w-8 ${
                   star <= (hoverRating || rating)
-                    ? "fill-amber-400 text-amber-400"
+                    ? "fill-brand text-primary"
                     : "text-muted-foreground/30"
                 }`}
               />
@@ -106,7 +106,7 @@ const VibeRatingDialog = ({
 
         {/* Vibe Tags */}
         <div>
-          <p className="text-sm font-medium mb-2">Vibe Tags (pick up to 5)</p>
+          <p className="text-sm font-medium mb-2">What were they like? (pick up to 5)</p>
           <div className="flex flex-wrap gap-1.5">
             {VIBE_TAGS.map((tag) => (
               <Badge
@@ -115,7 +115,7 @@ const VibeRatingDialog = ({
                 className="cursor-pointer text-xs hover:bg-primary/20 transition-colors"
                 onClick={() => toggleTag(tag.label)}
               >
-                {tag.emoji} {tag.label}
+                <tag.icon className="h-3.5 w-3.5 mr-1 inline" aria-hidden="true" />{tag.label}
               </Badge>
             ))}
           </div>

@@ -58,7 +58,7 @@ const SeasonalOutlookTab = () => {
       })}
 
       <p className="text-xs text-muted-foreground text-center pt-1">
-        🗓️ Curated seasonal advice — select a month to plan ahead
+        Curated seasonal advice — select a month to plan ahead
       </p>
     </div>
   );

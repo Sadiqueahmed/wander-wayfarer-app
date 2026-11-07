@@ -38,7 +38,7 @@ export default function TripSettingsPanel({
       {/* Header */}
       <div className="p-4 border-b border-border/30">
         <div className="flex items-center gap-2">
-          <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-blue-500 to-cyan-400 flex items-center justify-center">
+          <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-river to-river flex items-center justify-center">
             <Settings className="h-4 w-4 text-white" />
           </div>
           <span className="font-semibold text-sm">Trip Settings</span>
@@ -134,7 +134,7 @@ export default function TripSettingsPanel({
         {/* ── Fuel Calculator ── */}
         <div className="border-t border-border/30 pt-4 space-y-3">
           <div className="flex items-center gap-2">
-            <div className="h-6 w-6 rounded-md bg-gradient-to-br from-emerald-500 to-teal-400 flex items-center justify-center">
+            <div className="h-6 w-6 rounded-md bg-gradient-to-br from-safe to-river flex items-center justify-center">
               <Fuel className="h-3 w-3 text-white" />
             </div>
             <span className="font-semibold text-xs uppercase tracking-wider text-muted-foreground">Fuel Calculator</span>
@@ -177,10 +177,10 @@ export default function TripSettingsPanel({
           </div>
 
           {/* Fuel Cost Result */}
-          <div className="p-3 rounded-xl bg-gradient-to-r from-emerald-500/5 to-teal-500/5 border border-emerald-500/10">
+          <div className="p-3 rounded-xl bg-gradient-to-r from-safe/5 to-river/5 border border-safe/10">
             <div className="flex items-center justify-between text-sm">
               <span className="text-muted-foreground flex items-center gap-1.5">
-                <Zap className="h-3 w-3 text-emerald-500" />
+                <Zap className="h-3 w-3 text-safe" />
                 Estimated Fuel
               </span>
               <span className="font-bold text-river text-lg tabular-nums">
@@ -196,7 +196,7 @@ export default function TripSettingsPanel({
             onClick={onOptimize}
             disabled={optimizing || saving}
             aria-disabled={!canOptimizeRoute}
-            className={`flex-1 rounded-xl bg-gradient-to-r from-primary to-amber-400 text-white border-0 shadow-md hover:shadow-lg hover:shadow-primary/20 transition-all duration-300 btn-shimmer ${!canOptimizeRoute ? 'opacity-50 cursor-not-allowed' : ''}`}
+            className={`flex-1 rounded-xl bg-gradient-to-r from-primary to-brand text-white border-0 shadow-md hover:shadow-lg hover:shadow-primary/20 transition-all duration-300 btn-shimmer ${!canOptimizeRoute ? 'opacity-50 cursor-not-allowed' : ''}`}
             title={!canOptimizeRoute ? "All selected stops need valid coordinates before optimization" : "AI-powered route optimization for efficiency"}
           >
             {optimizing ? (

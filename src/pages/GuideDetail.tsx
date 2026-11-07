@@ -17,14 +17,14 @@ import SEO from "@/components/SEO";
 
 const badgeConfig: Record<string, { label: string; color: string; icon: React.ElementType }> = {
   "veteran-biker": { label: "Veteran Biker", color: "hsl(25 95% 53%)", icon: Bike },
-  "verified-local-pilot": { label: "Verified Local Pilot", color: "hsl(142 71% 45%)", icon: CheckCircle2 },
+  "verified-local-pilot": { label: "Verified local guide", color: "hsl(142 71% 45%)", icon: CheckCircle2 },
   "community-expert": { label: "Community Expert", color: "hsl(221 83% 53%)", icon: Shield },
 };
 
 const difficultyColors: Record<string, string> = {
-  beginner: "bg-green-500/10 text-green-600 border-green-500/20",
-  intermediate: "bg-amber-500/10 text-amber-600 border-amber-500/20",
-  expert: "bg-red-500/10 text-red-600 border-red-500/20",
+  beginner: "bg-safe/10 text-safe border-safe/20",
+  intermediate: "bg-brand/10 text-primary border-brand/20",
+  expert: "bg-danger/10 text-danger border-danger/20",
 };
 
 const GuideDetail = () => {
@@ -189,7 +189,7 @@ const GuideDetail = () => {
       </div>
 
       {/* Content */}
-      <main className="container mx-auto px-4 max-w-4xl -mt-12 relative z-10 pb-16">
+      <div className="container mx-auto px-4 max-w-4xl -mt-12 relative z-10 pb-16">
         {/* Meta badges */}
         <div className="flex flex-wrap gap-2 mb-4">
           {guide.difficulty && (
@@ -207,7 +207,7 @@ const GuideDetail = () => {
             <Eye className="h-3 w-3" /> {(guide.views_count || 0).toLocaleString()} views
           </Badge>
           <div className="flex items-center gap-1">
-            <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
+            <Star className="h-4 w-4 fill-brand text-primary" />
             <span className="text-sm font-semibold">{guide.rating}</span>
           </div>
         </div>
@@ -312,7 +312,7 @@ const GuideDetail = () => {
                     </div>
                     <h3 className="font-semibold text-sm line-clamp-2 text-foreground">{r.title}</h3>
                     <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground">
-                      <span className="flex items-center gap-0.5"><Star className="h-3 w-3 fill-amber-400 text-amber-400" /> {r.rating}</span>
+                      <span className="flex items-center gap-0.5"><Star className="h-3 w-3 fill-brand text-primary" /> {r.rating}</span>
                       <span><Clock className="h-3 w-3 inline" /> {r.read_time_min}m</span>
                     </div>
                   </CardContent>
@@ -321,7 +321,7 @@ const GuideDetail = () => {
             </div>
           </div>
         )}
-      </main>
+      </div>
 
       <Footer />
     </div>

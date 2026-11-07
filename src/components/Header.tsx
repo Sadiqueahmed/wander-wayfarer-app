@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 import { PRIMARY_NAV, isNavActive } from "@/config/navigation";
 import NotificationsBell from "@/components/navigation/NotificationsBell";
 import SearchDialog from "@/components/navigation/SearchDialog";
+import { ThemeMenu, ThemeSegmented } from "@/components/navigation/ThemeToggle";
 import { Search } from "lucide-react";
 
 // Hover prefetch — warms the lazy chunk so route transitions feel instant.
@@ -189,6 +190,7 @@ const Header = () => {
               <span>Search</span>
               <kbd className="rounded border border-current/30 px-1 text-[10px]">{isMac ? '⌘K' : 'Ctrl K'}</kbd>
             </button>
+            <ThemeMenu className={onDark ? "text-white/80 hover:bg-white/10 hover:text-white" : undefined} />
             {user && <NotificationsBell className={onDark ? "text-white/80 hover:bg-white/10 hover:text-white" : undefined} />}
             {user ? (
               <DropdownMenu>
@@ -308,6 +310,11 @@ const Header = () => {
                     </Link>
                   ))}
                 </nav>
+
+                <div className="border-t border-border/50 pt-4">
+                  <p className="mb-2 px-1 text-xs font-medium text-muted-foreground">Theme</p>
+                  <ThemeSegmented />
+                </div>
 
                 <div className="flex flex-col space-y-3 pt-6 border-t border-border/50">
                   {user ? (

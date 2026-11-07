@@ -90,19 +90,19 @@ const Newsletter = () => {
               animate={{ scale: 1, opacity: 1 }}
               className="flex items-center justify-center gap-3 text-white glass-card rounded-3xl p-8 bg-white/[0.06]"
             >
-              <CheckCircle className="h-6 w-6 text-emerald-400" />
+              <CheckCircle className="h-6 w-6 text-safe" />
               <span className="text-lg font-medium">You're subscribed! Check your inbox for a welcome gift.</span>
             </motion.div>
           ) : (
             <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto">
               <div className="relative flex-1">
-                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/60" />
+                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
                   type="email"
                   placeholder="Enter your email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="pl-11 h-14 bg-white border-0 text-foreground placeholder:text-muted-foreground/50 rounded-2xl shadow-xl"
+                  className="pl-11 h-14 bg-card border-0 text-foreground placeholder:text-muted-foreground rounded-2xl shadow-xl"
                   required
                 />
               </div>

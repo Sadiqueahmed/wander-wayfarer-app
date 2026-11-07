@@ -93,7 +93,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             nextSession.user.email?.split('@')[0] ||
             'Traveller';
           toast.success(`Welcome aboard, ${name}!`, {
-            description: 'Your email has been verified. Start planning your expedition.',
+            description: 'Your email is verified. Start planning your trip.',
             duration: 5000,
           });
         }

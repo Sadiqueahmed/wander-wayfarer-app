@@ -7,6 +7,7 @@
  */
 
 export const MAPBOX_TOKEN: string = import.meta.env.VITE_MAPBOX_TOKEN ?? '';
+import { EARTH } from "@/lib/palette";
 
 export const isMapboxConfigured = MAPBOX_TOKEN.startsWith('pk.');
 
@@ -44,14 +45,14 @@ export const SEARCH_COUNTRY = 'in';
 
 /** Brand colours used on the map. */
 export const MAP_COLORS = {
-  start: '#10B981',
-  end: '#EF4444',
-  waypoint: '#3B82F6',
-  route: '#D97706', // amber-gold: the active route
-  routeCasing: '#7C2D12',
-  fuel: '#2563EB',
-  food: '#F59E0B',
-  picker: '#FF6B00',
+  start: EARTH.forest,
+  end: EARTH.danger,
+  waypoint: EARTH.river,
+  route: EARTH.amber, // the active route
+  routeCasing: '#7C2D12', // dark clay outline under the amber route
+  fuel: EARTH.slate,
+  food: EARTH.ochre,
+  picker: EARTH.clay,
 } as const;
 
 /** Returns true if lat/lng are finite, in range, and not the (0,0) "unset" sentinel. */

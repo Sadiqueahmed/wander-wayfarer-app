@@ -90,7 +90,7 @@ const StoriesRing = () => {
                 className={`p-[2px] rounded-full ${
                   allViewed
                     ? "bg-muted"
-                    : "bg-gradient-to-tr from-amber-500 via-clay to-river"
+                    : "bg-gradient-to-tr from-brand via-clay to-river"
                 }`}
               >
                 <Avatar className="h-14 w-14 ring-2 ring-background">
@@ -136,7 +136,7 @@ const StoriesRing = () => {
 
       {/* Viewer */}
       <Dialog open={!!viewing} onOpenChange={(o) => !o && setViewing(null)}>
-        <DialogContent className="max-w-sm p-0 overflow-hidden bg-black border-0">
+        <DialogContent className="max-w-sm p-0 overflow-hidden bg-espresso border-0">
           {viewing && (
             <StoryViewer
               stories={viewing.stories}
@@ -190,13 +190,13 @@ const StoryViewer = ({
   }, [index]);
 
   return (
-    <div className="relative aspect-[9/16] bg-black flex items-center justify-center">
+    <div className="relative aspect-[9/16] bg-espresso flex items-center justify-center">
       {/* Progress bars */}
       <div className="absolute top-2 left-2 right-2 z-20 flex gap-1">
         {stories.map((_, i) => (
           <div key={i} className="flex-1 h-0.5 bg-white/30 rounded overflow-hidden">
             <div
-              className="h-full bg-white transition-all"
+              className="h-full bg-card transition-all"
               style={{ width: i < index ? "100%" : i === index ? `${progress}%` : "0%" }}
             />
           </div>
@@ -222,7 +222,7 @@ const StoryViewer = ({
         <img src={story.media_url} alt="" className="w-full h-full object-contain" loading="lazy" decoding="async" />
       )}
       {story.caption && (
-        <div className="absolute bottom-4 left-2 right-2 z-20 text-white text-sm bg-black/40 backdrop-blur-sm rounded p-2">
+        <div className="absolute bottom-4 left-2 right-2 z-20 text-white text-sm bg-espresso/40 backdrop-blur-sm rounded p-2">
           {story.caption}
         </div>
       )}

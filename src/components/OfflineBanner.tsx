@@ -34,7 +34,7 @@ const OfflineBanner = () => {
     <Link
       to="/offline"
       className="fixed top-safe inset-x-0 z-[70] flex items-center justify-center gap-2 px-4 py-2 text-xs font-medium"
-      style={{ background: "#14120F", color: "#FAF7F2" }}
+      style={{ background: "hsl(var(--secondary))", color: "hsl(var(--paper))" }}
     >
       <WifiOff className="h-3.5 w-3.5" />
       No signal. Your {count === 1 ? "saved trip is" : `${count} saved trips are`} available offline →

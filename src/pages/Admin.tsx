@@ -51,8 +51,8 @@ type ReportRow = Tables<"road_reports">;
 type StayStatus = "pending" | "verified" | "rejected";
 type Section = "stays" | "pins" | "reports";
 
-const INK = "#14120F";
-const MUTED = "rgba(20, 18, 15, 0.55)";
+const INK = "hsl(var(--foreground))";
+const MUTED = "hsl(var(--muted-foreground))";
 
 const ago = (iso: string) => formatDistanceToNow(new Date(iso), { addSuffix: true });
 const mapLink = (lat: number, lng: number) => `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=15/${lat}/${lng}`;
@@ -135,8 +135,8 @@ function useModerate() {
 function Card({ children, dim }: { children: React.ReactNode; dim?: boolean }) {
   return (
     <article
-      className={cn("rounded-2xl bg-white p-4 sm:p-5 space-y-3", dim && "opacity-60")}
-      style={{ border: "1px solid rgba(20, 18, 15, 0.08)" }}
+      className={cn("rounded-2xl bg-card p-4 sm:p-5 space-y-3", dim && "opacity-60")}
+      style={{ border: "1px solid hsl(var(--foreground) / 0.08)" }}
     >
       {children}
     </article>
@@ -153,7 +153,7 @@ function Meta({ children }: { children: React.ReactNode }) {
 
 function Empty({ children }: { children: React.ReactNode }) {
   return (
-    <p className="rounded-2xl py-12 text-center text-sm" style={{ color: MUTED, border: "1px dashed rgba(20, 18, 15, 0.15)" }}>
+    <p className="rounded-2xl py-12 text-center text-sm" style={{ color: MUTED, border: "1px dashed hsl(var(--foreground) / 0.15)" }}>
       {children}
     </p>
   );
@@ -218,9 +218,9 @@ function StaysSection() {
             aria-pressed={status === s}
             className="h-9 rounded-full px-4 text-sm font-medium capitalize transition-colors"
             style={{
-              background: status === s ? INK : "#FFFFFF",
-              color: status === s ? "#FAF7F2" : MUTED,
-              border: "1px solid rgba(20, 18, 15, 0.1)",
+              background: status === s ? INK : "hsl(var(--card))",
+              color: status === s ? "hsl(var(--paper))" : MUTED,
+              border: "1px solid hsl(var(--foreground) / 0.1)",
             }}
           >
             {s === "verified" ? "Live" : s}
@@ -262,7 +262,7 @@ function StaysSection() {
               )}
             </div>
 
-            {s.description && <p className="text-sm leading-relaxed" style={{ color: "rgba(20, 18, 15, 0.8)" }}>{s.description}</p>}
+            {s.description && <p className="text-sm leading-relaxed" style={{ color: "hsl(var(--foreground) / 0.8)" }}>{s.description}</p>}
 
             <Meta>
               {s.host_name && <span>Host: {s.host_name}{s.host_community ? ` (${s.host_community})` : ""}</span>}
@@ -276,7 +276,7 @@ function StaysSection() {
                   <MapPin className="h-3 w-3" /> Check location
                 </a>
               ) : (
-                <span className="inline-flex items-center gap-1" style={{ color: "#B45309" }}>
+                <span className="inline-flex items-center gap-1" style={{ color: "hsl(var(--primary))" }}>
                   <MapPin className="h-3 w-3" /> No location (won't show on the map or routes)
                 </span>
               )}
@@ -338,7 +338,7 @@ function PinsSection() {
             <div className="min-w-0">
               <h3 className="flex items-center gap-1.5 text-base font-semibold" style={{ color: INK }}>
                 {p.name}
-                {p.is_verified && <BadgeCheck className="h-4 w-4 text-emerald-600" aria-label="Verified" />}
+                {p.is_verified && <BadgeCheck className="h-4 w-4 text-safe" aria-label="Verified" />}
               </h3>
               <Meta>
                 <span className="capitalize">{p.category.replace(/[-_]/g, " ")}</span>
@@ -348,7 +348,7 @@ function PinsSection() {
               </Meta>
             </div>
           </div>
-          {p.description && <p className="text-sm leading-relaxed" style={{ color: "rgba(20, 18, 15, 0.8)" }}>{p.description}</p>}
+          {p.description && <p className="text-sm leading-relaxed" style={{ color: "hsl(var(--foreground) / 0.8)" }}>{p.description}</p>}
           <Meta>
             <a href={mapLink(p.lat, p.lng)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline">
               <MapPin className="h-3 w-3" /> Check location
@@ -406,7 +406,7 @@ function ReportsSection() {
               {!r.is_active && <>·<span>Hidden</span></>}
             </Meta>
           </div>
-          {r.description && <p className="text-sm leading-relaxed" style={{ color: "rgba(20, 18, 15, 0.8)" }}>{r.description}</p>}
+          {r.description && <p className="text-sm leading-relaxed" style={{ color: "hsl(var(--foreground) / 0.8)" }}>{r.description}</p>}
           {r.lat != null && r.lng != null && (
             <Meta>
               <a href={mapLink(r.lat, r.lng)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline">
@@ -456,10 +456,10 @@ const Admin = () => {
   const { data: pending } = usePendingCount();
 
   return (
-    <div className="min-h-screen" style={{ background: "#FAF7F2" }}>
+    <div className="min-h-screen" style={{ background: "hsl(var(--background))" }}>
       <SEO title="Review submissions — TripWeave" description="Admin review of community submissions." />
       <Header />
-      <main className="container mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 pt-24 lg:pt-28 pb-16 space-y-6">
+      <div className="container mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 pt-24 lg:pt-28 pb-16 space-y-6">
         <div>
           <h1 className="text-3xl" style={{ fontFamily: "'DM Serif Display', serif", color: INK }}>
             Review submissions
@@ -470,7 +470,7 @@ const Admin = () => {
           </p>
         </div>
 
-        <div className="flex gap-1 rounded-xl p-1 scroll-x no-scrollbar" style={{ background: "rgba(20, 18, 15, 0.05)" }} role="tablist">
+        <div className="flex gap-1 rounded-xl p-1 scroll-x no-scrollbar" style={{ background: "hsl(var(--foreground) / 0.05)" }} role="tablist">
           {SECTIONS.map(({ key, label, icon: Icon }) => (
             <button
               key={key}
@@ -479,14 +479,14 @@ const Admin = () => {
               onClick={() => setSection(key)}
               className="flex flex-1 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2.5 text-sm font-medium transition-all"
               style={{
-                background: section === key ? "#FFFFFF" : "transparent",
+                background: section === key ? "hsl(var(--card))" : "transparent",
                 color: section === key ? INK : MUTED,
-                boxShadow: section === key ? "0 1px 3px rgba(20, 18, 15, 0.08)" : "none",
+                boxShadow: section === key ? "0 1px 3px hsl(var(--espresso) / 0.08)" : "none",
               }}
             >
               <Icon className="h-4 w-4" /> {label}
               {key === "stays" && !!pending && (
-                <span className="ml-1 rounded-full px-1.5 text-[11px] font-mono tabular-nums text-white" style={{ background: "#D97706" }}>
+                <span className="ml-1 rounded-full px-1.5 text-[11px] font-mono tabular-nums text-white" style={{ background: "hsl(var(--brand))" }}>
                   {pending}
                 </span>
               )}
@@ -497,7 +497,7 @@ const Admin = () => {
         {section === "stays" && <StaysSection />}
         {section === "pins" && <PinsSection />}
         {section === "reports" && <ReportsSection />}
-      </main>
+      </div>
       <Footer />
     </div>
   );

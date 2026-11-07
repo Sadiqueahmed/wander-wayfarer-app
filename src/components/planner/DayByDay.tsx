@@ -184,9 +184,9 @@ const DayByDay: React.FC<DayByDayProps> = ({ waypoints, routeData, onDaysChange,
 
         try {
           const poiTypes = [
-            { type: 'gas_station', itemType: 'fuel' as const, icon: '⛽', label: 'Fuel Station' },
-            { type: 'restaurant', itemType: 'food' as const, icon: '🍽️', label: 'Restaurant' },
-            { type: 'lodging', itemType: 'lodging' as const, icon: '🏨', label: 'Hotel/Stay' },
+            { type: 'gas_station', itemType: 'fuel' as const, label: 'Fuel Station' },
+            { type: 'restaurant', itemType: 'food' as const, label: 'Restaurant' },
+            { type: 'lodging', itemType: 'lodging' as const, label: 'Hotel/Stay' },
           ];
 
           for (const pt of poiTypes) {
@@ -381,14 +381,14 @@ const DayByDay: React.FC<DayByDayProps> = ({ waypoints, routeData, onDaysChange,
 
   const getItemColor = (type: DayItem['type']) => {
     switch (type) {
-      case 'leg': return 'text-blue-500';
-      case 'poi': return 'text-green-500';
-      case 'note': return 'text-gray-500';
+      case 'leg': return 'text-river';
+      case 'poi': return 'text-safe';
+      case 'note': return 'text-muted-foreground';
       case 'lodging': return 'text-river';
       case 'photo': return 'text-clay';
-      case 'fuel': return 'text-amber-500';
-      case 'food': return 'text-amber-500';
-      default: return 'text-gray-500';
+      case 'fuel': return 'text-primary';
+      case 'food': return 'text-primary';
+      default: return 'text-muted-foreground';
     }
   };
 
@@ -486,16 +486,16 @@ const DayByDay: React.FC<DayByDayProps> = ({ waypoints, routeData, onDaysChange,
                 {/* Day Summary Stats */}
                 <div className="flex items-center gap-4 mt-3 text-sm">
                   <div className="flex items-center gap-1.5 px-3 py-1.5 bg-background rounded-full">
-                    <Navigation className="h-4 w-4 text-blue-500" />
+                    <Navigation className="h-4 w-4 text-river" />
                     <span className="font-medium">{day.summary.distanceKm.toFixed(0)}</span>
                     <span className="text-muted-foreground">km</span>
                   </div>
                   <div className="flex items-center gap-1.5 px-3 py-1.5 bg-background rounded-full">
-                    <Clock className="h-4 w-4 text-amber-500" />
+                    <Clock className="h-4 w-4 text-primary" />
                     <span className="font-medium">{Math.floor(day.summary.durationMin / 60)}h {Math.floor(day.summary.durationMin % 60)}m</span>
                   </div>
                   <div className="flex items-center gap-1.5 px-3 py-1.5 bg-background rounded-full">
-                    <DollarSign className="h-4 w-4 text-green-500" />
+                    <DollarSign className="h-4 w-4 text-safe" />
                     <span className="font-medium" title="Approximate: fuel at about ₹4/km plus stay and food">approx. ₹{day.summary.estimatedCost.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</span>
                   </div>
                 </div>

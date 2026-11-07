@@ -5,13 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Separator } from '@/components/ui/separator';
-import {
-  Download, FileText, File, Loader2, ArrowLeft, Edit3, Check,
-  MapPin, Calendar, DollarSign, Route, Clock, Car, Users, Fuel,
-  Mountain, Lightbulb, Eye, X, Globe, Bed, Camera, Navigation,
-  Coffee, Wrench, ShieldCheck, Phone, AlertTriangle, Utensils,
-  TreePine, Info, ChevronRight, Shield
-} from 'lucide-react';
+import { Download, FileText, File, Loader2, ArrowLeft, Edit3, Check, MapPin, Calendar, DollarSign, Route, Clock, Car, Users, Fuel, Mountain, Lightbulb, Eye, X, Globe, Bed, Camera, Navigation, Coffee, Wrench, ShieldCheck, Phone, AlertTriangle, Utensils, TreePine, Info, ChevronRight, Shield, Sunrise, Sun, Moon, BedDouble } from 'lucide-react';
 import { createSafePdf } from "@/lib/pdf/safeText";
 import type { jsPDF } from 'jspdf';
 import { useToast } from '@/hooks/use-toast';
@@ -50,91 +44,91 @@ const BRAND = { green: [34, 120, 69], lightGreen: [230, 245, 235], dark: [30, 30
 
 const fmt = (n: number | undefined | null) => n ? `₹${n.toLocaleString('en-IN')}` : '—';
 
-const ITEM_META: Record<string, { emoji: string; label: string; pdfColor: readonly [number, number, number] }> = {
-  leg:     { emoji: '🚗', label: 'Drive',        pdfColor: [59, 130, 246] },
-  poi:     { emoji: '📍', label: 'Point of Interest', pdfColor: [34, 120, 69] },
-  lodging: { emoji: '🏨', label: 'Stay / Hotel',  pdfColor: [147, 51, 234] },
-  photo:   { emoji: '📸', label: 'Photo Spot',    pdfColor: [236, 72, 153] },
-  note:    { emoji: '📝', label: 'Note',          pdfColor: [120, 120, 120] },
-  fuel:    { emoji: '⛽', label: 'Fuel Station',   pdfColor: [245, 158, 11] },
-  food:    { emoji: '🍽️', label: 'Food / Restaurant', pdfColor: [249, 115, 22] },
-  rest:    { emoji: '☕', label: 'Rest Stop',      pdfColor: [139, 92, 42] },
+const ITEM_META: Record<string, { label: string; pdfColor: readonly [number, number, number] }> = {
+  leg:     { label: 'Drive',        pdfColor: [59, 130, 246] },
+  poi:     { label: 'Point of Interest', pdfColor: [34, 120, 69] },
+  lodging: { label: 'Stay / Hotel',  pdfColor: [147, 51, 234] },
+  photo:   { label: 'Photo Spot',    pdfColor: [236, 72, 153] },
+  note:    { label: 'Note',          pdfColor: [120, 120, 120] },
+  fuel:    { label: 'Fuel Station',   pdfColor: [245, 158, 11] },
+  food:    { label: 'Food / Restaurant', pdfColor: [249, 115, 22] },
+  rest:    { label: 'Rest Stop',      pdfColor: [139, 92, 42] },
 };
 
 const TRAVEL_TIPS = [
-  { icon: '📄', text: 'Keep scanned copies of ID, driving licence & vehicle registration.' },
-  { icon: '⛽', text: 'Hill routes consume more fuel — plan refuelling every 80–100 km.' },
-  { icon: '💵', text: 'Carry cash for remote stretches without ATMs or card machines.' },
-  { icon: '🏔️', text: 'Check road conditions before mountain passes, especially in monsoon.' },
-  { icon: '🙏', text: 'Respect local customs — dress modestly near religious/tribal areas.' },
-  { icon: '📱', text: 'Download offline maps — network is sparse in NE India interior.' },
-  { icon: '🩺', text: 'Carry a first-aid kit and any prescribed medications.' },
-  { icon: '🧊', text: 'Pack warm layers for high-altitude passes (Sela, Bumla, Nathu La).' },
+  { text: 'Keep scanned copies of ID, driving licence & vehicle registration.' },
+  { text: 'Hill routes consume more fuel — plan refuelling every 80–100 km.' },
+  { text: 'Carry cash for remote stretches without ATMs or card machines.' },
+  { text: 'Check road conditions before mountain passes, especially in monsoon.' },
+  { text: 'Respect local customs — dress modestly near religious/tribal areas.' },
+  { text: 'Download offline maps — network is sparse in NE India interior.' },
+  { text: 'Carry a first-aid kit and any prescribed medications.' },
+  { text: 'Pack warm layers for high-altitude passes (Sela, Bumla, Nathu La).' },
 ];
 
 const ALL_INDIA_CONTACTS = [
-  { name: 'Police', number: '100', icon: '🚔' },
-  { name: 'Ambulance', number: '108', icon: '🚑' },
-  { name: 'Fire', number: '101', icon: '🚒' },
-  { name: 'Women Helpline', number: '1091', icon: '👩' },
-  { name: 'Tourist Helpline', number: '1363', icon: '🧳' },
-  { name: 'Road Accident', number: '1073', icon: '🛣️' },
+  { name: 'Police', number: '100' },
+  { name: 'Ambulance', number: '108' },
+  { name: 'Fire', number: '101' },
+  { name: 'Women Helpline', number: '1091' },
+  { name: 'Tourist Helpline', number: '1363' },
+  { name: 'Road Accident', number: '1073' },
 ];
 
 const NE_COMMON_CONTACTS = [
-  { name: 'BRO (Border Roads)', number: '1800-118-767', icon: '🏔️' },
-  { name: 'NHAI Helpline', number: '1033', icon: '🛣️' },
+  { name: 'BRO (Border Roads)', number: '1800-118-767' },
+  { name: 'NHAI Helpline', number: '1033' },
 ];
 
-const STATE_CONTACTS: Record<string, { name: string; number: string; icon: string }[]> = {
+const STATE_CONTACTS: Record<string, { name: string; number: string }[]> = {
   'Assam': [
-    { name: 'Assam Police Control', number: '0361-2540138', icon: '🚔' },
-    { name: 'GMCH Guwahati', number: '0361-2529457', icon: '🏥' },
-    { name: 'Assam Tourism', number: '0361-2737833', icon: '🧳' },
-    { name: 'Disaster Helpline', number: '1070', icon: '⚠️' },
+    { name: 'Assam Police Control', number: '0361-2540138' },
+    { name: 'GMCH Guwahati', number: '0361-2529457' },
+    { name: 'Assam Tourism', number: '0361-2737833' },
+    { name: 'Disaster Helpline', number: '1070' },
   ],
   'Meghalaya': [
-    { name: 'Meghalaya Police', number: '0364-2224105', icon: '🚔' },
-    { name: 'NEIGRIHMS Shillong', number: '0364-2538043', icon: '🏥' },
-    { name: 'Meghalaya Tourism', number: '0364-2226054', icon: '🧳' },
+    { name: 'Meghalaya Police', number: '0364-2224105' },
+    { name: 'NEIGRIHMS Shillong', number: '0364-2538043' },
+    { name: 'Meghalaya Tourism', number: '0364-2226054' },
   ],
   'Arunachal Pradesh': [
-    { name: 'AP Police Control', number: '0360-2212110', icon: '🚔' },
-    { name: 'Itanagar Hospital', number: '0360-2212546', icon: '🏥' },
-    { name: 'AP Tourism', number: '0360-2217045', icon: '🧳' },
-    { name: 'ITBP Helpline', number: '0360-2292100', icon: '🛡️' },
-    { name: 'BRO Road Helpline', number: '1800-180-3478', icon: '🏔️' },
+    { name: 'AP Police Control', number: '0360-2212110' },
+    { name: 'Itanagar Hospital', number: '0360-2212546' },
+    { name: 'AP Tourism', number: '0360-2217045' },
+    { name: 'ITBP Helpline', number: '0360-2292100' },
+    { name: 'BRO Road Helpline', number: '1800-180-3478' },
   ],
   'Nagaland': [
-    { name: 'Nagaland Police', number: '0370-2243013', icon: '🚔' },
-    { name: 'Kohima Hospital', number: '0370-2290172', icon: '🏥' },
-    { name: 'Nagaland Tourism', number: '0370-2221382', icon: '🧳' },
+    { name: 'Nagaland Police', number: '0370-2243013' },
+    { name: 'Kohima Hospital', number: '0370-2290172' },
+    { name: 'Nagaland Tourism', number: '0370-2221382' },
   ],
   'Mizoram': [
-    { name: 'Mizoram Police', number: '0389-2322429', icon: '🚔' },
-    { name: 'Civil Hospital Aizawl', number: '0389-2342273', icon: '🏥' },
-    { name: 'Mizoram Tourism', number: '0389-2341443', icon: '🧳' },
+    { name: 'Mizoram Police', number: '0389-2322429' },
+    { name: 'Civil Hospital Aizawl', number: '0389-2342273' },
+    { name: 'Mizoram Tourism', number: '0389-2341443' },
   ],
   'Manipur': [
-    { name: 'Manipur Police', number: '0385-2450199', icon: '🚔' },
-    { name: 'RIMS Imphal', number: '0385-2414654', icon: '🏥' },
-    { name: 'Manipur Tourism', number: '0385-2452069', icon: '🧳' },
+    { name: 'Manipur Police', number: '0385-2450199' },
+    { name: 'RIMS Imphal', number: '0385-2414654' },
+    { name: 'Manipur Tourism', number: '0385-2452069' },
   ],
   'Tripura': [
-    { name: 'Tripura Police', number: '0381-2324059', icon: '🚔' },
-    { name: 'GBP Hospital Agartala', number: '0381-2312346', icon: '🏥' },
-    { name: 'Tripura Tourism', number: '0381-2225930', icon: '🧳' },
+    { name: 'Tripura Police', number: '0381-2324059' },
+    { name: 'GBP Hospital Agartala', number: '0381-2312346' },
+    { name: 'Tripura Tourism', number: '0381-2225930' },
   ],
   'Sikkim': [
-    { name: 'Sikkim Police', number: '0359-2202110', icon: '🚔' },
-    { name: 'STNM Hospital Gangtok', number: '0359-2222059', icon: '🏥' },
-    { name: 'Sikkim Tourism', number: '0359-2222634', icon: '🧳' },
-    { name: 'Nathu La Border Check', number: '0359-2203100', icon: '🛡️' },
+    { name: 'Sikkim Police', number: '0359-2202110' },
+    { name: 'STNM Hospital Gangtok', number: '0359-2222059' },
+    { name: 'Sikkim Tourism', number: '0359-2222634' },
+    { name: 'Nathu La Border Check', number: '0359-2203100' },
   ],
   'West Bengal': [
-    { name: 'Kolkata Police', number: '033-22143230', icon: '🚔' },
-    { name: 'Siliguri Hospital', number: '0353-2432101', icon: '🏥' },
-    { name: 'WB Tourism', number: '033-22485917', icon: '🧳' },
+    { name: 'Kolkata Police', number: '033-22143230' },
+    { name: 'Siliguri Hospital', number: '0353-2432101' },
+    { name: 'WB Tourism', number: '033-22485917' },
   ],
 };
 
@@ -216,10 +210,10 @@ function buildEmergencyContacts(waypoints: any[]) {
       region: 'Northeast India',
       contacts: [
         ...NE_COMMON_CONTACTS,
-        { name: 'Assam Police', number: '0361-2540138', icon: '🚔' },
-        { name: 'Meghalaya Police', number: '0364-2224105', icon: '🚔' },
-        { name: 'Arunachal Police', number: '0360-2212110', icon: '🚔' },
-        { name: 'Nagaland Police', number: '0370-2243013', icon: '🚔' },
+        { name: 'Assam Police', number: '0361-2540138' },
+        { name: 'Meghalaya Police', number: '0364-2224105' },
+        { name: 'Arunachal Police', number: '0360-2212110' },
+        { name: 'Nagaland Police', number: '0370-2243013' },
       ],
     });
   }
@@ -467,14 +461,14 @@ const ExportDialog: React.FC<ExportDialogProps> = ({
             pdf.addImage(img, 'PNG', m, y, iw, ih);
             y += ih + 8;
             pdf.setFontSize(7).setTextColor(...BRAND.muted);
-            pdf.text('🟢 Start    📌 Stops    🔴 Destination    ─── Route', m, y);
+            pdf.text('Start    Stops    Destination    ─── Route', m, y);
             y += 8;
           }
         }
       } catch { /* map optional */ }
 
       // ── Trip Details ──
-      y = pdfSection(pdf, '📋  Trip Details', y, m);
+      y = pdfSection(pdf, 'Trip Details', y, m);
       if (tripData.startDate && tripData.endDate) y = pdfKV(pdf, 'Dates', `${tripData.startDate} → ${tripData.endDate}`, y, m, pw);
       y = pdfKV(pdf, 'Travelers', `${tripData.travelers}`, y, m, pw);
       y = pdfKV(pdf, 'Budget', fmt(tripData.budget), y, m, pw);
@@ -495,7 +489,7 @@ const ExportDialog: React.FC<ExportDialogProps> = ({
       // ── Route & Stops ──
       if (validWps.length > 0) {
         y = pdfCheckPage(pdf, y, 40);
-        y = pdfSection(pdf, '📍  Route & Stops', y, m);
+        y = pdfSection(pdf, 'Route & Stops', y, m);
         validWps.forEach((wp: any, i: number) => {
           y = pdfCheckPage(pdf, y, 14);
           const isS = wp.type === 'start', isE = wp.type === 'end';
@@ -522,7 +516,7 @@ const ExportDialog: React.FC<ExportDialogProps> = ({
       // ── Day-by-Day Itinerary (unified) ──
       if (unifiedDays.length > 0) {
         y = pdfCheckPage(pdf, y, 50);
-        y = pdfSection(pdf, '🗓️  Day-by-Day Itinerary', y, m);
+        y = pdfSection(pdf, 'Day-by-Day Itinerary', y, m);
 
         unifiedDays.forEach((day) => {
           y = pdfCheckPage(pdf, y, 40);
@@ -552,9 +546,9 @@ const ExportDialog: React.FC<ExportDialogProps> = ({
           if (day.type === 'ai') {
             pdf.setFontSize(9);
             [
-              { label: '🌅 Morning', data: day.morning },
-              { label: '☀️ Afternoon', data: day.afternoon },
-              { label: '🌙 Evening', data: day.evening },
+              { label: 'Morning', data: day.morning },
+              { label: 'Afternoon', data: day.afternoon },
+              { label: 'Evening', data: day.evening },
             ].forEach(({ label, data }) => {
               if (data?.activity) {
                 y = pdfCheckPage(pdf, y, 16);
@@ -565,7 +559,7 @@ const ExportDialog: React.FC<ExportDialogProps> = ({
                 y += al.length * 4.5 + 3;
                 if (data.tips) {
                   pdf.setTextColor(180, 140, 60).setFontSize(8);
-                  const tl = pdf.splitTextToSize(`💡 ${data.tips}`, pw - 2 * m - 44);
+                  const tl = pdf.splitTextToSize(`${data.tips}`, pw - 2 * m - 44);
                   pdf.text(tl, m + 38, y);
                   y += tl.length * 4 + 2;
                   pdf.setTextColor(...BRAND.dark).setFontSize(9);
@@ -575,7 +569,7 @@ const ExportDialog: React.FC<ExportDialogProps> = ({
             // Accommodation
             if (day.accommodation) {
               y = pdfCheckPage(pdf, y, 10);
-              pdf.setFont('helvetica', 'bold').setFontSize(9).text('🏨 Stay:', m + 6, y);
+              pdf.setFont('helvetica', 'bold').setFontSize(9).text('Stay:', m + 6, y);
               pdf.setFont('helvetica', 'normal');
               const accName = typeof day.accommodation === 'string' ? day.accommodation : day.accommodation.name || '';
               pdf.text(accName, m + 28, y);
@@ -584,7 +578,7 @@ const ExportDialog: React.FC<ExportDialogProps> = ({
             if (day.notes) {
               y = pdfCheckPage(pdf, y, 10);
               pdf.setTextColor(...BRAND.muted).setFontSize(8);
-              const nl = pdf.splitTextToSize(`📝 ${day.notes}`, pw - 2 * m - 12);
+              const nl = pdf.splitTextToSize(`${day.notes}`, pw - 2 * m - 12);
               pdf.text(nl, m + 6, y); y += nl.length * 4 + 2;
               pdf.setTextColor(...BRAND.dark);
             }
@@ -603,7 +597,7 @@ const ExportDialog: React.FC<ExportDialogProps> = ({
 
               // Title
               pdf.setFont('helvetica', 'bold').setTextColor(...BRAND.dark);
-              pdf.text(`${meta.emoji}  ${item.title}`, m + 10, y);
+              pdf.text(item.title, m + 10, y);
               y += 5;
 
               // Details
@@ -617,8 +611,8 @@ const ExportDialog: React.FC<ExportDialogProps> = ({
               // Meta line (time, cost, distance)
               const metaParts: string[] = [];
               if (item.time) metaParts.push(`⏱ ${item.time}`);
-              if (item.cost) metaParts.push(`💰 ${item.cost}`);
-              if (item.distanceKm) metaParts.push(`📏 ${item.distanceKm.toFixed(0)} km`);
+              if (item.cost) metaParts.push(`${item.cost}`);
+              if (item.distanceKm) metaParts.push(`${item.distanceKm.toFixed(0)} km`);
               if (metaParts.length) {
                 pdf.setFontSize(7).setTextColor(...BRAND.muted);
                 pdf.text(metaParts.join('   •   '), m + 14, y);
@@ -638,7 +632,7 @@ const ExportDialog: React.FC<ExportDialogProps> = ({
       // ── Budget Breakdown ──
       if (aiBudget || fuelCost) {
         y = pdfCheckPage(pdf, y, 60);
-        y = pdfSection(pdf, '💰  Budget Breakdown', y, m);
+        y = pdfSection(pdf, 'Budget Breakdown', y, m);
         const cats = aiBudget?.categories || aiBudget?.breakdown || [];
         if (Array.isArray(cats) && cats.length) {
           pdf.setFillColor(245, 247, 250);
@@ -676,10 +670,10 @@ const ExportDialog: React.FC<ExportDialogProps> = ({
       const ilpStates = detectILPStates(waypoints);
       if (ilpStates.length > 0) {
         y = pdfCheckPage(pdf, y, 60);
-        y = pdfSection(pdf, '🛡️  Inner Line Permit (ILP) Required', y, m);
+        y = pdfSection(pdf, 'Inner Line Permit (ILP) Required', y, m);
         pdf.setFontSize(9);
         pdf.setFont('helvetica', 'bold').setTextColor(...BRAND.red);
-        const warnLines = pdf.splitTextToSize(`⚠️  Your route passes through ${ilpStates.join(', ')} — ILP is mandatory for all Indian citizens. Entry without a valid permit is prohibited.`, pw - 2 * m);
+        const warnLines = pdf.splitTextToSize(`Your route passes through ${ilpStates.join(', ')} — ILP is mandatory for all Indian citizens. Entry without a valid permit is prohibited.`, pw - 2 * m);
         pdf.text(warnLines, m, y); y += warnLines.length * 4.5 + 4;
         pdf.setTextColor(...BRAND.dark);
 
@@ -687,7 +681,7 @@ const ExportDialog: React.FC<ExportDialogProps> = ({
           const info = ILP_STATES[state];
           y = pdfCheckPage(pdf, y, 40);
           pdf.setFont('helvetica', 'bold').setFontSize(10).setTextColor(...BRAND.green);
-          pdf.text(`📋  ${state}`, m, y); y += 6;
+          pdf.text(`${state}`, m, y); y += 6;
           pdf.setFontSize(9).setTextColor(...BRAND.dark);
           pdf.setFont('helvetica', 'normal');
           y = pdfCheckPage(pdf, y, 7); pdf.text(`Fee: ${info.fee}`, m + 4, y); y += 5;
@@ -711,11 +705,11 @@ const ExportDialog: React.FC<ExportDialogProps> = ({
 
       // ── Travel Tips ──
       y = pdfCheckPage(pdf, y, 60);
-      y = pdfSection(pdf, '🧳  Travel Notes & Tips', y, m);
+      y = pdfSection(pdf, 'Travel Notes & Tips', y, m);
       pdf.setFontSize(9);
-      TRAVEL_TIPS.forEach(({ icon, text }) => {
+      TRAVEL_TIPS.forEach(({ text }) => {
         y = pdfCheckPage(pdf, y, 10);
-        pdf.setFont('helvetica', 'bold').text(icon, m, y);
+        pdf.setFont('helvetica', 'bold').text('-', m, y);
         pdf.setFont('helvetica', 'normal').setTextColor(...BRAND.muted);
         const tl = pdf.splitTextToSize(text, pw - 2 * m - 12);
         pdf.text(tl, m + 10, y);
@@ -726,7 +720,7 @@ const ExportDialog: React.FC<ExportDialogProps> = ({
       // ── Emergency Contacts ──
       const { groups: emergencyGroups } = buildEmergencyContacts(waypoints);
       y = pdfCheckPage(pdf, y, 60);
-      y = pdfSection(pdf, '🚨  Emergency Contacts', y, m);
+      y = pdfSection(pdf, 'Emergency Contacts', y, m);
       emergencyGroups.forEach((group) => {
         y = pdfCheckPage(pdf, y, 20);
         pdf.setFont('helvetica', 'bold').setFontSize(10).setTextColor(...BRAND.green);
@@ -735,7 +729,7 @@ const ExportDialog: React.FC<ExportDialogProps> = ({
         group.contacts.forEach((c) => {
           y = pdfCheckPage(pdf, y, 7);
           pdf.setFont('helvetica', 'normal');
-          pdf.text(`${c.icon}  ${c.name}`, m + 4, y);
+          pdf.text(c.name, m + 4, y);
           pdf.setFont('helvetica', 'bold');
           pdf.text(c.number, pw - m - 10, y, { align: 'right' });
           y += 6;
@@ -755,7 +749,7 @@ const ExportDialog: React.FC<ExportDialogProps> = ({
       }
 
       pdf.save(`${title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_itinerary.pdf`);
-      toast({ title: '✅ PDF Downloaded', description: 'Your itinerary has been saved.' });
+      toast({ title: 'PDF Downloaded', description: 'Your itinerary has been saved.' });
     } catch (err) {
       console.error(err);
       toast({ title: 'Export Failed', variant: 'destructive' });
@@ -795,7 +789,7 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
       if (mapUrl) h += `<div style="margin:14px 0"><img src="${mapUrl}" alt="Route Map" style="width:100%;max-width:640px;border-radius:6px;border:1px solid #ddd"/></div>`;
 
       // Trip details
-      h += `<h2>📋 Trip Details</h2><table>`;
+      h += `<h2>Trip Details</h2><table>`;
       if (tripData.startDate && tripData.endDate) h += `<tr><td class="label">Dates</td><td>${tripData.startDate} → ${tripData.endDate}</td></tr>`;
       h += `<tr><td class="label">Travelers</td><td>${tripData.travelers}</td></tr>`;
       h += `<tr><td class="label">Budget</td><td>${fmt(tripData.budget)}</td></tr>`;
@@ -808,9 +802,9 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
 
       // Route
       if (validWps.length) {
-        h += `<h2>📍 Route & Stops</h2><table><tr><th>#</th><th>Type</th><th>Location</th></tr>`;
+        h += `<h2>Route & Stops</h2><table><tr><th>#</th><th>Type</th><th>Location</th></tr>`;
         validWps.forEach((wp: any, i: number) => {
-          const dot = wp.type === 'start' ? '🟢 Start' : wp.type === 'end' ? '🔴 Destination' : `📌 Stop ${i}`;
+          const dot = wp.type === 'start' ? 'Start' : wp.type === 'end' ? 'Destination' : `Stop ${i}`;
           h += `<tr><td>${i + 1}</td><td>${dot}</td><td>${wp.name || wp.address || 'Unnamed'}</td></tr>`;
         });
         h += `</table>`;
@@ -818,7 +812,7 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
 
       // Unified Day-by-Day
       if (unifiedDays.length > 0) {
-        h += `<h2>🗓️ Day-by-Day Itinerary</h2>`;
+        h += `<h2>Day-by-Day Itinerary</h2>`;
         unifiedDays.forEach((day) => {
           const summaryStr = day.summary
             ? ` <span class="muted" style="float:right">${day.summary.distanceKm?.toFixed(0) || 0} km • ${Math.floor((day.summary.durationMin || 0) / 60)}h${Math.round((day.summary.durationMin || 0) % 60)}m • ${fmt(day.summary.estimatedCost)}</span>`
@@ -827,11 +821,11 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
 
           if (day.type === 'ai') {
             h += '<ul>';
-            if (day.morning?.activity) h += `<li><b>🌅 Morning:</b> ${day.morning.activity}${day.morning.tips ? ` <span class="muted">(💡 ${day.morning.tips})</span>` : ''}</li>`;
-            if (day.afternoon?.activity) h += `<li><b>☀️ Afternoon:</b> ${day.afternoon.activity}${day.afternoon.tips ? ` <span class="muted">(💡 ${day.afternoon.tips})</span>` : ''}</li>`;
-            if (day.evening?.activity) h += `<li><b>🌙 Evening:</b> ${day.evening.activity}${day.evening.tips ? ` <span class="muted">(💡 ${day.evening.tips})</span>` : ''}</li>`;
-            if (day.accommodation) h += `<li><b>🏨 Stay:</b> ${typeof day.accommodation === 'string' ? day.accommodation : day.accommodation.name || ''}</li>`;
-            if (day.notes) h += `<li class="muted"><em>📝 ${day.notes}</em></li>`;
+            if (day.morning?.activity) h += `<li><b>Morning:</b> ${day.morning.activity}${day.morning.tips ? ` <span class="muted">(${day.morning.tips})</span>` : ''}</li>`;
+            if (day.afternoon?.activity) h += `<li><b>Afternoon:</b> ${day.afternoon.activity}${day.afternoon.tips ? ` <span class="muted">(${day.afternoon.tips})</span>` : ''}</li>`;
+            if (day.evening?.activity) h += `<li><b>Evening:</b> ${day.evening.activity}${day.evening.tips ? ` <span class="muted">(${day.evening.tips})</span>` : ''}</li>`;
+            if (day.accommodation) h += `<li><b>Stay:</b> ${typeof day.accommodation === 'string' ? day.accommodation : day.accommodation.name || ''}</li>`;
+            if (day.notes) h += `<li class="muted"><em>${day.notes}</em></li>`;
             h += '</ul>';
           }
 
@@ -839,13 +833,13 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
             day.items.forEach((item: any) => {
               const meta = ITEM_META[item.type] || ITEM_META.poi;
               h += `<div class="item">`;
-              h += `<span class="item-type">${meta.emoji} ${meta.label}</span><br>`;
+              h += `<span class="item-type">${meta.label}</span><br>`;
               h += `<span class="item-title">${item.title}</span>`;
               if (item.details) h += `<br><span class="muted">${item.details}</span>`;
               const metaParts: string[] = [];
               if (item.time) metaParts.push(`⏱ ${item.time}`);
-              if (item.cost) metaParts.push(`💰 ${item.cost}`);
-              if (item.distanceKm) metaParts.push(`📏 ${item.distanceKm.toFixed(0)} km`);
+              if (item.cost) metaParts.push(`${item.cost}`);
+              if (item.distanceKm) metaParts.push(`${item.distanceKm.toFixed(0)} km`);
               if (metaParts.length) h += `<div class="item-meta">${metaParts.join(' &bull; ')}</div>`;
               h += `</div>`;
             });
@@ -855,7 +849,7 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
 
       // Budget
       if (aiBudget || fuelCost) {
-        h += `<h2>💰 Budget Breakdown</h2><table><tr><th>Category</th><th>Amount</th></tr>`;
+        h += `<h2>Budget Breakdown</h2><table><tr><th>Category</th><th>Amount</th></tr>`;
         const cats = aiBudget?.categories || aiBudget?.breakdown || [];
         if (Array.isArray(cats)) cats.forEach((c: any) => { h += `<tr><td>${c.name || c.category || '—'}</td><td>${fmt(c.amount || c.estimated_cost)}</td></tr>`; });
         if (fuelCost) h += `<tr><td>Fuel (estimated)</td><td>${fmt(fuelCost)}</td></tr>`;
@@ -865,11 +859,11 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
       // ILP Warnings in Word
       const wordIlpStates = detectILPStates(waypoints);
       if (wordIlpStates.length > 0) {
-        h += `<h2 style="color:#dc2626;">🛡️ Inner Line Permit (ILP) Required</h2>`;
-        h += `<p style="color:#dc2626;font-weight:600;">⚠️ Your route passes through ${wordIlpStates.join(', ')} — ILP is mandatory for all Indian citizens.</p>`;
+        h += `<h2 style="color:#dc2626;">Inner Line Permit (ILP) Required</h2>`;
+        h += `<p style="color:#dc2626;font-weight:600;">Your route passes through ${wordIlpStates.join(', ')} — ILP is mandatory for all Indian citizens.</p>`;
         wordIlpStates.forEach(state => {
           const info = ILP_STATES[state];
-          h += `<h3>📋 ${state}</h3>`;
+          h += `<h3>${state}</h3>`;
           h += `<table><tr><th>Detail</th><th>Info</th></tr>`;
           h += `<tr><td>Fee</td><td>${info.fee}</td></tr>`;
           h += `<tr><td>Validity</td><td>${info.validity}</td></tr>`;
@@ -882,13 +876,13 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
       }
 
       // Tips
-      h += `<div class="notes-box"><strong>🧳 Travel Notes</strong><br><br>${TRAVEL_TIPS.map(t => `${t.icon} ${t.text}`).join('<br>')}</div>`;
+      h += `<div class="notes-box"><strong>Travel Notes</strong><br><br>${TRAVEL_TIPS.map(t => t.text).join('<br>')}</div>`;
 
       const { groups: wordEmergencyGroups } = buildEmergencyContacts(waypoints);
-      h += `<h2>🚨 Emergency Contacts</h2>`;
+      h += `<h2>Emergency Contacts</h2>`;
       wordEmergencyGroups.forEach((group) => {
         h += `<p><strong>${group.region}</strong></p><table><tr><th>Service</th><th>Number</th></tr>`;
-        group.contacts.forEach((c) => { h += `<tr><td>${c.icon} ${c.name}</td><td><strong>${c.number}</strong></td></tr>`; });
+        group.contacts.forEach((c) => { h += `<tr><td>${c.name}</td><td><strong>${c.number}</strong></td></tr>`; });
         h += `</table>`;
       });
 
@@ -901,7 +895,7 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
       a.download = `${title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_itinerary.doc`;
       document.body.appendChild(a); a.click(); document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      toast({ title: '✅ Word Downloaded', description: 'Your itinerary has been saved.' });
+      toast({ title: 'Word Downloaded', description: 'Your itinerary has been saved.' });
     } catch (err) {
       console.error(err);
       toast({ title: 'Export Failed', variant: 'destructive' });
@@ -942,13 +936,13 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
   const PreviewItem = ({ item }: { item: any }) => {
     const meta = ITEM_META[item.type] || ITEM_META.poi;
     const colorMap: Record<string, string> = {
-      leg: 'text-blue-600', poi: 'text-primary', lodging: 'text-river',
-      photo: 'text-clay', note: 'text-muted-foreground', fuel: 'text-amber-600',
-      food: 'text-amber-600', rest: 'text-amber-800',
+      leg: 'text-river', poi: 'text-primary', lodging: 'text-river',
+      photo: 'text-clay', note: 'text-muted-foreground', fuel: 'text-primary',
+      food: 'text-primary', rest: 'text-primary',
     };
     return (
       <div className="flex items-start gap-2.5 py-1.5">
-        <span className="text-sm mt-0.5 shrink-0">{meta.emoji}</span>
+        <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-current opacity-70" aria-hidden="true" />
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
             <p className="text-sm font-medium">{item.title}</p>
@@ -1038,7 +1032,7 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
                     <section>
                       <img src={mapUrl} alt="Route Map" className="w-full rounded-xl border shadow-sm" />
                       <div className="flex items-center gap-4 mt-2 text-xs text-muted-foreground px-1">
-                        <span>🟢 Start</span><span>📌 Stops</span><span>🔴 Destination</span><span>── Route</span>
+                        <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-safe" />Start</span><span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-primary" />Stops</span><span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-danger" />Destination</span>
                       </div>
                     </section>
                   )}
@@ -1095,8 +1089,8 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
                                   <div className="absolute left-[11px] top-[24px] bottom-0 w-0.5 bg-border" />
                                 )}
                                 <div className={`relative z-10 mt-1 h-6 w-6 rounded-full border-2 flex items-center justify-center shrink-0 text-[10px] font-bold ${
-                                  isS ? 'border-green-500 bg-green-50 text-green-700' :
-                                  isE ? 'border-red-500 bg-red-50 text-red-700' :
+                                  isS ? 'border-safe bg-safe/10 text-safe' :
+                                  isE ? 'border-danger bg-danger/10 text-danger' :
                                   'border-primary bg-primary/10 text-primary'
                                 }`}>
                                   {isS ? 'S' : isE ? 'E' : i}
@@ -1148,27 +1142,27 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
                                 {day.type === 'ai' && (
                                   <div className="space-y-2.5">
                                     {[
-                                      { e: '🌅', l: 'Morning', d: day.morning },
-                                      { e: '☀️', l: 'Afternoon', d: day.afternoon },
-                                      { e: '🌙', l: 'Evening', d: day.evening },
+                                      { e: Sunrise, l: 'Morning', d: day.morning },
+                                      { e: Sun, l: 'Afternoon', d: day.afternoon },
+                                      { e: Moon, l: 'Evening', d: day.evening },
                                     ].map(({ e, l, d }) => d?.activity && (
                                       <div key={l} className="flex items-start gap-2">
-                                        <span className="text-sm mt-0.5">{e}</span>
+                                        {(() => { const PartIcon = e; return <PartIcon className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />; })()}
                                         <div>
                                           <span className="text-xs font-semibold text-muted-foreground uppercase">{l}</span>
                                           <p className="text-sm">{d.activity}</p>
-                                          {d.tips && <p className="text-xs text-amber-600 mt-0.5">💡 {d.tips}</p>}
+                                          {d.tips && <p className="text-xs text-primary mt-0.5">{d.tips}</p>}
                                         </div>
                                       </div>
                                     ))}
                                     {day.accommodation && (
                                       <div className="flex items-center gap-2 pt-1 text-sm border-t border-dashed mt-2">
-                                        <span>🏨</span>
+                                        <BedDouble className="h-4 w-4 text-primary" aria-hidden="true" />
                                         <span className="font-medium">Stay:</span>
                                         <span>{typeof day.accommodation === 'string' ? day.accommodation : day.accommodation.name}</span>
                                       </div>
                                     )}
-                                    {day.notes && <p className="text-xs text-muted-foreground italic mt-1">📝 {day.notes}</p>}
+                                    {day.notes && <p className="text-xs text-muted-foreground italic mt-1">{day.notes}</p>}
                                   </div>
                                 )}
 
@@ -1230,9 +1224,9 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
                           </table>
                         </div>
                         {aiBudget?.tips && (
-                          <div className="mt-3 p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-800">
+                          <div className="mt-3 p-3 rounded-lg bg-primary/10 border border-primary/30 text-xs text-primary">
                             {(Array.isArray(aiBudget.tips) ? aiBudget.tips : [aiBudget.tips]).map((t: string, i: number) => (
-                              <p key={i} className="mb-1 last:mb-0">💡 {t}</p>
+                              <p key={i} className="mb-1 last:mb-0">{t}</p>
                             ))}
                           </div>
                         )}
@@ -1254,7 +1248,7 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
                             <Badge variant="destructive" className="text-[10px] ml-2">{ilpStates.length} {ilpStates.length === 1 ? 'state' : 'states'}</Badge>
                           </h2>
                           <p className="text-xs text-destructive/80 font-medium mb-4">
-                            ⚠️ Your route passes through <strong>{ilpStates.join(', ')}</strong> — ILP is mandatory for all Indian citizens. Entry without a valid permit is prohibited.
+                            Your route passes through <strong>{ilpStates.join(', ')}</strong> — ILP is mandatory for all Indian citizens. Entry without a valid permit is prohibited.
                           </p>
                           <div className="space-y-4">
                             {ilpStates.map(state => {
@@ -1296,7 +1290,7 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
                                     <ul className="space-y-1">
                                       {info.tips.map((tip, i) => (
                                         <li key={i} className="text-xs text-muted-foreground flex items-start gap-1.5">
-                                          <AlertTriangle className="h-3 w-3 text-amber-500 mt-0.5 shrink-0" />
+                                          <AlertTriangle className="h-3 w-3 text-primary mt-0.5 shrink-0" />
                                           {tip}
                                         </li>
                                       ))}
@@ -1321,7 +1315,7 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       {TRAVEL_TIPS.map((tip, i) => (
                         <div key={i} className="flex items-start gap-2 p-2.5 rounded-lg bg-muted/40 text-sm">
-                          <span className="text-base">{tip.icon}</span>
+                          <Check className="h-4 w-4 shrink-0 text-primary mt-0.5" aria-hidden="true" />
                           <span className="text-muted-foreground text-xs leading-relaxed">{tip.text}</span>
                         </div>
                       ))}
@@ -1351,7 +1345,7 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
                           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                             {group.contacts.map((c, ci) => (
                               <div key={ci} className="flex items-center gap-2 p-2 rounded-lg bg-muted/40 border border-transparent hover:border-border">
-                                <span className="text-sm">{c.icon}</span>
+                                <Phone className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
                                 <div className="min-w-0">
                                   <p className="text-[10px] text-muted-foreground truncate">{c.name}</p>
                                   <p className="text-xs font-bold text-foreground">{c.number}</p>

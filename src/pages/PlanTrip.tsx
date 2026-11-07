@@ -340,7 +340,7 @@ const PlanTrip = () => {
                     <Card className="premium-card">
                       <CardHeader>
                         <CardTitle className="flex items-center gap-3">
-                          <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-primary to-amber-400 flex items-center justify-center shadow-md">
+                          <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-primary to-brand flex items-center justify-center shadow-md">
                             <MapPin className="h-4 w-4 text-white" />
                           </div>
                           Plan Your Route
@@ -521,11 +521,11 @@ const PlanTrip = () => {
                 <div className="flex items-center gap-2">
                   <Compass className="h-4 w-4 text-primary animate-pulse-glow" />
                   <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-primary">
-                    Expedition Planner
+                    Trip planner
                   </span>
                 </div>
                 <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-foreground font-display tracking-tight">
-                  {tp.tripData.title || "Untitled Expedition"}
+                  {tp.tripData.title || "Untitled trip"}
                 </h1>
                 {tp.tripData.description && (
                   <p className="text-sm text-muted-foreground max-w-md leading-relaxed">
@@ -546,7 +546,7 @@ const PlanTrip = () => {
                 className="grid grid-cols-2 sm:grid-cols-4 gap-3"
               >
                 {[
-                  { icon: Navigation, value: String(validCoordWaypoints.length), label: "Stops", gradient: "from-primary to-amber-400" },
+                  { icon: Navigation, value: String(validCoordWaypoints.length), label: "Stops", gradient: "from-primary to-brand" },
                   { icon: Route, value: tp.routeData.distance ? `${tp.routeData.distance.toFixed(0)}` : "—", label: "km Total", gradient: "from-forest to-forest-light" },
                   { icon: Clock, value: tp.adjustedDuration ? `${Math.floor(tp.adjustedDuration / 60)}h` : "—", label: tp.isHillRoute ? "hrs (buffered)" : "hours", gradient: "from-river to-river-light" },
                   { icon: Fuel, value: tp.routeData.distance ? tp.calculateFuelCost() >= 1000 ? `₹${(tp.calculateFuelCost() / 1000).toFixed(1)}k` : `₹${tp.calculateFuelCost()}` : "—", label: "Fuel Est.", gradient: "from-clay to-clay-light" },
@@ -616,7 +616,7 @@ const PlanTrip = () => {
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <h1 className="text-base font-bold font-display tracking-tight truncate">
-                    {tp.tripData.title || "Untitled Expedition"}
+                    {tp.tripData.title || "Untitled trip"}
                   </h1>
                   <p className="text-xs text-muted-foreground font-mono tabular-nums truncate">{routeSummary}</p>
                 </div>
@@ -666,7 +666,7 @@ const PlanTrip = () => {
         />
         <Header />
         {hero}
-        <main className="mx-auto max-w-[1600px] px-6 lg:px-8 py-6">
+        <div className="mx-auto max-w-[1600px] px-6 lg:px-8 py-6">
           <div className="grid gap-6" style={{ gridTemplateColumns: "minmax(0, 2fr) minmax(0, 3fr)" }}>
             <div className="min-w-0 space-y-4">
               {paneSwitch}
@@ -676,7 +676,7 @@ const PlanTrip = () => {
               <div className="sticky top-20 h-[calc(100vh-6rem)]">{renderMap("fill")}</div>
             </div>
           </div>
-        </main>
+        </div>
         <IncidentReporter currentLocation={tp.waypoints.find(wp => wp.type === 'start')?.name} />
         <Footer />
       </div>
@@ -695,7 +695,7 @@ const PlanTrip = () => {
       {hero}
 
       {/* ═══ MAIN CONTENT ═══ */}
-      <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
         <div className="flex flex-col lg:grid gap-6 lg:gap-8" style={{ gridTemplateColumns: sidebarOpen ? '1fr 2fr' : '0fr 1fr' }}>
 
           {/* ── LEFT SIDEBAR — Trip Settings ── */}
@@ -736,7 +736,7 @@ const PlanTrip = () => {
             {renderPlannerTabs(true)}
           </div>
         </div>
-      </main>
+      </div>
 
       {/* Floating incident reporter */}
       <IncidentReporter currentLocation={tp.waypoints.find(wp => wp.type === 'start')?.name} />

@@ -12,24 +12,24 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Coffee, MapPin, Plus, ThumbsUp, Users, Utensils, Star, Clock } from "lucide-react";
+import { Coffee, MapPin, Plus, ThumbsUp, Users, Utensils, Star, Clock, Soup, Beef, UtensilsCrossed, Store, Droplets } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 const CATEGORIES = [
-  { key: "chai-stall", label: "Chai & Snacks", emoji: "☕" },
-  { key: "food-stall", label: "Food Stall", emoji: "🍜" },
-  { key: "smoked-meat", label: "Smoked Meat / BBQ", emoji: "🥩" },
-  { key: "momos", label: "Momos", emoji: "🥟" },
-  { key: "dhaba", label: "Highway Dhaba", emoji: "🏪" },
-  { key: "cafe", label: "Cafe", emoji: "☕" },
-  { key: "jhalmuri", label: "Jhalmuri / Chaat", emoji: "🥜" },
-  { key: "waterfall", label: "Hidden Waterfall", emoji: "💧" },
+  { key: "chai-stall", label: "Chai & Snacks", icon: Coffee },
+  { key: "food-stall", label: "Food Stall", icon: Soup },
+  { key: "smoked-meat", label: "Smoked Meat / BBQ", icon: Beef },
+  { key: "momos", label: "Momos", icon: UtensilsCrossed },
+  { key: "dhaba", label: "Highway Dhaba", icon: Store },
+  { key: "cafe", label: "Cafe", icon: Coffee },
+  { key: "jhalmuri", label: "Jhalmuri / Chaat", icon: UtensilsCrossed },
+  { key: "waterfall", label: "Waterfall", icon: Droplets },
 ];
 
 const CROWD_OPTIONS = [
-  { key: "peaceful", label: "Peaceful", emoji: "😌", color: "text-green-600" },
-  { key: "moderate", label: "Moderate", emoji: "🙂", color: "text-amber-600" },
-  { key: "crowded", label: "Crowded", emoji: "😰", color: "text-red-600" },
+  { key: "peaceful", label: "Peaceful", dot: "bg-safe", color: "text-safe" },
+  { key: "moderate", label: "Moderate", dot: "bg-brand", color: "text-primary" },
+  { key: "crowded", label: "Crowded", dot: "bg-danger", color: "text-danger" },
 ];
 
 function usePitStops() {
@@ -113,8 +113,8 @@ const PitStopLayer = () => {
       <div className="container mx-auto px-4">
         <div className="text-center mb-10">
           <div className="inline-flex items-center gap-2 mb-4">
-            <div className="w-10 h-10 rounded-full bg-amber-500/10 flex items-center justify-center">
-              <Coffee className="h-5 w-5 text-amber-600" />
+            <div className="w-10 h-10 rounded-full bg-brand/10 flex items-center justify-center">
+              <Coffee className="h-5 w-5 text-primary" />
             </div>
             <h2 className="text-3xl font-bold">Chai & Maggi Pit-Stop Map</h2>
           </div>
@@ -138,7 +138,7 @@ const PitStopLayer = () => {
                   <Select value={form.category} onValueChange={(v) => setForm(f => ({ ...f, category: v }))}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      {CATEGORIES.map(c => <SelectItem key={c.key} value={c.key}>{c.emoji} {c.label}</SelectItem>)}
+                      {CATEGORIES.map(c => <SelectItem key={c.key} value={c.key}>{c.label}</SelectItem>)}
                     </SelectContent>
                   </Select>
                 </div>
@@ -176,7 +176,11 @@ const PitStopLayer = () => {
                   <CardContent className="p-4">
                     <div className="flex items-start justify-between mb-2">
                       <div className="flex items-center gap-2">
-                        <span className="text-xl">{cat?.emoji || "📍"}</span>
+                        {(() => { const CatIcon = cat?.icon ?? MapPin; return (
+                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                            <CatIcon className="h-4 w-4" aria-hidden="true" />
+                          </span>
+                        ); })()}
                         <div>
                           <h3 className="font-semibold text-sm">{stop.name}</h3>
                           <p className="text-xs text-muted-foreground flex items-center gap-1">
@@ -186,14 +190,14 @@ const PitStopLayer = () => {
                         </div>
                       </div>
                       {stop.is_verified && (
-                        <Badge variant="outline" className="text-[10px] gap-0.5 text-green-600 border-green-500/20">
+                        <Badge variant="outline" className="text-[10px] gap-0.5 text-safe border-safe/20">
                           <Star className="h-2.5 w-2.5" /> Verified
                         </Badge>
                       )}
                     </div>
 
                     {stop.must_try && (
-                      <Badge className="bg-amber-500/10 text-amber-700 border-amber-500/20 gap-1 mb-2 text-xs">
+                      <Badge className="bg-brand/10 text-primary border-brand/20 gap-1 mb-2 text-xs">
                         <Utensils className="h-3 w-3" /> Must-try: {stop.must_try}
                       </Badge>
                     )}
@@ -206,7 +210,7 @@ const PitStopLayer = () => {
                       <div className="flex items-center gap-1">
                         <Users className="h-3.5 w-3.5 text-muted-foreground" />
                         <span className={`text-xs font-medium ${crowd?.color || "text-muted-foreground"}`}>
-                          {crowd ? `${crowd.emoji} ${crowd.label}` : "Status unknown"}
+                          {crowd ? crowd.label : "Status unknown"}
                         </span>
                         {stop.crowd_updated_at && (
                           <span className="text-[10px] text-muted-foreground ml-1">
@@ -222,9 +226,10 @@ const PitStopLayer = () => {
                             size="sm"
                             className={`h-6 w-6 p-0 text-xs ${stop.crowd_status === opt.key ? "ring-1 ring-primary" : ""}`}
                             title={`Mark as ${opt.label}`}
+                            aria-label={`Mark as ${opt.label}`}
                             onClick={() => voteCrowd.mutate({ pitStopId: stop.id, status: opt.key })}
                           >
-                            {opt.emoji}
+                            <span className={`h-2.5 w-2.5 rounded-full ${opt.dot}`} aria-hidden="true" />
                           </Button>
                         ))}
                       </div>

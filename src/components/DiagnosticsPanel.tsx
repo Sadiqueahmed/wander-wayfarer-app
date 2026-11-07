@@ -8,8 +8,8 @@ import { getStoredVitals, getStoredErrors, getStoredRealtime, clearObservability
 import { pendingCount } from "@/lib/offlineQueue";
 
 const ratingColor: Record<string, string> = {
-  good: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-  "needs-improvement": "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+  good: "bg-safe/15 text-safe ",
+  "needs-improvement": "bg-brand/15 text-primary ",
   poor: "bg-destructive/15 text-destructive",
 };
 
@@ -91,7 +91,7 @@ const DiagnosticsPanel = () => {
 
           <TabsContent value="errors" className="mt-3 space-y-2">
             {errors.length === 0 && (
-              <p className="text-sm text-muted-foreground">No errors captured. 🎉</p>
+              <p className="text-sm text-muted-foreground">No errors captured.</p>
             )}
             {errors.map((e: any, i: number) => (
               <div key={i} className="rounded-md border p-3">

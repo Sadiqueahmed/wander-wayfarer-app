@@ -59,6 +59,10 @@ export default {
 				},
 				// Warm editorial palette (values in src/index.css)
 				paper: 'hsl(var(--paper))',
+				brand: {
+					DEFAULT: 'hsl(var(--brand))',
+					foreground: 'hsl(var(--brand-foreground))'
+				},
 				espresso: 'hsl(var(--espresso))',
 				forest: {
 					DEFAULT: 'hsl(var(--forest))',
@@ -75,8 +79,14 @@ export default {
 					light: 'hsl(var(--clay-light))',
 					foreground: 'hsl(var(--clay-foreground))'
 				},
-				safe: 'hsl(var(--safe))',
-				danger: 'hsl(var(--danger))',
+				safe: {
+					DEFAULT: 'hsl(var(--safe))',
+					foreground: 'hsl(var(--safe-foreground))'
+				},
+				danger: {
+					DEFAULT: 'hsl(var(--danger))',
+					foreground: 'hsl(var(--danger-foreground))'
+				},
 				permit: {
 					alert: 'hsl(var(--permit-alert))',
 					foreground: 'hsl(var(--permit-foreground))'

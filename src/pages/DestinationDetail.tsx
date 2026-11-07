@@ -169,7 +169,7 @@ const DestinationDetail = () => {
 
     mapInstance.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "top-right");
 
-    const marker = new mapboxgl.Marker({ color: "#10b981" })
+    const marker = new mapboxgl.Marker({ color: "hsl(var(--safe))" })
       .setLngLat([lng, lat])
       .addTo(mapInstance);
 
@@ -259,12 +259,12 @@ const DestinationDetail = () => {
 
   if (loading || !dest) {
     return (
-      <div className="min-h-screen bg-[#FAF7F2]">
+      <div className="min-h-screen bg-background">
         <Header />
         <div className="flex items-center justify-center h-96">
           <div className="flex flex-col items-center gap-3">
-            <div className="h-8 w-8 border-2 border-amber-700 border-t-transparent rounded-full animate-spin" />
-            <p className="text-stone-500 text-sm">Loading destination…</p>
+            <div className="h-8 w-8 border-2 border-brand border-t-transparent rounded-full animate-spin" />
+            <p className="text-muted-foreground text-sm">Loading destination…</p>
           </div>
         </div>
       </div>
@@ -279,7 +279,7 @@ const DestinationDetail = () => {
   const heroCredit = gallery[0] ? creditAt(dest.image_credits, 0) : undefined;
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2]">
+    <div className="min-h-screen bg-background">
       <SEO
         title={`${dest.name} — ${dest.state ?? "Northeast India"} Travel Guide`}
         description={
@@ -312,7 +312,7 @@ const DestinationDetail = () => {
       <Header />
 
       {/* ═══ Hero Banner — Warm editorial ═══ */}
-      <section className="relative h-72 md:h-80 bg-gradient-to-br from-[#14120F] via-[#1a1816] to-[#2a2520] overflow-hidden">
+      <section className="relative h-72 md:h-80 bg-gradient-to-br from-espresso via-espresso to-secondary overflow-hidden">
         {/* Grain texture */}
         <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg viewBox=\'0 0 256 256\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'noise\'%3E%3CfeTurbulence baseFrequency=\'0.9\' numOctaves=\'4\' stitchTiles=\'stitch\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23noise)\' opacity=\'1\'/%3E%3C/svg%3E")' }} />
         {gallery[0] ? (
@@ -325,7 +325,7 @@ const DestinationDetail = () => {
               onError={(e) => { e.currentTarget.style.display = "none"; }}
             />
             {/* Darken toward the bottom so the white title stays readable on bright photos */}
-            <div className="absolute inset-0 bg-gradient-to-t from-[#14120F]/90 via-[#14120F]/45 to-[#14120F]/25" />
+            <div className="absolute inset-0 bg-gradient-to-t from-espresso/90 via-espresso/45 to-espresso/25" />
             {heroCredit && (
               <PhotoCredit photo={heroCredit} light className="absolute bottom-2 right-3 z-10 max-w-[60%] text-right" />
             )}
@@ -339,7 +339,7 @@ const DestinationDetail = () => {
           <Button
             variant="ghost"
             size="sm"
-            className="text-stone-400 hover:text-white w-fit mb-4 -ml-2 rounded-full"
+            className="text-muted-foreground hover:text-white w-fit mb-4 -ml-2 rounded-full"
             onClick={() => navigate("/explore")}
           >
             <ArrowLeft className="h-4 w-4 mr-1" />Back to Destinations
@@ -351,18 +351,18 @@ const DestinationDetail = () => {
                   <BadgeIcon className="h-3 w-3 mr-1" />{badge.label}
                 </Badge>
                 {dest.biker_friendly && (
-                  <Badge className="bg-amber-500/20 text-amber-300 text-[10px] backdrop-blur-md border border-amber-400/30 shadow-sm">
+                  <Badge className="bg-brand/20 text-primary text-[10px] backdrop-blur-md border border-brand/30 shadow-sm">
                     <Bike className="h-3 w-3 mr-1" />Biker Friendly
                   </Badge>
                 )}
                 {dest.is_featured && (
-                  <Badge className="bg-amber-500/20 text-amber-300 text-[10px] backdrop-blur-md border border-amber-400/30 shadow-sm">
+                  <Badge className="bg-brand/20 text-primary text-[10px] backdrop-blur-md border border-brand/30 shadow-sm">
                     <Sparkles className="h-3 w-3 mr-1" />Featured
                   </Badge>
                 )}
               </div>
               <h1 className="font-display text-3xl md:text-5xl text-white mb-2 leading-[1.1]">{dest.name}</h1>
-              <p className="text-stone-400 flex items-center gap-1.5 text-sm">
+              <p className="text-muted-foreground flex items-center gap-1.5 text-sm">
                 <MapPin className="h-4 w-4" />{dest.location}{dest.state ? `, ${dest.state}` : ""}
               </p>
             </div>
@@ -370,7 +370,7 @@ const DestinationDetail = () => {
               <Button
                 size="icon"
                 variant="ghost"
-                className="text-stone-400 hover:text-white bg-white/5 border border-white/10 rounded-full hover:bg-white/10 transition-colors"
+                className="text-muted-foreground hover:text-white bg-white/5 border border-white/10 rounded-full hover:bg-white/10 transition-colors"
                 onClick={handleShare}
               >
                 <Share2 className="h-4 w-4" />
@@ -380,7 +380,7 @@ const DestinationDetail = () => {
         </div>
       </section>
 
-      <main className="max-w-6xl mx-auto px-4 py-10">
+      <div className="max-w-6xl mx-auto px-4 py-10">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* ═══ Left Column — Main Content ═══ */}
           <div className="lg:col-span-2 space-y-10">
@@ -392,37 +392,37 @@ const DestinationDetail = () => {
             >
               {dest.rating && (
                 <motion.div custom={0} variants={fadeUp}>
-                  <Card className="text-center p-5 bg-white border border-stone-200/80 shadow-sm hover:shadow-md transition-shadow">
-                    <Star className="h-5 w-5 mx-auto mb-1.5 text-amber-500 fill-amber-500" />
-                    <div className="text-2xl font-display text-[#14120F]">{dest.rating}</div>
-                    <div className="text-[10px] tracking-[0.15em] uppercase text-stone-400 mt-0.5">{dest.review_count || 0} reviews</div>
+                  <Card className="text-center p-5 bg-card border border-border/80 shadow-sm hover:shadow-md transition-shadow">
+                    <Star className="h-5 w-5 mx-auto mb-1.5 text-primary fill-brand" />
+                    <div className="text-2xl font-display text-foreground">{dest.rating}</div>
+                    <div className="text-[10px] tracking-[0.15em] uppercase text-muted-foreground mt-0.5">{dest.review_count || 0} reviews</div>
                   </Card>
                 </motion.div>
               )}
               {dest.entry_fee && (
                 <motion.div custom={1} variants={fadeUp}>
-                  <Card className="text-center p-5 bg-white border border-stone-200/80 shadow-sm hover:shadow-md transition-shadow">
-                    <DollarSign className="h-5 w-5 mx-auto mb-1.5 text-emerald-600" />
-                    <div className="text-sm font-bold text-[#14120F]">{dest.entry_fee}</div>
-                    <div className="text-[10px] tracking-[0.15em] uppercase text-stone-400 mt-0.5">Entry Fee</div>
+                  <Card className="text-center p-5 bg-card border border-border/80 shadow-sm hover:shadow-md transition-shadow">
+                    <DollarSign className="h-5 w-5 mx-auto mb-1.5 text-safe" />
+                    <div className="text-sm font-bold text-foreground">{dest.entry_fee}</div>
+                    <div className="text-[10px] tracking-[0.15em] uppercase text-muted-foreground mt-0.5">Entry Fee</div>
                   </Card>
                 </motion.div>
               )}
               {dest.duration && (
                 <motion.div custom={2} variants={fadeUp}>
-                  <Card className="text-center p-5 bg-white border border-stone-200/80 shadow-sm hover:shadow-md transition-shadow">
-                    <Clock className="h-5 w-5 mx-auto mb-1.5 text-sky-600" />
-                    <div className="text-sm font-bold text-[#14120F]">{dest.duration}</div>
-                    <div className="text-[10px] tracking-[0.15em] uppercase text-stone-400 mt-0.5">Duration</div>
+                  <Card className="text-center p-5 bg-card border border-border/80 shadow-sm hover:shadow-md transition-shadow">
+                    <Clock className="h-5 w-5 mx-auto mb-1.5 text-river" />
+                    <div className="text-sm font-bold text-foreground">{dest.duration}</div>
+                    <div className="text-[10px] tracking-[0.15em] uppercase text-muted-foreground mt-0.5">Duration</div>
                   </Card>
                 </motion.div>
               )}
               {dest.best_time && (
                 <motion.div custom={3} variants={fadeUp}>
-                  <Card className="text-center p-5 bg-white border border-stone-200/80 shadow-sm hover:shadow-md transition-shadow">
-                    <Calendar className="h-5 w-5 mx-auto mb-1.5 text-amber-700" />
-                    <div className="text-sm font-bold text-[#14120F]">{dest.best_time}</div>
-                    <div className="text-[10px] tracking-[0.15em] uppercase text-stone-400 mt-0.5">Best Time</div>
+                  <Card className="text-center p-5 bg-card border border-border/80 shadow-sm hover:shadow-md transition-shadow">
+                    <Calendar className="h-5 w-5 mx-auto mb-1.5 text-primary" />
+                    <div className="text-sm font-bold text-foreground">{dest.best_time}</div>
+                    <div className="text-[10px] tracking-[0.15em] uppercase text-muted-foreground mt-0.5">Best Time</div>
                   </Card>
                 </motion.div>
               )}
@@ -431,24 +431,24 @@ const DestinationDetail = () => {
             {/* Description */}
             {dest.description && (
               <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, duration: 0.5 }}>
-                <p className="text-[10px] tracking-[0.25em] uppercase font-semibold text-stone-400 mb-2">About</p>
-                <h2 className="font-display text-2xl text-[#14120F] mb-4">{dest.name}</h2>
-                <p className="text-stone-600 leading-relaxed text-[15px]">{dest.description}</p>
+                <p className="text-[10px] tracking-[0.25em] uppercase font-semibold text-muted-foreground mb-2">About</p>
+                <h2 className="font-display text-2xl text-foreground mb-4">{dest.name}</h2>
+                <p className="text-muted-foreground leading-relaxed text-[15px]">{dest.description}</p>
               </motion.div>
             )}
 
             {/* Highlights */}
             {dest.highlights && dest.highlights.length > 0 && (
               <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3, duration: 0.5 }}>
-                <p className="text-[10px] tracking-[0.25em] uppercase font-semibold text-stone-400 mb-2">Highlights</p>
-                <h2 className="font-display text-xl text-[#14120F] mb-4">What Makes It Special</h2>
+                <p className="text-[10px] tracking-[0.25em] uppercase font-semibold text-muted-foreground mb-2">Highlights</p>
+                <h2 className="font-display text-xl text-foreground mb-4">What Makes It Special</h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {dest.highlights.map((h, i) => (
-                    <div key={i} className="flex items-center gap-3 rounded-xl border border-stone-200/80 bg-white p-4 shadow-sm hover:shadow-md transition-shadow">
-                      <div className="h-9 w-9 rounded-full bg-amber-50 text-amber-700 flex items-center justify-center text-sm font-display flex-shrink-0 border border-amber-100">
+                    <div key={i} className="flex items-center gap-3 rounded-xl border border-border/80 bg-card p-4 shadow-sm hover:shadow-md transition-shadow">
+                      <div className="h-9 w-9 rounded-full bg-primary/10 text-primary flex items-center justify-center text-sm font-display flex-shrink-0 border border-primary/30">
                         {i + 1}
                       </div>
-                      <span className="text-sm text-stone-700">{h}</span>
+                      <span className="text-sm text-muted-foreground">{h}</span>
                     </div>
                   ))}
                 </div>
@@ -458,14 +458,14 @@ const DestinationDetail = () => {
             {/* Photo Gallery */}
             {gallery.length > 0 && (
               <div>
-                <p className="text-[10px] tracking-[0.25em] uppercase font-semibold text-stone-400 mb-2">Gallery</p>
-                <h2 className="font-display text-xl text-[#14120F] mb-4">Photos</h2>
+                <p className="text-[10px] tracking-[0.25em] uppercase font-semibold text-muted-foreground mb-2">Gallery</p>
+                <h2 className="font-display text-xl text-foreground mb-4">Photos</h2>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5">
                   {gallery.map((img, i) => (
                     <button
                       key={i}
                       onClick={() => setLightboxIndex(i)}
-                      className="aspect-video rounded-xl overflow-hidden bg-stone-100 hover:opacity-90 transition-all duration-300 shadow-sm hover:shadow-md group"
+                      className="aspect-video rounded-xl overflow-hidden bg-muted hover:opacity-90 transition-all duration-300 shadow-sm hover:shadow-md group"
                     >
                       <img src={img} alt={`${dest.name} photo ${i + 1}`} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" decoding="async" />
                     </button>
@@ -476,18 +476,18 @@ const DestinationDetail = () => {
 
             {/* Reviews Section */}
             <div>
-              <p className="text-[10px] tracking-[0.25em] uppercase font-semibold text-stone-400 mb-2">Traveller Stories</p>
-              <h2 className="font-display text-xl text-[#14120F] mb-5">Reviews</h2>
+              <p className="text-[10px] tracking-[0.25em] uppercase font-semibold text-muted-foreground mb-2">Traveller Stories</p>
+              <h2 className="font-display text-xl text-foreground mb-5">Reviews</h2>
 
               {/* Write a Review */}
               {userId ? (
-                <Card className="mb-6 border border-stone-200/80 bg-white shadow-sm rounded-xl">
+                <Card className="mb-6 border border-border/80 bg-card shadow-sm rounded-xl">
                   <CardContent className="p-5 space-y-3">
-                    <p className="text-sm font-semibold text-[#14120F]">Leave a review</p>
+                    <p className="text-sm font-semibold text-foreground">Leave a review</p>
                     <div className="flex gap-1">
                       {[1, 2, 3, 4, 5].map((s) => (
                         <button key={s} onClick={() => setNewRating(s)} className="transition-transform hover:scale-110">
-                          <Star className={`h-5 w-5 ${s <= newRating ? "text-amber-500 fill-amber-500" : "text-stone-300"}`} />
+                          <Star className={`h-5 w-5 ${s <= newRating ? "text-primary fill-brand" : "text-muted-foreground"}`} />
                         </button>
                       ))}
                     </div>
@@ -496,13 +496,13 @@ const DestinationDetail = () => {
                       value={newReviewText}
                       onChange={(e) => setNewReviewText(e.target.value)}
                       rows={3}
-                      className="border-stone-200 focus-visible:ring-amber-300/50"
+                      className="border-border focus-visible:ring-brand/50"
                     />
                     <Button
                       size="sm"
                       onClick={submitReview}
                       disabled={submitting}
-                      className="gap-1.5 bg-[#14120F] hover:bg-[#2a2520] text-white rounded-full"
+                      className="gap-1.5 bg-secondary hover:bg-secondary text-white rounded-full"
                     >
                       <Send className="h-3.5 w-3.5" />
                       {submitting ? "Submitting..." : "Submit Review"}
@@ -510,38 +510,38 @@ const DestinationDetail = () => {
                   </CardContent>
                 </Card>
               ) : (
-                <Card className="mb-6 border border-stone-200/80 bg-white shadow-sm rounded-xl">
-                  <CardContent className="p-5 text-center text-sm text-stone-500">
-                    <Link to="/auth" className="text-amber-700 hover:underline font-medium">Log in</Link> to leave a review.
+                <Card className="mb-6 border border-border/80 bg-card shadow-sm rounded-xl">
+                  <CardContent className="p-5 text-center text-sm text-muted-foreground">
+                    <Link to="/auth" className="text-primary hover:underline font-medium">Log in</Link> to leave a review.
                   </CardContent>
                 </Card>
               )}
 
               {reviews.length === 0 ? (
-                <p className="text-sm text-stone-400 text-center py-8 italic">No reviews yet. Be the first!</p>
+                <p className="text-sm text-muted-foreground text-center py-8 italic">No reviews yet. Be the first!</p>
               ) : (
                 <div className="space-y-4">
                   {reviews.map((r) => (
-                    <Card key={r.id} className="border border-stone-200/80 bg-white shadow-sm rounded-xl">
+                    <Card key={r.id} className="border border-border/80 bg-card shadow-sm rounded-xl">
                       <CardContent className="p-5">
                         <div className="flex items-center gap-3 mb-3">
-                          <Avatar className="h-9 w-9 border border-stone-200">
-                            <AvatarFallback className="bg-amber-50 text-amber-700 text-xs font-display">
+                          <Avatar className="h-9 w-9 border border-border">
+                            <AvatarFallback className="bg-primary/10 text-primary text-xs font-display">
                               {(r.profiles?.full_name || "U")[0].toUpperCase()}
                             </AvatarFallback>
                           </Avatar>
                           <div>
-                            <p className="text-sm font-semibold text-[#14120F]">{r.profiles?.full_name || "Traveller"}</p>
-                            <p className="text-[10px] text-stone-400">{new Date(r.created_at).toLocaleDateString()}</p>
+                            <p className="text-sm font-semibold text-foreground">{r.profiles?.full_name || "Traveller"}</p>
+                            <p className="text-[10px] text-muted-foreground">{new Date(r.created_at).toLocaleDateString()}</p>
                           </div>
                           <div className="ml-auto flex gap-0.5">
                             {[1, 2, 3, 4, 5].map((s) => (
-                              <Star key={s} className={`h-3.5 w-3.5 ${s <= r.rating ? "text-amber-500 fill-amber-500" : "text-stone-200"}`} />
+                              <Star key={s} className={`h-3.5 w-3.5 ${s <= r.rating ? "text-primary fill-brand" : "text-muted-foreground"}`} />
                             ))}
                           </div>
                         </div>
                         {r.review_text && (
-                          <p className="text-sm text-stone-600 leading-relaxed">
+                          <p className="text-sm text-muted-foreground leading-relaxed">
                             {r.review_text.replace(/^\[.*?\]\s*/, "")}
                           </p>
                         )}
@@ -555,27 +555,27 @@ const DestinationDetail = () => {
             {/* Nearby Destinations */}
             {nearby.length > 0 && (
               <div>
-                <p className="text-[10px] tracking-[0.25em] uppercase font-semibold text-stone-400 mb-2">Explore Nearby</p>
-                <h2 className="font-display text-xl text-[#14120F] mb-1">Nearby Destinations</h2>
-                <p className="text-sm text-stone-500 mb-4">Within 100 km of {dest.name}</p>
+                <p className="text-[10px] tracking-[0.25em] uppercase font-semibold text-muted-foreground mb-2">Explore Nearby</p>
+                <h2 className="font-display text-xl text-foreground mb-1">Nearby Destinations</h2>
+                <p className="text-sm text-muted-foreground mb-4">Within 100 km of {dest.name}</p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {nearby.map((n: any) => (
                     <Link
                       key={n.id}
                       to={`/explore/${n.id}`}
-                      className="flex items-center gap-3 p-4 rounded-xl border border-stone-200/80 bg-white hover:shadow-md transition-all duration-300 group"
+                      className="flex items-center gap-3 p-4 rounded-xl border border-border/80 bg-card hover:shadow-md transition-all duration-300 group"
                     >
-                      <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-amber-50 to-stone-100 flex items-center justify-center flex-shrink-0 border border-stone-200/50">
-                        <Navigation className="h-5 w-5 text-stone-400 group-hover:text-amber-700 transition-colors" />
+                      <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-primary/30 to-muted flex items-center justify-center flex-shrink-0 border border-border/50">
+                        <Navigation className="h-5 w-5 text-muted-foreground group-hover:text-primary transition-colors" />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold truncate text-[#14120F] group-hover:text-amber-800 transition-colors">{n.name}</p>
-                        <p className="text-[11px] text-stone-400 truncate">{n.location}</p>
+                        <p className="text-sm font-semibold truncate text-foreground group-hover:text-primary transition-colors">{n.name}</p>
+                        <p className="text-[11px] text-muted-foreground truncate">{n.location}</p>
                       </div>
                       {n.rating && (
                         <div className="flex items-center gap-0.5 flex-shrink-0">
-                          <Star className="h-3.5 w-3.5 text-amber-500 fill-amber-500" />
-                          <span className="text-xs font-semibold text-[#14120F]">{n.rating}</span>
+                          <Star className="h-3.5 w-3.5 text-primary fill-brand" />
+                          <span className="text-xs font-semibold text-foreground">{n.rating}</span>
                         </div>
                       )}
                     </Link>
@@ -588,17 +588,17 @@ const DestinationDetail = () => {
           {/* ═══ Right Sidebar ═══ */}
           <div className="space-y-6">
             {/* CTA */}
-            <Card className="border border-stone-200/80 bg-white shadow-sm rounded-xl">
+            <Card className="border border-border/80 bg-card shadow-sm rounded-xl">
               <CardContent className="p-5 space-y-3">
                 <Button
-                  className="w-full bg-[#14120F] hover:bg-[#2a2520] text-white rounded-full shadow-sm"
+                  className="w-full bg-secondary hover:bg-secondary text-white rounded-full shadow-sm"
                   onClick={() => navigate(`/plan?to=${encodeURIComponent(dest.name)}`)}
                 >
                   <Navigation className="h-4 w-4 mr-2" />Plan a Trip Here
                 </Button>
                 <Button
                   variant="outline"
-                  className="w-full border-stone-300 text-stone-600 hover:bg-stone-50 rounded-full"
+                  className="w-full border-border text-muted-foreground hover:bg-card rounded-full"
                   onClick={() => navigate(`/plan?destination=${encodeURIComponent(dest.name)}`)}
                 >
                   <MapPin className="h-4 w-4 mr-2" />Add to Route Planner
@@ -607,10 +607,10 @@ const DestinationDetail = () => {
             </Card>
 
             {/* Map */}
-            <Card className="border border-stone-200/80 bg-white shadow-sm rounded-xl overflow-hidden">
+            <Card className="border border-border/80 bg-card shadow-sm rounded-xl overflow-hidden">
               <CardHeader className="pb-2">
-                <CardTitle className="text-[10px] tracking-[0.2em] uppercase font-semibold text-stone-400 flex items-center gap-2">
-                  <MapPin className="h-3.5 w-3.5 text-amber-700" />Location
+                <CardTitle className="text-[10px] tracking-[0.2em] uppercase font-semibold text-muted-foreground flex items-center gap-2">
+                  <MapPin className="h-3.5 w-3.5 text-primary" />Location
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-0">
@@ -622,35 +622,35 @@ const DestinationDetail = () => {
             </Card>
 
             {/* Info Card */}
-            <Card className="border border-stone-200/80 bg-white shadow-sm rounded-xl">
+            <Card className="border border-border/80 bg-card shadow-sm rounded-xl">
               <CardContent className="p-5 space-y-3">
-                <h3 className="text-[10px] tracking-[0.2em] uppercase font-semibold text-stone-400">Quick Info</h3>
+                <h3 className="text-[10px] tracking-[0.2em] uppercase font-semibold text-muted-foreground">Quick Info</h3>
                 <div className="space-y-2.5 text-sm">
-                  <div className="flex justify-between py-1.5 border-b border-stone-100">
-                    <span className="text-stone-500">Category</span>
-                    <span className="font-semibold capitalize text-[#14120F]">{dest.category}</span>
+                  <div className="flex justify-between py-1.5 border-b border-border">
+                    <span className="text-muted-foreground">Category</span>
+                    <span className="font-semibold capitalize text-foreground">{dest.category}</span>
                   </div>
                   {dest.state && (
-                    <div className="flex justify-between py-1.5 border-b border-stone-100">
-                      <span className="text-stone-500">State</span>
-                      <span className="font-semibold text-[#14120F]">{dest.state}</span>
+                    <div className="flex justify-between py-1.5 border-b border-border">
+                      <span className="text-muted-foreground">State</span>
+                      <span className="font-semibold text-foreground">{dest.state}</span>
                     </div>
                   )}
                   {dest.entry_fee && (
-                    <div className="flex justify-between py-1.5 border-b border-stone-100">
-                      <span className="text-stone-500">Entry Fee</span>
-                      <span className="font-semibold text-[#14120F]">{dest.entry_fee}</span>
+                    <div className="flex justify-between py-1.5 border-b border-border">
+                      <span className="text-muted-foreground">Entry Fee</span>
+                      <span className="font-semibold text-foreground">{dest.entry_fee}</span>
                     </div>
                   )}
                   {dest.best_time && (
-                    <div className="flex justify-between py-1.5 border-b border-stone-100">
-                      <span className="text-stone-500">Best Time</span>
-                      <span className="font-semibold text-[#14120F]">{dest.best_time}</span>
+                    <div className="flex justify-between py-1.5 border-b border-border">
+                      <span className="text-muted-foreground">Best Time</span>
+                      <span className="font-semibold text-foreground">{dest.best_time}</span>
                     </div>
                   )}
                   <div className="flex justify-between py-1.5">
-                    <span className="text-stone-500">Biker Friendly</span>
-                    <span className="font-semibold text-[#14120F]">{dest.biker_friendly ? "✅ Yes" : "❌ No"}</span>
+                    <span className="text-muted-foreground">Biker Friendly</span>
+                    <span className="font-semibold text-foreground">{dest.biker_friendly ? "Yes" : "No"}</span>
                   </div>
                 </div>
               </CardContent>
@@ -658,28 +658,28 @@ const DestinationDetail = () => {
 
             {/* Related Destinations */}
             {related.length > 0 && (
-              <Card className="border border-stone-200/80 bg-white shadow-sm rounded-xl">
+              <Card className="border border-border/80 bg-card shadow-sm rounded-xl">
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-[10px] tracking-[0.2em] uppercase font-semibold text-stone-400">You Might Also Like</CardTitle>
+                  <CardTitle className="text-[10px] tracking-[0.2em] uppercase font-semibold text-muted-foreground">You Might Also Like</CardTitle>
                 </CardHeader>
                 <CardContent className="p-3 space-y-1.5">
                   {related.map((r) => (
                     <Link
                       key={r.id}
                       to={`/explore/${r.id}`}
-                      className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-stone-50 transition-colors group"
+                      className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-card transition-colors group"
                     >
-                      <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-amber-50 to-stone-100 flex items-center justify-center flex-shrink-0 border border-stone-200/50">
-                        <MapPin className="h-4 w-4 text-stone-400 group-hover:text-amber-700 transition-colors" />
+                      <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-primary/30 to-muted flex items-center justify-center flex-shrink-0 border border-border/50">
+                        <MapPin className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors" />
                       </div>
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold truncate text-[#14120F] group-hover:text-amber-800 transition-colors">{r.name}</p>
-                        <p className="text-[11px] text-stone-400 truncate">{r.location}</p>
+                        <p className="text-sm font-semibold truncate text-foreground group-hover:text-primary transition-colors">{r.name}</p>
+                        <p className="text-[11px] text-muted-foreground truncate">{r.location}</p>
                       </div>
                       {r.rating && (
                         <div className="ml-auto flex items-center gap-0.5 flex-shrink-0">
-                          <Star className="h-3 w-3 text-amber-500 fill-amber-500" />
-                          <span className="text-xs font-semibold text-[#14120F]">{r.rating}</span>
+                          <Star className="h-3 w-3 text-primary fill-brand" />
+                          <span className="text-xs font-semibold text-foreground">{r.rating}</span>
                         </div>
                       )}
                     </Link>
@@ -689,11 +689,11 @@ const DestinationDetail = () => {
             )}
           </div>
         </div>
-      </main>
+      </div>
 
       {/* ═══ Lightbox ═══ */}
       {lightboxIndex !== null && gallery.length > 0 && (
-        <div className="fixed inset-0 z-50 bg-black/90 backdrop-blur-sm flex items-center justify-center" onClick={() => setLightboxIndex(null)}>
+        <div className="fixed inset-0 z-50 bg-espresso/90 backdrop-blur-sm flex items-center justify-center" onClick={() => setLightboxIndex(null)}>
           <button className="absolute top-4 right-4 text-white/70 hover:text-white z-50 transition-colors" onClick={() => setLightboxIndex(null)}>
             <X className="h-6 w-6" />
           </button>

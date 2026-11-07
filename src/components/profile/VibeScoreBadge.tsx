@@ -27,8 +27,8 @@ const VibeScoreBadge = ({ userId, compact = false }: VibeScoreBadgeProps) => {
     return (
       <Tooltip>
         <TooltipTrigger asChild>
-          <Badge variant="outline" className="text-xs gap-1 cursor-help border-amber-400/30 text-amber-600">
-            <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+          <Badge variant="outline" className="text-xs gap-1 cursor-help border-brand/30 text-primary">
+            <Star className="h-3 w-3 fill-brand text-primary" />
             {score.avg_rating}
           </Badge>
         </TooltipTrigger>
@@ -48,7 +48,7 @@ const VibeScoreBadge = ({ userId, compact = false }: VibeScoreBadgeProps) => {
         {[1, 2, 3, 4, 5].map((s) => (
           <Star
             key={s}
-            className={`h-4 w-4 ${s <= Math.round(score.avg_rating) ? "fill-amber-400 text-amber-400" : "text-muted-foreground/20"}`}
+            className={`h-4 w-4 ${s <= Math.round(score.avg_rating) ? "fill-brand text-primary" : "text-muted-foreground/20"}`}
           />
         ))}
         <span className="text-sm font-medium ml-1">{score.avg_rating}</span>

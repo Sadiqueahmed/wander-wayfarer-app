@@ -38,10 +38,10 @@ export default function TripOverviewPanel({
         <div className="relative pl-6 space-y-4">
           {/* Start */}
           <div className="relative">
-            <div className="absolute -left-6 top-0.5 h-5 w-5 rounded-full bg-gradient-to-br from-emerald-400 to-green-500 flex items-center justify-center ring-2 ring-background shadow-sm">
-              <div className="h-1.5 w-1.5 rounded-full bg-white" />
+            <div className="absolute -left-6 top-0.5 h-5 w-5 rounded-full bg-gradient-to-br from-safe to-safe flex items-center justify-center ring-2 ring-background shadow-sm">
+              <div className="h-1.5 w-1.5 rounded-full bg-card" />
             </div>
-            <div className="absolute -left-[0.7rem] top-6 bottom-0 w-[2px] bg-gradient-to-b from-emerald-400/40 to-primary/40" />
+            <div className="absolute -left-[0.7rem] top-6 bottom-0 w-[2px] bg-gradient-to-b from-safe/40 to-primary/40" />
             <div>
               <div className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">Start</div>
               <div className="text-sm font-medium truncate">{startName}</div>
@@ -51,7 +51,7 @@ export default function TripOverviewPanel({
           {/* Stops indicator */}
           {stopCount > 0 && (
             <div className="relative">
-              <div className="absolute -left-6 top-0.5 h-5 w-5 rounded-full bg-gradient-to-br from-amber-400 to-amber-400 flex items-center justify-center ring-2 ring-background shadow-sm">
+              <div className="absolute -left-6 top-0.5 h-5 w-5 rounded-full bg-gradient-to-br from-brand to-brand flex items-center justify-center ring-2 ring-background shadow-sm">
                 <span className="text-[8px] font-bold text-white">{stopCount}</span>
               </div>
               <div className="absolute -left-[0.7rem] top-6 bottom-0 w-[2px] bg-gradient-to-b from-primary/40 to-clay-light/40" />
@@ -64,7 +64,7 @@ export default function TripOverviewPanel({
 
           {/* End */}
           <div className="relative">
-            <div className="absolute -left-6 top-0.5 h-5 w-5 rounded-full bg-gradient-to-br from-clay-light to-red-500 flex items-center justify-center ring-2 ring-background shadow-sm">
+            <div className="absolute -left-6 top-0.5 h-5 w-5 rounded-full bg-gradient-to-br from-clay-light to-danger flex items-center justify-center ring-2 ring-background shadow-sm">
               <MapPin className="h-2.5 w-2.5 text-white" />
             </div>
             <div>
@@ -102,7 +102,7 @@ export default function TripOverviewPanel({
                 </div>
               </div>
               {isHillRoute && adjustedDuration && (
-                <div className="flex items-center gap-1 text-[10px] text-amber-500 bg-amber-500/10 px-2 py-1 rounded-lg">
+                <div className="flex items-center gap-1 text-[10px] text-primary bg-brand/10 px-2 py-1 rounded-lg">
                   <Mountain className="h-3 w-3" />
                   1.5× Buffer
                 </div>

@@ -67,7 +67,7 @@ const Stays = () => {
   );
 
   return (
-    <div className="min-h-screen" style={{ background: "#FAF7F2" }}>
+    <div className="min-h-screen" style={{ background: "hsl(var(--background))" }}>
       <SEO
         title="Northeast Stays & Viral Cottages — TripWeave"
         description="Bamboo huts, treehouses, floating phumdi huts and family homestays across Northeast India. Book directly with hosts at 0% commission."
@@ -78,7 +78,7 @@ const Stays = () => {
       <section
         className="relative overflow-hidden"
         style={{
-          background: "linear-gradient(160deg, hsl(30, 45%, 14%) 0%, hsl(25, 50%, 10%) 60%, hsl(20, 40%, 8%) 100%)",
+          background: "linear-gradient(160deg, hsl(var(--espresso)) 0%, hsl(var(--espresso)) 60%, hsl(var(--espresso)) 100%)",
           paddingTop: "6rem",
           paddingBottom: "3.5rem",
         }}
@@ -91,7 +91,7 @@ const Stays = () => {
             width: 460,
             height: 460,
             borderRadius: "50%",
-            background: "radial-gradient(circle, hsla(35, 85%, 55%, 0.1) 0%, transparent 70%)",
+            background: "radial-gradient(circle, hsl(var(--brand) / 0.1) 0%, transparent 70%)",
             filter: "blur(50px)",
           }}
         />
@@ -103,18 +103,18 @@ const Stays = () => {
           >
             <span
               className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium tracking-wider uppercase"
-              style={{ background: "hsla(35, 70%, 55%, 0.15)", color: "hsl(35, 60%, 70%)" }}
+              style={{ background: "hsl(var(--brand) / 0.15)", color: "hsl(35, 60%, 70%)" }}
             >
               <Home className="h-3 w-3" /> Stays & Viral Cottages
             </span>
             <h1
               className="mt-4 text-3xl sm:text-4xl md:text-5xl tracking-tight max-w-2xl"
-              style={{ fontFamily: "'DM Serif Display', serif", color: "#FAF7F2", lineHeight: 1.15 }}
+              style={{ fontFamily: "'DM Serif Display', serif", color: "hsl(var(--paper))", lineHeight: 1.15 }}
             >
               Sleep where the road{" "}
-              <span style={{ color: "#F59E0B" }}>runs out.</span>
+              <span style={{ color: "hsl(var(--primary))" }}>runs out.</span>
             </h1>
-            <p className="mt-4 text-sm sm:text-base max-w-xl" style={{ color: "rgba(250, 247, 242, 0.6)" }}>
+            <p className="mt-4 text-sm sm:text-base max-w-xl" style={{ color: "hsl(var(--paper) / 0.6)" }}>
               Bamboo huts over the Umngot, floating huts on Loktak, Apatani homes in Ziro. Call the family directly,
               with no booking platform and no commission.
             </p>
@@ -122,11 +122,11 @@ const Stays = () => {
               <button
                 onClick={() => setAddOpen(true)}
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium transition-transform hover:scale-[1.02]"
-                style={{ background: "linear-gradient(135deg, #D97706 0%, #F59E0B 100%)", color: "#FFFFFF" }}
+                style={{ background: "linear-gradient(135deg, hsl(var(--brand)) 0%, hsl(var(--brand)) 100%)", color: "#FFFFFF" }}
               >
                 <Plus className="h-4 w-4" /> Add a Homestay
               </button>
-              <p className="text-xs font-mono tabular-nums" style={{ color: "rgba(250, 247, 242, 0.45)" }}>
+              <p className="text-xs font-mono tabular-nums" style={{ color: "hsl(var(--paper) / 0.45)" }}>
                 {stays.length} stays · {statesWithStays.size}/8 states
               </p>
             </div>
@@ -134,11 +134,11 @@ const Stays = () => {
         </div>
       </section>
 
-      <main className="container mx-auto px-4 max-w-5xl py-8 space-y-5">
+      <div className="container mx-auto px-4 max-w-5xl py-8 space-y-5">
         {/* State pills */}
         <div
           className="flex items-center gap-1 p-1 rounded-xl overflow-x-auto scrollbar-hide"
-          style={{ background: "rgba(20, 18, 15, 0.04)" }}
+          style={{ background: "hsl(var(--foreground) / 0.04)" }}
           role="tablist"
           aria-label="Filter by state"
         >
@@ -152,9 +152,9 @@ const Stays = () => {
                 onClick={() => setStateFilter(s)}
                 className="px-3 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-all"
                 style={{
-                  background: active ? "#FFFFFF" : "transparent",
-                  color: active ? "#14120F" : "rgba(20, 18, 15, 0.45)",
-                  boxShadow: active ? "0 1px 3px rgba(20, 18, 15, 0.08)" : "none",
+                  background: active ? "hsl(var(--card))" : "transparent",
+                  color: active ? "hsl(var(--foreground))" : "hsl(var(--muted-foreground))",
+                  boxShadow: active ? "0 1px 3px hsl(var(--espresso) / 0.08)" : "none",
                 }}
               >
                 {s === "all" ? "All states" : s}
@@ -165,7 +165,7 @@ const Stays = () => {
 
         {/* Biker Truth filters */}
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[11px] uppercase tracking-wider mr-1" style={{ color: "rgba(20, 18, 15, 0.4)" }}>
+          <span className="text-[11px] uppercase tracking-wider mr-1" style={{ color: "hsl(var(--muted-foreground))" }}>
             Biker truth
           </span>
           {BADGE_FILTERS.map(({ key, label, icon: Icon }) => {
@@ -177,9 +177,9 @@ const Stays = () => {
                 onClick={() => toggleBadge(key)}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors"
                 style={{
-                  background: on ? "rgba(217, 119, 6, 0.12)" : "#FFFFFF",
-                  color: on ? "#B45309" : "rgba(20, 18, 15, 0.55)",
-                  border: `1px solid ${on ? "rgba(217, 119, 6, 0.35)" : "rgba(20, 18, 15, 0.1)"}`,
+                  background: on ? "hsl(var(--brand) / 0.12)" : "hsl(var(--card))",
+                  color: on ? "hsl(var(--primary))" : "hsl(var(--muted-foreground))",
+                  border: `1px solid ${on ? "hsl(var(--brand) / 0.35)" : "hsl(var(--foreground) / 0.1)"}`,
                 }}
               >
                 <Icon className="h-3.5 w-3.5" /> {label}
@@ -188,7 +188,7 @@ const Stays = () => {
           })}
           <div
             className="ml-auto flex items-center p-0.5 rounded-lg"
-            style={{ background: "rgba(20, 18, 15, 0.05)" }}
+            style={{ background: "hsl(var(--foreground) / 0.05)" }}
             role="group"
             aria-label="View"
           >
@@ -204,9 +204,9 @@ const Stays = () => {
                 onClick={() => setView(key)}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all"
                 style={{
-                  background: view === key ? "#FFFFFF" : "transparent",
-                  color: view === key ? "#14120F" : "rgba(20, 18, 15, 0.5)",
-                  boxShadow: view === key ? "0 1px 2px rgba(20, 18, 15, 0.08)" : "none",
+                  background: view === key ? "hsl(var(--card))" : "transparent",
+                  color: view === key ? "hsl(var(--foreground))" : "hsl(var(--muted-foreground))",
+                  boxShadow: view === key ? "0 1px 2px hsl(var(--espresso) / 0.08)" : "none",
                 }}
               >
                 <Icon className="h-3.5 w-3.5" /> {label}
@@ -219,12 +219,12 @@ const Stays = () => {
           <div className="space-y-2">
             <Suspense
               fallback={
-                <div className="h-[420px] sm:h-[480px] rounded-2xl animate-pulse" style={{ background: "rgba(20, 18, 15, 0.05)" }} />
+                <div className="h-[420px] sm:h-[480px] rounded-2xl animate-pulse" style={{ background: "hsl(var(--foreground) / 0.05)" }} />
               }
             >
               <StaysMap stays={filtered} onVisibleChange={setVisibleIds} />
             </Suspense>
-            <p className="text-xs font-mono tabular-nums" style={{ color: "rgba(20, 18, 15, 0.45)" }}>
+            <p className="text-xs font-mono tabular-nums" style={{ color: "hsl(var(--muted-foreground))" }}>
               {listed.length} of {filtered.length} stays in view · pan or zoom to search an area
             </p>
           </div>
@@ -234,7 +234,7 @@ const Stays = () => {
         {!tableReady && (
           <p
             className="flex items-start gap-2 rounded-xl px-4 py-3 text-xs leading-relaxed"
-            style={{ background: "rgba(245, 158, 11, 0.08)", color: "#92400E" }}
+            style={{ background: "hsl(var(--brand) / 0.08)", color: "hsl(var(--primary))" }}
           >
             <Info className="h-4 w-4 shrink-0 mt-px" />
             <span>Stay listings and community submissions open once the stays database goes live.</span>
@@ -245,7 +245,7 @@ const Stays = () => {
         {isLoading && stays.length === 0 ? (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="h-80 rounded-2xl animate-pulse" style={{ background: "rgba(20, 18, 15, 0.05)" }} />
+              <div key={i} className="h-80 rounded-2xl animate-pulse" style={{ background: "hsl(var(--foreground) / 0.05)" }} />
             ))}
           </div>
         ) : listed.length > 0 ? (
@@ -256,23 +256,23 @@ const Stays = () => {
           </div>
         ) : (
           <div className="text-center py-16">
-            <SearchX className="h-8 w-8 mx-auto mb-3" style={{ color: "rgba(20, 18, 15, 0.25)" }} />
-            <p className="text-sm font-medium" style={{ color: "#14120F" }}>
+            <SearchX className="h-8 w-8 mx-auto mb-3" style={{ color: "hsl(var(--muted-foreground))" }} />
+            <p className="text-sm font-medium" style={{ color: "hsl(var(--foreground))" }}>
               {view === "map" && filtered.length > 0 ? "No stays in this part of the map" : "No stays match these filters yet"}
             </p>
-            <p className="text-xs mt-1 mb-5" style={{ color: "rgba(20, 18, 15, 0.45)" }}>
+            <p className="text-xs mt-1 mb-5" style={{ color: "hsl(var(--muted-foreground))" }}>
               Know one? Add it, and it helps the next rider who comes through.
             </p>
             <button
               onClick={() => setAddOpen(true)}
               className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium"
-              style={{ background: "#14120F", color: "#FAF7F2" }}
+              style={{ background: "hsl(var(--secondary))", color: "hsl(var(--paper))" }}
             >
               <Plus className="h-4 w-4" /> Add a Homestay
             </button>
           </div>
         )}
-      </main>
+      </div>
 
       <AddHomestayModal open={addOpen} onOpenChange={setAddOpen} />
       <Footer />

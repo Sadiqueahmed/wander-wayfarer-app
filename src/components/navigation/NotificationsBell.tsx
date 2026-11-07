@@ -48,7 +48,7 @@ const NotificationsBell = ({ className }: { className?: string }) => {
           <p className="px-4 py-6 text-center text-sm text-muted-foreground">Loading…</p>
         ) : items.length === 0 ? (
           <div className="px-4 py-8 text-center">
-            <Bell className="mx-auto mb-2 h-6 w-6 text-muted-foreground/50" aria-hidden="true" />
+            <Bell className="mx-auto mb-2 h-6 w-6 text-muted-foreground" aria-hidden="true" />
             <p className="text-sm font-medium text-foreground">You're all caught up</p>
             <p className="mt-1 text-xs text-muted-foreground">Replies, friend requests and ride updates show up here.</p>
           </div>

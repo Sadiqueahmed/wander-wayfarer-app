@@ -79,9 +79,9 @@ const ResetPassword = () => {
   };
 
   return (
-    <div className="min-h-screen" style={{ background: "#FAF7F2" }}>
+    <div className="min-h-screen" style={{ background: "hsl(var(--background))" }}>
       <Header />
-      <main className="container mx-auto px-4 py-16">
+      <div className="container mx-auto px-4 py-16">
         <motion.div
           className="mx-auto max-w-md"
           initial={{ opacity: 0, y: 20 }}
@@ -90,12 +90,12 @@ const ResetPassword = () => {
         >
           <div className="mb-8 text-center">
             <div className="mb-4 flex items-center justify-center space-x-2">
-              <Globe className="h-8 w-8" style={{ color: "hsl(38, 75%, 48%)" }} />
+              <Globe className="h-8 w-8" style={{ color: "hsl(var(--primary))" }} />
               <span
                 className="text-2xl font-bold"
                 style={{
                   fontFamily: "'DM Serif Display', serif",
-                  background: "linear-gradient(135deg, hsl(35, 90%, 60%), hsl(20, 85%, 50%))",
+                  background: "linear-gradient(135deg, hsl(var(--brand)), hsl(var(--brand)))",
                   WebkitBackgroundClip: "text",
                   WebkitTextFillColor: "transparent",
                 }}
@@ -105,32 +105,32 @@ const ResetPassword = () => {
             </div>
             <h1
               className="mb-2 text-2xl font-bold"
-              style={{ fontFamily: "'DM Serif Display', serif", color: "hsl(35, 25%, 18%)" }}
+              style={{ fontFamily: "'DM Serif Display', serif", color: "hsl(var(--foreground))" }}
             >
               Reset Password
             </h1>
-            <p style={{ color: "hsl(35, 15%, 50%)" }}>Choose a new password for your account</p>
+            <p style={{ color: "hsl(var(--muted-foreground))" }}>Choose a new password for your account</p>
           </div>
 
           <Card
             className="border-0 overflow-hidden"
             style={{
-              background: "#fff",
-              boxShadow: "0 1px 3px hsla(35, 20%, 40%, 0.08), 0 8px 32px hsla(35, 30%, 40%, 0.06)",
+              background: "hsl(var(--card))",
+              boxShadow: "0 1px 3px hsl(var(--espresso) / 0.08), 0 8px 32px hsl(var(--espresso) / 0.06)",
               borderRadius: "1rem",
             }}
           >
             <CardContent className="p-7">
               {!ready ? (
                 <div className="space-y-4 text-center">
-                  <p className="text-sm" style={{ color: "hsl(35, 15%, 50%)" }}>
+                  <p className="text-sm" style={{ color: "hsl(var(--muted-foreground))" }}>
                     Open this page from the password reset link in your email.
                   </p>
                   <Button
                     variant="outline"
                     onClick={() => navigate("/auth")}
                     className="w-full rounded-xl"
-                    style={{ borderColor: "hsl(35, 20%, 85%)", color: "hsl(35, 20%, 30%)" }}
+                    style={{ borderColor: "hsl(var(--muted))", color: "hsl(var(--foreground))" }}
                   >
                     Back to login
                   </Button>
@@ -141,14 +141,14 @@ const ResetPassword = () => {
                     <Label
                       htmlFor="new-password"
                       className="text-sm font-semibold"
-                      style={{ color: "hsl(35, 20%, 28%)" }}
+                      style={{ color: "hsl(var(--foreground))" }}
                     >
                       New password
                     </Label>
                     <div className="relative">
                       <Lock
                         className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                        style={{ color: "hsl(35, 15%, 55%)" }}
+                        style={{ color: "hsl(var(--muted-foreground))" }}
                       />
                       <Input
                         id="new-password"
@@ -159,7 +159,7 @@ const ResetPassword = () => {
                           setErrors((current) => ({ ...current, password: undefined }));
                         }}
                         className="pl-10 h-11 rounded-xl border-0"
-                        style={{ background: "hsl(35, 20%, 96%)", color: "hsl(35, 20%, 20%)" }}
+                        style={{ background: "hsl(var(--card))", color: "hsl(var(--foreground))" }}
                         disabled={loading}
                       />
                     </div>
@@ -172,14 +172,14 @@ const ResetPassword = () => {
                     <Label
                       htmlFor="confirm-new-password"
                       className="text-sm font-semibold"
-                      style={{ color: "hsl(35, 20%, 28%)" }}
+                      style={{ color: "hsl(var(--foreground))" }}
                     >
                       Confirm password
                     </Label>
                     <div className="relative">
                       <Lock
                         className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                        style={{ color: "hsl(35, 15%, 55%)" }}
+                        style={{ color: "hsl(var(--muted-foreground))" }}
                       />
                       <Input
                         id="confirm-new-password"
@@ -190,7 +190,7 @@ const ResetPassword = () => {
                           setErrors((current) => ({ ...current, confirmPassword: undefined }));
                         }}
                         className="pl-10 h-11 rounded-xl border-0"
-                        style={{ background: "hsl(35, 20%, 96%)", color: "hsl(35, 20%, 20%)" }}
+                        style={{ background: "hsl(var(--card))", color: "hsl(var(--foreground))" }}
                         disabled={loading}
                       />
                     </div>
@@ -203,9 +203,9 @@ const ResetPassword = () => {
                     type="submit"
                     className="w-full h-11 rounded-xl font-semibold border-0"
                     style={{
-                      background: "linear-gradient(135deg, hsl(30, 50%, 18%), hsl(25, 55%, 14%))",
-                      color: "#FAF7F2",
-                      boxShadow: "0 4px 14px hsla(30, 50%, 18%, 0.25)",
+                      background: "linear-gradient(135deg, hsl(var(--espresso)), hsl(var(--espresso)))",
+                      color: "hsl(var(--paper))",
+                      boxShadow: "0 4px 14px hsl(var(--espresso) / 0.25)",
                     }}
                     disabled={loading}
                   >
@@ -221,7 +221,7 @@ const ResetPassword = () => {
             </CardContent>
           </Card>
         </motion.div>
-      </main>
+      </div>
       <Footer />
     </div>
   );
