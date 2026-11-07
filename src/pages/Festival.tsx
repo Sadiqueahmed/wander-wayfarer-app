@@ -39,6 +39,7 @@ import {
   planAroundHref,
 } from "@/lib/events/calendar";
 import { placePath, placeTypeLabel } from "@/lib/places";
+import { communityForEvent, communityPath } from "@/data/communities";
 import { guideForState, stateGuidePath } from "@/data/stateGuides";
 import type { NortheastEvent } from "@/types/event";
 
@@ -146,7 +147,18 @@ function FestivalView({ festival: e, events }: { festival: NortheastEvent; event
     ["Where", `${e.venue}, ${e.state}`],
     ["Stay in", e.plan_destination],
   ];
-  if (e.community) facts.push(["Celebrated by", e.community]);
+  const people = communityForEvent(e.community);
+  if (e.community)
+    facts.push([
+      "Celebrated by",
+      people ? (
+        <Link key="c" to={communityPath(people)} className="text-primary hover:underline">
+          {e.community}
+        </Link>
+      ) : (
+        e.community
+      ),
+    ]);
   if (e.ticket_url) {
     facts.push([
       "Tickets",

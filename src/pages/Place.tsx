@@ -7,6 +7,7 @@ import { lazy, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   AlertTriangle,
+  ArrowRight,
   Bike,
   CalendarDays,
   Clock,
@@ -33,6 +34,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { creditAt, realImages, type PhotoCreditInfo } from "@/data/placePhotos";
 import { useNearbyPlaces, usePlace, type Place as PlaceRow } from "@/hooks/usePlace";
 import { isUuid, placePath, placeTypeLabel } from "@/lib/places";
+import { communitiesForPlace, communityPath } from "@/data/communities";
 import { guideForState, stateGuidePath } from "@/data/stateGuides";
 
 const PlaceMap = lazy(() => import("@/components/place/PlaceMap"));
@@ -181,6 +183,7 @@ function PlaceView({ place, photos, onOpenPhoto, onShare, around }: ViewProps) {
   const closed = place.discovery_status === "temporarily-closed";
   const hero = photos[0];
   const canonical = `${window.location.origin}${placePath(place)}`;
+  const people = communitiesForPlace(place.slug);
 
   return (
     <>
@@ -300,6 +303,19 @@ function PlaceView({ place, photos, onOpenPhoto, onShare, around }: ViewProps) {
               <p className="text-base leading-relaxed text-foreground/90">{place.description}</p>
             </section>
           )}
+
+          {people.map((c) => (
+            <Link
+              key={c.slug}
+              to={communityPath(c)}
+              className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4 hover:border-foreground/30"
+            >
+              <span className="text-sm text-foreground/90">
+                <span className="font-semibold text-foreground">Home of the {c.name}.</span> Who they are, their festivals, and how to visit as a guest.
+              </span>
+              <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            </Link>
+          ))}
 
           {place.highlights && place.highlights.length > 0 && (
             <section aria-labelledby="highlights-title">

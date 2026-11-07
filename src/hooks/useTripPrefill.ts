@@ -5,14 +5,14 @@ import type { TripState } from '@/hooks/useTripState';
 
 /* ------------------------------------------------------------------ */
 /*  Pre-fill trip data from URL search params                          */
-/*  (festival links from NortheastCulturalMap and Hero search card)     */
+/*  (festival links and the Hero search card)                         */
 /* ------------------------------------------------------------------ */
 
 export function useTripPrefill(state: TripState) {
   const [searchParams, setSearchParams] = useSearchParams();
   const { toast } = useToast();
 
-  // Pre-fill from festival link (Northeast Cultural Map)
+  // Pre-fill from a festival link (?festival=&lat=&lng=)
   useEffect(() => {
     const festival = searchParams.get('festival');
     if (!festival) return;

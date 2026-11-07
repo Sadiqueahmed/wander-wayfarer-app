@@ -5,7 +5,7 @@ import { Navigate, useLocation } from "react-router-dom";
  * to the section's new home; everything else goes to Explore.
  */
 const SECTION_HOMES: Record<string, string> = {
-  "#cultural-map": "/cultures#cultural-map",
+  "#cultural-map": "/cultures",
   "#pit-stops": "/road#pit-stops",
   "#checkpoints": "/permits#checkpoints",
   "#ilp-gates": "/permits#ilp-gates",

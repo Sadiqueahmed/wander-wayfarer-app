@@ -133,9 +133,9 @@ const Festivals = () => {
               ))}
             </ul>
             <p className="mt-4 text-sm text-muted-foreground">
-              Want to know who celebrates what? See the{" "}
-              <Link to="/cultures#cultural-map" className="font-medium text-primary hover:underline">
-                communities and festivals map
+              Want to know who celebrates what? Meet the{" "}
+              <Link to="/cultures" className="font-medium text-primary hover:underline">
+                tribes and cultures
               </Link>
               .
             </p>

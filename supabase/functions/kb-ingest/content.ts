@@ -21,7 +21,7 @@ Main areas of the app:
 - Stays (/stays) — homestays, camps and guesthouses on a map and list.
 - Explore (/explore) — every place on one map and list, filtered by state, type, month and rider-friendly roads; add a missing place at /explore/add.
 - Festival calendar (/festivals) — upcoming festivals by month and state, each with its own page and "Plan a trip around this".
-- Cultures (/cultures) — a map of communities and festivals, plus phrases and etiquette.
+- Tribes and cultures (/cultures) — sourced pages on Northeast communities and how to visit them as a good guest.
 - Permits (/permits) — ILP check gates and inter-state checkpoints.
 - On the road (/road) — emergency numbers, road conditions, incident reports, mechanics and pit stops.
 - Guides (/guides) — long-form traveller guides, and /guides/write to publish your own.
@@ -128,6 +128,16 @@ Permits in short (checked 8 November 2026; always confirm on the official portal
 - Sikkim: no permit to enter, but Tsomgo Lake, Nathu La, Zuluk and North Sikkim need a protected-area permit filed through a Sikkim-registered tour operator.
 - Meghalaya: no permit, but stays must register guests, and renting a private vehicle to drive yourself is not allowed.
 - Assam and Tripura: no permit.`,
+  },
+  {
+    id: 'cultures',
+    title: 'Tribes and cultures: visiting communities respectfully',
+    url: '/cultures',
+    body: `Tribes and cultures (/cultures) has a page for each community we have written up so far, at /cultures/<name>: the Apatani of Ziro (Arunachal Pradesh), the Khasi of the Khasi Hills (Meghalaya), the Angami around Kohima (Nagaland), the Mizo (Mizoram) and the Lepcha of Dzongu (Sikkim). Each page covers who they are, their festivals (with upcoming dates from the festival calendar), notes on being a good guest, places to go and the sources it was written from. The Khasi page includes a few everyday words (Kumno for hello, Khublei shibun for thank you very much, Bah and Kong to address an older man or woman). Pages only include facts and phrases a source gives; community members can suggest corrections in the community section.
+
+Good manners across the region: ask before photographing people, homes, shrines and ceremonies; take shoes off indoors; take nothing out of sacred forests or lakes and stay on the path; walk clockwise around stupas and prayer wheels; carry your rubbish out; stay in homestays and buy from makers; keep out of local politics.
+
+Dzongu, the Lepcha reserve in North Sikkim, needs its own permit, from the tourism office in Gangtok or arranged by a tour operator. Place pages for Ziro, Khonoma, Mawphlang and other homeland places link to the community's page, and so do festival pages.`,
   },
   {
     id: 'roadwatch',
