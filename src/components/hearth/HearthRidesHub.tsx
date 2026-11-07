@@ -11,7 +11,7 @@ import { useGroupTrips } from "@/hooks/useCommunityPosts";
 import RideCard from "@/components/community/bikerhood/RideCard";
 import CreateRideForm from "@/components/community/bikerhood/CreateRideForm";
 import { Skeleton } from "@/components/ui/skeleton";
-import EmptyState from "@/components/EmptyState";
+import { EmptyState } from "@/components/design";
 
 const EASE: [number, number, number, number] = [0.25, 0.46, 0.45, 0.94];
 

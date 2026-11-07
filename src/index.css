@@ -59,7 +59,8 @@
    Every colour in the app comes from these tokens. Values are HSL triplets so
    Tailwind opacity modifiers work (e.g. bg-forest/10).
    Brand amber #D97706 is Tailwind's amber-600; --primary is the deeper
-   #B45309 so white text on it, and primary text on paper, pass WCAG AA. */
+   #9B4808 so white text on it, and primary text on paper, muted and its own
+   10% tint, all pass WCAG AA (axe-checked on /dev/kit). */
 @layer base {
   :root {
     --paper: 38 44% 96%;            /* #FAF7F2 */
@@ -73,7 +74,7 @@
     --popover: 40 100% 99%;
     --popover-foreground: var(--espresso);
 
-    --primary: 26 90% 37%;          /* amber #B45309 */
+    --primary: 26 90% 32%;          /* deep amber #9B4808 */
     --primary-foreground: 0 0% 100%;
 
     --secondary: var(--espresso);

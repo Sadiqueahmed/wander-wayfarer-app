@@ -11,7 +11,7 @@ import StoriesRing from "@/components/community/StoriesRing";
 import NewPostsPill from "@/components/community/NewPostsPill";
 import { useNewPostsListener } from "@/hooks/useNewPostsListener";
 import { Skeleton } from "@/components/ui/skeleton";
-import EmptyState from "@/components/EmptyState";
+import { EmptyState } from "@/components/design";
 
 const HearthExpeditionFeed = () => {
   const [feedType, setFeedType] = useState<"discover" | "following">("discover");
