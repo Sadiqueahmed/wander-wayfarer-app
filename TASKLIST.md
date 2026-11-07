@@ -20,7 +20,7 @@
   - Add the custom domain to `ALLOWED_ORIGINS`.
   - Grant the owner account `admin` in `user_roles`.
   - *Done when:* an anon curl gets 401, a signed-in AI call works, the 21st itinerary of the day gets 429, and `/admin` opens for the owner.
-- [ ] **P0.2 Rotate the 4 leaked Google API keys** (your action in Google Cloud Console) and restrict the Mapbox `pk.` token to the app's domains.
+- [x] **P0.2 Rotate the 4 leaked Google API keys.** Done 2026-11-07: all 4 deleted (the app no longer uses them). **Deferred:** restrict the Mapbox `pk.` token to the app's domains (include `https://localhost` for the Capacitor app, or use a separate app token).
 - [x] **P0.3 Remaining security items.** Done 2026-11-07 (PR #4).
   - Column grants on `pit_stops` and `road_reports.upvotes`.
   - `rental_leads` limited to authenticated users.
