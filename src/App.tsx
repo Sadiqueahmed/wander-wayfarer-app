@@ -41,6 +41,7 @@ const Admin = lazy(() => import("./pages/Admin"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 // Dev-only: production builds leave the diagnostics drawer out entirely.
 const DiagnosticsPanel = import.meta.env.DEV ? lazy(() => import("./components/DiagnosticsPanel")) : null;
+const DesignKit = import.meta.env.DEV ? lazy(() => import("./pages/dev/DesignKit")) : null;
 const AssistantWidget = lazy(() => import("./components/assistant/AssistantWidget"));
 const MobileBottomNav = lazy(() => import("./components/navigation/MobileBottomNav"));
 
@@ -130,6 +131,7 @@ const App = () => {
               <Route path="/saved" element={<ProtectedRoute><SavedPosts /></ProtectedRoute>} />
               <Route path="/admin" element={<AdminRoute><Admin /></AdminRoute>} />
               
+              {DesignKit && <Route path="/dev/kit" element={<DesignKit />} />}
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
               </Routes>

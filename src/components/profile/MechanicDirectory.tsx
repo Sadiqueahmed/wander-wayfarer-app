@@ -6,7 +6,7 @@
  * Until then this shows the one number that always works: 112.
  */
 import { ShieldAlert, Wrench } from "lucide-react";
-import EmptyState from "@/components/EmptyState";
+import { EmptyState } from "@/components/design";
 
 export const MechanicDirectory = () => (
   <div className="space-y-6">

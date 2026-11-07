@@ -64,7 +64,12 @@
   - Paper, espresso, amber and the earth palette (forest, river, clay), defined in `tailwind.config.ts` and `index.css`, light and dark. `--primary` is deep amber `#B45309` (AA with white text and as text on paper); brand amber `#D97706` is `amber-600` and the focus ring.
   - Coral/aurora/neon/asphalt tokens and their classes deleted, along with the `body::before` glow, the planner aurora and the old gradient text. 36 files moved to tokens; violet/purple/indigo/fuchsia → river, pink/rose → clay, orange → amber.
   - `ThemeProvider` + `useTheme` (`src/lib/theme.ts`) apply `.dark` from a stored preference or the OS. `DARK_MODE_ENABLED` is `false`, so everyone gets light until P2.4.
-- [ ] **P2.2 Core component library:** PageHeader, Section, PlaceCard, ListingCard, TripCard, EmptyState, StatPill, FilterBar, Sheet, MapPanel.
+- [x] **P2.2 Core component library:** PageHeader, Section, PlaceCard, ListingCard, TripCard, EmptyState, StatPill, FilterBar, Sheet, MapPanel. Done 2026-11-07.
+  - In `src/components/design/` (import from `@/components/design`), plus `TrustBadge` (verified / community-added / awaiting review) and `CardMedia` (lazy image + photo credit + espresso fallback). Token-only, presentational, no inline colours.
+  - Formatting helpers in `src/lib/format.ts` (₹ ranges, distance, date ranges, day count) with 15 tests.
+  - Dev-only gallery at `/dev/kit` (not in production builds). axe finds 0 WCAG A/AA violations there in light and dark at 1280px and 375px.
+  - `--primary` deepened to `#9B4808` so amber text also passes AA on the muted band and its own tint. The old navy tint in dialog/sheet overlays is now espresso; the guide launcher no longer sits above open dialogs.
+  - `EmptyState` moved into the kit (3 callers updated). Pages adopt the rest as they're rebuilt (P2.5 onward).
 - [ ] **P2.3 New navigation.**
   - Desktop: Explore · Plan · Stays · Community · Road, plus ⌘K search, notifications and the avatar.
   - Mobile tabs: Home · Explore · Plan · Community · Me.
