@@ -30,6 +30,7 @@ const Road = lazy(() => import("./pages/Road"));
 const OfflineTrips = lazy(() => import("./pages/OfflineTrips"));
 const Permits = lazy(() => import("./pages/Permits"));
 const Cultures = lazy(() => import("./pages/Cultures"));
+const CulturePage = lazy(() => import("./pages/CulturePage"));
 const Festivals = lazy(() => import("./pages/Festivals"));
 const Festival = lazy(() => import("./pages/Festival"));
 const StateGuide = lazy(() => import("./pages/StateGuide"));
@@ -124,6 +125,7 @@ const App = () => {
               <Route path="/northeast" element={<NortheastRedirect />} />
               <Route path="/permits" element={<Permits />} />
               <Route path="/cultures" element={<Cultures />} />
+              <Route path="/cultures/:slug" element={<CulturePage />} />
               <Route path="/festivals" element={<Festivals />} />
               <Route path="/festivals/:slug" element={<Festival />} />
               <Route path="/guides" element={<Guides />} />

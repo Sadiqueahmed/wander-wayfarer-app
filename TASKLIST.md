@@ -159,17 +159,28 @@
   - Assistant help has a "State guides" article with each state's permit summary (redeploy and re-run `kb-ingest`).
   - Tests: `bestMonthsLabel` (seasons over the new year, two seasons) and the guide data (all 8 states, 12 months, permit states have sources and a `.gov.in` apply link).
   - Re-check permits regularly. Sikkim was moving restricted-area permits to an online QR system with new fees in late 2026, and North Sikkim road status changes often. When you re-check, update `CHECKED_ON`.
-- [ ] **P3.6 Tribes & Cultures hub.**
-  - Data model plus 5 pilot community pages.
-  - Merges CulturalMap and LanguageEtiquetteHelper.
-  - Content is sourced and credited.
+- [x] **P3.6 Tribes & Cultures hub.** Done 2026-11-08.
+  - `/cultures` is the hub: the five communities, "Travelling as a guest" (region-wide manners) and "How these pages are written". Each community has a page at `/cultures/:slug`: Apatani, Khasi, Angami, Mizo, Lepcha.
+  - A page covers who they are, festivals (plus upcoming editions from the festival calendar), "Being a good guest", a few words (only where a source gives them: Khasi, from Meghalaya Tourism), places to go (linked place pages, or "Add it") and a sources list with the date checked. Every page invites community members to correct it.
+  - Content lives in `src/data/communities.ts`, written from Incredible India, Nagaland and Meghalaya Tourism, UNESCO, PARI, the University of Victoria's Khasi project, Sanctuary Asia and news reports. No migration.
+  - Removed `NortheastCulturalMap` (hand-drawn "tribal region" rectangles, which are inaccurate and contested, plus festival pins with hardcoded dates that duplicated `/festivals`) and `LanguageEtiquetteHelper` (unsourced phrases, some wrong, e.g. the Meitei Mayek lines). Its general etiquette tips, reworded, are now on the hub.
+  - Links in: state guides ("People of <state>"), place pages ("Home of the Apatani" on Ziro, Khonoma, Mawphlang and other homeland places), festival pages ("Celebrated by" links to the community), ⌘K search (community names), the footer ("Tribes & cultures") and the Festivals page. `/northeast#cultural-map` now goes to `/cultures`.
+  - The state guide's must-see grid and sources list are now shared components (`src/components/guides/`).
+  - Assistant help has a "Tribes and cultures" article (redeploy and re-run `kb-ingest`).
+  - Tests: community data (sourced, valid states, phrases carry a source) and the lookups.
+  - Follow-ups: community-run homestays and experiences on each page arrive with P5; next communities (the masterplan lists Ao, Monpa, Mishing) are best written with a community reviewer. `useTripPrefill`'s `?festival=` branch has no caller now that the map is gone; tidy it in P4.5.
 
 ## Phase 4 — Plan
 - [ ] **P4.1 `/plan` with 3 tabs** (Route · Days · Budget) and the side panels moved into one "Trip tools" sheet. Split `PlanTrip.tsx`, `ExportDialog.tsx` and `RouteIntelPanel.tsx`.
+  - **"Plan a trip" arrives pre-filled.** Today `?to=` only sets the end name with 0,0 coordinates, so no route draws.
+    - Place and festival links pass the destination's coordinates; state-guide and culture links pass a name the planner geocodes (`geocodeAddress`).
+    - When the user arrives from such a link, start = their current location (`getCurrentPosition` + `reverseGeocode`). If they deny or it times out, leave the start empty with a hint.
+    - Festival links also set the trip dates. Everything stays editable.
+    - Never replace an unsaved draft without asking. Delete the dead `?festival=` branch in `useTripPrefill`.
 - [ ] **P4.2 AI Co-pilot drawer** that merges AI itinerary, Co-pilot, Suggest and Optimize.
 - [ ] **P4.3 `/permits` hub.** An ILP/RAP/PAP wizard that merges PermitGate, ILPDraftGenerator, PermitStatusTracker and the check-gates map.
 - [ ] **P4.4 Trip templates:** 5 curated real routes, each cloned in one tap.
-- [ ] **P4.5 Public trip share page** with an OG image. Also fix the `/plan?from=&to=` prefill.
+- [ ] **P4.5 Public trip share page** with an OG image.
 - [ ] **→ M1 Honest Beta:** invite 20–50 real riders and hosts and collect feedback.
 
 ## Phase 5 — Stays & Local
