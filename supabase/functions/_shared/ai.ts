@@ -137,3 +137,58 @@ export async function aiEmbed(
   }
   return ordered;
 }
+
+/**
+ * Starts an SSE response immediately and pipes the upstream AI stream into it.
+ *
+ * Gemini does not stream tool-call arguments: a forced tool call arrives in one
+ * piece after the whole answer is generated. Without this, the client sees no
+ * bytes at all for a minute or more and the platform's idle timeout kills the
+ * request. Comment lines (": ping") keep it alive and are ignored by SSE
+ * readers. Upstream failures are sent as a `data: {"error": ...}` event.
+ */
+export function keepAliveSSE(
+  upstream: Promise<Response>,
+  headers: Record<string, string>,
+  describeError: (status: number, body: string) => string,
+): Response {
+  const enc = new TextEncoder();
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      const send = (s: string) => {
+        try { controller.enqueue(enc.encode(s)); } catch { /* client gone */ }
+      };
+      send(': connected\n\n');
+      const ping = setInterval(() => send(': ping\n\n'), 10_000);
+      try {
+        const res = await upstream;
+        if (!res.ok || !res.body) {
+          const body = await res.text().catch(() => '');
+          console.error('AI API error:', res.status, body.slice(0, 1000));
+          send(`data: ${JSON.stringify({ error: describeError(res.status, body) })}\n\n`);
+          return;
+        }
+        const reader = res.body.getReader();
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          controller.enqueue(value);
+        }
+      } catch (err) {
+        console.error('AI stream failed:', err);
+        send(`data: ${JSON.stringify({ error: err instanceof Error ? err.message : 'The AI stream failed.' })}\n\n`);
+      } finally {
+        clearInterval(ping);
+        try { controller.close(); } catch { /* already closed */ }
+      }
+    },
+  });
+  return new Response(stream, {
+    headers: {
+      ...headers,
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-cache',
+      'Connection': 'keep-alive',
+    },
+  });
+}
