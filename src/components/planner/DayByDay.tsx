@@ -75,23 +75,13 @@ const DayByDay: React.FC<DayByDayProps> = ({ waypoints, routeData, onDaysChange,
     if (importedFingerprintRef.current === inputsFingerprint) {
       return;
     }
-    console.log('DayByDay: Checking for regeneration', { 
-      hasDistance: !!routeData.distance, 
-      waypointsCount: waypoints.length,
-      waypoints 
-
-    });
-    
     if (!routeData.distance || waypoints.length < 2) {
-      console.log('DayByDay: Not enough data to generate');
       return;
     }
 
     const validWaypoints = waypoints.filter(wp => wp.lat !== 0 && wp.lng !== 0);
-    console.log('DayByDay: Valid waypoints:', validWaypoints.length);
     
     if (validWaypoints.length < 2) {
-      console.log('DayByDay: Not enough valid waypoints');
       return;
     }
 

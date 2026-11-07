@@ -182,10 +182,8 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
 
   const calculateRoute = async () => {
     const validWaypoints = waypoints.filter(hasValidCoordinates);
-    console.log('Calculating route with waypoints:', validWaypoints);
 
     if (validWaypoints.length < 2) {
-      console.log('Not enough waypoints for route calculation');
       setRouteData({});
       return;
     }
@@ -195,7 +193,6 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
     const intermediatePoints = validWaypoints.filter(wp => wp.type === 'waypoint');
 
     if (!start || !end) {
-      console.log('Missing start or end waypoint');
       toast({
         title: 'Missing Locations',
         description: 'Please add both start and end locations',
@@ -205,11 +202,8 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
     }
 
     if (start.lat === 0 || start.lng === 0 || end.lat === 0 || end.lng === 0) {
-      console.log('Invalid coordinates for start or end');
       return;
     }
-
-    console.log('Route calculation:', { start, end, intermediatePoints });
 
     try {
       const coordsInOrder: [number, number][] = [start, ...intermediatePoints, end].map(
@@ -392,7 +386,6 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
     if (initialWaypoints && initialWaypoints.length > 0) {
       const isDifferent = JSON.stringify(initialWaypoints) !== JSON.stringify(waypoints);
       if (isDifferent) {
-        console.log('Syncing waypoints from parent:', initialWaypoints);
         setWaypoints(initialWaypoints);
       }
     }

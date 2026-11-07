@@ -54,7 +54,10 @@
   - Migration `20261107140000_drop_unused_gamification.sql` applied: it also drops `checkin_streak()` and the empty `post_bookmarks.collection_id`. Production had 1 streak row and 4 seed challenges; the rest were empty.
   - `types.ts` regenerated from production (it also picked up `api_usage`, `api_guest_usage`, `road_scrape_cache` and `sos_push_log`, which were missing).
   - The `kb-ingest` help content no longer mentions challenges, the leaderboard or buddy matching (re-run `kb-ingest` after the function deploy).
-- [ ] **P1.4 DiagnosticsPanel and `console.log`s run in development builds only.**
+- [x] **P1.4 DiagnosticsPanel and `console.log`s run in development builds only.** Done 2026-11-07.
+  - DiagnosticsPanel is lazy-loaded only when `import.meta.env.DEV`, so production builds leave it out.
+  - Production builds drop `console.log` / `debug` / `info` (esbuild `pure`); `warn` and `error` stay for real problems.
+  - 18 debug logs removed from the source (DayByDay, RoutePlanner, push, service worker); 2 real failures became `console.warn`. A new `no-console` lint rule (warn, error allowed) covers `src/`.
 
 ## Phase 2 — Brand & design system (warm editorial)
 - [ ] **P2.1 Design tokens and dark mode.**

@@ -28,5 +28,13 @@ export default tseslint.config(
       // Remove them as files are touched (review step 10: TypeScript strict).
       "@typescript-eslint/no-explicit-any": "warn",
     },
+  },
+  {
+    // App code: log/debug/info are stripped from production builds, so use
+    // console.warn or console.error for anything that must reach production.
+    files: ["src/**/*.{ts,tsx}"],
+    rules: {
+      "no-console": ["warn", { allow: ["warn", "error"] }],
+    },
   }
 );

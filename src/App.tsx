@@ -8,7 +8,6 @@ import Index from "./pages/Index";
 import { usePushSubscription } from "./hooks/usePushSubscription";
 import SplashLoader from "./components/SplashLoader";
 import ErrorBoundary from "./components/ErrorBoundary";
-import DiagnosticsPanel from "./components/DiagnosticsPanel";
 import RealtimeProvider from "./components/RealtimeProvider";
 import { AuthProvider } from "./providers/AuthProvider";
 import { ProtectedRoute } from "./components/auth/ProtectedRoute";
@@ -39,6 +38,8 @@ const VendorDashboard = lazy(() => import("./pages/VendorDashboard"));
 const SavedPosts = lazy(() => import("./pages/SavedPosts"));
 const Admin = lazy(() => import("./pages/Admin"));
 const NotFound = lazy(() => import("./pages/NotFound"));
+// Dev-only: production builds leave the diagnostics drawer out entirely.
+const DiagnosticsPanel = import.meta.env.DEV ? lazy(() => import("./components/DiagnosticsPanel")) : null;
 const AssistantWidget = lazy(() => import("./components/assistant/AssistantWidget"));
 const MobileBottomNav = lazy(() => import("./components/navigation/MobileBottomNav"));
 
@@ -86,7 +87,11 @@ const App = () => {
           <RealtimeProvider />
           <Toaster />
           <Sonner />
-          <DiagnosticsPanel />
+          {DiagnosticsPanel && (
+            <Suspense fallback={null}>
+              <DiagnosticsPanel />
+            </Suspense>
+          )}
           <BrowserRouter>
             <a href="#main-content" className="skip-link">Skip to main content</a>
             <RouteProgress />

@@ -28,7 +28,6 @@ export function usePushSubscription() {
   const subscribe = useCallback(async () => {
     if (subscribed.current) return;
     if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
-      console.log("[Push] Not supported in this browser");
       return;
     }
 
@@ -38,7 +37,7 @@ export function usePushSubscription() {
 
       const vapidKey = await getVapidPublicKey();
       if (!vapidKey) {
-        console.log("[Push] VAPID public key not available");
+        console.warn("[Push] VAPID public key not available");
         return;
       }
 
@@ -48,7 +47,6 @@ export function usePushSubscription() {
       if (!sub) {
         const permission = await Notification.requestPermission();
         if (permission !== "granted") {
-          console.log("[Push] Permission denied");
           return;
         }
 
@@ -97,7 +95,6 @@ export function usePushSubscription() {
         console.error("[Push] Failed to save subscription:", error);
       } else {
         subscribed.current = true;
-        console.log("[Push] Subscribed successfully");
       }
     } catch (err) {
       console.error("[Push] Subscription error:", err);
@@ -146,14 +143,12 @@ export function usePushSubscription() {
  */
 export async function triggerSosPush(sosId: string) {
   try {
-    const { data, error } = await supabase.functions.invoke("send-sos-push", {
+    const { error } = await supabase.functions.invoke("send-sos-push", {
       body: { sos_id: sosId },
     });
 
     if (error) {
       console.error("[SOS Push] Error:", error);
-    } else {
-      console.log("[SOS Push] Result:", data);
     }
   } catch (err) {
     console.error("[SOS Push] Failed:", err);
