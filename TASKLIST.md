@@ -92,12 +92,29 @@
 ## Phase 3 — Explore
 - [x] **P3.1 Unified `/explore`** (map + list) merging `/destinations` and `/northeast`. Filters: state, type, season, rider-friendly. Done 2026-11-07.
   - `/explore` is one page: list + clustered Mapbox map (sticky side map on desktop, List/Map switch on phones). Filters are state chips with counts, place type, "good to visit in" month, rider-friendly and search, all kept in the URL (`?q=&state=&type=&month=&rider=1&view=map`) so a view can be shared. Built from the P2.2 kit; Mapbox loads only with the map chunk.
-  - Migration `20261107160000_explore_place_types_and_coordinates.sql`: `category` becomes a place type (town, village, valley, pass, lake, waterfall, trek, viewpoint, monastery, park, heritage, island, cave, river, campsite) with a CHECK constraint; 42 places got coordinates (OpenStreetMap, Wikipedia or Mapbox POI, each reverse-checked to its state/district), so 48 of 49 are on the map; outdated districts fixed (Kiphire, Meluri, Shi Yomi, Eastern West Khasi Hills, West Khasi Hills).
+  - Migration `20261107160000_explore_place_types_and_coordinates.sql` (actually applied to production during P3.2; it had been missed): `category` becomes a place type (town, village, valley, pass, lake, waterfall, trek, viewpoint, monastery, park, heritage, island, cave, river, campsite) with a CHECK constraint; 42 places got coordinates (OpenStreetMap, Wikipedia or Mapbox POI, each reverse-checked to its state/district), so 48 of 49 are on the map; outdated districts fixed (Kiphire, Meluri, Shi Yomi, Eastern West Khasi Hills, West Khasi Hills).
   - Found: every `rating` / `review_count` was seed data with no reviews behind it, and the place page published it as SEO `aggregateRating`. Cleared (P3.2 brings real ratings). Also removed a duplicate Ziro Valley row (it called Ziro a World Heritage Site) and the Hornbill Festival row (an event; it's in `northeast_events`). Lake Shilloi's description credited the wrong community; now sourced.
   - `/northeast` split up and redirects by section: cultural map + language helper → `/cultures` (interim, P3.6), checkpoints + ILP gates → `/permits` (interim, P4.3), pit stops → `/road#pit-stops`, everything else → `/explore`. Its hardcoded top-6 and "experiences" cards are deleted. `Destinations.tsx` and `Northeast.tsx` removed.
   - Season filter parses the free-text `best_time` (`src/lib/places.ts`, 11 tests). Assistant help content points to the new pages (re-run `kb-ingest` after the function deploy).
   - Needs a human check: **Mt Sielkal Peak** is listed in Tamenglong, Manipur, but the only match is in Dima Hasao, Assam; it stays off the map, and its "highest trek in Manipur" claim is doubtful.
-- [ ] **P3.2 Place detail pages** with slugs, photos, nearby places, reviews (a proper `destination_id`) and "Add to trip".
+- [x] **P3.2 Place detail pages** with slugs, photos, nearby places, reviews (a proper `destination_id`) and "Add to trip". Done 2026-11-07.
+  - Place pages live at `/explore/<slug>`, e.g. `/explore/tawang-monastery`. Slugs are permanent (a rename keeps the link), and a clashing name gets the state added. Old `/explore/<id>` and `/destinations/<id>` links move to the slug. Explore, the map popups, home and ⌘K search link by slug.
+  - Migration `20261107180000_place_slugs_and_reviews.sql` applied:
+    - `destinations.slug` (unique, format-checked, set by a trigger on insert).
+    - New `place_reviews`: one per person per place; public read; authors edit or delete their own; admins can delete.
+    - A trigger keeps `destinations.rating` / `review_count` in sync from real reviews.
+    - The 2 reviews stored as `"[Place] text"` in `trip_reviews` moved across (the old form needed the reviewer to own a trip, and its profile join never worked).
+    - Rules tested on production in a rolled-back block: anon can't write; nobody can edit, delete or post as someone else; a second review is blocked; a review can't move to another place; the rating recalculates.
+  - New page (`src/pages/Place.tsx`, built from the P2.2 kit; `DestinationDetail.tsx` removed):
+    - Photo with its credit and the existing lightbox; facts as StatPills plus a quick-facts list.
+    - Lazy single-pin map, or "Not on the map yet" for a place with no pin.
+    - Nearby places within 100 km (with distance) and "More in <state>".
+    - Reviews: rating breakdown, add/edit/delete your own, optional month visited, honest empty state.
+    - "Plan a trip here" and Share; a not-found state.
+  - SEO: canonical URL on the slug, `geo`, and `aggregateRating` only when real reviews exist.
+  - "Add to an *existing* trip" waits for P4.1: trip stops live inside `trips.trip_data`. Today the button opens `/plan?to=<place>` (prefill lands in P4.5).
+  - Checked: 4 pages × light/dark × 1280/375, with scroll-revealed sections shown first. No horizontal scroll, no page errors, and axe finds nothing on the page itself. One shared-header item, `label-content-name-mismatch` on the logo link and a header element, shows on every page (P10.5). Tests for `isUuid`, `placePath`, `ratingSummary` and `visitedLabel`.
+  - For P3.3: generated types make `slug` required on insert. Leave it out (the trigger fills it) by casting, or pass the name. The trigger turns an empty-string slug into `place`, so never send `""`.
 - [ ] **P3.3 Community-added places, end to end.**
   - Add from a map pin or from search.
   - Shown as "Community-added, unverified" until confirmations come in.

@@ -379,6 +379,7 @@ export type Database = {
           name: string
           rating: number | null
           review_count: number | null
+          slug: string
           state: string | null
           updated_at: string
         }
@@ -401,6 +402,7 @@ export type Database = {
           name: string
           rating?: number | null
           review_count?: number | null
+          slug: string
           state?: string | null
           updated_at?: string
         }
@@ -423,6 +425,7 @@ export type Database = {
           name?: string
           rating?: number | null
           review_count?: number | null
+          slug?: string
           state?: string | null
           updated_at?: string
         }
@@ -1097,6 +1100,54 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      place_reviews: {
+        Row: {
+          body: string | null
+          created_at: string
+          destination_id: string
+          id: string
+          rating: number
+          updated_at: string
+          user_id: string
+          visited_on: string | null
+        }
+        Insert: {
+          body?: string | null
+          created_at?: string
+          destination_id: string
+          id?: string
+          rating: number
+          updated_at?: string
+          user_id?: string
+          visited_on?: string | null
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          destination_id?: string
+          id?: string
+          rating?: number
+          updated_at?: string
+          user_id?: string
+          visited_on?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "place_reviews_destination_id_fkey"
+            columns: ["destination_id"]
+            isOneToOne: false
+            referencedRelation: "destinations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "place_reviews_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
       }
       post_bookmarks: {
         Row: {
@@ -2511,6 +2562,7 @@ export type Database = {
           name: string
           rating: number | null
           review_count: number | null
+          slug: string
           state: string | null
           updated_at: string
         }[]
@@ -2521,6 +2573,7 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      slugify: { Args: { _text: string }; Returns: string }
     }
     Enums: {
       app_role: "admin" | "moderator" | "vendor" | "user"

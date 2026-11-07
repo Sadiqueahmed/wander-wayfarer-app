@@ -3,7 +3,7 @@ import { EmptyState, PlaceCard, Section } from "@/components/design";
 import { Skeleton } from "@/components/ui/skeleton";
 import { creditAt, realImages } from "@/data/placePhotos";
 import { useFeaturedPlaces, type FeaturedPlace } from "@/hooks/useHome";
-import { placeTypeLabel } from "@/lib/places";
+import { placePath, placeTypeLabel } from "@/lib/places";
 
 
 const placeImage = (d: FeaturedPlace) => {
@@ -50,7 +50,7 @@ const FeaturedPlaces = () => {
               season={d.best_time ?? undefined}
               description={d.description ?? undefined}
               image={placeImage(d)}
-              to={`/explore/${d.id}`}
+              to={placePath(d)}
             />
           ))}
         </div>

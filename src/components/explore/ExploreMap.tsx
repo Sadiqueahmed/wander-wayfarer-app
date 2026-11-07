@@ -15,7 +15,8 @@ import type { ExplorePlace } from "@/hooks/useExplorePlaces";
 
 const SOURCE_ID = "explore-places";
 
-type PinProps = { id: string; name: string; meta: string };
+/** `slug` opens the place page. */
+type PinProps = { slug: string; name: string; meta: string };
 
 function toGeoJSON(places: ExplorePlace[]): FeatureCollection<Point, PinProps> {
   return {
@@ -26,7 +27,7 @@ function toGeoJSON(places: ExplorePlace[]): FeatureCollection<Point, PinProps> {
         type: "Feature",
         geometry: { type: "Point", coordinates: p.lngLat as [number, number] },
         properties: {
-          id: p.id,
+          slug: p.slug,
           name: p.name,
           meta: [placeTypeLabel(p.category), p.state].filter(Boolean).join(" · "),
         },
@@ -35,7 +36,7 @@ function toGeoJSON(places: ExplorePlace[]): FeatureCollection<Point, PinProps> {
 }
 
 /** Popup built with textContent only, ready for community-added names (P3.3). */
-function popupNode(p: PinProps, onOpen: (id: string) => void): HTMLElement {
+function popupNode(p: PinProps, onOpen: (slug: string) => void): HTMLElement {
   const root = document.createElement("div");
   root.style.cssText = "min-width: 170px;";
   const meta = document.createElement("div");
@@ -48,14 +49,15 @@ function popupNode(p: PinProps, onOpen: (id: string) => void): HTMLElement {
   open.type = "button";
   open.textContent = "View place →";
   open.style.cssText = "margin-top: 8px; font-size: 12px; font-weight: 600; color: hsl(var(--primary)); background: none; border: 0; padding: 0; cursor: pointer;";
-  open.addEventListener("click", () => onOpen(p.id));
+  open.addEventListener("click", () => onOpen(p.slug));
   root.append(meta, name, open);
   return root;
 }
 
 interface Props {
   places: ExplorePlace[];
-  onOpen: (id: string) => void;
+  /** Called with the place slug. */
+  onOpen: (slug: string) => void;
 }
 
 const ExploreMap = ({ places, onOpen }: Props) => {
@@ -146,7 +148,7 @@ const ExploreMap = ({ places, onOpen }: Props) => {
         if (!f) return;
         new mapboxgl.Popup({ offset: 12, closeButton: false })
           .setLngLat((f.geometry as Point).coordinates as [number, number])
-          .setDOMContent(popupNode(f.properties as PinProps, (id) => onOpenRef.current(id)))
+          .setDOMContent(popupNode(f.properties as PinProps, (slug) => onOpenRef.current(slug)))
           .addTo(map);
       });
       for (const layer of ["place-clusters", "place-point"]) {

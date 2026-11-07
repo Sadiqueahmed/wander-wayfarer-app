@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { creditAt, realImages } from "@/data/placePhotos";
 import { useExplorePlaces, type ExplorePlace } from "@/hooks/useExplorePlaces";
-import { MONTH_NAMES, NE_STATES, PLACE_TYPES, isGoodInMonth, placeTypeLabel } from "@/lib/places";
+import { MONTH_NAMES, NE_STATES, PLACE_TYPES, isGoodInMonth, placePath, placeTypeLabel } from "@/lib/places";
 import { cn } from "@/lib/utils";
 
 const ExploreMap = lazy(() => import("@/components/explore/ExploreMap"));
@@ -98,7 +98,7 @@ const Explore = () => {
   const clearAll = () => setParams((prev) => (prev.get("view") ? new URLSearchParams({ view: prev.get("view")! }) : new URLSearchParams()), { replace: true });
 
   const stateCount = new Set(places.map((p) => p.state).filter(Boolean)).size;
-  const openPlace = useCallback((id: string) => navigate(`/explore/${id}`), [navigate]);
+  const openPlace = useCallback((slug: string) => navigate(placePath({ slug })), [navigate]);
 
   const list = isLoading ? (
     <div className="grid gap-4 sm:grid-cols-2">
@@ -133,7 +133,7 @@ const Explore = () => {
             description={p.description ?? undefined}
             image={placeImage(p)}
             tags={p.biker_friendly ? ["Rider-friendly"] : undefined}
-            to={`/explore/${p.id}`}
+            to={placePath(p)}
             actions={
               <Link
                 to={`/plan?to=${encodeURIComponent(p.name)}`}

@@ -6,6 +6,7 @@ import { parsePoint } from "@/lib/places";
 type Row = Pick<
   Tables<"destinations">,
   | "id"
+  | "slug"
   | "name"
   | "location"
   | "state"
@@ -31,7 +32,7 @@ export function useExplorePlaces() {
     queryFn: async (): Promise<ExplorePlace[]> => {
       const { data, error } = await supabase
         .from("destinations")
-        .select("id, name, location, state, category, description, best_time, biker_friendly, is_featured, images, image_credits, coordinates")
+        .select("id, slug, name, location, state, category, description, best_time, biker_friendly, is_featured, images, image_credits, coordinates")
         .order("is_featured", { ascending: false, nullsFirst: false })
         .order("name");
       if (error) throw error;

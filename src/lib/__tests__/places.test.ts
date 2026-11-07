@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isGoodInMonth, parseBestMonths, parsePoint, placeTypeLabel } from "@/lib/places";
+import { isGoodInMonth, isUuid, parseBestMonths, parsePoint, placePath, placeTypeLabel, ratingSummary, visitedLabel } from "@/lib/places";
 
 const months = (text: string) => {
   const set = parseBestMonths(text);
@@ -63,5 +63,50 @@ describe("placeTypeLabel", () => {
     expect(placeTypeLabel("pass")).toBe("Mountain pass");
     expect(placeTypeLabel("biker-route")).toBe("Biker route");
     expect(placeTypeLabel(null)).toBe("Place");
+  });
+});
+
+describe("isUuid", () => {
+  it("tells ids from slugs", () => {
+    expect(isUuid("66cd9e1e-a307-4c41-b84c-9c73720e2f30")).toBe(true);
+    expect(isUuid("tawang-monastery")).toBe(false);
+    expect(isUuid("")).toBe(false);
+    expect(isUuid(undefined)).toBe(false);
+  });
+});
+
+describe("placePath", () => {
+  it("builds the slug URL", () => {
+    expect(placePath({ slug: "shilloi-lake" })).toBe("/explore/shilloi-lake");
+  });
+});
+
+describe("ratingSummary", () => {
+  it("is empty with no reviews", () => {
+    expect(ratingSummary([])).toEqual({ average: null, count: 0, counts: [0, 0, 0, 0, 0] });
+  });
+
+  it("averages to one decimal and counts each star", () => {
+    expect(ratingSummary([{ rating: 5 }, { rating: 4 }, { rating: 4 }])).toEqual({
+      average: 4.3,
+      count: 3,
+      counts: [0, 0, 0, 2, 1],
+    });
+  });
+
+  it("ignores ratings outside 1–5", () => {
+    expect(ratingSummary([{ rating: 0 }, { rating: 6 }, { rating: 3.5 }, { rating: 2 }]).count).toBe(1);
+  });
+});
+
+describe("visitedLabel", () => {
+  it("shows month and year", () => {
+    expect(visitedLabel("2026-03-01")).toBe("Visited Mar 2026");
+  });
+
+  it("is null when unknown or malformed", () => {
+    expect(visitedLabel(null)).toBeNull();
+    expect(visitedLabel("2026-13-01")).toBeNull();
+    expect(visitedLabel("soon")).toBeNull();
   });
 });
