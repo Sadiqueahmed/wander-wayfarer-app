@@ -592,7 +592,7 @@ const DestinationDetail = () => {
               <CardContent className="p-5 space-y-3">
                 <Button
                   className="w-full bg-[#14120F] hover:bg-[#2a2520] text-white rounded-full shadow-sm"
-                  onClick={() => navigate(`/ai-planner?destination=${encodeURIComponent(dest.name)}`)}
+                  onClick={() => navigate(`/plan?to=${encodeURIComponent(dest.name)}`)}
                 >
                   <Navigation className="h-4 w-4 mr-2" />Plan a Trip Here
                 </Button>

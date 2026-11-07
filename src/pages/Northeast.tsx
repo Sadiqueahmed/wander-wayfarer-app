@@ -103,7 +103,7 @@ const Northeast = () => {
             <Button
               size="lg"
               className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-full px-8 shadow-lg shadow-emerald-900/30"
-              onClick={() => navigate("/ai-planner")}
+              onClick={() => navigate("/plan")}
             >
               Plan Your Journey
             </Button>
@@ -309,7 +309,7 @@ const Northeast = () => {
                       <Button
                         className="flex-1 bg-[#14120F] hover:bg-[#2a2520] text-white rounded-full text-xs shadow-sm"
                         size="sm"
-                        onClick={() => navigate(`/ai-planner?destination=${encodeURIComponent(destination.name)}`)}
+                        onClick={() => navigate(`/plan?to=${encodeURIComponent(destination.name)}`)}
                       >
                         Plan Visit
                       </Button>
@@ -456,7 +456,7 @@ const Northeast = () => {
             <Button
               size="lg"
               className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-full px-10 shadow-lg shadow-emerald-900/30"
-              onClick={() => navigate("/ai-planner")}
+              onClick={() => navigate("/plan")}
             >
               Start Planning
             </Button>

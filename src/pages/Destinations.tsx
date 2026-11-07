@@ -339,7 +339,7 @@ const Destinations = () => {
                         <Button
                           size="sm"
                           className="flex-1 bg-[#14120F] hover:bg-[#2a2520] text-white rounded-full text-xs shadow-sm"
-                          onClick={() => navigate(`/ai-planner?destination=${encodeURIComponent(dest.name)}`)}
+                          onClick={() => navigate(`/plan?to=${encodeURIComponent(dest.name)}`)}
                         >
                           <Navigation className="h-3.5 w-3.5 mr-1" />Plan Visit
                         </Button>

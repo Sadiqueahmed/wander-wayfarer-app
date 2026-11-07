@@ -90,7 +90,7 @@ const Guides = () => {
 
   const handleLoadItinerary = (guide: Guide) => {
     const dest = guide.destination_preload || guide.title;
-    navigate(`/ai-planner?destination=${encodeURIComponent(dest)}`);
+    navigate(`/plan?to=${encodeURIComponent(dest)}`);
   };
 
   const AuthorBadge = ({ badge }: { badge: string | null }) => {

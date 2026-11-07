@@ -17,8 +17,7 @@ const Footer = () => {
   ];
 
   const explore = [
-    { name: "Campendium", href: "/campendium" },
-    { name: "AI Planner", href: "/ai-planner" },
+    { name: "Stays", href: "/stays" },
     { name: "Write a Guide", href: "/guides/write" },
     { name: "Messages", href: "/messages" },
   ];

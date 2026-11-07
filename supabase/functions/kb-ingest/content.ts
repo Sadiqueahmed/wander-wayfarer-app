@@ -18,7 +18,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
 Main areas of the app:
 - Home (/) — search a destination and start a trip.
 - Plan Trip (/plan) — the full planner: route, stops, day-by-day itinerary, AI itinerary, Trip Co-Pilot, weather, rentals, export and share.
-- AI Planner (/ai-planner) — quick AI trip suggestions.
+- Stays (/stays) — homestays, camps and guesthouses on a map and list.
 - Destinations (/destinations) — browse and open destination pages.
 - Northeast India (/northeast) — permits, ILP check gates, Road-Watch, local pilots, cultural spotlights, survival mode.
 - Guides (/guides) — long-form traveller guides, and /guides/write to publish your own.
@@ -122,13 +122,11 @@ SOS sends an alert with your location to travellers within about 50 km and opens
   },
   {
     id: 'destinations',
-    title: 'Destinations and Campendium',
+    title: 'Destinations',
     url: '/destinations',
     body: `Destinations (/destinations) lists Northeast places with photos, description, best time to visit, entry fee, typical duration, highlights and rating. Filters cover category and featured places, and search matches name or location.
 
-A destination page shows nearby places within about 100 km and a "Plan Visit" action that opens the planner with that destination pre-filled.
-
-Campendium (/campendium) is a split-screen map-and-list view for browsing camping and stay spots.`,
+A destination page shows nearby places within about 100 km and a "Plan Visit" action that opens the planner with that destination pre-filled.`,
   },
   {
     id: 'guides',

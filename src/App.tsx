@@ -3,7 +3,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Index from "./pages/Index";
 import { usePushSubscription } from "./hooks/usePushSubscription";
 import SplashLoader from "./components/SplashLoader";
@@ -16,14 +16,13 @@ import { AdminRoute } from "./components/auth/AdminRoute";
 import { AnimatedRoutes, HashScroller } from "./components/layout/PageTransition";
 import RouteProgress from "./components/layout/RouteProgress";
 import OfflineBanner from "./components/OfflineBanner";
+import AIPlannerRedirect from "./components/routing/AIPlannerRedirect";
 
 const PlanTrip = lazy(() => import("./pages/PlanTrip"));
 const CommunityDetail = lazy(() => import("./pages/CommunityDetail"));
-const AIPlanner = lazy(() => import("./pages/AIPlanner"));
 const About = lazy(() => import("./pages/About"));
 const Destinations = lazy(() => import("./pages/Destinations"));
 const DestinationDetail = lazy(() => import("./pages/DestinationDetail"));
-const Campendium = lazy(() => import("./pages/Campendium"));
 const Stays = lazy(() => import("./pages/Stays"));
 const OfflineTrips = lazy(() => import("./pages/OfflineTrips"));
 const Northeast = lazy(() => import("./pages/Northeast"));
@@ -101,11 +100,12 @@ const App = () => {
               <Routes location={location}>
               <Route path="/" element={<Index />} />
               <Route path="/plan" element={<PlanTrip />} />
-              <Route path="/ai-planner" element={<AIPlanner />} />
+              {/* Retired pages: keep old links working. */}
+              <Route path="/ai-planner" element={<AIPlannerRedirect />} />
               <Route path="/about" element={<About />} />
               <Route path="/destinations" element={<Destinations />} />
               <Route path="/destinations/:id" element={<DestinationDetail />} />
-              <Route path="/campendium" element={<Campendium />} />
+              <Route path="/campendium" element={<Navigate to="/stays" replace />} />
               <Route path="/stays" element={<Stays />} />
               <Route path="/offline" element={<OfflineTrips />} />
               <Route path="/northeast" element={<Northeast />} />
