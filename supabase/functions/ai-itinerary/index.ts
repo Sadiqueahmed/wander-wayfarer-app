@@ -1,5 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { aiFetch, getAIKey, AI_KEY_MISSING_MESSAGE } from '../_shared/ai.ts';
+import { aiFetch, getAIKey, AI_KEY_MISSING_MESSAGE, keepAliveSSE } from '../_shared/ai.ts';
 
 import { guarded } from "../_shared/guard.ts";
 const corsHeaders = {
@@ -160,11 +160,10 @@ TRIP DETAILS
 
     console.log('Calling AI for itinerary generation (stream)');
 
-    const aiResponse = await aiFetch({
+    const aiResponse = aiFetch({
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        model: 'gemini-3.8-flash',
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: userPrompt },
@@ -175,32 +174,12 @@ TRIP DETAILS
       }),
     });
 
-    if (!aiResponse.ok || !aiResponse.body) {
-      const errorText = await aiResponse.text().catch(() => '');
-      console.error('AI API error:', aiResponse.status, errorText);
-
-      let message: string;
-      if (aiResponse.status === 429) {
-        message = 'Rate limit exceeded. Please try again later.';
-      } else if (aiResponse.status === 402) {
-        message = 'AI quota exhausted. Please try again later.';
-      } else {
-        message = `AI request failed (${aiResponse.status}).`;
-      }
-
-      return new Response(
-        JSON.stringify({ error: message }),
-        { status: aiResponse.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-
-    return new Response(aiResponse.body, {
-      headers: {
-        ...corsHeaders,
-        'Content-Type': 'text/event-stream',
-        'Cache-Control': 'no-cache',
-        'Connection': 'keep-alive',
-      },
+    return keepAliveSSE(aiResponse, corsHeaders, (status, body) => {
+      if (status === 429) return 'The AI is busy (rate limit). Please try again in a minute.';
+      if (status === 402) return 'AI quota exhausted. Please try again later.';
+      let detail = '';
+      try { detail = JSON.parse(body)?.error?.message ?? JSON.parse(body)?.[0]?.error?.message ?? ''; } catch { /* not JSON */ }
+      return `AI request failed (${status})${detail ? `: ${String(detail).slice(0, 200)}` : '.'}`;
     });
   } catch (error) {
     console.error('Error in ai-itinerary function:', error);
