@@ -172,10 +172,15 @@
 
 ## Phase 4 — Plan
 - [ ] **P4.1 `/plan` with 3 tabs** (Route · Days · Budget) and the side panels moved into one "Trip tools" sheet. Split `PlanTrip.tsx`, `ExportDialog.tsx` and `RouteIntelPanel.tsx`.
+  - **"Plan a trip" arrives pre-filled.** Today `?to=` only sets the end name with 0,0 coordinates, so no route draws.
+    - Place and festival links pass the destination's coordinates; state-guide and culture links pass a name the planner geocodes (`geocodeAddress`).
+    - When the user arrives from such a link, start = their current location (`getCurrentPosition` + `reverseGeocode`). If they deny or it times out, leave the start empty with a hint.
+    - Festival links also set the trip dates. Everything stays editable.
+    - Never replace an unsaved draft without asking. Delete the dead `?festival=` branch in `useTripPrefill`.
 - [ ] **P4.2 AI Co-pilot drawer** that merges AI itinerary, Co-pilot, Suggest and Optimize.
 - [ ] **P4.3 `/permits` hub.** An ILP/RAP/PAP wizard that merges PermitGate, ILPDraftGenerator, PermitStatusTracker and the check-gates map.
 - [ ] **P4.4 Trip templates:** 5 curated real routes, each cloned in one tap.
-- [ ] **P4.5 Public trip share page** with an OG image. Also fix the `/plan?from=&to=` prefill.
+- [ ] **P4.5 Public trip share page** with an OG image.
 - [ ] **→ M1 Honest Beta:** invite 20–50 real riders and hosts and collect feedback.
 
 ## Phase 5 — Stays & Local
