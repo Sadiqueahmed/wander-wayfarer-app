@@ -5,7 +5,7 @@
  */
 import { lazy, useCallback, useMemo } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Bike, List, Map as MapIcon, MapPin, Mountain, Navigation, Plus, X } from "lucide-react";
+import { ArrowRight, Bike, List, Map as MapIcon, MapPin, Mountain, Navigation, Plus, X } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
@@ -13,6 +13,7 @@ import { EmptyState, FilterBar, MapPanel, PageHeader, PlaceCard, type FilterOpti
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { creditAt, realImages } from "@/data/placePhotos";
+import { PERMIT_LABEL, bestMonthsLabel, guideForState, stateGuidePath } from "@/data/stateGuides";
 import { useExplorePlaces, type ExplorePlace } from "@/hooks/useExplorePlaces";
 import { MONTH_NAMES, NE_STATES, PLACE_TYPES, isGoodInMonth, placePath, placeTypeLabel } from "@/lib/places";
 import { cn } from "@/lib/utils";
@@ -98,6 +99,7 @@ const Explore = () => {
   const clearAll = () => setParams((prev) => (prev.get("view") ? new URLSearchParams({ view: prev.get("view")! }) : new URLSearchParams()), { replace: true });
 
   const stateCount = new Set(places.map((p) => p.state).filter(Boolean)).size;
+  const guide = state === ANY ? undefined : guideForState(state);
   const openPlace = useCallback((slug: string) => navigate(placePath({ slug })), [navigate]);
 
   const list = isLoading ? (
@@ -269,6 +271,20 @@ const Explore = () => {
               {isLoading ? "Loading places…" : `${filtered.length} ${filtered.length === 1 ? "place" : "places"}`}
               {!isLoading && unmapped > 0 && ` · ${unmapped} not on the map yet`}
             </h2>
+            {guide && (
+              <Link
+                to={stateGuidePath(guide)}
+                className="group mb-4 flex items-center justify-between gap-4 rounded-2xl border border-border bg-card p-4 hover:border-foreground/30"
+              >
+                <span className="min-w-0">
+                  <span className="block font-display text-lg text-foreground">{guide.state} guide</span>
+                  <span className="block text-sm text-muted-foreground">
+                    {PERMIT_LABEL[guide.permits.indians]} · Best {bestMonthsLabel(guide.season.months)} · Road notes
+                  </span>
+                </span>
+                <ArrowRight className="h-5 w-5 shrink-0 text-primary transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+              </Link>
+            )}
             {list}
           </section>
 

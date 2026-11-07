@@ -111,7 +111,23 @@ The Union Helper explains local taxi-union rules that apply on some Northeast ro
 In TripWeave:
 - The Permits page (/permits) has the ILP Check Gates map with the official Arunachal Pradesh gates and Nagaland entry checkposts, searchable by gate or district, with directions links and a link to apply.
 - Your Profile has a Document Vault for storing ID and permit copies privately, an ILP Draft Generator that reads details from an uploaded Aadhaar to pre-fill an application draft, and a Permit Status Tracker for applied, received and expiry dates.
-- The planner warns you when your route enters a permit state.`,
+- The planner warns you when your route enters a permit state.
+- Each state has a guide at /explore/state/<state> with its permit rules, links to the official portal and the sources we checked.`,
+  },
+  {
+    id: 'state-guides',
+    title: 'State guides: permits, best season and road notes',
+    url: '/explore',
+    body: `Each of the eight states has a guide at /explore/state/<state>, for example /explore/state/arunachal-pradesh or /explore/state/sikkim. A guide covers permits for Indian and foreign visitors (with links to the official portals and the date the rules were last checked), a month-by-month best-season strip, road notes for riders, must-see places and the state's upcoming festivals. Open one from Explore by choosing a state, from a place page (tap the state name), from the Permits page or from search.
+
+Permits in short (checked 8 November 2026; always confirm on the official portal):
+- Arunachal Pradesh: every Indian visitor needs an eILP from eilp.arunachal.gov.in. The Tourist eILP is ₹300 for up to 3 days or ₹500 for 4 to 14 days. Foreigners need a Protected Area Permit.
+- Nagaland: Inner Line Permit from ilp.nagaland.gov.in; domestic tourists ₹200 for 30 days. It also applies in Dimapur, Chumoukedima and Niuland. Foreigners need a Nagaland ILP and, since December 2024, a Protected Area Permit.
+- Manipur: Inner Line Permit from manipurilponline.mn.gov.in; tourists get a Temporary Permit of up to 30 days, not renewable. The UK government advises against all but essential travel to Manipur.
+- Mizoram: Inner Line Pass, Temporary ILP for up to 15 days, online at ilp.mizoram.gov.in or on arrival at Lengpui Airport. Not issued at road check gates.
+- Sikkim: no permit to enter, but Tsomgo Lake, Nathu La, Zuluk and North Sikkim need a protected-area permit filed through a Sikkim-registered tour operator.
+- Meghalaya: no permit, but stays must register guests, and renting a private vehicle to drive yourself is not allowed.
+- Assam and Tripura: no permit.`,
   },
   {
     id: 'roadwatch',

@@ -39,6 +39,7 @@ import {
   planAroundHref,
 } from "@/lib/events/calendar";
 import { placePath, placeTypeLabel } from "@/lib/places";
+import { guideForState, stateGuidePath } from "@/data/stateGuides";
 import type { NortheastEvent } from "@/types/event";
 
 const PlaceMap = lazy(() => import("@/components/place/PlaceMap"));
@@ -112,6 +113,7 @@ function FestivalView({ festival: e, events }: { festival: NortheastEvent; event
   const days = festivalDays(e);
   const canonical = `${window.location.origin}${festivalPath(e)}`;
   const base = e.plan_destination.split(",")[0];
+  const guide = guideForState(e.state);
 
   const share = async () => {
     try {
@@ -283,7 +285,7 @@ function FestivalView({ festival: e, events }: { festival: NortheastEvent; event
               </li>
               <li>
                 Check which{" "}
-                <Link to="/permits" className="font-medium text-primary hover:underline">
+                <Link to={guide ? `${stateGuidePath(guide)}#permits` : "/permits"} className="font-medium text-primary hover:underline">
                   permits
                 </Link>{" "}
                 your route needs, and ask before photographing people or rituals.

@@ -147,7 +147,18 @@
   - Fixed: the festival row's "Plan a trip around this" link had an aria-label that didn't match its text (axe), on home too.
   - Checked: 7 URLs × light/dark × 1280/375 (including a faked ended edition): no horizontal scroll, no page errors, axe shows only the shared header logo issue (P10.5). Assistant help covers the calendar (re-run `kb-ingest`).
   - Not yet: more festivals (Wangala, Chapchar Kut, Ziro Music and others are on the Cultures map but not in `northeast_events`; they need sourced dates), an admin form for festivals, and the Cultures map still reads its own hard-coded list (P3.6).
-- [ ] **P3.5 State guides (8):** permits, best season, road notes, must-sees.
+- [x] **P3.5 State guides (8):** permits, best season, road notes, must-sees. Done 2026-11-08.
+  - `/explore/state/:slug` (for example `/explore/state/arunachal-pradesh`), one page per state:
+    - permits for Indian and foreign visitors, the official "apply" link, sources and the date we last checked them;
+    - a month-by-month season strip (best / possible / hard going, with this month marked), road notes and the way in;
+    - must-sees linked to their place pages (ones not on TripWeave yet offer "Add it"), the state's upcoming festivals and links to the other states;
+    - Manipur shows the UK Foreign Office advisory at the top.
+  - Content lives in `src/data/stateGuides.ts`. It's written from official portals where they exist (Arunachal eILP, Nagaland ILP fees, Manipur ILP, Mizoram district pages, e-FRRO), with news sources only where no official page says it (PAP reimposed Dec 2024, Meghalaya's 2025 guest registration and self-drive ban, Sikkim's permit changes). Where official pages disagree or give no figure (Manipur and Mizoram fees), the guide says so rather than pick one. No migration.
+  - Links in: Explore (choosing a state shows its guide card), the state name on every place page, Permits ("Permits by state"), festival pages ("permits" now goes to that state's guide), the footer ("Permits by state") and ⌘K search (state names).
+  - Fixed: the planner's permit popup (`PermitGate`) had dead "Apply online" links (all four 404 or didn't connect), old fees, and said Indians need an "ILP" for Sikkim. Its data now matches the guides and links to them. `PermitStatusTracker` and the ILP draft PDF read the same data.
+  - Assistant help has a "State guides" article with each state's permit summary (redeploy and re-run `kb-ingest`).
+  - Tests: `bestMonthsLabel` (seasons over the new year, two seasons) and the guide data (all 8 states, 12 months, permit states have sources and a `.gov.in` apply link).
+  - Re-check permits regularly. Sikkim was moving restricted-area permits to an online QR system with new fees in late 2026, and North Sikkim road status changes often. When you re-check, update `CHECKED_ON`.
 - [ ] **P3.6 Tribes & Cultures hub.**
   - Data model plus 5 pilot community pages.
   - Merges CulturalMap and LanguageEtiquetteHelper.

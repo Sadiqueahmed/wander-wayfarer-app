@@ -11,6 +11,8 @@ import SEO from "@/components/SEO";
 import { PageHeader, Section } from "@/components/design";
 import CheckpointTracker from "@/components/northeast/CheckpointTracker";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PERMIT_LABEL, STATE_GUIDES, stateGuidePath } from "@/data/stateGuides";
+import { cn } from "@/lib/utils";
 
 const IlpCheckGateMap = lazy(() => import("@/components/northeast/IlpCheckGateMap"));
 
@@ -33,6 +35,33 @@ const Permits = () => (
           </>
         }
       />
+
+      <Section
+        id="by-state"
+        title="Permits by state"
+        description="What Indian and foreign visitors need in each of the eight states, with links to the official portals. Each guide also covers the best season and road notes."
+      >
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {STATE_GUIDES.map((g) => (
+            <li key={g.slug} className="flex">
+              <Link
+                to={`${stateGuidePath(g)}#permits`}
+                className="flex w-full flex-col rounded-2xl border border-border bg-card p-4 hover:border-foreground/30"
+              >
+                <span className="font-display text-lg text-foreground">{g.state}</span>
+                <span
+                  className={cn(
+                    "mt-1 text-sm font-medium",
+                    g.permits.indians === "ilp" ? "text-primary" : g.permits.indians === "areas" ? "text-river" : "text-forest",
+                  )}
+                >
+                  {PERMIT_LABEL[g.permits.indians]}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </Section>
 
       <Section id="ilp-gates" title="ILP check gates" description="Every Inner Line Permit check gate in Arunachal Pradesh and Nagaland, the towns each gate opens up and the offices that issue permits." tone="muted">
         <Suspense fallback={<Skeleton className="h-[480px] w-full rounded-2xl" />}>
