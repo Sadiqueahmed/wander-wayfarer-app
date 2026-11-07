@@ -1,18 +1,13 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import MapUnavailable from '@/components/maps/MapUnavailable';
 import mapboxgl from 'mapbox-gl';
+import 'mapbox-gl/dist/mapbox-gl.css';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Search, MapPin, Loader2, Check } from 'lucide-react';
-import {
-  MAPBOX_TOKEN,
-  isMapboxConfigured,
-  MAP_STYLES,
-  NORTHEAST_CENTER,
-  isValidCoordinate,
-  createMapSafely,
-} from '@/config/mapbox';
+import { MAPBOX_TOKEN, isMapboxConfigured, MAP_STYLES, NORTHEAST_CENTER, isValidCoordinate } from '@/config/mapbox';
+import { createMapSafely } from '@/lib/mapbox/gl';
 import { searchPlaces, reverseGeocode, type GeocodeResult } from '@/lib/mapbox/geocoding';
 import { toast } from 'sonner';
 

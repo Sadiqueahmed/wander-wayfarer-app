@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { escapeHtml } from '@/lib/escapeHtml';
 import mapboxgl from 'mapbox-gl';
+import 'mapbox-gl/dist/mapbox-gl.css';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -31,18 +32,8 @@ import {
   Check,
   Loader2,
 } from 'lucide-react';
-import {
-  MAPBOX_TOKEN,
-  isMapboxConfigured,
-  MAP_STYLES,
-  DEFAULT_MAP_STYLE,
-  NORTHEAST_CENTER,
-  MAP_COLORS,
-  isValidCoordinate,
-  MAPBOX_NOT_CONFIGURED_MESSAGE,
-  createMapSafely,
-  MAP_DEVICE_UNSUPPORTED_MESSAGE,
-} from '@/config/mapbox';
+import { MAPBOX_TOKEN, isMapboxConfigured, MAP_STYLES, DEFAULT_MAP_STYLE, NORTHEAST_CENTER, MAP_COLORS, isValidCoordinate, MAPBOX_NOT_CONFIGURED_MESSAGE, MAP_DEVICE_UNSUPPORTED_MESSAGE } from '@/config/mapbox';
+import { createMapSafely } from '@/lib/mapbox/gl';
 import { searchPlaces } from '@/lib/mapbox/geocoding';
 import { useSosRequests, SosRequest } from '@/hooks/useSosRequests';
 import { formatDistanceToNow } from 'date-fns';

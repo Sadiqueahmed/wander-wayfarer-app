@@ -1,4 +1,3 @@
-import mapboxgl from 'mapbox-gl';
 /**
  * Mapbox configuration — single source of truth for map settings.
  *
@@ -71,22 +70,6 @@ export function isValidCoordinate(lat: number, lng: number): boolean {
 /** Default style URL used by standalone map widgets. */
 export const MAPBOX_STYLE: string = MAP_STYLES[DEFAULT_MAP_STYLE];
 
-/**
- * Lightweight hook that exposes a token-configured `mapboxgl` module.
- * Mapbox GL is bundled, so it is "loaded" immediately when a token exists.
- */
-export function useMapbox(): {
-  isLoaded: boolean;
-  error: string | null;
-  mapboxgl: typeof mapboxgl | null;
-} {
-  if (!isMapboxConfigured) {
-    return { isLoaded: false, error: MAPBOX_NOT_CONFIGURED_MESSAGE, mapboxgl: null };
-  }
-  if (!mapboxgl.accessToken) mapboxgl.accessToken = MAPBOX_TOKEN;
-  return { isLoaded: true, error: null, mapboxgl };
-}
-
 /** Creates a DOM element rendering an image pin, for use with `new mapboxgl.Marker({ element })`. */
 export function createPinMarkerEl(src: string, width = 30, height = 38): HTMLElement {
   const el = document.createElement('div');
@@ -102,17 +85,3 @@ export function createPinMarkerEl(src: string, width = 30, height = 38): HTMLEle
 /** Shown when the browser can't start Mapbox GL (WebGL off/unsupported, GPU blocklisted). */
 export const MAP_DEVICE_UNSUPPORTED_MESSAGE =
   "Your browser couldn't start the interactive map (WebGL is turned off or unsupported). Everything else on this page still works.";
-
-/**
- * Creates a map, returning null instead of throwing when WebGL is unavailable.
- * `new mapboxgl.Map()` throws synchronously in that case, which would otherwise
- * crash the whole page through the error boundary.
- */
-export function createMapSafely(options: mapboxgl.MapOptions): mapboxgl.Map | null {
-  try {
-    return new mapboxgl.Map(options);
-  } catch (err) {
-    console.warn('[Mapbox GL] Map could not start:', err);
-    return null;
-  }
-}

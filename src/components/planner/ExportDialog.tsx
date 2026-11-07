@@ -12,8 +12,8 @@ import {
   Coffee, Wrench, ShieldCheck, Phone, AlertTriangle, Utensils,
   TreePine, Info, ChevronRight, Shield
 } from 'lucide-react';
-import jsPDF from 'jspdf';
-import { withSafeText } from "@/lib/pdf/safeText";
+import { createSafePdf } from "@/lib/pdf/safeText";
+import type { jsPDF } from 'jspdf';
 import { useToast } from '@/hooks/use-toast';
 import { getStaticMapUrl } from '@/lib/mapbox/staticMap';
 import { estimateDayCost } from '@/lib/planner/estimateDayCost';
@@ -430,7 +430,7 @@ const ExportDialog: React.FC<ExportDialogProps> = ({
   const generatePDF = async () => {
     setExporting('pdf');
     try {
-      const pdf = withSafeText(new jsPDF());
+      const pdf = await createSafePdf();
       const m = 18;
       const pw = pdf.internal.pageSize.getWidth();
       const ph = pdf.internal.pageSize.getHeight();

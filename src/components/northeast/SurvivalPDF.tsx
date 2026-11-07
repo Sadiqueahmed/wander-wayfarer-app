@@ -6,8 +6,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Download, Shield, Loader2, CheckCircle2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import jsPDF from "jspdf";
-import { withSafeText } from "@/lib/pdf/safeText";
+import { createSafePdf } from "@/lib/pdf/safeText";
 
 interface SurvivalPDFProps {
   tripTitle: string;
@@ -67,7 +66,7 @@ const SurvivalPDF = ({ tripTitle, waypoints, tripData, detectedStates = [] }: Su
   const generatePDF = async () => {
     setGenerating(true);
     try {
-      const pdf = withSafeText(new jsPDF());
+      const pdf = await createSafePdf();
       const pageW = pdf.internal.pageSize.getWidth();
       const margin = 16;
       let y = margin;

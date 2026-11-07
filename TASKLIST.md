@@ -13,7 +13,7 @@
 ---
 
 ## Phase 0 — Finish what's in flight
-- [ ] **P0.1 Deploy the PR #2 security work.**
+- [x] **P0.1 Deploy the PR #2 security work.** Done 2026-11-07.
   - Merge `fix/broken-done-features`.
   - Apply `20261106130000_profiles_column_grants.sql`, `20261106140000_api_quota_and_storage_limits.sql` and `20261105100000_admin_moderation.sql`.
   - Deploy all edge functions **together with** the website.
@@ -21,7 +21,7 @@
   - Grant the owner account `admin` in `user_roles`.
   - *Done when:* an anon curl gets 401, a signed-in AI call works, the 21st itinerary of the day gets 429, and `/admin` opens for the owner.
 - [ ] **P0.2 Rotate the 4 leaked Google API keys** (your action in Google Cloud Console) and restrict the Mapbox `pk.` token to the app's domains.
-- [ ] **P0.3 Remaining security items.**
+- [x] **P0.3 Remaining security items.** Done 2026-11-07 (PR #4).
   - Column grants on `pit_stops` and `road_reports.upvotes`.
   - `rental_leads` limited to authenticated users.
   - `REVOKE EXECUTE` from anon on `has_role` / `are_friends` / `is_*`.
@@ -29,7 +29,7 @@
   - Mapbox functions require sign-in, and `compute-routes` is capped at 23 stops.
   - `npm audit fix`.
   - *Done when:* every open item in the archived security list is closed.
-- [ ] **P0.4 Bundle split + fonts.**
+- [x] **P0.4 Bundle split + fonts.** Done 2026-11-07: initial JS on `/` 789 → ~247 KB gzip (entry 114 KB); Mapbox (537 KB) loads only on map pages; jsPDF loads on export click; vendor chunks `react` / `supabase` / `motion` / `mapbox`; 3 unused script fonts removed (nothing named them). framer-motion stays in the first load (Header and page transitions use it); moving to `LazyMotion` is optional later.
   - Lazy-load Mapbox, jsPDF and framer-motion; move the Mapbox CSS out of `main.tsx`; add `manualChunks`.
   - Script fonts load only where used.
   - *Done when:* the entry chunk is under 300 KB gzip.

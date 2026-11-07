@@ -127,19 +127,24 @@ const TransportRentals = () => {
     }
   };
 
-  const handleDownloadVoucher = () => {
+  const handleDownloadVoucher = async () => {
     if (!lastBooking) return;
     const agency = RENTAL_AGENCIES.find((a) => a.id === selectedAgency);
-    exportRentalVoucherPdf({
-      bookingId: lastBooking.bookingId,
-      vehicleName: agency?.name ?? "N/A",
-      pickupDate,
-      returnDate,
-      destination,
-      driveMode: withDriver ? "with-driver" : "self-drive",
-      pricePerDay: 0,
-      createdAt: new Date().toISOString(),
-    });
+    try {
+      await exportRentalVoucherPdf({
+        bookingId: lastBooking.bookingId,
+        vehicleName: agency?.name ?? "N/A",
+        pickupDate,
+        returnDate,
+        destination,
+        driveMode: withDriver ? "with-driver" : "self-drive",
+        pricePerDay: 0,
+        createdAt: new Date().toISOString(),
+      });
+    } catch (err) {
+      console.error("Voucher PDF failed:", err);
+      toast({ title: "Could not create the voucher", description: "Please check your connection and try again.", variant: "destructive" });
+    }
   };
 
   return (
