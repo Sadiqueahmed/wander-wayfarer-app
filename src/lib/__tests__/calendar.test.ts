@@ -25,6 +25,16 @@ describe("links", () => {
   it("builds the festival page and planner links", () => {
     expect(festivalPath({ slug: "hornbill-festival-2026" })).toBe("/festivals/hornbill-festival-2026");
     expect(planAroundHref({ plan_destination: "Kohima, Nagaland" })).toBe("/plan?to=Kohima%2C+Nagaland");
+    expect(
+      planAroundHref({
+        plan_destination: "Kohima, Nagaland",
+        name: "Hornbill Festival",
+        latitude: 25.611,
+        longitude: 94.112,
+        start_date: "2026-12-01",
+        end_date: "2026-12-10",
+      }),
+    ).toBe("/plan?to=Kohima%2C+Nagaland&toLat=25.61100&toLng=94.11200&start=2026-12-01&end=2026-12-10&title=Hornbill+Festival+trip");
   });
 });
 

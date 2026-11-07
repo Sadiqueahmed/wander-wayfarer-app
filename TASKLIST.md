@@ -87,7 +87,7 @@
   - **Signed in:** greeting + quick links (Plan, Road & SOS, Stays), active/next trip, active road reports with ones mentioning the trip's start/end first ("On your route"), next festival, and posts/events from joined clubs. Every panel has an empty state that invites a contribution.
   - Data in `src/hooks/useHome.ts`, built from the P2.2 kit. Old home components removed (GuestHero, SeasonalShowcase, TravelManifesto, FestivalSpotlight, ExpeditionAnchor, TelemetryHub, QuickActions, SavedExpeditions), plus the home Newsletter band (invisible "exclusive deals" text, hot-linked Unsplash photo; the footer keeps a signup). The P2.4 carousel a11y item goes with it. SEO drops the SearchAction that pointed at a `?q=` search that doesn't exist.
   - Checked: axe 0 in light/dark at 1280/375, guest and signed-in (fake session); no horizontal scroll, no page errors. Tests for `festivalWhen` and the templates.
-  - Found: `/plan?trip=<id>` (used by profile trip cards) isn't handled by the planner, so the home trip card links to My trips for now (P4.1). Road alerts match by place name until trips store route geometry (P7.2). One public post reads like a scam ("disable your credit card…"); it's kept off the home teaser but needs moderation (P6). The footer still says "exclusive deals" and "AI-powered" (copy pass).
+  - Found: `/plan?trip=<id>` (used by profile trip cards) isn't handled by the planner, so the home trip card links to My trips for now (fixed in P4.1). Road alerts match by place name until trips store route geometry (P7.2). One public post reads like a scam ("disable your credit card…"); it's kept off the home teaser but needs moderation (P6). The footer still says "exclusive deals" and "AI-powered" (copy pass).
 
 ## Phase 3 — Explore
 - [x] **P3.1 Unified `/explore`** (map + list) merging `/destinations` and `/northeast`. Filters: state, type, season, rider-friendly. Done 2026-11-07.
@@ -171,12 +171,32 @@
   - Follow-ups: community-run homestays and experiences on each page arrive with P5; next communities (the masterplan lists Ao, Monpa, Mishing) are best written with a community reviewer. `useTripPrefill`'s `?festival=` branch has no caller now that the map is gone; tidy it in P4.5.
 
 ## Phase 4 — Plan
-- [ ] **P4.1 `/plan` with 3 tabs** (Route · Days · Budget) and the side panels moved into one "Trip tools" sheet. Split `PlanTrip.tsx`, `ExportDialog.tsx` and `RouteIntelPanel.tsx`.
-  - **"Plan a trip" arrives pre-filled.** Today `?to=` only sets the end name with 0,0 coordinates, so no route draws.
-    - Place and festival links pass the destination's coordinates; state-guide and culture links pass a name the planner geocodes (`geocodeAddress`).
-    - When the user arrives from such a link, start = their current location (`getCurrentPosition` + `reverseGeocode`). If they deny or it times out, leave the start empty with a hint.
-    - Festival links also set the trip dates. Everything stays editable.
-    - Never replace an unsaved draft without asking. Delete the dead `?festival=` branch in `useTripPrefill`.
+- [x] **P4.1 `/plan` with 3 tabs** (Route · Days · Budget) and the side panels moved into one "Trip tools" sheet. Split `PlanTrip.tsx`, `ExportDialog.tsx` and `RouteIntelPanel.tsx`. Done 2026-11-08.
+  - `/plan` has three tabs: Route · Days · Budget (plus Map on tablets). The ten old tabs went like this:
+    - AI Plan, Co-Pilot and Suggest moved into a **Co-pilot** sheet (Itinerary · Ask · Suggest stops); P4.2 merges them into one conversation.
+    - The side column (trip manager, settings, overview, weather, permits, road watch, offline kit) is now a **Trip tools** sheet, opened from the header.
+    - Budget shows the fuel estimate from the route before the AI breakdown.
+    - Transport moved to the Stays page (`/stays#transport`), linked from Trip tools.
+    - Hidden Gems is gone. Its "curated spots" were unsourced and partly wrong (a made-up "UNESCO Buffer Zone" GI tag for Ziro), so `CulturalSpotlight` is deleted.
+  - **"Plan a trip" arrives pre-filled** (`src/lib/planner/prefill.ts`, `useTripPrefill`):
+    - Place, stay and festival links carry the destination's coordinates, so the route draws at once. Name-only links (state guides, culture pages, guides) are geocoded.
+    - With a destination and no start, the planner asks for the rider's location and uses it as the start. If they deny or it times out, the start stays empty with a "Set your starting point" note.
+    - Festival links also set the dates and a title ("Hornbill Festival trip").
+    - The planner keeps no draft between pages, so there's nothing to overwrite; the confirm step wasn't needed.
+  - **`/plan?trip=<id>` opens that saved trip** (it was ignored before), so the home "Your next trip" card links to it again.
+  - Fixed: the route form ignored the first waypoint change after mounting (a one-shot "skip" flag in `RoutePlanner`). A prefilled destination showed on the map but not in the form, and typing a start then wiped it. It now skips only its own changes echoing back.
+  - **Split:**
+    - `PlanTrip.tsx` 749 → 268 lines, with the layout pieces in `components/planner/layout/`.
+    - `ExportDialog.tsx` 1,405 → 133, with the rest in `planner/export/`: data, days, model, PDF, Word, preview. The PDF and Word builders load only when you export.
+    - `RouteIntelPanel.tsx` 787 → 440, with the rest in `planner/routeIntel/`.
+    - The planner chunk dropped from 146 to 134 KB gzip.
+  - Fixed in the export:
+    - The permit section had old fees and a non-government Arunachal link (`arunachalilp.com`). It now uses the same permit data as the state guides.
+    - The title editor lost focus after every keystroke.
+    - Word export now escapes trip and AI text.
+  - Assistant help articles describe the new layout (redeploy and re-run `kb-ingest`).
+  - Tests: `planLink` / `readPrefill` / waypoint helpers, and the festival plan link.
+  - Not checked in a browser: `/plan?trip=` (it needs a signed-in account with saved trips). The export's state emergency phone numbers are unverified hardcoded data; check them in P7.3.
 - [ ] **P4.2 AI Co-pilot drawer** that merges AI itinerary, Co-pilot, Suggest and Optimize.
 - [ ] **P4.3 `/permits` hub.** An ILP/RAP/PAP wizard that merges PermitGate, ILPDraftGenerator, PermitStatusTracker and the check-gates map.
 - [ ] **P4.4 Trip templates:** 5 curated real routes, each cloned in one tap.

@@ -1,0 +1,41 @@
+import RoutePlanner from "@/components/planner/RoutePlanner";
+import RouteEventBanner from "@/components/planner/RouteEventBanner";
+import RouteOptions from "@/components/planner/RouteOptions";
+import NightHaltDrawer from "@/components/planner/NightHaltDrawer";
+import RouteIntelPanel from "@/components/planner/RouteIntelPanel";
+import type { Planner } from "./types";
+
+/** Route tab: stops, route choices, night halts and what the road holds. */
+const RouteTab = ({ tp }: { tp: Planner }) => (
+  <div className="space-y-4">
+    <section className="rounded-2xl border border-border bg-card p-4 sm:p-5">
+      <h2 className="font-display text-xl text-foreground">Your route</h2>
+      <p className="mb-4 mt-1 text-sm text-muted-foreground">Set where you start and where you're going, then add stops on the way.</p>
+      <RoutePlanner onRouteChange={tp.handleRouteChange} initialWaypoints={tp.waypoints} selectedRouteIndex={tp.selectedRouteIndex} />
+    </section>
+    <div className="empty:hidden">
+      <RouteEventBanner routeData={tp.routeData} tripData={tp.tripData} durationMin={tp.adjustedDuration} onAddStop={tp.addNightHalt} />
+    </div>
+    {tp.routeOptions.length > 1 && (
+      <RouteOptions
+        options={tp.routeOptions}
+        selectedIndex={tp.selectedRouteIndex}
+        onSelect={tp.setSelectedRouteIndex}
+        durationFactor={tp.isHillRoute ? 1.5 : 1}
+        startDate={tp.tripData.startDate}
+      />
+    )}
+    <NightHaltDrawer waypoints={tp.waypoints} routeData={tp.routeData} onAdd={tp.addStayAsNightHalt} />
+    <RouteIntelPanel
+      waypoints={tp.waypoints}
+      routeData={tp.routeData}
+      durationMin={tp.adjustedDuration}
+      tripData={tp.tripData}
+      setTripData={tp.setTripData}
+      onAddHalt={tp.addNightHalt}
+      permitStates={tp.permitStates}
+    />
+  </div>
+);
+
+export default RouteTab;

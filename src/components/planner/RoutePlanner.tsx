@@ -45,8 +45,9 @@ const LOCATION_COLORS = {
 const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypoints, selectedRouteIndex }) => {
   const { toast } = useToast();
   const geocodeRequestRef = useRef<Record<string, number>>({});
-  // Track whether a waypoint change originated internally (to prevent parent-sync from re-firing)
-  const internalChangeRef = useRef(false);
+  // The waypoints array last sent to the parent. When the parent passes that same
+  // array back it's our own change echoing, not a new one, so the sync skips it.
+  const sentRef = useRef<Waypoint[] | null>(null);
   // Debounce timer for route calculation
   const routeCalcTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [waypoints, setWaypoints] = useState<Waypoint[]>(
@@ -219,7 +220,7 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
 
       setRouteOptions(options);
       setRouteData(calculated);
-      internalChangeRef.current = true;
+      sentRef.current = waypoints;
       onRouteChange(waypoints, calculated, { options, selectedIndex: 0 });
 
       toast({
@@ -377,11 +378,8 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
 
   // Sync with parent waypoints when they change externally (e.g., from map picker)
   useEffect(() => {
-    // Skip if this change was triggered by our own internal update
-    if (internalChangeRef.current) {
-      internalChangeRef.current = false;
-      return;
-    }
+    // Skip our own change coming back; apply anything else (prefill, map picker, co-pilot).
+    if (initialWaypoints === sentRef.current) return;
 
     if (initialWaypoints && initialWaypoints.length > 0) {
       const isDifferent = JSON.stringify(initialWaypoints) !== JSON.stringify(waypoints);
@@ -397,7 +395,7 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
     const option = routeOptions[selectedRouteIndex];
     if (!option || option === routeData) return;
     setRouteData(option);
-    internalChangeRef.current = true;
+    sentRef.current = waypoints;
     onRouteChange(waypoints, option, { options: routeOptions, selectedIndex: selectedRouteIndex });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- react only to a new selection
   }, [selectedRouteIndex]);
@@ -414,8 +412,7 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
     const validWaypoints = waypoints.filter(hasValidCoordinates);
 
     // Always propagate waypoint data to parent for permit detection, mountain buffer, etc.
-    // Mark this as an internal change so the sync effect above doesn't re-fire
-    internalChangeRef.current = true;
+    sentRef.current = waypoints;
     onRouteChange(waypoints, routeData);
 
     if (validWaypoints.length >= 2) {

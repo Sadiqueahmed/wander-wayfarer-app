@@ -9,7 +9,7 @@
  *  - 1-click GPX export
  * Alerts only appear when triggered (Contextual Disclosure).
  */
-import { useRef, useState } from "react";
+import { useState } from "react";
 import {
   Mountain,
   Sunset,
@@ -24,14 +24,6 @@ import {
   Plus,
   Info,
   WifiOff,
-  Fuel,
-  Banknote,
-  Camera,
-  Droplets,
-  Waves,
-  MountainSnow,
-  Trees,
-  Users,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useStays } from "@/hooks/useStays";
@@ -45,32 +37,18 @@ import { toast } from "sonner";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { RouteData, TripData, Waypoint } from "@/types";
 import { useRouteIntel, useRouteScarcity, useScenicSpots } from "@/hooks/useRouteIntel";
-import { SCENIC_LABELS, type ScenicKind, type ScenicSpot } from "@/lib/route-intel/scenic";
-import { GAP_WARN_KM, describeGap, type ScarcityResult } from "@/lib/route-intel/scarcity";
+import { describeGap } from "@/lib/route-intel/scarcity";
 import { isNightHalt } from "@/lib/geo/nightHalt";
-import type { ProfilePoint } from "@/lib/route-intel/elevation";
-import type { DrivingDay } from "@/lib/route-intel/days";
 import type { HaltSuggestion } from "@/lib/route-intel/ams";
 import { formatClock } from "@/lib/route-intel/daylight";
 import { VEHICLE_LABELS, asVehicleKind, type VehicleKind } from "@/lib/route-intel/vehicle";
 import { buildGpx, downloadGpx, gpxFilename } from "@/lib/route-intel/gpx";
 
-const INK = "hsl(var(--foreground))";
-const MUTED = "hsl(var(--muted-foreground))";
-const FAINT = "hsl(var(--border))";
-const AMBER = "hsl(var(--brand))";
-const SERIOUS = "hsl(var(--danger))";
-const WARNING = "hsl(var(--primary))";
-
-const fmtM = (m: number) => `${Math.round(m).toLocaleString("en-IN")} m`;
-const fmtKm = (km: number) => `${Math.round(km).toLocaleString("en-IN")} km`;
-const fmtDur = (min: number) => {
-  const h = Math.floor(min / 60);
-  const m = Math.round(min % 60);
-  return h > 0 ? `${h}h ${String(m).padStart(2, "0")}m` : `${m}m`;
-};
-const fmtDate = (d: Date) =>
-  d.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+import ElevationProfile from "./routeIntel/ElevationProfile";
+import Alert from "./routeIntel/Alert";
+import FuelCashRadar from "./routeIntel/FuelCashRadar";
+import ScenicStops from "./routeIntel/ScenicStops";
+import { FAINT, INK, MUTED, SERIOUS, WARNING, fmtDate, fmtDur, fmtM } from "./routeIntel/theme";
 
 const VEHICLE_ICONS: Record<VehicleKind, React.ElementType> = {
   car: Car,
@@ -79,331 +57,6 @@ const VEHICLE_ICONS: Record<VehicleKind, React.ElementType> = {
   bike: Bike,
   bus: Truck,
 };
-
-/* ─── Elevation profile (single series area, hover crosshair) ───
- * Shapes live in an SVG that stretches to the container (non-scaling 2px
- * strokes); labels and dots are HTML overlays so text stays legible on phones.
- * The SVG is H px tall, so y in viewBox units equals CSS px.
- */
-
-const W = 600;
-const H = 132;
-const PAD = { l: 0, r: 0, t: 22, b: 18 };
-
-const labelCls = "absolute text-[10px] font-mono tabular-nums leading-none whitespace-nowrap pointer-events-none";
-
-function Dot({ leftPct, top, size }: { leftPct: number; top: number; size: number }) {
-  return (
-    <span
-      className="absolute rounded-full pointer-events-none"
-      style={{
-        left: `${leftPct}%`,
-        top,
-        width: size,
-        height: size,
-        transform: "translate(-50%, -50%)",
-        background: AMBER,
-        boxShadow: "0 0 0 2px #FFFFFF",
-      }}
-    />
-  );
-}
-
-function ElevationProfile({ profile, days }: { profile: ProfilePoint[]; days: DrivingDay[] }) {
-  const [hover, setHover] = useState<number | null>(null);
-  const boxRef = useRef<HTMLDivElement>(null);
-  const totalKm = profile[profile.length - 1].alongKm || 1;
-  const maxE = Math.max(...profile.map((p) => p.elevM));
-  const yMax = Math.max(500, Math.ceil((maxE * 1.12) / 500) * 500);
-  const x = (km: number) => PAD.l + (km / totalKm) * (W - PAD.l - PAD.r);
-  const y = (m: number) => PAD.t + (1 - Math.max(0, m) / yMax) * (H - PAD.t - PAD.b);
-  const pct = (km: number) => (x(km) / W) * 100;
-
-  const pts = profile.map((p) => `${x(p.alongKm).toFixed(1)},${y(p.elevM).toFixed(1)}`);
-  const line = `M${pts.join("L")}`;
-  const area = `M${x(0)},${y(0)}L${pts.join("L")}L${x(totalKm)},${y(0)}Z`;
-  const peak = profile.reduce((a, b) => (b.elevM > a.elevM ? b : a));
-
-  const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    const rect = boxRef.current?.getBoundingClientRect();
-    if (!rect || rect.width === 0) return;
-    const km = ((e.clientX - rect.left) / rect.width) * totalKm;
-    let best = 0;
-    for (let i = 1; i < profile.length; i++) {
-      if (Math.abs(profile[i].alongKm - km) < Math.abs(profile[best].alongKm - km)) best = i;
-    }
-    setHover(best);
-  };
-
-  const hp = hover != null ? profile[hover] : null;
-  const hoverDay = hp ? days.find((d) => hp.alongKm >= d.startKm && hp.alongKm <= d.endKm) : null;
-  const peakPct = pct(peak.alongKm);
-
-  return (
-    <div
-      ref={boxRef}
-      className="relative touch-none select-none"
-      style={{ height: H }}
-      onPointerMove={onMove}
-      onPointerLeave={() => setHover(null)}
-      role="img"
-      aria-label={`Elevation profile: ${fmtKm(totalKm)}, highest point ${fmtM(maxE)}`}
-    >
-      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="absolute inset-0 w-full h-full" aria-hidden="true">
-        {/* Recessive grid: top gridline + baseline */}
-        <line x1={0} x2={W} y1={y(yMax)} y2={y(yMax)} stroke={FAINT} strokeDasharray="2 4" vectorEffect="non-scaling-stroke" />
-        <line x1={0} x2={W} y1={y(0)} y2={y(0)} stroke={FAINT} vectorEffect="non-scaling-stroke" />
-        {/* Day boundaries */}
-        {days.slice(0, -1).map((d) => (
-          <line
-            key={d.index}
-            x1={x(d.endKm)}
-            x2={x(d.endKm)}
-            y1={PAD.t}
-            y2={y(0)}
-            stroke={MUTED}
-            strokeOpacity={0.35}
-            strokeDasharray="3 3"
-            vectorEffect="non-scaling-stroke"
-          />
-        ))}
-        <path d={area} fill={AMBER} fillOpacity={0.12} />
-        <path d={line} fill="none" stroke={AMBER} strokeWidth={2} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-        {hp && (
-          <line x1={x(hp.alongKm)} x2={x(hp.alongKm)} y1={PAD.t} y2={y(0)} stroke={INK} strokeOpacity={0.4} vectorEffect="non-scaling-stroke" />
-        )}
-      </svg>
-
-      {/* Labels (HTML, constant size) */}
-      <span className={labelCls} style={{ left: 0, top: y(yMax) - 13, color: MUTED }}>
-        {fmtM(yMax)}
-      </span>
-      {days.slice(0, -1).map((d) => (
-        <span key={d.index} className={labelCls} style={{ left: `calc(${pct(d.endKm)}% + 3px)`, top: PAD.t + 2, color: MUTED }}>
-          D{d.index + 2}
-        </span>
-      ))}
-      <span
-        className={`${labelCls} font-semibold`}
-        style={{
-          left: `${peakPct}%`,
-          top: y(peak.elevM) - 16,
-          color: INK,
-          transform: peakPct > 80 ? "translateX(calc(-100% - 6px))" : peakPct < 15 ? "translateX(6px)" : "translateX(-50%)",
-          fontSize: 11,
-        }}
-      >
-        {fmtM(peak.elevM)}
-      </span>
-      <Dot leftPct={peakPct} top={y(peak.elevM)} size={6} />
-      <span className={labelCls} style={{ left: 0, top: H - 11, color: MUTED }}>
-        0 km
-      </span>
-      <span className={labelCls} style={{ right: 0, top: H - 11, color: MUTED }}>
-        {fmtKm(totalKm)}
-      </span>
-
-      {hp && (
-        <>
-          <Dot leftPct={pct(hp.alongKm)} top={y(hp.elevM)} size={9} />
-          <div
-            className="absolute pointer-events-none rounded-md px-2 py-1 text-[11px] font-mono tabular-nums whitespace-nowrap shadow-sm"
-            style={{
-              left: `${pct(hp.alongKm)}%`,
-              top: 0,
-              transform: pct(hp.alongKm) > 60 ? "translateX(calc(-100% - 8px))" : "translateX(8px)",
-              background: INK,
-              color: "hsl(var(--paper))",
-            }}
-          >
-            km {Math.round(hp.alongKm)} · {fmtM(hp.elevM)}
-            {hoverDay && <span style={{ opacity: 0.6 }}> · Day {hoverDay.index + 1}</span>}
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
-
-/* ─── Alert card ─── */
-
-function Alert({
-  tone,
-  icon: Icon,
-  title,
-  children,
-}: {
-  tone: "serious" | "warning";
-  icon: React.ElementType;
-  title: string;
-  children: React.ReactNode;
-}) {
-  const color = tone === "serious" ? SERIOUS : WARNING;
-  return (
-    <div
-      className="rounded-xl p-3.5"
-      style={{ background: tone === "serious" ? "hsl(var(--danger) / 0.06)" : "hsl(var(--primary) / 0.06)", border: `1px solid ${color}22` }}
-    >
-      <p className="flex items-center gap-2 text-sm font-semibold" style={{ color }}>
-        <Icon className="h-4 w-4 shrink-0" />
-        {title}
-      </p>
-      <div className="mt-1.5 text-xs leading-relaxed space-y-2" style={{ color: "hsl(var(--foreground) / 0.75)" }}>
-        {children}
-      </div>
-    </div>
-  );
-}
-
-/* ─── Last fuel & cash radar ─── */
-
-function FuelCashRadar({ isLoading, error, result }: { isLoading: boolean; error: unknown; result: ScarcityResult | null }) {
-  return (
-    <div className="space-y-2.5 pt-4" style={{ borderTop: `1px solid ${FAINT}` }}>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h4 className="text-sm font-semibold" style={{ color: INK }}>
-          Fuel &amp; cash
-        </h4>
-        {result && (
-          <p className="text-[11px] font-mono tabular-nums" style={{ color: MUTED }}>
-            {result.fuelCount} pumps · {result.atmCount} ATMs within 2 km
-          </p>
-        )}
-      </div>
-
-      {isLoading && (
-        <p className="flex items-center gap-2 text-xs py-2" style={{ color: MUTED }}>
-          <Loader2 className="h-4 w-4 animate-spin" /> Finding fuel stations and ATMs along the route…
-        </p>
-      )}
-
-      {!!error && !isLoading && (
-        <p className="flex items-start gap-2 text-xs rounded-lg p-3" style={{ background: "hsl(var(--foreground) / 0.04)", color: MUTED }}>
-          <Info className="h-4 w-4 shrink-0" />
-          Couldn't check fuel and ATMs along this route right now. Fill up and carry cash before hill sections.
-        </p>
-      )}
-
-      {result &&
-        (result.gaps.length === 0 ? (
-          <p className="flex items-center gap-2 text-xs" style={{ color: "hsl(var(--safe))" }}>
-            <CheckCircle2 className="h-4 w-4 shrink-0" /> Fuel and ATMs at least every {GAP_WARN_KM.fuel} km on this route.
-          </p>
-        ) : (
-          result.gaps.map((g) => {
-            const { title, detail } = describeGap(g);
-            return (
-              <Alert key={`${g.kind}-${Math.round(g.fromKm)}`} tone={g.tone} icon={g.kind === "fuel" ? Fuel : Banknote} title={title}>
-                <p>{detail}</p>
-              </Alert>
-            );
-          })
-        ))}
-
-      {result && (
-        <p className="text-[10px] leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>
-          From Mapbox place listings within 2 km of the road. Small pumps and ATMs can be missing, and pumps in remote
-          areas sometimes run dry, so top up whenever you can.
-        </p>
-      )}
-    </div>
-  );
-}
-
-/* ─── Scenic pull-overs & photo spots ─── */
-
-const SCENIC_ICONS: Record<ScenicKind, typeof Camera> = {
-  viewpoint: Camera,
-  waterfall: Droplets,
-  lake: Waves,
-  pass: MountainSnow,
-  valley: Trees,
-};
-
-const SCENIC_PREVIEW = 8;
-
-function ScenicStops({ isLoading, error, spots }: { isLoading: boolean; error: unknown; spots: ScenicSpot[] | null }) {
-  const [showAll, setShowAll] = useState(false);
-  const shown = spots ? (showAll ? spots : spots.slice(0, SCENIC_PREVIEW)) : [];
-  return (
-    <div className="space-y-2.5 pt-4" style={{ borderTop: `1px solid ${FAINT}` }}>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h4 className="text-sm font-semibold" style={{ color: INK }}>
-          Scenic stops
-        </h4>
-        {spots && spots.length > 0 && (
-          <p className="text-[11px] font-mono tabular-nums" style={{ color: MUTED }}>
-            {spots.length} beside the road · pinned on the map
-          </p>
-        )}
-      </div>
-
-      {isLoading && (
-        <p className="flex items-center gap-2 text-xs py-2" style={{ color: MUTED }}>
-          <Loader2 className="h-4 w-4 animate-spin" /> Finding viewpoints and waterfalls along the route…
-        </p>
-      )}
-
-      {!!error && !isLoading && (
-        <p className="flex items-start gap-2 text-xs rounded-lg p-3" style={{ background: "hsl(var(--foreground) / 0.04)", color: MUTED }}>
-          <Info className="h-4 w-4 shrink-0" />
-          Couldn't look up scenic spots along this route right now.
-        </p>
-      )}
-
-      {spots && spots.length === 0 && (
-        <p className="text-xs" style={{ color: MUTED }}>
-          No listed viewpoints or waterfalls right beside this road. Local riders often know unlisted ones, so ask at your halts.
-        </p>
-      )}
-
-      {shown.length > 0 && (
-        <ul className="space-y-1">
-          {shown.map((s) => {
-            const Icon = SCENIC_ICONS[s.kind];
-            const place = s.place && !s.name.toLowerCase().includes(s.place.toLowerCase()) ? s.place : null;
-            return (
-              <li key={s.id} className="flex items-start gap-2.5 rounded-lg px-2 py-1.5" style={{ background: "hsl(var(--foreground) / 0.025)" }}>
-                <Icon className="h-4 w-4 mt-0.5 shrink-0" style={{ color: AMBER }} aria-hidden />
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-medium truncate" style={{ color: INK }}>
-                    {s.name}
-                  </p>
-                  <p className="text-[11px]" style={{ color: MUTED }}>
-                    {SCENIC_LABELS[s.kind]}
-                    {place ? ` · ${place}` : ""}
-                    {s.source === "community" && (
-                      <span className="inline-flex items-center gap-1 ml-1.5">
-                        <Users className="h-3 w-3" aria-hidden />
-                        {s.verified ? "Community, verified" : "Community-added, unverified"}
-                      </span>
-                    )}
-                  </p>
-                </div>
-                <span className="text-[11px] font-mono tabular-nums shrink-0 pt-0.5" style={{ color: MUTED }}>
-                  km {Math.round(s.alongKm)}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-
-      {spots && spots.length > SCENIC_PREVIEW && (
-        <button type="button" onClick={() => setShowAll((v) => !v)} className="text-xs font-medium underline-offset-2 hover:underline" style={{ color: AMBER }}>
-          {showAll ? "Show fewer" : `Show all ${spots.length}`}
-        </button>
-      )}
-
-      {spots && spots.length > 0 && (
-        <p className="text-[10px] leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>
-          From Mapbox place listings within 1.5 km of the road, plus waterfalls added by riders. Pull fully off the road to
-          stop, and avoid halting on blind bends or below loose slopes.
-        </p>
-      )}
-    </div>
-  );
-}
 
 /* ─── Panel ─── */
 

@@ -3,7 +3,9 @@ import { useTripPrefill } from '@/hooks/useTripPrefill';
 import { useMapInteraction } from '@/hooks/useMapInteraction';
 import { useTripAI } from '@/hooks/useTripAI';
 import { useTripPersistence } from '@/hooks/useTripPersistence';
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
+import { toast } from 'sonner';
+import { useAuth } from '@/hooks/useAuth';
 import { insertNightHalt, NIGHT_HALT_PREFIX } from '@/lib/geo/nightHalt';
 import type { Stay } from '@/types/stay';
 
@@ -21,10 +23,29 @@ import type { Stay } from '@/types/stay';
 
 export function useTripPlanner() {
   const state = useTripState();
-  useTripPrefill(state);
+  const linkedTripId = useTripPrefill(state);
   const map = useMapInteraction(state);
   const ai = useTripAI(state);
   const persist = useTripPersistence(state);
+
+  // /plan?trip=<id> (from Profile): open that saved trip once the list has loaded.
+  const openedLinkedTrip = useRef(false);
+  const { loading: authLoading } = useAuth();
+  const { user, trips, tripsLoading, loadTrip } = persist;
+  useEffect(() => {
+    if (!linkedTripId || openedLinkedTrip.current || authLoading || tripsLoading) return;
+    if (!user) {
+      openedLinkedTrip.current = true;
+      toast('Sign in to open this trip');
+      return;
+    }
+    const trip = trips.find((t) => t.id === linkedTripId);
+    // An empty list can mean the query hasn't started yet; wait for trips to arrive.
+    if (!trip && trips.length === 0) return;
+    openedLinkedTrip.current = true;
+    if (trip) loadTrip(trip);
+    else toast.error("We couldn't find that trip", { description: 'It may have been deleted, or it belongs to another account.' });
+  }, [linkedTripId, authLoading, user, trips, tripsLoading, loadTrip]);
 
   /** Add a stop by name (used by Co-Pilot "add_stop" actions). */
   const addStopByName = useCallback(async (placeName: string) => {

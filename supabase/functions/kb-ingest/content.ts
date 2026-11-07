@@ -17,7 +17,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
 
 Main areas of the app:
 - Home (/) — search a destination and start a trip.
-- Plan Trip (/plan) — the full planner: route, stops, day-by-day itinerary, AI itinerary, Trip Co-Pilot, weather, rentals, export and share.
+- Plan Trip (/plan) — the planner, with three tabs (Route, Days, Budget), a Co-pilot panel for AI help and a Trip tools panel for settings, saved trips, weather, permits and road conditions. Export and share from the top of the page.
 - Stays (/stays) — homestays, camps and guesthouses on a map and list.
 - Explore (/explore) — every place on one map and list, filtered by state, type, month and rider-friendly roads; add a missing place at /explore/add.
 - Festival calendar (/festivals) — upcoming festivals by month and state, each with its own page and "Plan a trip around this".
@@ -34,11 +34,13 @@ Main areas of the app:
     id: 'plan-basics',
     title: 'Planning a trip: start and end locations',
     url: '/plan',
-    body: `Open Plan Trip (/plan). In the Route tab, type your start location in the "Start Location" box and your destination in the "End Location" box. Suggestions appear as you type — places you used before show first, then live search results. Pick one from the list so the exact coordinates are stored.
+    body: `Open Plan Trip (/plan). In the Route tab, type where you start and where you're going. Suggestions appear as you type — places you used before show first, then live search results. Pick one from the list so the exact coordinates are stored.
 
 As soon as both locations are chosen, the distance and driving time are calculated automatically and shown in the Trip Overview (for example "100 km · 2h 37m"), along with an estimated fuel cost based on the vehicle, mileage and fuel price you enter.
 
-You can also press "Pick on map" to drop a pin anywhere; the address is filled in from the map position.
+You can also press "Pick" to drop a pin anywhere; the address is filled in from the map position.
+
+"Plan a trip" buttons on place, stay, festival, state and culture pages open the planner with the destination already set. If you allow location access, your current location becomes the start; otherwise type where you're starting from. Festival links also fill in the festival dates. Everything stays editable.
 
 To add stops on the way, use "Add Stop" and search the place the same way. Stops can be reordered, and the route recalculates each time. Hill routes get a longer time buffer because mountain roads are slow.`,
   },
@@ -46,7 +48,7 @@ To add stops on the way, use "Add Stop" and search the place the same way. Stops
     id: 'plan-details',
     title: 'Trip details: dates, travellers, budget and vehicle',
     url: '/plan',
-    body: `In Plan Trip, the trip details section holds the trip title, start and end dates, number of travellers, budget in rupees, vehicle type (car, bike, SUV), fuel type, mileage in km per litre and the fuel price. These numbers drive the fuel-cost estimate, the daily pace suggestions and the AI itinerary, so filling them in gives much better results.
+    body: `In Plan Trip, open "Trip tools" to find the trip settings: the trip title, start and end dates, number of travellers, budget in rupees, vehicle type (car, bike, SUV), fuel type, mileage in km per litre and the fuel price. These numbers drive the fuel-cost estimate on the Budget tab, the daily pace suggestions and the AI itinerary, so filling them in gives much better results.
 
 Everything is saved with the trip, so reopening a saved trip restores the same details.`,
   },
@@ -54,7 +56,7 @@ Everything is saved with the trip, so reopening a saved trip restores the same d
     id: 'day-by-day',
     title: 'Building the Day-by-Day itinerary',
     url: '/plan',
-    body: `The Day-by-Day tab turns your route into days. Each day shows driving legs with distance and time, and you can add items: a place to visit, a stay, a meal, a fuel stop or a plain note. Every item can carry a time and an estimated cost.
+    body: `The Days tab turns your route into days. Each day shows driving legs with distance and time, and you can add items: a place to visit, a stay, a meal, a fuel stop or a plain note. Every item can carry a time and an estimated cost.
 
 You can drag items to reorder them, edit any line inline, and delete what you do not need. Days are colour-coded by item type. Changes are saved automatically with the trip.`,
   },
@@ -62,17 +64,17 @@ You can drag items to reorder them, edit any line inline, and delete what you do
     id: 'ai-itinerary',
     title: 'Generating an AI itinerary',
     url: '/plan',
-    body: `In Plan Trip, the "AI Plan" tab writes a full day-by-day itinerary for your actual route. Press "Generate Smart Itinerary" and days appear one by one as they are written.
+    body: `In Plan Trip, open "Co-pilot" and choose "Itinerary" to get a full day-by-day itinerary for your actual route. It needs start and end dates (set them in Trip tools). Press "Generate Smart Itinerary" and days appear one by one as they are written.
 
 Each day includes morning, afternoon and evening plans plus Northeast-specific practical notes: road and terrain condition, permit or checkpoint reminders, fuel-stop advice, network and ATM warnings, sunset-driving caution, and a food or stay suggestion with an estimated cost. Days that exceed a safe driving limit are flagged.
 
-Press "Use this itinerary" to copy the AI days into the Day-by-Day tab, where you can edit, export and share them like anything you built by hand.`,
+Press "Use this itinerary" to copy the AI days into the Days tab, where you can edit, export and share them like anything you built by hand.`,
   },
   {
     id: 'copilot',
     title: 'Trip Co-Pilot: asking questions about your route',
     url: '/plan',
-    body: `The Trip Co-Pilot in Plan Trip is a chat that already knows your route: start and end, every stop with coordinates, dates, travellers, budget, vehicle, computed distance and driving time, and the current day plans.
+    body: `The Co-pilot in Plan Trip (the "Ask" option) is a chat that already knows your route: start and end, every stop with coordinates, dates, travellers, budget, vehicle, computed distance and driving time, and the current day plans.
 
 Ask things like "is 3 days enough for Tawang?", "where should I break the ride?", "what if Sela Pass is shut?" or "a cheaper alternative to this stay". Quick chips cover common asks: tighten the pace, add rest days, make it budget-friendly, best photo stops, permits I need, monsoon risk.
 
@@ -84,21 +86,21 @@ When it proposes a change it appears as an action card — for example "Add stop
     url: '/me',
     body: `Press Save in Plan Trip to store the trip on your account (you need to be signed in). Saved trips appear in your Profile (/me) under your trips.
 
-From a saved trip card you can choose "Edit Itinerary" to reopen it in the planner with the route, stops, dates and vehicle details restored, "Preview" to look at the itinerary, or "View Trip" to open its page. Trips can be marked completed, which counts towards your traveller verification.`,
+You can also reopen one from "Trip tools" → "Load Saved Trip" in the planner. From a saved trip card you can choose "Edit Itinerary" to reopen it in the planner with the route, stops, dates and vehicle details restored, "Preview" to look at the itinerary, or "View Trip" to open its page. Trips can be marked completed, which counts towards your traveller verification.`,
   },
   {
     id: 'export-share',
     title: 'Exporting and sharing an itinerary',
     url: '/plan',
-    body: `Use the Export button in Plan Trip to download the itinerary. PDF export includes the day-by-day plan, a route map image, distances, costs, emergency contacts and, where relevant, ILP/permit reminders. Word export is available for editing offline.
+    body: `Use the Export button in Plan Trip to download the itinerary. PDF export includes the day-by-day plan, a route map image, distances, costs, emergency contacts and, where relevant, the permits your route needs (fees and official links, the same as the state guides). You can edit the title and description in the preview first. Word export is available for editing offline.
 
 The Share button creates a link so someone else can view the trip. Nothing is shared unless you create the link.`,
   },
   {
     id: 'rentals',
     title: 'Vehicle rentals and the Union Helper',
-    url: '/plan',
-    body: `The Transport & Rentals section of Plan Trip lists rental agencies across the Northeast with self-drive and with-driver options and indicative per-day prices. Sending an enquiry creates a booking reference that the agency dashboard can pick up.
+    url: '/stays',
+    body: `The bike and car rentals section on the Stays page (/stays#transport) lists rental agencies across the Northeast with self-drive and with-driver options and indicative per-day prices. Sending an enquiry creates a booking reference that the agency dashboard can pick up.
 
 The Union Helper explains local taxi-union rules that apply on some Northeast routes — where an outside vehicle may not be allowed and a local vehicle must be hired — so you are not surprised at the stand.`,
   },

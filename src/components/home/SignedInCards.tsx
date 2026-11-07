@@ -41,7 +41,7 @@ export const ActiveTripPanel = ({ trip, isLoading }: { trip: ActiveTrip | null |
         endDate={trip.end_date}
         distanceKm={trip.total_distance}
         status={tripStatus(trip.status)}
-        href="/me?tab=trips"
+        href={`/plan?trip=${trip.id}`}
       />
     ) : (
       <EmptyState
