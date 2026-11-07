@@ -21,15 +21,28 @@ async function fetchEvents(): Promise<NortheastEvent[]> {
   return data && data.length > 0 ? data : SEED_EVENTS;
 }
 
+const eventsQuery = {
+  queryKey: ["northeast-events"],
+  queryFn: fetchEvents,
+  staleTime: 60 * 60_000,
+  placeholderData: SEED_EVENTS,
+};
+
 /** Festival editions from the database, falling back to the bundled seed (also on network errors). */
 export function useNortheastEvents(): NortheastEvent[] {
-  const { data } = useQuery({
-    queryKey: ["northeast-events"],
-    queryFn: fetchEvents,
-    staleTime: 60 * 60_000,
-    placeholderData: SEED_EVENTS,
-  });
+  const { data } = useQuery(eventsQuery);
   return data ?? SEED_EVENTS;
+}
+
+/**
+ * The same list, plus whether the database has answered yet. Pages that look
+ * a festival up by slug wait for it, so a row that isn't in the seed doesn't
+ * flash "not found".
+ */
+export function useFestivalCalendar(): { events: NortheastEvent[]; settled: boolean } {
+  // isFetched is also true after a failed fetch, when the seed is all we have.
+  const { data, isFetched } = useQuery(eventsQuery);
+  return { events: data ?? SEED_EVENTS, settled: isFetched };
 }
 
 /** Live and upcoming festival editions, soonest first. */

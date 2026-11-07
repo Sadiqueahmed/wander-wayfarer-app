@@ -5,10 +5,13 @@
 import { useEffect, useId, useMemo, useRef, useState, type ElementType } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { CornerDownLeft, Loader2, MapPin, Plus, Search } from "lucide-react";
+import { CalendarDays, CornerDownLeft, Loader2, MapPin, PartyPopper, Plus, Search } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { PRIMARY_NAV, HOME, ME } from "@/config/navigation";
+import { useNortheastEvents } from "@/hooks/useNortheastEvents";
+import { festivalPath } from "@/lib/events/calendar";
+import { activeEvents, formatEventDates } from "@/lib/events/lifecycle";
 import { placePath } from "@/lib/places";
 import { cn } from "@/lib/utils";
 
@@ -18,16 +21,19 @@ interface Result {
   hint?: string;
   icon: ElementType;
   href: string;
-  group: "Places" | "Go to";
+  group: "Places" | "Festivals" | "Go to";
 }
 
-const PAGES: Result[] = [HOME, ...PRIMARY_NAV, ME].map((item) => ({
-  id: `page:${item.href}`,
-  label: item.label,
-  icon: item.icon,
-  href: item.href,
-  group: "Go to" as const,
-}));
+const PAGES: Result[] = [
+  ...[HOME, ...PRIMARY_NAV, ME].map((item) => ({
+    id: `page:${item.href}`,
+    label: item.label,
+    icon: item.icon,
+    href: item.href,
+    group: "Go to" as const,
+  })),
+  { id: "page:/festivals", label: "Festival calendar", icon: CalendarDays, href: "/festivals", group: "Go to" },
+];
 
 /** Strips characters that would change the meaning of a PostgREST ilike filter. */
 const clean = (q: string) => q.replace(/[%_,()*\\]/g, " ").trim();
@@ -53,6 +59,8 @@ const SearchDialog = ({ open, onOpenChange }: SearchDialogProps) => {
   const listId = useId();
   const listRef = useRef<HTMLUListElement>(null);
   const term = clean(useDebounced(query, 200));
+  const allEvents = useNortheastEvents();
+  const festivals = useMemo(() => activeEvents(allEvents), [allEvents]);
 
   useEffect(() => {
     if (!open) {
@@ -87,9 +95,25 @@ const SearchDialog = ({ open, onOpenChange }: SearchDialogProps) => {
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
     const pages = q ? PAGES.filter((p) => p.label.toLowerCase().includes(q)) : PAGES;
-    // Search is how riders look for offbeat places: offer to add one we don't have.
+    // Festivals are a short list already in memory: match name, state or venue.
+    const fests: Result[] =
+      q.length >= 2
+        ? festivals
+            .filter((f) => [f.name, f.state, f.venue].some((t) => t.toLowerCase().includes(q)))
+            .slice(0, 4)
+            .map((f) => ({
+              id: `festival:${f.id}`,
+              label: f.name,
+              hint: formatEventDates(f),
+              icon: PartyPopper,
+              href: festivalPath(f),
+              group: "Festivals" as const,
+            }))
+        : [];
+    // Search is how riders look for offbeat places: offer to add one we don't have
+    // (not when the words match a festival).
     const addPlace: Result[] =
-      term.length >= 2 && !isFetching && !places.some((p) => p.label.toLowerCase() === term.toLowerCase())
+      term.length >= 2 && !isFetching && fests.length === 0 && !places.some((p) => p.label.toLowerCase() === term.toLowerCase())
         ? [
             {
               id: "add-place",
@@ -101,8 +125,8 @@ const SearchDialog = ({ open, onOpenChange }: SearchDialogProps) => {
             },
           ]
         : [];
-    return [...(term.length >= 2 ? places : []), ...addPlace, ...pages];
-  }, [query, places, term, isFetching]);
+    return [...(term.length >= 2 ? places : []), ...fests, ...addPlace, ...pages];
+  }, [query, places, term, isFetching, festivals]);
 
   useEffect(() => setActive(0), [results.length]);
 
@@ -143,7 +167,7 @@ const SearchDialog = ({ open, onOpenChange }: SearchDialogProps) => {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={onKeyDown}
-            placeholder="Search places or jump to a section"
+            placeholder="Search places, festivals or sections"
             role="combobox"
             aria-expanded="true"
             aria-controls={listId}

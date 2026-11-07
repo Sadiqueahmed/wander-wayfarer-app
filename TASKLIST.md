@@ -133,7 +133,20 @@
   - Browser checks: add page, community and confirmed place pages, Explore with search, and Explore. Light and dark at 1280 and 375, signed in (fake session, community rows faked in responses): no horizontal scroll, no page errors, and axe finds nothing new. The shared-header `label-content-name-mismatch` also covers the signed-in account menu (P10.5). The form was tested end to end with the insert intercepted. Tests for the bounds, address parsing, phone check and error messages.
   - Assistant help content covers place pages, reviews and adding places (re-run `kb-ingest` after the function deploy).
   - Not yet: photos on rider-added places (needs uploads and credits), and corrections or "still here?" (P8.3 / later). Reporting a bad place goes through admin removal until P6.5.
-- [ ] **P3.4 Festival calendar page** (`northeast_events`) with "Plan a trip around this".
+- [x] **P3.4 Festival calendar page** (`northeast_events`) with "Plan a trip around this". Done 2026-11-08.
+  - `/festivals`: live and upcoming editions grouped by month, with state filter chips (counts, `?state=` in the URL), month jump links, "Happening now" first, and a key to how sure the dates are (confirmed with source / same dates every year / usual dates, not yet confirmed).
+  - `/festivals/:slug`: one edition, with:
+    - dates and how sure they are, a countdown, the venue map (or "across the region" for Bihu-style festivals), quick facts and the source link;
+    - travel and permit notes, and the town to stay in;
+    - "Plan a trip around this" (`/plan?to=`, prefill lands in P4.5), **Add to calendar** (an all-day `.ics` file) and Share;
+    - places within 100 km of the venue (or in the same state), and what else is coming up;
+    - an ended edition points to the next one; not found has an h1;
+    - `Festival` JSON-LD only when the dates aren't "expected".
+  - Links in: home "Full calendar", the signed-in "Next festival" panel, festival names on every festival row, Explore header, footer, Cultures, and ⌘K search (festivals by name, state or venue; a festival match hides "Add as a new place").
+  - No migration: the 11 editions were already in production. `src/lib/events/calendar.ts` holds grouping, labels and the `.ics` builder (tested: all-day end date, escaping, folding by octets).
+  - Fixed: the festival row's "Plan a trip around this" link had an aria-label that didn't match its text (axe), on home too.
+  - Checked: 7 URLs × light/dark × 1280/375 (including a faked ended edition): no horizontal scroll, no page errors, axe shows only the shared header logo issue (P10.5). Assistant help covers the calendar (re-run `kb-ingest`).
+  - Not yet: more festivals (Wangala, Chapchar Kut, Ziro Music and others are on the Cultures map but not in `northeast_events`; they need sourced dates), an admin form for festivals, and the Cultures map still reads its own hard-coded list (P3.6).
 - [ ] **P3.5 State guides (8):** permits, best season, road notes, must-sees.
 - [ ] **P3.6 Tribes & Cultures hub.**
   - Data model plus 5 pilot community pages.
