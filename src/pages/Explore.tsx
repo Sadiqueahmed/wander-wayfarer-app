@@ -177,8 +177,8 @@ const Explore = () => {
           }
           actions={
             <div className="flex items-center gap-4">
-              <Link to="/cultures" className="text-sm font-medium text-primary hover:underline">
-                Cultures & festivals →
+              <Link to="/festivals" className="text-sm font-medium text-primary hover:underline">
+                Festival calendar →
               </Link>
               <Link
                 to="/explore/add"

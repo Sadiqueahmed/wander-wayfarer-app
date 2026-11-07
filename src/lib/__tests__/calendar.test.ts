@@ -1,0 +1,84 @@
+import { describe, expect, it } from "vitest";
+import { festivalDays, festivalIcs, festivalPath, groupByMonth, nextEditionOf, planAroundHref } from "@/lib/events/calendar";
+import type { NortheastEvent } from "@/types/event";
+
+const ev = (over: Partial<NortheastEvent>): NortheastEvent =>
+  ({
+    id: over.slug ?? "x",
+    slug: "x",
+    name: "Festival",
+    start_date: "2026-12-01",
+    end_date: "2026-12-01",
+    date_status: "confirmed",
+    state: "Nagaland",
+    venue: "Kisama, near Kohima",
+    plan_destination: "Kohima, Nagaland",
+    summary: "Dances; songs, and food.",
+    travel_notes: null,
+    latitude: 25.6,
+    longitude: 94.1,
+    is_published: true,
+    ...over,
+  }) as NortheastEvent;
+
+describe("links", () => {
+  it("builds the festival page and planner links", () => {
+    expect(festivalPath({ slug: "hornbill-festival-2026" })).toBe("/festivals/hornbill-festival-2026");
+    expect(planAroundHref({ plan_destination: "Kohima, Nagaland" })).toBe("/plan?to=Kohima%2C+Nagaland");
+  });
+});
+
+describe("groupByMonth", () => {
+  it("groups by start month in date order", () => {
+    const months = groupByMonth([
+      ev({ slug: "c", start_date: "2027-02-26", end_date: "2027-02-26" }),
+      ev({ slug: "a", start_date: "2026-11-30", end_date: "2026-12-02" }),
+      ev({ slug: "b", start_date: "2026-11-20", end_date: "2026-11-21" }),
+    ]);
+    expect(months.map((m) => m.label)).toEqual(["November 2026", "February 2027"]);
+    expect(months[0].events.map((e) => e.slug)).toEqual(["b", "a"]);
+  });
+});
+
+describe("festivalDays / nextEditionOf", () => {
+  it("counts both ends", () => {
+    expect(festivalDays(ev({ start_date: "2026-12-01", end_date: "2026-12-10" }))).toBe(10);
+    expect(festivalDays(ev({}))).toBe(1);
+  });
+  it("finds a later edition with the same name", () => {
+    const old = ev({ slug: "h-2025", name: "Hornbill", start_date: "2025-12-01", end_date: "2025-12-10" });
+    const next = ev({ slug: "h-2026", name: "Hornbill", start_date: "2026-12-01", end_date: "2026-12-10" });
+    const other = ev({ slug: "s-2026", name: "Sangai" });
+    expect(nextEditionOf(old, [other, next])?.slug).toBe("h-2026");
+    expect(nextEditionOf(next, [other, next])).toBeNull();
+  });
+});
+
+describe("festivalIcs", () => {
+  const now = new Date("2026-11-08T10:00:00Z");
+  it("writes an all-day event that ends the day after the last day", () => {
+    const ics = festivalIcs(ev({ slug: "h", start_date: "2026-12-01", end_date: "2026-12-10" }), "https://x.test/festivals/h", now);
+    expect(ics).toContain("DTSTART;VALUE=DATE:20261201");
+    expect(ics).toContain("DTEND;VALUE=DATE:20261211");
+    expect(ics).toContain("DTSTAMP:20261108T100000Z");
+    expect(ics).toContain("UID:h@tripweave");
+    expect(ics).toContain("LOCATION:Kisama\\, near Kohima\\, Nagaland");
+    expect(ics.split("\r\n")[0]).toBe("BEGIN:VCALENDAR");
+  });
+  it("rolls the end over a month boundary", () => {
+    expect(festivalIcs(ev({ end_date: "2026-11-30" }), "u", now)).toContain("DTEND;VALUE=DATE:20261201");
+  });
+  it("flags dates that aren't confirmed", () => {
+    const ics = festivalIcs(ev({ date_status: "expected", name: "Sangai" }), "u", now);
+    expect(ics).toContain("SUMMARY:Sangai (usual dates)");
+    expect(ics).toContain("haven't been announced");
+  });
+  it("escapes text and folds long lines", () => {
+    const ics = festivalIcs(ev({ summary: "a".repeat(200) }), "u", now);
+    for (const line of ics.split("\r\n")) expect(line.length).toBeLessThanOrEqual(75);
+    // Multi-byte text folds by octets, not characters.
+    const utf = festivalIcs(ev({ summary: "Dzükou – ".repeat(30) }), "u", now);
+    for (const line of utf.split("\r\n")) expect(new TextEncoder().encode(line).length).toBeLessThanOrEqual(75);
+    expect(festivalIcs(ev({}), "u", now)).toContain("Dances\\; songs\\, and food.");
+  });
+});

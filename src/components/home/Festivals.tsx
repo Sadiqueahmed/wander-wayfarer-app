@@ -1,17 +1,16 @@
 import { Link } from "react-router-dom";
 import { CalendarDays, MapPin } from "lucide-react";
 import { eventLifecycle, festivalWhen, formatEventDates } from "@/lib/events/lifecycle";
+import { DATE_STATUS_LABEL, festivalPath, planAroundHref } from "@/lib/events/calendar";
 import type { NortheastEvent } from "@/types/event";
 import { cn } from "@/lib/utils";
-
-const planLink = (e: NortheastEvent) => `/plan?${new URLSearchParams({ to: e.plan_destination }).toString()}`;
 
 interface FestivalRowProps {
   festival: NortheastEvent;
   className?: string;
 }
 
-/** One festival as a dated row: date block, name, place, and a link to plan around it. */
+/** One festival as a dated row: date block, name (links to its page), place, and a link to plan around it. */
 export const FestivalRow = ({ festival: e, className }: FestivalRowProps) => {
   const start = new Date(`${e.start_date}T00:00:00Z`);
   const live = eventLifecycle(e) === "live_now";
@@ -31,7 +30,11 @@ export const FestivalRow = ({ festival: e, className }: FestivalRowProps) => {
       </div>
       <div className="min-w-0 flex-1">
         <p className={cn("text-xs font-semibold", live ? "text-primary" : "text-muted-foreground")}>{festivalWhen(e)}</p>
-        <h3 className="font-display text-lg leading-snug text-foreground">{e.name}</h3>
+        <h3 className="font-display text-lg leading-snug text-foreground">
+          <Link to={festivalPath(e)} className="underline-offset-4 hover:underline">
+            {e.name}
+          </Link>
+        </h3>
         <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
           <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" />
           <span className="truncate">
@@ -41,14 +44,13 @@ export const FestivalRow = ({ festival: e, className }: FestivalRowProps) => {
         <p className="mt-0.5 flex flex-wrap items-center gap-x-1 text-xs tabular-nums text-muted-foreground">
           <CalendarDays className="h-3 w-3 shrink-0" aria-hidden="true" />
           {formatEventDates(e)}
-          {e.date_status === "expected" && <span> · usual dates, not yet confirmed</span>}
+          {e.date_status === "expected" && <span> · {DATE_STATUS_LABEL.expected.toLowerCase()}</span>}
         </p>
         <Link
-          to={planLink(e)}
+          to={planAroundHref(e)}
           className="mt-2 inline-block text-sm font-medium text-primary underline-offset-4 hover:underline"
-          aria-label={`Plan a trip to ${e.name}`}
         >
-          Plan a trip around this
+          Plan a trip around this<span className="sr-only">: {e.name}</span>
         </Link>
       </div>
     </article>

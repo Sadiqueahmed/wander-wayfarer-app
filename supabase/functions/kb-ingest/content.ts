@@ -20,6 +20,7 @@ Main areas of the app:
 - Plan Trip (/plan) — the full planner: route, stops, day-by-day itinerary, AI itinerary, Trip Co-Pilot, weather, rentals, export and share.
 - Stays (/stays) — homestays, camps and guesthouses on a map and list.
 - Explore (/explore) — every place on one map and list, filtered by state, type, month and rider-friendly roads; add a missing place at /explore/add.
+- Festival calendar (/festivals) — upcoming festivals by month and state, each with its own page and "Plan a trip around this".
 - Cultures (/cultures) — a map of communities and festivals, plus phrases and etiquette.
 - Permits (/permits) — ILP check gates and inter-state checkpoints.
 - On the road (/road) — emergency numbers, road conditions, incident reports, mechanics and pit stops.
@@ -133,6 +134,16 @@ Each place has its own page at /explore/<name>, for example /explore/tawang-mona
 Anyone signed in can add a missing place at /explore/add (also reachable from the "Add a place" button on Explore, or from search when nothing matches). Find it by search, tap the map or use your current location, then give a name, type, state and a short description. Phone numbers are not allowed; homestays go through Stays. A new place shows straight away, labelled "Community-added, unverified", with a blue pin on the map. It becomes verified when 3 other riders press "I've been here, it's real" on its page, or when the TripWeave team checks it. Each rider can add up to 5 places a day.`,
   },
   {
+    id: 'festivals',
+    title: 'Festival calendar',
+    url: '/festivals',
+    body: `The festival calendar (/festivals) lists upcoming festivals across the eight states, such as Hornbill, Sangai, Bihu, Nyokum, Aoling and Solung, grouped by month and filterable by state. Festivals happening now are shown first.
+
+Every festival says how sure its dates are: "Dates confirmed" means the organisers announced them and the page links the source; "Same dates every year" is a traditional festival on fixed dates; "Usual dates, not yet confirmed" means this year's dates haven't been announced, so check before booking.
+
+Each festival has its own page at /festivals/<name-year>, for example /festivals/hornbill-festival-2026, with the venue on a map, travel and permit notes, the town to stay in, places to see nearby, and buttons to plan a trip around it, add it to your phone or computer calendar (.ics file) and share it. The trip planner also warns you when a festival falls on your route and dates.`,
+  },
+  {
     id: 'guides',
     title: 'Reading and writing guides',
     url: '/guides',
@@ -168,7 +179,7 @@ Push notifications cover friend requests, replies, mentions and nearby SOS alert
     id: 'shortcuts',
     title: 'Search and shortcuts',
     url: '/',
-    body: `Press Cmd+K (or Ctrl+K) anywhere to open the command palette and jump to a page or a destination; recent choices are remembered.
+    body: `Press Cmd+K (or Ctrl+K) anywhere to open the command palette and jump to a page, a destination or a festival; recent choices are remembered.
 
 The floating guide button in the bottom-right corner opens this assistant on any page, and it can take you straight to the page you are asking about.`,
   },

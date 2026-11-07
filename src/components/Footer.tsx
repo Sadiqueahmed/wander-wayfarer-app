@@ -17,6 +17,7 @@ const Footer = () => {
   ];
 
   const explore = [
+    { name: "Festival calendar", href: "/festivals" },
     { name: "Cultures & festivals", href: "/cultures" },
     { name: "Permits", href: "/permits" },
     { name: "Guides", href: "/guides" },

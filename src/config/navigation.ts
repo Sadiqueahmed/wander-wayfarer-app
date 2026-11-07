@@ -17,7 +17,7 @@ export const EXPLORE: NavItem = {
   label: "Explore",
   href: "/explore",
   icon: Compass,
-  match: ["/explore", "/cultures"],
+  match: ["/explore", "/cultures", "/festivals"],
 };
 export const PLAN: NavItem = { label: "Plan", href: "/plan", icon: Route, match: ["/plan", "/offline", "/permits"] };
 export const STAYS: NavItem = { label: "Stays", href: "/stays", icon: BedDouble, match: ["/stays", "/vendor-dashboard"] };

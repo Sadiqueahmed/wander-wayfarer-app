@@ -124,7 +124,7 @@ export const NextFestivalPanel = () => {
   if (!next) return null;
   return (
     <section aria-labelledby="home-festival-title">
-      <PanelHeading id="home-festival-title" title="Next festival" link={{ to: "/cultures#cultural-map", label: "Festival map" }} />
+      <PanelHeading id="home-festival-title" title="Next festival" link={{ to: "/festivals", label: "Festival calendar" }} />
       <FestivalRow festival={next} />
     </section>
   );

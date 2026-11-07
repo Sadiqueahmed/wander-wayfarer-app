@@ -36,7 +36,7 @@ const Cultures = () => (
           </Suspense>
         </div>
         <p className="mt-3 text-sm text-muted-foreground">
-          Going for a festival? <Link to="/plan" className="font-medium text-primary hover:underline">Plan a trip around it</Link>.
+          Going for a festival? The <Link to="/festivals" className="font-medium text-primary hover:underline">festival calendar</Link> has dates and a trip planner for each.
         </p>
       </Section>
 
