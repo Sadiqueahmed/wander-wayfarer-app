@@ -15,7 +15,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ShieldCheck, MapPin, Search, ExternalLink, Navigation, Landmark } from "lucide-react";
-import { useMapbox, MAPBOX_STYLE, createPinMarkerEl, createMapSafely } from "@/config/mapbox";
+import { MAPBOX_STYLE, createPinMarkerEl } from "@/config/mapbox";
+import { useMapbox, createMapSafely } from "@/lib/mapbox/gl";
 import MapUnavailable from "@/components/maps/MapUnavailable";
 import type mapboxgl from "mapbox-gl";
 import {

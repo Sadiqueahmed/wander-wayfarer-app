@@ -43,3 +43,13 @@ export function withSafeText<T extends jsPDF>(pdf: T): T {
   pdf.getTextWidth = ((t: string) => width(pdfSafe(t))) as T["getTextWidth"];
   return pdf;
 }
+
+/**
+ * Create a new PDF document with safe text. jsPDF (~130 KB gzipped) is
+ * loaded on first use, so pages with an export button don't download it
+ * until someone actually exports.
+ */
+export async function createSafePdf(): Promise<jsPDF> {
+  const { jsPDF: JsPDF } = await import("jspdf");
+  return withSafeText(new JsPDF());
+}

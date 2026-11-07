@@ -1,21 +1,15 @@
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import mapboxgl from 'mapbox-gl';
+import 'mapbox-gl/dist/mapbox-gl.css';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { MapPin, Layers, PartyPopper, Calendar, X, Route, AlertCircle } from 'lucide-react';
-import {
-  MAPBOX_TOKEN,
-  isMapboxConfigured,
-  MAP_STYLES,
-  NORTHEAST_CENTER,
-  MAPBOX_NOT_CONFIGURED_MESSAGE,
-  createMapSafely,
-  MAP_DEVICE_UNSUPPORTED_MESSAGE,
-} from '@/config/mapbox';
+import { MAPBOX_TOKEN, isMapboxConfigured, MAP_STYLES, NORTHEAST_CENTER, MAPBOX_NOT_CONFIGURED_MESSAGE, MAP_DEVICE_UNSUPPORTED_MESSAGE } from '@/config/mapbox';
+import { createMapSafely } from '@/lib/mapbox/gl';
 
 /* ─── Tribal regions: approximate polygon boundaries ─── */
 const TRIBAL_REGIONS = [

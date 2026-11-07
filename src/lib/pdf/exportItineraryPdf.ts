@@ -1,5 +1,4 @@
-import jsPDF from 'jspdf';
-import { withSafeText } from "@/lib/pdf/safeText";
+import { createSafePdf } from "@/lib/pdf/safeText";
 
 interface ExportOptions {
   includeCoverPage: boolean;
@@ -24,7 +23,7 @@ export const exportItineraryPdf = async (
   options: ExportOptions,
   mapboxToken: string
 ): Promise<void> => {
-  const pdf = withSafeText(new jsPDF());
+  const pdf = await createSafePdf();
   let currentPage = 1;
   const pageHeight = pdf.internal.pageSize.height;
   const pageWidth = pdf.internal.pageSize.width;
