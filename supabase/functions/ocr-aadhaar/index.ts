@@ -98,7 +98,7 @@ serve(guarded({ fn: 'ocr-aadhaar', auth: 'user', dailyLimit: 20, maxBodyBytes: 4
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "google/gemini-2.5-flash",
+        model: "gemini-3.8-flash",
         messages: [
           { role: "system", content: prompt.system },
           {
