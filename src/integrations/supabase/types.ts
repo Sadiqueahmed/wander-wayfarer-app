@@ -10,10 +10,52 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "13.0.4"
   }
   public: {
     Tables: {
+      api_guest_usage: {
+        Row: {
+          count: number
+          day: string
+          fn: string
+          key: string
+        }
+        Insert: {
+          count?: number
+          day?: string
+          fn: string
+          key: string
+        }
+        Update: {
+          count?: number
+          day?: string
+          fn?: string
+          key?: string
+        }
+        Relationships: []
+      }
+      api_usage: {
+        Row: {
+          count: number
+          day: string
+          fn: string
+          user_id: string
+        }
+        Insert: {
+          count?: number
+          day?: string
+          fn: string
+          user_id: string
+        }
+        Update: {
+          count?: number
+          day?: string
+          fn?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       biker_badges: {
         Row: {
           category: string
@@ -50,33 +92,6 @@ export type Database = {
           requirement_type?: string
           requirement_value?: number | null
           slug?: string
-        }
-        Relationships: []
-      }
-      bookmark_collections: {
-        Row: {
-          created_at: string
-          emoji: string
-          id: string
-          name: string
-          updated_at: string
-          user_id: string
-        }
-        Insert: {
-          created_at?: string
-          emoji?: string
-          id?: string
-          name: string
-          updated_at?: string
-          user_id: string
-        }
-        Update: {
-          created_at?: string
-          emoji?: string
-          id?: string
-          name?: string
-          updated_at?: string
-          user_id?: string
         }
         Relationships: []
       }
@@ -121,124 +136,6 @@ export type Database = {
           to_state?: string
         }
         Relationships: []
-      }
-      challenge_participants: {
-        Row: {
-          challenge_id: string
-          completed_at: string | null
-          created_at: string
-          id: string
-          progress: number
-          updated_at: string
-          user_id: string
-        }
-        Insert: {
-          challenge_id: string
-          completed_at?: string | null
-          created_at?: string
-          id?: string
-          progress?: number
-          updated_at?: string
-          user_id: string
-        }
-        Update: {
-          challenge_id?: string
-          completed_at?: string | null
-          created_at?: string
-          id?: string
-          progress?: number
-          updated_at?: string
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "challenge_participants_challenge_id_fkey"
-            columns: ["challenge_id"]
-            isOneToOne: false
-            referencedRelation: "challenges"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      challenges: {
-        Row: {
-          created_at: string
-          description: string | null
-          ends_at: string | null
-          goal_target: number
-          goal_type: string
-          icon: string
-          id: string
-          is_active: boolean
-          reward: string | null
-          slug: string
-          starts_at: string
-          title: string
-          updated_at: string
-        }
-        Insert: {
-          created_at?: string
-          description?: string | null
-          ends_at?: string | null
-          goal_target?: number
-          goal_type?: string
-          icon?: string
-          id?: string
-          is_active?: boolean
-          reward?: string | null
-          slug: string
-          starts_at?: string
-          title: string
-          updated_at?: string
-        }
-        Update: {
-          created_at?: string
-          description?: string | null
-          ends_at?: string | null
-          goal_target?: number
-          goal_type?: string
-          icon?: string
-          id?: string
-          is_active?: boolean
-          reward?: string | null
-          slug?: string
-          starts_at?: string
-          title?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      comment_reactions: {
-        Row: {
-          comment_id: string
-          created_at: string
-          id: string
-          reaction_type: string
-          user_id: string
-        }
-        Insert: {
-          comment_id: string
-          created_at?: string
-          id?: string
-          reaction_type?: string
-          user_id: string
-        }
-        Update: {
-          comment_id?: string
-          created_at?: string
-          id?: string
-          reaction_type?: string
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "comment_reactions_comment_id_fkey"
-            columns: ["comment_id"]
-            isOneToOne: false
-            referencedRelation: "post_comments"
-            referencedColumns: ["id"]
-          },
-        ]
       }
       communities: {
         Row: {
@@ -1203,34 +1100,24 @@ export type Database = {
       }
       post_bookmarks: {
         Row: {
-          collection_id: string | null
           created_at: string
           id: string
           post_id: string
           user_id: string
         }
         Insert: {
-          collection_id?: string | null
           created_at?: string
           id?: string
           post_id: string
           user_id: string
         }
         Update: {
-          collection_id?: string | null
           created_at?: string
           id?: string
           post_id?: string
           user_id?: string
         }
         Relationships: [
-          {
-            foreignKeyName: "post_bookmarks_collection_id_fkey"
-            columns: ["collection_id"]
-            isOneToOne: false
-            referencedRelation: "bookmark_collections"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "post_bookmarks_post_id_fkey"
             columns: ["post_id"]
@@ -1769,6 +1656,27 @@ export type Database = {
         }
         Relationships: []
       }
+      road_scrape_cache: {
+        Row: {
+          data: Json | null
+          fetched_at: string | null
+          id: number
+          refreshing_at: string | null
+        }
+        Insert: {
+          data?: Json | null
+          fetched_at?: string | null
+          id?: number
+          refreshing_at?: string | null
+        }
+        Update: {
+          data?: Json | null
+          fetched_at?: string | null
+          id?: number
+          refreshing_at?: string | null
+        }
+        Relationships: []
+      }
       sos_chat_messages: {
         Row: {
           content: string
@@ -1796,6 +1704,32 @@ export type Database = {
             foreignKeyName: "sos_chat_messages_sos_id_fkey"
             columns: ["sos_id"]
             isOneToOne: false
+            referencedRelation: "sos_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sos_push_log: {
+        Row: {
+          sent_at: string
+          sos_id: string
+          user_id: string
+        }
+        Insert: {
+          sent_at?: string
+          sos_id: string
+          user_id: string
+        }
+        Update: {
+          sent_at?: string
+          sos_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sos_push_log_sos_id_fkey"
+            columns: ["sos_id"]
+            isOneToOne: true
             referencedRelation: "sos_requests"
             referencedColumns: ["id"]
           },
@@ -2394,33 +2328,6 @@ export type Database = {
         }
         Relationships: []
       }
-      user_streaks: {
-        Row: {
-          current_streak: number
-          last_check_in: string | null
-          longest_streak: number
-          total_check_ins: number
-          updated_at: string
-          user_id: string
-        }
-        Insert: {
-          current_streak?: number
-          last_check_in?: string | null
-          longest_streak?: number
-          total_check_ins?: number
-          updated_at?: string
-          user_id: string
-        }
-        Update: {
-          current_streak?: number
-          last_check_in?: string | null
-          longest_streak?: number
-          total_check_ins?: number
-          updated_at?: string
-          user_id?: string
-        }
-        Relationships: []
-      }
       vibe_ratings: {
         Row: {
           comment: string | null
@@ -2521,22 +2428,17 @@ export type Database = {
         Args: { _user_id_1: string; _user_id_2: string }
         Returns: boolean
       }
-      checkin_streak: {
-        Args: never
-        Returns: {
-          current_streak: number
-          last_check_in: string | null
-          longest_streak: number
-          total_check_ins: number
-          updated_at: string
-          user_id: string
-        }
-        SetofOptions: {
-          from: "*"
-          to: "user_streaks"
-          isOneToOne: true
-          isSetofReturn: false
-        }
+      consume_api_quota: {
+        Args: { p_fn: string; p_limit: number; p_user_id: string }
+        Returns: boolean
+      }
+      consume_guest_quota: {
+        Args: { p_fn: string; p_key: string; p_limit: number }
+        Returns: boolean
+      }
+      event_lifecycle: {
+        Args: { end_date: string; start_date: string }
+        Returns: string
       }
       get_post_view_counts: {
         Args: { _post_ids: string[] }
@@ -2602,6 +2504,7 @@ export type Database = {
           entry_fee: string | null
           highlights: string[] | null
           id: string
+          image_credits: Json
           images: string[] | null
           is_featured: boolean | null
           location: string

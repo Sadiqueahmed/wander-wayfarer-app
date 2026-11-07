@@ -22,7 +22,7 @@ Main areas of the app:
 - Destinations (/destinations) — browse and open destination pages.
 - Northeast India (/northeast) — permits, ILP check gates, Road-Watch, local pilots, cultural spotlights, survival mode.
 - Guides (/guides) — long-form traveller guides, and /guides/write to publish your own.
-- Community (/community) — feed, groups, challenges, events, leaderboard, biker rides.
+- Community (/community) — feed, groups, events, biker rides.
 - Profile (/profile) — saved trips, travel diary, garage badges, document vault, permit tracker.
 - Messages (/messages) — direct messages with friends.
 - Saved (/saved) — posts you bookmarked.`,
@@ -138,11 +138,11 @@ Signed-in travellers can publish their own at /guides/write, with a cover image,
   },
   {
     id: 'community',
-    title: 'Community: feed, groups, challenges and events',
+    title: 'Community: feed, groups and events',
     url: '/community',
     body: `Community (/community) is the social side of TripWeave: a chronological feed with photos, videos, moods, locations and polls; hashtags you can tap to filter; reactions and threaded comments; stories that expire; and a "new posts" pill when fresh posts arrive.
 
-There are also groups and topic rooms, weekly travel challenges with progress and rewards, an events calendar with RSVPs, a reach leaderboard, buddy matching by shared interests, and Bikerhood for organising rides. Friend requests, presence dots and the notification bell keep track of activity.`,
+There are also groups and topic rooms, an events calendar with RSVPs, and Bikerhood for organising rides. Friend requests, presence dots and the notification bell keep track of activity.`,
   },
   {
     id: 'profile',

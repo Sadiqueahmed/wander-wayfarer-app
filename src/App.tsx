@@ -36,7 +36,6 @@ const Profile = lazy(() => import("./pages/Profile"));
 const UserProfile = lazy(() => import("./pages/UserProfile"));
 const Messages = lazy(() => import("./pages/Messages"));
 const VendorDashboard = lazy(() => import("./pages/VendorDashboard"));
-const Reputation = lazy(() => import("./pages/Reputation"));
 const SavedPosts = lazy(() => import("./pages/SavedPosts"));
 const Admin = lazy(() => import("./pages/Admin"));
 const NotFound = lazy(() => import("./pages/NotFound"));
@@ -120,7 +119,7 @@ const App = () => {
               <Route path="/user/:userId" element={<UserProfile />} />
               <Route path="/messages" element={<ProtectedRoute><Messages /></ProtectedRoute>} />
               <Route path="/vendor-dashboard" element={<ProtectedRoute><VendorDashboard /></ProtectedRoute>} />
-              <Route path="/reputation" element={<Reputation />} />
+              <Route path="/reputation" element={<Navigate to="/community" replace />} />
               <Route path="/saved" element={<ProtectedRoute><SavedPosts /></ProtectedRoute>} />
               <Route path="/admin" element={<AdminRoute><Admin /></AdminRoute>} />
               
