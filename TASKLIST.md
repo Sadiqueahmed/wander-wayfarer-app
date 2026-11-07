@@ -33,8 +33,9 @@
   - Lazy-load Mapbox, jsPDF and framer-motion; move the Mapbox CSS out of `main.tsx`; add `manualChunks`.
   - Script fonts load only where used.
   - *Done when:* the entry chunk is under 300 KB gzip.
-- [ ] **P0.5 Missing knowledge-base migration** for `kb_documents`, `kb_chunks` and `match_kb_chunks`. Then run `kb-ingest` once with the service key.
-  - *Done when:* a fresh database build supports `assistant-chat`.
+- [x] **P0.5 Missing knowledge-base migration** for `kb_documents`, `kb_chunks` and `match_kb_chunks`. Done 2026-11-07 (PR #9).
+  - Migration `20261107120000_knowledge_base.sql` applied; tables and RPC are now service-role only.
+  - Embeddings were silently broken (retired 768-dim `text-embedding-004` vs a `vector(3072)` column). Switched to `gemini-embedding-2` (`AI_EMBEDDING_MODEL` overrides it); `kb-ingest` re-embedded 76 docs into 77 chunks.
 
 ## Phase 1 — Truth & subtraction
 - [ ] **P1.1 Remove every fake or hardcoded user-facing item** and replace it with a warm EmptyState.
@@ -148,5 +149,5 @@
 
 ## Ongoing data tasks (when the relevant phase comes up)
 - [ ] Review the Nagaland ILP gate coordinates against official district sources.
-- [ ] Verify `GEMINI_API_KEY` is set in Supabase secrets.
+- [x] Verify `GEMINI_API_KEY` is set in Supabase secrets. (Confirmed 2026-11-07: embeddings work live.)
 - [ ] Fix migration-history drift so `db push` is safe again (P10.6).
