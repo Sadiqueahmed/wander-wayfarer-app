@@ -276,7 +276,7 @@ const UserProfile = () => {
                 )}
                 {isOwnProfile && (
                   <Button variant="outline" size="sm" asChild>
-                    <Link to="/profile">Edit Profile</Link>
+                    <Link to="/me">Edit Profile</Link>
                   </Button>
                 )}
               </div>

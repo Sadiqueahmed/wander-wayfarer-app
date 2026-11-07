@@ -22,7 +22,7 @@ const SeasonalOutlookTab = () => {
       <div className="flex items-center justify-between">
         <p className="text-xs font-medium text-muted-foreground">Monthly Travel Forecast</p>
         <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-          <SelectTrigger className="w-24 h-7 text-xs">
+          <SelectTrigger className="w-24 h-7 text-xs" aria-label="Month">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

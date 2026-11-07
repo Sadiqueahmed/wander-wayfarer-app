@@ -17,6 +17,7 @@ import { AnimatedRoutes, HashScroller } from "./components/layout/PageTransition
 import RouteProgress from "./components/layout/RouteProgress";
 import OfflineBanner from "./components/OfflineBanner";
 import AIPlannerRedirect from "./components/routing/AIPlannerRedirect";
+import Redirect from "./components/routing/Redirect";
 
 const PlanTrip = lazy(() => import("./pages/PlanTrip"));
 const CommunityDetail = lazy(() => import("./pages/CommunityDetail"));
@@ -24,6 +25,7 @@ const About = lazy(() => import("./pages/About"));
 const Destinations = lazy(() => import("./pages/Destinations"));
 const DestinationDetail = lazy(() => import("./pages/DestinationDetail"));
 const Stays = lazy(() => import("./pages/Stays"));
+const Road = lazy(() => import("./pages/Road"));
 const OfflineTrips = lazy(() => import("./pages/OfflineTrips"));
 const Northeast = lazy(() => import("./pages/Northeast"));
 const Guides = lazy(() => import("./pages/Guides"));
@@ -110,8 +112,11 @@ const App = () => {
               {/* Retired pages: keep old links working. */}
               <Route path="/ai-planner" element={<AIPlannerRedirect />} />
               <Route path="/about" element={<About />} />
-              <Route path="/destinations" element={<Destinations />} />
-              <Route path="/destinations/:id" element={<DestinationDetail />} />
+              <Route path="/explore" element={<Destinations />} />
+              <Route path="/explore/:id" element={<DestinationDetail />} />
+              <Route path="/destinations" element={<Redirect to="/explore" />} />
+              <Route path="/destinations/:id" element={<Redirect to="/explore/:id" />} />
+              <Route path="/road" element={<Road />} />
               <Route path="/campendium" element={<Navigate to="/stays" replace />} />
               <Route path="/stays" element={<Stays />} />
               <Route path="/offline" element={<OfflineTrips />} />
@@ -123,7 +128,8 @@ const App = () => {
               <Route path="/community/:id" element={<CommunityDetail />} />
               <Route path="/auth" element={<AuthPage />} />
               <Route path="/reset-password" element={<ResetPassword />} />
-              <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+              <Route path="/me" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+              <Route path="/profile" element={<Redirect to="/me" />} />
               <Route path="/user/:userId" element={<UserProfile />} />
               <Route path="/messages" element={<ProtectedRoute><Messages /></ProtectedRoute>} />
               <Route path="/vendor-dashboard" element={<ProtectedRoute><VendorDashboard /></ProtectedRoute>} />

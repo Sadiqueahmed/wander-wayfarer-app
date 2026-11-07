@@ -85,7 +85,7 @@ const RichComposerTrigger = ({ composerInitialText, onComposerClear }: Props) =>
           <QuickAction icon={<MapPin className="h-4 w-4 text-clay" />} label="Location" onClick={() => openWith("location")} />
           <QuickAction icon={<Smile className="h-4 w-4 text-yellow-500" />} label="Feeling" onClick={() => openWith("feeling")} />
           <QuickAction icon={<Route className="h-4 w-4 text-primary" />} label="Trip" onClick={() => setTripOpen(true)} />
-          <Link to="/profile?tab=safety" className="contents">
+          <Link to="/me?tab=safety" className="contents">
             <QuickAction icon={<ShieldAlert className="h-4 w-4 text-destructive" />} label="SOS" />
           </Link>
         </div>

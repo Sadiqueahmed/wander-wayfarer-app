@@ -9,22 +9,23 @@ const Footer = () => {
   const [isLoading, setIsLoading] = useState(false);
 
   const quickLinks = [
-    { name: "Plan Trip", href: "/plan" },
-    { name: "Destinations", href: "/destinations" },
-    { name: "Northeast India", href: "/northeast" },
-    { name: "Guides", href: "/guides" },
+    { name: "Explore", href: "/explore" },
+    { name: "Plan a trip", href: "/plan" },
+    { name: "Stays", href: "/stays" },
     { name: "Community", href: "/community" },
+    { name: "On the road", href: "/road" },
   ];
 
   const explore = [
-    { name: "Stays", href: "/stays" },
-    { name: "Write a Guide", href: "/guides/write" },
-    { name: "Messages", href: "/messages" },
+    { name: "Northeast India", href: "/northeast" },
+    { name: "Guides", href: "/guides" },
+    { name: "Write a guide", href: "/guides/write" },
+    { name: "Offline trips", href: "/offline" },
   ];
 
   const company = [
-    { name: "About Us", href: "/about" },
-    { name: "Profile", href: "/profile" },
+    { name: "About us", href: "/about" },
+    { name: "Profile", href: "/me" },
   ];
 
   const handleNewsletterSubmit = async (e: React.FormEvent) => {
@@ -63,16 +64,16 @@ const Footer = () => {
               </span>
             </Link>
 
-            <p className="text-white/40 text-sm leading-relaxed mb-7 max-w-xs">
+            <p className="text-white/70 text-sm leading-relaxed mb-7 max-w-xs">
               Discover the incredible beauty of Northeast India with AI-powered trip planning.
             </p>
 
             <div className="space-y-3 text-sm">
-              <a href="mailto:sadiqueahmed40@gmail.com" className="flex items-center gap-3 text-white/35 hover:text-primary transition-colors duration-300">
+              <a href="mailto:sadiqueahmed40@gmail.com" className="flex items-center gap-3 text-white/70 hover:text-primary transition-colors duration-300">
                 <div className="w-8 h-8 rounded-lg bg-white/[0.05] flex items-center justify-center"><Mail className="h-3.5 w-3.5 text-primary/70" /></div>
                 sadiqueahmed40@gmail.com
               </a>
-              <div className="flex items-center gap-3 text-white/35">
+              <div className="flex items-center gap-3 text-white/70">
                 <div className="w-8 h-8 rounded-lg bg-white/[0.05] flex items-center justify-center"><MapPin className="h-3.5 w-3.5 text-primary/70" /></div>
                 Guwahati, Assam, India
               </div>
@@ -86,7 +87,7 @@ const Footer = () => {
             { title: "Company", items: company },
           ].map((section) => (
             <div key={section.title} className="lg:col-span-2">
-              <h4 className="text-[11px] font-semibold tracking-[0.2em] uppercase text-white/25 mb-5">
+              <h4 className="text-[11px] font-semibold tracking-[0.2em] uppercase text-white/60 mb-5">
                 {section.title}
               </h4>
               <ul className="space-y-3">
@@ -94,7 +95,7 @@ const Footer = () => {
                   <li key={link.name}>
                     <Link
                       to={link.href}
-                      className="text-sm text-white/40 hover:text-white transition-colors duration-300 inline-flex items-center gap-1 group"
+                      className="text-sm text-white/70 hover:text-white transition-colors duration-300 inline-flex items-center gap-1 group"
                     >
                       {link.name}
                       <ArrowUpRight className="h-3 w-3 opacity-0 -translate-y-0.5 group-hover:opacity-50 group-hover:translate-y-0 transition-all duration-300" />
@@ -107,10 +108,10 @@ const Footer = () => {
 
           {/* Newsletter */}
           <div className="lg:col-span-2">
-            <h4 className="text-[11px] font-semibold tracking-[0.2em] uppercase text-white/25 mb-5">
+            <h4 className="text-[11px] font-semibold tracking-[0.2em] uppercase text-white/60 mb-5">
               Newsletter
             </h4>
-            <p className="text-sm text-white/30 mb-4 leading-relaxed">Weekly travel tips & exclusive deals.</p>
+            <p className="text-sm text-white/70 mb-4 leading-relaxed">Weekly travel tips & exclusive deals.</p>
             <form onSubmit={handleNewsletterSubmit} className="space-y-2.5">
               <input
                 type="email"
@@ -135,7 +136,7 @@ const Footer = () => {
         {/* Bottom bar */}
         <div className="pt-8 border-t border-white/[0.04]">
           <div className="flex flex-col md:flex-row items-center justify-between gap-5">
-            <p className="text-xs text-white/20 text-center md:text-left flex items-center gap-1.5">
+            <p className="text-xs text-white/60 text-center md:text-left flex items-center gap-1.5">
               © {new Date().getFullYear()} TripWeave. All rights reserved.
               <Sparkles className="h-3 w-3 text-primary/50" />
               Made for Indian travellers.

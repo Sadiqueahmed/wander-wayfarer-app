@@ -19,11 +19,12 @@ Main areas of the app:
 - Home (/) — search a destination and start a trip.
 - Plan Trip (/plan) — the full planner: route, stops, day-by-day itinerary, AI itinerary, Trip Co-Pilot, weather, rentals, export and share.
 - Stays (/stays) — homestays, camps and guesthouses on a map and list.
-- Destinations (/destinations) — browse and open destination pages.
+- Explore (/explore) — browse and open destination pages.
+- On the road (/road) — emergency numbers, road conditions and incident reports.
 - Northeast India (/northeast) — permits, ILP check gates, Road-Watch, local pilots, cultural spotlights, survival mode.
 - Guides (/guides) — long-form traveller guides, and /guides/write to publish your own.
 - Community (/community) — feed, groups, events, biker rides.
-- Profile (/profile) — saved trips, travel diary, garage badges, document vault, permit tracker.
+- Profile (/me) — saved trips, travel diary, garage badges, document vault, permit tracker.
 - Messages (/messages) — direct messages with friends.
 - Saved (/saved) — posts you bookmarked.`,
   },
@@ -78,8 +79,8 @@ When it proposes a change it appears as an action card — for example "Add stop
   {
     id: 'save-trips',
     title: 'Saving a trip and opening it again',
-    url: '/profile',
-    body: `Press Save in Plan Trip to store the trip on your account (you need to be signed in). Saved trips appear in your Profile (/profile) under your trips.
+    url: '/me',
+    body: `Press Save in Plan Trip to store the trip on your account (you need to be signed in). Saved trips appear in your Profile (/me) under your trips.
 
 From a saved trip card you can choose "Edit Itinerary" to reopen it in the planner with the route, stops, dates and vehicle details restored, "Preview" to look at the itinerary, or "View Trip" to open its page. Trips can be marked completed, which counts towards your traveller verification.`,
   },
@@ -123,8 +124,8 @@ SOS sends an alert with your location to travellers within about 50 km and opens
   {
     id: 'destinations',
     title: 'Destinations',
-    url: '/destinations',
-    body: `Destinations (/destinations) lists Northeast places with photos, description, best time to visit, entry fee, typical duration, highlights and rating. Filters cover category and featured places, and search matches name or location.
+    url: '/explore',
+    body: `Explore (/explore) lists Northeast places with photos, description, best time to visit, entry fee, typical duration, highlights and rating. Filters cover category and featured places, and search matches name or location.
 
 A destination page shows nearby places within about 100 km and a "Plan Visit" action that opens the planner with that destination pre-filled.`,
   },
@@ -147,8 +148,8 @@ There are also groups and topic rooms, an events calendar with RSVPs, and Bikerh
   {
     id: 'profile',
     title: 'Profile, badges and travel diary',
-    url: '/profile',
-    body: `Your Profile (/profile) holds a stats bar, your saved and completed trips, your Digital Travel Diary (day-by-day reflections with photos, which can be published as a guide), My Garage with fifteen rider badges, vibe ratings from travel companions, interest tags used for buddy matching, and your document vault and permit tracker.
+    url: '/me',
+    body: `Your Profile (/me) holds a stats bar, your saved and completed trips, your Digital Travel Diary (day-by-day reflections with photos, which can be published as a guide), My Garage with fifteen rider badges, vibe ratings from travel companions, interest tags used for buddy matching, and your document vault and permit tracker.
 
 Verified Traveler status is awarded automatically after three completed trips. Avatars use your uploaded photo, then Gravatar, then a letter avatar.`,
   },

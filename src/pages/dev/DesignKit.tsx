@@ -80,7 +80,7 @@ const DesignKit = () => {
         </div>
       </Section>
 
-      <Section id="places" eyebrow="PlaceCard" title="Places" link={{ to: "/destinations", label: "See all" }}>
+      <Section id="places" eyebrow="PlaceCard" title="Places" link={{ to: "/explore", label: "See all" }}>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <PlaceCard
             name="Ziro Valley"
@@ -90,12 +90,12 @@ const DesignKit = () => {
             description="Pine-ringed rice fields, home of the Apatani people."
             image={photo("Ziro Valley", "Green rice fields in Ziro Valley")}
             trust="verified"
-            to="/destinations"
+            to="/explore"
             actions={<Button size="sm" variant="outline">Add to trip</Button>}
           />
-          <PlaceCard name="A viewpoint a rider added" region="Nagaland" kind="Viewpoint" trust="community" to="/destinations" />
+          <PlaceCard name="A viewpoint a rider added" region="Nagaland" kind="Viewpoint" trust="community" to="/explore" />
           <div className="space-y-3">
-            <PlaceCard layout="row" name="Tawang Monastery" region="Arunachal Pradesh" kind="Monastery" image={photo("Tawang", "Tawang monastery")} trust="verified" to="/destinations" />
+            <PlaceCard layout="row" name="Tawang Monastery" region="Arunachal Pradesh" kind="Monastery" image={photo("Tawang", "Tawang monastery")} trust="verified" to="/explore" />
             <PlaceCard layout="row" name="Pending spot" region="Meghalaya" kind="Waterfall" trust="pending" />
           </div>
         </div>

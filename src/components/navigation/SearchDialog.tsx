@@ -1,0 +1,181 @@
+/**
+ * Global search (⌘K / Ctrl+K). Jumps to a section of the app or to a real
+ * place from the destinations table. Keyboard: ↑ ↓ to move, Enter to open.
+ */
+import { useEffect, useId, useMemo, useRef, useState, type ElementType } from "react";
+import { useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { CornerDownLeft, Loader2, MapPin, Search } from "lucide-react";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { supabase } from "@/integrations/supabase/client";
+import { PRIMARY_NAV, HOME, ME } from "@/config/navigation";
+import { cn } from "@/lib/utils";
+
+interface Result {
+  id: string;
+  label: string;
+  hint?: string;
+  icon: ElementType;
+  href: string;
+  group: "Places" | "Go to";
+}
+
+const PAGES: Result[] = [HOME, ...PRIMARY_NAV, ME].map((item) => ({
+  id: `page:${item.href}`,
+  label: item.label,
+  icon: item.icon,
+  href: item.href,
+  group: "Go to" as const,
+}));
+
+/** Strips characters that would change the meaning of a PostgREST ilike filter. */
+const clean = (q: string) => q.replace(/[%_,()*\\]/g, " ").trim();
+
+function useDebounced<T>(value: T, ms: number): T {
+  const [v, setV] = useState(value);
+  useEffect(() => {
+    const t = setTimeout(() => setV(value), ms);
+    return () => clearTimeout(t);
+  }, [value, ms]);
+  return v;
+}
+
+interface SearchDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+const SearchDialog = ({ open, onOpenChange }: SearchDialogProps) => {
+  const navigate = useNavigate();
+  const [query, setQuery] = useState("");
+  const [active, setActive] = useState(0);
+  const listId = useId();
+  const listRef = useRef<HTMLUListElement>(null);
+  const term = clean(useDebounced(query, 200));
+
+  useEffect(() => {
+    if (!open) {
+      setQuery("");
+      setActive(0);
+    }
+  }, [open]);
+
+  const { data: places = [], isFetching } = useQuery({
+    queryKey: ["global-search", term],
+    enabled: open && term.length >= 2,
+    staleTime: 5 * 60 * 1000,
+    queryFn: async (): Promise<Result[]> => {
+      const { data, error } = await supabase
+        .from("destinations")
+        .select("id, name, location, state")
+        .or(`name.ilike.%${term}%,location.ilike.%${term}%,state.ilike.%${term}%`)
+        .order("is_featured", { ascending: false })
+        .limit(8);
+      if (error) throw error;
+      return (data ?? []).map((d) => ({
+        id: `place:${d.id}`,
+        label: d.name,
+        hint: d.state || d.location,
+        icon: MapPin,
+        href: `/explore/${d.id}`,
+        group: "Places" as const,
+      }));
+    },
+  });
+
+  const results = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const pages = q ? PAGES.filter((p) => p.label.toLowerCase().includes(q)) : PAGES;
+    return [...(term.length >= 2 ? places : []), ...pages];
+  }, [query, places, term]);
+
+  useEffect(() => setActive(0), [results.length]);
+
+  useEffect(() => {
+    listRef.current?.querySelector<HTMLElement>(`[data-index="${active}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [active]);
+
+  const go = (r: Result | undefined) => {
+    if (!r) return;
+    onOpenChange(false);
+    navigate(r.href);
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setActive((i) => Math.min(i + 1, results.length - 1));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setActive((i) => Math.max(i - 1, 0));
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      go(results[active]);
+    }
+  };
+
+  const showEmpty = term.length >= 2 && !isFetching && results.length === 0;
+  let lastGroup: string | null = null;
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="top-[12vh] max-w-lg translate-y-0 gap-0 overflow-hidden p-0 [&>button]:hidden">
+        <DialogTitle className="sr-only">Search TripWeave</DialogTitle>
+        <div className="flex items-center gap-2 border-b border-border px-4">
+          <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <input
+            autoFocus
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={onKeyDown}
+            placeholder="Search places or jump to a section"
+            role="combobox"
+            aria-expanded="true"
+            aria-controls={listId}
+            aria-activedescendant={results[active] ? `${listId}-${active}` : undefined}
+            aria-label="Search"
+            className="h-12 flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
+          />
+          {isFetching && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" aria-label="Searching" />}
+          <kbd className="hidden rounded border border-border px-1.5 text-[10px] text-muted-foreground sm:inline">Esc</kbd>
+        </div>
+        <ul ref={listRef} id={listId} role="listbox" aria-label="Results" className="max-h-[50vh] overflow-y-auto p-2">
+          {results.map((r, i) => {
+            const header = r.group !== lastGroup ? r.group : null;
+            lastGroup = r.group;
+            const Icon = r.icon;
+            return (
+              <li key={r.id} role="presentation">
+                {header && (
+                  <p className="px-2 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground" aria-hidden="true">
+                    {header}
+                  </p>
+                )}
+                <div
+                  id={`${listId}-${i}`}
+                  data-index={i}
+                  role="option"
+                  aria-selected={i === active}
+                  onMouseMove={() => setActive(i)}
+                  onClick={() => go(r)}
+                  className={cn(
+                    "flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-sm",
+                    i === active ? "bg-muted text-foreground" : "text-foreground",
+                  )}
+                >
+                  <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  <span className="min-w-0 flex-1 truncate">{r.label}</span>
+                  {r.hint && <span className="truncate text-xs text-muted-foreground">{r.hint}</span>}
+                  {i === active && <CornerDownLeft className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />}
+                </div>
+              </li>
+            );
+          })}
+          {showEmpty && <li className="px-2 py-6 text-center text-sm text-muted-foreground">No places match “{query.trim()}”.</li>}
+        </ul>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+export default SearchDialog;
