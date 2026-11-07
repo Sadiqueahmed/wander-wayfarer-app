@@ -16,7 +16,7 @@ import type { ExplorePlace } from "@/hooks/useExplorePlaces";
 const SOURCE_ID = "explore-places";
 
 /** `slug` opens the place page. */
-type PinProps = { slug: string; name: string; meta: string };
+type PinProps = { slug: string; name: string; meta: string; community: boolean };
 
 function toGeoJSON(places: ExplorePlace[]): FeatureCollection<Point, PinProps> {
   return {
@@ -29,7 +29,10 @@ function toGeoJSON(places: ExplorePlace[]): FeatureCollection<Point, PinProps> {
         properties: {
           slug: p.slug,
           name: p.name,
-          meta: [placeTypeLabel(p.category), p.state].filter(Boolean).join(" · "),
+          meta: [placeTypeLabel(p.category), p.state, p.verification === "community" ? "Community-added" : null]
+            .filter(Boolean)
+            .join(" · "),
+          community: p.verification === "community",
         },
       })),
   };
@@ -126,7 +129,8 @@ const ExploreMap = ({ places, onOpen }: Props) => {
         source: SOURCE_ID,
         filter: ["!", ["has", "point_count"]],
         paint: {
-          "circle-color": EARTH.amber,
+          // Community-added, unverified places get a river-blue pin.
+          "circle-color": ["case", ["get", "community"], EARTH.river, EARTH.amber],
           "circle-radius": 7,
           "circle-stroke-width": 2.5,
           "circle-stroke-color": EARTH.paper,

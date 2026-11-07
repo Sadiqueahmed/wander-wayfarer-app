@@ -115,10 +115,24 @@
   - "Add to an *existing* trip" waits for P4.1: trip stops live inside `trips.trip_data`. Today the button opens `/plan?to=<place>` (prefill lands in P4.5).
   - Checked: 4 pages × light/dark × 1280/375, with scroll-revealed sections shown first. No horizontal scroll, no page errors, and axe finds nothing on the page itself. One shared-header item, `label-content-name-mismatch` on the logo link and a header element, shows on every page (P10.5). Tests for `isUuid`, `placePath`, `ratingSummary` and `visitedLabel`.
   - For P3.3: generated types make `slug` required on insert. Leave it out (the trigger fills it) by casting, or pass the name. The trigger turns an empty-string slug into `place`, so never send `""`.
-- [ ] **P3.3 Community-added places, end to end.**
-  - Add from a map pin or from search.
-  - Shown as "Community-added, unverified" until confirmations come in.
-  - Admin queue.
+- [x] **P3.3 Community-added places, end to end.** Done 2026-11-07.
+  - **Add** at `/explore/add` (sign-in required). Find the place by search, tap the map or use "I'm here now", then drag the pin to fine-tune. A search pick fills in the state and area from its own address; a dropped pin uses a lookup. Fields: name, type, state, area, description (20–600), best months, rider-friendly. If places are already listed within 3 km, it asks "Is it one of these?".
+  - **Entry points:** the "Add a place" button on Explore; Explore search with no match ("Add <name>"); ⌘K search ("Add <name> as a new place").
+  - **Trust:** a new place shows straight away with the "Community-added, unverified" badge, a river-blue pin with a map legend, and a panel on its page: who added it and "n of 3 rider confirmations". Other signed-in riders press "I've been here, it's real" (and can undo). At 3 confirmations it becomes verified ("Added by X and confirmed by riders").
+  - **Admin:** a new Places tab on `/admin` lists rider-added places, unverified first, with a count badge, the contributor, confirmations and a location link. Admins can mark verified or unverified, or delete.
+  - Migration `20261107200000_community_places.sql` applied:
+    - `destinations.added_by / verification / confirmations / verified_at`, plus `place_confirmations`.
+    - The `guard_community_place()` trigger:
+      - Rider inserts are always community, unfeatured, unrated and credited to the rider.
+      - It refuses phone numbers, pins outside the Northeast box, non-NE states, and the same name within ~2 km (it returns the existing slug).
+      - 5 places per rider per day.
+    - Admin insert, update and delete policies.
+    - Confirmations: no self-confirming, community places only, and 3 confirmations verify the place.
+    - Reserved slugs (`add`, `new`, `edit`, `map`), and `slug` now defaults to `''` (built from the name).
+  - Tested on production in a rolled-back block: every rule above, plus anon refused and riders unable to edit or delete places. Production is unchanged.
+  - Browser checks: add page, community and confirmed place pages, Explore with search, and Explore. Light and dark at 1280 and 375, signed in (fake session, community rows faked in responses): no horizontal scroll, no page errors, and axe finds nothing new. The shared-header `label-content-name-mismatch` also covers the signed-in account menu (P10.5). The form was tested end to end with the insert intercepted. Tests for the bounds, address parsing, phone check and error messages.
+  - Assistant help content covers place pages, reviews and adding places (re-run `kb-ingest` after the function deploy).
+  - Not yet: photos on rider-added places (needs uploads and credits), and corrections or "still here?" (P8.3 / later). Reporting a bad place goes through admin removal until P6.5.
 - [ ] **P3.4 Festival calendar page** (`northeast_events`) with "Plan a trip around this".
 - [ ] **P3.5 State guides (8):** permits, best season, road notes, must-sees.
 - [ ] **P3.6 Tribes & Cultures hub.**

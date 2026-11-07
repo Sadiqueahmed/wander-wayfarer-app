@@ -18,6 +18,7 @@ type Row = Pick<
   | "images"
   | "image_credits"
   | "coordinates"
+  | "verification"
 >;
 
 export interface ExplorePlace extends Omit<Row, "coordinates"> {
@@ -32,7 +33,7 @@ export function useExplorePlaces() {
     queryFn: async (): Promise<ExplorePlace[]> => {
       const { data, error } = await supabase
         .from("destinations")
-        .select("id, slug, name, location, state, category, description, best_time, biker_friendly, is_featured, images, image_credits, coordinates")
+        .select("id, slug, name, location, state, category, description, best_time, biker_friendly, is_featured, images, image_credits, coordinates, verification")
         .order("is_featured", { ascending: false, nullsFirst: false })
         .order("name");
       if (error) throw error;

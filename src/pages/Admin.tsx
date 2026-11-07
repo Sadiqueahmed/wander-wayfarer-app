@@ -7,6 +7,7 @@
  * only reachable through <AdminRoute>.
  */
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
 import { toast } from "sonner";
@@ -21,6 +22,7 @@ import {
   Phone,
   RotateCcw,
   Construction,
+  Mountain,
   Trash2,
   X,
 } from "lucide-react";
@@ -43,13 +45,15 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { stayKeys } from "@/hooks/useStays";
 import { NETWORK_LABELS, STAY_TYPES, type NetworkReliability, type StayType } from "@/types/stay";
+import { CONFIRMATIONS_TO_VERIFY, parsePoint, placePath, placeTypeLabel } from "@/lib/places";
 import { cn } from "@/lib/utils";
 
 type StayRow = Tables<"stays">;
 type PinRow = Tables<"pit_stops">;
 type ReportRow = Tables<"road_reports">;
 type StayStatus = "pending" | "verified" | "rejected";
-type Section = "stays" | "pins" | "reports";
+type Section = "stays" | "places" | "pins" | "reports";
+type PlaceRow = Tables<"destinations">;
 
 const INK = "hsl(var(--foreground))";
 const MUTED = "hsl(var(--muted-foreground))";
@@ -63,6 +67,8 @@ const adminKeys = {
   stays: (s: StayStatus) => ["admin", "stays", s] as const,
   pendingCount: ["admin", "stays", "pending-count"] as const,
   pins: ["admin", "pins"] as const,
+  places: ["admin", "places"] as const,
+  unverifiedPlaces: ["admin", "places", "unverified-count"] as const,
   reports: ["admin", "reports"] as const,
 };
 
@@ -82,6 +88,38 @@ function usePendingCount() {
     queryKey: adminKeys.pendingCount,
     queryFn: async () => {
       const { count, error } = await supabase.from("stays").select("id", { count: "exact", head: true }).eq("status", "pending");
+      if (error) throw error;
+      return count ?? 0;
+    },
+  });
+}
+
+/** Places riders added (P3.3), unverified first. Team-added places aren't moderated here. */
+function useCommunityPlaces() {
+  return useQuery({
+    queryKey: adminKeys.places,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("destinations")
+        .select("*")
+        .not("added_by", "is", null)
+        .order("verification", { ascending: true })
+        .order("created_at", { ascending: false })
+        .limit(200);
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+function useUnverifiedPlaceCount() {
+  return useQuery({
+    queryKey: adminKeys.unverifiedPlaces,
+    queryFn: async () => {
+      const { count, error } = await supabase
+        .from("destinations")
+        .select("id", { count: "exact", head: true })
+        .eq("verification", "community");
       if (error) throw error;
       return count ?? 0;
     },
@@ -125,6 +163,8 @@ function useModerate() {
       qc.invalidateQueries({ queryKey: stayKeys.all });
       qc.invalidateQueries({ queryKey: ["pit-stops"] });
       qc.invalidateQueries({ queryKey: ["road-reports"] });
+      qc.invalidateQueries({ queryKey: ["explore", "places"] });
+      qc.invalidateQueries({ queryKey: ["place"] });
     },
     onError: (err) => toast.error(err instanceof Error ? err.message : "Action failed"),
   });
@@ -322,6 +362,92 @@ function StaysSection() {
   );
 }
 
+function PlacesSection() {
+  const { data, isLoading, error } = useCommunityPlaces();
+  const moderate = useModerate();
+  const contributorIds = [...new Set((data ?? []).map((p) => p.added_by!))].sort();
+  const { data: names = {} } = useQuery({
+    queryKey: ["admin", "places", "contributors", contributorIds],
+    enabled: contributorIds.length > 0,
+    queryFn: async (): Promise<Record<string, string | null>> => {
+      const { data: rows, error: err } = await supabase.from("profiles").select("user_id, full_name").in("user_id", contributorIds);
+      if (err) throw err;
+      return Object.fromEntries((rows ?? []).map((r) => [r.user_id, r.full_name]));
+    },
+  });
+
+  if (isLoading) return <Loading />;
+  if (error) return <LoadError error={error} />;
+  if (!data?.length) return <Empty>No rider-added places yet.</Empty>;
+
+  return (
+    <div className="space-y-4">
+      {data.map((p: PlaceRow) => {
+        const unverified = p.verification === "community";
+        const pt = parsePoint(p.coordinates);
+        return (
+          <Card key={p.id}>
+            <div className="min-w-0">
+              <h3 className="flex items-center gap-1.5 text-base font-semibold" style={{ color: INK }}>
+                <Link to={placePath(p)} className="hover:underline">
+                  {p.name}
+                </Link>
+                {!unverified && <BadgeCheck className="h-4 w-4 text-safe" aria-label="Verified" />}
+              </h3>
+              <Meta>
+                <span>{placeTypeLabel(p.category)}</span>·<span>{p.location}</span>
+                ·<span>added {ago(p.created_at)}{names[p.added_by!] ? ` by ${names[p.added_by!]}` : ""}</span>
+                ·
+                <span className="font-mono tabular-nums">
+                  {unverified ? `${p.confirmations}/${CONFIRMATIONS_TO_VERIFY} confirmations` : "verified"}
+                </span>
+              </Meta>
+            </div>
+            {p.description && <p className="text-sm leading-relaxed" style={{ color: "hsl(var(--foreground) / 0.8)" }}>{p.description}</p>}
+            <Meta>
+              {pt && (
+                <a href={mapLink(pt[1], pt[0])} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline">
+                  <MapPin className="h-3 w-3" /> Check location
+                </a>
+              )}
+              {p.best_time && <span>Best: {p.best_time}</span>}
+              {p.biker_friendly && <span>Rider-friendly</span>}
+            </Meta>
+            <div className="flex flex-wrap gap-2 pt-1">
+              <Button
+                size="sm"
+                variant={unverified ? "default" : "outline"}
+                disabled={moderate.isPending}
+                onClick={() =>
+                  moderate.mutate(
+                    () =>
+                      supabase
+                        .from("destinations")
+                        .update({ verification: unverified ? "verified" : "community" }, { count: "exact" })
+                        .eq("id", p.id),
+                    { onSuccess: () => toast.success(unverified ? "Marked verified" : "Back to unverified") },
+                  )
+                }
+              >
+                <BadgeCheck className="h-4 w-4" /> {unverified ? "Mark verified" : "Unverify"}
+              </Button>
+              <ConfirmDelete
+                what={`"${p.name}"`}
+                disabled={moderate.isPending}
+                onConfirm={() =>
+                  moderate.mutate(() => supabase.from("destinations").delete({ count: "exact" }).eq("id", p.id), {
+                    onSuccess: () => toast.success("Place removed"),
+                  })
+                }
+              />
+            </div>
+          </Card>
+        );
+      })}
+    </div>
+  );
+}
+
 function PinsSection() {
   const { data, isLoading, error } = usePins();
   const moderate = useModerate();
@@ -447,6 +573,7 @@ function ReportsSection() {
 
 const SECTIONS: Array<{ key: Section; label: string; icon: React.ElementType }> = [
   { key: "stays", label: "Stays", icon: Home },
+  { key: "places", label: "Places", icon: Mountain },
   { key: "pins", label: "Pins", icon: MapPin },
   { key: "reports", label: "Road reports", icon: Construction },
 ];
@@ -454,6 +581,7 @@ const SECTIONS: Array<{ key: Section; label: string; icon: React.ElementType }> 
 const Admin = () => {
   const [section, setSection] = useState<Section>("stays");
   const { data: pending } = usePendingCount();
+  const { data: unverifiedPlaces } = useUnverifiedPlaceCount();
 
   return (
     <div className="min-h-screen" style={{ background: "hsl(var(--background))" }}>
@@ -465,8 +593,8 @@ const Admin = () => {
             Review submissions
           </h1>
           <p className="mt-1 text-sm" style={{ color: MUTED }}>
-            Stays go live only after you approve them. Pins and road reports are public as soon as they're added; remove
-            anything wrong.
+            Stays go live only after you approve them. Places, pins and road reports are public as soon as they're added;
+            remove anything wrong. A rider-added place is verified when you mark it or {CONFIRMATIONS_TO_VERIFY} other riders confirm it.
           </p>
         </div>
 
@@ -485,6 +613,11 @@ const Admin = () => {
               }}
             >
               <Icon className="h-4 w-4" /> {label}
+              {key === "places" && !!unverifiedPlaces && (
+                <span className="ml-1 rounded-full px-1.5 text-[11px] font-mono tabular-nums text-white" style={{ background: "hsl(var(--brand))" }}>
+                  {unverifiedPlaces}
+                </span>
+              )}
               {key === "stays" && !!pending && (
                 <span className="ml-1 rounded-full px-1.5 text-[11px] font-mono tabular-nums text-white" style={{ background: "hsl(var(--brand))" }}>
                   {pending}
@@ -495,6 +628,7 @@ const Admin = () => {
         </div>
 
         {section === "stays" && <StaysSection />}
+        {section === "places" && <PlacesSection />}
         {section === "pins" && <PinsSection />}
         {section === "reports" && <ReportsSection />}
       </div>

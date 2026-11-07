@@ -361,9 +361,11 @@ export type Database = {
       }
       destinations: {
         Row: {
+          added_by: string | null
           best_time: string | null
           biker_friendly: boolean | null
           category: string
+          confirmations: number
           coordinates: unknown
           created_at: string
           description: string | null
@@ -382,11 +384,15 @@ export type Database = {
           slug: string
           state: string | null
           updated_at: string
+          verification: string
+          verified_at: string | null
         }
         Insert: {
+          added_by?: string | null
           best_time?: string | null
           biker_friendly?: boolean | null
           category: string
+          confirmations?: number
           coordinates?: unknown
           created_at?: string
           description?: string | null
@@ -402,14 +408,18 @@ export type Database = {
           name: string
           rating?: number | null
           review_count?: number | null
-          slug: string
+          slug?: string
           state?: string | null
           updated_at?: string
+          verification?: string
+          verified_at?: string | null
         }
         Update: {
+          added_by?: string | null
           best_time?: string | null
           biker_friendly?: boolean | null
           category?: string
+          confirmations?: number
           coordinates?: unknown
           created_at?: string
           description?: string | null
@@ -428,8 +438,18 @@ export type Database = {
           slug?: string
           state?: string | null
           updated_at?: string
+          verification?: string
+          verified_at?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "destinations_added_by_fkey"
+            columns: ["added_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
       }
       direct_messages: {
         Row: {
@@ -1100,6 +1120,39 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      place_confirmations: {
+        Row: {
+          created_at: string
+          destination_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          destination_id: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          destination_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "place_confirmations_destination_id_fkey"
+            columns: ["destination_id"]
+            isOneToOne: false
+            referencedRelation: "destinations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "place_confirmations_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
       }
       place_reviews: {
         Row: {
@@ -2544,9 +2597,11 @@ export type Database = {
       nearby_destinations: {
         Args: { _destination_id: string; _radius_km?: number }
         Returns: {
+          added_by: string | null
           best_time: string | null
           biker_friendly: boolean | null
           category: string
+          confirmations: number
           coordinates: unknown
           created_at: string
           description: string | null
@@ -2565,6 +2620,8 @@ export type Database = {
           slug: string
           state: string | null
           updated_at: string
+          verification: string
+          verified_at: string | null
         }[]
         SetofOptions: {
           from: "*"

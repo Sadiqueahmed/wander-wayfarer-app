@@ -5,7 +5,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type ElementType } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { CornerDownLeft, Loader2, MapPin, Search } from "lucide-react";
+import { CornerDownLeft, Loader2, MapPin, Plus, Search } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { PRIMARY_NAV, HOME, ME } from "@/config/navigation";
@@ -87,8 +87,22 @@ const SearchDialog = ({ open, onOpenChange }: SearchDialogProps) => {
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
     const pages = q ? PAGES.filter((p) => p.label.toLowerCase().includes(q)) : PAGES;
-    return [...(term.length >= 2 ? places : []), ...pages];
-  }, [query, places, term]);
+    // Search is how riders look for offbeat places: offer to add one we don't have.
+    const addPlace: Result[] =
+      term.length >= 2 && !isFetching && !places.some((p) => p.label.toLowerCase() === term.toLowerCase())
+        ? [
+            {
+              id: "add-place",
+              label: `Add "${query.trim()}" as a new place`,
+              hint: "Put it on the map",
+              icon: Plus,
+              href: `/explore/add?name=${encodeURIComponent(query.trim())}`,
+              group: "Places" as const,
+            },
+          ]
+        : [];
+    return [...(term.length >= 2 ? places : []), ...addPlace, ...pages];
+  }, [query, places, term, isFetching]);
 
   useEffect(() => setActive(0), [results.length]);
 
