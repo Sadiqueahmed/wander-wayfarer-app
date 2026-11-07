@@ -4,7 +4,7 @@ import path from "path";
 import { VitePWA } from "vite-plugin-pwa";
 
 // https://vitejs.dev/config/
-export default defineConfig(() => ({
+export default defineConfig(({ mode }) => ({
   server: {
     host: "::",
     port: 8080,
@@ -132,6 +132,8 @@ export default defineConfig(() => ({
       },
     }),
   ].filter(Boolean),
+  // Production builds drop console.log/debug/info calls (warn and error stay).
+  esbuild: mode === "production" ? { pure: ["console.log", "console.debug", "console.info"] } : undefined,
   build: {
     rollupOptions: {
       output: {

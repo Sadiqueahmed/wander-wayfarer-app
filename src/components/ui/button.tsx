@@ -20,7 +20,7 @@ const buttonVariants = cva(
         ghost: "hover:bg-primary/[0.07] hover:text-foreground",
         link: "text-primary underline-offset-4 hover:underline active:scale-100",
         gradient:
-          "btn-shimmer overflow-hidden text-white bg-[linear-gradient(135deg,hsl(var(--aurora-1)),hsl(var(--aurora-2)))] shadow-[var(--shadow-primary)] hover:-translate-y-0.5 hover:shadow-[0_10px_30px_hsl(var(--aurora-2)/0.35)]",
+          "btn-shimmer overflow-hidden text-white bg-primary shadow-[var(--shadow-primary)] hover:-translate-y-0.5 hover:shadow-[var(--shadow-lg)]",
         glass:
           "glass text-foreground hover:bg-background/80 hover:shadow-[var(--shadow-md)]",
       },

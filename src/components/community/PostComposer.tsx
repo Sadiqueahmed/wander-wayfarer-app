@@ -353,7 +353,7 @@ const PostComposer = ({ initialText = "", onClear, communityId, initialMode }: P
             </div>
           </div>
           <Button
-            className="gradient-hero text-primary-foreground"
+            className="bg-primary text-primary-foreground"
             onClick={handleSubmit}
             disabled={(!content.trim() && selectedFiles.length === 0 && videoFiles.length === 0) || createPost.isPending}
           >

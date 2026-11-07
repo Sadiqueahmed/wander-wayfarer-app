@@ -110,10 +110,10 @@ const Header = () => {
 
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2.5 group" aria-label="TripWeave home">
-            <span className="flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-br from-primary to-[hsl(var(--aurora-2))] text-primary-foreground font-display text-lg shadow-glow transition-all duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:shadow-glow-lg group-hover:rotate-[-8deg] group-hover:scale-105">
+            <span className="flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-br from-primary to-clay text-primary-foreground font-display text-lg shadow-glow transition-all duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:shadow-glow-lg group-hover:rotate-[-8deg] group-hover:scale-105">
               T
             </span>
-            <span className={cn("text-xl font-semibold tracking-tight transition-all duration-300", onDark ? "text-white" : "text-foreground group-hover:text-gradient-warm")}>
+            <span className={cn("text-xl font-semibold tracking-tight transition-all duration-300", onDark ? "text-white" : "text-foreground group-hover:text-primary")}>
               TripWeave
             </span>
           </Link>

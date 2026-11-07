@@ -220,7 +220,7 @@ const ProfileSettings = ({ user, profile, onProfileUpdate }: ProfileSettingsProp
         </CardContent>
       </Card>
 
-      <Button type="submit" className="w-full gradient-hero text-white border-0" disabled={saving}>
+      <Button type="submit" className="w-full bg-primary text-white border-0" disabled={saving}>
         {saving ? (
           <><Loader2 className="h-4 w-4 animate-spin mr-2" /> Saving…</>
         ) : (

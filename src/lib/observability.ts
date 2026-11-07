@@ -70,6 +70,7 @@ export function recordError(message: string, stack?: string) {
 
 export function recordRealtime(channel: string, status: string) {
   push(REALTIME_KEY, { channel, status, at: new Date().toISOString() } as RealtimeEvent, 100);
+  // eslint-disable-next-line no-console
   if (import.meta.env.DEV) console.debug(`[realtime] ${channel} → ${status}`);
 }
 

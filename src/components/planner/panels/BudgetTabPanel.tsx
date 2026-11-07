@@ -30,7 +30,7 @@ export default function BudgetTabPanel({
         <Button
           onClick={onGenerate}
           disabled={generatingBudget || waypointCount < 1}
-          className="w-full mb-4 gradient-hero text-white border-0"
+          className="w-full mb-4 bg-primary text-white border-0"
         >
           {generatingBudget ? (
             <>

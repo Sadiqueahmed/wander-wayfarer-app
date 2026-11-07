@@ -183,7 +183,7 @@ export default function TripSettingsPanel({
                 <Zap className="h-3 w-3 text-emerald-500" />
                 Estimated Fuel
               </span>
-              <span className="font-bold text-gradient-cool text-lg tabular-nums">
+              <span className="font-bold text-river text-lg tabular-nums">
                 ₹{calculateFuelCost().toLocaleString()}
               </span>
             </div>
@@ -196,7 +196,7 @@ export default function TripSettingsPanel({
             onClick={onOptimize}
             disabled={optimizing || saving}
             aria-disabled={!canOptimizeRoute}
-            className={`flex-1 rounded-xl bg-gradient-to-r from-primary to-orange-400 text-white border-0 shadow-md hover:shadow-lg hover:shadow-primary/20 transition-all duration-300 btn-shimmer ${!canOptimizeRoute ? 'opacity-50 cursor-not-allowed' : ''}`}
+            className={`flex-1 rounded-xl bg-gradient-to-r from-primary to-amber-400 text-white border-0 shadow-md hover:shadow-lg hover:shadow-primary/20 transition-all duration-300 btn-shimmer ${!canOptimizeRoute ? 'opacity-50 cursor-not-allowed' : ''}`}
             title={!canOptimizeRoute ? "All selected stops need valid coordinates before optimization" : "AI-powered route optimization for efficiency"}
           >
             {optimizing ? (

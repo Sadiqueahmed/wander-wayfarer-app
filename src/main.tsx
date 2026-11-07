@@ -12,7 +12,7 @@ registerSW({
     // Could show a toast here; auto-updates on next load
   },
   onOfflineReady() {
-    console.log('[TripWeave] App is ready to work offline');
+    // Nothing to show yet: the app works offline from here on.
   },
 });
 

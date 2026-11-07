@@ -259,7 +259,7 @@ const AuthPage = () => {
       <main className="relative overflow-hidden">
         {/* Aurora background */}
         <div className="absolute inset-0 pointer-events-none">
-          <div className="absolute inset-0 aurora-bg opacity-60" />
+          <div className="absolute inset-0 bg-background opacity-60" />
           <div className="planner-hero-grain" />
         </div>
 
@@ -275,7 +275,7 @@ const AuthPage = () => {
                 <h1 className="text-4xl xl:text-5xl font-display font-bold tracking-tight text-foreground leading-[1.15]">
                   Eight states most people
                   <br />
-                  never <em className="text-gradient-warm font-display italic">think</em> to visit.
+                  never <em className="text-primary font-display italic">think</em> to visit.
                 </h1>
                 <p className="text-lg text-muted-foreground max-w-md leading-relaxed">
                   Plan bespoke itineraries, get Inner Line Permits handled, and explore the untouched corners of India's northeast.
@@ -306,7 +306,7 @@ const AuthPage = () => {
               <div className="text-center mb-8 lg:hidden">
                 <div className="flex items-center justify-center space-x-2 mb-4">
                   <Globe className="h-8 w-8 text-primary" />
-                  <span className="text-2xl font-bold text-gradient-warm">
+                  <span className="text-2xl font-bold text-primary">
                     TripWeave
                   </span>
                 </div>

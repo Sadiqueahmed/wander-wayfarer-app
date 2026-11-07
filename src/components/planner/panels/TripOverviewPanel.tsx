@@ -25,7 +25,7 @@ export default function TripOverviewPanel({
       {/* Header */}
       <div className="p-4 border-b border-border/30">
         <div className="flex items-center gap-2">
-          <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-violet-500 to-purple-400 flex items-center justify-center">
+          <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-river to-river-light flex items-center justify-center">
             <Route className="h-4 w-4 text-white" />
           </div>
           <span className="font-semibold text-sm">Trip Overview</span>
@@ -51,10 +51,10 @@ export default function TripOverviewPanel({
           {/* Stops indicator */}
           {stopCount > 0 && (
             <div className="relative">
-              <div className="absolute -left-6 top-0.5 h-5 w-5 rounded-full bg-gradient-to-br from-amber-400 to-orange-400 flex items-center justify-center ring-2 ring-background shadow-sm">
+              <div className="absolute -left-6 top-0.5 h-5 w-5 rounded-full bg-gradient-to-br from-amber-400 to-amber-400 flex items-center justify-center ring-2 ring-background shadow-sm">
                 <span className="text-[8px] font-bold text-white">{stopCount}</span>
               </div>
-              <div className="absolute -left-[0.7rem] top-6 bottom-0 w-[2px] bg-gradient-to-b from-primary/40 to-rose-400/40" />
+              <div className="absolute -left-[0.7rem] top-6 bottom-0 w-[2px] bg-gradient-to-b from-primary/40 to-clay-light/40" />
               <div>
                 <div className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">Stops</div>
                 <div className="text-sm font-medium">{stopCount} waypoint{stopCount !== 1 ? 's' : ''}</div>
@@ -64,7 +64,7 @@ export default function TripOverviewPanel({
 
           {/* End */}
           <div className="relative">
-            <div className="absolute -left-6 top-0.5 h-5 w-5 rounded-full bg-gradient-to-br from-rose-400 to-red-500 flex items-center justify-center ring-2 ring-background shadow-sm">
+            <div className="absolute -left-6 top-0.5 h-5 w-5 rounded-full bg-gradient-to-br from-clay-light to-red-500 flex items-center justify-center ring-2 ring-background shadow-sm">
               <MapPin className="h-2.5 w-2.5 text-white" />
             </div>
             <div>

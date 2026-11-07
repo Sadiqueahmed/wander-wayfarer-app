@@ -14,7 +14,7 @@ import CompatibilityBadge from "@/components/community/CompatibilityBadge";
 const difficultyColors: Record<string, string> = {
   easy: "bg-green-500/20 text-green-400 border-green-500/30",
   moderate: "bg-yellow-500/20 text-yellow-400 border-yellow-500/30",
-  hard: "bg-neon-orange/20 text-neon-orange border-neon-orange/30",
+  hard: "bg-primary/20 text-primary border-primary/30",
   extreme: "bg-red-500/20 text-red-400 border-red-500/30",
 };
 
@@ -45,7 +45,7 @@ const RideCard = ({ ride, onJoin, onLeave, isJoining }: RideCardProps) => {
   }, []);
 
   return (
-    <Card className="gradient-asphalt border-border/30 hover:border-neon-orange/50 transition-all duration-300 overflow-hidden text-foreground">
+    <Card className="bg-card border-border/30 hover:border-primary/50 transition-all duration-300 overflow-hidden text-foreground">
       {/* Route map preview */}
       <div className="relative h-28 w-full overflow-hidden bg-muted/20">
         <img
@@ -61,11 +61,11 @@ const RideCard = ({ ride, onJoin, onLeave, isJoining }: RideCardProps) => {
             (e.target as HTMLImageElement).style.display = 'none';
           }}
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-asphalt/90 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-espresso/90 to-transparent" />
       </div>
 
       {/* Neon accent bar */}
-      <div className="h-1 bg-gradient-to-r from-neon-orange via-red-500 to-neon-lime" />
+      <div className="h-1 bg-gradient-to-r from-primary via-clay to-forest" />
 
       <CardHeader className="pb-3">
         <div className="flex items-start justify-between gap-2">
@@ -73,13 +73,13 @@ const RideCard = ({ ride, onJoin, onLeave, isJoining }: RideCardProps) => {
             <div className="flex items-center gap-2 mb-1">
               <h3 className="font-bold text-lg truncate">{ride.title}</h3>
               {ride.is_rain_ready && (
-                <Badge variant="outline" className="bg-neon-cyan/15 text-neon-cyan border-neon-cyan/30 text-xs gap-1 shrink-0">
+                <Badge variant="outline" className="bg-river/15 text-river border-river/30 text-xs gap-1 shrink-0">
                   <CloudRain className="h-3 w-3" /> Rain-Ready
                 </Badge>
               )}
             </div>
             <div className="flex items-center gap-1.5 text-sm text-muted-foreground flex-wrap">
-              <MapPin className="h-3.5 w-3.5 text-neon-orange" />
+              <MapPin className="h-3.5 w-3.5 text-primary" />
               <span className="truncate">{ride.route}</span>
               <CompatibilityBadge authorId={ride.creator_id} />
             </div>
@@ -99,7 +99,7 @@ const RideCard = ({ ride, onJoin, onLeave, isJoining }: RideCardProps) => {
         {machineTags.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
             {machineTags.map(tag => (
-              <Badge key={tag} variant="outline" className="text-xs gap-1 border-neon-orange/30 text-neon-orange">
+              <Badge key={tag} variant="outline" className="text-xs gap-1 border-primary/30 text-primary">
                 <Bike className="h-3 w-3" /> {tag}
               </Badge>
             ))}
@@ -110,7 +110,7 @@ const RideCard = ({ ride, onJoin, onLeave, isJoining }: RideCardProps) => {
         {terrainTags.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
             {terrainTags.map(tag => (
-              <Badge key={tag} variant="outline" className="text-xs gap-1 border-neon-lime/30 text-neon-lime">
+              <Badge key={tag} variant="outline" className="text-xs gap-1 border-forest/30 text-forest">
                 <Mountain className="h-3 w-3" /> {tag}
               </Badge>
             ))}
@@ -136,9 +136,9 @@ const RideCard = ({ ride, onJoin, onLeave, isJoining }: RideCardProps) => {
               {participants.slice(0, 6).map((p) => (
                 <Tooltip key={p.id}>
                   <TooltipTrigger>
-                    <Avatar className="h-8 w-8 border-2 border-asphalt">
+                    <Avatar className="h-8 w-8 border-2 border-card">
                       <AvatarImage src={p.profile?.avatar_url || undefined} />
-                      <AvatarFallback className="text-xs bg-neon-orange/20 text-neon-orange">
+                      <AvatarFallback className="text-xs bg-primary/20 text-primary">
                         {(p.profile?.full_name || "?")[0]?.toUpperCase()}
                       </AvatarFallback>
                     </Avatar>
@@ -148,7 +148,7 @@ const RideCard = ({ ride, onJoin, onLeave, isJoining }: RideCardProps) => {
               ))}
             </TooltipProvider>
             {participants.length > 6 && (
-              <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center text-xs border-2 border-asphalt">
+              <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center text-xs border-2 border-card">
                 +{participants.length - 6}
               </div>
             )}
@@ -156,12 +156,12 @@ const RideCard = ({ ride, onJoin, onLeave, isJoining }: RideCardProps) => {
 
           {!isPast && !isCreator && (
             hasJoined ? (
-              <Button variant="outline" size="sm" onClick={() => onLeave(ride.id)} className="text-xs border-neon-orange/30 text-neon-orange hover:bg-neon-orange/10">
+              <Button variant="outline" size="sm" onClick={() => onLeave(ride.id)} className="text-xs border-primary/30 text-primary hover:bg-primary/10">
                 Leave Pack
               </Button>
             ) : spotsLeft > 0 ? (
               <Button size="sm" onClick={() => onJoin(ride.id)} disabled={isJoining}
-                className="gap-1.5 bg-neon-orange hover:opacity-90 text-asphalt font-bold text-xs">
+                className="gap-1.5 bg-primary hover:opacity-90 text-primary-foreground font-bold text-xs">
                 <ChevronRight className="h-3.5 w-3.5" />
                 Join Pack {spotsLeft <= 3 && `(${spotsLeft} left)`}
               </Button>
@@ -170,7 +170,7 @@ const RideCard = ({ ride, onJoin, onLeave, isJoining }: RideCardProps) => {
             )
           )}
           {isCreator && (
-            <Badge variant="outline" className="text-xs text-neon-orange border-neon-orange/30">Your Ride</Badge>
+            <Badge variant="outline" className="text-xs text-primary border-primary/30">Your Ride</Badge>
           )}
           {isPast && (
             <Badge variant="secondary" className="text-xs">Completed</Badge>

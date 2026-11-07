@@ -17,21 +17,21 @@ const ACTIONS = [
     label: "Northeast 8-State Explorer",
     description: "Cultural maps, pit stops & hidden gems",
     href: "/northeast",
-    accent: "#059669",
+    accent: "#24573B",
   },
   {
     icon: Tent,
     label: "Stays & Camps",
     description: "Homestays, camps & guesthouses",
     href: "/stays",
-    accent: "#2563EB",
+    accent: "#1D6A85",
   },
   {
     icon: Users,
     label: "Verified Local Guides",
     description: "0% commission direct connect",
     href: "/guides",
-    accent: "#7C3AED",
+    accent: "#A84B26",
   },
 ];
 

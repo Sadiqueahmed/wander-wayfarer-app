@@ -54,13 +54,16 @@
   - Migration `20261107140000_drop_unused_gamification.sql` applied: it also drops `checkin_streak()` and the empty `post_bookmarks.collection_id`. Production had 1 streak row and 4 seed challenges; the rest were empty.
   - `types.ts` regenerated from production (it also picked up `api_usage`, `api_guest_usage`, `road_scrape_cache` and `sos_push_log`, which were missing).
   - The `kb-ingest` help content no longer mentions challenges, the leaderboard or buddy matching (re-run `kb-ingest` after the function deploy).
-- [ ] **P1.4 DiagnosticsPanel and `console.log`s run in development builds only.**
+- [x] **P1.4 DiagnosticsPanel and `console.log`s run in development builds only.** Done 2026-11-07.
+  - DiagnosticsPanel is lazy-loaded only when `import.meta.env.DEV`, so production builds leave it out.
+  - Production builds drop `console.log` / `debug` / `info` (esbuild `pure`); `warn` and `error` stay for real problems.
+  - 18 debug logs removed from the source (DayByDay, RoutePlanner, push, service worker); 2 real failures became `console.warn`. A new `no-console` lint rule (warn, error allowed) covers `src/`.
 
 ## Phase 2 — Brand & design system (warm editorial)
-- [ ] **P2.1 Design tokens and dark mode.**
-  - Paper, espresso, amber and the earth palette, defined in `tailwind.config.ts` and `index.css`.
-  - Remove the coral/aurora palette and the `body::before` glow.
-  - *Done when:* no page uses the old palette.
+- [x] **P2.1 Design tokens and dark mode.** Done 2026-11-07.
+  - Paper, espresso, amber and the earth palette (forest, river, clay), defined in `tailwind.config.ts` and `index.css`, light and dark. `--primary` is deep amber `#B45309` (AA with white text and as text on paper); brand amber `#D97706` is `amber-600` and the focus ring.
+  - Coral/aurora/neon/asphalt tokens and their classes deleted, along with the `body::before` glow, the planner aurora and the old gradient text. 36 files moved to tokens; violet/purple/indigo/fuchsia → river, pink/rose → clay, orange → amber.
+  - `ThemeProvider` + `useTheme` (`src/lib/theme.ts`) apply `.dark` from a stored preference or the OS. `DARK_MODE_ENABLED` is `false`, so everyone gets light until P2.4.
 - [ ] **P2.2 Core component library:** PageHeader, Section, PlaceCard, ListingCard, TripCard, EmptyState, StatPill, FilterBar, Sheet, MapPanel.
 - [ ] **P2.3 New navigation.**
   - Desktop: Explore · Plan · Stays · Community · Road, plus ⌘K search, notifications and the avatar.
@@ -68,7 +71,8 @@
   - Redirects for every old route.
 - [ ] **P2.4 Consistency pass.**
   - Emoji → Lucide; jargon → plain labels.
-  - Inline hex → tokens; nested `<main>` fixed.
+  - Inline hex → tokens; nested `<main>` fixed. Includes the categorical colour sets still on the Tailwind rainbow (map marker types, the 8 state colours, presence dots, passport stamps, badge defaults) → an earth-tone categorical set.
+  - Then turn on dark mode: set `DARK_MODE_ENABLED`, add the toggle (avatar menu), prevent the first-paint flash, and check every page in dark at desktop and 375px.
   - TripWeave everywhere: README, manifest, OG tags, and 192/512/maskable PWA icons.
   - Remove the splash loader.
 - [ ] **P2.5 Home redesign.**

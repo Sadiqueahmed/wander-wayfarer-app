@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 /* ═══════════════════════════════════════════
-   TRIPWEAVE — 10x Premium Design System
+   TRIPWEAVE — warm editorial design system
    ═══════════════════════════════════════════ */
 
 /* Accessibility */
@@ -54,177 +54,144 @@
   }
 }
 
-/* ─── Color System ─── */
+/* ─── Color System: warm editorial ───
+   Paper, espresso and amber, with Northeast earth tones (forest, river, clay).
+   Every colour in the app comes from these tokens. Values are HSL triplets so
+   Tailwind opacity modifiers work (e.g. bg-forest/10).
+   Brand amber #D97706 is Tailwind's amber-600; --primary is the deeper
+   #B45309 so white text on it, and primary text on paper, pass WCAG AA. */
 @layer base {
   :root {
-    /* Warm neutral base — creamier whites */
-    --background: 40 20% 99%;
-    --foreground: 230 25% 12%;
+    --paper: 38 44% 96%;            /* #FAF7F2 */
+    --espresso: 36 14% 7%;          /* #14120F */
 
-    --card: 0 0% 100%;
-    --card-foreground: 230 25% 12%;
+    --background: var(--paper);
+    --foreground: var(--espresso);
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 230 25% 12%;
+    --card: 40 100% 99%;            /* #FFFDF9 */
+    --card-foreground: var(--espresso);
+    --popover: 40 100% 99%;
+    --popover-foreground: var(--espresso);
 
-    /* Vivid coral-orange primary — dopamine color */
-    --primary: 16 85% 58%;
+    --primary: 26 90% 37%;          /* amber #B45309 */
     --primary-foreground: 0 0% 100%;
 
-    /* Deep ink secondary */
-    --secondary: 230 30% 10%;
-    --secondary-foreground: 0 0% 98%;
+    --secondary: var(--espresso);
+    --secondary-foreground: var(--paper);
 
-    /* Warm muted */
-    --muted: 35 20% 96%;
-    --muted-foreground: 230 10% 48%;
+    --muted: 36 37% 92%;            /* #F2ECE3 */
+    --muted-foreground: 35 10% 38%; /* #6B6358 */
 
-    /* Teal accent — complementary to coral */
-    --accent: 168 65% 42%;
+    --accent: 147 41% 24%;          /* forest #24573B */
     --accent-foreground: 0 0% 100%;
 
-    --destructive: 0 78% 58%;
+    --destructive: 0 74% 42%;       /* #B91C1C */
     --destructive-foreground: 0 0% 100%;
 
-    --border: 30 15% 90%;
-    --input: 30 15% 90%;
-    --ring: 16 85% 58%;
+    --border: 36 29% 86%;           /* #E6DED2 */
+    --input: 36 29% 86%;
+    --ring: 32 95% 44%;             /* brand amber #D97706 */
 
     --radius: 0.875rem;
 
-    /* Travel palette */
-    --travel-success: 155 65% 42%;
-    --travel-warning: 38 92% 50%;
-    --travel-info: 217 91% 60%;
-
-    /* Northeast nature palette */
-    --forest: 152 50% 24%;
-    --forest-light: 152 40% 38%;
+    /* Northeast earth tones */
+    --forest: 147 41% 24%;          /* #24573B */
+    --forest-light: 145 32% 46%;    /* #4F9A6E */
     --forest-foreground: 0 0% 100%;
-    --river: 200 70% 40%;
-    --river-light: 200 62% 55%;
+    --river: 196 64% 32%;           /* #1D6A85 */
+    --river-light: 196 50% 53%;     /* #4AA3C2 */
     --river-foreground: 0 0% 100%;
-    --earth: 28 55% 42%;
-    --earth-light: 28 45% 58%;
-    --earth-foreground: 0 0% 100%;
-    --permit-alert: 38 96% 54%;
-    --permit-foreground: 30 50% 15%;
-    --danger: 4 86% 53%;
-    --safe: 155 65% 38%;
+    --clay: 17 63% 40%;             /* #A84B26 */
+    --clay-light: 19 63% 60%;       /* #D9825A */
+    --clay-foreground: 0 0% 100%;
 
-    /* Asphalt */
-    --asphalt: 230 12% 14%;
-    --asphalt-foreground: 0 0% 95%;
-    --neon-orange: 16 100% 58%;
-    --neon-lime: 80 100% 50%;
-    --neon-cyan: 185 100% 50%;
+    /* Status */
+    --safe: 144 42% 31%;            /* #2E7048 */
+    --danger: 0 74% 42%;
+    --permit-alert: 32 95% 44%;
+    --permit-foreground: var(--espresso);
+    --travel-success: 144 42% 31%;
+    --travel-warning: 32 95% 44%;
+    --travel-info: 196 64% 32%;
 
-    /* Gradients */
-    --gradient-hero: linear-gradient(135deg, hsl(16 85% 58%) 0%, hsl(330 70% 50%) 50%, hsl(230 30% 10%) 100%);
-    --gradient-ne: linear-gradient(135deg, hsl(152 50% 24%) 0%, hsl(200 70% 40%) 100%);
-    --gradient-asphalt: linear-gradient(145deg, hsl(230 12% 14%) 0%, hsl(230 15% 8%) 100%);
-    --gradient-card: linear-gradient(145deg, hsl(0 0% 100%) 0%, hsl(35 20% 98%) 100%);
-    --gradient-accent: linear-gradient(135deg, hsl(168 65% 42%) 0%, hsl(155 65% 42%) 100%);
-
-    /* NEW — Aurora / mesh gradient tones */
-    --aurora-1: 16 85% 58%;   /* coral */
-    --aurora-2: 330 70% 55%;  /* magenta-pink */
-    --aurora-3: 260 65% 58%;  /* violet */
-    --aurora-4: 200 70% 50%;  /* ocean blue */
-    --aurora-5: 168 65% 45%;  /* teal */
+    --gradient-ne: linear-gradient(135deg, hsl(var(--forest)) 0%, hsl(var(--river)) 100%);
+    --gradient-card: linear-gradient(145deg, hsl(var(--card)) 0%, hsl(var(--muted)) 100%);
 
     /* Glass */
-    --glass-bg: rgba(255, 255, 255, 0.65);
-    --glass-border: rgba(255, 255, 255, 0.3);
-    --glass-shadow: rgba(0, 0, 0, 0.04);
+    --glass-bg: hsl(40 100% 99% / 0.72);
+    --glass-border: hsl(36 29% 86% / 0.6);
+    --glass-shadow: hsl(36 14% 7% / 0.05);
 
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-primary: 240 5.9% 10%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 240 4.8% 95.9%;
-    --sidebar-accent-foreground: 240 5.9% 10%;
-    --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --sidebar-background: var(--paper);
+    --sidebar-foreground: var(--espresso);
+    --sidebar-primary: var(--espresso);
+    --sidebar-primary-foreground: var(--paper);
+    --sidebar-accent: 36 37% 92%;
+    --sidebar-accent-foreground: var(--espresso);
+    --sidebar-border: 36 29% 86%;
+    --sidebar-ring: 32 95% 44%;
   }
 
+  /* Dark: espresso surfaces, paper text, brighter amber and earth tones.
+     The app stays light until P2.4 (pages still hardcode light colours). */
   .dark {
-    --background: 230 20% 7%;
-    --foreground: 35 15% 95%;
+    --background: var(--espresso);
+    --foreground: 37 35% 93%;       /* #F3EEE6 */
 
-    --card: 230 18% 11%;
-    --card-foreground: 35 15% 95%;
+    --card: 34 14% 10%;             /* #1D1A16 */
+    --card-foreground: 37 35% 93%;
+    --popover: 34 14% 10%;
+    --popover-foreground: 37 35% 93%;
 
-    --popover: 230 18% 11%;
-    --popover-foreground: 35 15% 95%;
+    --primary: 38 92% 50%;          /* #F59E0B */
+    --primary-foreground: var(--espresso);
 
-    --primary: 16 85% 62%;
-    --primary-foreground: 230 20% 7%;
+    --secondary: 30 14% 15%;        /* #2A2520 */
+    --secondary-foreground: 37 35% 93%;
 
-    --secondary: 230 18% 15%;
-    --secondary-foreground: 35 15% 95%;
+    --muted: 33 13% 13%;            /* #26221D */
+    --muted-foreground: 35 11% 62%; /* #A89F92 */
 
-    --muted: 230 15% 15%;
-    --muted-foreground: 230 8% 62%;
+    --accent: 145 32% 46%;
+    --accent-foreground: var(--espresso);
 
-    --accent: 168 65% 50%;
-    --accent-foreground: 230 20% 7%;
+    --destructive: 0 91% 71%;       /* #F87171 */
+    --destructive-foreground: var(--espresso);
 
-    --destructive: 0 78% 62%;
-    --destructive-foreground: 230 20% 7%;
+    --border: 32 15% 17%;           /* #332D26 */
+    --input: 32 15% 17%;
+    --ring: 38 92% 50%;
 
-    --border: 230 15% 18%;
-    --input: 230 15% 18%;
-    --ring: 16 85% 62%;
+    --forest: 145 32% 46%;
+    --forest-light: 145 35% 60%;
+    --forest-foreground: var(--espresso);
+    --river: 196 50% 53%;
+    --river-light: 196 55% 68%;
+    --river-foreground: var(--espresso);
+    --clay: 19 63% 60%;
+    --clay-light: 19 70% 72%;
+    --clay-foreground: var(--espresso);
 
-    --travel-success: 155 65% 48%;
-    --travel-warning: 38 92% 55%;
-    --travel-info: 217 91% 65%;
+    --safe: 145 32% 46%;
+    --danger: 0 91% 71%;
+    --permit-alert: 38 92% 50%;
+    --permit-foreground: var(--espresso);
+    --travel-success: 145 32% 46%;
+    --travel-warning: 38 92% 50%;
+    --travel-info: 196 50% 53%;
 
-    --forest: 152 50% 32%;
-    --forest-light: 152 40% 44%;
-    --forest-foreground: 0 0% 100%;
-    --river: 200 70% 52%;
-    --river-light: 200 62% 64%;
-    --river-foreground: 0 0% 100%;
-    --earth: 28 55% 50%;
-    --earth-light: 28 45% 65%;
-    --earth-foreground: 0 0% 100%;
-    --permit-alert: 38 96% 60%;
-    --permit-foreground: 30 50% 10%;
-    --danger: 4 86% 60%;
-    --safe: 155 65% 45%;
+    --glass-bg: hsl(34 14% 10% / 0.72);
+    --glass-border: hsl(37 35% 93% / 0.08);
+    --glass-shadow: hsl(0 0% 0% / 0.3);
 
-    --asphalt: 230 12% 8%;
-    --asphalt-foreground: 0 0% 95%;
-    --neon-orange: 16 100% 63%;
-    --neon-lime: 80 100% 55%;
-    --neon-cyan: 185 100% 55%;
-
-    --gradient-hero: linear-gradient(135deg, hsl(16 85% 62%) 0%, hsl(330 70% 45%) 50%, hsl(230 18% 15%) 100%);
-    --gradient-ne: linear-gradient(135deg, hsl(152 50% 32%) 0%, hsl(200 70% 52%) 100%);
-    --gradient-asphalt: linear-gradient(145deg, hsl(230 12% 8%) 0%, hsl(230 15% 5%) 100%);
-    --gradient-card: linear-gradient(145deg, hsl(230 18% 11%) 0%, hsl(230 18% 14%) 100%);
-    --gradient-accent: linear-gradient(135deg, hsl(168 65% 50%) 0%, hsl(155 65% 48%) 100%);
-
-    --aurora-1: 16 85% 62%;
-    --aurora-2: 330 70% 50%;
-    --aurora-3: 260 65% 55%;
-    --aurora-4: 200 70% 55%;
-    --aurora-5: 168 65% 50%;
-
-    --glass-bg: rgba(255, 255, 255, 0.04);
-    --glass-border: rgba(255, 255, 255, 0.08);
-    --glass-shadow: rgba(0, 0, 0, 0.2);
-
-    --sidebar-background: 240 5.9% 10%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 224.3 76.3% 48%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --sidebar-background: var(--espresso);
+    --sidebar-foreground: 37 35% 93%;
+    --sidebar-primary: 38 92% 50%;
+    --sidebar-primary-foreground: var(--espresso);
+    --sidebar-accent: 30 14% 15%;
+    --sidebar-accent-foreground: 37 35% 93%;
+    --sidebar-border: 32 15% 17%;
+    --sidebar-ring: 38 92% 50%;
   }
 }
 
@@ -255,38 +222,8 @@
 
 /* ─── Component Utilities ─── */
 @layer components {
-  /* Gradients */
-  .gradient-hero { background: var(--gradient-hero); }
   .gradient-ne { background: var(--gradient-ne); }
   .gradient-card { background: var(--gradient-card); }
-  .gradient-accent { background: var(--gradient-accent); }
-
-  /* Travel colors */
-  .text-travel-success { color: hsl(var(--travel-success)); }
-  .text-travel-warning { color: hsl(var(--travel-warning)); }
-  .text-travel-info { color: hsl(var(--travel-info)); }
-  .bg-travel-success { background-color: hsl(var(--travel-success)); }
-  .bg-travel-warning { background-color: hsl(var(--travel-warning)); }
-  .bg-travel-info { background-color: hsl(var(--travel-info)); }
-
-  /* Northeast colors */
-  .bg-forest { background-color: hsl(var(--forest)); }
-  .bg-forest-light { background-color: hsl(var(--forest-light)); }
-  .text-forest { color: hsl(var(--forest)); }
-  .border-forest { border-color: hsl(var(--forest)); }
-  .bg-river { background-color: hsl(var(--river)); }
-  .bg-river-light { background-color: hsl(var(--river-light)); }
-  .text-river { color: hsl(var(--river)); }
-  .border-river { border-color: hsl(var(--river)); }
-  .bg-earth { background-color: hsl(var(--earth)); }
-  .text-earth { color: hsl(var(--earth)); }
-  .bg-permit-alert { background-color: hsl(var(--permit-alert)); }
-  .text-permit-alert { color: hsl(var(--permit-alert)); }
-  .text-permit-foreground { color: hsl(var(--permit-foreground)); }
-  .bg-danger { background-color: hsl(var(--danger)); }
-  .text-danger { color: hsl(var(--danger)); }
-  .bg-safe { background-color: hsl(var(--safe)); }
-  .text-safe { color: hsl(var(--safe)); }
 
   /* ═══ GLASS MORPHISM ═══ */
   .glass {
@@ -314,54 +251,6 @@
       inset 0 1px 0 rgba(255, 255, 255, 0.15);
   }
 
-  /* ═══ AURORA GRADIENT ═══ */
-  .aurora-bg {
-    background:
-      radial-gradient(ellipse 80% 60% at 20% 40%, hsl(var(--aurora-1) / 0.15) 0%, transparent 70%),
-      radial-gradient(ellipse 60% 50% at 80% 20%, hsl(var(--aurora-2) / 0.12) 0%, transparent 70%),
-      radial-gradient(ellipse 70% 60% at 50% 80%, hsl(var(--aurora-4) / 0.1) 0%, transparent 70%),
-      radial-gradient(ellipse 50% 40% at 70% 60%, hsl(var(--aurora-5) / 0.08) 0%, transparent 70%),
-      hsl(var(--background));
-  }
-
-  /* ═══ GRADIENT TEXT ═══ */
-  .text-gradient {
-    background: linear-gradient(135deg, hsl(var(--aurora-1)) 0%, hsl(var(--aurora-2)) 50%, hsl(var(--aurora-3)) 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
-
-  .text-gradient-warm {
-    background: linear-gradient(135deg, hsl(var(--aurora-1)) 0%, hsl(var(--aurora-2)) 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
-
-  .text-gradient-cool {
-    background: linear-gradient(135deg, hsl(var(--aurora-4)) 0%, hsl(var(--aurora-5)) 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
-
-  /* ═══ GLOW EFFECTS ═══ */
-  .glow-primary {
-    box-shadow: 0 0 20px hsl(var(--primary) / 0.3), 0 0 60px hsl(var(--primary) / 0.1);
-  }
-
-  .glow-accent {
-    box-shadow: 0 0 20px hsl(var(--accent) / 0.3), 0 0 60px hsl(var(--accent) / 0.1);
-  }
-
-  .glow-aurora {
-    box-shadow:
-      0 0 30px hsl(var(--aurora-1) / 0.2),
-      0 0 60px hsl(var(--aurora-2) / 0.1),
-      0 0 100px hsl(var(--aurora-4) / 0.05);
-  }
-
   /* ═══ PREMIUM CARD ═══ */
   .premium-card {
     @apply rounded-2xl border border-border/50 bg-card transition-all duration-500;
@@ -376,32 +265,6 @@
       0 4px 16px hsl(var(--primary) / 0.06),
       0 12px 40px rgba(0,0,0,0.06);
     transform: translateY(-2px);
-  }
-
-  /* ═══ GRADIENT BORDER ═══ */
-  .gradient-border {
-    position: relative;
-    background: hsl(var(--card));
-    border-radius: var(--radius);
-  }
-
-  .gradient-border::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    padding: 1px;
-    background: linear-gradient(
-      135deg,
-      hsl(var(--aurora-1) / 0.4),
-      hsl(var(--aurora-2) / 0.3),
-      hsl(var(--aurora-4) / 0.2),
-      hsl(var(--aurora-5) / 0.3)
-    );
-    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    pointer-events: none;
   }
 
   /* ═══ SHIMMER BUTTON ═══ */
@@ -469,17 +332,6 @@
       radial-gradient(circle at 80% 20%, hsl(var(--river) / 0.06) 0%, transparent 50%);
   }
 
-  /* Asphalt */
-  .bg-asphalt { background-color: hsl(var(--asphalt)); }
-  .text-asphalt { color: hsl(var(--asphalt)); }
-  .text-neon-orange { color: hsl(var(--neon-orange)); }
-  .text-neon-lime { color: hsl(var(--neon-lime)); }
-  .text-neon-cyan { color: hsl(var(--neon-cyan)); }
-  .bg-neon-orange { background-color: hsl(var(--neon-orange)); }
-  .border-neon-orange { border-color: hsl(var(--neon-orange)); }
-  .gradient-asphalt { background: var(--gradient-asphalt); }
-
-  /* ═══ SCROLLBAR ═══ */
   .scrollbar-hide::-webkit-scrollbar { display: none; }
   .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
   /* Horizontal scroll row (chips, tabs, quick actions) that never widens the page */
@@ -521,12 +373,6 @@
   50% { opacity: 0.8; transform: scale(1.05); }
 }
 
-@keyframes aurora-shift {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
-}
-
 @keyframes gradient-rotate {
   0% { transform: rotate(0deg); }
   100% { transform: rotate(360deg); }
@@ -550,7 +396,6 @@
 .animate-float { animation: float 6s ease-in-out infinite; }
 .animate-float-slow { animation: float-slow 8s ease-in-out infinite; }
 .animate-pulse-glow { animation: pulse-glow 3s ease-in-out infinite; }
-.animate-aurora { animation: aurora-shift 15s ease-in-out infinite; background-size: 200% 200%; }
 .animate-gradient-rotate { animation: gradient-rotate 20s linear infinite; }
 .animate-slide-up { animation: slide-up-fade 0.6s ease-out forwards; }
 .animate-scale-in { animation: scale-in 0.5s ease-out forwards; }
@@ -609,10 +454,10 @@
   --dur-slow: 600ms;
 
   /* Layered, colour-tinted elevation */
-  --shadow-xs: 0 1px 2px hsl(230 25% 12% / 0.04);
-  --shadow-sm: 0 1px 2px hsl(230 25% 12% / 0.04), 0 2px 6px hsl(230 25% 12% / 0.04);
-  --shadow-md: 0 2px 4px hsl(230 25% 12% / 0.03), 0 8px 24px hsl(230 25% 12% / 0.06);
-  --shadow-lg: 0 4px 8px hsl(230 25% 12% / 0.03), 0 18px 48px hsl(230 25% 12% / 0.10);
+  --shadow-xs: 0 1px 2px hsl(36 14% 7% / 0.04);
+  --shadow-sm: 0 1px 2px hsl(36 14% 7% / 0.04), 0 2px 6px hsl(36 14% 7% / 0.04);
+  --shadow-md: 0 2px 4px hsl(36 14% 7% / 0.03), 0 8px 24px hsl(36 14% 7% / 0.06);
+  --shadow-lg: 0 4px 8px hsl(36 14% 7% / 0.03), 0 18px 48px hsl(36 14% 7% / 0.10);
   --shadow-primary: 0 6px 20px hsl(var(--primary) / 0.28), 0 2px 6px hsl(var(--primary) / 0.18);
 }
 
@@ -624,19 +469,6 @@
 }
 
 @layer base {
-  /* Soft ambient aurora behind every page */
-  body::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background:
-      radial-gradient(60rem 40rem at 0% -10%, hsl(var(--aurora-1) / 0.07), transparent 60%),
-      radial-gradient(50rem 36rem at 100% 0%, hsl(var(--aurora-3) / 0.06), transparent 60%),
-      radial-gradient(60rem 40rem at 50% 110%, hsl(var(--aurora-5) / 0.05), transparent 60%);
-  }
-
   ::selection {
     background: hsl(var(--primary) / 0.22);
     color: hsl(var(--foreground));
@@ -673,8 +505,7 @@
 @layer components {
   /* ─── Route progress bar ─── */
   .route-progress {
-    background: linear-gradient(90deg, hsl(var(--aurora-1)), hsl(var(--aurora-2)), hsl(var(--aurora-3)));
-    box-shadow: 0 0 12px hsl(var(--aurora-2) / 0.6);
+    background: hsl(var(--primary));
     transform: scaleX(0);
     opacity: 0;
   }
@@ -768,18 +599,6 @@
     position: relative;
     overflow: hidden;
     border-bottom: 1px solid hsl(var(--border) / 0.5);
-  }
-
-  .planner-hero-aurora {
-    position: absolute;
-    inset: 0;
-    background:
-      radial-gradient(ellipse 100% 80% at 10% 0%, hsl(var(--aurora-1) / 0.12) 0%, transparent 60%),
-      radial-gradient(ellipse 80% 60% at 90% 20%, hsl(var(--aurora-3) / 0.1) 0%, transparent 60%),
-      radial-gradient(ellipse 60% 50% at 50% 100%, hsl(var(--aurora-5) / 0.08) 0%, transparent 60%);
-    animation: aurora-shift 20s ease-in-out infinite;
-    background-size: 200% 200%;
-    pointer-events: none;
   }
 
   .planner-hero-grain {

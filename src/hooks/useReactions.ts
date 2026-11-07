@@ -5,11 +5,11 @@ export type ReactionType = "heart" | "fire" | "wow" | "pray" | "laugh" | "mind";
 
 export const REACTION_META: Record<ReactionType, { emoji: string; label: string; color: string }> = {
   heart: { emoji: "❤️", label: "Love", color: "text-red-500" },
-  fire:  { emoji: "🔥", label: "Fire", color: "text-orange-500" },
-  wow:   { emoji: "😍", label: "Wow", color: "text-pink-500" },
+  fire:  { emoji: "🔥", label: "Fire", color: "text-amber-500" },
+  wow:   { emoji: "😍", label: "Wow", color: "text-clay" },
   pray:  { emoji: "🙏", label: "Thanks", color: "text-amber-500" },
   laugh: { emoji: "😂", label: "Haha", color: "text-yellow-500" },
-  mind:  { emoji: "🤯", label: "Mind-blown", color: "text-purple-500" },
+  mind:  { emoji: "🤯", label: "Mind-blown", color: "text-river" },
 };
 
 export function usePostReactions(postId: string) {

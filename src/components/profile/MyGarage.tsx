@@ -99,19 +99,19 @@ const MyGarage = ({ userId }: MyGarageProps) => {
   return (
     <div className="space-y-6">
       {/* KM Stats */}
-      <Card className="gradient-asphalt border-neon-orange/20">
+      <Card className="bg-card border-primary/20">
         <CardContent className="pt-6">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
-              <div className="p-3 rounded-xl bg-neon-orange/20">
-                <Gauge className="h-8 w-8 text-neon-orange" />
+              <div className="p-3 rounded-xl bg-primary/20">
+                <Gauge className="h-8 w-8 text-primary" />
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Kilometers Logged</p>
-                <p className="text-3xl font-bold text-neon-orange">{garage.km_logged.toLocaleString()} km</p>
+                <p className="text-3xl font-bold text-primary">{garage.km_logged.toLocaleString()} km</p>
               </div>
             </div>
-            <Badge className="bg-neon-orange text-asphalt font-bold text-sm px-3 py-1">
+            <Badge className="bg-primary text-primary-foreground font-bold text-sm px-3 py-1">
               {kmBadge}
             </Badge>
           </div>
@@ -123,7 +123,7 @@ const MyGarage = ({ userId }: MyGarageProps) => {
               onChange={e => setAddKm(e.target.value)}
               className="w-32 bg-background/10 border-border/30"
             />
-            <Button size="sm" onClick={logKm} className="bg-neon-orange hover:opacity-90 text-asphalt font-bold gap-1.5">
+            <Button size="sm" onClick={logKm} className="bg-primary hover:opacity-90 text-primary-foreground font-bold gap-1.5">
               <Plus className="h-3.5 w-3.5" /> Log KM
             </Button>
           </div>

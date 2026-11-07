@@ -128,7 +128,7 @@ export const shareTripLink = async (tripId: string) => {
       });
       return true;
     } catch (error) {
-      console.log('Error sharing:', error);
+      console.warn('Error sharing:', error);
     }
   }
   

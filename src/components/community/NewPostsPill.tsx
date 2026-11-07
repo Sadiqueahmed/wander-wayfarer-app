@@ -13,7 +13,7 @@ const NewPostsPill = ({ count, onClick }: Props) => {
       <Button
         size="sm"
         onClick={onClick}
-        className="pointer-events-auto rounded-full shadow-lg gradient-hero text-primary-foreground gap-1.5 animate-in fade-in slide-in-from-top-2"
+        className="pointer-events-auto rounded-full shadow-lg bg-primary text-primary-foreground gap-1.5 animate-in fade-in slide-in-from-top-2"
       >
         <ArrowUp className="h-3.5 w-3.5" />
         {count === 1 ? "1 new post" : `${count} new posts`}
