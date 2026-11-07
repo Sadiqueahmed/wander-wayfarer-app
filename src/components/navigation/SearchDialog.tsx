@@ -9,6 +9,7 @@ import { CornerDownLeft, Loader2, MapPin, Search } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { PRIMARY_NAV, HOME, ME } from "@/config/navigation";
+import { placePath } from "@/lib/places";
 import { cn } from "@/lib/utils";
 
 interface Result {
@@ -67,7 +68,7 @@ const SearchDialog = ({ open, onOpenChange }: SearchDialogProps) => {
     queryFn: async (): Promise<Result[]> => {
       const { data, error } = await supabase
         .from("destinations")
-        .select("id, name, location, state")
+        .select("id, slug, name, location, state")
         .or(`name.ilike.%${term}%,location.ilike.%${term}%,state.ilike.%${term}%`)
         .order("is_featured", { ascending: false })
         .limit(8);
@@ -77,7 +78,7 @@ const SearchDialog = ({ open, onOpenChange }: SearchDialogProps) => {
         label: d.name,
         hint: d.state || d.location,
         icon: MapPin,
-        href: `/explore/${d.id}`,
+        href: placePath(d),
         group: "Places" as const,
       }));
     },

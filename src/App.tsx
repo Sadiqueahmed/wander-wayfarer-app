@@ -23,7 +23,7 @@ const PlanTrip = lazy(() => import("./pages/PlanTrip"));
 const CommunityDetail = lazy(() => import("./pages/CommunityDetail"));
 const About = lazy(() => import("./pages/About"));
 const Explore = lazy(() => import("./pages/Explore"));
-const DestinationDetail = lazy(() => import("./pages/DestinationDetail"));
+const Place = lazy(() => import("./pages/Place"));
 const Stays = lazy(() => import("./pages/Stays"));
 const Road = lazy(() => import("./pages/Road"));
 const OfflineTrips = lazy(() => import("./pages/OfflineTrips"));
@@ -108,7 +108,7 @@ const App = () => {
               <Route path="/ai-planner" element={<AIPlannerRedirect />} />
               <Route path="/about" element={<About />} />
               <Route path="/explore" element={<Explore />} />
-              <Route path="/explore/:id" element={<DestinationDetail />} />
+              <Route path="/explore/:slug" element={<Place />} />
               <Route path="/destinations" element={<Redirect to="/explore" />} />
               <Route path="/destinations/:id" element={<Redirect to="/explore/:id" />} />
               <Route path="/road" element={<Road />} />

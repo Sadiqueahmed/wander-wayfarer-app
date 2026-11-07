@@ -102,3 +102,46 @@ export function parsePoint(value: unknown): [number, number] | null {
   if (lng < -180 || lng > 180 || lat < -90 || lat > 90) return null;
   return [lng, lat];
 }
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** True for a destinations.id. Old /explore/<id> links still resolve, then move to the slug. */
+export function isUuid(value: string | null | undefined): boolean {
+  return !!value && UUID_RE.test(value);
+}
+
+/** The place page URL (P3.2). Slugs are permanent, so links survive a rename. */
+export function placePath(place: { slug: string }): string {
+  return `/explore/${place.slug}`;
+}
+
+export interface RatingSummary {
+  /** Mean rating rounded to one decimal, or null with no reviews. */
+  average: number | null;
+  count: number;
+  /** How many reviews gave 1★ … 5★ (index 0 = 1★). */
+  counts: [number, number, number, number, number];
+}
+
+/** Rating breakdown for a list of reviews. Same rounding as refresh_destination_rating(). */
+export function ratingSummary(reviews: readonly { rating: number }[]): RatingSummary {
+  const counts: RatingSummary["counts"] = [0, 0, 0, 0, 0];
+  let total = 0;
+  let count = 0;
+  for (const { rating } of reviews) {
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) continue;
+    counts[rating - 1] += 1;
+    total += rating;
+    count += 1;
+  }
+  return { average: count ? Math.round((total / count) * 10) / 10 : null, count, counts };
+}
+
+/** "Visited Mar 2026" from place_reviews.visited_on (a first-of-month date). */
+export function visitedLabel(visitedOn: string | null | undefined): string | null {
+  const m = visitedOn?.match(/^(\d{4})-(\d{2})/);
+  if (!m) return null;
+  const month = Number(m[2]);
+  if (month < 1 || month > 12) return null;
+  return `Visited ${MONTHS[month - 1]} ${m[1]}`;
+}

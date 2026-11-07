@@ -10,7 +10,7 @@ import type { Stay } from "@/types/stay";
 
 export type FeaturedPlace = Pick<
   Tables<"destinations">,
-  "id" | "name" | "state" | "category" | "best_time" | "description" | "images" | "image_credits"
+  "id" | "slug" | "name" | "state" | "category" | "best_time" | "description" | "images" | "image_credits"
 >;
 
 /** Featured destinations, one per name. Ratings were seed numbers (cleared in P3.1), so order is by name. */
@@ -20,7 +20,7 @@ export function useFeaturedPlaces(limit = 6) {
     queryFn: async (): Promise<FeaturedPlace[]> => {
       const { data, error } = await supabase
         .from("destinations")
-        .select("id, name, state, category, best_time, description, images, image_credits")
+        .select("id, slug, name, state, category, best_time, description, images, image_credits")
         .eq("is_featured", true)
         .order("name")
         .limit(limit * 3);
