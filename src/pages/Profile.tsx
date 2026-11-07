@@ -237,7 +237,7 @@ const Profile = () => {
                     activeHub === "settings" ? "0 1px 3px rgba(20, 18, 15, 0.08)" : "none",
                 }}
               >
-                <Settings className="h-4 w-4 shrink-0 text-purple-600" />
+                <Settings className="h-4 w-4 shrink-0 text-river" />
                 <span>Settings & Hearth</span>
               </button>
             </div>

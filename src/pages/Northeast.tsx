@@ -47,9 +47,9 @@ const Northeast = () => {
 
   const experiences = [
     { title: "Wildlife Safaris", description: "Spot one-horned rhinos, tigers, and elephants", icon: TreePine, locations: ["Kaziranga", "Manas", "Nameri"], accent: "from-emerald-500/15 to-green-500/15" },
-    { title: "Cultural Immersion", description: "Experience unique tribal cultures and traditions", icon: Users, locations: ["Ziro Valley", "Majuli", "Kohima"], accent: "from-amber-500/15 to-orange-500/15" },
+    { title: "Cultural Immersion", description: "Experience unique tribal cultures and traditions", icon: Users, locations: ["Ziro Valley", "Majuli", "Kohima"], accent: "from-amber-500/15 to-amber-500/15" },
     { title: "Adventure Trekking", description: "Trek through pristine mountains and valleys", icon: Mountain, locations: ["Tawang", "Dzukou Valley", "Mechuka"], accent: "from-sky-500/15 to-blue-500/15" },
-    { title: "Photography Tours", description: "Capture stunning landscapes and wildlife", icon: Camera, locations: ["Shillong", "Tawang", "Kaziranga"], accent: "from-violet-500/15 to-purple-500/15" },
+    { title: "Photography Tours", description: "Capture stunning landscapes and wildlife", icon: Camera, locations: ["Shillong", "Tawang", "Kaziranga"], accent: "from-river/15 to-river/15" },
   ];
 
   // Quick jump nav items

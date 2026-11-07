@@ -57,6 +57,30 @@ export default {
 					DEFAULT: 'hsl(var(--card))',
 					foreground: 'hsl(var(--card-foreground))'
 				},
+				// Warm editorial palette (values in src/index.css)
+				paper: 'hsl(var(--paper))',
+				espresso: 'hsl(var(--espresso))',
+				forest: {
+					DEFAULT: 'hsl(var(--forest))',
+					light: 'hsl(var(--forest-light))',
+					foreground: 'hsl(var(--forest-foreground))'
+				},
+				river: {
+					DEFAULT: 'hsl(var(--river))',
+					light: 'hsl(var(--river-light))',
+					foreground: 'hsl(var(--river-foreground))'
+				},
+				clay: {
+					DEFAULT: 'hsl(var(--clay))',
+					light: 'hsl(var(--clay-light))',
+					foreground: 'hsl(var(--clay-foreground))'
+				},
+				safe: 'hsl(var(--safe))',
+				danger: 'hsl(var(--danger))',
+				permit: {
+					alert: 'hsl(var(--permit-alert))',
+					foreground: 'hsl(var(--permit-foreground))'
+				},
 				travel: {
 					success: 'hsl(var(--travel-success))',
 					warning: 'hsl(var(--travel-warning))',
@@ -79,10 +103,10 @@ export default {
 				sm: 'calc(var(--radius) - 4px)'
 			},
 			boxShadow: {
-				'glow': '0 0 20px hsl(var(--primary) / 0.25)',
-				'glow-lg': '0 0 40px hsl(var(--primary) / 0.2), 0 0 80px hsl(var(--primary) / 0.1)',
-				'glass': '0 8px 32px rgba(0, 0, 0, 0.06)',
-				'premium': '0 4px 16px hsl(var(--primary) / 0.06), 0 12px 40px rgba(0,0,0,0.06)',
+				'glow': 'var(--shadow-md)',
+				'glow-lg': 'var(--shadow-lg)',
+				'glass': '0 8px 32px hsl(var(--espresso) / 0.06)',
+				'premium': 'var(--shadow-md)',
 			},
 			keyframes: {
 				'accordion-down': {

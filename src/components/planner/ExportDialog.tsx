@@ -942,9 +942,9 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
   const PreviewItem = ({ item }: { item: any }) => {
     const meta = ITEM_META[item.type] || ITEM_META.poi;
     const colorMap: Record<string, string> = {
-      leg: 'text-blue-600', poi: 'text-primary', lodging: 'text-purple-600',
-      photo: 'text-pink-600', note: 'text-muted-foreground', fuel: 'text-amber-600',
-      food: 'text-orange-600', rest: 'text-amber-800',
+      leg: 'text-blue-600', poi: 'text-primary', lodging: 'text-river',
+      photo: 'text-clay', note: 'text-muted-foreground', fuel: 'text-amber-600',
+      food: 'text-amber-600', rest: 'text-amber-800',
     };
     return (
       <div className="flex items-start gap-2.5 py-1.5">

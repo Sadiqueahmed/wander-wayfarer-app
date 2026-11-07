@@ -39,8 +39,8 @@ const Newsletter = () => {
           loading="lazy"
         />
         <div className="absolute inset-0 bg-gradient-to-br from-foreground/93 via-foreground/85 to-foreground/75" />
-        {/* Warm aurora wash */}
-        <div className="absolute inset-0 bg-gradient-to-br from-primary/15 via-violet-500/10 to-accent/10 mix-blend-overlay" />
+        {/* Warm wash */}
+        <div className="absolute inset-0 bg-gradient-to-br from-primary/15 via-river/10 to-accent/10 mix-blend-overlay" />
       </div>
 
       {/* Animated decorative rings */}
@@ -54,7 +54,7 @@ const Newsletter = () => {
       <div className="absolute inset-0 pointer-events-none">
         <div className="absolute top-[25%] left-[20%] w-1.5 h-1.5 rounded-full bg-primary/40 animate-float" />
         <div className="absolute top-[35%] right-[25%] w-1 h-1 rounded-full bg-accent/40 animate-float" style={{ animationDelay: '3s' }} />
-        <div className="absolute bottom-[30%] left-[60%] w-2 h-2 rounded-full bg-violet-400/30 animate-float-slow" />
+        <div className="absolute bottom-[30%] left-[60%] w-2 h-2 rounded-full bg-river-light/30 animate-float-slow" />
       </div>
 
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
@@ -77,7 +77,7 @@ const Newsletter = () => {
 
           <h2 className="font-display text-4xl md:text-5xl lg:text-6xl text-white mb-5 leading-[1.05]">
             Get travel tips &<br />
-            <span className="text-gradient-warm" style={{ WebkitTextFillColor: 'transparent' }}>exclusive deals</span>
+            <span className="text-primary" style={{ WebkitTextFillColor: 'transparent' }}>exclusive deals</span>
           </h2>
           <p className="text-white/55 mb-10 text-lg leading-relaxed">
             Get weekly insights on Northeast India,

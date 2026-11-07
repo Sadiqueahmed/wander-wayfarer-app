@@ -183,7 +183,7 @@ const CoPilotPanel: React.FC<CoPilotPanelProps> = ({ tripContext, onAddStop, onS
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-rose-500 to-pink-400 flex items-center justify-center shadow-md">
+          <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-clay to-clay-light flex items-center justify-center shadow-md">
             <Bot className="h-5 w-5 text-white" />
           </div>
           <div>
@@ -238,8 +238,8 @@ const CoPilotPanel: React.FC<CoPilotPanelProps> = ({ tripContext, onAddStop, onS
       >
         {entries.length === 0 && (
           <div className="text-center py-12 space-y-3">
-            <div className="h-14 w-14 mx-auto rounded-2xl bg-gradient-to-br from-rose-500/10 to-pink-400/10 flex items-center justify-center">
-              <MessageCircle className="h-7 w-7 text-rose-400/50" />
+            <div className="h-14 w-14 mx-auto rounded-2xl bg-gradient-to-br from-clay/10 to-clay-light/10 flex items-center justify-center">
+              <MessageCircle className="h-7 w-7 text-clay-light/50" />
             </div>
             <p className="text-sm text-muted-foreground max-w-xs mx-auto">
               Try: "Is 4 days enough for Guwahati → Tawang?" or "Where should I break the ride?"
@@ -250,7 +250,7 @@ const CoPilotPanel: React.FC<CoPilotPanelProps> = ({ tripContext, onAddStop, onS
         {entries.map((e) => (
           <div key={e.id} className={e.role === 'user' ? 'flex justify-end' : 'space-y-2'}>
             {e.role === 'user' ? (
-              <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-gradient-to-r from-primary to-orange-400 text-white px-4 py-2.5 text-sm whitespace-pre-wrap shadow-md">
+              <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-gradient-to-r from-primary to-amber-400 text-white px-4 py-2.5 text-sm whitespace-pre-wrap shadow-md">
                 {e.content}
               </div>
             ) : (
@@ -334,7 +334,7 @@ const CoPilotPanel: React.FC<CoPilotPanelProps> = ({ tripContext, onAddStop, onS
           <Button
             onClick={() => send(input)}
             disabled={!input.trim()}
-            className="rounded-xl h-12 w-12 shrink-0 bg-gradient-to-r from-primary to-orange-400 text-white shadow-md hover:shadow-lg hover:shadow-primary/20"
+            className="rounded-xl h-12 w-12 shrink-0 bg-gradient-to-r from-primary to-amber-400 text-white shadow-md hover:shadow-lg hover:shadow-primary/20"
           >
             <Send className="h-4 w-4" />
           </Button>

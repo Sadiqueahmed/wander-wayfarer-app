@@ -133,7 +133,7 @@ const PlanTrip = () => {
                   size="sm"
                   onClick={() => tp.saveTrip(false)}
                   disabled={tp.saving || validCoordWaypoints.length < 2}
-                  className={`glass-subtle hover:glow-primary rounded-xl ${!tp.user ? "cursor-not-allowed opacity-50" : ""}`}
+                  className={`glass-subtle hover:rounded-xl ${!tp.user ? "cursor-not-allowed opacity-50" : ""}`}
                 >
                   {tp.saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
                   {tp.saving ? 'Saving…' : !tp.user ? 'Sign in' : tp.currentTripId ? 'Update' : 'Save'}
@@ -340,7 +340,7 @@ const PlanTrip = () => {
                     <Card className="premium-card">
                       <CardHeader>
                         <CardTitle className="flex items-center gap-3">
-                          <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-primary to-orange-400 flex items-center justify-center shadow-md">
+                          <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-primary to-amber-400 flex items-center justify-center shadow-md">
                             <MapPin className="h-4 w-4 text-white" />
                           </div>
                           Plan Your Route
@@ -474,7 +474,7 @@ const PlanTrip = () => {
                     <Card className="premium-card">
                       <CardHeader>
                         <CardTitle className="flex items-center gap-3">
-                          <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-fuchsia-500 to-pink-400 flex items-center justify-center shadow-md">
+                          <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-river to-clay-light flex items-center justify-center shadow-md">
                             <Gem className="h-4 w-4 text-white" />
                           </div>
                           Curated Experiences & Hidden Gems
@@ -506,7 +506,6 @@ const PlanTrip = () => {
     <>
       {/* ═══ HERO SECTION ═══ */}
       <section className="planner-hero pt-16 lg:pt-[4.5rem]">
-        <div className="planner-hero-aurora" />
         <div className="planner-hero-grain" />
 
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
@@ -547,10 +546,10 @@ const PlanTrip = () => {
                 className="grid grid-cols-2 sm:grid-cols-4 gap-3"
               >
                 {[
-                  { icon: Navigation, value: String(validCoordWaypoints.length), label: "Stops", gradient: "from-primary to-orange-400" },
-                  { icon: Route, value: tp.routeData.distance ? `${tp.routeData.distance.toFixed(0)}` : "—", label: "km Total", gradient: "from-blue-500 to-cyan-400" },
-                  { icon: Clock, value: tp.adjustedDuration ? `${Math.floor(tp.adjustedDuration / 60)}h` : "—", label: tp.isHillRoute ? "hrs (buffered)" : "hours", gradient: "from-violet-500 to-purple-400" },
-                  { icon: Fuel, value: tp.routeData.distance ? tp.calculateFuelCost() >= 1000 ? `₹${(tp.calculateFuelCost() / 1000).toFixed(1)}k` : `₹${tp.calculateFuelCost()}` : "—", label: "Fuel Est.", gradient: "from-emerald-500 to-teal-400" },
+                  { icon: Navigation, value: String(validCoordWaypoints.length), label: "Stops", gradient: "from-primary to-amber-400" },
+                  { icon: Route, value: tp.routeData.distance ? `${tp.routeData.distance.toFixed(0)}` : "—", label: "km Total", gradient: "from-forest to-forest-light" },
+                  { icon: Clock, value: tp.adjustedDuration ? `${Math.floor(tp.adjustedDuration / 60)}h` : "—", label: tp.isHillRoute ? "hrs (buffered)" : "hours", gradient: "from-river to-river-light" },
+                  { icon: Fuel, value: tp.routeData.distance ? tp.calculateFuelCost() >= 1000 ? `₹${(tp.calculateFuelCost() / 1000).toFixed(1)}k` : `₹${tp.calculateFuelCost()}` : "—", label: "Fuel Est.", gradient: "from-clay to-clay-light" },
                 ].map((stat, i) => (
                   <motion.div key={stat.label} variants={staggerChild} className="planner-stat-orb group">
                     <div className={`planner-stat-icon-ring bg-gradient-to-br ${stat.gradient}`}>
@@ -723,7 +722,7 @@ const PlanTrip = () => {
                 variant="ghost"
                 size="icon"
                 onClick={() => setSidebarOpen(!sidebarOpen)}
-                className="hidden lg:flex h-9 w-9 rounded-xl glass-subtle hover:glow-primary"
+                className="hidden lg:flex h-9 w-9 rounded-xl glass-subtle hover:shadow-md"
                 aria-label={sidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
               >
                 {sidebarOpen ? <PanelLeftClose className="h-4 w-4" /> : <PanelLeftOpen className="h-4 w-4" />}

@@ -10,6 +10,7 @@ import SplashLoader from "./components/SplashLoader";
 import ErrorBoundary from "./components/ErrorBoundary";
 import RealtimeProvider from "./components/RealtimeProvider";
 import { AuthProvider } from "./providers/AuthProvider";
+import { ThemeProvider } from "./providers/ThemeProvider";
 import { ProtectedRoute } from "./components/auth/ProtectedRoute";
 import { AdminRoute } from "./components/auth/AdminRoute";
 import { AnimatedRoutes, HashScroller } from "./components/layout/PageTransition";
@@ -80,6 +81,7 @@ const App = () => {
   return (
     <>
       {showSplash && <SplashLoader onComplete={() => setShowSplash(false)} />}
+      <ThemeProvider>
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
         <TooltipProvider>
@@ -143,6 +145,7 @@ const App = () => {
         </TooltipProvider>
         </AuthProvider>
       </QueryClientProvider>
+      </ThemeProvider>
     </>
   );
 };

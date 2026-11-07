@@ -38,7 +38,7 @@ export default function TripManagementPanel({
       <div className="p-4 border-b border-border/30">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-primary to-orange-400 flex items-center justify-center">
+            <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-primary to-amber-400 flex items-center justify-center">
               <FolderOpen className="h-4 w-4 text-white" />
             </div>
             <span className="font-semibold text-sm">Trip Manager</span>
@@ -67,7 +67,7 @@ export default function TripManagementPanel({
         <Button
           onClick={onStartNew}
           variant="outline"
-          className="w-full rounded-xl glass-subtle hover:glow-primary group"
+          className="w-full rounded-xl glass-subtle hover:group"
         >
           <Plus className="h-4 w-4 mr-2 group-hover:rotate-90 transition-transform duration-300" />
           New Trip

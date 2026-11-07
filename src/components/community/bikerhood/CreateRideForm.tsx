@@ -71,43 +71,43 @@ const CreateRideForm = () => {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button className="gap-2 bg-neon-orange hover:opacity-90 text-asphalt font-bold">
+        <Button className="gap-2 bg-primary hover:opacity-90 text-primary-foreground font-bold">
           <Plus className="h-4 w-4" />
           Create a Ride
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto bg-asphalt text-asphalt-foreground border-neon-orange/30">
+      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto border-primary/30">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-neon-orange">
+          <DialogTitle className="flex items-center gap-2 text-primary">
             <Bike className="h-5 w-5" />
             Create a Ride
           </DialogTitle>
         </DialogHeader>
         <div className="space-y-4 pt-2">
           <div>
-            <Label className="text-neon-orange text-xs uppercase tracking-wide">Ride Title *</Label>
+            <Label className="text-primary text-xs uppercase tracking-wide">Ride Title *</Label>
             <Input value={title} onChange={e => setTitle(e.target.value)} placeholder="Dawn Patrol to Shillong Peak" className="bg-background/10 border-border/30" />
           </div>
           <div>
-            <Label className="text-neon-orange text-xs uppercase tracking-wide">Route *</Label>
+            <Label className="text-primary text-xs uppercase tracking-wide">Route *</Label>
             <Input value={route} onChange={e => setRoute(e.target.value)} placeholder="Guwahati → Nongpoh → Shillong" className="bg-background/10 border-border/30" />
           </div>
           <div>
-            <Label className="text-neon-orange text-xs uppercase tracking-wide">Description</Label>
+            <Label className="text-primary text-xs uppercase tracking-wide">Description</Label>
             <Textarea value={description} onChange={e => setDescription(e.target.value)} placeholder="Road conditions, stops, vibe..." rows={3} className="bg-background/10 border-border/30" />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <Label className="text-neon-orange text-xs uppercase tracking-wide">Ride Date *</Label>
+              <Label className="text-primary text-xs uppercase tracking-wide">Ride Date *</Label>
               <Input type="date" value={rideDate} onChange={e => handleDateChange(e.target.value)} className="bg-background/10 border-border/30" />
             </div>
             <div>
-              <Label className="text-neon-orange text-xs uppercase tracking-wide">Max Riders</Label>
+              <Label className="text-primary text-xs uppercase tracking-wide">Max Riders</Label>
               <Input type="number" min="2" max="50" value={maxRiders} onChange={e => setMaxRiders(e.target.value)} className="bg-background/10 border-border/30" />
             </div>
           </div>
           <div>
-            <Label className="text-neon-orange text-xs uppercase tracking-wide">Difficulty</Label>
+            <Label className="text-primary text-xs uppercase tracking-wide">Difficulty</Label>
             <Select value={difficulty} onValueChange={setDifficulty}>
               <SelectTrigger className="bg-background/10 border-border/30"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -119,13 +119,13 @@ const CreateRideForm = () => {
             </Select>
           </div>
           <div>
-            <Label className="text-neon-orange text-xs uppercase tracking-wide">Machine Tag</Label>
+            <Label className="text-primary text-xs uppercase tracking-wide">Machine Tag</Label>
             <div className="flex flex-wrap gap-2 mt-1">
               {vehicleOptions.map(tag => (
                 <Badge
                   key={tag}
                   variant={vehicleTags.includes(tag) ? "default" : "outline"}
-                  className={`cursor-pointer select-none text-xs ${vehicleTags.includes(tag) ? "bg-neon-orange text-asphalt" : "border-border/40 hover:border-neon-orange/60"}`}
+                  className={`cursor-pointer select-none text-xs ${vehicleTags.includes(tag) ? "bg-primary text-primary-foreground" : "border-border/40 hover:border-primary/60"}`}
                   onClick={() => toggleTag(tag, vehicleTags, setVehicleTags)}
                 >
                   {tag}
@@ -135,7 +135,7 @@ const CreateRideForm = () => {
             </div>
           </div>
           <div>
-            <Label className="text-neon-lime text-xs uppercase tracking-wide flex items-center gap-1.5">
+            <Label className="text-forest text-xs uppercase tracking-wide flex items-center gap-1.5">
               <Mountain className="h-3.5 w-3.5" /> Terrain Type
             </Label>
             <div className="flex flex-wrap gap-2 mt-1">
@@ -143,7 +143,7 @@ const CreateRideForm = () => {
                 <Badge
                   key={tag}
                   variant={terrainTags.includes(tag) ? "default" : "outline"}
-                  className={`cursor-pointer select-none text-xs ${terrainTags.includes(tag) ? "bg-neon-lime text-asphalt" : "border-border/40 hover:border-neon-lime/60"}`}
+                  className={`cursor-pointer select-none text-xs ${terrainTags.includes(tag) ? "bg-forest text-forest-foreground" : "border-border/40 hover:border-forest/60"}`}
                   onClick={() => toggleTag(tag, terrainTags, setTerrainTags)}
                 >
                   {tag}
@@ -152,8 +152,8 @@ const CreateRideForm = () => {
               ))}
             </div>
           </div>
-          <div className="flex items-center gap-3 p-3 rounded-lg bg-neon-cyan/10 border border-neon-cyan/20">
-            <CloudRain className="h-5 w-5 text-neon-cyan" />
+          <div className="flex items-center gap-3 p-3 rounded-lg bg-river/10 border border-river/20">
+            <CloudRain className="h-5 w-5 text-river" />
             <div className="flex-1">
               <Label className="text-sm font-medium">Rain-Ready Ride 🌧️</Label>
               <p className="text-xs text-muted-foreground">Auto-set for June–September dates</p>
@@ -161,7 +161,7 @@ const CreateRideForm = () => {
             <Switch checked={isRainReady} onCheckedChange={setIsRainReady} />
           </div>
           <Button onClick={handleSubmit} disabled={createRide.isPending || !title || !route || !rideDate}
-            className="w-full bg-neon-orange hover:opacity-90 text-asphalt font-bold">
+            className="w-full bg-primary hover:opacity-90 text-primary-foreground font-bold">
             {createRide.isPending ? "Creating..." : "🏍️ Start the Pack"}
           </Button>
         </div>

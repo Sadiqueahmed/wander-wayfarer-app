@@ -54,7 +54,7 @@ const neStates = [
 ];
 
 const badgeConfig: Record<string, { label: string; color: string; icon: React.ElementType }> = {
-  "veteran-biker": { label: "Veteran Biker", color: "hsl(var(--neon-orange, 25 95% 53%))", icon: Bike },
+  "veteran-biker": { label: "Veteran Biker", color: "hsl(var(--primary))", icon: Bike },
   "verified-local-pilot": { label: "Verified Local Pilot", color: "hsl(142 71% 45%)", icon: CheckCircle2 },
   "community-expert": { label: "Community Expert", color: "hsl(221 83% 53%)", icon: Shield },
 };

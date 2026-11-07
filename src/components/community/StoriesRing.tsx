@@ -90,7 +90,7 @@ const StoriesRing = () => {
                 className={`p-[2px] rounded-full ${
                   allViewed
                     ? "bg-muted"
-                    : "bg-gradient-to-tr from-orange-500 via-pink-500 to-purple-500"
+                    : "bg-gradient-to-tr from-amber-500 via-clay to-river"
                 }`}
               >
                 <Avatar className="h-14 w-14 ring-2 ring-background">

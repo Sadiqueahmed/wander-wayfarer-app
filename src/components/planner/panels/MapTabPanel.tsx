@@ -68,7 +68,7 @@ export default function MapTabPanel({
             <div className="flex items-center gap-2 flex-wrap">
               {/* Biker Mode toggle */}
               <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg border bg-muted/50">
-                <Bike className="h-4 w-4 text-neon-orange" />
+                <Bike className="h-4 w-4 text-primary" />
                 <Label className="text-xs font-medium cursor-pointer" htmlFor="plan-biker-mode">Biker</Label>
                 <Switch
                   id="plan-biker-mode"
@@ -85,7 +85,7 @@ export default function MapTabPanel({
                         variant="default"
                         size="sm"
                         onClick={() => onEnablePickerMode('waypoint')}
-                        className="gradient-hero text-white border-0"
+                        className="bg-primary text-white border-0"
                       >
                         <MapPin className="h-4 w-4 mr-1" />
                         <span className="hidden sm:inline">Add Location on Map</span>

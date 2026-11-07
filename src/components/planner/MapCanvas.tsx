@@ -171,7 +171,7 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
       // Update or create picker marker
       if (!pickerMarkerRef.current) {
         const el = document.createElement('div');
-        el.className = 'w-8 h-8 rounded-full bg-orange-600 border-2 border-white shadow-xl flex items-center justify-center text-white text-sm font-bold animate-bounce';
+        el.className = 'w-8 h-8 rounded-full bg-amber-600 border-2 border-white shadow-xl flex items-center justify-center text-white text-sm font-bold animate-bounce';
         el.textContent = '📍';
 
         pickerMarkerRef.current = new mapboxgl.Marker({ element: el })
