@@ -54,12 +54,10 @@ const DayByDay: React.FC<DayByDayProps> = ({ waypoints, routeData, onDaysChange,
   const [days, setDays] = useState<DayPlan[]>([]);
   const [editingItem, setEditingItem] = useState<string | null>(null);
 
-  // Fingerprint of the inputs the auto-generator uses, so an imported AI plan
-  // is not immediately overwritten by regeneration.
-  const inputsFingerprint = JSON.stringify({
-    w: waypoints.map((wp) => [wp.name, wp.lat, wp.lng]),
-    d: routeData.distance,
-  });
+  // Fingerprint of the stops, so an imported plan (a template or the AI's days)
+  // is kept until the rider changes the stops. Not the road distance: a
+  // template is imported before the route has drawn.
+  const inputsFingerprint = JSON.stringify(waypoints.map((wp) => [wp.name, wp.lat, wp.lng]));
   const importedFingerprintRef = useRef<string>('');
 
   useEffect(() => {

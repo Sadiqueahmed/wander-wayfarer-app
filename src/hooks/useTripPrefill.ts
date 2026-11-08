@@ -2,50 +2,51 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import type { TripState } from '@/hooks/useTripState';
-import { reverseGeocode, searchPlaces } from '@/lib/mapbox/geocoding';
+import { searchPlaces } from '@/lib/mapbox/geocoding';
+import { locate } from '@/lib/planner/locate';
+import { templateById, templateToWaypoints, type TripTemplate } from '@/data/tripTemplates';
 import { readPrefill, withLocatedStart, withPrefilledEnds, type PlanTarget } from '@/lib/planner/prefill';
 
 /* ------------------------------------------------------------------ */
 /*  Fill the planner from a "Plan a trip" link (see lib/planner/prefill) */
-/*  Returns the saved-trip id the link asks for, if any.                 */
+/*  Returns the saved trip or the template the link asks for, if any.   */
 /* ------------------------------------------------------------------ */
 
-const LOCATE_TIMEOUT_MS = 10_000;
-
-function currentPosition(): Promise<GeolocationPosition> {
-  return new Promise((resolve, reject) => {
-    if (!('geolocation' in navigator)) return reject(new Error('unsupported'));
-    navigator.geolocation.getCurrentPosition(resolve, reject, {
-      enableHighAccuracy: false,
-      timeout: LOCATE_TIMEOUT_MS,
-      maximumAge: 5 * 60_000,
-    });
-  });
+export interface PrefillResult {
+  /** A saved trip to open (useTripPlanner opens it). */
+  tripId?: string;
+  /** The template whose stops were loaded; PlanTrip puts its days in Days. */
+  template?: TripTemplate;
 }
 
-/** "Lachumiere, Shillong, Meghalaya 793001, India" → "Lachumiere, Shillong". */
-const shortAddress = (address: string) => address.split(',').slice(0, 2).join(',').trim();
-
-async function locate(): Promise<Required<PlanTarget> | null> {
-  try {
-    const pos = await currentPosition();
-    const { latitude: lat, longitude: lng } = pos.coords;
-    const place = await reverseGeocode(lat, lng);
-    return { name: place ? shortAddress(place.address) : 'My location', lat, lng };
-  } catch {
-    return null;
-  }
-}
-
-export function useTripPrefill(state: TripState): string | undefined {
+export function useTripPrefill(state: TripState): PrefillResult {
   const [searchParams, setSearchParams] = useSearchParams();
   // Read once: the params are cleared from the URL after they're applied.
   const [prefill] = useState(() => readPrefill(searchParams));
+  const [template] = useState(() => templateById(prefill?.templateId));
 
   useEffect(() => {
     if (!prefill) return;
     setSearchParams({}, { replace: true });
     if (prefill.tripId) return; // useTripPlanner opens the saved trip.
+
+    if (template) {
+      const stops = templateToWaypoints(template);
+      state.setTripData((prev) => ({
+        ...prev,
+        title: template.title,
+        startLocation: template.from,
+        endLocation: template.to,
+        startDate: prefill.startDate ?? prev.startDate,
+        endDate: prefill.endDate ?? prev.endDate,
+      }));
+      state.setWaypoints(stops);
+      return;
+    }
+    if (prefill.templateId) {
+      toast("That trip template isn't available", { description: 'Pick another one from the home page, or plan your own.' });
+      return;
+    }
 
     const { to, from } = prefill;
     let cancelled = false;
@@ -95,5 +96,5 @@ export function useTripPrefill(state: TripState): string | undefined {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return prefill?.tripId;
+  return { tripId: prefill?.tripId, template };
 }
