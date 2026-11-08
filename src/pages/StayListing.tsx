@@ -7,7 +7,7 @@
  */
 import { lazy, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { AlertTriangle, BadgeCheck, History, Info, MapPin, MapPinOff, MessageCircle, Navigation, Phone, Share2 } from "lucide-react";
+import { AlertTriangle, BadgeCheck, History, Home, Info, MapPin, MapPinOff, MessageCircle, Navigation, Pencil, Phone, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -19,6 +19,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import StayCard from "@/components/stays/StayCard";
 import EnquiryDialog from "@/components/stays/EnquiryDialog";
 import { useContactHost, useMyEnquiries } from "@/hooks/useEnquiries";
+import { recordListingView } from "@/hooks/useHost";
+import { useAuth } from "@/hooks/useAuth";
+import { listingPhotos } from "@/lib/listings/host";
 import { formatEnquiryDate } from "@/lib/listings/enquiry";
 import { stayFeatures } from "@/components/stays/stayDisplay";
 import { useStay, useStays } from "@/hooks/useStays";
@@ -102,6 +105,13 @@ function ListingView({ stay }: { stay: Stay }) {
   const { phone, whatsapp, signedIn, openWhatsApp, onCall } = useContactHost(stay);
   const [enquiring, setEnquiring] = useState(false);
   const { data: mine = [] } = useMyEnquiries(stay.id);
+  const { user } = useAuth();
+  const isHost = !!user && stay.owner_id === user.id;
+  const photos = listingPhotos(stay);
+
+  useEffect(() => {
+    if (stay.status === "verified") recordListingView(stay.id);
+  }, [stay.id, stay.status]);
   const website = contact ? safeWebsite(stay.website) : null;
   const where = placeLine(stay);
   const lngLat: [number, number] | null =
@@ -136,6 +146,7 @@ function ListingView({ stay }: { stay: Stay }) {
       ["Address", stay.address],
       [isStay ? "Per night" : null, price ?? "Ask the host"],
       ["Hours", stay.hours],
+      ["Season", stay.season_note],
       ["Vehicles", isRental && stay.vehicles?.length ? vehiclesLabel(stay.vehicles as RentalVehicle[]) : null],
       ["Driving", isRental && stay.drive_mode ? DRIVE_MODE_LABELS[stay.drive_mode as DriveMode] : null],
       [stay.host_name ? "Host" : null, stay.host_community ? `${stay.host_name} · ${stay.host_community}` : stay.host_name],
@@ -205,6 +216,14 @@ function ListingView({ stay }: { stay: Stay }) {
         }
         actions={
           <>
+            {isHost && (
+              <Button asChild variant="outline">
+                <Link to={`/host/listings/${stay.id}`}>
+                  <Pencil className="mr-2 h-4 w-4" aria-hidden="true" />
+                  Edit your listing
+                </Link>
+              </Button>
+            )}
             {phone && (
               <Button asChild>
                 <a href={`tel:+${phone}`} onClick={onCall}>
@@ -266,11 +285,7 @@ function ListingView({ stay }: { stay: Stay }) {
       )}
 
       {/* No photo, no placeholder: an empty tile says nothing. */}
-      {stay.image_url && (
-        <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
-          <img src={stay.image_url} alt={stay.name} decoding="async" className="aspect-[16/7] w-full rounded-2xl bg-espresso object-cover" />
-        </div>
-      )}
+      {photos.length > 0 && <Gallery name={stay.name} photos={photos} />}
 
       <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-3">
         <div className="min-w-0 space-y-10 lg:col-span-2">
@@ -348,6 +363,19 @@ function ListingView({ stay }: { stay: Stay }) {
             </dl>
           </div>
 
+          {trust === "verified" && !stay.owner_id && (
+            <p className="flex items-start gap-2 rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">
+              <Home className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>
+                Is this your place?{" "}
+                <Link to={`/host?claim=${stay.id}`} className="font-medium text-primary underline-offset-4 hover:underline">
+                  Claim it for free
+                </Link>{" "}
+                to add photos and keep prices and dates up to date.
+              </span>
+            </p>
+          )}
+
           {trust === "verified" && (
             <p className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
               <BadgeCheck className="mt-px h-3.5 w-3.5 shrink-0 text-forest" aria-hidden="true" />
@@ -375,6 +403,34 @@ function ListingView({ stay }: { stay: Stay }) {
         </Section>
       )}
     </>
+  );
+}
+
+/** Cover photo, with the rest as thumbnails that swap in. */
+function Gallery({ name, photos }: { name: string; photos: string[] }) {
+  const [active, setActive] = useState(0);
+  const current = photos[Math.min(active, photos.length - 1)];
+  return (
+    <div className="mx-auto w-full max-w-6xl space-y-2 px-4 sm:px-6">
+      <img src={current} alt={`${name}, photo ${active + 1} of ${photos.length}`} decoding="async" className="aspect-[16/9] w-full rounded-2xl bg-espresso object-cover sm:aspect-[16/7]" />
+      {photos.length > 1 && (
+        <ul className="flex gap-2 overflow-x-auto pb-1" aria-label="More photos">
+          {photos.map((src, i) => (
+            <li key={src} className="shrink-0">
+              <button
+                type="button"
+                onClick={() => setActive(i)}
+                aria-label={`Show photo ${i + 1}`}
+                aria-current={i === active}
+                className={cn("block overflow-hidden rounded-lg ring-offset-2 ring-offset-background", i === active ? "ring-2 ring-primary" : "opacity-80 hover:opacity-100")}
+              >
+                <img src={src} alt="" loading="lazy" decoding="async" className="h-16 w-24 object-cover sm:h-20 sm:w-28" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 

@@ -213,6 +213,7 @@ const Header = () => {
                   <DropdownMenuItem onClick={() => navigate('/me?tab=trips')}>My trips</DropdownMenuItem>
                   <DropdownMenuItem onClick={() => navigate('/saved')}>Saved</DropdownMenuItem>
                   <DropdownMenuItem onClick={() => navigate('/messages')}>Messages</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate('/host')}>Host dashboard</DropdownMenuItem>
                   {isAdmin && <DropdownMenuItem onClick={() => navigate('/admin')}>Review submissions</DropdownMenuItem>}
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleLogout}>Sign out</DropdownMenuItem>
@@ -332,6 +333,9 @@ const Header = () => {
                       )}
                       <Button variant="outline" className="w-full rounded-xl" onClick={() => { navigate('/me'); setIsMenuOpen(false); }}>
                         Profile
+                      </Button>
+                      <Button variant="outline" className="w-full rounded-xl" onClick={() => { navigate('/host'); setIsMenuOpen(false); }}>
+                        Host dashboard
                       </Button>
                       <Button variant="ghost" className="w-full text-muted-foreground rounded-xl" onClick={handleLogout}>
                         Sign out

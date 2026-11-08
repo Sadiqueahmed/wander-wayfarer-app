@@ -885,6 +885,76 @@ export type Database = {
         }
         Relationships: []
       }
+      listing_claims: {
+        Row: {
+          created_at: string
+          id: string
+          listing_id: string
+          note: string | null
+          phone: string
+          relation: string
+          reviewed_at: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          listing_id: string
+          note?: string | null
+          phone: string
+          relation: string
+          reviewed_at?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          listing_id?: string
+          note?: string | null
+          phone?: string
+          relation?: string
+          reviewed_at?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listing_claims_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "stays"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      listing_views: {
+        Row: {
+          day: string
+          listing_id: string
+          views: number
+        }
+        Insert: {
+          day?: string
+          listing_id: string
+          views?: number
+        }
+        Update: {
+          day?: string
+          listing_id?: string
+          views?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listing_views_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "stays"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       newsletter_subscribers: {
         Row: {
           email: string
@@ -1888,6 +1958,11 @@ export type Database = {
       }
       stays: {
         Row: {
+          owner_id: string | null
+          pending_host_phone: string | null
+          pending_host_whatsapp: string | null
+          photos: string[]
+          season_note: string | null
           address: string | null
           drive_mode: string | null
           hours: string | null
@@ -1919,6 +1994,11 @@ export type Database = {
           village: string
         }
         Insert: {
+          owner_id?: string | null
+          pending_host_phone?: string | null
+          pending_host_whatsapp?: string | null
+          photos?: string[]
+          season_note?: string | null
           address?: string | null
           drive_mode?: string | null
           hours?: string | null
@@ -1950,6 +2030,11 @@ export type Database = {
           village: string
         }
         Update: {
+          owner_id?: string | null
+          pending_host_phone?: string | null
+          pending_host_whatsapp?: string | null
+          photos?: string[]
+          season_note?: string | null
           address?: string | null
           drive_mode?: string | null
           hours?: string | null
@@ -2610,6 +2695,14 @@ export type Database = {
       is_trip_invite_participant: {
         Args: { _invite_id: string; _user_id: string }
         Returns: boolean
+      }
+      record_listing_view: {
+        Args: { p_listing: string }
+        Returns: undefined
+      }
+      review_listing_claim: {
+        Args: { p_approve: boolean; p_claim: string }
+        Returns: undefined
       }
       shared_trip_count: {
         Args: { p_user: string }

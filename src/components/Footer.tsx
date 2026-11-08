@@ -27,6 +27,7 @@ const Footer = () => {
 
   const company = [
     { name: "About us", href: "/about" },
+    { name: "For hosts", href: "/host" },
     { name: "Profile", href: "/me" },
   ];
 
