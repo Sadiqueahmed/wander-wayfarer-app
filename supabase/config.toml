@@ -95,8 +95,5 @@ verify_jwt = true
 [functions.compute-routes]
 verify_jwt = false
 
-[functions.optimize-route]
-verify_jwt = true
-
 [functions.translate]
 verify_jwt = true

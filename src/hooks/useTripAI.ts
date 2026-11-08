@@ -4,12 +4,10 @@ import { invokeUserFunction } from '@/lib/aiAuth';
 import { streamAIItinerary } from '@/lib/streamAIItinerary';
 import type { TripState } from '@/hooks/useTripState';
 import type { AIItinerary, AIRecommendations, AIBudget } from '@/types';
-import { aiItineraryToDays } from '@/lib/aiItineraryToDays';
 import type { TripContext } from '@/lib/streamCopilot';
 
 /* ------------------------------------------------------------------ */
-/*  AI features: itinerary generation, recommendations, budget,        */
-/*  route optimization                                                 */
+/*  AI features: itinerary generation, stop ideas, budget              */
 /* ------------------------------------------------------------------ */
 
 export function useTripAI(state: TripState) {
@@ -20,140 +18,18 @@ export function useTripAI(state: TripState) {
 
   /* ---- AI state -------------------------------------------------- */
   const [generatingItinerary, setGeneratingItinerary] = useState(false);
-  const [generatingRecommendations, setGeneratingRecommendations] = useState(false);
   const [generatingBudget, setGeneratingBudget] = useState(false);
-  const [optimizing, setOptimizing] = useState(false);
 
   const [aiItinerary, setAiItinerary] = useState<AIItinerary | null>(null);
-  const [aiRecommendations, setAiRecommendations] = useState<AIRecommendations | null>(null);
   const [aiBudget, setAiBudget] = useState<AIBudget | null>(null);
 
-  /* ---- route optimization --------------------------------------- */
-  const optimizeRoute = useCallback(async () => {
-    if (state.unresolvedWaypoints.length > 0) {
-      const pending = state.unresolvedWaypoints[0];
-      toast({
-        title: 'Coordinates required',
-        description: `Add a confirmed map result for ${pending.name} before optimizing the route.`,
-        variant: 'destructive',
-      });
-      return;
-    }
-
-    const validWaypoints = state.waypoints.filter(
-      wp => wp.lat !== 0 && wp.lng !== 0,
-    );
-    if (validWaypoints.length < 3) {
-      toast({
-        title: 'More Waypoints Needed',
-        description: 'Add at least one intermediate stop to optimize the route',
-        variant: 'destructive',
-      });
-      return;
-    }
-
-    const hasStart = validWaypoints.some(wp => wp.type === 'start');
-    const hasEnd = validWaypoints.some(wp => wp.type === 'end');
-    if (!hasStart || !hasEnd) {
-      toast({
-        title: 'Route Incomplete',
-        description: 'Please set both start and end locations',
-        variant: 'destructive',
-      });
-      return;
-    }
-
-    setOptimizing(true);
-    try {
-      const data = await invokeUserFunction<any>('optimize-route', {
-          waypoints: validWaypoints,
-          preferences: {
-            priority: 'distance',
-            vehicleType: state.tripData.vehicleType,
-            fuelType: state.tripData.fuelType,
-          },
-        }
-      );
-      
-
-      if (data?.optimized_waypoints) {
-        state.setWaypoints(data.optimized_waypoints);
-        toast({
-          title: 'Route optimised',
-          description:
-            data.reasoning || 'Your route has been optimized for efficiency.',
-        });
-
-        if (data.estimated_savings) {
-          const { distance_percent, time_percent } = data.estimated_savings;
-          setTimeout(() => {
-            toast({
-              title: 'Estimated Savings',
-              description: `Distance: ${distance_percent}% shorter, Time: ${time_percent}% faster`,
-            });
-          }, 1500);
-        }
-      }
-    } catch (error) {
-      console.error('Route optimization error:', error);
-      toast({
-        title: 'Optimization Failed',
-        description:
-          error instanceof Error
-            ? error.message
-            : 'Failed to optimize route. Please try again.',
-        variant: 'destructive',
-      });
-    } finally {
-      setOptimizing(false);
-    }
-  }, [state.unresolvedWaypoints, state.waypoints, state.tripData.vehicleType, state.tripData.fuelType, state.setWaypoints, toast]);
-
-  const handleOptimizeRouteClick = useCallback(() => {
-    if (!state.canOptimizeRoute) {
-      if (state.unresolvedWaypoints.length > 0) {
-        const pendingNames = state.unresolvedWaypoints
-          .slice(0, 2)
-          .map(wp => wp.name)
-          .join(', ');
-        toast({
-          title: 'Confirm all stop coordinates',
-          description: `Please select a map suggestion for ${pendingNames}${state.unresolvedWaypoints.length > 2 ? ' and the remaining stops' : ''} before using AI Optimize Route.`,
-          variant: 'destructive',
-        });
-        return;
-      }
-      toast({
-        title: 'More waypoints needed',
-        description:
-          'Add valid start, end, and at least one stop with coordinates to optimize the route.',
-        variant: 'destructive',
-      });
-      return;
-    }
-    void optimizeRoute();
-  }, [state.canOptimizeRoute, state.unresolvedWaypoints, optimizeRoute, toast]);
-
   /* ---- AI itinerary --------------------------------------------- */
-  const generateAIItinerary = useCallback(async () => {
-    if (state.waypoints.length < 2) {
-      toast({
-        title: 'Not enough waypoints',
-        description:
-          'Add at least start and end locations to generate an itinerary',
-        variant: 'destructive',
-      });
-      return;
-    }
-    if (!state.tripData.startDate || !state.tripData.endDate) {
-      toast({
-        title: 'Missing dates',
-        description: 'Please set start and end dates for your trip',
-        variant: 'destructive',
-      });
-      return;
-    }
-
+  /**
+   * Stream a day-by-day itinerary. Partial days land in `aiItinerary` as they
+   * arrive; resolves with the final plan, or null if it failed or was stopped.
+   * The caller checks for a route and dates first.
+   */
+  const generateAIItinerary = useCallback(async (): Promise<AIItinerary | null> => {
     setGeneratingItinerary(true);
     setAiItinerary({ days: [] });
 
@@ -162,6 +38,7 @@ export function useTripAI(state: TripState) {
     const controller = new AbortController();
     itineraryAbortRef.current = controller;
 
+    const outcome: { result: AIItinerary | null; failure: Error | null } = { result: null, failure: null };
     await streamAIItinerary(
       state.waypoints.map(wp => ({
         id: wp.id,
@@ -180,27 +57,21 @@ export function useTripAI(state: TripState) {
         signal: controller.signal,
         onPartial: partial => setAiItinerary({ ...partial }),
         onDone: final => {
+          outcome.result = final;
           setAiItinerary(final);
-          setGeneratingItinerary(false);
-          itineraryAbortRef.current = null;
-          toast({
-            title: 'Itinerary ready',
-            description: `Created a ${final.days?.length || 0}-day detailed plan for your trip`,
-          });
         },
         onError: err => {
-          console.error('Itinerary generation error:', err);
-          setGeneratingItinerary(false);
-          itineraryAbortRef.current = null;
-          toast({
-            title: 'Generation Failed',
-            description: err.message || 'Failed to generate itinerary',
-            variant: 'destructive',
-          });
+          outcome.failure = err;
         },
       },
     );
-  }, [state.waypoints, state.tripData, toast]);
+    if (itineraryAbortRef.current === controller) {
+      itineraryAbortRef.current = null;
+      setGeneratingItinerary(false);
+    }
+    if (outcome.failure) throw outcome.failure;
+    return outcome.result;
+  }, [state.waypoints, state.tripData]);
 
   /** Cancel a running AI itinerary generation. */
   const abortItinerary = useCallback(() => {
@@ -209,56 +80,29 @@ export function useTripAI(state: TripState) {
     setGeneratingItinerary(false);
   }, []);
 
-  /* ---- AI recommendations --------------------------------------- */
-  const getDestinationRecommendations = useCallback(async () => {
-    setGeneratingRecommendations(true);
-    try {
-      const data = await invokeUserFunction<any>('ai-recommend-destinations', {
-            preferences: {
-              travelStyle: state.tripData.vehicleType,
-              budget: state.tripData.budget,
-              travelers: state.tripData.travelers,
-              duration:
-                state.tripData.startDate && state.tripData.endDate
-                  ? Math.ceil(
-                      (new Date(state.tripData.endDate).getTime() -
-                        new Date(state.tripData.startDate).getTime()) /
-                        (1000 * 60 * 60 * 24),
-                    )
-                  : undefined,
-              vehicleType: state.tripData.vehicleType,
-              interests:
-                'Northeast India unexplored hidden gems, biking, trekking, cultural heritage, tribal villages',
-              season: state.tripData.startDate
-                ? new Date(state.tripData.startDate).toLocaleString('en', {
-                    month: 'long',
-                  })
-                : undefined,
-            },
-          }
-      );
-      
-      if (data) {
-        setAiRecommendations(data);
-        toast({
-          title: 'Recommendations ready',
-          description: `Found ${data.recommendations?.length || 0} Northeast India destinations for you`,
-        });
-      }
-    } catch (error) {
-      console.error('Recommendations error:', error);
-      toast({
-        title: 'Generation Failed',
-        description:
-          error instanceof Error
-            ? error.message
-            : 'Failed to get recommendations',
-        variant: 'destructive',
-      });
-    } finally {
-      setGeneratingRecommendations(false);
-    }
-  }, [state.tripData, toast]);
+  /* ---- AI stop ideas --------------------------------------------- */
+  /** Northeast places that suit this trip. Throws on failure. */
+  const getDestinationRecommendations = useCallback(async (): Promise<AIRecommendations | null> => {
+    const { startDate, endDate } = state.tripData;
+    const data = await invokeUserFunction<AIRecommendations>('ai-recommend-destinations', {
+      preferences: {
+        travelStyle: state.tripData.vehicleType,
+        budget: state.tripData.budget,
+        travelers: state.tripData.travelers,
+        duration:
+          startDate && endDate
+            ? Math.ceil((new Date(endDate).getTime() - new Date(startDate).getTime()) / (1000 * 60 * 60 * 24))
+            : undefined,
+        vehicleType: state.tripData.vehicleType,
+        interests:
+          'Northeast India unexplored hidden gems, biking, trekking, cultural heritage, tribal villages',
+        season: startDate ? new Date(startDate).toLocaleString('en', { month: 'long' }) : undefined,
+        // The route, so ideas are on the way and not repeats.
+        route: state.waypoints.map(wp => wp.name).filter(Boolean),
+      },
+    });
+    return data ?? null;
+  }, [state.tripData, state.waypoints]);
 
   /* ---- AI budget breakdown -------------------------------------- */
   const generateBudgetBreakdown = useCallback(async () => {
@@ -315,12 +159,6 @@ export function useTripAI(state: TripState) {
     }
   }, [state.waypoints, state.tripData, state.routeData.distance, toast]);
 
-  /* ---- AI itinerary → DayPlan[] for DayByDay importedDays -------- */
-  const aiItineraryAsDays = useMemo(() => {
-    if (!aiItinerary?.days?.length) return null;
-    return aiItineraryToDays(aiItinerary.days);
-  }, [aiItinerary]);
-
   /* ---- Build trip context for Co-Pilot --------------------------- */
   const copilotContext = useMemo<TripContext>(() => ({
     title: state.tripData.title,
@@ -348,21 +186,16 @@ export function useTripAI(state: TripState) {
   return {
     // Loading flags
     generatingItinerary,
-    generatingRecommendations,
     generatingBudget,
-    optimizing,
 
     // AI data
     aiItinerary,
-    aiRecommendations,
     aiBudget,
-    aiItineraryAsDays,
 
     // Co-Pilot context
     copilotContext,
 
     // Actions
-    handleOptimizeRouteClick,
     generateAIItinerary,
     abortItinerary,
     getDestinationRecommendations,

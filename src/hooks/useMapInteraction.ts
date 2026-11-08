@@ -1,6 +1,5 @@
 import { useState, useCallback } from 'react';
 import { useToast } from '@/hooks/use-toast';
-import { searchPlaces } from '@/lib/mapbox/geocoding';
 import { useItineraryStore } from '@/store/itineraryStore';
 import type { TripState } from '@/hooks/useTripState';
 import type { Waypoint } from '@/types';
@@ -146,51 +145,6 @@ export function useMapInteraction(state: TripState) {
     [state.setWaypoints],
   );
 
-  const addRecommendationAsWaypoint = useCallback(
-    async (rec: { name: string; location: string; state: string }) => {
-      const query = `${rec.name}, ${rec.location}, ${rec.state}`;
-      toast({ title: 'Adding to route…', description: query });
-
-      try {
-        const results = await searchPlaces(query, { limit: 1 });
-        const lat = results[0]?.lat || 0;
-        const lng = results[0]?.lng || 0;
-
-        const newWp: Waypoint = {
-          id: Date.now().toString(),
-          name: rec.name,
-          lat,
-          lng,
-          type: 'waypoint',
-          address: results[0]?.address || query,
-        };
-
-        state.setWaypoints(prev => {
-          const endIdx = prev.findIndex(wp => wp.type === 'end');
-          const updated = [...prev];
-          if (endIdx !== -1) {
-            updated.splice(endIdx, 0, newWp);
-          } else {
-            updated.push(newWp);
-          }
-          return updated;
-        });
-
-        toast({
-          title: 'Added to route',
-          description: `${rec.name} added as a waypoint`,
-        });
-      } catch {
-        toast({
-          title: 'Could not geocode',
-          description: 'Add the location manually.',
-          variant: 'destructive',
-        });
-      }
-    },
-    [toast, state.setWaypoints],
-  );
-
   return {
     // POI / biker mode
     showPOIs,
@@ -210,7 +164,6 @@ export function useMapInteraction(state: TripState) {
     handleRouteChange,
     handleMapLocationSelect,
     handleWaypointDrag,
-    addRecommendationAsWaypoint,
   };
 }
 

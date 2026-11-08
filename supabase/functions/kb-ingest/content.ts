@@ -64,21 +64,24 @@ You can drag items to reorder them, edit any line inline, and delete what you do
     id: 'ai-itinerary',
     title: 'Generating an AI itinerary',
     url: '/plan',
-    body: `In Plan Trip, open "Co-pilot" and choose "Itinerary" to get a full day-by-day itinerary for your actual route. It needs start and end dates (set them in Trip tools). Press "Generate Smart Itinerary" and days appear one by one as they are written.
+    body: `In Plan Trip, open "Co-pilot" and tap "Draft my days" to get a full day-by-day itinerary for your actual route. It needs a start, a destination and trip dates (set the dates in Trip tools). Days appear one by one as they are written, and you can stop it part way.
 
 Each day includes morning, afternoon and evening plans plus Northeast-specific practical notes: road and terrain condition, permit or checkpoint reminders, fuel-stop advice, network and ATM warnings, sunset-driving caution, and a food or stay suggestion with an estimated cost. Days that exceed a safe driving limit are flagged.
 
-Press "Use this itinerary" to copy the AI days into the Days tab, where you can edit, export and share them like anything you built by hand.`,
+Press "Put these days in Days" to copy the draft into the Days tab, where you can edit, export and share it like anything you built by hand.`,
   },
   {
     id: 'copilot',
-    title: 'Trip Co-Pilot: asking questions about your route',
+    title: 'Trip Co-pilot: one conversation about your route',
     url: '/plan',
-    body: `The Co-pilot in Plan Trip (the "Ask" option) is a chat that already knows your route: start and end, every stop with coordinates, dates, travellers, budget, vehicle, computed distance and driving time, and the current day plans.
+    body: `The Co-pilot in Plan Trip is one conversation that already knows your route: start and end, every stop with coordinates, dates, travellers, budget, vehicle, computed distance and driving time, and the current day plans. It stays open while you plan, and keeps the conversation if you close and reopen it ("Start over" clears it).
 
-Ask things like "is 3 days enough for Tawang?", "where should I break the ride?", "what if Sela Pass is shut?" or "a cheaper alternative to this stay". Quick chips cover common asks: tighten the pace, add rest days, make it budget-friendly, best photo stops, permits I need, monsoon risk.
+Ask things like "is 3 days enough for Tawang?", "where should I break the ride?", "what if Sela Pass is shut?" or "a cheaper alternative to this stay". Three buttons do the common jobs in the same conversation:
+- Draft my days: a day-by-day itinerary for your dates.
+- Suggest stops: places on or near your route, each with an "Add" button.
+- Best stop order: puts the stops between your start and destination in the shortest order. It works on straight-line distance, so it shows the road distance after you apply it, and you can undo it.
 
-When it proposes a change it appears as an action card — for example "Add stop: Dirang" with an "Add to route" button, or a suggestion to split a long driving day.`,
+You can follow up on any of them ("make day 2 shorter", "why that stop?"). When the Co-pilot proposes a change it appears as an action card, for example "Add stop: Dirang" with an "Add to route" button, or a suggestion to split a long driving day.`,
   },
   {
     id: 'save-trips',

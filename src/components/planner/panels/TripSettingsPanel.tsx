@@ -3,7 +3,7 @@ import { VEHICLE_LABELS, type VehicleKind } from "@/lib/route-intel/vehicle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Settings, Fuel, Sparkles, Save, Loader2, Zap } from "lucide-react";
+import { Settings, Fuel, Save, Loader2, Zap } from "lucide-react";
 import type { TripData } from "@/hooks/useTripPlanner";
 
 interface TripSettingsPanelProps {
@@ -13,10 +13,7 @@ interface TripSettingsPanelProps {
   calculateFuelCost: () => number;
   routeDistance: number | undefined;
   saving: boolean;
-  optimizing: boolean;
-  canOptimizeRoute: boolean;
   waypointCount: number;
-  onOptimize: () => void;
   onSave: () => void;
 }
 
@@ -27,10 +24,7 @@ export default function TripSettingsPanel({
   calculateFuelCost,
   routeDistance,
   saving,
-  optimizing,
-  canOptimizeRoute,
   waypointCount,
-  onOptimize,
   onSave,
 }: TripSettingsPanelProps) {
   return (
@@ -193,31 +187,13 @@ export default function TripSettingsPanel({
         {/* Action Buttons */}
         <div className="flex gap-2 pt-1">
           <Button
-            onClick={onOptimize}
-            disabled={optimizing || saving}
-            aria-disabled={!canOptimizeRoute}
-            className={`flex-1 rounded-xl bg-gradient-to-r from-primary to-brand text-white border-0 shadow-md hover:shadow-lg hover:shadow-primary/20 transition-all duration-300 btn-shimmer ${!canOptimizeRoute ? 'opacity-50 cursor-not-allowed' : ''}`}
-            title={!canOptimizeRoute ? "All selected stops need valid coordinates before optimization" : "AI-powered route optimization for efficiency"}
-          >
-            {optimizing ? (
-              <>
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                Optimizing…
-              </>
-            ) : (
-              <>
-                <Sparkles className="h-4 w-4 mr-2" />
-                AI Optimize
-              </>
-            )}
-          </Button>
-          <Button
             onClick={onSave}
             disabled={saving || waypointCount < 2}
             variant="outline"
-            className={`rounded-xl glass-subtle ${!user ? "cursor-not-allowed opacity-50" : ""}`}
+            className={`flex-1 rounded-xl glass-subtle ${!user ? "cursor-not-allowed opacity-50" : ""}`}
           >
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+            {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
+            Save trip
           </Button>
         </div>
       </div>
