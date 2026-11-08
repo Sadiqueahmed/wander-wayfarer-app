@@ -275,12 +275,15 @@
   - `StayCard` now wraps the design-system `ListingCard` and opens the listing page. Fixed: while stays loaded, the page showed "0 stays" (placeholder data counted as loaded).
   - Tests: listing URLs (slugs, accents, bare/old ids, round trip), filters (state, kind, every amenity, search across host and community), contact only when verified, number normalising, https-only websites.
   - Checked in a browser at 1280 and 375 with mocked listings: counts and URL params for kind, amenities and state; empty states; listing pages for a stay, a camp with website, an unmapped guesthouse, a pending homestay (no contact), a rental and a missing/bad link; slug redirects. No page errors, no sideways scroll.
+  - Follow-ups found in review: the header still treated `/stays` as a dark-hero page, so the nav was light-on-paper until you scrolled. The dark-hero mode is removed (no page uses it now). **Add a homestay now asks where it is:** search the village, "I'm here now" or tap the map, then drag the pin; the pin suggests the village and state unless the user typed their own, and the stay is saved with `latitude`/`longitude`. A pin is required (unless Mapbox isn't configured). The search + pin block is now a shared `LocationPicker` (`components/maps`), also used by Add a place; Enter in its search picks the first result instead of submitting the form.
   - Live data today: no verified stays yet (1 pending homestay; 19 rentals, none with a map pin). Real stays arrive with P5.7.
+  - Follow-up: submissions made before the pin (e.g. Lama's homestay, Shergaon) have no location. Set it at review; admin has no pin editor yet.
 - [ ] **P5.3 Enquiry flow:** WhatsApp/call deep link plus a logged enquiry (`rental_leads` → enquiries).
 - [ ] **P5.4 Host onboarding and `/host` dashboard**, with a vendor/host role check. Replaces VendorDashboard.
 - [ ] **P5.5 Verified Host flow** and badge.
 - [ ] **P5.6 Listing reviews.**
 - [ ] **P5.7 Seed the real stays list** (you provide it) as verified.
+- [ ] **P5.8 Stays visual pass:** a photo-led look of its own instead of Explore's (large photo cards, rows such as "Bamboo huts" / "By the river", the map behind a floating Map button). Do it with the real seeded stays and photos from P5.7, not mock data.
 
 ## Phase 6 — Community
 - [ ] **P6.1 Community tabs:** Feed · Rides & Trips · Clubs · Stories.
