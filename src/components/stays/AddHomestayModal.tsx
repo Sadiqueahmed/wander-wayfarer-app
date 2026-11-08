@@ -60,9 +60,11 @@ const Field = ({ label, children, hint }: { label: string; children: React.React
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** The person adding it runs the place (P5.4): they become its host once it's approved. */
+  asHost?: boolean;
 }
 
-const AddHomestayModal = ({ open, onOpenChange }: Props) => {
+const AddHomestayModal = ({ open, onOpenChange, asHost = false }: Props) => {
   const { user } = useAuth();
   const submit = useSubmitStay();
   const [form, setForm] = useState(EMPTY);
@@ -111,6 +113,10 @@ const AddHomestayModal = ({ open, onOpenChange }: Props) => {
       return;
     }
     const phone = form.host_phone.trim();
+    if (asHost && !phone) {
+      toast.error("Add your phone number so we can call to confirm it's your place.");
+      return;
+    }
     const whatsapp = form.host_whatsapp.trim();
     if ((phone && !PHONE_RE.test(phone)) || (whatsapp && !PHONE_RE.test(whatsapp))) {
       toast.error("Phone numbers can only contain digits, spaces and a leading +.");
@@ -143,6 +149,7 @@ const AddHomestayModal = ({ open, onOpenChange }: Props) => {
         network_reliability: form.network_reliability,
         latitude: pin ? pin[1] : null,
         longitude: pin ? pin[0] : null,
+        owner_id: asHost && user ? user.id : null,
       },
       {
         onSuccess: () => setDone(true),
@@ -159,10 +166,12 @@ const AddHomestayModal = ({ open, onOpenChange }: Props) => {
       >
         <DialogHeader>
           <DialogTitle style={{ color: "hsl(var(--foreground))", fontFamily: "'DM Serif Display', serif", fontWeight: 400 }}>
-            Add a Homestay
+            {asHost ? "List your place" : "Add a Homestay"}
           </DialogTitle>
           <DialogDescription style={{ color: "hsl(var(--muted-foreground))" }}>
-            Know a family that hosts travelers? Takes about a minute. We check every listing before it goes public.
+            {asHost
+              ? "Takes about a minute. We call you on the number you give before it goes live, then you can add photos and keep it up to date from your host dashboard."
+              : "Know a family that hosts travelers? Takes about a minute. We check every listing before it goes public."}
           </DialogDescription>
         </DialogHeader>
 
@@ -191,8 +200,9 @@ const AddHomestayModal = ({ open, onOpenChange }: Props) => {
               Thank you
             </h3>
             <p className="text-sm mt-2 max-w-xs mx-auto" style={{ color: "hsl(var(--muted-foreground))" }}>
-              Your homestay is waiting for review. You'll see it in the hub marked "Awaiting review" until it's
-              verified.
+              {asHost
+                ? "We'll call you to confirm, then it goes live. It's already on your host dashboard, where you can add photos."
+                : `Your homestay is waiting for review. You'll see it in the hub marked "Awaiting review" until it's verified.`}
             </p>
             <button
               onClick={() => close(false)}
@@ -337,7 +347,7 @@ const AddHomestayModal = ({ open, onOpenChange }: Props) => {
                   placeholder="e.g. Apatani"
                 />
               </Field>
-              <Field label="Phone" hint="optional">
+              <Field label="Phone" hint={asHost ? "we call to confirm" : "optional"}>
                 <input
                   className={`${inputCls} font-mono tabular-nums`}
                   style={inputStyle}
