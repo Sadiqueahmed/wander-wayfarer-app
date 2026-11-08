@@ -486,6 +486,68 @@ export type Database = {
           },
         ]
       }
+      enquiries: {
+        Row: {
+          channel: string | null
+          created_at: string
+          destination: string | null
+          drive_mode: string | null
+          end_date: string | null
+          guests: number | null
+          id: string
+          listing_id: string | null
+          listing_name: string
+          message: string | null
+          reference: string
+          start_date: string | null
+          status: string
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          channel?: string | null
+          created_at?: string
+          destination?: string | null
+          drive_mode?: string | null
+          end_date?: string | null
+          guests?: number | null
+          id?: string
+          listing_id?: string | null
+          listing_name: string
+          message?: string | null
+          reference?: string
+          start_date?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          channel?: string | null
+          created_at?: string
+          destination?: string | null
+          drive_mode?: string | null
+          end_date?: string | null
+          guests?: number | null
+          id?: string
+          listing_id?: string | null
+          listing_name?: string
+          message?: string | null
+          reference?: string
+          start_date?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "enquiries_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "stays"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       event_rsvps: {
         Row: {
           created_at: string
@@ -1572,63 +1634,6 @@ export type Database = {
           p256dh?: string
           updated_at?: string
           user_id?: string
-        }
-        Relationships: []
-      }
-      rental_leads: {
-        Row: {
-          booking_id: string
-          claimed_at: string | null
-          claimed_by: string | null
-          created_at: string
-          destination: string | null
-          drive_mode: string
-          id: string
-          pickup_date: string | null
-          price_per_day: number | null
-          return_date: string | null
-          status: string
-          updated_at: string
-          user_id: string | null
-          vehicle_id: string
-          vehicle_name: string
-          vendor_notes: string | null
-        }
-        Insert: {
-          booking_id?: string
-          claimed_at?: string | null
-          claimed_by?: string | null
-          created_at?: string
-          destination?: string | null
-          drive_mode?: string
-          id?: string
-          pickup_date?: string | null
-          price_per_day?: number | null
-          return_date?: string | null
-          status?: string
-          updated_at?: string
-          user_id?: string | null
-          vehicle_id: string
-          vehicle_name: string
-          vendor_notes?: string | null
-        }
-        Update: {
-          booking_id?: string
-          claimed_at?: string | null
-          claimed_by?: string | null
-          created_at?: string
-          destination?: string | null
-          drive_mode?: string
-          id?: string
-          pickup_date?: string | null
-          price_per_day?: number | null
-          return_date?: string | null
-          status?: string
-          updated_at?: string
-          user_id?: string | null
-          vehicle_id?: string
-          vehicle_name?: string
-          vendor_notes?: string | null
         }
         Relationships: []
       }

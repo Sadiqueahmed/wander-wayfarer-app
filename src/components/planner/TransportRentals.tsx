@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -25,13 +25,14 @@ import {
   CarFront,
   Sparkles,
 } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { useContactHost } from "@/hooks/useEnquiries";
+import { agencyListing, datesError } from "@/lib/listings/enquiry";
 import { toast } from "@/hooks/use-toast";
 import { exportRentalVoucherPdf } from "@/utils/exportUtils";
 import UnionHelper from "./UnionHelper";
 import RentalAgencyCard from "./RentalAgencyCard";
 import { useRentals } from "@/hooks/useStays";
-import { filterRentals, toWhatsAppNumber, type VehicleFilter } from "@/lib/listings/rentals";
+import { filterRentals, type VehicleFilter } from "@/lib/listings/rentals";
 import { NE_STATES } from "@/types/stay";
 
 const TAXI_UNION_STATES = ["meghalaya", "arunachal pradesh", "arunachal"];
@@ -42,12 +43,13 @@ const TransportRentals = () => {
   const [destination, setDestination] = useState("");
   const [pickupDate, setPickupDate] = useState("");
   const [returnDate, setReturnDate] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [lastBooking, setLastBooking] = useState<{ bookingId: string } | null>(null);
   const [selectedAgency, setSelectedAgency] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<VehicleFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [stateFilter, setStateFilter] = useState<string>("all");
+
+  const dateProblem = datesError(pickupDate, returnDate);
 
   const showTaxiAlert =
     destination.length > 0 &&
@@ -61,61 +63,21 @@ const TransportRentals = () => {
   });
 
   const chosenAgency = rentals.find((a) => a.id === selectedAgency);
-  const agencyWhatsApp = chosenAgency ? toWhatsAppNumber(chosenAgency.phone) : null;
+  const chosenListing = useMemo(() => (chosenAgency ? agencyListing(chosenAgency) : null), [chosenAgency]);
+  const { whatsapp: agencyWhatsApp, openWhatsApp } = useContactHost(chosenListing);
 
-  // The enquiry goes straight to the agency's own number (zero commission, no middleman).
-  const handleWhatsAppEnquiry = async () => {
-    if (!chosenAgency || !agencyWhatsApp) return;
-    const mode = withDriver ? "with-driver" : "self-drive";
-    const details =
-      `Pickup: ${pickupDate || "TBD"}\nReturn: ${returnDate || "TBD"}\nDestination: ${destination || "TBD"}\n` +
-      `Mode: ${mode === "with-driver" ? "With Driver" : "Self-Drive"}\n\nIs a vehicle available?`;
-    const openWhatsApp = (text: string) =>
-      window.open(`https://wa.me/${agencyWhatsApp}?text=${encodeURIComponent(text)}`, "_blank");
-
-    setIsSubmitting(true);
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-
-      // Enquiries are only logged for signed-in users (spam protection);
-      // guests go straight to WhatsApp.
-      if (!user) {
-        openWhatsApp(`Hi ${chosenAgency.name}, I found you on TripWeave and would like to rent a vehicle.\n\n${details}`);
-        return;
-      }
-
-      const { data, error } = await supabase
-        .from("rental_leads" as any)
-        .insert({
-          user_id: user.id,
-          vehicle_name: chosenAgency.name,
-          vehicle_id: chosenAgency.id,
-          pickup_date: pickupDate || null,
-          return_date: returnDate || null,
-          destination: destination || null,
-          drive_mode: mode,
-          price_per_day: 0,
-        } as any)
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      const bookingId = (data as any).booking_id as string;
-      setLastBooking({ bookingId });
-
-      toast({
-        title: "Enquiry saved",
-        description: `Your reference is ${bookingId}. Opening WhatsApp so you can message ${chosenAgency.name}.`,
-      });
-
-      openWhatsApp(`Hi ${chosenAgency.name}, I found you on TripWeave and would like to rent a vehicle.\n\nReference: ${bookingId}\n${details}`);
-    } catch (err) {
-      console.error("Failed to save lead:", err);
-      toast({ title: "Couldn't save your enquiry", description: "We still opened WhatsApp for you.", variant: "destructive" });
-      openWhatsApp(`Hi ${chosenAgency.name}, I found you on TripWeave and would like to rent a vehicle.\n\n${details}`);
-    } finally {
-      setIsSubmitting(false);
+  // The enquiry goes straight to the agency's own number (zero commission,
+  // no middleman); signed-in travellers also get a logged reference (P5.3).
+  const handleWhatsAppEnquiry = () => {
+    const reference = openWhatsApp({
+      start: pickupDate || undefined,
+      end: returnDate || undefined,
+      destination,
+      driveMode: withDriver ? "with-driver" : "self-drive",
+    });
+    if (reference) {
+      setLastBooking({ bookingId: reference });
+      toast({ title: `Enquiry ${reference} saved`, description: `Tap send in WhatsApp to reach ${chosenAgency?.name}.` });
     }
   };
 
@@ -328,14 +290,10 @@ const TransportRentals = () => {
               <Button
                 className="w-full bg-[hsl(142,71%,38%)] hover:bg-[hsl(142,71%,32%)] text-[hsl(var(--forest-foreground))] text-base py-5"
                 onClick={handleWhatsAppEnquiry}
-                disabled={isSubmitting || !agencyWhatsApp}
+                disabled={!agencyWhatsApp || !!dateProblem}
               >
-                {isSubmitting ? (
-                  <Loader2 className="h-5 w-5 mr-2 animate-spin" />
-                ) : (
-                  <MessageCircle className="h-5 w-5 mr-2" />
-                )}
-                {isSubmitting ? "Saving..." : "Message on WhatsApp"}
+                <MessageCircle className="h-5 w-5 mr-2" />
+                Message on WhatsApp
               </Button>
               {lastBooking && (
                 <Button variant="outline" className="w-full" onClick={handleDownloadVoucher}>

@@ -45,7 +45,6 @@ const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const Profile = lazy(() => import("./pages/Profile"));
 const UserProfile = lazy(() => import("./pages/UserProfile"));
 const Messages = lazy(() => import("./pages/Messages"));
-const VendorDashboard = lazy(() => import("./pages/VendorDashboard"));
 const SavedPosts = lazy(() => import("./pages/SavedPosts"));
 const Admin = lazy(() => import("./pages/Admin"));
 const NotFound = lazy(() => import("./pages/NotFound"));
@@ -143,7 +142,8 @@ const App = () => {
               <Route path="/profile" element={<Redirect to="/me" />} />
               <Route path="/user/:userId" element={<UserProfile />} />
               <Route path="/messages" element={<ProtectedRoute><Messages /></ProtectedRoute>} />
-              <Route path="/vendor-dashboard" element={<ProtectedRoute><VendorDashboard /></ProtectedRoute>} />
+              {/* The vendor dashboard was retired in P5.3; hosts get /host in P5.4. */}
+              <Route path="/vendor-dashboard" element={<Navigate to="/stays" replace />} />
               <Route path="/reputation" element={<Navigate to="/community" replace />} />
               <Route path="/saved" element={<ProtectedRoute><SavedPosts /></ProtectedRoute>} />
               <Route path="/admin" element={<AdminRoute><Admin /></AdminRoute>} />

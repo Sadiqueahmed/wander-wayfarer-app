@@ -5,9 +5,9 @@
  * Contact (call, WhatsApp) goes straight to the host and only opens once the
  * listing is verified. Pending listings are visible only to whoever added them.
  */
-import { lazy, useEffect, useMemo } from "react";
+import { lazy, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { AlertTriangle, BadgeCheck, Info, MapPin, MapPinOff, MessageCircle, Navigation, Phone, Share2 } from "lucide-react";
+import { AlertTriangle, BadgeCheck, History, Info, MapPin, MapPinOff, MessageCircle, Navigation, Phone, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -17,13 +17,16 @@ import { EmptyState, MapPanel, PageHeader, Section, TrustBadge } from "@/compone
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import StayCard from "@/components/stays/StayCard";
+import EnquiryDialog from "@/components/stays/EnquiryDialog";
+import { useContactHost, useMyEnquiries } from "@/hooks/useEnquiries";
+import { formatEnquiryDate } from "@/lib/listings/enquiry";
 import { stayFeatures } from "@/components/stays/stayDisplay";
 import { useStay, useStays } from "@/hooks/useStays";
 import { formatPriceRange } from "@/lib/format";
 import { planLink } from "@/lib/planner/prefill";
 import { guideForState, stateGuidePath } from "@/data/stateGuides";
-import { DRIVE_MODE_LABELS, toWhatsAppNumber, vehiclesLabel, type DriveMode, type RentalVehicle } from "@/lib/listings/rentals";
-import { canContact, dialDigits, listingIdFromParam, listingPath, placeLine, safeWebsite, trustOf, websiteLabel } from "@/lib/listings/stays";
+import { DRIVE_MODE_LABELS, vehiclesLabel, type DriveMode, type RentalVehicle } from "@/lib/listings/rentals";
+import { canContact, listingIdFromParam, listingPath, placeLine, safeWebsite, trustOf, websiteLabel } from "@/lib/listings/stays";
 import { isStayListing, stayLabel, type Stay } from "@/types/stay";
 import { cn } from "@/lib/utils";
 
@@ -96,15 +99,9 @@ function ListingView({ stay }: { stay: Stay }) {
   const isRental = stay.listing_type === "vehicle_rental";
   const trust = trustOf(stay);
   const contact = canContact(stay);
-  const phone = contact ? dialDigits(stay.host_phone) : null;
-  // Agencies list one number; offer WhatsApp on it only when it's a mobile number.
-  const whatsapp = !contact
-    ? null
-    : stay.host_whatsapp
-      ? dialDigits(stay.host_whatsapp)
-      : isRental && stay.host_phone
-        ? toWhatsAppNumber(stay.host_phone)
-        : null;
+  const { phone, whatsapp, signedIn, openWhatsApp, onCall } = useContactHost(stay);
+  const [enquiring, setEnquiring] = useState(false);
+  const { data: mine = [] } = useMyEnquiries(stay.id);
   const website = contact ? safeWebsite(stay.website) : null;
   const where = placeLine(stay);
   const lngLat: [number, number] | null =
@@ -210,18 +207,16 @@ function ListingView({ stay }: { stay: Stay }) {
           <>
             {phone && (
               <Button asChild>
-                <a href={`tel:+${phone}`}>
+                <a href={`tel:+${phone}`} onClick={onCall}>
                   <Phone className="mr-2 h-4 w-4" aria-hidden="true" />
                   Call
                 </a>
               </Button>
             )}
             {whatsapp && (
-              <Button asChild className="bg-forest text-forest-foreground hover:bg-forest/90">
-                <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noopener noreferrer">
-                  <MessageCircle className="mr-2 h-4 w-4" aria-hidden="true" />
-                  WhatsApp
-                </a>
+              <Button className="bg-forest text-forest-foreground hover:bg-forest/90" onClick={() => setEnquiring(true)}>
+                <MessageCircle className="mr-2 h-4 w-4" aria-hidden="true" />
+                WhatsApp
               </Button>
             )}
             <Button asChild variant="outline">
@@ -240,7 +235,26 @@ function ListingView({ stay }: { stay: Stay }) {
           <TrustBadge status={trust} />
           {contact && <span className="text-xs text-muted-foreground">Direct to the host · 0% commission</span>}
         </div>
+        {mine.length > 0 && (
+          <p className="mt-3 flex items-start gap-2 text-sm text-muted-foreground" aria-live="polite">
+            <History className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>
+              You {mine[0].channel === "call" ? "called" : "messaged"} them on {formatEnquiryDate(mine[0].created_at.slice(0, 10))}
+              {mine[0].channel !== "call" && (
+                <>
+                  {" "}· ref <span className="font-mono font-medium text-foreground">{mine[0].reference}</span>
+                </>
+              )}
+              {mine[0].start_date && <> · for {formatEnquiryDate(mine[0].start_date)}</>}
+              {mine.length > 1 && <> · {mine.length - 1} earlier</>}
+            </span>
+          </p>
+        )}
       </PageHeader>
+
+      {whatsapp && (
+        <EnquiryDialog listing={stay} open={enquiring} onOpenChange={setEnquiring} signedIn={signedIn} onSend={openWhatsApp} />
+      )}
 
       {trust === "pending" && (
         <div className="mx-auto mb-6 w-full max-w-6xl px-4 sm:px-6">
