@@ -39,27 +39,6 @@ export function useTripState() {
     return isHillRoute ? routeData.duration * 1.5 : routeData.duration;
   }, [routeData.duration, isHillRoute]);
 
-  const hasValidCoordinates = useCallback(
-    (waypoint: Waypoint) => waypoint.lat !== 0 && waypoint.lng !== 0,
-    [],
-  );
-
-  const unresolvedWaypoints = useMemo(
-    () => waypoints.filter(wp => wp.name.trim() && !hasValidCoordinates(wp)),
-    [waypoints, hasValidCoordinates],
-  );
-
-  const validWaypointCount = useMemo(
-    () => waypoints.filter(hasValidCoordinates).length,
-    [waypoints, hasValidCoordinates],
-  );
-
-  const canOptimizeRoute = useMemo(() => {
-    const hasStart = waypoints.some(wp => wp.type === 'start' && hasValidCoordinates(wp));
-    const hasEnd = waypoints.some(wp => wp.type === 'end' && hasValidCoordinates(wp));
-    return unresolvedWaypoints.length === 0 && validWaypointCount >= 3 && hasStart && hasEnd;
-  }, [waypoints, unresolvedWaypoints.length, validWaypointCount, hasValidCoordinates]);
-
   const calculateFuelCost = useCallback(() => {
     const totalDistance = routeData.distance || 0;
     if (!tripData.mileage || tripData.mileage <= 0) return 0;
@@ -86,10 +65,6 @@ export function useTripState() {
     permitStates,
     isHillRoute,
     adjustedDuration,
-    hasValidCoordinates,
-    unresolvedWaypoints,
-    validWaypointCount,
-    canOptimizeRoute,
     calculateFuelCost,
   };
 }

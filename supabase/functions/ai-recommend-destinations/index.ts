@@ -14,8 +14,12 @@ serve(guarded({ fn: 'ai-recommend-destinations', auth: 'user', dailyLimit: 20 },
   }
 
   try {
-    const { preferences } = await req.json();
-    
+    const { preferences = {} } = await req.json();
+    // The trip's own stops (from the planner), so ideas fit the route and aren't repeats.
+    const names = (v: unknown) =>
+      Array.isArray(v) ? v.filter((x) => typeof x === 'string' && x.trim()).slice(0, 25).map((x: string) => x.slice(0, 80)) : [];
+    const route = names(preferences.route);
+
     const AI_API_KEY = getAIKey();
     if (!AI_API_KEY) throw new Error(AI_KEY_MISSING_MESSAGE);
 
@@ -55,6 +59,7 @@ SEASON: ${preferences.season || 'Current season'}
 DURATION: ${preferences.duration || 'Flexible'} days
 INTERESTS: ${preferences.interests || 'General exploration'}
 VEHICLE TYPE: ${preferences.vehicleType || 'Car'}
+${route.length ? `ROUTE (in order): ${route.join(' → ')}\nSuggest stops on or a short detour (under ~60 km) from this route, not places across the region, and never a place already on it.` : ''}
 
 Provide 6-8 personalized destination recommendations, prioritizing unexplored Northeast gems.`;
 

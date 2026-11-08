@@ -197,7 +197,24 @@
   - Assistant help articles describe the new layout (redeploy and re-run `kb-ingest`).
   - Tests: `planLink` / `readPrefill` / waypoint helpers, and the festival plan link.
   - Not checked in a browser: `/plan?trip=` (it needs a signed-in account with saved trips). The export's state emergency phone numbers are unverified hardcoded data; check them in P7.3.
-- [ ] **P4.2 AI Co-pilot drawer** that merges AI itinerary, Co-pilot, Suggest and Optimize.
+- [x] **P4.2 AI Co-pilot drawer** that merges AI itinerary, Co-pilot, Suggest and Optimize. Done 2026-11-08.
+  - The Co-pilot sheet is **one conversation** (`useCopilotThread`, `planner/copilot/ThreadCards.tsx`). Three buttons post results into the same thread:
+    - **Draft my days** streams the itinerary as a card; "Put these days in Days" imports it.
+    - **Suggest stops** gives place ideas, each with an "Add" button.
+    - **Best stop order** shows the new order with Use this order / Undo.
+  - Free questions go to `ai-copilot` as before. Each card goes into the history as a short summary, so follow-ups ("make day 2 shorter") know what was drafted, suggested or applied. The thread survives closing the sheet; "Start over" clears it.
+  - **Optimize no longer uses AI.** The old `optimize-route` asked Gemini to reorder the stops, applied the result without a preview and toasted "savings" percentages the model made up. Now `lib/planner/stopOrder.ts` solves it on the device:
+    - exact for up to 8 stops, nearest-neighbour + 2-opt beyond that; start and end stay fixed;
+    - it shows the straight-line km saved, then the real road km once the route redraws (checked in a browser: Guwahati → Sivasagar → Nagaon → Jorhat → Dibrugarh went from 931 to 445 road km), with Undo;
+    - Apply and Undo refuse if the route changed in between.
+    - The "AI Optimize" button in Trip tools is gone (Save is full-width now). `supabase/functions/optimize-route` and its config entry are deleted.
+  - **Suggest stops follows the route.** `ai-recommend-destinations` now gets the route's stops: it suggests places on the route or a short detour away, and never one already on the trip. The old card said "Plan this route" but only added a stop; it now says "Add".
+  - Co-pilot "Add to route" looks the place up on the map first. Before, it added the stop at 0,0, so it never drew. If the lookup fails, the stop is still added and a toast says to pick it in Route.
+  - Removed: `CoPilotPanel`, `AIItineraryTabPanel`, `RecommendationsTabPanel`, the old optimize state (`canOptimizeRoute`, `unresolvedWaypoints`) and `aiItineraryAsDays`.
+  - Help articles (`kb-ingest`) describe the one conversation.
+  - Tests: `stopOrder` (zig-zag fixed, good order kept, heuristic matches exact on 10 stops, reasons it can't reorder).
+  - **Deploy:** `ai-recommend-destinations` and `kb-ingest` (then re-run ingest). Delete the deployed function with `supabase functions delete optimize-route`.
+  - Not checked in a browser: the three AI calls (they need a signed-in account). Checked: the empty state, Best stop order (apply, undo, too few stops) and the "set your dates" message, on desktop and phone.
 - [ ] **P4.3 `/permits` hub.** An ILP/RAP/PAP wizard that merges PermitGate, ILPDraftGenerator, PermitStatusTracker and the check-gates map.
 - [ ] **P4.4 Trip templates:** 5 curated real routes, each cloned in one tap.
 - [ ] **P4.5 Public trip share page** with an OG image.

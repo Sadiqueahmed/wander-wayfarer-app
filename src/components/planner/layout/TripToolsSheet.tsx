@@ -52,10 +52,7 @@ const TripToolsSheet = ({ tp, open, onOpenChange, showActions = false }: Props) 
           calculateFuelCost={tp.calculateFuelCost}
           routeDistance={tp.routeData.distance}
           saving={tp.saving}
-          optimizing={tp.optimizing}
-          canOptimizeRoute={tp.canOptimizeRoute}
           waypointCount={stops.length}
-          onOptimize={tp.handleOptimizeRouteClick}
           onSave={() => tp.saveTrip(false)}
         />
 

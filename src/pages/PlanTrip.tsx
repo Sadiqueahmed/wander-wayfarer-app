@@ -3,7 +3,7 @@
  *
  * Three tabs: Route · Days · Budget. Everything else lives in two sheets:
  * "Trip tools" (saved trips, settings, overview, weather, permits, road
- * watch, offline kit) and "Co-pilot" (AI itinerary, questions, stop ideas).
+ * watch, offline kit) and "Co-pilot" (one conversation: questions, drafted days, stop ideas, stop order).
  * Desktop: tabs beside a sticky map. Tablet: the map is a fourth tab.
  * Phone: full-screen map under a draggable sheet.
  */
@@ -24,6 +24,8 @@ import { Button } from "@/components/ui/button";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { useTripPlanner } from "@/hooks/useTripPlanner";
 import { splitDayPlan } from "@/lib/planner/splitDay";
+import { aiItineraryToDays } from "@/lib/aiItineraryToDays";
+import type { AIItinerary } from "@/types";
 import type { DayPlan } from "@/types";
 import { toast } from "sonner";
 
@@ -49,12 +51,13 @@ const PlanTrip = () => {
     if (bp !== "tablet" && tab === "map") setTab("route");
   }, [bp, tab]);
 
-  const importAIDays = () => {
-    if (!tp.aiItineraryAsDays?.length) return;
-    setImportedDays([...tp.aiItineraryAsDays]);
+  const importAIDays = (itinerary: AIItinerary) => {
+    const days = aiItineraryToDays(itinerary.days);
+    if (!days.length) return;
+    setImportedDays(days);
     setTab("days");
     setCopilotOpen(false);
-    toast.success(`Imported ${tp.aiItineraryAsDays.length} days into Days`);
+    toast.success(`Put ${days.length} days in Days`);
   };
 
   const splitDay = (dayNumber: number) => {

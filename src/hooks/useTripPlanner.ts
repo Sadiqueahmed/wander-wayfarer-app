@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { insertNightHalt, NIGHT_HALT_PREFIX } from '@/lib/geo/nightHalt';
 import type { Stay } from '@/types/stay';
+import { searchPlaces } from '@/lib/mapbox/geocoding';
 
 /* ------------------------------------------------------------------ */
 /*  Thin orchestrator — composes focused sub-hooks into a single       */
@@ -17,7 +18,7 @@ import type { Stay } from '@/types/stay';
 /*    useTripState       — core state + derived values                 */
 /*    useTripPrefill     — URL search-param prefill                    */
 /*    useMapInteraction  — picker mode, POI, biker mode, waypoint drag */
-/*    useTripAI          — AI itinerary, recommendations, budget, opt  */
+/*    useTripAI          — AI itinerary, stop ideas, budget            */
 /*    useTripPersistence — save/load/share/export, auto-save           */
 /* ------------------------------------------------------------------ */
 
@@ -47,23 +48,35 @@ export function useTripPlanner() {
     else toast.error("We couldn't find that trip", { description: 'It may have been deleted, or it belongs to another account.' });
   }, [linkedTripId, authLoading, user, trips, tripsLoading, loadTrip]);
 
-  /** Add a stop by name (used by Co-Pilot "add_stop" actions). */
-  const addStopByName = useCallback(async (placeName: string) => {
-    const newId = `wp-${Date.now()}`;
+  /**
+   * Add a named stop before the destination (co-pilot ideas). It's looked up
+   * on the map first; if that fails it's still added, unplaced, for the rider
+   * to fix in Route. Resolves true when the stop landed on the map.
+   */
+  const addStopByName = useCallback(async (placeName: string, near?: string): Promise<boolean> => {
+    let found: Awaited<ReturnType<typeof searchPlaces>>[number] | undefined;
+    try {
+      found = (await searchPlaces(near ? `${placeName}, ${near}` : placeName, { limit: 1 }))[0];
+    } catch {
+      found = undefined;
+    }
     const wp = {
-      id: newId,
+      id: `wp-${Date.now()}`,
       name: placeName,
-      address: '',
-      lat: 0,
-      lng: 0,
+      address: found?.address || near || '',
+      lat: found?.lat || 0,
+      lng: found?.lng || 0,
       type: 'waypoint' as const,
     };
-    // Insert before the end waypoint
     state.setWaypoints((prev) => {
       const endIdx = prev.findIndex((w) => w.type === 'end');
       if (endIdx === -1) return [...prev, wp];
       return [...prev.slice(0, endIdx), wp, ...prev.slice(endIdx)];
     });
+    if (!found) {
+      toast.warning(`Added ${placeName}, but couldn't find it on the map`, { description: 'Pick it from the suggestions in Route.' });
+    }
+    return !!found;
   }, [state]);
 
   /** Add an overnight stop at known coordinates, placed in route order. */
@@ -114,7 +127,6 @@ export function useTripPlanner() {
     permitStates: state.permitStates,
     isHillRoute: state.isHillRoute,
     adjustedDuration: state.adjustedDuration,
-    canOptimizeRoute: state.canOptimizeRoute,
     calculateFuelCost: state.calculateFuelCost,
 
     // ---- Map interaction (from useMapInteraction) ----
@@ -131,19 +143,13 @@ export function useTripPlanner() {
     handleRouteChange: map.handleRouteChange,
     handleMapLocationSelect: map.handleMapLocationSelect,
     handleWaypointDrag: map.handleWaypointDrag,
-    addRecommendationAsWaypoint: map.addRecommendationAsWaypoint,
 
     // ---- AI features (from useTripAI) ----
     generatingItinerary: ai.generatingItinerary,
-    generatingRecommendations: ai.generatingRecommendations,
     generatingBudget: ai.generatingBudget,
-    optimizing: ai.optimizing,
     aiItinerary: ai.aiItinerary,
-    aiItineraryAsDays: ai.aiItineraryAsDays,
-    aiRecommendations: ai.aiRecommendations,
     aiBudget: ai.aiBudget,
     copilotContext: ai.copilotContext,
-    handleOptimizeRouteClick: ai.handleOptimizeRouteClick,
     generateAIItinerary: ai.generateAIItinerary,
     abortItinerary: ai.abortItinerary,
     getDestinationRecommendations: ai.getDestinationRecommendations,
