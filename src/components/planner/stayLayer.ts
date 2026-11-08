@@ -6,7 +6,7 @@
 import mapboxgl from "mapbox-gl";
 import { EARTH } from "@/lib/palette";
 import type { FeatureCollection, Point } from "geojson";
-import { STAY_TYPES, NETWORK_LABELS, type Stay, type StayType, type NetworkReliability } from "@/types/stay";
+import { NETWORK_LABELS, stayLabel, type Stay, type NetworkReliability } from "@/types/stay";
 
 export const STAY_SOURCE_ID = "tripweave-stays";
 const CLUSTER_LAYER = "tripweave-stay-clusters";
@@ -60,7 +60,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, css: string, text?: s
 function popupNode(stay: Stay, handlers: StayLayerHandlers, close: () => void): HTMLElement {
   const root = el("div", `font-family:inherit;color:${ESPRESSO};min-width:190px;max-width:230px;`);
 
-  const typeLabel = STAY_TYPES[stay.stay_type as StayType] ?? "Stay";
+  const typeLabel = stayLabel(stay);
   const tag = stay.status === "pending" ? " · Pending review" : "";
   root.append(
     el("div", "font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:hsl(var(--primary));", typeLabel + tag),

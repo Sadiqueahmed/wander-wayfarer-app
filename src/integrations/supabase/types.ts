@@ -1883,6 +1883,12 @@ export type Database = {
       }
       stays: {
         Row: {
+          address: string | null
+          drive_mode: string | null
+          hours: string | null
+          listing_type: string
+          vehicles: string[] | null
+          website: string | null
           created_at: string
           description: string | null
           has_bike_parking: boolean
@@ -1902,12 +1908,18 @@ export type Database = {
           price_min: number | null
           state: string
           status: string
-          stay_type: string
+          stay_type: string | null
           submitted_by: string | null
           updated_at: string
           village: string
         }
         Insert: {
+          address?: string | null
+          drive_mode?: string | null
+          hours?: string | null
+          listing_type?: string
+          vehicles?: string[] | null
+          website?: string | null
           created_at?: string
           description?: string | null
           has_bike_parking?: boolean
@@ -1927,12 +1939,18 @@ export type Database = {
           price_min?: number | null
           state: string
           status?: string
-          stay_type?: string
+          stay_type?: string | null
           submitted_by?: string | null
           updated_at?: string
           village: string
         }
         Update: {
+          address?: string | null
+          drive_mode?: string | null
+          hours?: string | null
+          listing_type?: string
+          vehicles?: string[] | null
+          website?: string | null
           created_at?: string
           description?: string | null
           has_bike_parking?: boolean
@@ -1952,7 +1970,7 @@ export type Database = {
           price_min?: number | null
           state?: string
           status?: string
-          stay_type?: string
+          stay_type?: string | null
           submitted_by?: string | null
           updated_at?: string
           village?: string

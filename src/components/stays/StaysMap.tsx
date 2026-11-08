@@ -15,7 +15,7 @@ import {
   isMapboxConfigured,
   MAPBOX_NOT_CONFIGURED_MESSAGE,
 } from "@/config/mapbox";
-import { STAY_TYPES, type Stay, type StayType } from "@/types/stay";
+import { stayLabel, type Stay } from "@/types/stay";
 
 const SOURCE_ID = "stays";
 const AMBER = EARTH.amber;
@@ -36,7 +36,7 @@ function toGeoJSON(stays: Stay[]): FeatureCollection<Point, StayProps> {
           id: s.id,
           name: s.name,
           place: `${s.village}, ${s.state}`,
-          type: STAY_TYPES[s.stay_type as StayType] ?? "Stay",
+          type: stayLabel(s),
         },
       })),
   };

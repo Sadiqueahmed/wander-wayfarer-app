@@ -23,7 +23,7 @@ import {
   Warehouse,
   Clock,
 } from "lucide-react";
-import { STAY_TYPES, NETWORK_LABELS, type Stay, type StayType, type NetworkReliability } from "@/types/stay";
+import { STAY_TYPES, NETWORK_LABELS, stayLabel, type Stay, type StayType, type NetworkReliability } from "@/types/stay";
 import { planLink } from "@/lib/planner/prefill";
 
 const EASE: [number, number, number, number] = [0.25, 0.46, 0.45, 0.94];
@@ -81,7 +81,7 @@ interface StayCardProps {
 
 const StayCard = ({ stay, index }: StayCardProps) => {
   const navigate = useNavigate();
-  const type = (stay.stay_type in STAY_TYPES ? stay.stay_type : "homestay") as StayType;
+  const type = (stay.stay_type && stay.stay_type in STAY_TYPES ? stay.stay_type : "homestay") as StayType;
   const TypeIcon = TYPE_ICONS[type];
   const network = (stay.network_reliability in NETWORK_LABELS
     ? stay.network_reliability
@@ -124,7 +124,7 @@ const StayCard = ({ stay, index }: StayCardProps) => {
             style={{ background: "hsl(var(--paper) / 0.12)", color: "hsl(var(--paper) / 0.9)" }}
           >
             <TypeIcon className="h-3 w-3" />
-            {STAY_TYPES[type]}
+            {stayLabel(stay)}
           </span>
           {isPending && (
             <span

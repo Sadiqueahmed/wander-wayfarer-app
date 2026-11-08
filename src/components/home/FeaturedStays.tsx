@@ -2,7 +2,7 @@ import { Bike, Flame, Home, ShowerHead } from "lucide-react";
 import { EmptyState, ListingCard, Section } from "@/components/design";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useVerifiedStays } from "@/hooks/useHome";
-import { STAY_TYPES, type StayType } from "@/types/stay";
+import { stayLabel } from "@/types/stay";
 
 /** Verified homestays, or an invitation to add the first one. */
 const FeaturedStays = () => {
@@ -35,7 +35,7 @@ const FeaturedStays = () => {
             <ListingCard
               key={s.id}
               title={s.name}
-              typeLabel={STAY_TYPES[s.stay_type as StayType] ?? "Homestay"}
+              typeLabel={stayLabel(s)}
               location={`${s.village}, ${s.state}`}
               image={s.image_url ? { src: s.image_url, alt: s.name } : null}
               trust="verified"

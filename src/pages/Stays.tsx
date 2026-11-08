@@ -274,7 +274,7 @@ const Stays = () => {
           </div>
         )}
 
-        {/* Bikes, cars and drivers (moved here from the planner in P4.1; P5.1 folds them into listings). */}
+        {/* Bikes, cars and drivers: vehicle_rental listings since P5.1. */}
         <section id="transport" aria-label="Bike and car rentals" className="scroll-mt-24 pt-6">
           <Suspense fallback={<div className="h-64 rounded-2xl animate-pulse" style={{ background: "hsl(var(--foreground) / 0.05)" }} />}>
             <TransportRentals />

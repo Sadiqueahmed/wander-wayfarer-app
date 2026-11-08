@@ -14,7 +14,7 @@ import { useStays } from "@/hooks/useStays";
 import { haversineKm, withinCorridor } from "@/lib/geo/corridor";
 import { digitsOnly } from "@/components/planner/stayLayer";
 import { isSamePlace } from "@/lib/geo/nightHalt";
-import { STAY_TYPES, type Stay, type StayType } from "@/types/stay";
+import { stayLabel, type Stay } from "@/types/stay";
 import type { RouteData, Waypoint } from "@/types";
 
 export const CORRIDOR_KM = 10;
@@ -166,7 +166,7 @@ const NightHaltDrawer = ({ waypoints, routeData, onAdd }: Props) => {
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="text-[10px] uppercase tracking-wider" style={{ color: "hsl(var(--primary))" }}>
-                        {STAY_TYPES[s.stay_type as StayType] ?? "Stay"}
+                        {stayLabel(s)}
                       </p>
                       <p className="text-sm font-semibold truncate" style={{ color: "hsl(var(--foreground))" }}>
                         {s.name}
@@ -245,7 +245,7 @@ const DestinationCard = ({ stay: s, distanceKm }: { stay: Stay; distanceKm: numb
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-[10px] uppercase tracking-wider" style={{ color: "hsl(var(--primary))" }}>
-            {STAY_TYPES[s.stay_type as StayType] ?? "Stay"}
+            {stayLabel(s)}
           </p>
           <p className="text-sm font-semibold truncate" style={{ color: "hsl(var(--foreground))" }}>{s.name}</p>
           <p className="text-xs" style={{ color: "hsl(var(--muted-foreground))" }}>{s.village}, {s.state}</p>
