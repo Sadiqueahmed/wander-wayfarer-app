@@ -44,7 +44,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { stayKeys } from "@/hooks/useStays";
-import { NETWORK_LABELS, STAY_TYPES, type NetworkReliability, type StayType } from "@/types/stay";
+import { LISTING_TYPES, NETWORK_LABELS, STAY_TYPES, type ListingType, type NetworkReliability, type StayType } from "@/types/stay";
 import { CONFIRMATIONS_TO_VERIFY, parsePoint, placePath, placeTypeLabel } from "@/lib/places";
 import { cn } from "@/lib/utils";
 
@@ -283,7 +283,10 @@ function StaysSection() {
                   {s.name}
                 </h3>
                 <Meta>
-                  <span>{STAY_TYPES[s.stay_type as StayType] ?? s.stay_type}</span>·
+                  <span>
+                    {s.stay_type ? (STAY_TYPES[s.stay_type as StayType] ?? s.stay_type) : (LISTING_TYPES[s.listing_type as ListingType] ?? s.listing_type)}
+                  </span>
+                  ·
                   <span>
                     {s.village}, {s.state}
                   </span>

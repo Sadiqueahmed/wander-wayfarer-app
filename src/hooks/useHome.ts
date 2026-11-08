@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
-import type { Stay } from "@/types/stay";
+import { STAY_LISTING_TYPES, type Stay } from "@/types/stay";
 
 /**
  * Read-only queries behind the home page (P2.5). Every section shows an honest
@@ -44,6 +44,7 @@ export function useVerifiedStays(limit = 3) {
         .from("stays")
         .select("*")
         .eq("status", "verified")
+        .in("listing_type", [...STAY_LISTING_TYPES])
         .order("updated_at", { ascending: false })
         .limit(limit);
       if (error) {

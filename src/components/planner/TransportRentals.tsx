@@ -30,13 +30,14 @@ import { toast } from "@/hooks/use-toast";
 import { exportRentalVoucherPdf } from "@/utils/exportUtils";
 import UnionHelper from "./UnionHelper";
 import RentalAgencyCard from "./RentalAgencyCard";
-import { RENTAL_AGENCIES, NE_STATES, toWhatsAppNumber, type NEState } from "./rental-data";
+import { useRentals } from "@/hooks/useStays";
+import { filterRentals, toWhatsAppNumber, type VehicleFilter } from "@/lib/listings/rentals";
+import { NE_STATES } from "@/types/stay";
 
 const TAXI_UNION_STATES = ["meghalaya", "arunachal pradesh", "arunachal"];
 
-type CategoryFilter = "all" | "car" | "bike" | "both";
-
 const TransportRentals = () => {
+  const { rentals, isLoading, error } = useRentals();
   const [withDriver, setWithDriver] = useState(false);
   const [destination, setDestination] = useState("");
   const [pickupDate, setPickupDate] = useState("");
@@ -44,28 +45,22 @@ const TransportRentals = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [lastBooking, setLastBooking] = useState<{ bookingId: string } | null>(null);
   const [selectedAgency, setSelectedAgency] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>("all");
+  const [categoryFilter, setCategoryFilter] = useState<VehicleFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
-  const [stateFilter, setStateFilter] = useState<NEState | "all">("all");
+  const [stateFilter, setStateFilter] = useState<string>("all");
 
   const showTaxiAlert =
     destination.length > 0 &&
     TAXI_UNION_STATES.some((s) => destination.toLowerCase().includes(s));
 
-  const driveMode = withDriver ? "with-driver" : "self-drive";
-
-  const filteredAgencies = RENTAL_AGENCIES.filter((a) => {
-    const matchesCategory = categoryFilter === "all" || a.category === categoryFilter || a.category === "both";
-    const matchesDrive = a.driveType === "both" || a.driveType === driveMode;
-    const matchesState = stateFilter === "all" || a.state === stateFilter;
-    const matchesSearch =
-      searchQuery === "" ||
-      a.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      a.description.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesCategory && matchesDrive && matchesState && matchesSearch;
+  const filteredAgencies = filterRentals(rentals, {
+    vehicle: categoryFilter,
+    withDriver,
+    state: stateFilter,
+    query: searchQuery,
   });
 
-  const chosenAgency = RENTAL_AGENCIES.find((a) => a.id === selectedAgency);
+  const chosenAgency = rentals.find((a) => a.id === selectedAgency);
   const agencyWhatsApp = chosenAgency ? toWhatsAppNumber(chosenAgency.phone) : null;
 
   // The enquiry goes straight to the agency's own number (zero commission, no middleman).
@@ -183,26 +178,27 @@ const TransportRentals = () => {
                 className="pl-9"
               />
             </div>
-            <Select value={stateFilter} onValueChange={(v) => setStateFilter(v as NEState | "all")}>
+            <Select value={stateFilter} onValueChange={setStateFilter}>
               <SelectTrigger className="w-full sm:w-52">
                 <MapPin className="h-3.5 w-3.5 mr-1.5 text-muted-foreground" />
                 <SelectValue placeholder="All States" />
               </SelectTrigger>
               <SelectContent>
+                <SelectItem value="all">All states ({rentals.length})</SelectItem>
                 {NE_STATES.map((s) => {
-                  const count = RENTAL_AGENCIES.filter((a) => s.value === "all" || a.state === s.value).length;
-                  return (
-                    <SelectItem key={s.value} value={s.value}>
-                      {s.label} ({count})
+                  const count = rentals.filter((a) => a.state === s).length;
+                  return count ? (
+                    <SelectItem key={s} value={s}>
+                      {s} ({count})
                     </SelectItem>
-                  );
+                  ) : null;
                 })}
               </SelectContent>
             </Select>
           </div>
           {/* Row 2: Vehicle category pills */}
           <div className="flex gap-1.5 flex-wrap">
-            {(["all", "car", "bike", "both"] as const).map((cat) => (
+            {(["all", "car", "bike"] as const).map((cat) => (
               <Button
                 key={cat}
                 size="sm"
@@ -213,7 +209,6 @@ const TransportRentals = () => {
                 {cat === "all" && "All"}
                 {cat === "car" && <><Car className="h-3.5 w-3.5 mr-1" /> Cars</>}
                 {cat === "bike" && <><Bike className="h-3.5 w-3.5 mr-1" /> Bikes</>}
-                {cat === "both" && "Cars & Bikes"}
               </Button>
             ))}
           </div>
@@ -223,7 +218,7 @@ const TransportRentals = () => {
             {withDriver ? "With-Driver Agencies" : "Self-Drive Agencies"}
             {stateFilter !== "all" && (
               <span className="text-sm font-normal text-muted-foreground ml-2">
-                in {NE_STATES.find((s) => s.value === stateFilter)?.label}
+                in {stateFilter}
               </span>
             )}
           </h3>
@@ -240,7 +235,21 @@ const TransportRentals = () => {
         ))}
       </div>
 
-      {filteredAgencies.length === 0 && (
+      {isLoading && (
+        <div className="flex justify-center py-12">
+          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" aria-label="Loading agencies" />
+        </div>
+      )}
+
+      {error && !isLoading && (
+        <div className="text-center py-12 space-y-2">
+          <AlertTriangle className="h-10 w-10 mx-auto text-muted-foreground" />
+          <p className="text-muted-foreground font-medium">Couldn't load the rental agencies</p>
+          <p className="text-xs text-muted-foreground">Check your connection and try again.</p>
+        </div>
+      )}
+
+      {!isLoading && !error && filteredAgencies.length === 0 && (
         <div className="text-center py-12 space-y-2">
           <Car className="h-10 w-10 mx-auto text-muted-foreground" />
           <p className="text-muted-foreground font-medium">No agencies match your filter</p>

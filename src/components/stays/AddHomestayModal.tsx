@@ -12,6 +12,7 @@ import { useSubmitStay } from "@/hooks/useStays";
 import {
   NE_STATES,
   STAY_TYPES,
+  listingTypeForStay,
   NETWORK_LABELS,
   type NEState,
   type StayType,
@@ -100,6 +101,7 @@ const AddHomestayModal = ({ open, onOpenChange }: Props) => {
         village,
         state: form.state,
         stay_type: form.stay_type,
+        listing_type: listingTypeForStay(form.stay_type),
         description: form.description.trim() || null,
         price_min: priceMin,
         price_max: priceMax,
