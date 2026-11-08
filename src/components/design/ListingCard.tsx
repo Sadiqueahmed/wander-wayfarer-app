@@ -1,6 +1,6 @@
 import type { ElementType, ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { Home, MapPin, ShieldCheck } from "lucide-react";
+import { Home, MapPin, ShieldCheck, Star } from "lucide-react";
 import { formatPriceRange } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import CardMedia, { type CardImage } from "./CardMedia";
@@ -21,6 +21,8 @@ export interface ListingCardProps {
   location?: string;
   image?: CardImage | null;
   trust?: TrustStatus;
+  /** Average of real reviews and how many (P5.6). */
+  rating?: { value: number; count: number } | null;
   price?: { min?: number | null; max?: number | null; unit: string };
   /** Shown when there is no price, e.g. "Ask host". */
   priceFallback?: string;
@@ -42,6 +44,7 @@ const ListingCard = ({
   location,
   image,
   trust,
+  rating,
   price,
   priceFallback = "Ask host",
   features,
@@ -82,10 +85,25 @@ const ListingCard = ({
               title
             )}
           </h3>
-          {location && (
+          {(location || rating) && (
             <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
-              <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" />
-              <span className="truncate">{location}</span>
+              {location && (
+                <>
+                  <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{location}</span>
+                </>
+              )}
+              {rating && rating.count > 0 && (
+                <span className="ml-auto inline-flex shrink-0 items-center gap-0.5 pl-2 font-medium text-foreground">
+                  <Star className="h-3 w-3 fill-primary text-primary" aria-hidden="true" />
+                  <span className="sr-only">Rated</span>
+                  {rating.value.toFixed(1)}
+                  <span className="font-normal text-muted-foreground">
+                    ({rating.count}
+                    <span className="sr-only"> review{rating.count === 1 ? "" : "s"}</span>)
+                  </span>
+                </span>
+              )}
             </p>
           )}
         </div>

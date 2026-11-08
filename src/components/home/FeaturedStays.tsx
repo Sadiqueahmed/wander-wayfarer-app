@@ -39,6 +39,7 @@ const FeaturedStays = () => {
               location={`${s.village}, ${s.state}`}
               image={s.image_url ? { src: s.image_url, alt: s.name } : null}
               trust="verified"
+              rating={s.rating != null ? { value: Number(s.rating), count: s.review_count } : null}
               price={{ min: s.price_min, max: s.price_max, unit: "night" }}
               host={s.host_name ? { name: s.host_name, note: s.host_community ?? undefined } : undefined}
               features={[

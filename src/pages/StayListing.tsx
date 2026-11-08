@@ -7,7 +7,7 @@
  */
 import { lazy, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { AlertTriangle, BadgeCheck, History, Home, Info, MapPin, MapPinOff, MessageCircle, Navigation, Pencil, Phone, Share2, ShieldCheck } from "lucide-react";
+import { AlertTriangle, BadgeCheck, History, Home, Info, MapPin, MapPinOff, MessageCircle, Navigation, Pencil, Phone, Share2, ShieldCheck, Star } from "lucide-react";
 import { toast } from "sonner";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -22,6 +22,7 @@ import { useContactHost, useMyEnquiries } from "@/hooks/useEnquiries";
 import { recordListingView } from "@/hooks/useHost";
 import { useAuth } from "@/hooks/useAuth";
 import { listingPhotos, verifiedHostLine } from "@/lib/listings/host";
+import ListingReviews from "@/components/stays/ListingReviews";
 import { formatEnquiryDate } from "@/lib/listings/enquiry";
 import { stayFeatures } from "@/components/stays/stayDisplay";
 import { useStay, useStays } from "@/hooks/useStays";
@@ -189,6 +190,11 @@ function ListingView({ stay }: { stay: Stay }) {
                   addressCountry: "IN",
                 },
                 geo: lngLat ? { "@type": "GeoCoordinates", latitude: lngLat[1], longitude: lngLat[0] } : undefined,
+                // Only real reviews from listing_reviews count (P5.6).
+                aggregateRating:
+                  stay.rating != null && stay.review_count > 0
+                    ? { "@type": "AggregateRating", ratingValue: stay.rating, reviewCount: stay.review_count, bestRating: 5 }
+                    : undefined,
               }
             : undefined
         }
@@ -254,6 +260,15 @@ function ListingView({ stay }: { stay: Stay }) {
         <div className="flex flex-wrap items-center gap-2">
           <TrustBadge status={trust} />
           {hostCheck && <VerifiedHostBadge detail={hostCheck} />}
+          {stay.rating != null && stay.review_count > 0 && (
+            <a href="#reviews-title" className="inline-flex items-center gap-1 text-xs font-medium text-foreground hover:underline">
+              <Star className="h-3.5 w-3.5 fill-primary text-primary" aria-hidden="true" />
+              {Number(stay.rating).toFixed(1)}
+              <span className="font-normal text-muted-foreground">
+                ({stay.review_count} review{stay.review_count === 1 ? "" : "s"})
+              </span>
+            </a>
+          )}
           {contact && <span className="text-xs text-muted-foreground">Direct to the host · 0% commission</span>}
         </div>
         {mine.length > 0 && (
@@ -326,6 +341,15 @@ function ListingView({ stay }: { stay: Stay }) {
                   </li>
                 )}
               </ul>
+            </section>
+          )}
+
+          {trust === "verified" && (
+            <section aria-labelledby="reviews-title">
+              <h2 id="reviews-title" className="mb-4 scroll-mt-24 font-display text-2xl text-foreground">
+                Reviews
+              </h2>
+              <ListingReviews listing={stay} kind={isRental ? "rental" : kind.toLowerCase()} myEnquiries={mine} />
             </section>
           )}
 

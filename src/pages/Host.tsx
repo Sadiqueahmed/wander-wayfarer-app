@@ -5,7 +5,7 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { AlertTriangle, BedDouble, Clock, Eye, Home, MessageCircle, Pencil, Phone, PhoneCall, Search, ShieldCheck, XCircle } from "lucide-react";
+import { AlertTriangle, BedDouble, Clock, Eye, Home, MessageCircle, Pencil, Phone, PhoneCall, Search, ShieldCheck, Star, XCircle } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
@@ -211,6 +211,9 @@ function HostListingCard({
         <StatPill size="sm" icon={Eye} value={stats.views} label={stats.views === 1 ? "view" : "views"} />
         <StatPill size="sm" icon={MessageCircle} tone="forest" value={stats.whatsapp} label="WhatsApp" />
         <StatPill size="sm" icon={PhoneCall} tone="amber" value={stats.calls} label={stats.calls === 1 ? "call" : "calls"} />
+        {l.review_count > 0 && l.rating != null && (
+          <StatPill size="sm" icon={Star} value={Number(l.rating).toFixed(1)} label={`${l.review_count} review${l.review_count === 1 ? "" : "s"}`} />
+        )}
       </div>
 
       <div className="mt-3 space-y-1 px-5 text-xs text-muted-foreground">
