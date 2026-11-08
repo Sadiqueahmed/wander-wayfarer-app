@@ -245,6 +245,10 @@ export interface Trip {
   estimated_fuel_cost?: number | null;
   status: string;
   is_public: boolean;
+  /** Set once the trip has a share link (P4.5); the link works only while is_public. */
+  share_slug?: string | null;
+  /** Path of the link-preview image in the trip-share bucket. */
+  share_image?: string | null;
   trip_data?: TripDataPayload | null;
   created_at: string;
   updated_at: string;

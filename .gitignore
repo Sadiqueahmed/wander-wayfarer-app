@@ -35,3 +35,6 @@ dist-ssr
 
 # Supabase CLI local link cache
 supabase/.temp/
+
+# Deno (edge function checks)
+deno.lock

@@ -155,7 +155,7 @@ export const exportItineraryPdf = async (
 
     // QR Code
     if (options.includeQRCode && itinerary.shareSlug) {
-      const qrCodeData = generateQRCode(`${window.location.origin}/trip/${itinerary.shareSlug}`);
+      const qrCodeData = generateQRCode(`${window.location.origin}/t/${itinerary.shareSlug}`);
       if (qrCodeData) {
         pdf.addImage(qrCodeData, 'PNG', pageWidth - 120, yPos + 20, 80, 80);
         pdf.setFontSize(10);

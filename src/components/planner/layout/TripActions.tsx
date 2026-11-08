@@ -1,6 +1,7 @@
-import { Loader2, Save, Share } from "lucide-react";
+import { Loader2, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ExportDialog from "@/components/planner/ExportDialog";
+import ShareDialog from "./ShareDialog";
 import { placedStops, type Planner } from "./types";
 
 /** Save, share and export the trip. */
@@ -12,10 +13,7 @@ const TripActions = ({ tp }: { tp: Planner }) => {
         {tp.saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
         {tp.saving ? "Saving…" : !tp.user ? "Sign in to save" : tp.currentTripId ? "Update" : "Save"}
       </Button>
-      <Button variant="outline" size="sm" onClick={tp.shareTrip} disabled={!tp.currentTripId} title={tp.currentTripId ? undefined : "Save the trip first"}>
-        <Share className="mr-2 h-4 w-4" />
-        Share
-      </Button>
+      <ShareDialog tp={tp} />
       <ExportDialog
         tripData={tp.tripData}
         waypoints={tp.waypoints}

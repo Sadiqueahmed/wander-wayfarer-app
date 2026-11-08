@@ -6,6 +6,8 @@ import { searchPlaces } from '@/lib/mapbox/geocoding';
 import { locate } from '@/lib/planner/locate';
 import { templateById, templateToWaypoints, type TripTemplate } from '@/data/tripTemplates';
 import { readPrefill, withLocatedStart, withPrefilledEnds, type PlanTarget } from '@/lib/planner/prefill';
+import { fetchSharedTrip } from '@/hooks/useSharedTrip';
+import { sharedToWaypoints, type SharedTrip } from '@/lib/share/tripShare';
 
 /* ------------------------------------------------------------------ */
 /*  Fill the planner from a "Plan a trip" link (see lib/planner/prefill) */
@@ -17,6 +19,8 @@ export interface PrefillResult {
   tripId?: string;
   /** The template whose stops were loaded; PlanTrip puts its days in Days. */
   template?: TripTemplate;
+  /** The shared trip being copied, once it has loaded; PlanTrip puts its days in Days. */
+  shared?: SharedTrip;
 }
 
 export function useTripPrefill(state: TripState): PrefillResult {
@@ -24,6 +28,7 @@ export function useTripPrefill(state: TripState): PrefillResult {
   // Read once: the params are cleared from the URL after they're applied.
   const [prefill] = useState(() => readPrefill(searchParams));
   const [template] = useState(() => templateById(prefill?.templateId));
+  const [shared, setShared] = useState<SharedTrip>();
 
   useEffect(() => {
     if (!prefill) return;
@@ -42,6 +47,30 @@ export function useTripPrefill(state: TripState): PrefillResult {
       }));
       state.setWaypoints(stops);
       return;
+    }
+    if (prefill.sharedSlug) {
+      let stale = false;
+      void fetchSharedTrip(prefill.sharedSlug)
+        .catch(() => null)
+        .then((trip) => {
+          if (stale) return;
+          if (!trip || trip.stops.length < 2) {
+            toast("That trip isn't shared any more", { description: 'Plan your own, or start from a trip template.' });
+            return;
+          }
+          state.setTripData((prev) => ({
+            ...prev,
+            title: trip.title,
+            description: trip.description ?? '',
+            startLocation: trip.stops[0].name,
+            endLocation: trip.stops[trip.stops.length - 1].name,
+          }));
+          state.setWaypoints(sharedToWaypoints(trip));
+          setShared(trip);
+        });
+      return () => {
+        stale = true;
+      };
     }
     if (prefill.templateId) {
       toast("That trip template isn't available", { description: 'Pick another one from the home page, or plan your own.' });
@@ -96,5 +125,5 @@ export function useTripPrefill(state: TripState): PrefillResult {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return { tripId: prefill?.tripId, template };
+  return { tripId: prefill?.tripId, template, shared };
 }
