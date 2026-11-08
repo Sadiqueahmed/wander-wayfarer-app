@@ -1,6 +1,7 @@
 /**
  * /admin — review community submissions.
  *  - Stays: approve / reject / unpublish (only verified stays are public).
+ *  - Hosts (P5.4): claims on listings, and new contact numbers on live listings.
  *  - Pins (pit_stops): mark verified, or delete spam / wrong pins.
  *  - Road reports: hide / show, or delete.
  * Access is enforced in the database (RLS + has_role 'admin'); this page is
@@ -44,6 +45,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { stayKeys } from "@/hooks/useStays";
+import { CLAIM_RELATIONS, type ClaimRelation } from "@/lib/listings/host";
 import { LISTING_TYPES, NETWORK_LABELS, STAY_TYPES, type ListingType, type NetworkReliability, type StayType } from "@/types/stay";
 import { CONFIRMATIONS_TO_VERIFY, parsePoint, placePath, placeTypeLabel } from "@/lib/places";
 import { cn } from "@/lib/utils";
@@ -66,6 +68,8 @@ const mapLink = (lat: number, lng: number) => `https://www.openstreetmap.org/?ml
 const adminKeys = {
   stays: (s: StayStatus) => ["admin", "stays", s] as const,
   pendingCount: ["admin", "stays", "pending-count"] as const,
+  claims: ["admin", "host", "claims"] as const,
+  contactChanges: ["admin", "host", "contact-changes"] as const,
   pins: ["admin", "pins"] as const,
   places: ["admin", "places"] as const,
   unverifiedPlaces: ["admin", "places", "unverified-count"] as const,
@@ -90,6 +94,41 @@ function usePendingCount() {
       const { count, error } = await supabase.from("stays").select("id", { count: "exact", head: true }).eq("status", "pending");
       if (error) throw error;
       return count ?? 0;
+    },
+  });
+}
+
+type ClaimRow = Tables<"listing_claims"> & {
+  stays: Pick<StayRow, "id" | "name" | "village" | "state" | "host_name" | "host_phone" | "host_whatsapp" | "owner_id"> | null;
+};
+
+function useHostClaims() {
+  return useQuery({
+    queryKey: adminKeys.claims,
+    queryFn: async (): Promise<ClaimRow[]> => {
+      const { data, error } = await supabase
+        .from("listing_claims")
+        .select("*, stays(id, name, village, state, host_name, host_phone, host_whatsapp, owner_id)")
+        .eq("status", "pending")
+        .order("created_at");
+      if (error) throw error;
+      return (data ?? []) as ClaimRow[];
+    },
+  });
+}
+
+/** Live listings whose host asked to change a contact number. */
+function useContactChanges() {
+  return useQuery({
+    queryKey: adminKeys.contactChanges,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("stays")
+        .select("*")
+        .or("pending_host_phone.not.is.null,pending_host_whatsapp.not.is.null")
+        .order("updated_at");
+      if (error) throw error;
+      return data ?? [];
     },
   });
 }
@@ -237,6 +276,117 @@ function ConfirmDelete({ what, onConfirm, disabled }: { what: string; onConfirm:
 
 /* ─── sections ─── */
 
+function HostRequests() {
+  const { data: claims = [] } = useHostClaims();
+  const { data: changes = [] } = useContactChanges();
+  const moderate = useModerate();
+  if (!claims.length && !changes.length) return null;
+
+  const review = (c: ClaimRow, approve: boolean) =>
+    moderate.mutate(() => supabase.rpc("review_listing_claim", { p_claim: c.id, p_approve: approve }), {
+      onSuccess: () => toast.success(approve ? `${c.stays?.name ?? "Listing"} now has a host` : "Claim rejected"),
+    });
+  const decideNumber = (s: StayRow, approve: boolean) =>
+    moderate.mutate(
+      () =>
+        supabase
+          .from("stays")
+          .update(
+            {
+              ...(approve && s.pending_host_phone != null ? { host_phone: s.pending_host_phone || null } : {}),
+              ...(approve && s.pending_host_whatsapp != null ? { host_whatsapp: s.pending_host_whatsapp || null } : {}),
+              pending_host_phone: null,
+              pending_host_whatsapp: null,
+            },
+            { count: "exact" },
+          )
+          .eq("id", s.id),
+      { onSuccess: () => toast.success(approve ? "New number is live" : "Number change rejected") },
+    );
+
+  return (
+    <section className="space-y-3" aria-label="Host requests">
+      <h2 className="text-lg font-semibold" style={{ color: INK }}>
+        Host requests
+      </h2>
+      {claims.map((c) => (
+        <Card key={c.id}>
+          <div>
+            <h3 className="text-base font-semibold" style={{ color: INK }}>
+              Claim: {c.stays?.name ?? "deleted listing"}
+            </h3>
+            <Meta>
+              <span>{c.stays ? `${c.stays.village}, ${c.stays.state}` : ""}</span>·<span>{CLAIM_RELATIONS[c.relation as ClaimRelation] ?? c.relation}</span>·
+              <span>sent {ago(c.created_at)}</span>
+            </Meta>
+          </div>
+          <Meta>
+            <span className="inline-flex items-center gap-1 font-mono tabular-nums">
+              <Phone className="h-3 w-3" /> Claimant: {c.phone}
+            </span>
+            {c.stays && (
+              <span className="inline-flex items-center gap-1 font-mono tabular-nums">
+                Listing's number: {[c.stays.host_phone, c.stays.host_whatsapp].filter(Boolean).join(" · ") || "none"}
+                {c.stays.host_name ? ` (${c.stays.host_name})` : ""}
+              </span>
+            )}
+          </Meta>
+          {c.note && <p className="text-sm" style={{ color: "hsl(var(--foreground) / 0.8)" }}>“{c.note}”</p>}
+          <p className="text-xs" style={{ color: MUTED }}>
+            Call the listing's number (not the claimant's) and ask whether this person runs the place.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" disabled={moderate.isPending || !c.stays || !!c.stays.owner_id} onClick={() => review(c, true)}>
+              <Check className="h-4 w-4" /> Approve claim
+            </Button>
+            <Button size="sm" variant="outline" disabled={moderate.isPending} onClick={() => review(c, false)}>
+              <X className="h-4 w-4" /> Reject
+            </Button>
+          </div>
+        </Card>
+      ))}
+      {changes.map((s) => (
+        <Card key={s.id}>
+          <div>
+            <h3 className="text-base font-semibold" style={{ color: INK }}>
+              New number: {s.name}
+            </h3>
+            <Meta>
+              <span>
+                {s.village}, {s.state}
+              </span>
+              ·<span>asked {ago(s.updated_at)}</span>
+            </Meta>
+          </div>
+          <Meta>
+            {s.pending_host_phone != null && (
+              <span className="font-mono tabular-nums">
+                Phone: {s.host_phone ?? "none"} → {s.pending_host_phone || "remove"}
+              </span>
+            )}
+            {s.pending_host_whatsapp != null && (
+              <span className="font-mono tabular-nums">
+                WhatsApp: {s.host_whatsapp ?? "none"} → {s.pending_host_whatsapp || "remove"}
+              </span>
+            )}
+          </Meta>
+          <p className="text-xs" style={{ color: MUTED }}>
+            Call the new number and check it's the same host before approving.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" disabled={moderate.isPending} onClick={() => decideNumber(s, true)}>
+              <Check className="h-4 w-4" /> Approve number
+            </Button>
+            <Button size="sm" variant="outline" disabled={moderate.isPending} onClick={() => decideNumber(s, false)}>
+              <X className="h-4 w-4" /> Reject
+            </Button>
+          </div>
+        </Card>
+      ))}
+    </section>
+  );
+}
+
 function StaysSection() {
   const [status, setStatus] = useState<StayStatus>("pending");
   const { data, isLoading, error } = useAdminStays(status);
@@ -250,6 +400,7 @@ function StaysSection() {
 
   return (
     <div className="space-y-4">
+      <HostRequests />
       <div className="flex flex-wrap gap-2" role="group" aria-label="Stay status">
         {(["pending", "verified", "rejected"] as const).map((s) => (
           <button
@@ -291,6 +442,11 @@ function StaysSection() {
                     {s.village}, {s.state}
                   </span>
                   ·<span>submitted {ago(s.created_at)}</span>
+                  {s.owner_id && (
+                    <>
+                      ·<span style={{ color: "hsl(var(--primary))" }}>added by its host: call to confirm</span>
+                    </>
+                  )}
                 </Meta>
               </div>
               {s.price_min != null && (
@@ -583,7 +739,10 @@ const SECTIONS: Array<{ key: Section; label: string; icon: React.ElementType }> 
 
 const Admin = () => {
   const [section, setSection] = useState<Section>("stays");
-  const { data: pending } = usePendingCount();
+  const { data: pendingStays = 0 } = usePendingCount();
+  const { data: claims = [] } = useHostClaims();
+  const { data: changes = [] } = useContactChanges();
+  const pending = pendingStays + claims.length + changes.length;
   const { data: unverifiedPlaces } = useUnverifiedPlaceCount();
 
   return (

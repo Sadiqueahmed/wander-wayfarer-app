@@ -17,6 +17,8 @@ import {
   MAP_COLORS,
   isValidCoordinate,
   MAPBOX_NOT_CONFIGURED_MESSAGE,
+  MAP_STYLE_LABELS,
+  type MapStyleKey,
 } from '@/config/mapbox';
 import { reverseGeocode } from '@/lib/mapbox/geocoding';
 import { escapeHtml } from '@/lib/escapeHtml';
@@ -34,6 +36,9 @@ import {
 } from '@/components/planner/stayLayer';
 import type { POI, Waypoint, RouteData } from '@/types';
 import type { Stay } from '@/types/stay';
+
+/** The planner's style button: street map, satellite, terrain (hills and passes), night. */
+const STYLE_CYCLE: MapStyleKey[] = ['streets', 'satellite', 'outdoors', 'dark'];
 
 interface MapCanvasProps {
   waypoints: Waypoint[];
@@ -478,8 +483,8 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
   // Style switcher
   const handleToggleStyle = () => {
     if (!map.current) return;
-    const nextStyle: keyof typeof MAP_STYLES =
-      currentStyle === 'outdoors' ? 'satellite' : currentStyle === 'satellite' ? 'dark' : 'outdoors';
+    const i = STYLE_CYCLE.indexOf(currentStyle);
+    const nextStyle = STYLE_CYCLE[(i + 1) % STYLE_CYCLE.length];
     setCurrentStyle(nextStyle);
     map.current.setStyle(MAP_STYLES[nextStyle]);
   };
@@ -553,7 +558,7 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
             className="bg-background/90 text-foreground backdrop-blur shadow-md hover:bg-background border text-xs"
           >
             <Layers className="h-3.5 w-3.5 mr-1.5 text-primary" />
-            <span className="capitalize">{currentStyle}</span>
+            <span>{MAP_STYLE_LABELS[currentStyle]}</span>
           </Button>
           {staysEnabled && (
             <Button

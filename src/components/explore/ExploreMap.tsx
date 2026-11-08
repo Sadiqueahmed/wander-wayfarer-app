@@ -8,7 +8,7 @@ import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import type { FeatureCollection, Point } from "geojson";
 import { EARTH } from "@/lib/palette";
-import { MAPBOX_TOKEN, MAP_STYLES, NORTHEAST_CENTER, isMapboxConfigured } from "@/config/mapbox";
+import { DEFAULT_MAP_STYLE, MAPBOX_TOKEN, MAP_STYLES, NORTHEAST_CENTER, isMapboxConfigured } from "@/config/mapbox";
 import MapUnavailable from "@/components/maps/MapUnavailable";
 import { placeTypeLabel } from "@/lib/places";
 import type { ExplorePlace } from "@/hooks/useExplorePlaces";
@@ -78,7 +78,7 @@ const ExploreMap = ({ places, onOpen }: Props) => {
     try {
       map = new mapboxgl.Map({
         container: containerRef.current,
-        style: MAP_STYLES.outdoors,
+        style: MAP_STYLES[DEFAULT_MAP_STYLE],
         center: NORTHEAST_CENTER,
         zoom: 5.2,
         // On phones the map sits in the page flow, so one finger scrolls the page.

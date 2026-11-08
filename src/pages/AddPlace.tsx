@@ -4,14 +4,15 @@
  * away as "Community-added, unverified" until 3 other riders confirm it.
  * Prefill: ?name=  (from search)  ·  ?lat=&lng=  (from a map)
  */
-import { lazy, useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Crosshair, Loader2, MapPin, Search, Users } from "lucide-react";
+import { Users } from "lucide-react";
 import { toast } from "sonner";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
-import { MapPanel, PageHeader } from "@/components/design";
+import { PageHeader } from "@/components/design";
+import LocationPicker from "@/components/maps/LocationPicker";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -22,7 +23,6 @@ import { useAuth } from "@/hooks/useAuth";
 import { useAddPlace } from "@/hooks/useAddPlace";
 import { useExplorePlaces } from "@/hooks/useExplorePlaces";
 import { haversineKm } from "@/lib/geo/corridor";
-import { reverseGeocode, searchPlaces, type GeocodeResult } from "@/lib/mapbox/geocoding";
 import {
   CONFIRMATIONS_TO_VERIFY,
   MONTHS,
@@ -35,8 +35,6 @@ import {
   placePath,
   type PlaceType,
 } from "@/lib/places";
-
-const PinPickerMap = lazy(() => import("@/components/place/PinPickerMap"));
 
 const ANY = "any";
 const DESC_MIN = 20;
@@ -57,7 +55,6 @@ const AddPlace = () => {
   const { data: places = [] } = useExplorePlaces();
 
   const [pin, setPin] = useState<[number, number] | null>(() => initialPin(params));
-  const [flyKey, setFlyKey] = useState(0);
   const [name, setName] = useState(() => (params.get("name") ?? "").slice(0, 80));
   const [category, setCategory] = useState<PlaceType | "">("");
   const [state, setState] = useState("");
@@ -69,32 +66,6 @@ const AddPlace = () => {
   const [tried, setTried] = useState(false);
   const [duplicateSlug, setDuplicateSlug] = useState<string | null>(null);
 
-  // Search
-  const [query, setQuery] = useState(() => params.get("name") ?? "");
-  const [results, setResults] = useState<GeocodeResult[]>([]);
-  const [searching, setSearching] = useState(false);
-  const [locating, setLocating] = useState(false);
-
-  useEffect(() => {
-    const q = query.trim();
-    if (q.length < 3) {
-      setResults([]);
-      return;
-    }
-    let cancelled = false;
-    setSearching(true);
-    const t = setTimeout(() => {
-      searchPlaces(q, { limit: 5 })
-        .then((r) => !cancelled && setResults(r.filter((x) => isInNortheast(x.lng, x.lat))))
-        .catch(() => !cancelled && setResults([]))
-        .finally(() => !cancelled && setSearching(false));
-    }, 350);
-    return () => {
-      cancelled = true;
-      clearTimeout(t);
-    };
-  }, [query]);
-
   // State and area are suggested from the pin. A suggestion follows the pin
   // when it moves; anything the rider picked or typed stays.
   const touched = useRef({ state: false, area: false });
@@ -103,57 +74,6 @@ const AddPlace = () => {
     if (guess.state && !touched.current.state) setState(guess.state);
     if (!touched.current.area) setArea(guess.area ?? "");
   };
-  // A search pick already carries its address; only dropped or dragged pins need a lookup.
-  const skipLookup = useRef(false);
-
-  useEffect(() => {
-    if (!pin) return;
-    if (skipLookup.current) {
-      skipLookup.current = false;
-      return;
-    }
-    let cancelled = false;
-    reverseGeocode(pin[1], pin[0]).then((r) => !cancelled && r && suggest(r.address));
-    return () => {
-      cancelled = true;
-    };
-  }, [pin]);
-
-  const pickResult = (r: GeocodeResult) => {
-    skipLookup.current = true;
-    suggest(r.address);
-    setPin([r.lng, r.lat]);
-    setFlyKey((k) => k + 1);
-    setResults([]);
-    setQuery(r.name);
-    if (!name.trim()) setName(r.name.slice(0, 80));
-  };
-
-  const locateMe = () => {
-    if (!navigator.geolocation) {
-      toast.error("Your browser can't share your location.");
-      return;
-    }
-    setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setLocating(false);
-        const p: [number, number] = [pos.coords.longitude, pos.coords.latitude];
-        if (!isInNortheast(p[0], p[1])) {
-          toast.error("You seem to be outside Northeast India. Search or tap the map instead.");
-          return;
-        }
-        setPin(p);
-        setFlyKey((k) => k + 1);
-      },
-      () => {
-        setLocating(false);
-        toast.error("Couldn't get your location. Search or tap the map instead.");
-      },
-      { enableHighAccuracy: true, timeout: 10_000 },
-    );
-  };
-
   // Places already listed close to the pin, to avoid duplicates.
   const nearby = useMemo(() => {
     if (!pin) return [];
@@ -242,67 +162,13 @@ const AddPlace = () => {
           {/* ── 1. Where ── */}
           <fieldset className="min-w-0 space-y-4 lg:col-span-3">
             <legend className="mb-1 font-display text-2xl text-foreground">1. Where is it?</legend>
-            <div className="relative">
-              <Label htmlFor="place-search" className="sr-only">
-                Search for the place or a town near it
-              </Label>
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-              <Input
-                id="place-search"
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search the place or a town near it"
-                className="pl-9"
-                autoComplete="off"
-                aria-controls="place-search-results"
-              />
-              {searching && (
-                <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-muted-foreground" aria-hidden="true" />
-              )}
-              {results.length > 0 && (
-                <ul
-                  id="place-search-results"
-                  className="absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-xl border border-border bg-popover shadow-lg"
-                >
-                  {results.map((r) => (
-                    <li key={r.id}>
-                      <button
-                        type="button"
-                        onClick={() => pickResult(r)}
-                        className="flex w-full items-start gap-2 px-3 py-2.5 text-left text-sm hover:bg-muted focus-visible:bg-muted"
-                      >
-                        <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                        <span className="min-w-0">
-                          <span className="block font-medium text-foreground">{r.name}</span>
-                          <span className="block truncate text-xs text-muted-foreground">{r.address}</span>
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-
-            <MapPanel
-              title={pin ? "Drag the pin to fine-tune" : "Or tap the map where it is"}
-              heightClassName="h-[320px] sm:h-[420px]"
-              toolbar={
-                <Button type="button" size="sm" variant="secondary" onClick={locateMe} disabled={locating}>
-                  {locating ? (
-                    <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <Crosshair className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-                  )}
-                  I'm here now
-                </Button>
-              }
-            >
-              <PinPickerMap value={pin} onChange={setPin} flyKey={flyKey} />
-            </MapPanel>
-            <p className="text-xs text-muted-foreground" aria-live="polite">
-              {pin ? `Pin at ${pin[1].toFixed(5)}, ${pin[0].toFixed(5)}` : "No pin yet."}
-            </p>
+            <LocationPicker
+              value={pin}
+              onChange={setPin}
+              onAddress={suggest}
+              onPick={(r) => !name.trim() && setName(r.name.slice(0, 80))}
+              initialQuery={params.get("name") ?? ""}
+            />
             {fieldError(errors.pin, "pin-error")}
 
             {(nearby.length > 0 || duplicateSlug) && (

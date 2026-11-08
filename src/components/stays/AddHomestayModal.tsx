@@ -1,14 +1,19 @@
 /**
  * AddHomestayModal — 60-second crowdsource submission for remote homestays.
  * Inserts into `public.stays` as `pending`; an admin verifies before it goes public.
+ * A map pin is required (P5.2) so the stay shows on the map and in night halts;
+ * it suggests the village and state unless the user typed their own.
  */
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { Bike, ShowerHead, Flame, Loader2, Send, CheckCircle2, LogIn } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAuth } from "@/hooks/useAuth";
 import { useSubmitStay } from "@/hooks/useStays";
+import LocationPicker from "@/components/maps/LocationPicker";
+import { isMapboxConfigured } from "@/config/mapbox";
+import { isInNortheast, placeFromAddress } from "@/lib/places";
 import {
   NE_STATES,
   STAY_TYPES,
@@ -55,13 +60,31 @@ const Field = ({ label, children, hint }: { label: string; children: React.React
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** The person adding it runs the place (P5.4): they become its host once it's approved. */
+  asHost?: boolean;
 }
 
-const AddHomestayModal = ({ open, onOpenChange }: Props) => {
+const AddHomestayModal = ({ open, onOpenChange, asHost = false }: Props) => {
   const { user } = useAuth();
   const submit = useSubmitStay();
   const [form, setForm] = useState(EMPTY);
+  const [pin, setPin] = useState<[number, number] | null>(null);
   const [done, setDone] = useState(false);
+  // Pin suggestions never overwrite what the user typed or picked. A search
+  // pick names the village; a dropped pin only fills it when it's empty (its
+  // address is usually a district or road, not the village).
+  const touched = useRef({ village: false, state: false });
+  const suggestPlace = (guess: { village?: string | null; state?: string | null; fromSearch?: boolean }) => {
+    const state = NE_STATES.find((s) => s === guess.state);
+    setForm((f) => ({
+      ...f,
+      village:
+        guess.village && !touched.current.village && (guess.fromSearch || !f.village.trim())
+          ? guess.village.slice(0, 120)
+          : f.village,
+      state: state && !touched.current.state ? state : f.state,
+    }));
+  };
 
   const set = <K extends keyof typeof EMPTY>(key: K, value: (typeof EMPTY)[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
@@ -70,6 +93,8 @@ const AddHomestayModal = ({ open, onOpenChange }: Props) => {
     onOpenChange(next);
     if (!next) {
       setForm(EMPTY);
+      setPin(null);
+      touched.current = { village: false, state: false };
       setDone(false);
     }
   };
@@ -82,7 +107,16 @@ const AddHomestayModal = ({ open, onOpenChange }: Props) => {
       toast.error("Add the stay's name and village.");
       return;
     }
+    // Without a Mapbox token there's no map or search, so the pin can't be asked for.
+    if (isMapboxConfigured && (!pin || !isInNortheast(pin[0], pin[1]))) {
+      toast.error("Drop a pin where the stay is, or search its village.");
+      return;
+    }
     const phone = form.host_phone.trim();
+    if (asHost && !phone) {
+      toast.error("Add your phone number so we can call to confirm it's your place.");
+      return;
+    }
     const whatsapp = form.host_whatsapp.trim();
     if ((phone && !PHONE_RE.test(phone)) || (whatsapp && !PHONE_RE.test(whatsapp))) {
       toast.error("Phone numbers can only contain digits, spaces and a leading +.");
@@ -113,6 +147,9 @@ const AddHomestayModal = ({ open, onOpenChange }: Props) => {
         has_hot_water: form.has_hot_water,
         has_fireplace: form.has_fireplace,
         network_reliability: form.network_reliability,
+        latitude: pin ? pin[1] : null,
+        longitude: pin ? pin[0] : null,
+        owner_id: asHost && user ? user.id : null,
       },
       {
         onSuccess: () => setDone(true),
@@ -129,10 +166,12 @@ const AddHomestayModal = ({ open, onOpenChange }: Props) => {
       >
         <DialogHeader>
           <DialogTitle style={{ color: "hsl(var(--foreground))", fontFamily: "'DM Serif Display', serif", fontWeight: 400 }}>
-            Add a Homestay
+            {asHost ? "List your place" : "Add a Homestay"}
           </DialogTitle>
           <DialogDescription style={{ color: "hsl(var(--muted-foreground))" }}>
-            Know a family that hosts travelers? Takes about a minute. We check every listing before it goes public.
+            {asHost
+              ? "Takes about a minute. We call you on the number you give before it goes live, then you can add photos and keep it up to date from your host dashboard."
+              : "Know a family that hosts travelers? Takes about a minute. We check every listing before it goes public."}
           </DialogDescription>
         </DialogHeader>
 
@@ -161,8 +200,9 @@ const AddHomestayModal = ({ open, onOpenChange }: Props) => {
               Thank you
             </h3>
             <p className="text-sm mt-2 max-w-xs mx-auto" style={{ color: "hsl(var(--muted-foreground))" }}>
-              Your homestay is waiting for review. You'll see it in the hub marked "Awaiting review" until it's
-              verified.
+              {asHost
+                ? "We'll call you to confirm, then it goes live. It's already on your host dashboard, where you can add photos."
+                : `Your homestay is waiting for review. You'll see it in the hub marked "Awaiting review" until it's verified.`}
             </p>
             <button
               onClick={() => close(false)}
@@ -192,7 +232,10 @@ const AddHomestayModal = ({ open, onOpenChange }: Props) => {
                   style={inputStyle}
                   value={form.village}
                   maxLength={120}
-                  onChange={(e) => set("village", e.target.value)}
+                  onChange={(e) => {
+                    touched.current.village = true;
+                    set("village", e.target.value);
+                  }}
                   placeholder="e.g. Ziro"
                   required
                 />
@@ -202,7 +245,10 @@ const AddHomestayModal = ({ open, onOpenChange }: Props) => {
                   className={inputCls}
                   style={inputStyle}
                   value={form.state}
-                  onChange={(e) => set("state", e.target.value as NEState)}
+                  onChange={(e) => {
+                    touched.current.state = true;
+                    set("state", e.target.value as NEState);
+                  }}
                 >
                   {NE_STATES.map((s) => (
                     <option key={s} value={s}>
@@ -226,6 +272,25 @@ const AddHomestayModal = ({ open, onOpenChange }: Props) => {
                 </select>
               </Field>
             </div>
+
+            {isMapboxConfigured && (
+              <fieldset className="space-y-2">
+                <legend className="mb-1 text-xs font-medium text-foreground">
+                  Where is it? <span className="font-normal text-muted-foreground">· search the village, then drag the pin to the house</span>
+                </legend>
+                <LocationPicker
+                  value={pin}
+                  onChange={setPin}
+                  searchLabel="Search the village or a landmark"
+                  heightClassName="h-[240px] sm:h-[260px]"
+                  onAddress={(address) => {
+                    const g = placeFromAddress(address);
+                    suggestPlace({ village: g.area, state: g.state });
+                  }}
+                  onPick={(r) => suggestPlace({ village: r.name, state: placeFromAddress(r.address).state, fromSearch: true })}
+                />
+              </fieldset>
+            )}
 
             <Field label="What makes it special?" hint="optional">
               <textarea
@@ -282,7 +347,7 @@ const AddHomestayModal = ({ open, onOpenChange }: Props) => {
                   placeholder="e.g. Apatani"
                 />
               </Field>
-              <Field label="Phone" hint="optional">
+              <Field label="Phone" hint={asHost ? "we call to confirm" : "optional"}>
                 <input
                   className={`${inputCls} font-mono tabular-nums`}
                   style={inputStyle}

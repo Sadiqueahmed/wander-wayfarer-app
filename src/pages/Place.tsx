@@ -26,6 +26,7 @@ import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
 import PhotoCredit from "@/components/PhotoCredit";
 import { EmptyState, MapPanel, PageHeader, PlaceCard, Section, StatPill } from "@/components/design";
+import GoogleMapsButton from "@/components/maps/GoogleMapsButton";
 import CommunityStatus from "@/components/place/CommunityStatus";
 import PlaceReviews from "@/components/place/PlaceReviews";
 import { Button } from "@/components/ui/button";
@@ -367,9 +368,12 @@ function PlaceView({ place, photos, onOpenPhoto, onShare, around }: ViewProps) {
 
         <aside className="space-y-6" aria-label="Location and quick facts">
           {place.lngLat ? (
-            <MapPanel title="Location" heightClassName="h-64">
-              <PlaceMap name={place.name} lngLat={place.lngLat} />
-            </MapPanel>
+            <div className="space-y-2">
+              <MapPanel title="Location" heightClassName="h-64">
+                <PlaceMap name={place.name} lngLat={place.lngLat} />
+              </MapPanel>
+              <GoogleMapsButton lngLat={place.lngLat} label="Directions in Google Maps" />
+            </div>
           ) : (
             <div className="rounded-2xl border border-dashed border-border bg-card p-5 text-sm text-muted-foreground">
               <p className="mb-1 flex items-center gap-2 font-semibold text-foreground">

@@ -51,7 +51,7 @@ const RideCard = ({ ride, onJoin, onLeave, isJoining }: RideCardProps) => {
         <img
           src={
             isMapboxConfigured
-              ? `https://api.mapbox.com/styles/v1/mapbox/outdoors-v12/static/92.5,26.0,7,0/600x200@2x?access_token=${MAPBOX_TOKEN}`
+              ? `https://api.mapbox.com/styles/v1/mapbox/streets-v12/static/92.5,26.0,7,0/600x200@2x?access_token=${MAPBOX_TOKEN}`
               : '/placeholder.svg'
           }
           alt={`Route: ${ride.route}`}

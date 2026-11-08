@@ -40,9 +40,6 @@ const prefetchRoute = (href: string) => {
   fn().catch(() => prefetched.delete(href));
 };
 
-/** Pages whose hero is dark right under the header; text goes light until the header turns solid on scroll. */
-const DARK_HERO_ROUTES = new Set(["/stays"]);
-
 const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -92,7 +89,6 @@ const Header = () => {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const onDark = !scrolled && DARK_HERO_ROUTES.has(pathname);
   const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
   const isActive = (href: string) => {
@@ -132,7 +128,7 @@ const Header = () => {
             <span className="flex items-center justify-center w-9 h-9 rounded-xl bg-primary text-primary-foreground font-display text-lg shadow-sm transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:rotate-[-8deg]">
               T
             </span>
-            <span className={cn("text-xl font-semibold tracking-tight transition-all duration-300", onDark ? "text-white" : "text-foreground group-hover:text-primary")}>
+            <span className="text-xl font-semibold tracking-tight text-foreground transition-all duration-300 group-hover:text-primary">
               TripWeave
             </span>
           </Link>
@@ -151,15 +147,13 @@ const Header = () => {
                 onFocus={() => prefetchRoute(item.href)}
                 className={cn(
                   'group relative px-4 py-2 text-sm font-medium rounded-full transition-colors duration-300',
-                  onDark
-                    ? (active ? 'text-white' : 'text-white/70 hover:text-white')
-                    : (active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground')
+                  active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
                 )}
               >
                 {active && (
                   <motion.span
                     layoutId="nav-active-pill"
-                    className={cn("absolute inset-0 rounded-full", onDark ? "bg-white/10 ring-1 ring-white/20" : "bg-primary/[0.09] ring-1 ring-primary/15")}
+                    className="absolute inset-0 rounded-full bg-primary/[0.09] ring-1 ring-primary/15"
                     transition={{ type: 'spring', stiffness: 380, damping: 32 }}
                   />
                 )}
@@ -181,7 +175,7 @@ const Header = () => {
               onClick={() => setSearchOpen(true)}
               className={cn(
                 "flex h-9 items-center gap-2 rounded-full border px-3 text-sm transition-colors",
-                onDark ? "border-white/25 text-white/80 hover:text-white" : "border-border bg-card/60 text-muted-foreground hover:text-foreground"
+                "border-border bg-card/60 text-muted-foreground hover:text-foreground"
               )}
               aria-label="Search"
               aria-keyshortcuts={isMac ? "Meta+K" : "Control+K"}
@@ -190,8 +184,8 @@ const Header = () => {
               <span>Search</span>
               <kbd className="rounded border border-current/30 px-1 text-[10px]">{isMac ? '⌘K' : 'Ctrl K'}</kbd>
             </button>
-            <ThemeMenu className={onDark ? "text-white/80 hover:bg-white/10 hover:text-white" : undefined} />
-            {user && <NotificationsBell className={onDark ? "text-white/80 hover:bg-white/10 hover:text-white" : undefined} />}
+            <ThemeMenu />
+            {user && <NotificationsBell />}
             {user ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -219,6 +213,7 @@ const Header = () => {
                   <DropdownMenuItem onClick={() => navigate('/me?tab=trips')}>My trips</DropdownMenuItem>
                   <DropdownMenuItem onClick={() => navigate('/saved')}>Saved</DropdownMenuItem>
                   <DropdownMenuItem onClick={() => navigate('/messages')}>Messages</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate('/host')}>Host dashboard</DropdownMenuItem>
                   {isAdmin && <DropdownMenuItem onClick={() => navigate('/admin')}>Review submissions</DropdownMenuItem>}
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleLogout}>Sign out</DropdownMenuItem>
@@ -228,7 +223,7 @@ const Header = () => {
               <>
                 <Link
                   to={`/auth?redirect=${encodeURIComponent(pathname)}`}
-                  className={cn("text-sm font-medium transition-colors duration-200 px-3 py-2", onDark ? "text-white/80 hover:text-white" : "text-muted-foreground hover:text-foreground")}
+                  className="text-sm font-medium transition-colors duration-200 px-3 py-2 text-muted-foreground hover:text-foreground"
                 >
                   Sign in
                 </Link>
@@ -244,20 +239,20 @@ const Header = () => {
           <button
             type="button"
             onClick={() => setSearchOpen(true)}
-            className={cn("flex h-9 w-9 items-center justify-center rounded-full transition-colors", onDark ? "text-white hover:bg-white/10" : "text-foreground hover:bg-muted")}
+            className="flex h-9 w-9 items-center justify-center rounded-full transition-colors text-foreground hover:bg-muted"
             aria-label="Search"
           >
             <Search className="h-[18px] w-[18px]" aria-hidden="true" />
           </button>
-          {user && <NotificationsBell className={onDark ? "text-white hover:bg-white/10" : "text-foreground"} />}
+          {user && <NotificationsBell className="text-foreground" />}
           <Sheet open={isMenuOpen} onOpenChange={setIsMenuOpen}>
             <SheetTrigger asChild className="lg:hidden">
               <button
-                className={cn("flex items-center gap-2 px-3 py-2 rounded-xl border transition-all duration-300", onDark ? "border-white/25 text-white hover:bg-white/10" : "border-border/60 hover:bg-primary/[0.04] hover:border-primary/20")}
+                className="flex items-center gap-2 px-3 py-2 rounded-xl border transition-all duration-300 border-border/60 hover:bg-primary/[0.04] hover:border-primary/20"
                 aria-label="Open menu"
                 aria-expanded={isMenuOpen}
               >
-                <span className={cn("text-sm font-medium hidden sm:block", onDark ? "text-white" : "text-foreground")}>Menu</span>
+                <span className="text-sm font-medium hidden sm:block text-foreground">Menu</span>
                 <span className="relative flex h-3.5 w-5 flex-col items-end justify-between" aria-hidden="true">
                   <span className="h-px bg-current transition-all duration-200 w-full" />
                   <span className="h-px bg-current transition-all duration-200 w-[65%]" />
@@ -338,6 +333,9 @@ const Header = () => {
                       )}
                       <Button variant="outline" className="w-full rounded-xl" onClick={() => { navigate('/me'); setIsMenuOpen(false); }}>
                         Profile
+                      </Button>
+                      <Button variant="outline" className="w-full rounded-xl" onClick={() => { navigate('/host'); setIsMenuOpen(false); }}>
+                        Host dashboard
                       </Button>
                       <Button variant="ghost" className="w-full text-muted-foreground rounded-xl" onClick={handleLogout}>
                         Sign out

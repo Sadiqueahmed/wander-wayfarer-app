@@ -41,9 +41,28 @@ export function useStays() {
   return {
     stays: query.data?.stays ?? [],
     tableReady: query.data?.tableReady ?? true,
-    isLoading: query.isLoading,
+    // The empty placeholder isn't an answer yet: still loading until the first fetch lands.
+    isLoading: query.isLoading || query.isPlaceholderData,
     error: query.error,
   };
+}
+
+/**
+ * One listing of any type, for its page (P5.2). RLS returns verified listings
+ * to everyone and pending ones only to the person who added them (and admins),
+ * so `null` means "not found or not yours to see".
+ */
+export function useStay(id: string | null) {
+  return useQuery({
+    queryKey: [...stayKeys.all, "one", id] as const,
+    enabled: !!id,
+    staleTime: 5 * 60_000,
+    queryFn: async (): Promise<Stay | null> => {
+      const { data, error } = await supabase.from("stays").select("*").eq("id", id as string).maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
 }
 
 /** Verified bike and car rental listings (P5.1). */
@@ -86,6 +105,7 @@ export function useSubmitStay() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: stayKeys.all });
+      queryClient.invalidateQueries({ queryKey: ["host"] });
     },
   });
 }
