@@ -24,7 +24,7 @@ import { searchPlaces } from '@/lib/mapbox/geocoding';
 
 export function useTripPlanner() {
   const state = useTripState();
-  const { tripId: linkedTripId, template } = useTripPrefill(state);
+  const { tripId: linkedTripId, template, shared } = useTripPrefill(state);
   const map = useMapInteraction(state);
   const ai = useTripAI(state);
   const persist = useTripPersistence(state);
@@ -112,6 +112,8 @@ export function useTripPlanner() {
 
     /** The trip template this planner was opened with (P4.4). */
     template,
+    /** The shared trip this planner was opened to copy (P4.5). */
+    shared,
 
     // ---- Core state (from useTripState) ----
     tripData: state.tripData,
@@ -174,7 +176,6 @@ export function useTripPlanner() {
     saveTrip: persist.saveTrip,
     loadTrip: persist.loadTrip,
     startNewTrip: persist.startNewTrip,
-    shareTrip: persist.shareTrip,
     exportTrip: persist.exportTrip,
   };
 }

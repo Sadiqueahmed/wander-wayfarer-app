@@ -27,6 +27,8 @@ import { splitDayPlan } from "@/lib/planner/splitDay";
 import { aiItineraryToDays } from "@/lib/aiItineraryToDays";
 import { templateToDays, withRiderStart, type TripTemplate } from "@/data/tripTemplates";
 import { locate } from "@/lib/planner/locate";
+import { estimateDayCost } from "@/lib/planner/estimateDayCost";
+import { stopNames } from "@/lib/share/tripShare";
 import type { AIItinerary } from "@/types";
 import type { DayPlan } from "@/types";
 import { toast } from "sonner";
@@ -50,7 +52,7 @@ const PlanTrip = () => {
 
   // Opened from a trip template: once its stops are in the route, put its days in Days.
   const templateApplied = useRef(false);
-  const { template, waypoints, setWaypoints, setTripData } = tp;
+  const { template, shared, waypoints, setWaypoints, setTripData } = tp;
 
   // Start the template from where the rider is; the template's start becomes the next stop.
   const startFromHere = async (t: TripTemplate) => {
@@ -83,6 +85,33 @@ const PlanTrip = () => {
     // startFromHere only uses setters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [template, waypoints]);
+
+  // A saved trip was opened: show its own days. Without this, Days rebuilt a
+  // plan from the distance and autosave wrote it over the rider's days.
+  const daysLoadedFor = useRef<string | null>(null);
+  const { currentTripId, trips } = tp;
+  useEffect(() => {
+    if (!currentTripId || daysLoadedFor.current === currentTripId) return;
+    daysLoadedFor.current = currentTripId;
+    const saved = trips.find((t) => t.id === currentTripId)?.trip_data?.dayPlans;
+    if (saved?.length) setImportedDays(saved);
+  }, [currentTripId, trips]);
+
+  // Opened to copy a shared trip (P4.5): once its stops are in, put its days in Days.
+  const sharedApplied = useRef(false);
+  useEffect(() => {
+    if (!shared || sharedApplied.current) return;
+    if (waypoints.length !== shared.stops.length || waypoints[0]?.name !== shared.stops[0].name) return;
+    sharedApplied.current = true;
+    // The share leaves out the rider's costs; estimate them the usual way.
+    if (shared.days.length)
+      setImportedDays(shared.days.map((d) => ({ ...d, summary: { ...d.summary, estimatedCost: estimateDayCost(d.summary.distanceKm) } })) as DayPlan[]);
+    const n = stopNames(shared.stops).length;
+    toast.success(`Copied "${shared.title}"`, {
+      description: `${n} ${n === 1 ? "stop" : "stops"}${shared.days.length ? ` and ${shared.days.length} days` : ""}. Change anything, then save it as your own trip.`,
+      duration: 10_000,
+    });
+  }, [shared, waypoints]);
 
   // The Map tab only exists on tablet; elsewhere the map is always on screen.
   useEffect(() => {

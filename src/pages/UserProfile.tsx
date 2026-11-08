@@ -80,14 +80,14 @@ const UserProfile = () => {
       supabase.from("user_follows").select("id", { count: "exact", head: true }).eq("following_id", userId!),
       supabase.from("user_follows").select("id", { count: "exact", head: true }).eq("follower_id", userId!),
       supabase.from("user_badges").select("*, biker_badges(name, icon, color)").eq("user_id", userId!),
-      supabase.from("trips").select("id", { count: "exact", head: true }).eq("user_id", userId!).eq("is_public", true),
+      supabase.rpc("shared_trip_count", { p_user: userId! }),
       (supabase as any).from("community_posts").select("*, post_images(id, image_url), post_likes(id), post_comments(id)").eq("user_id", userId!).order("created_at", { ascending: false }).limit(20),
     ]);
 
     if (profileRes.data) setProfile(profileRes.data as any);
     setFollowersCount(followersRes.count || 0);
     setFollowingCount(followingRes.count || 0);
-    setTripsCount(tripsRes.count || 0);
+    setTripsCount(typeof tripsRes.data === "number" ? tripsRes.data : 0);
 
     if (postsRes.data) {
       setPosts((postsRes.data as any[]).map((p: any) => ({

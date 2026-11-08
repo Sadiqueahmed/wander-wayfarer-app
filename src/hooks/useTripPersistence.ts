@@ -8,7 +8,7 @@ import { DEFAULT_TRIP_DATA } from '@/types';
 import type { Trip } from '@/types';
 
 /* ------------------------------------------------------------------ */
-/*  Trip persistence: save / load / delete / share / export +          */
+/*  Trip persistence: save / load / delete / export +                 */
 /*  auto-save timer                                                    */
 /* ------------------------------------------------------------------ */
 
@@ -128,7 +128,6 @@ export function useTripPersistence(state: TripState) {
         total_distance: state.routeData.distance || 0,
         estimated_fuel_cost: state.calculateFuelCost(),
         status: 'draft',
-        is_public: false,
         trip_data: {
           waypoints: state.waypoints.filter(
             wp => wp.lat !== 0 && wp.lng !== 0,
@@ -148,7 +147,8 @@ export function useTripPersistence(state: TripState) {
             description: 'Your trip has been updated successfully.',
           });
       } else {
-        savedTrip = await createTrip(tripToSave);
+        // New trips start private; sharing is turned on from the Share dialog (P4.5).
+        savedTrip = await createTrip({ ...tripToSave, is_public: false });
         setCurrentTripId(savedTrip.id);
         setHasUnsavedChanges(false);
         if (!silent)
@@ -251,38 +251,6 @@ export function useTripPersistence(state: TripState) {
     });
   }, [hasUnsavedChanges, currentTripId, toast, state]);
 
-  const shareTrip = useCallback(async () => {
-    if (!currentTripId) {
-      toast({
-        title: 'Save Trip First',
-        description: 'Please save your trip before sharing',
-        variant: 'destructive',
-      });
-      return;
-    }
-
-    const shareUrl = `${window.location.origin}/trip/${currentTripId}`;
-
-    try {
-      await navigator.clipboard.writeText(shareUrl);
-      toast({
-        title: 'Link Copied!',
-        description: 'Trip share link has been copied to clipboard.',
-      });
-    } catch {
-      const textArea = document.createElement('textarea');
-      textArea.value = shareUrl;
-      document.body.appendChild(textArea);
-      textArea.select();
-      document.execCommand('copy');
-      document.body.removeChild(textArea);
-      toast({
-        title: 'Link Copied!',
-        description: 'Trip share link has been copied to clipboard.',
-      });
-    }
-  }, [currentTripId, toast]);
-
   const exportTrip = useCallback(() => {
     if (
       state.waypoints.filter(wp => wp.lat !== 0 && wp.lng !== 0).length < 2
@@ -343,7 +311,6 @@ export function useTripPersistence(state: TripState) {
     saveTrip,
     loadTrip,
     startNewTrip,
-    shareTrip,
     exportTrip,
   };
 }

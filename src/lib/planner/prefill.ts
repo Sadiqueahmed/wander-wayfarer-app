@@ -7,7 +7,8 @@
  * planner offers the rider's current location as the start.
  *
  * Params: to, toLat, toLng, from, fromLat, fromLng, start, end (YYYY-MM-DD),
- * title, travelers, trip (a saved trip id), template (a trip template id, P4.4).
+ * title, travelers, trip (a saved trip id), template (a trip template id, P4.4),
+ * shared (a shared trip's slug to copy, P4.5).
  * `date` is the old name for `start`.
  */
 import type { Waypoint } from "@/types";
@@ -41,6 +42,8 @@ export interface Prefill {
   tripId?: string;
   /** A trip template to load (src/data/tripTemplates). */
   templateId?: string;
+  /** A shared trip to copy (its /t/<slug>). */
+  sharedSlug?: string;
   /** Use the rider's location as the start: true when a destination came without a start. */
   locate: boolean;
 }
@@ -84,20 +87,22 @@ export function readPrefill(params: URLSearchParams): Prefill | null {
   const from = target(params, "from");
   const tripId = params.get("trip")?.trim() || undefined;
   const templateId = params.get("template")?.trim() || undefined;
+  const sharedSlug = params.get("shared")?.trim() || undefined;
   const start = params.get("start") ?? params.get("date");
   const end = params.get("end");
   const travelers = parseInt((params.get("travelers") ?? "").replace("+", ""), 10);
-  if (!to && !from && !tripId && !templateId) return null;
+  if (!to && !from && !tripId && !templateId && !sharedSlug) return null;
   return {
     to,
     from,
     tripId,
     templateId,
+    sharedSlug,
     startDate: start && ISO_DATE.test(start) ? start : undefined,
     endDate: end && ISO_DATE.test(end) ? end : undefined,
     title: params.get("title")?.trim() || undefined,
     travelers: Number.isFinite(travelers) && travelers > 0 ? travelers : undefined,
-    locate: Boolean(to) && !from && !tripId && !templateId,
+    locate: Boolean(to) && !from && !tripId && !templateId && !sharedSlug,
   };
 }
 

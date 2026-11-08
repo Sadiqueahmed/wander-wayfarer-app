@@ -2302,6 +2302,8 @@ export type Database = {
           id: string
           is_public: boolean | null
           mileage: number | null
+          share_image: string | null
+          share_slug: string | null
           start_date: string | null
           start_location: string
           status: string | null
@@ -2325,6 +2327,8 @@ export type Database = {
           id?: string
           is_public?: boolean | null
           mileage?: number | null
+          share_image?: string | null
+          share_slug?: string | null
           start_date?: string | null
           start_location: string
           status?: string | null
@@ -2348,6 +2352,8 @@ export type Database = {
           id?: string
           is_public?: boolean | null
           mileage?: number | null
+          share_image?: string | null
+          share_slug?: string | null
           start_date?: string | null
           start_location?: string
           status?: string | null
@@ -2544,6 +2550,10 @@ export type Database = {
         Args: { end_date: string; start_date: string }
         Returns: string
       }
+      get_shared_trip: {
+        Args: { p_slug: string }
+        Returns: Json
+      }
       get_post_view_counts: {
         Args: { _post_ids: string[] }
         Returns: {
@@ -2577,6 +2587,10 @@ export type Database = {
       is_trip_invite_participant: {
         Args: { _invite_id: string; _user_id: string }
         Returns: boolean
+      }
+      shared_trip_count: {
+        Args: { p_user: string }
+        Returns: number
       }
       match_kb_chunks: {
         Args: {

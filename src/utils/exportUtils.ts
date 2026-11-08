@@ -117,30 +117,6 @@ export const exportTripAsJSON = (trip: Trip) => {
   URL.revokeObjectURL(url);
 };
 
-export const shareTripLink = async (tripId: string) => {
-  const shareUrl = `${window.location.origin}/trip/${tripId}`;
-  
-  if (navigator.share) {
-    try {
-      await navigator.share({
-        title: 'Check out my trip plan!',
-        url: shareUrl
-      });
-      return true;
-    } catch (error) {
-      console.warn('Error sharing:', error);
-    }
-  }
-  
-  try {
-    await navigator.clipboard.writeText(shareUrl);
-    return true;
-  } catch (error) {
-    console.error('Error copying to clipboard:', error);
-    return false;
-  }
-};
-
 export interface RentalVoucher {
   bookingId: string;
   vehicleName: string;
