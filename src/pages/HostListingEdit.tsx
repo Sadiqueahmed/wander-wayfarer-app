@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
-import { EmptyState, PageHeader, TrustBadge } from "@/components/design";
+import { EmptyState, PageHeader, TrustBadge, VerifiedHostBadge } from "@/components/design";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -21,10 +21,19 @@ import LocationPicker from "@/components/maps/LocationPicker";
 import PhotoManager from "@/components/host/PhotoManager";
 import { isMapboxConfigured } from "@/config/mapbox";
 import { useAuth } from "@/hooks/useAuth";
-import { useListingEnquiries, useUpdateListing, type HostEnquiry } from "@/hooks/useHost";
+import { useListingEnquiries, useSetEnquiryStatus, useUpdateListing, type HostEnquiry } from "@/hooks/useHost";
 import { useStay } from "@/hooks/useStays";
 import { formatEnquiryDate, nightsBetween } from "@/lib/listings/enquiry";
-import { formFromListing, hasPendingContact, listingPatch, type HostForm } from "@/lib/listings/host";
+import {
+  ENQUIRY_STATUSES,
+  formFromListing,
+  hasPendingContact,
+  isEnquiryStatus,
+  listingPatch,
+  verifiedHostLine,
+  type EnquiryStatus,
+  type HostForm,
+} from "@/lib/listings/host";
 import { DRIVE_MODE_LABELS, type DriveMode } from "@/lib/listings/rentals";
 import { listingPath, trustOf } from "@/lib/listings/stays";
 import { NE_STATES, NETWORK_LABELS, STAY_TYPES, stayLabel, type NetworkReliability, type Stay, type StayType } from "@/types/stay";
@@ -149,7 +158,10 @@ function Editor({ stay }: { stay: Stay }) {
           ) : undefined
         }
       >
-        <TrustBadge status={trustOf(stay)} />
+        <div className="flex flex-wrap gap-1.5">
+          <TrustBadge status={trustOf(stay)} />
+          {stay.host_verified_at && <VerifiedHostBadge detail={verifiedHostLine(stay)} />}
+        </div>
         {!live && (
           <p className="mt-2 text-sm text-muted-foreground">Not live yet. We'll call you to confirm, then travellers can see it.</p>
         )}
@@ -440,6 +452,10 @@ function Field({ id, label, hint, children }: { id: string; label: string; hint?
 
 function Enquiries({ listingId, rental }: { listingId: string; rental: boolean }) {
   const { data = [], isLoading, isError } = useListingEnquiries(listingId);
+  const setStatus = useSetEnquiryStatus(listingId);
+  const onStatus = (id: string, status: EnquiryStatus) =>
+    setStatus.mutate({ id, status }, { onError: (err) => toast.error(err.message) });
+  const open = data.filter((e) => e.status === "pending").length;
   return (
     <section aria-labelledby="enq-title" className="space-y-4">
       <div>
@@ -447,7 +463,9 @@ function Enquiries({ listingId, rental }: { listingId: string; rental: boolean }
           Enquiries
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Signed-in travellers who tapped Call or WhatsApp. The conversation itself is in your phone; match it by the reference.
+          Signed-in travellers who tapped Call or WhatsApp. The conversation itself is in your phone; match it by the reference, then
+          mark where it stands so you don't lose track.
+          {open > 0 && <span className="font-medium text-foreground"> {open} still new.</span>}
         </p>
       </div>
       {isLoading ? (
@@ -461,7 +479,7 @@ function Enquiries({ listingId, rental }: { listingId: string; rental: boolean }
       ) : (
         <ul className="divide-y divide-border rounded-2xl border border-border bg-card">
           {data.map((e) => (
-            <EnquiryRow key={e.id} e={e} rental={rental} />
+            <EnquiryRow key={e.id} e={e} rental={rental} onStatus={onStatus} />
           ))}
         </ul>
       )}
@@ -469,7 +487,8 @@ function Enquiries({ listingId, rental }: { listingId: string; rental: boolean }
   );
 }
 
-function EnquiryRow({ e, rental }: { e: HostEnquiry; rental: boolean }) {
+function EnquiryRow({ e, rental, onStatus }: { e: HostEnquiry; rental: boolean; onStatus: (id: string, s: EnquiryStatus) => void }) {
+  const selectId = useId();
   const nights = rental ? null : nightsBetween(e.start_date ?? undefined, e.end_date ?? undefined);
   const facts = [
     e.start_date && `${rental ? "Pickup" : "Check-in"} ${formatEnquiryDate(e.start_date)}`,
@@ -491,6 +510,27 @@ function EnquiryRow({ e, rental }: { e: HostEnquiry; rental: boolean }) {
         {facts.length > 0 && <p className="text-muted-foreground">{facts.join(" · ")}</p>}
         {e.message && <p className="mt-1 whitespace-pre-line text-foreground/90">“{e.message}”</p>}
         {e.channel !== "call" && <p className="mt-1 font-mono text-xs text-muted-foreground">ref {e.reference}</p>}
+      </div>
+      <div className="shrink-0">
+        <label htmlFor={selectId} className="sr-only">
+          Status of enquiry {e.reference}
+        </label>
+        <select
+          id={selectId}
+          value={isEnquiryStatus(e.status) ? e.status : "pending"}
+          onChange={(ev) => isEnquiryStatus(ev.target.value) && onStatus(e.id, ev.target.value)}
+          className={cn(
+            "h-8 rounded-md border border-input bg-background px-2 text-xs",
+            e.status === "pending" && "border-primary/50 font-medium text-primary",
+            e.status === "booked" && "border-forest/50 font-medium text-forest",
+          )}
+        >
+          {(Object.keys(ENQUIRY_STATUSES) as EnquiryStatus[]).map((k) => (
+            <option key={k} value={k}>
+              {ENQUIRY_STATUSES[k]}
+            </option>
+          ))}
+        </select>
       </div>
     </li>
   );

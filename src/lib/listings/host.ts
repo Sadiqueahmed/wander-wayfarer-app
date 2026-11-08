@@ -223,3 +223,67 @@ export function listingPatch(s: Stay, f: HostForm): { error: string } | { patch:
   }
   return { patch };
 }
+
+/* ─── Verified host (P5.5) ─── */
+
+/** What the team checked before giving the badge. A photo ID is always one of them. */
+export const HOST_CHECKS = {
+  id: "Government photo ID",
+  registration: "Homestay or business registration",
+  visit: "Visited in person",
+} as const;
+export type HostCheck = keyof typeof HOST_CHECKS;
+export const HOST_CHECK_ORDER: HostCheck[] = ["id", "registration", "visit"];
+
+const CHECK_PHRASE: Record<HostCheck, string> = { id: "ID", registration: "registration", visit: "a visit" };
+
+/** "ID and registration checked, Nov 2026", for travellers. Null without the badge. */
+export function verifiedHostLine(s: Pick<Stay, "host_verified_at" | "host_checks">): string | null {
+  if (!s.host_verified_at) return null;
+  const checks = HOST_CHECK_ORDER.filter((c) => s.host_checks.includes(c)).map((c) => CHECK_PHRASE[c]);
+  const what = checks.length > 1 ? `${checks.slice(0, -1).join(", ")} and ${checks[checks.length - 1]}` : (checks[0] ?? "ID");
+  const when = new Date(s.host_verified_at).toLocaleDateString("en-IN", { month: "short", year: "numeric" });
+  return `${what[0].toUpperCase()}${what.slice(1)} checked by TripWeave, ${when}`;
+}
+
+export interface VerificationRequestLite {
+  listing_id: string;
+  status: string;
+  reason: string | null;
+  created_at: string;
+}
+
+export type VerificationState =
+  | { kind: "verified" }
+  | { kind: "not_live" }
+  | { kind: "pending"; since: string }
+  | { kind: "rejected"; reason: string | null }
+  | { kind: "revoked"; reason: string | null }
+  | { kind: "eligible" };
+
+/** Where a listing stands with the badge, from the listing and the host's latest request for it. */
+export function verificationState(
+  s: Pick<Stay, "id" | "status" | "host_verified_at">,
+  requests: readonly VerificationRequestLite[],
+): VerificationState {
+  if (s.host_verified_at) return { kind: "verified" };
+  if (s.status !== "verified") return { kind: "not_live" };
+  const latest = requests
+    .filter((r) => r.listing_id === s.id)
+    .reduce<VerificationRequestLite | null>((a, r) => (!a || r.created_at > a.created_at ? r : a), null);
+  if (latest?.status === "pending") return { kind: "pending", since: latest.created_at };
+  if (latest?.status === "rejected") return { kind: "rejected", reason: latest.reason };
+  if (latest?.status === "revoked") return { kind: "revoked", reason: latest.reason };
+  return { kind: "eligible" };
+}
+
+/* ─── Enquiry status, set by the host (P5.5) ─── */
+
+export const ENQUIRY_STATUSES = {
+  pending: "New",
+  replied: "Replied",
+  booked: "Booked",
+  closed: "Didn't work out",
+} as const;
+export type EnquiryStatus = keyof typeof ENQUIRY_STATUSES;
+export const isEnquiryStatus = (v: string): v is EnquiryStatus => Object.prototype.hasOwnProperty.call(ENQUIRY_STATUSES, v);
