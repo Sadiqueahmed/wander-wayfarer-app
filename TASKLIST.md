@@ -231,7 +231,7 @@
   - Help article (`kb-ingest`) rewritten.
   - Tests: permit data (every permit state has an entry, https links), `permitsFor` (Indian, foreign, Sikkim, unknown states), URL round trip, route detection, reminders.
   - **Deploy:** `kb-ingest`, then re-run ingest. Delete the deployed `ocr-aadhaar` function after this merges.
-  - **Follow-ups:** drop the unused `border_checkpoints` table in a migration. Check the document vault's AI-scan wording in P8.1.
+  - **Follow-up:** drop the unused `border_checkpoints` table in a migration.
   - Checked in a browser: the wizard (Indian and foreign, toggling states, URL kept), the signed-out tracker prompt, the old checkpoint link, and phone width with no sideways scroll. Not checked: the signed-in tracker (needs an account).
 - [ ] **P4.4 Trip templates:** 5 curated real routes, each cloned in one tap.
 - [ ] **P4.5 Public trip share page** with an OG image.
