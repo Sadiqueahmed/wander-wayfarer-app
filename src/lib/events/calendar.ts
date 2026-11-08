@@ -4,12 +4,22 @@
  */
 import type { DateStatus, NortheastEvent } from "@/types/event";
 import { MONTH_NAMES } from "@/lib/places";
+import { planLink } from "@/lib/planner/prefill";
 
 export const festivalPath = (e: Pick<NortheastEvent, "slug">) => `/festivals/${e.slug}`;
 
-/** The planner, pointed at the town you'd base yourself in for the festival. */
-export const planAroundHref = (e: Pick<NortheastEvent, "plan_destination">) =>
-  `/plan?${new URLSearchParams({ to: e.plan_destination }).toString()}`;
+/** The planner, pointed at the town you'd base yourself in, for the festival's dates. */
+export const planAroundHref = (
+  e: Pick<NortheastEvent, "plan_destination"> & Partial<Pick<NortheastEvent, "name" | "latitude" | "longitude" | "start_date" | "end_date">>,
+) =>
+  planLink({
+    to: e.plan_destination,
+    lat: e.latitude,
+    lng: e.longitude,
+    startDate: e.start_date,
+    endDate: e.end_date,
+    title: e.name ? `${e.name} trip` : undefined,
+  });
 
 /** How far to trust the dates, in plain words. */
 export const DATE_STATUS_LABEL: Record<DateStatus, string> = {

@@ -89,7 +89,7 @@ export default function AIItineraryTabPanel({
 
         {!hasStartDate || !hasEndDate ? (
           <div className="p-4 bg-muted rounded-lg text-center text-sm text-muted-foreground">
-            Please set start and end dates in Trip Settings to generate an itinerary
+            Set your start and end dates in Trip tools to generate an itinerary
           </div>
         ) : waypointCount < 2 ? (
           <div className="p-4 bg-muted rounded-lg text-center text-sm text-muted-foreground">

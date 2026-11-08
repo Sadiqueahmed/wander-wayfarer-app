@@ -1,106 +1,99 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from 'sonner';
 import type { TripState } from '@/hooks/useTripState';
+import { reverseGeocode, searchPlaces } from '@/lib/mapbox/geocoding';
+import { readPrefill, withLocatedStart, withPrefilledEnds, type PlanTarget } from '@/lib/planner/prefill';
 
 /* ------------------------------------------------------------------ */
-/*  Pre-fill trip data from URL search params                          */
-/*  (festival links and the Hero search card)                         */
+/*  Fill the planner from a "Plan a trip" link (see lib/planner/prefill) */
+/*  Returns the saved-trip id the link asks for, if any.                 */
 /* ------------------------------------------------------------------ */
 
-export function useTripPrefill(state: TripState) {
+const LOCATE_TIMEOUT_MS = 10_000;
+
+function currentPosition(): Promise<GeolocationPosition> {
+  return new Promise((resolve, reject) => {
+    if (!('geolocation' in navigator)) return reject(new Error('unsupported'));
+    navigator.geolocation.getCurrentPosition(resolve, reject, {
+      enableHighAccuracy: false,
+      timeout: LOCATE_TIMEOUT_MS,
+      maximumAge: 5 * 60_000,
+    });
+  });
+}
+
+/** "Lachumiere, Shillong, Meghalaya 793001, India" → "Lachumiere, Shillong". */
+const shortAddress = (address: string) => address.split(',').slice(0, 2).join(',').trim();
+
+async function locate(): Promise<Required<PlanTarget> | null> {
+  try {
+    const pos = await currentPosition();
+    const { latitude: lat, longitude: lng } = pos.coords;
+    const place = await reverseGeocode(lat, lng);
+    return { name: place ? shortAddress(place.address) : 'My location', lat, lng };
+  } catch {
+    return null;
+  }
+}
+
+export function useTripPrefill(state: TripState): string | undefined {
   const [searchParams, setSearchParams] = useSearchParams();
-  const { toast } = useToast();
+  // Read once: the params are cleared from the URL after they're applied.
+  const [prefill] = useState(() => readPrefill(searchParams));
 
-  // Pre-fill from a festival link (?festival=&lat=&lng=)
   useEffect(() => {
-    const festival = searchParams.get('festival');
-    if (!festival) return;
+    if (!prefill) return;
+    setSearchParams({}, { replace: true });
+    if (prefill.tripId) return; // useTripPlanner opens the saved trip.
 
-    const lat = parseFloat(searchParams.get('lat') || '0');
-    const lng = parseFloat(searchParams.get('lng') || '0');
-    const stateParam = searchParams.get('state') || '';
-    const startMonth = parseInt(searchParams.get('startMonth') || '0');
-    const startDay = parseInt(searchParams.get('startDay') || '1');
-    const endMonth = parseInt(searchParams.get('endMonth') || '0');
-    const endDay = parseInt(searchParams.get('endDay') || '1');
+    const { to, from } = prefill;
+    let cancelled = false;
 
-    const now = new Date();
-    let year = now.getFullYear();
-    const festStart = new Date(year, startMonth - 1, startDay);
-    if (festStart < now) year += 1;
-
-    const start = new Date(year, startMonth - 1, startDay);
-    const end = new Date(year, endMonth - 1, endDay);
-    const pad = (n: number) => String(n).padStart(2, '0');
-    const fmtDate = (d: Date) =>
-      `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-
-    state.setTripData(prev => ({
+    state.setTripData((prev) => ({
       ...prev,
-      title: `${festival} Trip`,
-      endLocation: `${festival}, ${stateParam}`,
-      startDate: fmtDate(start),
-      endDate: fmtDate(end),
+      title: prefill.title ?? (to ? `Trip to ${to.name}` : prev.title),
+      startLocation: from?.name ?? prev.startLocation,
+      endLocation: to?.name ?? prev.endLocation,
+      startDate: prefill.startDate ?? prev.startDate,
+      endDate: prefill.endDate ?? prev.endDate,
+      travelers: prefill.travelers ?? prev.travelers,
     }));
+    state.setWaypoints((prev) => withPrefilledEnds(prev, { to, from }));
 
-    state.setWaypoints(prev => {
-      const existing =
-        prev.length > 0
-          ? prev
-          : [
-              { id: 'start', name: '', lat: 0, lng: 0, type: 'start' as const },
-              { id: 'end', name: '', lat: 0, lng: 0, type: 'end' as const },
-            ];
-      return existing.map(wp =>
-        wp.type === 'end'
-          ? { ...wp, name: `${festival}, ${stateParam}`, lat, lng }
-          : wp,
+    // A place sent by name only: look up its coordinates so the route can draw.
+    const resolve = async (t: PlanTarget | undefined, type: 'start' | 'end') => {
+      if (!t || t.lat !== undefined) return;
+      const [hit] = await searchPlaces(t.name, { limit: 1 }).catch(() => []);
+      if (cancelled || !hit) return;
+      state.setWaypoints((prev) =>
+        prev.map((wp) =>
+          wp.type === type && wp.name === t.name && wp.lat === 0 ? { ...wp, lat: hit.lat, lng: hit.lng, address: hit.address } : wp,
+        ),
       );
-    });
+    };
+    void resolve(to, 'end');
+    void resolve(from, 'start');
 
-    setSearchParams({}, { replace: true });
-
-    toast({
-      title: festival,
-      description: `Trip pre-filled for ${fmtDate(start)} → ${fmtDate(end)} in ${stateParam}. Set your starting point and plan your route!`,
-    });
-  }, []); // Run once on mount
-
-  // Pre-fill from Hero search card
-  useEffect(() => {
-    const from = searchParams.get('from');
-    const to = searchParams.get('to');
-    const date = searchParams.get('date');
-    const travelers = searchParams.get('travelers');
-
-    if (!from && !to) return;
-
-    state.setTripData(prev => ({
-      ...prev,
-      startLocation: from || prev.startLocation,
-      endLocation: to || prev.endLocation,
-      startDate: date || prev.startDate,
-      travelers: travelers
-        ? parseInt(travelers.replace('+', '')) || prev.travelers
-        : prev.travelers,
-    }));
-
-    state.setWaypoints(prev => {
-      const existing =
-        prev.length > 0
-          ? prev
-          : [
-              { id: 'start', name: '', lat: 0, lng: 0, type: 'start' as const },
-              { id: 'end', name: '', lat: 0, lng: 0, type: 'end' as const },
-            ];
-      return existing.map(wp => {
-        if (wp.type === 'start' && from) return { ...wp, name: from };
-        if (wp.type === 'end' && to) return { ...wp, name: to };
-        return wp;
+    // No start given: start from where the rider is, if they allow it.
+    if (prefill.locate) {
+      void locate().then((here) => {
+        if (cancelled) return;
+        if (here) {
+          state.setWaypoints((prev) => withLocatedStart(prev, here));
+          state.setTripData((prev) => (prev.startLocation ? prev : { ...prev, startLocation: here.name }));
+        } else {
+          toast('Set your starting point', { description: "We couldn't get your location. Type where you're starting from." });
+        }
       });
-    });
+    }
 
-    setSearchParams({}, { replace: true });
-  }, []); // Run once on mount
+    return () => {
+      cancelled = true;
+    };
+    // Run once, for the link the planner was opened with.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return prefill?.tripId;
 }

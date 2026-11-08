@@ -16,6 +16,7 @@ import { creditAt, realImages } from "@/data/placePhotos";
 import { PERMIT_LABEL, bestMonthsLabel, guideForState, stateGuidePath } from "@/data/stateGuides";
 import { useExplorePlaces, type ExplorePlace } from "@/hooks/useExplorePlaces";
 import { MONTH_NAMES, NE_STATES, PLACE_TYPES, isGoodInMonth, placePath, placeTypeLabel } from "@/lib/places";
+import { planLink } from "@/lib/planner/prefill";
 import { cn } from "@/lib/utils";
 
 const ExploreMap = lazy(() => import("@/components/explore/ExploreMap"));
@@ -148,7 +149,7 @@ const Explore = () => {
             to={placePath(p)}
             actions={
               <Link
-                to={`/plan?to=${encodeURIComponent(p.name)}`}
+                to={planLink({ to: p.name, lng: p.lngLat?.[0], lat: p.lngLat?.[1] })}
                 className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:border-foreground/30"
               >
                 <Navigation className="h-3.5 w-3.5" aria-hidden="true" />

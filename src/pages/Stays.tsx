@@ -17,6 +17,7 @@ import AddHomestayModal from "@/components/stays/AddHomestayModal";
 
 // Mapbox GL is heavy; only load it when the map view is opened.
 const StaysMap = lazy(() => import("@/components/stays/StaysMap"));
+const TransportRentals = lazy(() => import("@/components/planner/TransportRentals"));
 import { useStays } from "@/hooks/useStays";
 import { NE_STATES, type BadgeFilter, type NEState } from "@/types/stay";
 
@@ -272,6 +273,13 @@ const Stays = () => {
             </button>
           </div>
         )}
+
+        {/* Bikes, cars and drivers (moved here from the planner in P4.1; P5.1 folds them into listings). */}
+        <section id="transport" aria-label="Bike and car rentals" className="scroll-mt-24 pt-6">
+          <Suspense fallback={<div className="h-64 rounded-2xl animate-pulse" style={{ background: "hsl(var(--foreground) / 0.05)" }} />}>
+            <TransportRentals />
+          </Suspense>
+        </section>
       </div>
 
       <AddHomestayModal open={addOpen} onOpenChange={setAddOpen} />

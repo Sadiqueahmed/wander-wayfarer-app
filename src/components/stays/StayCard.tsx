@@ -24,6 +24,7 @@ import {
   Clock,
 } from "lucide-react";
 import { STAY_TYPES, NETWORK_LABELS, type Stay, type StayType, type NetworkReliability } from "@/types/stay";
+import { planLink } from "@/lib/planner/prefill";
 
 const EASE: [number, number, number, number] = [0.25, 0.46, 0.45, 0.94];
 
@@ -92,7 +93,7 @@ const StayCard = ({ stay, index }: StayCardProps) => {
   const whatsapp = stay.host_whatsapp ? digitsOnly(stay.host_whatsapp) : "";
 
   const weaveRoute = () => {
-    navigate(`/plan?to=${encodeURIComponent(`${stay.village}, ${stay.state}`)}`);
+    navigate(planLink({ to: `${stay.village}, ${stay.state}`, lat: stay.latitude, lng: stay.longitude }));
   };
 
   return (

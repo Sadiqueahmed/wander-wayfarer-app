@@ -35,6 +35,7 @@ import { creditAt, realImages, type PhotoCreditInfo } from "@/data/placePhotos";
 import { useNearbyPlaces, usePlace, type Place as PlaceRow } from "@/hooks/usePlace";
 import { isUuid, placePath, placeTypeLabel } from "@/lib/places";
 import { communitiesForPlace, communityPath } from "@/data/communities";
+import { planLink } from "@/lib/planner/prefill";
 import { guideForState, stateGuidePath } from "@/data/stateGuides";
 
 const PlaceMap = lazy(() => import("@/components/place/PlaceMap"));
@@ -55,7 +56,7 @@ const cardImage = (p: PlaceRow) => {
   return first ? { src: first.src, alt: p.name, credit: first.credit } : null;
 };
 
-const planHref = (p: PlaceRow) => `/plan?to=${encodeURIComponent(p.name)}`;
+const planHref = (p: PlaceRow) => planLink({ to: p.name, lng: p.lngLat?.[0], lat: p.lngLat?.[1] });
 
 const PlaceSkeleton = () => (
   <div className="mx-auto w-full max-w-6xl px-4 pt-8 sm:px-6 sm:pt-12" aria-busy="true" aria-label="Loading place">
