@@ -5,7 +5,7 @@
  * Each card opens the listing page (/stays/<name>-<id>).
  */
 import { lazy, Suspense, useCallback, useMemo, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Bike, Car, Flame, Home, Info, List, Map as MapIcon, Plus, SearchX, ShowerHead, Signal, Tent, X } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -179,6 +179,9 @@ const Stays = () => {
                 <Car className="h-4 w-4" aria-hidden="true" />
                 Bikes & cars ↓
               </a>
+              <Link to="/host" className="text-sm font-medium text-primary hover:underline">
+                Run a homestay?
+              </Link>
               <button
                 type="button"
                 onClick={() => setAddOpen(true)}

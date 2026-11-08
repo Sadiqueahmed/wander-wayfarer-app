@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Search, MapPin, Loader2, Check } from 'lucide-react';
-import { MAPBOX_TOKEN, isMapboxConfigured, MAP_STYLES, NORTHEAST_CENTER, isValidCoordinate } from '@/config/mapbox';
+import { DEFAULT_MAP_STYLE, MAPBOX_TOKEN, isMapboxConfigured, MAP_STYLES, NORTHEAST_CENTER, isValidCoordinate } from '@/config/mapbox';
 import { createMapSafely } from '@/lib/mapbox/gl';
 import { searchPlaces, reverseGeocode, type GeocodeResult } from '@/lib/mapbox/geocoding';
 import { toast } from 'sonner';
@@ -59,7 +59,7 @@ const MapPickerModal: React.FC<MapPickerModalProps> = ({
 
     const mapInstance = createMapSafely({
       container: mapContainer.current,
-      style: MAP_STYLES.outdoors,
+      style: MAP_STYLES[DEFAULT_MAP_STYLE],
       center: initCenter,
       zoom: 6,
     });

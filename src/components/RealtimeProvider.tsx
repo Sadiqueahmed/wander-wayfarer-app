@@ -206,20 +206,6 @@ export default function RealtimeProvider() {
           patch([["sos-requests"]], p.eventType, row);
         })
 
-      // ── Vendor ─────────────────────────────────────────────────────────
-      .on("postgres_changes", { event: "*", schema: "public", table: "rental_leads" },
-        (p: any) => {
-          const row = (p.new ?? p.old) as AnyRow;
-          patch([["rental-leads"]], p.eventType, row);
-          if (p.eventType === "INSERT") {
-            const l = p.new as any;
-            // Only vendors land on /vendor-dashboard, so a toast there is fine.
-            if (window.location.pathname.startsWith("/vendor-dashboard")) {
-              toast({ title: "New rental lead", description: `${l.vehicle_name} — ${l.destination || "no destination"}` });
-            }
-          }
-        })
-
       .subscribe((status) => {
         setConnected(status === "SUBSCRIBED");
         recordRealtime("tw-global-realtime", status);

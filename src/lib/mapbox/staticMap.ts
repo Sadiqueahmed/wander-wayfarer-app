@@ -5,7 +5,7 @@ export interface StaticMapOptions {
   width?: number;
   height?: number;
   retina?: boolean;
-  styleId?: string; // e.g. 'outdoors-v12'
+  styleId?: string; // e.g. 'streets-v12'
   waypoints?: Waypoint[];
   center?: [number, number]; // [lng, lat]
   zoom?: number;
@@ -18,7 +18,7 @@ export function getStaticMapUrl({
   width = 600,
   height = 300,
   retina = true,
-  styleId = 'outdoors-v12',
+  styleId = 'streets-v12',
   waypoints = [],
   center,
   zoom = 6,

@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { EARTH } from "@/lib/palette";
-import { MAPBOX_TOKEN, MAP_STYLES, NORTHEAST_CENTER, isMapboxConfigured } from "@/config/mapbox";
+import { DEFAULT_MAP_STYLE, MAPBOX_TOKEN, MAP_STYLES, type MapStyleKey, NORTHEAST_CENTER, isMapboxConfigured } from "@/config/mapbox";
 import MapUnavailable from "@/components/maps/MapUnavailable";
 import { NE_BOUNDS } from "@/lib/places";
 
@@ -16,17 +16,20 @@ interface Props {
   onChange: (lngLat: [number, number]) => void;
   /** Bump to fly to `value` (after a search pick); taps don't move the camera. */
   flyKey?: number;
+  /** Streets (default) or satellite. Switching keeps the pin and the view. */
+  styleKey?: MapStyleKey;
 }
 
 const round = (n: number) => Math.round(n * 1e5) / 1e5;
 
-const PinPickerMap = ({ value, onChange, flyKey = 0 }: Props) => {
+const PinPickerMap = ({ value, onChange, flyKey = 0, styleKey = DEFAULT_MAP_STYLE }: Props) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const markerRef = useRef<mapboxgl.Marker | null>(null);
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
   const [failed, setFailed] = useState(false);
+  const appliedStyle = useRef(styleKey);
 
   useEffect(() => {
     if (!containerRef.current || !isMapboxConfigured) return;
@@ -35,9 +38,9 @@ const PinPickerMap = ({ value, onChange, flyKey = 0 }: Props) => {
     try {
       map = new mapboxgl.Map({
         container: containerRef.current,
-        style: MAP_STYLES.outdoors,
+        style: MAP_STYLES[styleKey],
         center: value ?? NORTHEAST_CENTER,
-        zoom: value ? 12 : 5.6,
+        zoom: value ? 15 : 5.6,
         maxBounds: [
           [NE_BOUNDS.west - 3, NE_BOUNDS.south - 2],
           [NE_BOUNDS.east + 3, NE_BOUNDS.north + 2],
@@ -84,10 +87,19 @@ const PinPickerMap = ({ value, onChange, flyKey = 0 }: Props) => {
     }
   }, [value]);
 
+  // The marker is a DOM element, so it survives setStyle.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || appliedStyle.current === styleKey) return;
+    appliedStyle.current = styleKey;
+    map.setStyle(MAP_STYLES[styleKey]);
+  }, [styleKey]);
+
   // A search pick flies the camera to the new pin.
   useEffect(() => {
     if (flyKey === 0 || !value) return;
-    mapRef.current?.flyTo({ center: value, zoom: 13, duration: 900 });
+    // Street level, so lanes and buildings show while placing the pin.
+    mapRef.current?.flyTo({ center: value, zoom: 16, duration: 900 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flyKey]);
 

@@ -202,7 +202,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
     const mapInstance = createMapSafely({
       container: mapContainer.current,
-      style: MAP_STYLES.outdoors,
+      style: MAP_STYLES[DEFAULT_MAP_STYLE],
       center: [initialCenter.lng, initialCenter.lat],
       zoom: initialZoom,
     });

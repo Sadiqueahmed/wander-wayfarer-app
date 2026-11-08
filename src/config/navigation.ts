@@ -20,7 +20,7 @@ export const EXPLORE: NavItem = {
   match: ["/explore", "/cultures", "/festivals"],
 };
 export const PLAN: NavItem = { label: "Plan", href: "/plan", icon: Route, match: ["/plan", "/offline", "/permits"] };
-export const STAYS: NavItem = { label: "Stays", href: "/stays", icon: BedDouble, match: ["/stays", "/vendor-dashboard"] };
+export const STAYS: NavItem = { label: "Stays", href: "/stays", icon: BedDouble, match: ["/stays", "/host"] };
 export const COMMUNITY: NavItem = {
   label: "Community",
   href: "/community",

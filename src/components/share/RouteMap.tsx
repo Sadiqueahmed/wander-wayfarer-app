@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { EARTH } from "@/lib/palette";
-import { MAPBOX_TOKEN, MAP_STYLES, isMapboxConfigured } from "@/config/mapbox";
+import { DEFAULT_MAP_STYLE, MAPBOX_TOKEN, MAP_STYLES, isMapboxConfigured } from "@/config/mapbox";
 import MapUnavailable from "@/components/maps/MapUnavailable";
 import { isLoop } from "@/lib/share/tripShare";
 
@@ -52,7 +52,7 @@ const RouteMap = ({ title, stops, route }: Props) => {
     try {
       map = new mapboxgl.Map({
         container: containerRef.current,
-        style: MAP_STYLES.outdoors,
+        style: MAP_STYLES[DEFAULT_MAP_STYLE],
         bounds,
         fitBoundsOptions: { padding: 48, maxZoom: 11 },
         cooperativeGestures: true,

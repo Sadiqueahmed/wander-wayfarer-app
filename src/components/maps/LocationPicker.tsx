@@ -10,8 +10,11 @@ import { MapPanel } from "@/components/design";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import MapStyleToggle, { type PinMapStyle } from "@/components/maps/MapStyleToggle";
+import { DEFAULT_MAP_STYLE } from "@/config/mapbox";
 import { reverseGeocode, searchPlaces, type GeocodeResult } from "@/lib/mapbox/geocoding";
 import { isInNortheast } from "@/lib/places";
+import { googleMapsLink } from "@/lib/maps/googleLink";
 
 const PinPickerMap = lazy(() => import("@/components/place/PinPickerMap"));
 
@@ -47,6 +50,7 @@ const LocationPicker = ({
   const [results, setResults] = useState<GeocodeResult[]>([]);
   const [searching, setSearching] = useState(false);
   const [locating, setLocating] = useState(false);
+  const [styleKey, setStyleKey] = useState<PinMapStyle>(DEFAULT_MAP_STYLE as PinMapStyle);
   const onAddressRef = useRef(onAddress);
   onAddressRef.current = onAddress;
 
@@ -151,7 +155,10 @@ const LocationPicker = ({
           <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-muted-foreground" aria-hidden="true" />
         )}
         {results.length > 0 && (
-          <ul id={resultsId} className="absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-xl border border-border bg-popover shadow-lg">
+          <ul
+            id={resultsId}
+            className="absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-xl border border-border bg-popover shadow-lg"
+          >
             {results.map((r) => (
               <li key={r.id}>
                 <button
@@ -175,20 +182,36 @@ const LocationPicker = ({
         title={value ? "Drag the pin to fine-tune" : "Or tap the map where it is"}
         heightClassName={heightClassName}
         toolbar={
-          <Button type="button" size="sm" variant="secondary" onClick={locateMe} disabled={locating}>
-            {locating ? (
-              <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-            ) : (
-              <Crosshair className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-            )}
-            I'm here now
-          </Button>
+          <>
+            <MapStyleToggle value={styleKey} onChange={setStyleKey} className="mr-auto" />
+            <Button type="button" size="sm" variant="secondary" onClick={locateMe} disabled={locating}>
+              {locating ? (
+                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <Crosshair className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              I'm here now
+            </Button>
+          </>
         }
       >
-        <PinPickerMap value={value} onChange={onChange} flyKey={flyKey} />
+        <PinPickerMap value={value} onChange={onChange} flyKey={flyKey} styleKey={styleKey} />
       </MapPanel>
       <p className="text-xs text-muted-foreground" aria-live="polite">
         {value ? `Pin at ${value[1].toFixed(5)}, ${value[0].toFixed(5)}` : "No pin yet."}
+        {value && (
+          <>
+            {" · "}
+            <a
+              href={googleMapsLink(value[1], value[0]) ?? undefined}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-primary underline-offset-4 hover:underline"
+            >
+              Check this spot in Google Maps
+            </a>
+          </>
+        )}
       </p>
     </div>
   );
