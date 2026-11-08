@@ -1,18 +1,18 @@
 /**
  * StayCard (P5.2): one stay in the /stays list, on the design-system
  * ListingCard. The card opens the listing page; Call and WhatsApp go straight
- * to the host, and only once the listing is verified.
+ * to the host, and only once the listing is verified. Both are logged as
+ * enquiries for signed-in travellers (P5.3).
  */
 import { MessageCircle, Phone } from "lucide-react";
 import { ListingCard } from "@/components/design";
 import { stayLabel, type Stay } from "@/types/stay";
 import { contactClass, stayFeatures, stayIcon } from "./stayDisplay";
-import { canContact, dialDigits, listingPath, placeLine, trustOf } from "@/lib/listings/stays";
+import { listingPath, placeLine, trustOf } from "@/lib/listings/stays";
+import { useContactHost } from "@/hooks/useEnquiries";
 
 const StayCard = ({ stay }: { stay: Stay }) => {
-  const contact = canContact(stay);
-  const phone = contact ? dialDigits(stay.host_phone) : null;
-  const whatsapp = contact ? dialDigits(stay.host_whatsapp) : null;
+  const { phone, whatsapp, openWhatsApp, onCall } = useContactHost(stay);
   return (
     <ListingCard
       className="w-full"
@@ -31,21 +31,16 @@ const StayCard = ({ stay }: { stay: Stay }) => {
         phone || whatsapp ? (
           <>
             {phone && (
-              <a href={`tel:+${phone}`} className={`${contactClass} bg-secondary text-secondary-foreground`}>
+              <a href={`tel:+${phone}`} onClick={onCall} className={`${contactClass} bg-secondary text-secondary-foreground`}>
                 <Phone className="h-3.5 w-3.5" aria-hidden="true" />
                 Call
               </a>
             )}
             {whatsapp && (
-              <a
-                href={`https://wa.me/${whatsapp}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`${contactClass} bg-forest text-forest-foreground`}
-              >
+              <button type="button" onClick={() => openWhatsApp()} className={`${contactClass} bg-forest text-forest-foreground`}>
                 <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
                 WhatsApp
-              </a>
+              </button>
             )}
           </>
         ) : undefined

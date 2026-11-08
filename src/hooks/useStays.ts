@@ -105,6 +105,7 @@ export function useSubmitStay() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: stayKeys.all });
+      queryClient.invalidateQueries({ queryKey: ["host"] });
     },
   });
 }

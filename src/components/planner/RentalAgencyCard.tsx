@@ -5,17 +5,17 @@ import { Link } from "react-router-dom";
 import { MapPin, Phone, Clock, CarFront, UserCheck } from "lucide-react";
 import { DRIVE_MODE_LABELS, vehiclesLabel, type RentalAgency } from "@/lib/listings/rentals";
 import { listingPath } from "@/lib/listings/stays";
+import { agencyListing } from "@/lib/listings/enquiry";
+import { useContactHost } from "@/hooks/useEnquiries";
+import { useMemo } from "react";
 
 interface Props {
   agency: RentalAgency;
 }
 
 const RentalAgencyCard = ({ agency }: Props) => {
-  const handleCall = () => {
-    if (agency.phone) {
-      window.open(`tel:${agency.phone.replace(/\s/g, "")}`, "_self");
-    }
-  };
+  const listing = useMemo(() => agencyListing(agency), [agency]);
+  const { phone, onCall } = useContactHost(listing);
 
   return (
     <Card className="overflow-hidden hover:shadow-md transition-shadow border-border/60">
@@ -79,14 +79,16 @@ const RentalAgencyCard = ({ agency }: Props) => {
           <Button asChild size="sm" variant="outline" className="flex-1 text-xs h-8">
             <Link to={listingPath(agency)}>Details</Link>
           </Button>
-          {agency.phone && (
+          {phone && (
             <Button
+              asChild
               size="sm"
               className="flex-1 bg-[hsl(142,71%,38%)] hover:bg-[hsl(142,71%,32%)] text-[hsl(var(--forest-foreground))] text-xs h-8"
-              onClick={handleCall}
             >
-              <Phone className="h-3 w-3 mr-1" />
-              Call Now
+              <a href={`tel:+${phone}`} onClick={onCall}>
+                <Phone className="h-3 w-3 mr-1" />
+                Call Now
+              </a>
             </Button>
           )}
         </div>
