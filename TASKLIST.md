@@ -215,7 +215,24 @@
   - Tests: `stopOrder` (zig-zag fixed, good order kept, heuristic matches exact on 10 stops, reasons it can't reorder).
   - **Deploy:** `ai-recommend-destinations` and `kb-ingest` (then re-run ingest). Delete the deployed function with `supabase functions delete optimize-route`.
   - Not checked in a browser: the three AI calls (they need a signed-in account). Checked: the empty state, Best stop order (apply, undo, too few stops) and the "set your dates" message, on desktop and phone.
-- [ ] **P4.3 `/permits` hub.** An ILP/RAP/PAP wizard that merges PermitGate, ILPDraftGenerator, PermitStatusTracker and the check-gates map.
+- [x] **P4.3 `/permits` hub.** An ILP/RAP/PAP wizard that merges PermitGate, ILPDraftGenerator, PermitStatusTracker and the check-gates map. Done 2026-11-08.
+  - `/permits` has three parts:
+    - **"Which permits does my trip need?"**: pick states and Indian or foreign. Each permit shows its fee, validity, how to apply, "Have these ready", the official apply button, and a link to the state guide's sources. States that need nothing say so in one line.
+    - **My permits**: the tracker, signed in.
+    - **ILP check gates** map.
+  - The picks live in the URL (`?states=arunachal-pradesh,nagaland&who=foreign`). The planner's permit banner is now a short notice: "What to apply for and how" opens the wizard with the route's states picked. (The old pop-up repeated the same data.)
+  - **One permit source:** `src/data/permits.ts` (moved out of `PermitGate`) has `PERMIT_DATA`, `detectPermitStates`, `permitsFor`, `permitsLink` and `readPermitStates`. The export and the planner read it too. Foreign nationals: PAP for Arunachal, Manipur and Mizoram; Nagaland ILP + PAP; RAP for Sikkim (needed to enter at all); e-FRRO links.
+  - **Tracker rebuilt** (`components/permits/PermitTracker`, `usePermitTracker` on react-query), same `permit_status` table, in `/permits` and `/me`:
+    - "Track this permit" on each wizard card adds it.
+    - "I've got it" asks for the valid-until date printed on the permit. The old tracker guessed 15 or 30 days, so Arunachal's 3- and 14-day permits got wrong dates.
+    - Reminders show on each permit (trip in 7 days and not sorted, expiring in 3 days, expired) instead of toasts on every visit.
+  - **ILP draft generator removed** (your call, 2026-11-08). Every state applies only on its own portal, so the PDF couldn't be submitted anywhere, and it asked for PAN, which no state wants. "Have these ready" plus the portal link replaces it. Also deleted: AI ID scanning (`ocr-aadhaar` function + config) and `confetti-burst`. The document vault in `/me` stays.
+  - **Inter-state checkpoint list removed** (`CheckpointTracker`, P1.1 rule). Its `border_checkpoints` seed was unsourced and partly wrong: "Jiribam Gate" as Assam → Manipur, "Jatinga Check Post" for Mizoram (the gate is Vairengte), made-up wait times. Its "which is faster?" poll saved nothing. `/northeast#checkpoints` now goes to `/permits#check`.
+  - Help article (`kb-ingest`) rewritten.
+  - Tests: permit data (every permit state has an entry, https links), `permitsFor` (Indian, foreign, Sikkim, unknown states), URL round trip, route detection, reminders.
+  - **Deploy:** `kb-ingest`, then re-run ingest. Delete the deployed `ocr-aadhaar` function after this merges.
+  - **Follow-ups:** drop the unused `border_checkpoints` table in a migration. Check the document vault's AI-scan wording in P8.1.
+  - Checked in a browser: the wizard (Indian and foreign, toggling states, URL kept), the signed-out tracker prompt, the old checkpoint link, and phone width with no sideways scroll. Not checked: the signed-in tracker (needs an account).
 - [ ] **P4.4 Trip templates:** 5 curated real routes, each cloned in one tap.
 - [ ] **P4.5 Public trip share page** with an OG image.
 - [ ] **→ M1 Honest Beta:** invite 20–50 real riders and hosts and collect feedback.

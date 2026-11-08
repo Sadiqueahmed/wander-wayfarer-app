@@ -7,7 +7,7 @@ import { Navigate, useLocation } from "react-router-dom";
 const SECTION_HOMES: Record<string, string> = {
   "#cultural-map": "/cultures",
   "#pit-stops": "/road#pit-stops",
-  "#checkpoints": "/permits#checkpoints",
+  "#checkpoints": "/permits#check",
   "#ilp-gates": "/permits#ilp-gates",
   "#destinations": "/explore",
 };
