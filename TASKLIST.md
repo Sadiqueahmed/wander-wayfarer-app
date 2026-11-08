@@ -233,7 +233,20 @@
   - **Deploy:** `kb-ingest`, then re-run ingest. Delete the deployed `ocr-aadhaar` function after this merges.
   - **Follow-up:** drop the unused `border_checkpoints` table in a migration.
   - Checked in a browser: the wizard (Indian and foreign, toggling states, URL kept), the signed-out tracker prompt, the old checkpoint link, and phone width with no sideways scroll. Not checked: the signed-in tracker (needs an account).
-- [ ] **P4.4 Trip templates:** 5 curated real routes, each cloned in one tap.
+- [x] **P4.4 Trip templates:** 5 curated real routes, each cloned in one tap. Done 2026-11-08.
+  - `src/data/tripTemplates.ts` holds 5 templates, each with ordered stops (hardcoded coordinates) and a day-by-day plan: end town, rough km and riding hours, things to see, one practical note. No prices; Days uses its usual estimate.
+    1. **Over Sela Pass to Tawang** (6 days, loop): Guwahati → Bhalukpong → Dirang → Tawang (rest day) → Bomdila → Guwahati.
+    2. **Meghalaya loop** (4 days): Guwahati → Shillong → Sohra → Dawki → Mawlynnong → Guwahati.
+    3. **Ziro Valley to Mechuka** (7 days): Guwahati → Itanagar → Ziro (rest day) → Daporijo → Aalo → Mechuka (rest day).
+    4. **Kohima and the Hornbill run** (4 days, loop): Dimapur → Kohima → Kisama → Khonoma → Dimapur.
+    5. **Kaziranga, Majuli and Upper Assam** (5 days): Guwahati → Kaziranga → Jorhat → Majuli → Sivasagar.
+  - **Review before merge:** I drafted these (your call, 2026-11-08). Check the km/hours, the notes (Bhalukpong ILP gate, the Bum La pass from the Tawang DC, Kaziranga's November–April season, the Neamati ferry) and the stop coordinates.
+  - **One tap:** `/plan?template=<id>` (`readPrefill` → `useTripPrefill`) fills in the title, every stop and the days. Nothing is saved until the rider presses Save, which makes it their own trip. An unknown id shows a toast.
+  - Fixed: Days rebuilt its plan as soon as the route distance arrived, so an imported plan could be wiped. It now keeps an imported plan until the stops change (`DayByDay` fingerprint).
+  - Home cards show loops, distinct stops and total km. The permit link now goes to `/permits`.
+  - Known: the map draws Majuli by road, not by the ferry, so its real-road total runs high. The day note says so.
+  - Tests: 5 templates, start and end match the stops, coordinates in the Northeast, every day ends at a stop, the waypoint and day shapes, and the link round trip.
+  - Checked in a browser at 1280 and 375: home → Tawang template → 6 stops, route drawn (938 road km), all 6 days in Days. No page errors and no sideways scroll.
 - [ ] **P4.5 Public trip share page** with an OG image.
 - [ ] **→ M1 Honest Beta:** invite 20–50 real riders and hosts and collect feedback.
 

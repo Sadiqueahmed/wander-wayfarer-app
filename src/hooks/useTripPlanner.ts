@@ -24,7 +24,7 @@ import { searchPlaces } from '@/lib/mapbox/geocoding';
 
 export function useTripPlanner() {
   const state = useTripState();
-  const linkedTripId = useTripPrefill(state);
+  const { tripId: linkedTripId, template } = useTripPrefill(state);
   const map = useMapInteraction(state);
   const ai = useTripAI(state);
   const persist = useTripPersistence(state);
@@ -109,6 +109,9 @@ export function useTripPlanner() {
   return {
     // ---- Auth (from persistence) ----
     user: persist.user,
+
+    /** The trip template this planner was opened with (P4.4). */
+    template,
 
     // ---- Core state (from useTripState) ----
     tripData: state.tripData,

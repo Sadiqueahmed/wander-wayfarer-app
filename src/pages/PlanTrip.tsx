@@ -7,7 +7,7 @@
  * Desktop: tabs beside a sticky map. Tablet: the map is a fourth tab.
  * Phone: full-screen map under a draggable sheet.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Clock, Compass, Fuel, Loader2, Navigation, Route, Save, SlidersHorizontal, Sparkles } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -25,6 +25,7 @@ import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { useTripPlanner } from "@/hooks/useTripPlanner";
 import { splitDayPlan } from "@/lib/planner/splitDay";
 import { aiItineraryToDays } from "@/lib/aiItineraryToDays";
+import { templateToDays } from "@/data/tripTemplates";
 import type { AIItinerary } from "@/types";
 import type { DayPlan } from "@/types";
 import { toast } from "sonner";
@@ -43,8 +44,21 @@ const PlanTrip = () => {
   const [tab, setTab] = useState<PlannerTab>("route");
   const [toolsOpen, setToolsOpen] = useState(false);
   const [copilotOpen, setCopilotOpen] = useState(false);
-  // Plan pushed into Days (AI itinerary import or a co-pilot day split).
+  // Plan pushed into Days (a trip template, AI itinerary import or a co-pilot day split).
   const [importedDays, setImportedDays] = useState<DayPlan[] | null>(null);
+
+  // Opened from a trip template: once its stops are in the route, put its days in Days.
+  const templateApplied = useRef(false);
+  const { template, waypoints } = tp;
+  useEffect(() => {
+    if (!template || templateApplied.current) return;
+    if (waypoints.length !== template.stops.length || waypoints[1]?.name !== template.stops[1].name) return;
+    templateApplied.current = true;
+    setImportedDays(templateToDays(template));
+    toast.success(`Loaded "${template.title}"`, {
+      description: `${template.stops.length} stops and ${template.days.length} days. Change anything, then save it as your trip.`,
+    });
+  }, [template, waypoints]);
 
   // The Map tab only exists on tablet; elsewhere the map is always on screen.
   useEffect(() => {
