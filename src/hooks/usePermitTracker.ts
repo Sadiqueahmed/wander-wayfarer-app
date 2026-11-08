@@ -3,17 +3,8 @@ import { supabase } from "@/integrations/supabase/client";
 
 /** A rider's own permit checklist (`permit_status`, one row per state, RLS: owner only). */
 
-export type PermitStatusValue = "not_applied" | "applied" | "received" | "expired";
-
-export interface PermitRecord {
-  id: string;
-  state: string;
-  status: PermitStatusValue;
-  applied_date: string | null;
-  received_date: string | null;
-  expiry_date: string | null;
-  trip_date: string | null;
-}
+export { daysUntil, permitReminder, type PermitRecord, type PermitStatusValue } from "@/lib/permitReminder";
+import type { PermitRecord, PermitStatusValue } from "@/lib/permitReminder";
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -72,25 +63,3 @@ export function usePermitTracker(userId: string | undefined) {
 }
 
 /** Days from today to an ISO date (negative when past). */
-export const daysUntil = (iso: string, now = new Date()) => {
-  const start = new Date(now.toISOString().slice(0, 10));
-  return Math.round((new Date(iso).getTime() - start.getTime()) / 86_400_000);
-};
-
-/** The one thing to tell the rider about a permit right now, if anything. */
-export function permitReminder(p: PermitRecord, now = new Date()): { tone: "warn" | "bad"; text: string } | null {
-  if (p.status === "received" && p.expiry_date) {
-    const d = daysUntil(p.expiry_date, now);
-    if (d < 0) return { tone: "bad", text: "This permit has expired." };
-    if (d <= 3) return { tone: "warn", text: d === 0 ? "Expires today." : `Expires in ${d} day${d === 1 ? "" : "s"}.` };
-  }
-  if (p.status === "expired") return { tone: "bad", text: "This permit has expired. Apply again if you still need it." };
-  if (p.status !== "received" && p.trip_date) {
-    const d = daysUntil(p.trip_date, now);
-    if (d >= 0 && d <= 7) {
-      const when = d === 0 ? "today" : `in ${d} day${d === 1 ? "" : "s"}`;
-      return { tone: "warn", text: p.status === "not_applied" ? `Your trip starts ${when} and you haven't applied yet.` : `Your trip starts ${when}; the permit hasn't come through yet.` };
-    }
-  }
-  return null;
-}

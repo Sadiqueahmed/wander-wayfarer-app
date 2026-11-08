@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PERMIT_DATA, PERMIT_STATES, detectPermitStates, permitsFor, permitsLink, readPermitStates } from "@/data/permits";
 import { STATE_GUIDES } from "@/data/stateGuides";
-import { permitReminder } from "@/hooks/usePermitTracker";
+import { permitReminder } from "@/lib/permitReminder";
 
 describe("permit data", () => {
   it("has an entry for every state whose guide says a permit is needed", () => {
