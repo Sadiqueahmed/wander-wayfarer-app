@@ -80,9 +80,6 @@ verify_jwt = false
 [functions.road-scrape]
 verify_jwt = false
 
-[functions.ocr-aadhaar]
-verify_jwt = true
-
 [functions.send-sos-push]
 verify_jwt = true
 

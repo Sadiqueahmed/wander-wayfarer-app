@@ -1,5 +1,5 @@
 import { useState, useCallback, useMemo } from 'react';
-import { detectPermitStates } from '@/components/northeast/PermitGate';
+import { detectPermitStates } from '@/data/permits';
 import type { Waypoint, RouteData, TripData, DayPlan, DEFAULT_TRIP_DATA } from '@/types';
 import { DEFAULT_TRIP_DATA as DEFAULTS } from '@/types';
 

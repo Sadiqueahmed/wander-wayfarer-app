@@ -2,7 +2,7 @@
  * Everything an export needs, worked out once: the PDF, the Word file and the
  * on-screen preview all read the same model.
  */
-import { PERMIT_DATA, detectPermitStates, type PermitInfo } from '@/components/northeast/PermitGate';
+import { PERMIT_DATA, detectPermitStates, type PermitInfo } from '@/data/permits';
 import { getStaticMapUrl } from '@/lib/mapbox/staticMap';
 import { buildEmergencyContacts, type ContactGroup } from './exportData';
 import { buildUnifiedDays } from './tripDays';

@@ -1,80 +1,98 @@
 /**
- * /permits — interim home (P3.1) for the permit tools that lived on
- * /northeast: the inter-state checkpoint tracker and the ILP check-gate map.
- * P4.3 rebuilds this page as the ILP/RAP/PAP wizard.
+ * /permits (P4.3): which permits a trip needs, the rider's own permit
+ * checklist, and the ILP check gates. Opens pre-filled from the planner
+ * (`?states=arunachal-pradesh,nagaland`, plus `who=foreign`).
  */
 import { lazy, Suspense } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
 import { PageHeader, Section } from "@/components/design";
-import CheckpointTracker from "@/components/northeast/CheckpointTracker";
 import { Skeleton } from "@/components/ui/skeleton";
-import { PERMIT_LABEL, STATE_GUIDES, stateGuidePath } from "@/data/stateGuides";
-import { cn } from "@/lib/utils";
+import PermitWizard from "@/components/permits/PermitWizard";
+import PermitTracker from "@/components/permits/PermitTracker";
+import { readPermitStates, type Traveller } from "@/data/permits";
+import { guideForState } from "@/data/stateGuides";
+import { useAuth } from "@/hooks/useAuth";
 
 const IlpCheckGateMap = lazy(() => import("@/components/northeast/IlpCheckGateMap"));
 
-const Permits = () => (
-  <div className="min-h-screen bg-background">
-    <SEO
-      title="Permits for Northeast India — ILP check gates and border checkpoints"
-      description="Where Inner Line Permits are checked in Arunachal Pradesh and Nagaland, which offices issue them, and what to carry at inter-state checkpoints."
-    />
-    <Header />
-    <div className="pt-16 lg:pt-[4.5rem]">
-      <PageHeader
-        eyebrow="Plan"
-        title="Permits and check gates"
-        description={
-          <>
-            Arunachal Pradesh, Nagaland, Mizoram and Manipur need an Inner Line Permit for Indian visitors. Find the gate on
-            your route and what to carry. Planning a route? The <Link to="/plan" className="text-primary underline underline-offset-2">trip planner</Link> flags
-            permit states as you add stops.
-          </>
-        }
+const Permits = () => {
+  const { user } = useAuth();
+  const [params, setParams] = useSearchParams();
+  const states = readPermitStates(params.get("states"));
+  const traveller: Traveller = params.get("who") === "foreign" ? "foreign" : "indian";
+
+  // Keep the picks in the URL so the page can be shared or bookmarked.
+  const update = (next: { states?: string[]; traveller?: Traveller }) => {
+    const p = new URLSearchParams(params);
+    const s = next.states ?? states;
+    const t = next.traveller ?? traveller;
+    const slugs = s.map((x) => guideForState(x)?.slug).filter(Boolean);
+    if (slugs.length) p.set("states", slugs.join(","));
+    else p.delete("states");
+    if (t === "foreign") p.set("who", "foreign");
+    else p.delete("who");
+    setParams(p, { replace: true, preventScrollReset: true });
+  };
+
+  return (
+    <div className="min-h-screen bg-background">
+      <SEO
+        title="Permits for Northeast India: which ILP, PAP or RAP your trip needs"
+        description="Pick the states on your trip and see which permits you need, what they cost, what to have ready and where to apply, for Indian and foreign visitors."
       />
+      <Header />
+      <div className="pt-16 lg:pt-[4.5rem]">
+        <PageHeader
+          eyebrow="Plan"
+          title="Permits"
+          description="Arunachal Pradesh, Nagaland, Mizoram and Manipur need an Inner Line Permit for Indian visitors, and parts of Sikkim need a permit too. Foreign nationals need more. Check what your trip needs, apply on the official portals, and keep track here."
+        />
 
-      <Section
-        id="by-state"
-        title="Permits by state"
-        description="What Indian and foreign visitors need in each of the eight states, with links to the official portals. Each guide also covers the best season and road notes."
-      >
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {STATE_GUIDES.map((g) => (
-            <li key={g.slug} className="flex">
-              <Link
-                to={`${stateGuidePath(g)}#permits`}
-                className="flex w-full flex-col rounded-2xl border border-border bg-card p-4 hover:border-foreground/30"
-              >
-                <span className="font-display text-lg text-foreground">{g.state}</span>
-                <span
-                  className={cn(
-                    "mt-1 text-sm font-medium",
-                    g.permits.indians === "ilp" ? "text-primary" : g.permits.indians === "areas" ? "text-river" : "text-forest",
-                  )}
-                >
-                  {PERMIT_LABEL[g.permits.indians]}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Section>
+        <Section id="check" title="Which permits does my trip need?" width="narrow" className="scroll-mt-16 lg:scroll-mt-[4.5rem]">
+          <PermitWizard
+            states={states}
+            traveller={traveller}
+            onStatesChange={(s) => update({ states: s })}
+            onTravellerChange={(t) => update({ traveller: t })}
+            userId={user?.id}
+          />
+        </Section>
 
-      <Section id="ilp-gates" title="ILP check gates" description="Every Inner Line Permit check gate in Arunachal Pradesh and Nagaland, the towns each gate opens up and the offices that issue permits." tone="muted">
-        <Suspense fallback={<Skeleton className="h-[480px] w-full rounded-2xl" />}>
-          <IlpCheckGateMap />
-        </Suspense>
-      </Section>
+        <Section
+          id="mine"
+          title="My permits"
+          description="Tick permits off as you apply and receive them. We flag any that aren't sorted in the week before your trip, and any about to run out."
+          tone="muted"
+          width="narrow"
+        >
+          {user ? (
+            <PermitTracker userId={user.id} />
+          ) : (
+            <p className="rounded-xl border border-dashed border-border bg-card p-6 text-center text-sm text-muted-foreground">
+              <Link to="/auth" className="text-primary underline underline-offset-2">
+                Sign in
+              </Link>{" "}
+              to keep a checklist of your permits.
+            </p>
+          )}
+        </Section>
 
-      <div id="checkpoints">
-        <CheckpointTracker />
+        <Section
+          id="ilp-gates"
+          title="ILP check gates"
+          description="Every Inner Line Permit check gate in Arunachal Pradesh and Nagaland, the towns each gate opens up and the offices that issue permits."
+        >
+          <Suspense fallback={<Skeleton className="h-[480px] w-full rounded-2xl" />}>
+            <IlpCheckGateMap />
+          </Suspense>
+        </Section>
       </div>
+      <Footer />
     </div>
-    <Footer />
-  </div>
-);
+  );
+};
 
 export default Permits;

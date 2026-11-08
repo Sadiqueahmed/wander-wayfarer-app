@@ -69,7 +69,7 @@ const PAP_REIMPOSED: GuideSource = {
   label: "Protected Area Regime reimposed in Manipur, Nagaland and Mizoram (Scroll, 18 Dec 2024)",
   url: "https://scroll.in/latest/1077017/protected-area-regime-reimposed-in-manipur-nagaland-and-mizoram",
 };
-const E_FRRO: GuideSource = { label: "e-FRRO: Protected/Restricted Area Permit (Bureau of Immigration)", url: "https://indianfrro.gov.in/frro/" };
+export const E_FRRO: GuideSource = { label: "e-FRRO: Protected/Restricted Area Permit (Bureau of Immigration)", url: "https://indianfrro.gov.in/frro/" };
 
 export const STATE_GUIDES: StateGuide[] = [
   {

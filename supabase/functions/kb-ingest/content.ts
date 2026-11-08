@@ -22,7 +22,7 @@ Main areas of the app:
 - Explore (/explore) — every place on one map and list, filtered by state, type, month and rider-friendly roads; add a missing place at /explore/add.
 - Festival calendar (/festivals) — upcoming festivals by month and state, each with its own page and "Plan a trip around this".
 - Tribes and cultures (/cultures) — sourced pages on Northeast communities and how to visit them as a good guest.
-- Permits (/permits) — ILP check gates and inter-state checkpoints.
+- Permits (/permits) — which permits your trip needs (for Indian or foreign visitors), your own permit checklist, and the ILP check gates map.
 - On the road (/road) — emergency numbers, road conditions, incident reports, mechanics and pit stops.
 - Guides (/guides) — long-form traveller guides, and /guides/write to publish your own.
 - Community (/community) — feed, groups, events, biker rides.
@@ -114,9 +114,12 @@ The Union Helper explains local taxi-union rules that apply on some Northeast ro
     body: `Arunachal Pradesh, Nagaland, Mizoram and Manipur require an Inner Line Permit (ILP) for Indian visitors from other states; foreign nationals follow separate rules. Apply online on the state portal before you travel and carry a printed copy plus photo ID.
 
 In TripWeave:
-- The Permits page (/permits) has the ILP Check Gates map with the official Arunachal Pradesh gates and Nagaland entry checkposts, searchable by gate or district, with directions links and a link to apply.
-- Your Profile has a Document Vault for storing ID and permit copies privately, an ILP Draft Generator that reads details from an uploaded Aadhaar to pre-fill an application draft, and a Permit Status Tracker for applied, received and expiry dates.
-- The planner warns you when your route enters a permit state.
+- The Permits page (/permits) starts with "Which permits does my trip need?". Pick the states on your trip and whether you are Indian or a foreign national, and it lists each permit with its fee, how long it's valid, what to have ready (photo, ID, phone number) and a button to the official portal. States that need nothing are listed as "No permit".
+- Below that, "My permits" is your own checklist (sign in): add a permit, mark "I've applied" and "I've got it" (enter the valid-until date printed on it). It warns you when your trip is a week away and a permit isn't sorted, and when a permit is about to run out. The same checklist is in your Profile under Documents & permits.
+- The Permits page also has the ILP check gates map with the official Arunachal Pradesh gates and Nagaland entry checkposts, searchable by gate or district.
+- The planner warns you when your route enters a permit state; "What to apply for and how" opens the Permits page with those states already picked.
+- Your Profile has a Document Vault for keeping ID and permit copies privately.
+- TripWeave doesn't fill in or submit permit applications. Every state takes them on its own official portal.
 - Each state has a guide at /explore/state/<state> with its permit rules, links to the official portal and the sources we checked.`,
   },
   {

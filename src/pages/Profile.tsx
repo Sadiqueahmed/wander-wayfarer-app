@@ -21,7 +21,7 @@ import ProfileHeader from "@/components/profile/ProfileHeader";
 import ProfileSettings from "@/components/profile/ProfileSettings";
 import TripTabs from "@/components/profile/TripTabs";
 import DocumentVault from "@/components/profile/DocumentVault";
-import PermitStatusTracker from "@/components/profile/PermitStatusTracker";
+import PermitTracker from "@/components/permits/PermitTracker";
 import MyGarage from "@/components/profile/MyGarage";
 import MyRides from "@/components/profile/MyRides";
 import FriendRequests from "@/components/profile/FriendRequests";
@@ -319,7 +319,7 @@ const Profile = () => {
               {/* Sub-tab Content */}
               {gloveboxSubTab === "permits" && (
                 <div className="space-y-4">
-                  <PermitStatusTracker userId={user!.id} />
+                  <PermitTracker userId={user!.id} />
                 </div>
               )}
 
