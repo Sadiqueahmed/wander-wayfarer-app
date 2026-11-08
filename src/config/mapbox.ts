@@ -32,7 +32,17 @@ export const MAP_STYLES = {
 
 export type MapStyleKey = keyof typeof MAP_STYLES;
 
-export const DEFAULT_MAP_STYLE: MapStyleKey = 'outdoors';
+/** Streets reads like Google Maps: clear roads and village names. Terrain (outdoors) is one tap away in the planner. */
+export const DEFAULT_MAP_STYLE: MapStyleKey = 'streets';
+
+/** What the style switches call each style. */
+export const MAP_STYLE_LABELS: Record<MapStyleKey, string> = {
+  streets: 'Map',
+  satellite: 'Satellite',
+  outdoors: 'Terrain',
+  light: 'Light',
+  dark: 'Dark',
+};
 
 /** Centre of India — used when no context is available. */
 export const INDIA_CENTER: [number, number] = [78.9629, 20.5937]; // [lng, lat]

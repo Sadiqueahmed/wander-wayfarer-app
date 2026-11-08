@@ -6,8 +6,9 @@ import { useEffect, useRef, useState } from "react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { EARTH } from "@/lib/palette";
-import { MAPBOX_TOKEN, MAP_STYLES, isMapboxConfigured } from "@/config/mapbox";
+import { DEFAULT_MAP_STYLE, MAPBOX_TOKEN, MAP_STYLES, type MapStyleKey, isMapboxConfigured } from "@/config/mapbox";
 import MapUnavailable from "@/components/maps/MapUnavailable";
+import MapStyleToggle, { type PinMapStyle } from "@/components/maps/MapStyleToggle";
 
 interface Props {
   name: string;
@@ -17,7 +18,11 @@ interface Props {
 
 const PlaceMap = ({ name, lngLat }: Props) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<mapboxgl.Map | null>(null);
   const [failed, setFailed] = useState(false);
+  const [styleKey, setStyleKey] = useState<PinMapStyle>(DEFAULT_MAP_STYLE as PinMapStyle);
+  // Read when the map is (re)created, so a new pin keeps the chosen style.
+  const styleRef = useRef<MapStyleKey>(styleKey);
   const [lng, lat] = lngLat;
 
   useEffect(() => {
@@ -27,7 +32,7 @@ const PlaceMap = ({ name, lngLat }: Props) => {
     try {
       map = new mapboxgl.Map({
         container: containerRef.current,
-        style: MAP_STYLES.outdoors,
+        style: MAP_STYLES[styleRef.current],
         center: [lng, lat],
         zoom: 10,
         // The map sits in the page flow: one finger scrolls the page.
@@ -40,15 +45,30 @@ const PlaceMap = ({ name, lngLat }: Props) => {
     }
     map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "bottom-right");
     const marker = new mapboxgl.Marker({ color: EARTH.amber }).setLngLat([lng, lat]).addTo(map);
+    mapRef.current = map;
     return () => {
       marker.remove();
       map.remove();
+      mapRef.current = null;
     };
   }, [lng, lat]);
 
+  // The marker is a DOM element, so it survives setStyle.
+  const switchStyle = (next: PinMapStyle) => {
+    setStyleKey(next);
+    if (styleRef.current === next) return;
+    styleRef.current = next;
+    mapRef.current?.setStyle(MAP_STYLES[next]);
+  };
+
   if (failed || !isMapboxConfigured) return <MapUnavailable />;
 
-  return <div ref={containerRef} className="h-full w-full" role="region" aria-label={`Map showing ${name}`} />;
+  return (
+    <div className="relative h-full w-full">
+      <div ref={containerRef} className="h-full w-full" role="region" aria-label={`Map showing ${name}`} />
+      <MapStyleToggle value={styleKey} onChange={switchStyle} className="absolute left-3 top-3 z-10" />
+    </div>
+  );
 };
 
 export default PlaceMap;

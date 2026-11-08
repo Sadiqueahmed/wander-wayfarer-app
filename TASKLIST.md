@@ -278,6 +278,7 @@
   - Follow-ups found in review: the header still treated `/stays` as a dark-hero page, so the nav was light-on-paper until you scrolled. The dark-hero mode is removed (no page uses it now). **Add a homestay now asks where it is:** search the village, "I'm here now" or tap the map, then drag the pin; the pin suggests the village and state unless the user typed their own, and the stay is saved with `latitude`/`longitude`. A pin is required (unless Mapbox isn't configured). The search + pin block is now a shared `LocationPicker` (`components/maps`), also used by Add a place; Enter in its search picks the first result instead of submitting the form.
   - Live data today: no verified stays yet (1 pending homestay; 19 rentals, none with a map pin). Real stays arrive with P5.7.
   - Follow-up: submissions made before the pin (e.g. Lama's homestay, Shergaon) have no location. Set it at review; admin has no pin editor yet.
+  - **Street maps** (2026-11-08, own PR): every map now uses Mapbox Streets (reads like Google Maps) instead of Outdoors/terrain, including the static map images. The pin picker and the place/stay page maps have a Map / Satellite switch, and the planner's style button cycles Map → Satellite → Terrain → Dark.
 - [ ] **P5.3 Enquiry flow:** WhatsApp/call deep link plus a logged enquiry (`rental_leads` → enquiries).
 - [ ] **P5.4 Host onboarding and `/host` dashboard**, with a vendor/host role check. Replaces VendorDashboard.
 - [ ] **P5.5 Verified Host flow** and badge.

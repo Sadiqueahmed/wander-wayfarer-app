@@ -8,7 +8,7 @@ import { EARTH } from "@/lib/palette";
 import mapboxgl from "mapbox-gl";
 import 'mapbox-gl/dist/mapbox-gl.css';
 import type { FeatureCollection, Point } from "geojson";
-import { MAPBOX_TOKEN, MAP_STYLES, NORTHEAST_CENTER, isMapboxConfigured } from "@/config/mapbox";
+import { DEFAULT_MAP_STYLE, MAPBOX_TOKEN, MAP_STYLES, NORTHEAST_CENTER, isMapboxConfigured } from "@/config/mapbox";
 import MapUnavailable from "@/components/maps/MapUnavailable";
 import { stayLabel, type Stay } from "@/types/stay";
 import { placeLine } from "@/lib/listings/stays";
@@ -86,7 +86,7 @@ const StaysMap = ({ stays, onVisibleChange, onOpen }: Props) => {
     try {
       map = new mapboxgl.Map({
         container: containerRef.current,
-        style: MAP_STYLES.outdoors,
+        style: MAP_STYLES[DEFAULT_MAP_STYLE],
         center: NORTHEAST_CENTER,
         zoom: 5.4,
         // The map sits in the page flow on phones: one finger scrolls the page.
