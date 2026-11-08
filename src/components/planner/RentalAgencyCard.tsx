@@ -1,8 +1,10 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Link } from "react-router-dom";
 import { MapPin, Phone, Clock, CarFront, UserCheck } from "lucide-react";
 import { DRIVE_MODE_LABELS, vehiclesLabel, type RentalAgency } from "@/lib/listings/rentals";
+import { listingPath } from "@/lib/listings/stays";
 
 interface Props {
   agency: RentalAgency;
@@ -22,7 +24,11 @@ const RentalAgencyCard = ({ agency }: Props) => {
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h4 className="font-semibold text-sm leading-tight text-foreground truncate">{agency.name}</h4>
+              <h4 className="font-semibold text-sm leading-tight text-foreground truncate">
+                <Link to={listingPath(agency)} className="hover:underline underline-offset-4">
+                  {agency.name}
+                </Link>
+              </h4>
             </div>
             <p className="text-xs text-muted-foreground mt-0.5">
               {agency.town}, {agency.state}
@@ -70,6 +76,9 @@ const RentalAgencyCard = ({ agency }: Props) => {
 
         {/* Actions */}
         <div className="flex gap-2 pt-1">
+          <Button asChild size="sm" variant="outline" className="flex-1 text-xs h-8">
+            <Link to={listingPath(agency)}>Details</Link>
+          </Button>
           {agency.phone && (
             <Button
               size="sm"

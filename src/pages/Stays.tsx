@@ -1,282 +1,310 @@
 /**
- * Stays.tsx — Northeast Stays & Viral Cottages Hub (/stays)
- * Phase 4D, first slice: viral stays gallery, Biker Truth Badges,
- * Direct Host Connect (0% commission), and the Add a Homestay modal.
- *
- * Design: warm paper (#FAF7F2), espresso (#14120F), amber (#D97706 / #F59E0B),
- * Lucide icons only, tabular telemetry.
+ * /stays (P5.2) — homestays, campsites and guesthouses on one list + map,
+ * with bike and car rentals below. Filters live in the URL so a filtered view
+ * can be shared: ?q=&state=&kind=homestay|camp|guesthouse&has=bike,hotwater,fire,signal&view=map
+ * Each card opens the listing page (/stays/<name>-<id>).
  */
-import { lazy, Suspense, useMemo, useState } from "react";
-import { motion } from "framer-motion";
-import { Bike, ShowerHead, Flame, Signal, Plus, Home, SearchX, Info, LayoutGrid, Map as MapIcon } from "lucide-react";
+import { lazy, Suspense, useCallback, useMemo, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { Bike, Car, Flame, Home, Info, List, Map as MapIcon, Plus, SearchX, ShowerHead, Signal, Tent, X } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
+import { EmptyState, FilterBar, MapPanel, PageHeader, type FilterOption } from "@/components/design";
+import { Skeleton } from "@/components/ui/skeleton";
 import StayCard from "@/components/stays/StayCard";
 import AddHomestayModal from "@/components/stays/AddHomestayModal";
+import { useStays } from "@/hooks/useStays";
+import { useBreakpoint } from "@/hooks/useBreakpoint";
+import { NE_STATES } from "@/lib/places";
+import { STAY_LISTING_TYPES } from "@/types/stay";
+import {
+  AMENITIES,
+  AMENITY_LABELS,
+  STAY_KIND_LABELS,
+  filterStays,
+  isStayKind,
+  listingPath,
+  parseAmenities,
+  type Amenity,
+} from "@/lib/listings/stays";
+import { cn } from "@/lib/utils";
 
-// Mapbox GL is heavy; only load it when the map view is opened.
+// Mapbox GL is heavy; only load it when the map is on screen.
 const StaysMap = lazy(() => import("@/components/stays/StaysMap"));
 const TransportRentals = lazy(() => import("@/components/planner/TransportRentals"));
-import { useStays } from "@/hooks/useStays";
-import { NE_STATES, type BadgeFilter, type NEState } from "@/types/stay";
 
-const EASE: [number, number, number, number] = [0.25, 0.46, 0.45, 0.94];
+const ANY = "all";
 
-const BADGE_FILTERS: { key: BadgeFilter; label: string; icon: React.ElementType }[] = [
-  { key: "bike_parking", label: "Bike parking", icon: Bike },
-  { key: "hot_water", label: "Hot water", icon: ShowerHead },
-  { key: "fireplace", label: "Fireplace", icon: Flame },
-  { key: "network", label: "Good signal", icon: Signal },
-];
+const AMENITY_ICONS: Record<Amenity, React.ElementType> = { bike: Bike, hotwater: ShowerHead, fire: Flame, signal: Signal };
+const KIND_ICONS = { homestay: Home, camp: Tent, guesthouse: Home } as const;
+
+const chipClass = (active: boolean) =>
+  cn(
+    "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors",
+    active ? "border-secondary bg-secondary text-secondary-foreground" : "border-border bg-card text-foreground hover:border-foreground/30",
+  );
 
 const Stays = () => {
-  const { stays, tableReady, isLoading } = useStays();
-  const [stateFilter, setStateFilter] = useState<NEState | "all">("all");
-  const [badges, setBadges] = useState<Set<BadgeFilter>>(new Set());
+  const navigate = useNavigate();
+  const desktop = useBreakpoint() === "desktop";
+  const [params, setParams] = useSearchParams();
+  const { stays, tableReady, isLoading, error } = useStays();
   const [addOpen, setAddOpen] = useState(false);
-  const [view, setView] = useState<"grid" | "map">("grid");
   const [visibleIds, setVisibleIds] = useState<Set<string> | null>(null);
 
-  const toggleBadge = (key: BadgeFilter) =>
-    setBadges((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
+  const q = params.get("q") ?? "";
+  const stateParam = params.get("state");
+  const state = stateParam && NE_STATES.some((s) => s.value === stateParam) ? stateParam : null;
+  const kindParam = params.get("kind");
+  const kind = isStayKind(kindParam) ? kindParam : null;
+  const amenities = parseAmenities(params.get("has"));
+  const view = params.get("view") === "map" ? "map" : "list";
 
-  const statesWithStays = useMemo(() => new Set(stays.map((s) => s.state)), [stays]);
-
-  const filtered = useMemo(
-    () =>
-      stays.filter((s) => {
-        if (stateFilter !== "all" && s.state !== stateFilter) return false;
-        if (badges.has("bike_parking") && !s.has_bike_parking) return false;
-        if (badges.has("hot_water") && !s.has_hot_water) return false;
-        if (badges.has("fireplace") && !s.has_fireplace) return false;
-        if (badges.has("network") && s.network_reliability !== "good") return false;
-        return true;
-      }),
-    [stays, stateFilter, badges],
+  const setParam = useCallback(
+    (key: string, value: string | null) => {
+      setParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (value == null || value === "" || value === ANY) next.delete(key);
+          else next.set(key, value);
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    [setParams],
   );
 
-  // In map view, the list shows only stays inside the current viewport.
+  const toggleAmenity = (a: Amenity) => {
+    const next = amenities.includes(a) ? amenities.filter((x) => x !== a) : [...amenities, a];
+    setParam("has", next.length ? AMENITIES.filter((x) => next.includes(x)).join(",") : null);
+  };
+
+  // Everything except the state, so the state chips can show honest counts.
+  const base = useMemo(() => filterStays(stays, { q, state: null, kind, amenities }), [stays, q, kind, amenities]);
+  const filtered = useMemo(() => (state ? base.filter((s) => s.state === state) : base), [base, state]);
+  // Same again without the kind, for the kind chip counts.
+  const forKinds = useMemo(() => filterStays(stays, { q, state, kind: null, amenities }), [stays, q, state, amenities]);
+
+  const stateOptions: FilterOption[] = useMemo(
+    () => [
+      { value: ANY, label: "All states", count: base.length },
+      ...NE_STATES.map((s) => ({ value: s.value, label: s.label, count: base.filter((x) => x.state === s.value).length })),
+    ],
+    [base],
+  );
+
+  // The map is only mounted when it's on screen: beside the list on desktop, or in map view on phones.
+  const mapShown = desktop || view === "map";
+  // On desktop the list follows the map: only stays inside the current view.
   const listed = useMemo(
-    () => (view === "map" && visibleIds ? filtered.filter((s) => visibleIds.has(s.id)) : filtered),
-    [view, visibleIds, filtered],
+    () => (desktop && visibleIds ? filtered.filter((s) => visibleIds.has(s.id)) : filtered),
+    [desktop, visibleIds, filtered],
   );
+  const unmapped = filtered.filter((s) => s.latitude == null || s.longitude == null).length;
+  const mappedOutOfView = desktop && visibleIds ? filtered.length - unmapped - listed.length : 0;
+  // Stays with no pin can't be "in view", so on desktop they're listed after the ones that are.
+  const listedWithUnmapped = useMemo(
+    () => (desktop && visibleIds ? [...listed, ...filtered.filter((s) => s.latitude == null || s.longitude == null)] : listed),
+    [desktop, visibleIds, listed, filtered],
+  );
+
+  const filtersOn = q !== "" || state != null || kind != null || amenities.length > 0;
+  const clearAll = () =>
+    setParams((prev) => (prev.get("view") ? new URLSearchParams({ view: prev.get("view")! }) : new URLSearchParams()), { replace: true });
+
+  const stateCount = new Set(stays.map((s) => s.state)).size;
+  const openStay = useCallback(
+    (id: string) => {
+      const stay = stays.find((s) => s.id === id);
+      if (stay) navigate(listingPath(stay));
+    },
+    [stays, navigate],
+  );
+
+  const shown = listedWithUnmapped;
+  const list =
+    isLoading && stays.length === 0 ? (
+      <div className="grid gap-4 sm:grid-cols-2">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <Skeleton key={i} className="h-80 rounded-2xl" />
+        ))}
+      </div>
+    ) : error ? (
+      <EmptyState icon={Home} title="Stays didn't load" description="Check your connection and try again." action={{ label: "Reload", onClick: () => window.location.reload() }} />
+    ) : stays.length === 0 ? (
+      <EmptyState
+        icon={Home}
+        title="No stays listed yet"
+        description="We only list stays someone has checked, so this starts empty. Know a family homestay or a campsite on your route? Add it and we'll verify it."
+        action={{ label: "Add a homestay", onClick: () => setAddOpen(true) }}
+      />
+    ) : shown.length === 0 ? (
+      <EmptyState
+        icon={SearchX}
+        title={filtered.length > 0 ? "No stays in this part of the map" : "No stays match these filters"}
+        description={filtered.length > 0 ? "Zoom out or pan the map to see more." : "Try another state or fewer amenities. Know one that fits? Add it."}
+        action={filtersOn && filtered.length === 0 ? { label: "Clear filters", onClick: clearAll } : undefined}
+      />
+    ) : (
+      <ul className="grid gap-4 sm:grid-cols-2">
+        {shown.map((stay) => (
+          <li key={stay.id} className="flex">
+            <StayCard stay={stay} />
+          </li>
+        ))}
+      </ul>
+    );
 
   return (
-    <div className="min-h-screen" style={{ background: "hsl(var(--background))" }}>
+    <div className="min-h-screen bg-background">
       <SEO
-        title="Northeast Stays & Viral Cottages — TripWeave"
-        description="Bamboo huts, treehouses, floating phumdi huts and family homestays across Northeast India. Book directly with hosts at 0% commission."
+        title="Northeast homestays, campsites and bike rentals — TripWeave"
+        description="Family homestays, bamboo huts, campsites and guesthouses across Northeast India, plus bike and car rentals. Contact hosts directly, with no booking platform and no commission."
       />
       <Header />
-
-      {/* ═══ ESPRESSO HERO ═══ */}
-      <section
-        className="relative overflow-hidden"
-        style={{
-          background: "linear-gradient(160deg, hsl(var(--espresso)) 0%, hsl(var(--espresso)) 60%, hsl(var(--espresso)) 100%)",
-          paddingTop: "6rem",
-          paddingBottom: "3.5rem",
-        }}
-      >
-        <div
-          className="absolute pointer-events-none"
-          style={{
-            top: "-30%",
-            right: "-10%",
-            width: 460,
-            height: 460,
-            borderRadius: "50%",
-            background: "radial-gradient(circle, hsl(var(--brand) / 0.1) 0%, transparent 70%)",
-            filter: "blur(50px)",
-          }}
-        />
-        <div className="container mx-auto px-4 relative z-10 max-w-5xl">
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, ease: EASE }}
-          >
-            <span
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium tracking-wider uppercase"
-              style={{ background: "hsl(var(--brand) / 0.15)", color: "hsl(35, 60%, 70%)" }}
-            >
-              <Home className="h-3 w-3" /> Stays & Viral Cottages
-            </span>
-            <h1
-              className="mt-4 text-3xl sm:text-4xl md:text-5xl tracking-tight max-w-2xl"
-              style={{ fontFamily: "'DM Serif Display', serif", color: "hsl(var(--paper))", lineHeight: 1.15 }}
-            >
-              Sleep where the road{" "}
-              <span style={{ color: "hsl(var(--primary))" }}>runs out.</span>
-            </h1>
-            <p className="mt-4 text-sm sm:text-base max-w-xl" style={{ color: "hsl(var(--paper) / 0.6)" }}>
-              Bamboo huts over the Umngot, floating huts on Loktak, Apatani homes in Ziro. Call the family directly,
-              with no booking platform and no commission.
-            </p>
-            <div className="mt-6 flex flex-wrap items-center gap-4">
+      <div className="pt-16 lg:pt-[4.5rem]">
+        <PageHeader
+          eyebrow="Stays"
+          title="Sleep where the road runs out"
+          description={
+            stays.length > 0
+              ? `${stays.length} ${stays.length === 1 ? "stay" : "stays"} across ${stateCount} ${stateCount === 1 ? "state" : "states"}. Call or WhatsApp the host directly: no booking platform, no commission.`
+              : "Family homestays, bamboo huts and campsites across the eight states. Contact the host directly: no booking platform, no commission."
+          }
+          actions={
+            <div className="flex items-center gap-4">
+              <a href="#transport" className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline">
+                <Car className="h-4 w-4" aria-hidden="true" />
+                Bikes & cars ↓
+              </a>
               <button
+                type="button"
                 onClick={() => setAddOpen(true)}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium transition-transform hover:scale-[1.02]"
-                style={{ background: "linear-gradient(135deg, hsl(var(--brand)) 0%, hsl(var(--brand)) 100%)", color: "#FFFFFF" }}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-secondary px-4 py-2 text-sm font-medium text-secondary-foreground hover:opacity-90"
               >
-                <Plus className="h-4 w-4" /> Add a Homestay
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Add a homestay
               </button>
-              <p className="text-xs font-mono tabular-nums" style={{ color: "hsl(var(--paper) / 0.45)" }}>
-                {stays.length} stays · {statesWithStays.size}/8 states
-              </p>
             </div>
-          </motion.div>
-        </div>
-      </section>
-
-      <div className="container mx-auto px-4 max-w-5xl py-8 space-y-5">
-        {/* State pills */}
-        <div
-          className="flex items-center gap-1 p-1 rounded-xl overflow-x-auto scrollbar-hide"
-          style={{ background: "hsl(var(--foreground) / 0.04)" }}
-          role="tablist"
-          aria-label="Filter by state"
+          }
         >
-          {(["all", ...NE_STATES] as const).map((s) => {
-            const active = stateFilter === s;
-            return (
-              <button
-                key={s}
-                role="tab"
-                aria-selected={active}
-                onClick={() => setStateFilter(s)}
-                className="px-3 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-all"
-                style={{
-                  background: active ? "hsl(var(--card))" : "transparent",
-                  color: active ? "hsl(var(--foreground))" : "hsl(var(--muted-foreground))",
-                  boxShadow: active ? "0 1px 3px hsl(var(--espresso) / 0.08)" : "none",
-                }}
-              >
-                {s === "all" ? "All states" : s}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Biker Truth filters */}
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[11px] uppercase tracking-wider mr-1" style={{ color: "hsl(var(--muted-foreground))" }}>
-            Biker truth
-          </span>
-          {BADGE_FILTERS.map(({ key, label, icon: Icon }) => {
-            const on = badges.has(key);
-            return (
-              <button
-                key={key}
-                aria-pressed={on}
-                onClick={() => toggleBadge(key)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors"
-                style={{
-                  background: on ? "hsl(var(--brand) / 0.12)" : "hsl(var(--card))",
-                  color: on ? "hsl(var(--primary))" : "hsl(var(--muted-foreground))",
-                  border: `1px solid ${on ? "hsl(var(--brand) / 0.35)" : "hsl(var(--foreground) / 0.1)"}`,
-                }}
-              >
-                <Icon className="h-3.5 w-3.5" /> {label}
-              </button>
-            );
-          })}
-          <div
-            className="ml-auto flex items-center p-0.5 rounded-lg"
-            style={{ background: "hsl(var(--foreground) / 0.05)" }}
-            role="group"
-            aria-label="View"
-          >
-            {(
-              [
-                ["grid", LayoutGrid, "Grid"],
-                ["map", MapIcon, "Map"],
-              ] as const
-            ).map(([key, Icon, label]) => (
-              <button
-                key={key}
-                aria-pressed={view === key}
-                onClick={() => setView(key)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all"
-                style={{
-                  background: view === key ? "hsl(var(--card))" : "transparent",
-                  color: view === key ? "hsl(var(--foreground))" : "hsl(var(--muted-foreground))",
-                  boxShadow: view === key ? "0 1px 2px hsl(var(--espresso) / 0.08)" : "none",
-                }}
-              >
-                <Icon className="h-3.5 w-3.5" /> {label}
-              </button>
-            ))}
+          <div className="flex flex-col gap-3">
+            <FilterBar
+              label="Filter by state"
+              options={stateOptions}
+              value={state ?? ANY}
+              onChange={(v) => setParam("state", v)}
+              search={{ value: q, onChange: (v) => setParam("q", v), placeholder: "Search stays, villages, hosts" }}
+            />
+            <div className="flex flex-wrap items-center gap-2">
+              <div role="group" aria-label="Kind of stay" className="flex flex-wrap gap-2">
+                {STAY_LISTING_TYPES.map((k) => {
+                  const Icon = KIND_ICONS[k];
+                  const n = forKinds.filter((s) => s.listing_type === k).length;
+                  return (
+                    <button
+                      key={k}
+                      type="button"
+                      aria-pressed={kind === k}
+                      onClick={() => setParam("kind", kind === k ? null : k)}
+                      className={chipClass(kind === k)}
+                    >
+                      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                      {STAY_KIND_LABELS[k]}
+                      <span className={cn("tabular-nums text-xs", kind === k ? "text-secondary-foreground/70" : "text-muted-foreground")}>{n}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <span className="mx-1 hidden h-5 w-px bg-border sm:block" aria-hidden="true" />
+              <div role="group" aria-label="Amenities" className="flex flex-wrap gap-2">
+                {AMENITIES.map((a) => {
+                  const Icon = AMENITY_ICONS[a];
+                  const on = amenities.includes(a);
+                  return (
+                    <button key={a} type="button" aria-pressed={on} onClick={() => toggleAmenity(a)} className={chipClass(on)}>
+                      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                      {AMENITY_LABELS[a]}
+                    </button>
+                  );
+                })}
+              </div>
+              {filtersOn && (
+                <button
+                  type="button"
+                  onClick={clearAll}
+                  className="inline-flex h-9 items-center gap-1 rounded-full px-3 text-sm font-medium text-muted-foreground hover:text-foreground"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  Clear
+                </button>
+              )}
+              <div role="group" aria-label="View" className="ml-auto flex rounded-full border border-border bg-card p-0.5 lg:hidden">
+                {(["list", "map"] as const).map((v) => {
+                  const Icon = v === "list" ? List : MapIcon;
+                  return (
+                    <button
+                      key={v}
+                      type="button"
+                      aria-pressed={view === v}
+                      onClick={() => setParam("view", v === "list" ? null : "map")}
+                      className={cn(
+                        "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-medium capitalize",
+                        view === v ? "bg-secondary text-secondary-foreground" : "text-muted-foreground",
+                      )}
+                    >
+                      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                      {v}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
-        </div>
+        </PageHeader>
 
-        {view === "map" && (
-          <div className="space-y-2">
-            <Suspense
-              fallback={
-                <div className="h-[420px] sm:h-[480px] rounded-2xl animate-pulse" style={{ background: "hsl(var(--foreground) / 0.05)" }} />
-              }
-            >
-              <StaysMap stays={filtered} onVisibleChange={setVisibleIds} />
-            </Suspense>
-            <p className="text-xs font-mono tabular-nums" style={{ color: "hsl(var(--muted-foreground))" }}>
-              {listed.length} of {filtered.length} stays in view · pan or zoom to search an area
-            </p>
-          </div>
-        )}
-
-        {/* Notice while the stays table is not live yet */}
         {!tableReady && (
-          <p
-            className="flex items-start gap-2 rounded-xl px-4 py-3 text-xs leading-relaxed"
-            style={{ background: "hsl(var(--brand) / 0.08)", color: "hsl(var(--primary))" }}
-          >
-            <Info className="h-4 w-4 shrink-0 mt-px" />
-            <span>Stay listings and community submissions open once the stays database goes live.</span>
-          </p>
+          <div className="mx-auto mb-6 w-full max-w-6xl px-4 sm:px-6">
+            <p className="flex items-start gap-2 rounded-xl bg-primary/10 px-4 py-3 text-xs leading-relaxed text-primary">
+              <Info className="mt-px h-4 w-4 shrink-0" aria-hidden="true" />
+              Stay listings and community submissions open once the stays database goes live.
+            </p>
+          </div>
         )}
 
-        {/* Grid */}
-        {isLoading && stays.length === 0 ? (
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="h-80 rounded-2xl animate-pulse" style={{ background: "hsl(var(--foreground) / 0.05)" }} />
-            ))}
-          </div>
-        ) : listed.length > 0 ? (
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {listed.map((stay, i) => (
-              <StayCard key={stay.id} stay={stay} index={i} />
-            ))}
-          </div>
-        ) : (
-          <div className="text-center py-16">
-            <SearchX className="h-8 w-8 mx-auto mb-3" style={{ color: "hsl(var(--muted-foreground))" }} />
-            <p className="text-sm font-medium" style={{ color: "hsl(var(--foreground))" }}>
-              {view === "map" && filtered.length > 0 ? "No stays in this part of the map" : "No stays match these filters yet"}
-            </p>
-            <p className="text-xs mt-1 mb-5" style={{ color: "hsl(var(--muted-foreground))" }}>
-              Know one? Add it, and it helps the next rider who comes through.
-            </p>
-            <button
-              onClick={() => setAddOpen(true)}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium"
-              style={{ background: "hsl(var(--secondary))", color: "hsl(var(--paper))" }}
-            >
-              <Plus className="h-4 w-4" /> Add a Homestay
-            </button>
-          </div>
-        )}
+        <div className="mx-auto grid w-full max-w-6xl gap-6 px-4 pb-10 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
+          <section aria-labelledby="stays-results" className={cn(view === "map" && "hidden lg:block")}>
+            <h2 id="stays-results" className="mb-4 text-sm text-muted-foreground" aria-live="polite">
+              {isLoading && stays.length === 0
+                ? "Loading stays…"
+                : `${filtered.length} ${filtered.length === 1 ? "stay" : "stays"}`}
+              {mappedOutOfView > 0 && ` · ${mappedOutOfView} outside the map view`}
+              {unmapped > 0 && ` · ${unmapped} not on the map yet`}
+            </h2>
+            {list}
+          </section>
+
+          <aside aria-label="Map" className={cn("lg:block", view === "list" && "hidden")}>
+            <div className="lg:sticky lg:top-[5.5rem]">
+              {mapShown && (
+                <MapPanel heightClassName="h-[70vh] lg:h-[calc(100vh-7.5rem)]">
+                  <StaysMap stays={filtered} onVisibleChange={setVisibleIds} onOpen={openStay} />
+                </MapPanel>
+              )}
+              {unmapped > 0 && (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  {unmapped} {unmapped === 1 ? "stay doesn't" : "stays don't"} have a map location yet. {desktop ? "They're at the end of the list." : "They're in the list."}
+                </p>
+              )}
+            </div>
+          </aside>
+        </div>
 
         {/* Bikes, cars and drivers: vehicle_rental listings since P5.1. */}
-        <section id="transport" aria-label="Bike and car rentals" className="scroll-mt-24 pt-6">
-          <Suspense fallback={<div className="h-64 rounded-2xl animate-pulse" style={{ background: "hsl(var(--foreground) / 0.05)" }} />}>
+        <section id="transport" aria-label="Bike and car rentals" className="mx-auto w-full max-w-6xl scroll-mt-24 px-4 pb-16 sm:px-6">
+          <Suspense fallback={<Skeleton className="h-64 rounded-2xl" />}>
             <TransportRentals />
           </Suspense>
         </section>

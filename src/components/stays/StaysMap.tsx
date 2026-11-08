@@ -1,21 +1,17 @@
 /**
  * StaysMap — Mapbox GL map of stays with native (Supercluster) clustering.
  * Reports which stays are inside the current viewport so the page can list
- * "stays in view".
+ * "stays in view"; a pin's popup opens the listing page (P5.2).
  */
 import { useEffect, useRef, useState } from "react";
 import { EARTH } from "@/lib/palette";
 import mapboxgl from "mapbox-gl";
 import 'mapbox-gl/dist/mapbox-gl.css';
 import type { FeatureCollection, Point } from "geojson";
-import {
-  MAPBOX_TOKEN,
-  MAP_STYLES,
-  NORTHEAST_CENTER,
-  isMapboxConfigured,
-  MAPBOX_NOT_CONFIGURED_MESSAGE,
-} from "@/config/mapbox";
+import { MAPBOX_TOKEN, MAP_STYLES, NORTHEAST_CENTER, isMapboxConfigured } from "@/config/mapbox";
+import MapUnavailable from "@/components/maps/MapUnavailable";
 import { stayLabel, type Stay } from "@/types/stay";
+import { placeLine } from "@/lib/listings/stays";
 
 const SOURCE_ID = "stays";
 const AMBER = EARTH.amber;
@@ -35,7 +31,7 @@ function toGeoJSON(stays: Stay[]): FeatureCollection<Point, StayProps> {
         properties: {
           id: s.id,
           name: s.name,
-          place: `${s.village}, ${s.state}`,
+          place: placeLine(s),
           type: stayLabel(s),
         },
       })),
@@ -43,9 +39,9 @@ function toGeoJSON(stays: Stay[]): FeatureCollection<Point, StayProps> {
 }
 
 /** Builds popup content with textContent only, since stay names are user-submitted. */
-function popupNode(p: StayProps): HTMLElement {
+function popupNode(p: StayProps, onOpen: (id: string) => void): HTMLElement {
   const root = document.createElement("div");
-  root.style.cssText = `font-family: inherit; color: ${ESPRESSO}; min-width: 160px;`;
+  root.style.cssText = `font-family: inherit; color: ${ESPRESSO}; min-width: 170px;`;
   const type = document.createElement("div");
   type.textContent = p.type;
   type.style.cssText = "font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: hsl(var(--primary));";
@@ -55,22 +51,31 @@ function popupNode(p: StayProps): HTMLElement {
   const place = document.createElement("div");
   place.textContent = p.place;
   place.style.cssText = "font-size: 11px; color: hsl(var(--foreground) / .55); margin-top: 1px;";
-  root.append(type, name, place);
+  const open = document.createElement("button");
+  open.type = "button";
+  open.textContent = "View stay →";
+  open.style.cssText = "margin-top: 8px; font-size: 12px; font-weight: 600; color: hsl(var(--primary)); background: none; border: 0; padding: 0; cursor: pointer;";
+  open.addEventListener("click", () => onOpen(p.id));
+  root.append(type, name, place, open);
   return root;
 }
 
 interface Props {
   stays: Stay[];
   onVisibleChange: (ids: Set<string>) => void;
+  /** Called with the stay id when "View stay" is pressed in a popup. */
+  onOpen: (id: string) => void;
 }
 
-const StaysMap = ({ stays, onVisibleChange }: Props) => {
+const StaysMap = ({ stays, onVisibleChange, onOpen }: Props) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [deviceError, setDeviceError] = useState(false);
   const onVisibleRef = useRef(onVisibleChange);
   onVisibleRef.current = onVisibleChange;
+  const onOpenRef = useRef(onOpen);
+  onOpenRef.current = onOpen;
 
   // Init once.
   useEffect(() => {
@@ -84,6 +89,8 @@ const StaysMap = ({ stays, onVisibleChange }: Props) => {
         style: MAP_STYLES.outdoors,
         center: NORTHEAST_CENTER,
         zoom: 5.4,
+        // The map sits in the page flow on phones: one finger scrolls the page.
+        cooperativeGestures: true,
       });
     } catch (err) {
       console.warn("[StaysMap] Map could not start:", err);
@@ -154,7 +161,7 @@ const StaysMap = ({ stays, onVisibleChange }: Props) => {
         if (!f) return;
         new mapboxgl.Popup({ offset: 12, closeButton: false })
           .setLngLat((f.geometry as Point).coordinates as [number, number])
-          .setDOMContent(popupNode(f.properties as StayProps))
+          .setDOMContent(popupNode(f.properties as StayProps, (id) => onOpenRef.current(id)))
           .addTo(map);
       });
 
@@ -203,27 +210,9 @@ const StaysMap = ({ stays, onVisibleChange }: Props) => {
     };
   }, [stays, loaded]);
 
-  if (deviceError || !isMapboxConfigured) {
-    return (
-      <div
-        className="h-[420px] rounded-2xl flex items-center justify-center text-sm px-6 text-center"
-        style={{ background: "hsl(var(--foreground) / 0.04)", color: "hsl(var(--muted-foreground))" }}
-      >
-        {deviceError
-          ? "This browser couldn't start the interactive map (WebGL is off or unsupported). The stays list below still works."
-          : MAPBOX_NOT_CONFIGURED_MESSAGE}
-      </div>
-    );
-  }
+  if (deviceError || !isMapboxConfigured) return <MapUnavailable />;
 
-  return (
-    <div
-      ref={containerRef}
-      className="h-[420px] sm:h-[480px] w-full rounded-2xl overflow-hidden"
-      style={{ border: "1px solid hsl(var(--foreground) / 0.08)" }}
-      aria-label="Map of Northeast stays"
-    />
-  );
+  return <div ref={containerRef} className="h-full w-full" role="region" aria-label="Map of Northeast stays" />;
 };
 
 export default StaysMap;
