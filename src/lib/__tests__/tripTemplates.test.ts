@@ -6,6 +6,7 @@ import {
   templatePlanLink,
   templateToDays,
   templateToWaypoints,
+  withRiderStart,
 } from "@/data/tripTemplates";
 import { readPrefill } from "@/lib/planner/prefill";
 
@@ -65,5 +66,31 @@ describe("trip templates", () => {
     expect(prefill).toMatchObject({ templateId: "meghalaya-loop", locate: false });
     expect(templateById(prefill?.templateId)?.title).toMatch(/Meghalaya/);
     expect(templateById("nope")).toBeUndefined();
+  });
+
+  describe("starting from the rider's location", () => {
+    const tawang = templateById("tawang-sela")!;
+    const kolkata = { name: "Kolkata", lat: 22.5726, lng: 88.3639 };
+
+    it("puts the rider first and keeps the template's start as the next stop", () => {
+      const next = withRiderStart(tawang, kolkata)!;
+      expect(next.waypoints[0]).toMatchObject({ id: "start", type: "start", name: "Kolkata" });
+      expect(next.waypoints[1]).toMatchObject({ type: "waypoint", name: "Guwahati" });
+      expect(next.waypoints.at(-1)).toMatchObject({ id: "end", type: "end", name: "Guwahati" });
+      expect(new Set(next.waypoints.map((w) => w.id)).size).toBe(next.waypoints.length);
+    });
+
+    it("adds a ride-in day and leaves the template days as they were", () => {
+      const next = withRiderStart(tawang, kolkata)!;
+      expect(next.days).toHaveLength(tawang.days.length + 1);
+      expect(next.days[0].items[0]).toMatchObject({ type: "leg", title: "Kolkata to Guwahati" });
+      expect(next.days[0].items.at(-1)).toMatchObject({ type: "lodging", title: "Night in Guwahati" });
+      expect(next.days[0].summary.distanceKm).toBeGreaterThan(400);
+      expect(next.days.slice(1)).toEqual(templateToDays(tawang));
+    });
+
+    it("changes nothing when the rider is already near the start", () => {
+      expect(withRiderStart(tawang, { name: "Dispur", lat: 26.1433, lng: 91.7898 })).toBeNull();
+    });
   });
 });

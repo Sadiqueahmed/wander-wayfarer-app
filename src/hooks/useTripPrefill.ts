@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import type { TripState } from '@/hooks/useTripState';
-import { reverseGeocode, searchPlaces } from '@/lib/mapbox/geocoding';
+import { searchPlaces } from '@/lib/mapbox/geocoding';
+import { locate } from '@/lib/planner/locate';
 import { templateById, templateToWaypoints, type TripTemplate } from '@/data/tripTemplates';
 import { readPrefill, withLocatedStart, withPrefilledEnds, type PlanTarget } from '@/lib/planner/prefill';
 
@@ -10,33 +11,6 @@ import { readPrefill, withLocatedStart, withPrefilledEnds, type PlanTarget } fro
 /*  Fill the planner from a "Plan a trip" link (see lib/planner/prefill) */
 /*  Returns the saved trip or the template the link asks for, if any.   */
 /* ------------------------------------------------------------------ */
-
-const LOCATE_TIMEOUT_MS = 10_000;
-
-function currentPosition(): Promise<GeolocationPosition> {
-  return new Promise((resolve, reject) => {
-    if (!('geolocation' in navigator)) return reject(new Error('unsupported'));
-    navigator.geolocation.getCurrentPosition(resolve, reject, {
-      enableHighAccuracy: false,
-      timeout: LOCATE_TIMEOUT_MS,
-      maximumAge: 5 * 60_000,
-    });
-  });
-}
-
-/** "Lachumiere, Shillong, Meghalaya 793001, India" → "Lachumiere, Shillong". */
-const shortAddress = (address: string) => address.split(',').slice(0, 2).join(',').trim();
-
-async function locate(): Promise<Required<PlanTarget> | null> {
-  try {
-    const pos = await currentPosition();
-    const { latitude: lat, longitude: lng } = pos.coords;
-    const place = await reverseGeocode(lat, lng);
-    return { name: place ? shortAddress(place.address) : 'My location', lat, lng };
-  } catch {
-    return null;
-  }
-}
 
 export interface PrefillResult {
   /** A saved trip to open (useTripPlanner opens it). */

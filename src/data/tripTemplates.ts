@@ -1,5 +1,6 @@
 import { PLACE_PHOTOS } from "@/data/placePhotos";
 import type { CardImage } from "@/components/design";
+import { haversineKm } from "@/lib/geo/corridor";
 import { estimateDayCost } from "@/lib/planner/estimateDayCost";
 import type { DayItem, DayPlan, Waypoint } from "@/types";
 
@@ -223,4 +224,48 @@ export function templateToDays(t: TripTemplate): DayPlan[] {
       summary: { distanceKm: d.km, durationMin: d.hours * 60, estimatedCost: estimateDayCost(d.km) },
     };
   });
+}
+
+/** Closer than this to the template's start, the rider is already there. */
+export const NEAR_START_KM = 30;
+
+/**
+ * Start the template from where the rider is. The template's own start stays
+ * as the next stop and a ride-in day goes first, so every template day still
+ * reads true. Null when the rider is already near the start.
+ */
+export function withRiderStart(
+  t: TripTemplate,
+  here: TemplateStop,
+): { waypoints: Waypoint[]; days: DayPlan[] } | null {
+  const start = t.stops[0];
+  const straightKm = Math.round(haversineKm(here, start));
+  if (straightKm < NEAR_START_KM) return null;
+
+  const [first, ...rest] = templateToWaypoints(t);
+  const waypoints: Waypoint[] = [
+    { id: "start", name: here.name, address: here.name, lat: here.lat, lng: here.lng, type: "start" },
+    { ...first, id: `tpl-${t.id}-0`, type: "waypoint" },
+    ...rest,
+  ];
+  const rideIn: DayPlan = {
+    id: "tpl-day-ride-in",
+    items: [
+      {
+        id: "tpl-leg-ride-in",
+        type: "leg",
+        title: `${here.name} to ${start.name}`,
+        details: `At least ${straightKm} km in a straight line; the route shows the road distance`,
+        distanceKm: straightKm,
+      },
+      {
+        id: "tpl-note-ride-in",
+        type: "note",
+        title: `Getting to ${start.name}. If it's more than a day's ride, use Split Day.`,
+      },
+      { id: "tpl-stay-ride-in", type: "lodging", title: `Night in ${start.name}` },
+    ],
+    summary: { distanceKm: straightKm, durationMin: 0, estimatedCost: estimateDayCost(straightKm) },
+  };
+  return { waypoints, days: [rideIn, ...templateToDays(t)] };
 }
