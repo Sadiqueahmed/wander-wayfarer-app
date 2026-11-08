@@ -24,7 +24,13 @@ const StayCard = ({ stay }: { stay: Stay }) => {
       trust={trustOf(stay)}
       price={stay.price_min != null || stay.price_max != null ? { min: stay.price_min, max: stay.price_max, unit: "night" } : undefined}
       features={stayFeatures(stay)}
-      host={stay.host_name ? { name: stay.host_community ? `${stay.host_name} · ${stay.host_community}` : stay.host_name } : undefined}
+      host={
+        stay.host_name
+          ? { name: stay.host_community ? `${stay.host_name} · ${stay.host_community}` : stay.host_name, verified: !!stay.host_verified_at }
+          : stay.host_verified_at
+            ? { name: "ID checked", verified: true }
+            : undefined
+      }
       description={stay.description ?? undefined}
       to={listingPath(stay)}
       actions={

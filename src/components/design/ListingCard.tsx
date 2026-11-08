@@ -1,6 +1,6 @@
 import type { ElementType, ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { Home, MapPin } from "lucide-react";
+import { Home, MapPin, ShieldCheck } from "lucide-react";
 import { formatPriceRange } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import CardMedia, { type CardImage } from "./CardMedia";
@@ -25,7 +25,8 @@ export interface ListingCardProps {
   /** Shown when there is no price, e.g. "Ask host". */
   priceFallback?: string;
   features?: ListingFeature[];
-  host?: { name: string; note?: string };
+  /** verified: the team checked who runs it (P5.5 Verified host). */
+  host?: { name: string; note?: string; verified?: boolean };
   description?: string;
   to?: string;
   /** Contact buttons etc. Clicks don't follow the card link. */
@@ -112,7 +113,14 @@ const ListingCard = ({
           </div>
           {host && (
             <div className="min-w-0 text-right">
-              <p className="text-[10px] uppercase tracking-wider text-muted-foreground">{host.note ?? "Host"}</p>
+              {host.verified ? (
+                <p className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-forest">
+                  <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                  Verified host
+                </p>
+              ) : (
+                <p className="text-[10px] uppercase tracking-wider text-muted-foreground">{host.note ?? "Host"}</p>
+              )}
               <p className="truncate text-sm text-foreground">{host.name}</p>
             </div>
           )}

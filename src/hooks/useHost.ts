@@ -9,13 +9,22 @@ import { stayKeys } from "@/hooks/useStays";
 import type { Stay } from "@/types/stay";
 import type { Tables, TablesUpdate } from "@/integrations/supabase/types";
 import { resizePhoto } from "@/lib/images/resizePhoto";
-import { MAX_PHOTOS, PHOTO_BUCKET, photosPatch, sinceDay, summarizeStats, type ClaimRelation } from "@/lib/listings/host";
+import {
+  MAX_PHOTOS,
+  PHOTO_BUCKET,
+  photosPatch,
+  sinceDay,
+  summarizeStats,
+  type ClaimRelation,
+  type EnquiryStatus,
+} from "@/lib/listings/host";
 
 export type ListingClaim = Tables<"listing_claims"> & { stays: Pick<Stay, "id" | "name" | "village" | "state"> | null };
 export type HostEnquiry = Pick<
   Tables<"enquiries">,
-  "id" | "reference" | "channel" | "start_date" | "end_date" | "guests" | "destination" | "drive_mode" | "message" | "created_at"
+  "id" | "reference" | "channel" | "start_date" | "end_date" | "guests" | "destination" | "drive_mode" | "message" | "created_at" | "status"
 >;
+export type VerificationRequest = Pick<Tables<"host_verification_requests">, "id" | "listing_id" | "status" | "reason" | "created_at">;
 
 export const hostKeys = {
   all: ["host"] as const,
@@ -23,6 +32,7 @@ export const hostKeys = {
   claims: (uid: string) => ["host", "claims", uid] as const,
   stats: (ids: string[]) => ["host", "stats", ids] as const,
   enquiries: (id: string) => ["host", "enquiries", id] as const,
+  verification: (uid: string) => ["host", "verification", uid] as const,
 };
 
 export const STATS_DAYS = 30;
@@ -128,13 +138,67 @@ export function useListingEnquiries(listingId: string | undefined) {
     queryFn: async (): Promise<HostEnquiry[]> => {
       const { data, error } = await supabase
         .from("enquiries")
-        .select("id, reference, channel, start_date, end_date, guests, destination, drive_mode, message, created_at")
+        .select("id, reference, channel, start_date, end_date, guests, destination, drive_mode, message, created_at, status")
         .eq("listing_id", listingId!)
         .order("created_at", { ascending: false })
         .limit(50);
       if (error) throw error;
       return data ?? [];
     },
+  });
+}
+
+/** The host marks an enquiry replied, booked or closed. Only for their own listings (checked in the database). */
+export function useSetEnquiryStatus(listingId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: EnquiryStatus }) => {
+      const { error } = await supabase.rpc("set_enquiry_status", { p_enquiry: id, p_status: status });
+      if (error) throw new Error("Couldn't update the enquiry. Try again.");
+    },
+    onMutate: async ({ id, status }) => {
+      const key = hostKeys.enquiries(listingId);
+      await qc.cancelQueries({ queryKey: key });
+      const before = qc.getQueryData<HostEnquiry[]>(key);
+      qc.setQueryData<HostEnquiry[]>(key, (list) => list?.map((e) => (e.id === id ? { ...e, status } : e)));
+      return { before };
+    },
+    onError: (_err, _vars, ctx) => qc.setQueryData(hostKeys.enquiries(listingId), ctx?.before),
+    onSettled: () => qc.invalidateQueries({ queryKey: hostKeys.enquiries(listingId) }),
+  });
+}
+
+/** The host's Verified host requests, newest first (all listings). */
+export function useMyVerificationRequests() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: hostKeys.verification(user?.id ?? ""),
+    enabled: !!user,
+    queryFn: async (): Promise<VerificationRequest[]> => {
+      const { data, error } = await supabase
+        .from("host_verification_requests")
+        .select("id, listing_id, status, reason, created_at")
+        .eq("user_id", user!.id)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+}
+
+export function useRequestVerification() {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ listingId, note }: { listingId: string; note: string }) => {
+      if (!user) throw new Error("Sign in first.");
+      const { error } = await supabase
+        .from("host_verification_requests")
+        .insert({ listing_id: listingId, user_id: user.id, note: note.trim() || null });
+      if (error?.code === "23505") throw new Error("You've already asked. We'll be in touch.");
+      if (error) throw new Error("Couldn't send the request. The listing needs to be live and yours.");
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: hostKeys.all }),
   });
 }
 

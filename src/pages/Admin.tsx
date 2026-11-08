@@ -2,6 +2,7 @@
  * /admin — review community submissions.
  *  - Stays: approve / reject / unpublish (only verified stays are public).
  *  - Hosts (P5.4): claims on listings, and new contact numbers on live listings.
+ *  - Verified host (P5.5): approve with the checks done, reject with a reason, or revoke.
  *  - Pins (pit_stops): mark verified, or delete spam / wrong pins.
  *  - Road reports: hide / show, or delete.
  * Access is enforced in the database (RLS + has_role 'admin'); this page is
@@ -22,6 +23,8 @@ import {
   MapPin,
   Phone,
   RotateCcw,
+  ShieldCheck,
+  ShieldOff,
   Construction,
   Mountain,
   Trash2,
@@ -31,6 +34,8 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -45,7 +50,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { stayKeys } from "@/hooks/useStays";
-import { CLAIM_RELATIONS, type ClaimRelation } from "@/lib/listings/host";
+import { CLAIM_RELATIONS, HOST_CHECKS, HOST_CHECK_ORDER, verifiedHostLine, type ClaimRelation, type HostCheck } from "@/lib/listings/host";
 import { LISTING_TYPES, NETWORK_LABELS, STAY_TYPES, type ListingType, type NetworkReliability, type StayType } from "@/types/stay";
 import { CONFIRMATIONS_TO_VERIFY, parsePoint, placePath, placeTypeLabel } from "@/lib/places";
 import { cn } from "@/lib/utils";
@@ -70,6 +75,7 @@ const adminKeys = {
   pendingCount: ["admin", "stays", "pending-count"] as const,
   claims: ["admin", "host", "claims"] as const,
   contactChanges: ["admin", "host", "contact-changes"] as const,
+  verification: ["admin", "host", "verification"] as const,
   pins: ["admin", "pins"] as const,
   places: ["admin", "places"] as const,
   unverifiedPlaces: ["admin", "places", "unverified-count"] as const,
@@ -113,6 +119,26 @@ function useHostClaims() {
         .order("created_at");
       if (error) throw error;
       return (data ?? []) as ClaimRow[];
+    },
+  });
+}
+
+type VerificationRow = Tables<"host_verification_requests"> & {
+  stays: Pick<StayRow, "id" | "name" | "village" | "state" | "host_name" | "host_phone" | "host_whatsapp" | "owner_id"> | null;
+};
+
+/** Hosts asking for the Verified host badge. */
+function useVerificationRequests() {
+  return useQuery({
+    queryKey: adminKeys.verification,
+    queryFn: async (): Promise<VerificationRow[]> => {
+      const { data, error } = await supabase
+        .from("host_verification_requests")
+        .select("*, stays(id, name, village, state, host_name, host_phone, host_whatsapp, owner_id)")
+        .eq("status", "pending")
+        .order("created_at");
+      if (error) throw error;
+      return (data ?? []) as VerificationRow[];
     },
   });
 }
@@ -279,8 +305,9 @@ function ConfirmDelete({ what, onConfirm, disabled }: { what: string; onConfirm:
 function HostRequests() {
   const { data: claims = [] } = useHostClaims();
   const { data: changes = [] } = useContactChanges();
+  const { data: verification = [] } = useVerificationRequests();
   const moderate = useModerate();
-  if (!claims.length && !changes.length) return null;
+  if (!claims.length && !changes.length && !verification.length) return null;
 
   const review = (c: ClaimRow, approve: boolean) =>
     moderate.mutate(() => supabase.rpc("review_listing_claim", { p_claim: c.id, p_approve: approve }), {
@@ -383,7 +410,153 @@ function HostRequests() {
           </div>
         </Card>
       ))}
+      {verification.map((r) => (
+        <VerificationCard key={r.id} r={r} />
+      ))}
     </section>
+  );
+}
+
+function VerificationCard({ r }: { r: VerificationRow }) {
+  const moderate = useModerate();
+  const [checks, setChecks] = useState<HostCheck[]>(["id"]);
+  const [reason, setReason] = useState("");
+  const [rejecting, setRejecting] = useState(false);
+  const stillOwner = !!r.stays && r.stays.owner_id === r.user_id;
+  const toggle = (c: HostCheck, on: boolean) => setChecks((list) => (on ? [...list, c] : list.filter((x) => x !== c)));
+  const decide = (approve: boolean) =>
+    moderate.mutate(
+      () =>
+        supabase.rpc("review_host_verification", {
+          p_request: r.id,
+          p_approve: approve,
+          p_checks: approve ? checks : [],
+          p_reason: approve ? undefined : reason.trim(),
+        }),
+      { onSuccess: () => toast.success(approve ? `${r.stays?.name ?? "Listing"} has the Verified host badge` : "Request rejected") },
+    );
+
+  return (
+    <Card>
+      <div>
+        <h3 className="text-base font-semibold" style={{ color: INK }}>
+          Verified host: {r.stays?.name ?? "deleted listing"}
+        </h3>
+        <Meta>
+          <span>{r.stays ? `${r.stays.village}, ${r.stays.state}` : ""}</span>·<span>asked {ago(r.created_at)}</span>
+          {!stillOwner && (
+            <>
+              ·<span style={{ color: "hsl(var(--destructive))" }}>no longer the host of this listing</span>
+            </>
+          )}
+        </Meta>
+      </div>
+      {r.stays && (
+        <Meta>
+          <span className="inline-flex items-center gap-1 font-mono tabular-nums">
+            <Phone className="h-3 w-3" /> {[r.stays.host_phone, r.stays.host_whatsapp].filter(Boolean).join(" · ") || "no number"}
+            {r.stays.host_name ? ` (${r.stays.host_name})` : ""}
+          </span>
+        </Meta>
+      )}
+      {r.note && <p className="text-sm" style={{ color: "hsl(var(--foreground) / 0.8)" }}>“{r.note}”</p>}
+      <p className="text-xs" style={{ color: MUTED }}>
+        Video call the listing's number. Check the photo ID matches the person and the host name. Don't screenshot or keep any document.
+      </p>
+      <fieldset className="space-y-2">
+        <legend className="text-xs font-medium" style={{ color: INK }}>
+          What you checked
+        </legend>
+        {HOST_CHECK_ORDER.map((c) => (
+          <label key={c} className="flex items-center gap-2 text-sm" style={{ color: INK }}>
+            <Checkbox checked={checks.includes(c)} onCheckedChange={(v) => toggle(c, v === true)} />
+            {HOST_CHECKS[c]}
+            {c === "id" && <span className="text-xs" style={{ color: MUTED }}>(required)</span>}
+          </label>
+        ))}
+      </fieldset>
+      {rejecting && (
+        <div className="space-y-1">
+          <label htmlFor={`reason-${r.id}`} className="text-xs font-medium" style={{ color: INK }}>
+            Why not? The host sees this.
+          </label>
+          <Input
+            id={`reason-${r.id}`}
+            value={reason}
+            maxLength={300}
+            placeholder="e.g. The name on the ID didn't match the host name."
+            onChange={(e) => setReason(e.target.value)}
+          />
+        </div>
+      )}
+      <div className="flex flex-wrap gap-2">
+        {!rejecting && (
+          <Button size="sm" disabled={moderate.isPending || !stillOwner || !checks.includes("id")} onClick={() => decide(true)}>
+            <ShieldCheck className="h-4 w-4" /> Approve badge
+          </Button>
+        )}
+        {rejecting ? (
+          <>
+            <Button size="sm" variant="outline" disabled={moderate.isPending || !reason.trim()} onClick={() => decide(false)}>
+              <X className="h-4 w-4" /> Send rejection
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setRejecting(false)}>
+              Cancel
+            </Button>
+          </>
+        ) : (
+          <Button size="sm" variant="outline" disabled={moderate.isPending} onClick={() => setRejecting(true)}>
+            <X className="h-4 w-4" /> Reject
+          </Button>
+        )}
+      </div>
+    </Card>
+  );
+}
+
+/** Take the Verified host badge away, with a reason the host sees. */
+function RevokeHostBadge({ stay, disabled }: { stay: StayRow; disabled?: boolean }) {
+  const moderate = useModerate();
+  const [reason, setReason] = useState("");
+  return (
+    <AlertDialog onOpenChange={(open) => !open && setReason("")}>
+      <AlertDialogTrigger asChild>
+        <Button size="sm" variant="outline" disabled={disabled}>
+          <ShieldOff className="h-4 w-4" /> Remove host badge
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Remove the Verified host badge from {stay.name}?</AlertDialogTitle>
+          <AlertDialogDescription>The listing stays live. The host is told why and can ask again.</AlertDialogDescription>
+        </AlertDialogHeader>
+        <div className="space-y-1">
+          <label htmlFor={`revoke-${stay.id}`} className="text-sm font-medium">
+            Reason
+          </label>
+          <Input
+            id={`revoke-${stay.id}`}
+            value={reason}
+            maxLength={300}
+            placeholder="e.g. Several travellers reported the host never replies."
+            onChange={(e) => setReason(e.target.value)}
+          />
+        </div>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            disabled={!reason.trim()}
+            onClick={() =>
+              moderate.mutate(() => supabase.rpc("revoke_host_verification", { p_listing: stay.id, p_reason: reason.trim() }), {
+                onSuccess: () => toast.success("Badge removed"),
+              })
+            }
+          >
+            Remove badge
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
 
@@ -442,9 +615,17 @@ function StaysSection() {
                     {s.village}, {s.state}
                   </span>
                   ·<span>submitted {ago(s.created_at)}</span>
-                  {s.owner_id && (
+                  {s.owner_id && status === "pending" && (
                     <>
                       ·<span style={{ color: "hsl(var(--primary))" }}>added by its host: call to confirm</span>
+                    </>
+                  )}
+                  {s.host_verified_at && (
+                    <>
+                      ·
+                      <span className="inline-flex items-center gap-1" style={{ color: "hsl(var(--forest))" }}>
+                        <BadgeCheck className="h-3 w-3" /> {verifiedHostLine(s)}
+                      </span>
                     </>
                   )}
                 </Meta>
@@ -499,6 +680,7 @@ function StaysSection() {
                   <X className="h-4 w-4" /> Reject
                 </Button>
               )}
+              {status === "verified" && s.host_verified_at && <RevokeHostBadge stay={s} disabled={moderate.isPending} />}
               {status === "verified" && (
                 <Button size="sm" variant="outline" disabled={moderate.isPending} onClick={() => setStayStatus(s, "pending", `${s.name} unpublished and back in review`)}>
                   <RotateCcw className="h-4 w-4" /> Unpublish
@@ -742,7 +924,8 @@ const Admin = () => {
   const { data: pendingStays = 0 } = usePendingCount();
   const { data: claims = [] } = useHostClaims();
   const { data: changes = [] } = useContactChanges();
-  const pending = pendingStays + claims.length + changes.length;
+  const { data: verification = [] } = useVerificationRequests();
+  const pending = pendingStays + claims.length + changes.length + verification.length;
   const { data: unverifiedPlaces } = useUnverifiedPlaceCount();
 
   return (

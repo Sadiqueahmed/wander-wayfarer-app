@@ -5,19 +5,28 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { AlertTriangle, BedDouble, Clock, Eye, Home, MessageCircle, Pencil, Phone, PhoneCall, Search, XCircle } from "lucide-react";
+import { AlertTriangle, BedDouble, Clock, Eye, Home, MessageCircle, Pencil, Phone, PhoneCall, Search, ShieldCheck, XCircle } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
-import { EmptyState, PageHeader, StatPill, TrustBadge } from "@/components/design";
+import { EmptyState, PageHeader, StatPill, TrustBadge, VerifiedHostBadge } from "@/components/design";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import AddHomestayModal from "@/components/stays/AddHomestayModal";
 import ClaimDialog from "@/components/host/ClaimDialog";
-import { STATS_DAYS, useClaimableListings, useListingStats, useMyClaims, useMyListings } from "@/hooks/useHost";
+import VerifyHostDialog from "@/components/host/VerifyHostDialog";
+import {
+  STATS_DAYS,
+  useClaimableListings,
+  useListingStats,
+  useMyClaims,
+  useMyListings,
+  useMyVerificationRequests,
+  type VerificationRequest,
+} from "@/hooks/useHost";
 import { useStay } from "@/hooks/useStays";
-import { hasPendingContact, listingPhotos, statsFor } from "@/lib/listings/host";
+import { hasPendingContact, listingPhotos, statsFor, verificationState, verifiedHostLine } from "@/lib/listings/host";
 import { listingPath, placeLine, trustOf } from "@/lib/listings/stays";
 import { stayLabel, type Stay } from "@/types/stay";
 
@@ -27,7 +36,9 @@ const Host = () => {
   const { data: claims = [] } = useMyClaims();
   const ids = useMemo(() => listings.map((l) => l.id), [listings]);
   const { data: stats } = useListingStats(ids);
+  const { data: verification = [] } = useMyVerificationRequests();
   const [adding, setAdding] = useState(false);
+  const [verifying, setVerifying] = useState<{ id: string; name: string } | null>(null);
   const [claiming, setClaiming] = useState<{ id: string; name: string } | null>(null);
 
   // /host?claim=<id> comes from "Is this your place?" on a listing page.
@@ -88,8 +99,13 @@ const Host = () => {
                 </h2>
                 <ul className="grid gap-4 sm:grid-cols-2">
                   {listings.map((l) => (
-                    <li key={l.id}>
-                      <HostListingCard listing={l} stats={statsFor(stats, l.id)} />
+                    <li key={l.id} className="min-w-0">
+                      <HostListingCard
+                        listing={l}
+                        stats={statsFor(stats, l.id)}
+                        requests={verification}
+                        onVerify={() => setVerifying({ id: l.id, name: l.name })}
+                      />
                     </li>
                   ))}
                 </ul>
@@ -150,12 +166,23 @@ const Host = () => {
 
       <AddHomestayModal open={adding} onOpenChange={setAdding} asHost />
       <ClaimDialog listing={claiming} onOpenChange={closeClaim} />
+      <VerifyHostDialog listing={verifying} onOpenChange={(open) => !open && setVerifying(null)} />
       <Footer />
     </div>
   );
 };
 
-function HostListingCard({ listing: l, stats }: { listing: Stay; stats: ReturnType<typeof statsFor> }) {
+function HostListingCard({
+  listing: l,
+  stats,
+  requests,
+  onVerify,
+}: {
+  listing: Stay;
+  stats: ReturnType<typeof statsFor>;
+  requests: VerificationRequest[];
+  onVerify: () => void;
+}) {
   const cover = listingPhotos(l)[0];
   const live = l.status === "verified";
   return (
@@ -173,7 +200,10 @@ function HostListingCard({ listing: l, stats }: { listing: Stay; stats: ReturnTy
           <p className="truncate text-sm text-muted-foreground">
             {stayLabel(l)} · {placeLine(l)}
           </p>
-          <TrustBadge status={trustOf(l)} className="mt-2" />
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            <TrustBadge status={trustOf(l)} />
+            {l.host_verified_at && <VerifiedHostBadge detail={verifiedHostLine(l)} />}
+          </div>
         </div>
       </div>
 
@@ -193,6 +223,8 @@ function HostListingCard({ listing: l, stats }: { listing: Stay; stats: ReturnTy
         {!l.photos.length && <p>Listings with photos get more enquiries. Add a few from Edit.</p>}
       </div>
 
+      <VerificationStrip listing={l} requests={requests} onVerify={onVerify} />
+
       <div className="mt-auto flex gap-2 p-5 pt-4">
         <Button asChild size="sm">
           <Link to={`/host/listings/${l.id}`}>
@@ -207,6 +239,45 @@ function HostListingCard({ listing: l, stats }: { listing: Stay; stats: ReturnTy
         )}
       </div>
     </article>
+  );
+}
+
+/** Where this listing stands with the Verified host badge, and the way to ask for it. */
+function VerificationStrip({ listing, requests, onVerify }: { listing: Stay; requests: VerificationRequest[]; onVerify: () => void }) {
+  const state = verificationState(listing, requests);
+  if (state.kind === "not_live") return null;
+  const box = "mx-5 mt-3 flex items-start gap-2 rounded-xl border p-3 text-xs";
+  if (state.kind === "verified")
+    return (
+      <p className={`${box} border-forest/30 bg-forest/5 text-foreground`}>
+        <ShieldCheck className="mt-px h-3.5 w-3.5 shrink-0 text-forest" aria-hidden="true" />
+        <span>{verifiedHostLine(listing)}. Travellers see the badge on your page.</span>
+      </p>
+    );
+  if (state.kind === "pending")
+    return (
+      <p className={`${box} border-border text-muted-foreground`}>
+        <Clock className="mt-px h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+        <span>
+          Verified host: requested{" "}
+          {new Date(state.since).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}. We'll WhatsApp you to set up the call.
+        </span>
+      </p>
+    );
+  return (
+    <div className={`${box} flex-col border-dashed border-border sm:flex-row sm:items-center sm:justify-between`}>
+      <p className="flex items-start gap-2 text-muted-foreground">
+        <ShieldCheck className="mt-px h-3.5 w-3.5 shrink-0 text-forest" aria-hidden="true" />
+        <span>
+          {state.kind === "eligible"
+            ? "Show travellers who they'll stay with: get the Verified host badge with a short video call."
+            : `${state.kind === "revoked" ? "Your badge was removed" : "We couldn't verify you last time"}${state.reason ? `: ${state.reason}` : "."}`}
+        </span>
+      </p>
+      <Button size="sm" variant="outline" className="shrink-0" onClick={onVerify}>
+        {state.kind === "eligible" ? "Get verified" : "Ask again"}
+      </Button>
+    </div>
   );
 }
 

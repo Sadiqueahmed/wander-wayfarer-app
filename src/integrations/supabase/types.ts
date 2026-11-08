@@ -885,6 +885,53 @@ export type Database = {
         }
         Relationships: []
       }
+      host_verification_requests: {
+        Row: {
+          checks: string[]
+          created_at: string
+          id: string
+          listing_id: string
+          note: string | null
+          reason: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          checks?: string[]
+          created_at?: string
+          id?: string
+          listing_id: string
+          note?: string | null
+          reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          checks?: string[]
+          created_at?: string
+          id?: string
+          listing_id?: string
+          note?: string | null
+          reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "host_verification_requests_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "stays"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       listing_claims: {
         Row: {
           created_at: string
@@ -1958,6 +2005,8 @@ export type Database = {
       }
       stays: {
         Row: {
+          host_checks: string[]
+          host_verified_at: string | null
           owner_id: string | null
           pending_host_phone: string | null
           pending_host_whatsapp: string | null
@@ -1994,6 +2043,8 @@ export type Database = {
           village: string
         }
         Insert: {
+          host_checks?: string[]
+          host_verified_at?: string | null
           owner_id?: string | null
           pending_host_phone?: string | null
           pending_host_whatsapp?: string | null
@@ -2030,6 +2081,8 @@ export type Database = {
           village: string
         }
         Update: {
+          host_checks?: string[]
+          host_verified_at?: string | null
           owner_id?: string | null
           pending_host_phone?: string | null
           pending_host_whatsapp?: string | null
@@ -2698,6 +2751,18 @@ export type Database = {
       }
       record_listing_view: {
         Args: { p_listing: string }
+        Returns: undefined
+      }
+      review_host_verification: {
+        Args: { p_approve: boolean; p_checks?: string[]; p_reason?: string; p_request: string }
+        Returns: undefined
+      }
+      revoke_host_verification: {
+        Args: { p_listing: string; p_reason: string }
+        Returns: undefined
+      }
+      set_enquiry_status: {
+        Args: { p_enquiry: string; p_status: string }
         Returns: undefined
       }
       review_listing_claim: {

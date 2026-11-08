@@ -7,13 +7,13 @@
  */
 import { lazy, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { AlertTriangle, BadgeCheck, History, Home, Info, MapPin, MapPinOff, MessageCircle, Navigation, Pencil, Phone, Share2 } from "lucide-react";
+import { AlertTriangle, BadgeCheck, History, Home, Info, MapPin, MapPinOff, MessageCircle, Navigation, Pencil, Phone, Share2, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
 import GoogleMapsButton from "@/components/maps/GoogleMapsButton";
-import { EmptyState, MapPanel, PageHeader, Section, TrustBadge } from "@/components/design";
+import { EmptyState, MapPanel, PageHeader, Section, TrustBadge, VerifiedHostBadge } from "@/components/design";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import StayCard from "@/components/stays/StayCard";
@@ -21,7 +21,7 @@ import EnquiryDialog from "@/components/stays/EnquiryDialog";
 import { useContactHost, useMyEnquiries } from "@/hooks/useEnquiries";
 import { recordListingView } from "@/hooks/useHost";
 import { useAuth } from "@/hooks/useAuth";
-import { listingPhotos } from "@/lib/listings/host";
+import { listingPhotos, verifiedHostLine } from "@/lib/listings/host";
 import { formatEnquiryDate } from "@/lib/listings/enquiry";
 import { stayFeatures } from "@/components/stays/stayDisplay";
 import { useStay, useStays } from "@/hooks/useStays";
@@ -108,6 +108,7 @@ function ListingView({ stay }: { stay: Stay }) {
   const { user } = useAuth();
   const isHost = !!user && stay.owner_id === user.id;
   const photos = listingPhotos(stay);
+  const hostCheck = trust === "verified" ? verifiedHostLine(stay) : null;
 
   useEffect(() => {
     if (stay.status === "verified") recordListingView(stay.id);
@@ -252,6 +253,7 @@ function ListingView({ stay }: { stay: Stay }) {
       >
         <div className="flex flex-wrap items-center gap-2">
           <TrustBadge status={trust} />
+          {hostCheck && <VerifiedHostBadge detail={hostCheck} />}
           {contact && <span className="text-xs text-muted-foreground">Direct to the host · 0% commission</span>}
         </div>
         {mine.length > 0 && (
@@ -372,6 +374,15 @@ function ListingView({ stay }: { stay: Stay }) {
                   Claim it for free
                 </Link>{" "}
                 to add photos and keep prices and dates up to date.
+              </span>
+            </p>
+          )}
+
+          {hostCheck && (
+            <p className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
+              <ShieldCheck className="mt-px h-3.5 w-3.5 shrink-0 text-forest" aria-hidden="true" />
+              <span>
+                <span className="font-medium text-foreground">Verified host.</span> {hostCheck}, so you know who you're dealing with.
               </span>
             </p>
           )}
