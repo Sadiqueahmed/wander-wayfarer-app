@@ -14,6 +14,7 @@ import MapStyleToggle, { type PinMapStyle } from "@/components/maps/MapStyleTogg
 import { DEFAULT_MAP_STYLE } from "@/config/mapbox";
 import { reverseGeocode, searchPlaces, type GeocodeResult } from "@/lib/mapbox/geocoding";
 import { isInNortheast } from "@/lib/places";
+import { googleMapsLink } from "@/lib/maps/googleLink";
 
 const PinPickerMap = lazy(() => import("@/components/place/PinPickerMap"));
 
@@ -198,6 +199,19 @@ const LocationPicker = ({
       </MapPanel>
       <p className="text-xs text-muted-foreground" aria-live="polite">
         {value ? `Pin at ${value[1].toFixed(5)}, ${value[0].toFixed(5)}` : "No pin yet."}
+        {value && (
+          <>
+            {" · "}
+            <a
+              href={googleMapsLink(value[1], value[0]) ?? undefined}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-primary underline-offset-4 hover:underline"
+            >
+              Check this spot in Google Maps
+            </a>
+          </>
+        )}
       </p>
     </div>
   );

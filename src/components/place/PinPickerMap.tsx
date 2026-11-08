@@ -40,7 +40,7 @@ const PinPickerMap = ({ value, onChange, flyKey = 0, styleKey = DEFAULT_MAP_STYL
         container: containerRef.current,
         style: MAP_STYLES[styleKey],
         center: value ?? NORTHEAST_CENTER,
-        zoom: value ? 12 : 5.6,
+        zoom: value ? 15 : 5.6,
         maxBounds: [
           [NE_BOUNDS.west - 3, NE_BOUNDS.south - 2],
           [NE_BOUNDS.east + 3, NE_BOUNDS.north + 2],
@@ -98,7 +98,8 @@ const PinPickerMap = ({ value, onChange, flyKey = 0, styleKey = DEFAULT_MAP_STYL
   // A search pick flies the camera to the new pin.
   useEffect(() => {
     if (flyKey === 0 || !value) return;
-    mapRef.current?.flyTo({ center: value, zoom: 13, duration: 900 });
+    // Street level, so lanes and buildings show while placing the pin.
+    mapRef.current?.flyTo({ center: value, zoom: 16, duration: 900 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flyKey]);
 

@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
+import GoogleMapsButton from "@/components/maps/GoogleMapsButton";
 import { EmptyState, MapPanel, PageHeader, Section, TrustBadge } from "@/components/design";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -304,9 +305,12 @@ function ListingView({ stay }: { stay: Stay }) {
 
         <aside className="space-y-6" aria-label="Location and quick facts">
           {lngLat ? (
-            <MapPanel title="Location" heightClassName="h-64">
-              <PlaceMap name={stay.name} lngLat={lngLat} />
-            </MapPanel>
+            <div className="space-y-2">
+              <MapPanel title="Location" heightClassName="h-64">
+                <PlaceMap name={stay.name} lngLat={lngLat} zoom={15} />
+              </MapPanel>
+              <GoogleMapsButton lngLat={lngLat} label="Directions in Google Maps" />
+            </div>
           ) : (
             <div className="rounded-2xl border border-dashed border-border bg-card p-5 text-sm text-muted-foreground">
               <p className="mb-1 flex items-center gap-2 font-semibold text-foreground">
@@ -314,6 +318,7 @@ function ListingView({ stay }: { stay: Stay }) {
                 Not on the map yet
               </p>
               We don't have an exact pin for this {isRental ? "agency" : "stay"}. {phone ? "Ask the host for directions or a location share." : "Use the address above."}
+              <GoogleMapsButton query={[stay.name, stay.address, stay.village, stay.state].filter(Boolean).join(", ")} className="mt-3" />
             </div>
           )}
 

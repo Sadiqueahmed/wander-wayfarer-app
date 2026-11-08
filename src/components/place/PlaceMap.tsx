@@ -14,9 +14,11 @@ interface Props {
   name: string;
   /** [lng, lat] */
   lngLat: [number, number];
+  /** Starting zoom: about 12 for a valley or town, 15 for a single house (street level). */
+  zoom?: number;
 }
 
-const PlaceMap = ({ name, lngLat }: Props) => {
+const PlaceMap = ({ name, lngLat, zoom = 12 }: Props) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const [failed, setFailed] = useState(false);
@@ -34,7 +36,7 @@ const PlaceMap = ({ name, lngLat }: Props) => {
         container: containerRef.current,
         style: MAP_STYLES[styleRef.current],
         center: [lng, lat],
-        zoom: 10,
+        zoom,
         // The map sits in the page flow: one finger scrolls the page.
         cooperativeGestures: true,
       });
@@ -51,7 +53,7 @@ const PlaceMap = ({ name, lngLat }: Props) => {
       map.remove();
       mapRef.current = null;
     };
-  }, [lng, lat]);
+  }, [lng, lat, zoom]);
 
   // The marker is a DOM element, so it survives setStyle.
   const switchStyle = (next: PinMapStyle) => {

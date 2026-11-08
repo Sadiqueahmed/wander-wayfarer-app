@@ -279,6 +279,7 @@
   - Live data today: no verified stays yet (1 pending homestay; 19 rentals, none with a map pin). Real stays arrive with P5.7.
   - Follow-up: submissions made before the pin (e.g. Lama's homestay, Shergaon) have no location. Set it at review; admin has no pin editor yet.
   - **Street maps** (2026-11-08, own PR): every map now uses Mapbox Streets (reads like Google Maps) instead of Outdoors/terrain, including the static map images. The pin picker and the place/stay page maps have a Map / Satellite switch, and the planner's style button cycles Map → Satellite → Terrain → Dark.
+  - **More detail:** stay maps open at street level (zoom 15) and the pin picker flies to zoom 16. Stay and place pages have "Directions in Google Maps"; the pin picker has "Check this spot in Google Maps"; stays with no pin get "Search on Google Maps". These are plain links: no key, no cost. Mapbox Standard was compared with Streets in Shillong, Dawki and Shergaon: same data, no more detail, so we stay on Streets. Rural gaps (e.g. Shergaon is blank at street level) come from missing OpenStreetMap data, not the style.
 - [ ] **P5.3 Enquiry flow:** WhatsApp/call deep link plus a logged enquiry (`rental_leads` → enquiries).
 - [ ] **P5.4 Host onboarding and `/host` dashboard**, with a vendor/host role check. Replaces VendorDashboard.
 - [ ] **P5.5 Verified Host flow** and badge.
