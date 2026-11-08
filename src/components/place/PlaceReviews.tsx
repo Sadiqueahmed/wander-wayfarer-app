@@ -4,9 +4,11 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { MessageSquareText, Pencil, Star, Trash2 } from "lucide-react";
+import { MessageSquareText, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/design";
+import RatingBreakdown from "@/components/reviews/RatingBreakdown";
+import Stars, { StarPicker } from "@/components/reviews/Stars";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,21 +24,8 @@ import {
   type ReviewInput,
 } from "@/hooks/usePlace";
 import { ratingSummary, visitedLabel } from "@/lib/places";
-import { cn } from "@/lib/utils";
 
 const MAX_BODY = 2000;
-
-const Stars = ({ value, className }: { value: number; className?: string }) => (
-  <span className={cn("inline-flex gap-0.5", className)} aria-label={`${value} out of 5`} role="img">
-    {[1, 2, 3, 4, 5].map((s) => (
-      <Star
-        key={s}
-        aria-hidden="true"
-        className={cn("h-3.5 w-3.5", s <= Math.round(value) ? "fill-primary text-primary" : "text-muted-foreground/50")}
-      />
-    ))}
-  </span>
-);
 
 const thisMonth = () => new Date().toISOString().slice(0, 7);
 
@@ -80,24 +69,7 @@ function ReviewForm({
     <form onSubmit={submit} className="space-y-4 rounded-xl border border-border bg-card p-5">
       <fieldset>
         <legend className="mb-2 text-sm font-semibold text-foreground">Your rating</legend>
-        <div className="flex gap-1" role="radiogroup" aria-label="Rating">
-          {[1, 2, 3, 4, 5].map((s) => (
-            <button
-              key={s}
-              type="button"
-              role="radio"
-              aria-checked={input.rating === s}
-              aria-label={`${s} star${s > 1 ? "s" : ""}`}
-              onClick={() => setInput((v) => ({ ...v, rating: s }))}
-              className="rounded p-1 transition-transform hover:scale-110"
-            >
-              <Star
-                aria-hidden="true"
-                className={cn("h-6 w-6", s <= input.rating ? "fill-primary text-primary" : "text-muted-foreground")}
-              />
-            </button>
-          ))}
-        </div>
+        <StarPicker value={input.rating} onChange={(rating) => setInput((v) => ({ ...v, rating }))} />
       </fieldset>
       <div className="space-y-1.5">
         <Label htmlFor="review-body">What should other riders know?</Label>
@@ -210,33 +182,7 @@ const PlaceReviews = ({ place }: { place: Place }) => {
 
   return (
     <div className="space-y-6">
-      {summary.count > 0 && summary.average != null && (
-        <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5 sm:flex-row sm:items-center sm:gap-8">
-          <div className="text-center sm:text-left">
-            <p className="font-display text-4xl tabular-nums text-foreground">{summary.average.toFixed(1)}</p>
-            <Stars value={summary.average} />
-            <p className="mt-1 text-xs text-muted-foreground">
-              {summary.count} review{summary.count === 1 ? "" : "s"}
-            </p>
-          </div>
-          <dl className="flex-1 space-y-1">
-            {[5, 4, 3, 2, 1].map((s) => {
-              const n = summary.counts[s - 1];
-              return (
-                <div key={s} className="flex items-center gap-2 text-xs">
-                  <dt className="w-6 tabular-nums text-muted-foreground">{s}★</dt>
-                  <dd className="flex flex-1 items-center gap-2">
-                    <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-                      <span className="block h-full rounded-full bg-primary" style={{ width: `${(n / summary.count) * 100}%` }} />
-                    </span>
-                    <span className="w-5 text-right tabular-nums text-muted-foreground">{n}</span>
-                  </dd>
-                </div>
-              );
-            })}
-          </dl>
-        </div>
-      )}
+      <RatingBreakdown summary={summary} />
 
       {!user ? (
         <p className="rounded-xl border border-border bg-card p-5 text-sm text-muted-foreground">

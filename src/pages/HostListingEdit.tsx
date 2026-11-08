@@ -19,6 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import LocationPicker from "@/components/maps/LocationPicker";
 import PhotoManager from "@/components/host/PhotoManager";
+import ListingReviews from "@/components/stays/ListingReviews";
 import { isMapboxConfigured } from "@/config/mapbox";
 import { useAuth } from "@/hooks/useAuth";
 import { useListingEnquiries, useSetEnquiryStatus, useUpdateListing, type HostEnquiry } from "@/hooks/useHost";
@@ -38,6 +39,8 @@ import { DRIVE_MODE_LABELS, type DriveMode } from "@/lib/listings/rentals";
 import { listingPath, trustOf } from "@/lib/listings/stays";
 import { NE_STATES, NETWORK_LABELS, STAY_TYPES, stayLabel, type NetworkReliability, type Stay, type StayType } from "@/types/stay";
 import { cn } from "@/lib/utils";
+
+const NO_ENQUIRIES: never[] = [];
 
 const selectCls =
   "flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -421,6 +424,21 @@ function Editor({ stay }: { stay: Stay }) {
         </form>
 
         <Enquiries listingId={stay.id} rental={rental} />
+
+        {live && (
+          <section aria-labelledby="host-reviews-title" className="space-y-4">
+            <div>
+              <h2 id="host-reviews-title" className="font-display text-2xl text-foreground">
+                Reviews
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                From travellers who contacted you through TripWeave. You can reply once to each, in public. Marking an enquiry Booked
+                adds "Stay confirmed by host" to that traveller's review.
+              </p>
+            </div>
+            <ListingReviews listing={stay} kind={rental ? "rental" : stayLabel(stay).toLowerCase()} myEnquiries={NO_ENQUIRIES} />
+          </section>
+        )}
       </div>
     </>
   );

@@ -22,6 +22,7 @@ const StayCard = ({ stay }: { stay: Stay }) => {
       location={placeLine(stay)}
       image={stay.image_url ? { src: stay.image_url, alt: stay.name } : null}
       trust={trustOf(stay)}
+      rating={stay.rating != null ? { value: Number(stay.rating), count: stay.review_count } : null}
       price={stay.price_min != null || stay.price_max != null ? { min: stay.price_min, max: stay.price_max, unit: "night" } : undefined}
       features={stayFeatures(stay)}
       host={

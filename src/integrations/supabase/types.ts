@@ -976,6 +976,60 @@ export type Database = {
           },
         ]
       }
+      listing_reviews: {
+        Row: {
+          body: string | null
+          created_at: string
+          host_replied_at: string | null
+          host_reply: string | null
+          id: string
+          listing_id: string
+          rating: number
+          stay_confirmed: boolean
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          body?: string | null
+          created_at?: string
+          host_replied_at?: string | null
+          host_reply?: string | null
+          id?: string
+          listing_id: string
+          rating: number
+          stay_confirmed?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          host_replied_at?: string | null
+          host_reply?: string | null
+          id?: string
+          listing_id?: string
+          rating?: number
+          stay_confirmed?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listing_reviews_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "stays"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listing_reviews_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       listing_views: {
         Row: {
           day: string
@@ -2005,6 +2059,8 @@ export type Database = {
       }
       stays: {
         Row: {
+          rating: number | null
+          review_count: number
           host_checks: string[]
           host_verified_at: string | null
           owner_id: string | null
@@ -2043,6 +2099,8 @@ export type Database = {
           village: string
         }
         Insert: {
+          rating?: number | null
+          review_count?: number
           host_checks?: string[]
           host_verified_at?: string | null
           owner_id?: string | null
@@ -2081,6 +2139,8 @@ export type Database = {
           village: string
         }
         Update: {
+          rating?: number | null
+          review_count?: number
           host_checks?: string[]
           host_verified_at?: string | null
           owner_id?: string | null
@@ -2695,6 +2755,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_review_listing: {
+        Args: { p_listing: string }
+        Returns: boolean
+      }
       are_friends: {
         Args: { _user_id_1: string; _user_id_2: string }
         Returns: boolean
@@ -2751,6 +2815,10 @@ export type Database = {
       }
       record_listing_view: {
         Args: { p_listing: string }
+        Returns: undefined
+      }
+      reply_to_listing_review: {
+        Args: { p_reply: string; p_review: string }
         Returns: undefined
       }
       review_host_verification: {
