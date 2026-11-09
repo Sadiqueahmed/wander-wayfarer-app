@@ -23,6 +23,16 @@ export const SOS_TYPES: SosTypeOption[] = [
 
 export const DEFAULT_SOS_TYPE = "other";
 
+/**
+ * After a breakdown or flat-tyre SOS is closed we ask "Who fixed it?" (P7.4b),
+ * so the mechanic or puncture shop gets added for the next rider.
+ */
+export function fixedByKind(sosType: string): "mechanic" | "puncture" | null {
+  if (sosType === "breakdown") return "mechanic";
+  if (sosType === "flat_tire") return "puncture";
+  return null;
+}
+
 /** Plain label for a stored sos_type, including older values. */
 export function sosTypeLabel(type: string): string {
   return SOS_TYPES.find((t) => t.value === type)?.label ?? "Need help";

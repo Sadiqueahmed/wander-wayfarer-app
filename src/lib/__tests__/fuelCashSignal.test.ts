@@ -36,10 +36,10 @@ describe("osm", () => {
       ],
     });
     expect(points).toEqual([
-      { ref: "node/1", kind: "fuel", name: "Indian Oil", lat: 26.6, lng: 92.8, open24h: true },
-      { ref: "way/2", kind: "fuel", name: "Fuel station", lat: 26.7, lng: 92.9, open24h: false },
-      { ref: "node/3", kind: "atm", name: "SBI ATM", lat: 26.6, lng: 92.81, open24h: false },
-      { ref: "node/4", kind: "atm", name: "Canara Bank ATM", lat: 26.6, lng: 92.82, open24h: false },
+      { ref: "node/1", kind: "fuel", name: "Indian Oil", lat: 26.6, lng: 92.8, open24h: true, detail: null, emergency: null },
+      { ref: "way/2", kind: "fuel", name: "Fuel station", lat: 26.7, lng: 92.9, open24h: false, detail: null, emergency: null },
+      { ref: "node/3", kind: "atm", name: "SBI ATM", lat: 26.6, lng: 92.81, open24h: false, detail: null, emergency: null },
+      { ref: "node/4", kind: "atm", name: "Canara Bank ATM", lat: 26.6, lng: 92.82, open24h: false, detail: null, emergency: null },
     ]);
     expect(parseOverpass(null)).toEqual([]);
     expect(parseOverpass({ elements: "nope" })).toEqual([]);
@@ -51,9 +51,9 @@ const hp = (id: string, kind: string, lat: number, lng: number, verification = "
 
 describe("fuel and cash radar", () => {
   const osm = [
-    { ref: "node/1", kind: "fuel" as const, name: "OSM copy", lat: 26.6331, lng: 92.8001, open24h: false },
-    { ref: "node/2", kind: "fuel" as const, name: "OSM far", lat: 26.9, lng: 92.8, open24h: false },
-    { ref: "node/3", kind: "atm" as const, name: "OSM ATM", lat: 26.633, lng: 92.8005, open24h: false },
+    { ref: "node/1", kind: "fuel" as const, name: "OSM copy", lat: 26.6331, lng: 92.8001, open24h: false, detail: null, emergency: null },
+    { ref: "node/2", kind: "fuel" as const, name: "OSM far", lat: 26.9, lng: 92.8, open24h: false, detail: null, emergency: null },
+    { ref: "node/3", kind: "atm" as const, name: "OSM ATM", lat: 26.633, lng: 92.8005, open24h: false, detail: null, emergency: null },
   ];
 
   it("drops OSM copies of rider-added places of the same kind only", () => {
@@ -66,8 +66,8 @@ describe("fuel and cash radar", () => {
     const points = mergeSupplies(
       [hp("v", "fuel", 26.64, 92.8, "verified"), hp("c", "fuel", 26.6331, 92.81)],
       [
-        { ref: "node/9", kind: "fuel", name: "Closest", lat: 26.6331, lng: 92.8, open24h: false },
-        { ref: "node/10", kind: "fuel", name: "Too far", lat: 27.4, lng: 92.8, open24h: false },
+        { ref: "node/9", kind: "fuel", name: "Closest", lat: 26.6331, lng: 92.8, open24h: false, detail: null, emergency: null },
+        { ref: "node/10", kind: "fuel", name: "Too far", lat: 27.4, lng: 92.8, open24h: false, detail: null, emergency: null },
       ],
     );
     const hits = nearest(points, TEZPUR, "fuel", new Map(), 5);

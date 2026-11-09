@@ -138,7 +138,7 @@ const Road = () => (
       <Section
         id="help"
         title="Mechanics, fuel, ATMs and hospitals"
-        description="Help points riders have used and added. Sort by distance to find the nearest one."
+        description="Help points riders have used and added, plus hospitals and repair shops from OpenStreetMap near you."
       >
         <HelpPoints />
       </Section>
