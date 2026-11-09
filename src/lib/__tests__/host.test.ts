@@ -89,6 +89,14 @@ describe("contactPatch", () => {
     expect(hasPendingContact({ pending_host_phone: "", pending_host_whatsapp: null })).toBe(true);
     expect(hasPendingContact({ pending_host_phone: null, pending_host_whatsapp: null })).toBe(false);
   });
+  it("applies an admin's change to a live listing at once and clears any waiting one", () => {
+    expect(contactPatch(live, { phone: "98620 11111", whatsapp: "" }, true)).toEqual({
+      host_phone: "98620 11111",
+      host_whatsapp: null,
+      pending_host_phone: null,
+      pending_host_whatsapp: null,
+    });
+  });
 });
 
 const stay = {

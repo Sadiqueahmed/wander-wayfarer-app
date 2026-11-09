@@ -2,6 +2,8 @@
  * /host/listings/:id (P5.4): a host edits their listing and reads its
  * enquiries. Changes go live at once, except new contact numbers on a live
  * listing, which wait for an admin check.
+ * Admins can open any listing here too (seeded stays have no host yet): their
+ * edits, numbers included, apply at once, and the host-only parts are hidden.
  */
 import { useEffect, useId, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -22,6 +24,7 @@ import PhotoManager from "@/components/host/PhotoManager";
 import ListingReviews from "@/components/stays/ListingReviews";
 import { isMapboxConfigured } from "@/config/mapbox";
 import { useAuth } from "@/hooks/useAuth";
+import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { useListingEnquiries, useSetEnquiryStatus, useUpdateListing, type HostEnquiry } from "@/hooks/useHost";
 import { useStay } from "@/hooks/useStays";
 import { formatEnquiryDate, nightsBetween } from "@/lib/listings/enquiry";
@@ -49,9 +52,11 @@ const HostListingEdit = () => {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
   const { data: stay, isLoading, isError, refetch } = useStay(id ?? null);
+  const { isAdmin, loading: adminLoading } = useIsAdmin();
+  const isOwner = !!stay && !!user && stay.owner_id === user.id;
 
   let content: React.ReactNode;
-  if (isLoading) {
+  if (isLoading || adminLoading) {
     content = (
       <div className="mx-auto max-w-4xl space-y-4 px-4 py-12 sm:px-6" aria-busy="true" aria-label="Loading listing">
         <Skeleton className="h-10 w-2/3" />
@@ -64,7 +69,7 @@ const HostListingEdit = () => {
         <EmptyState icon={AlertTriangle} title="This listing couldn't load" action={{ label: "Try again", onClick: () => refetch() }} />
       </div>
     );
-  } else if (!stay || stay.owner_id !== user?.id) {
+  } else if (!stay || (!isOwner && !isAdmin)) {
     content = (
       <div className="mx-auto max-w-xl px-4 py-16">
         <h1 className="sr-only">Not your listing</h1>
@@ -77,7 +82,7 @@ const HostListingEdit = () => {
       </div>
     );
   } else {
-    content = <Editor key={stay.id} stay={stay} />;
+    content = <Editor key={stay.id} stay={stay} asAdmin={!isOwner} />;
   }
 
   return (
@@ -90,7 +95,7 @@ const HostListingEdit = () => {
   );
 };
 
-function Editor({ stay }: { stay: Stay }) {
+function Editor({ stay, asAdmin }: { stay: Stay; asAdmin: boolean }) {
   const uid = useId();
   const [form, setForm] = useState<HostForm>(() => formFromListing(stay));
   const [dirty, setDirty] = useState(false);
@@ -114,7 +119,7 @@ function Editor({ stay }: { stay: Stay }) {
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    const r = listingPatch(stay, form);
+    const r = listingPatch(stay, form, asAdmin);
     if ("error" in r) {
       toast.error(r.error);
       return;
@@ -150,7 +155,7 @@ function Editor({ stay }: { stay: Stay }) {
   return (
     <>
       <PageHeader
-        back={{ to: "/host", label: "Host dashboard" }}
+        back={asAdmin ? { to: "/admin", label: "Admin" } : { to: "/host", label: "Host dashboard" }}
         eyebrow={`${stayLabel(stay)} · ${stay.state}`}
         title={stay.name}
         actions={
@@ -165,8 +170,13 @@ function Editor({ stay }: { stay: Stay }) {
           <TrustBadge status={trustOf(stay)} />
           {stay.host_verified_at && <VerifiedHostBadge detail={verifiedHostLine(stay)} />}
         </div>
-        {!live && (
-          <p className="mt-2 text-sm text-muted-foreground">Not live yet. We'll call you to confirm, then travellers can see it.</p>
+        {asAdmin ? (
+          <p className="mt-2 text-sm text-muted-foreground">
+            Editing as admin. Everything except name and village is optional; changes, numbers included, go live as soon as you save.
+            {!live && " Not live yet: approve it from the admin page."}
+          </p>
+        ) : (
+          !live && <p className="mt-2 text-sm text-muted-foreground">Not live yet. We'll call you to confirm, then travellers can see it.</p>
         )}
       </PageHeader>
 
@@ -333,13 +343,15 @@ function Editor({ stay }: { stay: Stay }) {
           <EditSection
             title="Contact"
             description={
-              live
-                ? "Travellers call or WhatsApp you directly. A new number shows after we've checked it."
-                : "Travellers call or WhatsApp you directly."
+              asAdmin
+                ? "Travellers call or WhatsApp these numbers directly."
+                : live
+                  ? "Travellers call or WhatsApp you directly. A new number shows after we've checked it."
+                  : "Travellers call or WhatsApp you directly."
             }
           >
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field id={f("hname")} label="Host name">
+              <Field id={f("hname")} label="Host name" hint="optional">
                 <Input id={f("hname")} maxLength={120} value={form.host_name} onChange={(e) => set("host_name", e.target.value)} />
               </Field>
               <Field id={f("comm")} label="Community" hint="optional">
@@ -423,9 +435,9 @@ function Editor({ stay }: { stay: Stay }) {
           </div>
         </form>
 
-        <Enquiries listingId={stay.id} rental={rental} />
+        {!asAdmin && <Enquiries listingId={stay.id} rental={rental} />}
 
-        {live && (
+        {live && !asAdmin && (
           <section aria-labelledby="host-reviews-title" className="space-y-4">
             <div>
               <h2 id="host-reviews-title" className="font-display text-2xl text-foreground">

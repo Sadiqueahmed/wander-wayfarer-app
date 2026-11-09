@@ -87,14 +87,17 @@ const normPhone = (v: string | null | undefined) => (v ?? "").replace(/\s+/g, " 
 /**
  * How a host's contact edit is saved. A live listing keeps its numbers until
  * an admin checks the new ones; an unpublished one changes straight away.
- * Returns the patch to send.
+ * An admin's edit (`direct`) always applies at once and clears any waiting
+ * change. Returns the patch to send.
  */
 export function contactPatch(
   s: Pick<Stay, "status" | "host_phone" | "host_whatsapp">,
   next: { phone: string; whatsapp: string },
+  direct = false,
 ): Partial<Pick<Stay, "host_phone" | "host_whatsapp" | "pending_host_phone" | "pending_host_whatsapp">> {
   const phone = normPhone(next.phone) || null;
   const whatsapp = normPhone(next.whatsapp) || null;
+  if (direct) return { host_phone: phone, host_whatsapp: whatsapp, pending_host_phone: null, pending_host_whatsapp: null };
   if (s.status !== "verified") return { host_phone: phone, host_whatsapp: whatsapp };
   const phoneChanged = phone !== (normPhone(s.host_phone) || null);
   const waChanged = whatsapp !== (normPhone(s.host_whatsapp) || null);
@@ -169,8 +172,11 @@ const price = (v: string): number | null | "bad" => {
   return Number.isInteger(n) && n >= 0 && n <= 1_000_000 ? n : "bad";
 };
 
-/** Validate the form and build the update. Returns an error message or the patch. */
-export function listingPatch(s: Stay, f: HostForm): { error: string } | { patch: Partial<Stay> } {
+/**
+ * Validate the form and build the update. Returns an error message or the patch.
+ * `asAdmin`: an admin editing someone else's listing; numbers apply at once.
+ */
+export function listingPatch(s: Stay, f: HostForm, asAdmin = false): { error: string } | { patch: Partial<Stay> } {
   const name = f.name.trim();
   const village = f.village.trim();
   if (name.length < 2 || name.length > 120) return { error: "The name needs 2 to 120 characters." };
@@ -200,7 +206,7 @@ export function listingPatch(s: Stay, f: HostForm): { error: string } | { patch:
     host_community: opt(f.host_community),
     latitude: f.pin ? f.pin[1] : null,
     longitude: f.pin ? f.pin[0] : null,
-    ...contactPatch(s, { phone: f.phone, whatsapp: f.whatsapp }),
+    ...contactPatch(s, { phone: f.phone, whatsapp: f.whatsapp }, asAdmin),
   };
 
   if (rental) {

@@ -316,6 +316,8 @@
   - Tests: review window (IST day boundaries, month ends), who sees what. Checked in a browser at 1280 and 375: traveller who can review (post, edit), dates not reached, no enquiry, host reply and remove, ratings on cards and dashboard.
   - Follow-ups: reporting a review goes with P6.5 (moderation queue); photos in reviews later.
 - [ ] **P5.7 Seed the real stays list** (you provide it) as verified.
+  - **Template (2026-11-09):** only name, type, place and a phone number are needed, plus one call to the number ("still open, OK to be listed free?"). Host name and price are optional; the listing says "Ask the host" without a price.
+  - **Admin editing:** admins open any listing from the admin page (Edit) in the same editor hosts use, so missing details (host name, price, photos, pin) can be added later. Admin changes, numbers included, go live on save. Migration `20261109220000_admin_listing_photos.sql` lets admins upload and remove listing photos.
 - [ ] **P5.8 Stays visual pass:** a photo-led look of its own instead of Explore's (large photo cards, rows such as "Bamboo huts" / "By the river", the map behind a floating Map button). Do it with the real seeded stays and photos from P5.7, not mock data.
 
 ## Phase 6 — Community
