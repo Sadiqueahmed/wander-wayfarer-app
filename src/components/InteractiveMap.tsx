@@ -48,6 +48,7 @@ import { searchPlaces } from '@/lib/mapbox/geocoding';
 import { useSosRequests, SosRequest } from '@/hooks/useSosRequests';
 import { formatDistanceToNow } from 'date-fns';
 import SosChatThread from '@/components/SosChatThread';
+import { sosTypeLabel } from '@/lib/sos';
 import { supabase } from '@/integrations/supabase/client';
 
 interface InteractiveMapProps {
@@ -125,13 +126,6 @@ const pitStopIcons: Record<string, LucideIcon> = {
   'waterfall': Droplets,
 };
 
-const sosTypeLabels: Record<string, string> = {
-  breakdown: 'Mechanical Breakdown',
-  medical: 'Medical Emergency',
-  fuel: 'Out of Fuel',
-  accident: 'Road Accident',
-  other: 'Other Emergency',
-};
 
 const ROUTE_SOURCE_ID = 'interactive-route-source';
 const ROUTE_LAYER_ID = 'interactive-route-line';
@@ -593,7 +587,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
             <DialogHeader>
               <DialogTitle className="text-sm font-semibold flex items-center gap-2 text-destructive">
                 <AlertTriangle className="h-4 w-4" />
-                SOS Emergency: {sosTypeLabels[selectedSos.sos_type] || selectedSos.sos_type}
+                SOS: {sosTypeLabel(selectedSos.sos_type)}
               </DialogTitle>
             </DialogHeader>
             {selectedSos.message && (

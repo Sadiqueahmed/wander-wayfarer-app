@@ -404,7 +404,20 @@
     - Prerender stories for SEO (P10.3).
 
 ## Phase 7 — Road & safety (always free)
-- [ ] **P7.1 `/road` hub**, with SOS reachable in 2 taps from anywhere.
+- [x] **P7.1 `/road` hub**, with SOS reachable in 2 taps from anywhere. Done 2026-11-09.
+  - **SOS in 2 taps:** a red **SOS** button sits in the header on every page, at every width. Tap 1 opens the SOS panel; tap 2 is **Send SOS**. The panel's code loads only when it's first used.
+  - **SOS panel** (`components/road/SosPanel.tsx`), the same in the header sheet and at the top of `/road`:
+    - Signed in: an optional "What happened?" choice (defaults to "Need help", so no extra tap), an optional note, then Send SOS. It finds your location (GPS, 15 s), saves the `sos_requests` row and pushes to riders nearby.
+    - Live SOS: shows the time, the location sent, and who's responding. Once someone responds, you can chat with them. "I'm safe now" closes the SOS.
+    - Signed out: the emergency numbers and a sign-in link. Alerts need an account; calls don't.
+    - Always shown: tap-to-call 112 / 108 / 1091 / 1033, and **Text my location**, which opens an SMS with a Maps link and needs no data. When you're offline it says so plainly and points to 112 and SMS.
+    - If location fails (blocked, timeout or unavailable), it shows a plain reason and tells you to call 112.
+  - **`/road` hub:** shortcut chips at the top, then: SOS → **Riders who need help** → Report a problem → Road conditions → Mechanics → Pit stops → Before you ride.
+    - **Riders who need help** (`HelpNearby`) is new. Live SOS alerts were only visible on the planner map in biker mode. Signed-in riders now see each alert's type, name, time, note and distance (only if location was already allowed; otherwise "Show distances from me"), plus Directions, "I can help", and a chat once they respond. Signed out, it explains that alerts include exact locations.
+  - **Pushes:** an SOS push now opens `/road#help-nearby` instead of `/plan`. An already-open tab is taken there, not just focused (`public/sw-push.js`). The push titles now cover "medical" and use plain labels. **Needs a deploy of `send-sos-push`** (you run function deploys).
+  - Shared helpers in `lib/sos.ts` (types, numbers, Maps/SMS links, distance, locate) with tests. The planner map's SOS dialog now uses the same labels.
+  - Checked: typecheck, lint, 322 tests (5 new) and the build all pass; `/road` and the SOS sheet look right signed out at 1366px and 375px (no sideways scroll, no console errors). The signed-in send, respond and chat flows weren't clicked through in a browser (no test account). They use the same tables and RLS as the planner map's SOS.
+  - Found: `useSosRequests` opens its own realtime channel even though `RealtimeProvider` already patches `sos-requests`. Harmless now; tidy it up with P7.5 Ride Mode. The planner map still has its "Drop SOS Beacon" flow; P7.5 decides whether it stays.
 - [ ] **P7.2 Live road conditions** (`road_reports` + road-scrape), replacing TelemetryHub. Fix the "Google Maps" label in Road Watch.
 - [ ] **P7.3 Help points** (mechanics, puncture shops, fuel, ATM, hospital), crowd-added and verified. Replaces `emergencyMechanics.ts`.
 - [ ] **P7.4 Fuel & Cash radar** and network coverage reports.

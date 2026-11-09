@@ -302,15 +302,15 @@ Deno.serve(guarded({ fn: 'send-sos-push', auth: 'public' }, async (req) => {
     );
 
     const typeLabels: Record<string, string> = {
-      breakdown: "Breakdown", accident: "Accident", fuel: "Out of Fuel",
-      flat_tire: "Flat Tire", lost: "Lost/Stranded", other: "Other",
+      breakdown: "Breakdown", accident: "Accident", medical: "Medical", fuel: "Out of fuel",
+      flat_tire: "Flat tyre", lost: "Lost or stranded", other: "Rider needs help",
     };
 
     const message = (sos.message || "").slice(0, MAX_MESSAGE_CHARS);
     const pushPayload = JSON.stringify({
       title: `SOS: ${typeLabels[sos.sos_type] || "Rider needs help"}`,
       body: message || "A fellow rider needs help nearby!",
-      data: { url: "/plan", lat: sos.lat, lng: sos.lng, type: "sos" },
+      data: { url: "/road#help-nearby", lat: sos.lat, lng: sos.lng, type: "sos" },
     });
 
     let sent = 0;
