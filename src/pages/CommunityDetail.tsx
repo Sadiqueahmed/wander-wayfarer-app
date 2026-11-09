@@ -13,6 +13,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
 import { EmptyState, PageHeader } from "@/components/design";
+import ModerationMenu from "@/components/moderation/ModerationMenu";
 import PostCard from "@/components/community/PostCard";
 import PostComposer from "@/components/community/PostComposer";
 import ClubFormDialog from "@/components/community/ClubFormDialog";
@@ -318,6 +319,17 @@ const CommunityDetail = () => {
                 <Button variant="outline" className="gap-1.5" onClick={() => setEditOpen(true)}>
                   <Pencil className="h-4 w-4" aria-hidden="true" /> Edit club
                 </Button>
+              )}
+              {!isFounder && (
+                <ModerationMenu
+                  targetType="club"
+                  targetId={club.id}
+                  ownerId={club.creator_id}
+                  ownerName={club.creator?.full_name}
+                  allowBlock={false}
+                  className="h-10 w-10"
+                  label="More options for this club"
+                />
               )}
             </>
           }

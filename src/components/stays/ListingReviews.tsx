@@ -26,6 +26,7 @@ import {
 } from "@/hooks/useListingReviews";
 import { ratingSummary } from "@/lib/places";
 import { reviewAccess, shortDay } from "@/lib/listings/reviews";
+import ModerationMenu from "@/components/moderation/ModerationMenu";
 
 const fmt = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
@@ -218,6 +219,15 @@ function ReviewItem({
           </p>
         </div>
         <Stars value={r.rating} className="shrink-0 pt-1" />
+        {!own && (
+          <ModerationMenu
+            targetType="review"
+            targetId={r.id}
+            ownerId={r.user_id}
+            ownerName={r.author?.full_name}
+            className="-mr-2 -mt-1"
+          />
+        )}
       </div>
       {r.body && <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-foreground/90">{r.body}</p>}
 

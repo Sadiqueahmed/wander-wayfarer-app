@@ -137,6 +137,35 @@ export type Database = {
         }
         Relationships: []
       }
+      content_reports: {
+        Row: {
+          action: string | null
+          created_at: string
+          details: string | null
+          excerpt: string | null
+          id: string
+          reason: string
+          reporter_id: string
+          resolution_note: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          status: string
+          target_id: string
+          target_link: string | null
+          target_type: string
+          target_user_id: string | null
+        }
+        Insert: {
+          details?: string | null
+          reason: string
+          target_id: string
+          target_type: string
+        }
+        Update: {
+          [_ in never]: never
+        }
+        Relationships: []
+      }
       communities: {
         Row: {
           about: string | null
@@ -2649,6 +2678,20 @@ export type Database = {
           },
         ]
       }
+      user_blocks: {
+        Row: {
+          blocked_id: string
+          blocker_id: string
+          created_at: string
+        }
+        Insert: {
+          blocked_id: string
+        }
+        Update: {
+          [_ in never]: never
+        }
+        Relationships: []
+      }
       user_follows: {
         Row: {
           created_at: string
@@ -2787,6 +2830,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_suspended_users: {
+        Args: never
+        Returns: {
+          avatar_url: string | null
+          banned_until: string
+          full_name: string | null
+          user_id: string
+        }[]
+      }
       can_review_listing: {
         Args: { p_listing: string }
         Returns: boolean
@@ -2837,12 +2889,20 @@ export type Database = {
         Args: { _community_id: string; _user_id: string }
         Returns: boolean
       }
+      is_blocked_between: {
+        Args: { _a: string; _b: string }
+        Returns: boolean
+      }
       is_club_admin: {
         Args: { _community_id: string; _user_id: string }
         Returns: boolean
       }
       is_club_member: {
         Args: { _community_id: string; _user_id: string }
+        Returns: boolean
+      }
+      can_reply_to: {
+        Args: { _parent: string; _post: string }
         Returns: boolean
       }
       can_see_club: {
@@ -2889,9 +2949,17 @@ export type Database = {
         Args: { p_approve: boolean; p_claim: string }
         Returns: undefined
       }
+      resolve_report: {
+        Args: { p_action: string; p_note?: string; p_report: string }
+        Returns: number
+      }
       shared_trip_count: {
         Args: { p_user: string }
         Returns: number
+      }
+      suspend_user: {
+        Args: { p_days: number; p_report?: string; p_user: string }
+        Returns: string
       }
       match_kb_chunks: {
         Args: {

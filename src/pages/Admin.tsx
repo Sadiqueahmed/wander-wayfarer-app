@@ -5,6 +5,7 @@
  *  - Verified host (P5.5): approve with the checks done, reject with a reason, or revoke.
  *  - Pins (pit_stops): mark verified, or delete spam / wrong pins.
  *  - Road reports: hide / show, or delete.
+ *  - Reports (P6.5): what people reported; remove, dismiss or suspend.
  * Access is enforced in the database (RLS + has_role 'admin'); this page is
  * only reachable through <AdminRoute>.
  */
@@ -26,6 +27,7 @@ import {
   ShieldCheck,
   ShieldOff,
   Construction,
+  Flag,
   Mountain,
   Trash2,
   X,
@@ -54,12 +56,13 @@ import { CLAIM_RELATIONS, HOST_CHECKS, HOST_CHECK_ORDER, verifiedHostLine, type 
 import { LISTING_TYPES, NETWORK_LABELS, STAY_TYPES, type ListingType, type NetworkReliability, type StayType } from "@/types/stay";
 import { CONFIRMATIONS_TO_VERIFY, parsePoint, placePath, placeTypeLabel } from "@/lib/places";
 import { cn } from "@/lib/utils";
+import ModerationQueue, { useOpenReportCount } from "@/components/admin/ModerationQueue";
 
 type StayRow = Tables<"stays">;
 type PinRow = Tables<"pit_stops">;
 type ReportRow = Tables<"road_reports">;
 type StayStatus = "pending" | "verified" | "rejected";
-type Section = "stays" | "places" | "pins" | "reports";
+type Section = "flags" | "stays" | "places" | "pins" | "reports";
 type PlaceRow = Tables<"destinations">;
 
 const INK = "hsl(var(--foreground))";
@@ -913,10 +916,11 @@ function ReportsSection() {
 /* ─── page ─── */
 
 const SECTIONS: Array<{ key: Section; label: string; icon: React.ElementType }> = [
+  { key: "flags", label: "Reports", icon: Flag },
   { key: "stays", label: "Stays", icon: Home },
   { key: "places", label: "Places", icon: Mountain },
   { key: "pins", label: "Pins", icon: MapPin },
-  { key: "reports", label: "Road reports", icon: Construction },
+  { key: "reports", label: "Road", icon: Construction },
 ];
 
 const Admin = () => {
@@ -927,6 +931,7 @@ const Admin = () => {
   const { data: verification = [] } = useVerificationRequests();
   const pending = pendingStays + claims.length + changes.length + verification.length;
   const { data: unverifiedPlaces } = useUnverifiedPlaceCount();
+  const { data: openReports } = useOpenReportCount();
 
   return (
     <div className="min-h-screen" style={{ background: "hsl(var(--background))" }}>
@@ -938,8 +943,8 @@ const Admin = () => {
             Review submissions
           </h1>
           <p className="mt-1 text-sm" style={{ color: MUTED }}>
-            Stays go live only after you approve them. Places, pins and road reports are public as soon as they're added;
-            remove anything wrong. A rider-added place is verified when you mark it or {CONFIRMATIONS_TO_VERIFY} other riders confirm it.
+            Reports are what people flagged as abusive, spam or wrong. Stays go live only after you approve them. Places,
+            pins and road reports are public as soon as they're added; remove anything wrong. A rider-added place is verified when you mark it or {CONFIRMATIONS_TO_VERIFY} other riders confirm it.
           </p>
         </div>
 
@@ -958,6 +963,11 @@ const Admin = () => {
               }}
             >
               <Icon className="h-4 w-4" /> {label}
+              {key === "flags" && !!openReports && (
+                <span className="ml-1 rounded-full px-1.5 text-[11px] font-mono tabular-nums text-white" style={{ background: "hsl(var(--danger))" }}>
+                  {openReports}
+                </span>
+              )}
               {key === "places" && !!unverifiedPlaces && (
                 <span className="ml-1 rounded-full px-1.5 text-[11px] font-mono tabular-nums text-white" style={{ background: "hsl(var(--brand))" }}>
                   {unverifiedPlaces}
@@ -972,6 +982,7 @@ const Admin = () => {
           ))}
         </div>
 
+        {section === "flags" && <ModerationQueue />}
         {section === "stays" && <StaysSection />}
         {section === "places" && <PlacesSection />}
         {section === "pins" && <PinsSection />}
