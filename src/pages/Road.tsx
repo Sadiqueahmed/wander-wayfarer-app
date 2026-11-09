@@ -3,9 +3,9 @@
  *
  * SOS is reachable in two taps from anywhere: the header's SOS button opens
  * the same panel this page shows first. Then: riders who need help right now,
- * reporting a road problem, conditions, mechanics, pit stops and pre-ride tools.
- * P7.2 replaces the conditions board with live reports, and P7.3 replaces the
- * mechanics list with crowd-added help points.
+ * reporting a road problem, road conditions (P7.2: live rider reports, official
+ * notices, typical conditions), mechanics, pit stops and pre-ride tools.
+ * P7.3 replaces the mechanics list with crowd-added help points.
  */
 import { lazy, Suspense } from "react";
 import { Link } from "react-router-dom";
@@ -21,7 +21,7 @@ import MechanicDirectory from "@/components/profile/MechanicDirectory";
 import PitStopLayer from "@/components/northeast/PitStopLayer";
 import { Skeleton } from "@/components/ui/skeleton";
 
-const RoadWatchDashboard = lazy(() => import("@/components/northeast/RoadWatchDashboard"));
+const RoadConditions = lazy(() => import("@/components/road/RoadConditions"));
 
 /** In-page shortcuts, in page order. */
 const JUMPS = [
@@ -105,15 +105,19 @@ const Road = () => (
       <Section
         id="report"
         title="Report a problem on the road"
-        description="Landslide, closed road, accident or a rider who needs help. Your report alerts travellers nearby."
+        description="Landslide, closed road, thick fog or road work. Your report shows under Road conditions for every rider, until it expires or riders mark it cleared."
         tone="muted"
       >
         <IncidentReporter buttonClassName="h-12 px-6" label="Report a road issue" />
       </Section>
 
-      <Section id="conditions" title="Road conditions">
+      <Section
+        id="conditions"
+        title="Road conditions"
+        description="Live reports from riders first, then official notices, then what the main highways are usually like."
+      >
         <Suspense fallback={<Skeleton className="h-64 w-full rounded-2xl" />}>
-          <RoadWatchDashboard />
+          <RoadConditions />
         </Suspense>
       </Section>
 

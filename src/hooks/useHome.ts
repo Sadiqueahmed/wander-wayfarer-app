@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { STAY_LISTING_TYPES, type Stay } from "@/types/stay";
+import { unexpiredFilter } from "@/lib/roadReports";
 
 /**
  * Read-only queries behind the home page (P2.5). Every section shows an honest
@@ -149,7 +150,7 @@ const placeWords = (...values: (string | null | undefined)[]) =>
     .filter((w) => w.length >= 4 && !["road", "district", "india", "state", "pradesh"].includes(w));
 
 /**
- * Active road reports. With a trip, reports that mention its start or end come
+ * Live road reports (same rule as /road: active and not expired). With a trip, reports that mention its start or end come
  * first and are flagged onRoute. Text matching only until trips store route geometry.
  */
 export function useRoadAlerts(trip: Pick<ActiveTrip, "start_location" | "end_location"> | null, limit = 4) {
@@ -160,7 +161,7 @@ export function useRoadAlerts(trip: Pick<ActiveTrip, "start_location" | "end_loc
         .from("road_reports")
         .select("id, route_name, location, description, severity, report_type, created_at")
         .eq("is_active", true)
-        .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
+        .or(unexpiredFilter())
         .order("created_at", { ascending: false })
         .limit(30);
       if (error) throw error;
