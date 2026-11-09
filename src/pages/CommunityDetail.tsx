@@ -1,392 +1,607 @@
-import { useState } from "react";
-import { useParams, Link } from "react-router-dom";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+/**
+ * /community/:id: one club (P6.2). Events with RSVPs, posts, members and
+ * join requests, and the club's About. A private club shows its name and
+ * summary to everyone; the rest is for members.
+ */
+import { useMemo, useState } from "react";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { CalendarPlus, CheckCircle2, Clock, Crown, Lock, Pencil, Shield, Trash2, UserMinus, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import SEO from "@/components/SEO";
+import { EmptyState, PageHeader } from "@/components/design";
 import PostCard from "@/components/community/PostCard";
 import PostComposer from "@/components/community/PostComposer";
-import BikerBadges from "@/components/community/BikerBadges";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import ClubFormDialog from "@/components/community/ClubFormDialog";
+import ClubEventDialog from "@/components/community/ClubEventDialog";
+import ClubEventCard from "@/components/community/ClubEventCard";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Users, Lock, Globe, ArrowLeft, Calendar, MapPin, Plus, Crown, CheckCircle2, Building2 } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { useAuth } from "@/hooks/useAuth";
+import {
+  useClub,
+  useClubEvents,
+  useClubMembers,
+  useDeleteClub,
+  useDeleteClubEvent,
+  useJoinClub,
+  useMyMembership,
+  useRemoveMembership,
+  useSaveClubEvent,
+  useSetRsvp,
+  useUpdateClub,
+  useUpdateMembership,
+  type ClubEvent,
+  type ClubMember,
+} from "@/hooks/useClub";
 import type { CommunityPost } from "@/hooks/useCommunityPosts";
+import {
+  clubDraftToRow,
+  clubKindLabel,
+  eventDraftToRow,
+  splitEvents,
+  toLocalInput,
+  type ClubDraft,
+  type EventDraft,
+  type RsvpStatus,
+} from "@/lib/community/clubs";
+import { memberLabel } from "@/lib/community/tabs";
 
-const CommunityDetail = () => {
-  const { id } = useParams<{ id: string }>();
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
-  const [eventOpen, setEventOpen] = useState(false);
-  const [eventTitle, setEventTitle] = useState("");
-  const [eventDesc, setEventDesc] = useState("");
-  const [eventDate, setEventDate] = useState("");
-  const [eventLocation, setEventLocation] = useState("");
+type Confirm =
+  | { kind: "leave"; membershipId: string }
+  | { kind: "remove"; member: ClubMember }
+  | { kind: "event"; event: ClubEvent }
+  | { kind: "club" };
 
-  // Fetch community details
-  const { data: community, isLoading } = useQuery({
-    queryKey: ["community-detail", id],
-    queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      const { data, error } = await (supabase as any)
-        .from("communities")
-        .select("*, community_members(user_id, role)")
-        .eq("id", id)
-        .single();
-      if (error) throw error;
-
-      const { data: creator } = await supabase
-        .from("profiles")
-        .select("user_id, full_name, avatar_url")
-        .eq("user_id", data.creator_id)
-        .single();
-
-      return {
-        ...data,
-        creator,
-        is_member: user ? data.community_members?.some((m: any) => m.user_id === user.id) : false,
-        is_admin: user ? data.community_members?.some((m: any) => m.user_id === user.id && m.role === "admin") : false,
-        members_list: data.community_members || [],
-      };
-    },
-    enabled: !!id,
-  });
-
-  // Fetch community posts (posts with community_id = this community)
-  const { data: posts, isLoading: postsLoading } = useQuery({
+/** Posts in this club, shaped for PostCard. Key matches the feed so realtime patches it. */
+function useClubPosts(id: string | undefined, enabled: boolean) {
+  return useQuery({
     queryKey: ["community-posts", id],
-    queryFn: async () => {
+    enabled: !!id && enabled,
+    queryFn: async (): Promise<CommunityPost[]> => {
       const { data: { user } } = await supabase.auth.getUser();
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from("community_posts")
         .select("*, post_images(id, image_url, display_order), post_likes(user_id), post_comments(id)")
-        .eq("community_id", id)
-        .order("created_at", { ascending: false });
+        .eq("community_id", id!)
+        .order("created_at", { ascending: false })
+        .limit(50);
       if (error) throw error;
-
-      const userIds = [...new Set((data || []).map((p: any) => p.user_id))] as string[];
+      const userIds = [...new Set((data ?? []).map((p) => p.user_id))];
       const { data: profiles } = userIds.length
         ? await supabase.from("profiles").select("user_id, full_name, avatar_url").in("user_id", userIds)
         : { data: [] };
-      const profileMap = new Map((profiles || []).map((p) => [p.user_id, p]));
-
-      return (data || []).map((post: any) => ({
+      const byId = new Map((profiles ?? []).map((p) => [p.user_id, p]));
+      return (data ?? []).map((post) => ({
         ...post,
         tags: post.tags || [],
-        profiles: profileMap.get(post.user_id) || null,
+        profiles: byId.get(post.user_id) || null,
         images: post.post_images || [],
         likes_count: post.post_likes?.length || 0,
         comments_count: post.post_comments?.length || 0,
-        user_has_liked: user ? post.post_likes?.some((l: any) => l.user_id === user.id) : false,
+        user_has_liked: user ? post.post_likes?.some((l) => l.user_id === user.id) : false,
         user_has_bookmarked: false,
-      })) as CommunityPost[];
-    },
-    enabled: !!id,
-  });
-
-  // Fetch members with profiles
-  const { data: members } = useQuery({
-    queryKey: ["community-members", id],
-    queryFn: async () => {
-      const { data, error } = await (supabase as any)
-        .from("community_members")
-        .select("user_id, role, joined_at")
-        .eq("community_id", id);
-      if (error) throw error;
-
-      const userIds = (data || []).map((m: any) => m.user_id);
-      const { data: profiles } = userIds.length
-        ? await supabase.from("profiles").select("user_id, full_name, avatar_url, is_verified").in("user_id", userIds)
-        : { data: [] };
-      const profileMap = new Map((profiles || []).map((p) => [p.user_id, p]));
-
-      return (data || []).map((m: any) => ({
-        ...m,
-        profile: profileMap.get(m.user_id) || null,
-      }));
-    },
-    enabled: !!id,
-  });
-
-  // Fetch events
-  const { data: events } = useQuery({
-    queryKey: ["community-events", id],
-    queryFn: async () => {
-      const { data, error } = await (supabase as any)
-        .from("community_events")
-        .select("*")
-        .eq("community_id", id)
-        .order("event_date", { ascending: true });
-      if (error) throw error;
-      return data || [];
-    },
-    enabled: !!id,
-  });
-
-  // Join / Leave
-  const joinMutation = useMutation({
-    mutationFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
-      await (supabase as any).from("community_members").insert({ community_id: id, user_id: user.id });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["community-detail", id] });
-      queryClient.invalidateQueries({ queryKey: ["community-members", id] });
-      toast({ title: "Joined!" });
+      })) as unknown as CommunityPost[];
     },
   });
+}
 
-  const leaveMutation = useMutation({
-    mutationFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
-      await (supabase as any).from("community_members").delete().match({ community_id: id, user_id: user.id });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["community-detail", id] });
-      queryClient.invalidateQueries({ queryKey: ["community-members", id] });
-      toast({ title: "Left community" });
-    },
-  });
+const initials = (name: string | null | undefined) =>
+  (name || "?").split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
 
-  // Create event
-  const createEvent = useMutation({
-    mutationFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
-      const { error } = await (supabase as any).from("community_events").insert({
-        community_id: id,
-        creator_id: user.id,
-        title: eventTitle,
-        description: eventDesc || null,
-        event_date: eventDate || null,
-        location: eventLocation || null,
-      });
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["community-events", id] });
-      setEventOpen(false);
-      setEventTitle("");
-      setEventDesc("");
-      setEventDate("");
-      setEventLocation("");
-      toast({ title: "Event created!" });
-    },
-  });
+const CommunityDetail = () => {
+  const { id = "" } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { user } = useAuth();
+  const userId = user?.id ?? null;
+
+  const { data: club, isLoading, isError } = useClub(id);
+  const { data: membership } = useMyMembership(id, userId ?? undefined);
+
+  const isMember = membership?.status === "approved";
+  const isPending = membership?.status === "pending";
+  const isAdmin = isMember && membership?.role === "admin";
+  const isFounder = !!club && club.creator_id === userId;
+  const canSee = !!club && (!club.is_private || isMember);
+
+  const { data: members = [] } = useClubMembers(id, canSee || isAdmin);
+  const { data: events = [], isLoading: eventsLoading } = useClubEvents(id, canSee);
+  const { data: posts = [], isLoading: postsLoading } = useClubPosts(id, canSee);
+
+  const join = useJoinClub(id);
+  const removeMembership = useRemoveMembership(id);
+  const updateMembership = useUpdateMembership(id);
+  const updateClub = useUpdateClub(id);
+  const deleteClub = useDeleteClub(id);
+  const saveEvent = useSaveClubEvent(id);
+  const deleteEvent = useDeleteClubEvent(id);
+  const setRsvp = useSetRsvp(id);
+
+  const [editOpen, setEditOpen] = useState(false);
+  const [eventDialog, setEventDialog] = useState<{ open: boolean; event?: ClubEvent }>({ open: false });
+  const [confirm, setConfirm] = useState<Confirm | null>(null);
+
+  const approved = useMemo(() => members.filter((m) => m.status === "approved"), [members]);
+  const requests = useMemo(() => members.filter((m) => m.status === "pending"), [members]);
+  const { upcoming, past } = useMemo(() => splitEvents(events), [events]);
+
+  const signIn = () => navigate(`/auth?redirect=${encodeURIComponent(location.pathname)}`);
+  const fail = (e: unknown) => toast.error(e instanceof Error ? e.message : "Something went wrong.");
 
   if (isLoading) {
     return (
       <div className="min-h-screen bg-background">
         <Header />
-        <div className="container mx-auto px-4 py-12">
-          <Skeleton className="h-48 w-full rounded-xl mb-6" />
-          <Skeleton className="h-8 w-64 mb-4" />
-          <Skeleton className="h-4 w-96" />
+        <div className="mx-auto max-w-5xl space-y-4 px-4 pt-28 sm:px-6">
+          <Skeleton className="h-6 w-40" />
+          <Skeleton className="h-12 w-2/3" />
+          <Skeleton className="h-5 w-1/2" />
+          <Skeleton className="mt-8 h-48 w-full rounded-2xl" />
         </div>
       </div>
     );
   }
 
-  if (!community) {
+  if (isError || !club) {
     return (
       <div className="min-h-screen bg-background">
         <Header />
-        <div className="container mx-auto px-4 py-12 text-center">
-          <p className="text-xl text-muted-foreground">Community not found</p>
-          <Button asChild className="mt-4">
-            <Link to="/community">Back to Community</Link>
-          </Button>
+        <div className="mx-auto max-w-xl px-4 pt-28 pb-16">
+          <EmptyState
+            icon={Users}
+            title={isError ? "Couldn't load this club" : "Club not found"}
+            description={isError ? "Check your connection and try again." : "It may have been deleted by its founder."}
+            action={{ label: "Browse clubs", to: "/community?tab=clubs" }}
+          />
         </div>
+        <Footer />
       </div>
     );
   }
 
+  const meta = [clubKindLabel(club.community_type), club.city].filter(Boolean).join(" · ");
+
+  const onJoin = () => {
+    if (!userId) return signIn();
+    join.mutate(undefined, {
+      onSuccess: () => toast.success(club.is_private ? "Request sent. An admin will review it." : `Welcome to ${club.name}!`),
+      onError: fail,
+    });
+  };
+
+  const onSaveClub = (draft: ClubDraft) =>
+    updateClub.mutate(clubDraftToRow(draft), {
+      onSuccess: () => {
+        setEditOpen(false);
+        toast.success("Club saved");
+      },
+      onError: fail,
+    });
+
+  const onSaveEvent = (draft: EventDraft) =>
+    saveEvent.mutate(
+      { eventId: eventDialog.event?.id, fields: eventDraftToRow(draft) },
+      {
+        onSuccess: () => {
+          toast.success(eventDialog.event ? "Event saved" : "Event created. You're going.");
+          setEventDialog({ open: false });
+        },
+        onError: fail,
+      },
+    );
+
+  const onRsvp = (eventId: string, current: RsvpStatus | null, next: RsvpStatus | null) => {
+    if (!userId) return signIn();
+    setRsvp.mutate(
+      { eventId, userId, current, next },
+      { onSuccess: () => next && toast.success(next === "going" ? "You're going" : "Marked as interested"), onError: fail },
+    );
+  };
+
+  const runConfirm = () => {
+    if (!confirm) return;
+    const done = (msg: string) => () => {
+      setConfirm(null);
+      toast.success(msg);
+    };
+    if (confirm.kind === "leave") {
+      removeMembership.mutate(confirm.membershipId, { onSuccess: done("You left the club"), onError: fail });
+    } else if (confirm.kind === "remove") {
+      removeMembership.mutate(confirm.member.id, { onSuccess: done("Member removed"), onError: fail });
+    } else if (confirm.kind === "event") {
+      deleteEvent.mutate(confirm.event.id, { onSuccess: done("Event deleted"), onError: fail });
+    } else {
+      deleteClub.mutate(undefined, {
+        onSuccess: () => {
+          toast.success("Club deleted");
+          navigate("/community?tab=clubs", { replace: true });
+        },
+        onError: fail,
+      });
+    }
+  };
+
+  const confirmText = (c: Confirm): { title: string; body: string; action: string } => {
+    switch (c.kind) {
+      case "leave":
+        return { title: "Leave this club?", body: club.is_private ? "To come back you'll need an admin to approve you again." : "You can join again any time.", action: "Leave" };
+      case "remove":
+        return { title: "Remove this member?", body: `${c.member.profile?.full_name || "They"} will no longer be in the club. They can ask to join again.`, action: "Remove" };
+      case "event":
+        return { title: "Delete this event?", body: "Everyone's RSVPs go with it. This can't be undone.", action: "Delete event" };
+      case "club":
+        return { title: `Delete ${club.name}?`, body: "Its events, RSVPs and memberships are deleted. This can't be undone.", action: "Delete club" };
+    }
+  };
+
+  const joinButton = isMember ? null : isPending ? (
+    <Button
+      variant="outline"
+      className="gap-1.5"
+      disabled={removeMembership.isPending}
+      onClick={() => membership && removeMembership.mutate(membership.id, { onSuccess: () => toast.success("Request cancelled"), onError: fail })}
+    >
+      <Clock className="h-4 w-4" aria-hidden="true" /> Requested · Cancel
+    </Button>
+  ) : (
+    <Button onClick={onJoin} disabled={join.isPending}>
+      {club.is_private ? "Ask to join" : "Join club"}
+    </Button>
+  );
+
+  const eventCard = (ev: ClubEvent) => (
+    <ClubEventCard
+      key={ev.id}
+      event={ev}
+      userId={userId}
+      onSignIn={signIn}
+      canManage={ev.creator_id === userId || isAdmin}
+      busy={setRsvp.isPending && setRsvp.variables?.eventId === ev.id}
+      onRsvp={(current, next) => onRsvp(ev.id, current, next)}
+      onEdit={() => setEventDialog({ open: true, event: ev })}
+      onDelete={() => setConfirm({ kind: "event", event: ev })}
+    />
+  );
+
+  const dialogText = confirm ? confirmText(confirm) : null;
+
   return (
     <div className="min-h-screen bg-background">
+      <SEO
+        title={`${club.name}: ${meta} on TripWeave`}
+        description={club.description || `${club.name}, a ${clubKindLabel(club.community_type).toLowerCase()} in the TripWeave community.`}
+      />
       <Header />
 
-      {/* Cover / Header */}
-      <div className="relative h-48 md:h-64 bg-gradient-to-br from-primary/20 to-accent/20">
-        {community.cover_image_url && (
-          <img src={community.cover_image_url} alt="" className="w-full h-full object-cover" loading="lazy" decoding="async" />
+      <div className="pt-16 lg:pt-[4.5rem]">
+        {club.cover_image_url && (
+          <div className="mx-auto max-w-5xl px-4 pt-6 sm:px-6">
+            <img src={club.cover_image_url} alt="" className="aspect-[3/1] w-full rounded-2xl object-cover" loading="lazy" decoding="async" />
+          </div>
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-background/80 to-transparent" />
-      </div>
 
-      <div className="container mx-auto px-4 -mt-16 relative z-10">
-        <div className="flex flex-col md:flex-row items-start md:items-end gap-4 mb-8">
-          <div className="flex-1">
-            <div className="flex items-center gap-3 mb-2">
-              <h1 className="text-3xl font-bold">{community.name}</h1>
-              <Badge variant="outline" className="gap-1">
-                {community.is_private ? <Lock className="h-3 w-3" /> : <Globe className="h-3 w-3" />}
-                {community.is_private ? "Private" : "Public"}
-              </Badge>
-              <Badge>{community.category}</Badge>
-            </div>
-            {community.description && (
-              <p className="text-muted-foreground max-w-xl">{community.description}</p>
+        <PageHeader
+          back={{ to: "/community?tab=clubs", label: "All clubs" }}
+          eyebrow={meta}
+          title={club.name}
+          description={club.description}
+          className="max-w-5xl"
+          actions={
+            <>
+              {joinButton}
+              {isAdmin && (
+                <Button variant="outline" className="gap-1.5" onClick={() => setEditOpen(true)}>
+                  <Pencil className="h-4 w-4" aria-hidden="true" /> Edit club
+                </Button>
+              )}
+            </>
+          }
+        >
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5">
+              <Users className="h-4 w-4" aria-hidden="true" /> {memberLabel(club.member_count)}
+            </span>
+            {club.is_private && (
+              <span className="inline-flex items-center gap-1.5">
+                <Lock className="h-4 w-4" aria-hidden="true" /> Private
+              </span>
             )}
-            <div className="flex items-center gap-4 mt-2 text-sm text-muted-foreground flex-wrap">
-              <span className="flex items-center gap-1"><Users className="h-4 w-4" /> {members?.length || 0} members</span>
-              {community.city && (
-                <span className="flex items-center gap-1"><Building2 className="h-4 w-4" /> {community.city}</span>
-              )}
-              {community.formation_year && (
-                <span className="flex items-center gap-1"><Calendar className="h-4 w-4" /> Est. {community.formation_year}</span>
-              )}
-              {community.admin_name && (
-                <span>Admin: <strong>{community.admin_name}</strong></span>
-              )}
-              <span>Created by {community.creator?.full_name || "Unknown"}</span>
-            </div>
-          </div>
-          <div>
-            {community.is_member ? (
-              <Button variant="outline" onClick={() => leaveMutation.mutate()}>Leave Community</Button>
-            ) : (
-              <Button onClick={() => joinMutation.mutate()}>
-                {community.is_private ? "Request to Join" : "Join Community"}
-              </Button>
+            {club.formation_year && <span>Est. {club.formation_year}</span>}
+            {club.creator?.full_name && <span>Started by {club.creator.full_name}</span>}
+            {isMember && (
+              <span className="inline-flex items-center gap-1.5 text-primary">
+                <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> {isAdmin ? "You're an admin" : "You're a member"}
+              </span>
             )}
-          </div>
-        </div>
+          </p>
+        </PageHeader>
 
-        {/* Tabs */}
-        <Tabs defaultValue="feed" className="mb-12">
-          <TabsList className="flex w-full max-w-md scroll-x justify-start sm:grid sm:grid-cols-3">
-            <TabsTrigger value="feed">Feed</TabsTrigger>
-            <TabsTrigger value="members">Members</TabsTrigger>
-            <TabsTrigger value="events">Events</TabsTrigger>
-          </TabsList>
+        <div className="mx-auto max-w-5xl px-4 pb-16 sm:px-6">
+          {!canSee ? (
+            <EmptyState
+              icon={Lock}
+              title="This club is private"
+              description={
+                isPending
+                  ? "Your request is with the club's admins. You'll see events, posts and members once you're in."
+                  : "Events, posts and members are for members. Ask to join and an admin will review it."
+              }
+              action={isPending ? undefined : { label: userId ? "Ask to join" : "Sign in to ask", onClick: onJoin }}
+            />
+          ) : (
+            <Tabs defaultValue="events">
+              <TabsList className="mb-6 flex w-full justify-start overflow-x-auto sm:w-auto sm:inline-flex">
+                <TabsTrigger value="events">Events</TabsTrigger>
+                <TabsTrigger value="posts">Posts</TabsTrigger>
+                <TabsTrigger value="members">
+                  Members{isAdmin && requests.length > 0 ? ` · ${requests.length} new` : ""}
+                </TabsTrigger>
+                <TabsTrigger value="about">About</TabsTrigger>
+              </TabsList>
 
-          <TabsContent value="feed" className="mt-6">
-            <div className="max-w-2xl space-y-6">
-              {community.is_member && <PostComposer communityId={id} />}
-              {postsLoading ? (
-                Array.from({ length: 3 }).map((_, i) => (
-                  <div key={i} className="space-y-4 p-6 border rounded-lg">
-                    <Skeleton className="h-12 w-12 rounded-full" />
-                    <Skeleton className="h-20 w-full" />
-                  </div>
-                ))
-              ) : !posts?.length ? (
-                <div className="text-center py-16 text-muted-foreground">
-                  <p className="text-lg font-medium">No posts in this community yet</p>
-                  {community.is_member && <p className="text-sm">Be the first to share!</p>}
+              <TabsContent value="events" className="space-y-6">
+                {isMember && upcoming.length > 0 && (
+                  <Button className="gap-1.5" onClick={() => setEventDialog({ open: true })}>
+                    <CalendarPlus className="h-4 w-4" aria-hidden="true" /> New event
+                  </Button>
+                )}
+                {eventsLoading ? (
+                  <Skeleton className="h-40 rounded-2xl" />
+                ) : upcoming.length === 0 ? (
+                  <EmptyState
+                    icon={CalendarPlus}
+                    title="No upcoming events"
+                    description={
+                      isMember
+                        ? "Plan the next ride, trek or meetup and members can say they're coming."
+                        : "Join the club to plan rides and meetups with its members."
+                    }
+                    action={isMember ? { label: "Plan an event", onClick: () => setEventDialog({ open: true }) } : undefined}
+                  />
+                ) : (
+                  <div className="grid gap-4 lg:grid-cols-2">{upcoming.map(eventCard)}</div>
+                )}
+                {past.length > 0 && (
+                  <section aria-labelledby="past-events" className="space-y-3">
+                    <h2 id="past-events" className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                      Past events
+                    </h2>
+                    <div className="grid gap-4 lg:grid-cols-2">{past.slice(0, 6).map(eventCard)}</div>
+                  </section>
+                )}
+              </TabsContent>
+
+              <TabsContent value="posts">
+                <div className="max-w-2xl space-y-6">
+                  {isMember && <PostComposer communityId={club.id} />}
+                  {postsLoading ? (
+                    <Skeleton className="h-40 rounded-2xl" />
+                  ) : posts.length === 0 ? (
+                    <EmptyState
+                      icon={Users}
+                      title="No posts in this club yet"
+                      description={isMember ? "Share a road note or a photo from your last ride." : "Members' posts show up here."}
+                    />
+                  ) : (
+                    posts.map((post) => <PostCard key={post.id} post={post} />)
+                  )}
                 </div>
-              ) : (
-                posts.map((post) => <PostCard key={post.id} post={post} />)
-              )}
-            </div>
-          </TabsContent>
+              </TabsContent>
 
-          <TabsContent value="members" className="mt-6">
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4 max-w-4xl">
-              {(members || []).map((m: any) => (
-                <Card key={m.user_id} className="p-4">
-                  <div className="flex items-center gap-3">
-                    <Avatar className="h-12 w-12">
-                      <AvatarImage src={m.profile?.avatar_url || "/placeholder.svg"} />
-                      <AvatarFallback>{(m.profile?.full_name || "?").substring(0, 2)}</AvatarFallback>
-                    </Avatar>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-medium truncate flex items-center gap-1">
-                        {m.profile?.full_name || "Anonymous"}
-                        {m.profile?.is_verified && <CheckCircle2 className="h-3.5 w-3.5 text-primary fill-primary/20" />}
-                      </p>
-                      <BikerBadges userId={m.user_id} compact />
-                      <div className="flex items-center gap-2">
-                        {m.role === "admin" && (
-                          <Badge variant="outline" className="text-[10px] gap-0.5">
-                            <Crown className="h-2.5 w-2.5" /> Admin
-                          </Badge>
-                        )}
-                        <span className="text-xs text-muted-foreground">
-                          Joined {new Date(m.joined_at).toLocaleDateString()}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </Card>
-              ))}
-            </div>
-          </TabsContent>
+              <TabsContent value="members" className="space-y-8">
+                {isAdmin && requests.length > 0 && (
+                  <section aria-labelledby="join-requests" className="space-y-3">
+                    <h2 id="join-requests" className="font-display text-xl">Join requests</h2>
+                    <ul className="divide-y divide-border rounded-2xl border border-border bg-card">
+                      {requests.map((m) => (
+                        <li key={m.id} className="flex flex-wrap items-center gap-3 p-3">
+                          <Person member={m} />
+                          <div className="ml-auto flex gap-2">
+                            <Button
+                              size="sm"
+                              disabled={updateMembership.isPending}
+                              onClick={() =>
+                                updateMembership.mutate({ membershipId: m.id, status: "approved" }, { onSuccess: () => toast.success("Approved"), onError: fail })
+                              }
+                            >
+                              Approve
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={removeMembership.isPending}
+                              onClick={() => removeMembership.mutate(m.id, { onSuccess: () => toast.success("Request declined"), onError: fail })}
+                            >
+                              Decline
+                            </Button>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
 
-          <TabsContent value="events" className="mt-6">
-            <div className="max-w-2xl space-y-4">
-              {community.is_member && (
-                <Dialog open={eventOpen} onOpenChange={setEventOpen}>
-                  <DialogTrigger asChild>
-                    <Button className="gap-2"><Plus className="h-4 w-4" /> Create Event</Button>
-                  </DialogTrigger>
-                  <DialogContent>
-                    <DialogHeader><DialogTitle>Create an Event</DialogTitle></DialogHeader>
-                    <div className="space-y-3">
-                      <div><Label>Title</Label><Input value={eventTitle} onChange={(e) => setEventTitle(e.target.value)} /></div>
-                      <div><Label>Description</Label><Textarea value={eventDesc} onChange={(e) => setEventDesc(e.target.value)} /></div>
-                      <div><Label>Date & Time</Label><Input type="datetime-local" value={eventDate} onChange={(e) => setEventDate(e.target.value)} /></div>
-                      <div><Label>Location</Label><Input value={eventLocation} onChange={(e) => setEventLocation(e.target.value)} placeholder="e.g., Shillong Peak" /></div>
-                      <Button onClick={() => createEvent.mutate()} disabled={!eventTitle.trim() || createEvent.isPending} className="w-full">
-                        {createEvent.isPending ? "Creating..." : "Create Event"}
-                      </Button>
-                    </div>
-                  </DialogContent>
-                </Dialog>
-              )}
-
-              {!events?.length ? (
-                <div className="text-center py-12 text-muted-foreground">
-                  <Calendar className="h-10 w-10 mx-auto mb-3 opacity-40" />
-                  <p>No events scheduled yet</p>
-                </div>
-              ) : (
-                events.map((ev: any) => (
-                  <Card key={ev.id} className="p-4">
-                    <div className="flex items-start gap-4">
-                      <div className="h-12 w-12 rounded-lg bg-primary/10 flex flex-col items-center justify-center shrink-0">
-                        <Calendar className="h-5 w-5 text-primary" />
-                      </div>
-                      <div>
-                        <h3 className="font-semibold">{ev.title}</h3>
-                        {ev.description && <p className="text-sm text-muted-foreground mt-1">{ev.description}</p>}
-                        <div className="flex gap-4 mt-2 text-xs text-muted-foreground">
-                          {ev.event_date && (
-                            <span className="flex items-center gap-1">
-                              <Calendar className="h-3 w-3" />
-                              {new Date(ev.event_date).toLocaleDateString()}
-                            </span>
-                          )}
-                          {ev.location && (
-                            <span className="flex items-center gap-1">
-                              <MapPin className="h-3 w-3" />
-                              {ev.location}
-                            </span>
-                          )}
+                <ul aria-label="Members" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {approved.map((m) => {
+                    const founder = m.user_id === club.creator_id;
+                    const self = m.user_id === userId;
+                    const manage = isAdmin && !founder && !self;
+                    return (
+                      <li key={m.id} className="flex min-w-0 flex-col gap-2 rounded-2xl border border-border bg-card p-3">
+                        <Person member={m} />
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                          {founder ? (
+                            <span className="inline-flex items-center gap-1 text-primary"><Crown className="h-3 w-3" aria-hidden="true" /> Founder</span>
+                          ) : m.role === "admin" ? (
+                            <span className="inline-flex items-center gap-1 text-primary"><Shield className="h-3 w-3" aria-hidden="true" /> Admin</span>
+                          ) : m.role === "moderator" ? (
+                            <span className="inline-flex items-center gap-1"><Shield className="h-3 w-3" aria-hidden="true" /> Moderator</span>
+                          ) : null}
+                          <span>Joined {new Date(m.joined_at).toLocaleDateString("en-IN", { month: "short", year: "numeric" })}</span>
                         </div>
-                      </div>
-                    </div>
-                  </Card>
-                ))
-              )}
-            </div>
-          </TabsContent>
-        </Tabs>
+                        {(manage || (self && !founder)) && (
+                          <div className="flex flex-wrap gap-1 border-t border-border pt-2">
+                            {manage && (
+                              <>
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  disabled={updateMembership.isPending}
+                                  onClick={() =>
+                                    updateMembership.mutate(
+                                      { membershipId: m.id, role: m.role === "admin" ? "member" : "admin" },
+                                      { onSuccess: () => toast.success(m.role === "admin" ? "No longer an admin" : "Made an admin"), onError: fail },
+                                    )
+                                  }
+                                >
+                                  {m.role === "admin" ? "Remove admin" : "Make admin"}
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  className="gap-1 text-destructive hover:text-destructive"
+                                  onClick={() => setConfirm({ kind: "remove", member: m })}
+                                >
+                                  <UserMinus className="h-3.5 w-3.5" aria-hidden="true" /> Remove
+                                </Button>
+                              </>
+                            )}
+                            {self && !founder && membership && (
+                              <Button size="sm" variant="ghost" onClick={() => setConfirm({ kind: "leave", membershipId: membership.id })}>
+                                Leave club
+                              </Button>
+                            )}
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </TabsContent>
+
+              <TabsContent value="about" className="max-w-2xl space-y-8">
+                <section className="space-y-2">
+                  <h2 className="font-display text-xl">About</h2>
+                  <p className="whitespace-pre-line break-words leading-relaxed text-foreground/85">
+                    {club.about || club.description || "The admins haven't written an About yet."}
+                  </p>
+                </section>
+                {club.rules && (
+                  <section className="space-y-2">
+                    <h2 className="font-display text-xl">Club rules</h2>
+                    <p className="whitespace-pre-line break-words leading-relaxed text-foreground/85">{club.rules}</p>
+                  </section>
+                )}
+                {isFounder && (
+                  <section className="rounded-2xl border border-destructive/30 p-4">
+                    <h2 className="font-medium">Delete the club</h2>
+                    <p className="mt-1 text-sm text-muted-foreground">As the founder you can't leave the club, but you can delete it.</p>
+                    <Button
+                      variant="outline"
+                      className="mt-3 gap-1.5 text-destructive hover:text-destructive"
+                      onClick={() => setConfirm({ kind: "club" })}
+                    >
+                      <Trash2 className="h-4 w-4" aria-hidden="true" /> Delete club
+                    </Button>
+                  </section>
+                )}
+              </TabsContent>
+            </Tabs>
+          )}
+        </div>
       </div>
+
+      <ClubFormDialog
+        open={editOpen}
+        onOpenChange={setEditOpen}
+        saving={updateClub.isPending}
+        onSubmit={onSaveClub}
+        initial={{
+          name: club.name,
+          community_type: club.community_type as ClubDraft["community_type"],
+          city: club.city ?? "",
+          description: club.description ?? "",
+          about: club.about ?? "",
+          rules: club.rules ?? "",
+          is_private: club.is_private,
+        }}
+      />
+
+      <ClubEventDialog
+        open={eventDialog.open}
+        onOpenChange={(open) => setEventDialog((s) => ({ ...s, open }))}
+        saving={saveEvent.isPending}
+        onSubmit={onSaveEvent}
+        initial={
+          eventDialog.event
+            ? {
+                title: eventDialog.event.title,
+                event_type: eventDialog.event.event_type as EventDraft["event_type"],
+                starts: toLocalInput(eventDialog.event.event_date),
+                ends: toLocalInput(eventDialog.event.end_date),
+                location: eventDialog.event.location ?? "",
+                description: eventDialog.event.description ?? "",
+                max_attendees: eventDialog.event.max_attendees ? String(eventDialog.event.max_attendees) : "",
+              }
+            : undefined
+        }
+      />
+
+      <AlertDialog open={!!confirm} onOpenChange={(open) => !open && setConfirm(null)}>
+        {dialogText && (
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{dialogText.title}</AlertDialogTitle>
+              <AlertDialogDescription>{dialogText.body}</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={(e) => {
+                  e.preventDefault();
+                  runConfirm();
+                }}
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              >
+                {dialogText.action}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        )}
+      </AlertDialog>
 
       <Footer />
     </div>
   );
 };
+
+const Person = ({ member }: { member: ClubMember }) => (
+  <Link to={`/user/${member.user_id}`} className="flex min-w-0 items-center gap-3 hover:opacity-85">
+    <Avatar className="h-10 w-10 shrink-0">
+      {member.profile?.avatar_url && <AvatarImage src={member.profile.avatar_url} alt="" />}
+      <AvatarFallback className="text-xs">{initials(member.profile?.full_name)}</AvatarFallback>
+    </Avatar>
+    <span className="min-w-0 truncate text-sm font-medium">
+      {member.profile?.full_name || "Traveller"}
+      {member.profile?.is_verified && <CheckCircle2 className="ml-1 inline h-3.5 w-3.5 text-primary" aria-label="Verified" />}
+    </span>
+  </Link>
+);
 
 export default CommunityDetail;
