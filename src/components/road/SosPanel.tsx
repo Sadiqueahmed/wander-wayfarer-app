@@ -12,7 +12,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { formatDistanceToNow } from "date-fns";
-import { Loader2, MapPin, MessageSquareText, Phone, Siren, WifiOff } from "lucide-react";
+import { Loader2, MapPin, MessageSquareText, Phone, Siren, WifiOff, Wrench, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import SosChatThread from "@/components/SosChatThread";
@@ -23,6 +23,7 @@ import {
   EMERGENCY_NUMBERS,
   LOCATE_ERROR_TEXT,
   SOS_TYPES,
+  fixedByKind,
   locateForSos,
   mapsLink,
   sosSmsHref,
@@ -112,6 +113,13 @@ const SosPanel = ({ active = true, className }: SosPanelProps) => {
   const [locateError, setLocateError] = useState<string | null>(null);
 
   const mine = query.data ?? null;
+  // After a breakdown or flat tyre: "Who fixed it?", so the next rider finds them.
+  const [fixed, setFixed] = useState<{ kind: "mechanic" | "puncture"; lat: number; lng: number } | null>(null);
+
+  const closeSos = (sos: NonNullable<typeof mine>) => {
+    const kind = fixedByKind(sos.sos_type);
+    resolve.mutate(sos.id, { onSuccess: () => setFixed(kind ? { kind, lat: sos.lat, lng: sos.lng } : null) });
+  };
 
   const sendSos = async () => {
     setLocateError(null);
@@ -167,7 +175,7 @@ const SosPanel = ({ active = true, className }: SosPanelProps) => {
             type="button"
             variant="outline"
             className="h-11 w-full"
-            onClick={() => resolve.mutate(mine.id)}
+            onClick={() => closeSos(mine)}
             disabled={resolve.isPending}
           >
             I'm safe now, close my SOS
@@ -176,6 +184,34 @@ const SosPanel = ({ active = true, className }: SosPanelProps) => {
       ) : user ? (
         /* Send */
         <div className="space-y-4">
+          {fixed && (
+            <div className="flex items-start gap-3 rounded-2xl border border-border bg-card p-4">
+              <Wrench className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold text-foreground">Who fixed it?</p>
+                <p className="text-sm text-muted-foreground">
+                  If a {fixed.kind === "puncture" ? "puncture shop" : "mechanic"} got you going, add them so the next rider
+                  finds them.
+                </p>
+                <Button asChild size="sm" variant="secondary" className="mt-3 h-10">
+                  <Link
+                    to={`/road/help/add?kind=${fixed.kind}&lat=${fixed.lat.toFixed(5)}&lng=${fixed.lng.toFixed(5)}`}
+                    onClick={() => setFixed(null)}
+                  >
+                    Add them
+                  </Link>
+                </Button>
+              </div>
+              <button
+                type="button"
+                onClick={() => setFixed(null)}
+                className="-m-1 rounded-full p-1 text-muted-foreground hover:text-foreground"
+                aria-label="No thanks"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          )}
           <fieldset>
             <legend className="mb-2 text-sm font-medium text-foreground">What happened? (optional)</legend>
             <div className="flex flex-wrap gap-2">

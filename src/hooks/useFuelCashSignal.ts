@@ -6,7 +6,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { enqueueInsert } from "@/lib/offlineQueue";
-import { fetchOsmSupplies, snapCenter, type SupplyKind } from "@/lib/osm";
+import { fetchOsmPlaces, snapCenter, type SupplyKind } from "@/lib/osm";
 import { SUPPLY_REPORT_COLUMNS, SUPPLY_REPORT_HOURS, type SupplyReport, type SupplyStatus } from "@/lib/fuelCash";
 import { NETWORK_FETCH_DEG, NETWORK_REPORT_COLUMNS, NETWORK_REPORT_DAYS, type Carrier, type NetworkReport, type Signal } from "@/lib/network";
 
@@ -18,13 +18,17 @@ export const radarKeys = {
   network: (c: Point | null) => ["network-reports", c?.lat, c?.lng] as const,
 };
 
-/** OSM fuel and ATMs around the snapped point. Cached for hours: fuel stations don't move. */
-export function useOsmSupplies(origin: Point | null) {
+/**
+ * OSM places around the snapped point: fuel and ATMs for the radar, hospitals
+ * and repair shops for help points. One cached query serves both. Cached for
+ * hours: these places don't move.
+ */
+export function useOsmPlaces(origin: Point | null) {
   const center = origin ? snapCenter(origin) : null;
   return useQuery({
     queryKey: radarKeys.osm(center),
     enabled: Boolean(center),
-    queryFn: ({ signal }) => fetchOsmSupplies(center!, signal),
+    queryFn: ({ signal }) => fetchOsmPlaces(center!, signal),
     staleTime: 6 * 3_600_000,
     gcTime: 12 * 3_600_000,
     retry: 1,

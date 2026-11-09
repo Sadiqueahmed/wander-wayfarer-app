@@ -3,7 +3,8 @@
  * opens the SOS panel and tap 2 sends the SOS. The panel's code loads only
  * when the button is first used (or hovered), so every page stays light.
  */
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { Siren } from "lucide-react";
 import { Sheet } from "@/components/design";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -15,6 +16,10 @@ const SosPanel = lazy(loadPanel);
 const SosButton = ({ className }: { className?: string }) => {
   const [open, setOpen] = useState(false);
   const [opened, setOpened] = useState(false);
+  const { pathname } = useLocation();
+
+  // A link inside the panel ("Add them", "Sign in") moves to another page: close the sheet.
+  useEffect(() => setOpen(false), [pathname]);
 
   return (
     <>

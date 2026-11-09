@@ -5,7 +5,7 @@
  */
 import { haversineKm } from "@/lib/geo/corridor";
 import type { HelpPoint } from "@/lib/helpPoints";
-import type { OsmSupply, SupplyKind } from "@/lib/osm";
+import type { OsmPlace, SupplyKind } from "@/lib/osm";
 
 export type { SupplyKind };
 export type SupplyStatus = "available" | "out";
@@ -60,7 +60,7 @@ export const reportKey = (r: Pick<SupplyReport, "help_point_id" | "osm_ref">) =>
   r.help_point_id ? `hp:${r.help_point_id}` : `osm:${r.osm_ref}`;
 
 /** Rider-added fuel and ATMs plus OSM ones, without OSM copies of places riders already added. */
-export function mergeSupplies(helpPoints: readonly HelpPoint[], osm: readonly OsmSupply[]): RadarPoint[] {
+export function mergeSupplies(helpPoints: readonly HelpPoint[], osm: readonly OsmPlace[]): RadarPoint[] {
   const riders: RadarPoint[] = helpPoints
     .filter((p): p is HelpPoint & { kind: SupplyKind } => p.kind === "fuel" || p.kind === "atm")
     .map((p) => ({
@@ -76,6 +76,7 @@ export function mergeSupplies(helpPoints: readonly HelpPoint[], osm: readonly Os
       osmRef: null,
     }));
   const fromOsm: RadarPoint[] = osm
+    .filter((o): o is OsmPlace & { kind: SupplyKind } => o.kind === "fuel" || o.kind === "atm")
     .filter((o) => !riders.some((r) => r.kind === o.kind && haversineKm(r, o) < SAME_PLACE_KM))
     .map((o) => ({
       key: `osm:${o.ref}`,

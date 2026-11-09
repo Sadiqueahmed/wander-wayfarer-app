@@ -1,14 +1,14 @@
 /** The fuel and cash halves of the radar (P7.4): nearest three of each, with riders' latest reports. */
 import { useMemo } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { AlertTriangle, Banknote, Fuel, Globe, Navigation } from "lucide-react";
+import { AlertTriangle, Banknote, Fuel, Navigation } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TrustBadge } from "@/components/design";
 import { useAuth } from "@/hooks/useAuth";
 import { useHelpPoints } from "@/hooks/useHelpPoints";
-import { reportErrorMessage, useOsmSupplies, useReportSupply, useSupplyReports } from "@/hooks/useFuelCashSignal";
+import { reportErrorMessage, useOsmPlaces, useReportSupply, useSupplyReports } from "@/hooks/useFuelCashSignal";
 import {
   RADAR_MAX_KM,
   STATUS_TEXT,
@@ -22,6 +22,7 @@ import {
 import { timeAgo } from "@/lib/roadReports";
 import { mapsLink } from "@/lib/sos";
 import { cn } from "@/lib/utils";
+import OsmBadge from "./OsmBadge";
 
 type Point = { lat: number; lng: number };
 
@@ -33,14 +34,7 @@ const KINDS: { kind: SupplyKind; title: string; icon: typeof Fuel; none: string 
 const kmLabel = (km: number) => (km < 1 ? `${Math.max(10, Math.round(km * 100) * 10)} m` : km < 10 ? `${km.toFixed(1)} km` : `${Math.round(km)} km`);
 
 const SourceBadge = ({ source }: { source: RadarHit["source"] }) =>
-  source === "osm" ? (
-    <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-      <Globe className="h-3 w-3 shrink-0" aria-hidden="true" />
-      OpenStreetMap, unverified
-    </span>
-  ) : (
-    <TrustBadge status={source} />
-  );
+  source === "osm" ? <OsmBadge /> : <TrustBadge status={source} />;
 
 interface RowProps {
   hit: RadarHit;
@@ -104,7 +98,7 @@ const FuelCashRadar = ({ origin }: { origin: Point }) => {
   const { user } = useAuth();
   const { pathname } = useLocation();
   const helpPoints = useHelpPoints();
-  const osm = useOsmSupplies(origin);
+  const osm = useOsmPlaces(origin);
   const reports = useSupplyReports();
   const report = useReportSupply();
 
