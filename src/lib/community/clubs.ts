@@ -258,3 +258,12 @@ export function clubErrorMessage(error: { code?: string; message?: string } | nu
   if (error?.code === "23514") return "Something in the form is too long or not allowed. Check it and try again.";
   return fallback;
 }
+
+/** Club page tabs (P6.3), kept in `?tab=` so notifications can open Members or Events. */
+export const CLUB_TABS = ["events", "posts", "members", "about"] as const;
+export type ClubTab = (typeof CLUB_TABS)[number];
+
+export function readClubTab(value: string | null | undefined): ClubTab {
+  const v = (value ?? "").trim().toLowerCase();
+  return (CLUB_TABS as readonly string[]).includes(v) ? (v as ClubTab) : "events";
+}

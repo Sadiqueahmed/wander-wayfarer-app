@@ -4,7 +4,7 @@
  * summary to everyone; the rest is for members.
  */
 import { useMemo, useState } from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { CalendarPlus, CheckCircle2, Clock, Crown, Lock, Pencil, Shield, Trash2, UserMinus, Users } from "lucide-react";
@@ -54,6 +54,7 @@ import {
   clubDraftToRow,
   clubKindLabel,
   eventDraftToRow,
+  readClubTab,
   splitEvents,
   toLocalInput,
   type ClubDraft,
@@ -108,6 +109,14 @@ const CommunityDetail = () => {
   const { id = "" } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const location = useLocation();
+  const [params, setParams] = useSearchParams();
+  const tab = readClubTab(params.get("tab"));
+  const setTab = (next: string) => {
+    const q = new URLSearchParams(params);
+    if (next === "events") q.delete("tab");
+    else q.set("tab", next);
+    setParams(q, { replace: true });
+  };
   const { user } = useAuth();
   const userId = user?.id ?? null;
 
@@ -345,7 +354,7 @@ const CommunityDetail = () => {
               action={isPending ? undefined : { label: userId ? "Ask to join" : "Sign in to ask", onClick: onJoin }}
             />
           ) : (
-            <Tabs defaultValue="events">
+            <Tabs value={tab} onValueChange={setTab}>
               <TabsList className="mb-6 flex w-full justify-start overflow-x-auto sm:w-auto sm:inline-flex">
                 <TabsTrigger value="events">Events</TabsTrigger>
                 <TabsTrigger value="posts">Posts</TabsTrigger>
