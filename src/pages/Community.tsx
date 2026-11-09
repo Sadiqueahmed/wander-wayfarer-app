@@ -1,11 +1,11 @@
 /**
- * /community (P6.1): Feed · Rides & Trips · Clubs · Stories.
+ * /community (P6.1): Feed · Rides & Trips · Explorer Match (P6.4) · Clubs · Stories.
  * The tab lives in `?tab=` (feed has none) so each tab can be linked and survives a refresh.
  */
 import { useRef, useState, type KeyboardEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
-import { BookOpen, Bike, Compass, Plus, Users } from "lucide-react";
+import { BookOpen, Bike, Compass, Plus, Sparkles, Users } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
@@ -14,6 +14,7 @@ import HearthExpeditionFeed from "@/components/hearth/HearthExpeditionFeed";
 import HearthRidesHub from "@/components/hearth/HearthRidesHub";
 import CommunityClubs from "@/components/hearth/CommunityClubs";
 import CommunityStories from "@/components/hearth/CommunityStories";
+import ExplorerMatch from "@/components/hearth/ExplorerMatch";
 import HearthScoutModal from "@/components/hearth/HearthScoutModal";
 import { COMMUNITY_TABS, communityTabSearch, readCommunityTab, type CommunityTab } from "@/lib/community/tabs";
 import { cn } from "@/lib/utils";
@@ -23,6 +24,7 @@ const EASE: [number, number, number, number] = [0.25, 0.46, 0.45, 0.94];
 const ICONS: Record<CommunityTab, typeof Compass> = {
   feed: Compass,
   rides: Bike,
+  match: Sparkles,
   clubs: Users,
   stories: BookOpen,
 };
@@ -33,6 +35,7 @@ const GREETINGS = ["নমস্কাৰ", "Khublei", "ꯈꯨꯔꯨꯃꯖꯔꯤ
 const PANELS: Record<CommunityTab, () => JSX.Element> = {
   feed: HearthExpeditionFeed,
   rides: HearthRidesHub,
+  match: ExplorerMatch,
   clubs: CommunityClubs,
   stories: CommunityStories,
 };
