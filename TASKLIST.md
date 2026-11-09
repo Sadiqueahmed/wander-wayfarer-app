@@ -375,6 +375,23 @@
 - [ ] **P9.2 Pricing page and Pro paywall touchpoints.** SOS and safety are never gated.
 - [ ] **P9.3 Featured Host listings.**
 
+- [ ] **P9.5 Brand mark (logo).** The "T in an amber square" is a placeholder.
+  - **Concepts (done 2026-11-09):** three directions in `docs/brand/concepts/` (woven road, loom diamond, pin and thread), each as an app tile, paper tile and one-colour SVGs, checked at 16 px; preview page `docs/brand/concepts/preview.html`; rules in `docs/brand/README.md`.
+  - **Next:**
+    - You pick a direction (or a mix).
+    - Trademark and domain check for "TripWeave" (India first) before paying a designer.
+    - One-page designer brief (`docs/brand/BRIEF.md`).
+    - The designer returns:
+      - symbol + horizontal lockup, in colour, mono-dark and mono-light, as SVG masters;
+      - favicon (16/32 + SVG);
+      - PWA icons (192, 512, maskable);
+      - Apple touch icon;
+      - Android adaptive icon (foreground + background) for P11;
+      - OG image.
+  - **Wire-in (separate PR):**
+    - Header and footer logo, `public/icons/*`, `favicon.ico`, PWA manifest, OG/Twitter image, `SEO.tsx` defaults, README.
+    - Fix the logo link's `label-content-name-mismatch` (axe).
+
 ## Phase 10 — Production launch
 - [ ] **P10.1 Legal pages:** privacy, terms, community guidelines, cookie notice.
 - [ ] **P10.2 Sentry** (frontend and edge functions) and privacy-friendly analytics.
