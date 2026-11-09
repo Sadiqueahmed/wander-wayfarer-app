@@ -40,9 +40,9 @@ const CulturePage = lazy(() => import("./pages/CulturePage"));
 const Festivals = lazy(() => import("./pages/Festivals"));
 const Festival = lazy(() => import("./pages/Festival"));
 const StateGuide = lazy(() => import("./pages/StateGuide"));
-const Guides = lazy(() => import("./pages/Guides"));
-const GuideDetail = lazy(() => import("./pages/GuideDetail"));
-const WriteGuide = lazy(() => import("./pages/WriteGuide"));
+const Stories = lazy(() => import("./pages/Stories"));
+const Story = lazy(() => import("./pages/Story"));
+const WriteStory = lazy(() => import("./pages/WriteStory"));
 const Community = lazy(() => import("./pages/Community"));
 const AuthPage = lazy(() => import("./pages/AuthPage"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
@@ -135,9 +135,12 @@ const App = () => {
               <Route path="/cultures/:slug" element={<CulturePage />} />
               <Route path="/festivals" element={<Festivals />} />
               <Route path="/festivals/:slug" element={<Festival />} />
-              <Route path="/guides" element={<Guides />} />
-              <Route path="/guides/write" element={<ProtectedRoute><WriteGuide /></ProtectedRoute>} />
-              <Route path="/guides/:slug" element={<GuideDetail />} />
+              <Route path="/stories" element={<Stories />} />
+              <Route path="/stories/write" element={<ProtectedRoute><WriteStory /></ProtectedRoute>} />
+              <Route path="/stories/:slug" element={<Story />} />
+              <Route path="/guides" element={<Redirect to="/stories" />} />
+              <Route path="/guides/write" element={<Redirect to="/stories/write" />} />
+              <Route path="/guides/:slug" element={<Redirect to="/stories/:slug" />} />
               <Route path="/community" element={<Community />} />
               <Route path="/community/post/:id" element={<CommunityPost />} />
               <Route path="/community/:id" element={<CommunityDetail />} />

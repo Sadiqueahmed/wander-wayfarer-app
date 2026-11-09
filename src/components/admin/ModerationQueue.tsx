@@ -103,7 +103,7 @@ function useModerationAction() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin", "moderation"] });
       // Removed content disappears from public lists too.
-      for (const key of ["community-posts", "post-comments", "club", "clubs", "listing-reviews", "explore", "place"]) {
+      for (const key of ["community-posts", "post-comments", "club", "clubs", "listing-reviews", "explore", "place", "stories"]) {
         qc.invalidateQueries({ queryKey: [key] });
       }
     },

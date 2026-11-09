@@ -4,7 +4,7 @@
  * this file holds the labels, the error wording and the queue grouping.
  */
 
-export const REPORT_TARGETS = ["post", "comment", "user", "club", "event", "review", "place", "message"] as const;
+export const REPORT_TARGETS = ["post", "comment", "user", "club", "event", "review", "place", "message", "story"] as const;
 export type ReportTarget = (typeof REPORT_TARGETS)[number];
 
 export const REPORT_REASONS = ["spam", "harassment", "hate", "sexual", "violence", "scam", "false_info", "other"] as const;
@@ -31,6 +31,7 @@ export const TARGET_LABELS: Record<ReportTarget, string> = {
   review: "review",
   place: "place",
   message: "message",
+  story: "story",
 };
 
 export const DETAILS_MAX = 1000;
