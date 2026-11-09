@@ -1357,6 +1357,51 @@ export type Database = {
           },
         ]
       }
+      live_checkins: {
+        Row: {
+          created_at: string
+          id: string
+          lat: number | null
+          lng: number | null
+          ride_id: string
+          text: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          lat?: number | null
+          lng?: number | null
+          ride_id: string
+          text: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          lat?: number | null
+          lng?: number | null
+          ride_id?: string
+          text?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "live_checkins_ride_id_fkey"
+            columns: ["ride_id"]
+            isOneToOne: false
+            referencedRelation: "live_rides"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "live_checkins_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       live_positions: {
         Row: {
           accuracy_m: number | null
@@ -1404,6 +1449,41 @@ export type Database = {
           },
           {
             foreignKeyName: "live_positions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      live_watch_links: {
+        Row: {
+          created_at: string
+          id: string
+          label: string
+          revoked_at: string | null
+          token: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          label: string
+          revoked_at?: string | null
+          token: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          label?: string
+          revoked_at?: string | null
+          token?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "live_watch_links_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
@@ -3299,6 +3379,13 @@ export type Database = {
         Args: { end_date: string; start_date: string }
         Returns: string
       }
+      add_live_checkin: {
+        Args: { p_lat?: number; p_lng?: number; p_ride: string; p_text: string }
+        Returns: string
+      }
+      create_watch_link: { Args: { p_label: string }; Returns: string }
+      get_live_watch: { Args: { p_token: string }; Returns: Json }
+      revoke_watch_link: { Args: { p_id: string }; Returns: undefined }
       end_live_ride: { Args: { p_ride: string }; Returns: undefined }
       is_live_ride_member: { Args: { p_ride: string }; Returns: boolean }
       join_live_ride: { Args: { p_code: string }; Returns: string }

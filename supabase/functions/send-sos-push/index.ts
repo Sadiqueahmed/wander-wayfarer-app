@@ -213,6 +213,24 @@ async function sendWebPush(
   }
 }
 
+/** Other members of the user's active live ride (P7.6a), if any. */
+async function liveRideMates(supabase: any, userId: string): Promise<string[]> {
+  const { data: mine } = await supabase.from("live_ride_members").select("ride_id").eq("user_id", userId);
+  const rideIds = (mine || []).map((m: any) => m.ride_id);
+  if (rideIds.length === 0) return [];
+  const since = new Date(Date.now() - 12 * 3600_000).toISOString();
+  const { data: active } = await supabase
+    .from("live_rides")
+    .select("id")
+    .in("id", rideIds)
+    .eq("status", "active")
+    .gt("last_activity_at", since);
+  const activeIds = (active || []).map((r: any) => r.id);
+  if (activeIds.length === 0) return [];
+  const { data: mates } = await supabase.from("live_ride_members").select("user_id").in("ride_id", activeIds).neq("user_id", userId);
+  return [...new Set<string>((mates || []).map((m: any) => m.user_id))];
+}
+
 const SOS_RADIUS_KM = 50;
 const SOS_MAX_AGE_MIN = 30; // only broadcast for a freshly created SOS
 const SOS_COOLDOWN_MIN = 10; // at most one broadcast per user per 10 minutes
@@ -289,6 +307,15 @@ Deno.serve(guarded({ fn: 'send-sos-push', auth: 'public' }, async (req) => {
       throw logError;
     }
 
+    // 5. The sender's live-ride group first (P7.6b), wherever they are: they're
+    //    the people riding with them. Then riders nearby who aren't in the group.
+    const groupIds = await liveRideMates(supabase, user.id);
+
+    const { data: groupSubs, error: groupError } = groupIds.length
+      ? await supabase.from("push_subscriptions").select("user_id, endpoint, p256dh, auth").in("user_id", groupIds)
+      : { data: [], error: null };
+    if (groupError) throw groupError;
+
     const { data: subscriptions, error } = await supabase
       .from("push_subscriptions")
       .select("user_id, endpoint, p256dh, auth, lat, lng")
@@ -296,8 +323,10 @@ Deno.serve(guarded({ fn: 'send-sos-push', auth: 'public' }, async (req) => {
       .not("lng", "is", null);
     if (error) throw error;
 
+    const inGroup = new Set(groupIds);
     const nearby = (subscriptions || []).filter((sub: any) =>
       sub.user_id !== user.id &&
+      !inGroup.has(sub.user_id) &&
       haversineKm(sos.lat, sos.lng, sub.lat, sub.lng) <= SOS_RADIUS_KM
     );
 
@@ -314,6 +343,25 @@ Deno.serve(guarded({ fn: 'send-sos-push', auth: 'public' }, async (req) => {
     });
 
     let sent = 0;
+    if ((groupSubs || []).length > 0) {
+      const { data: me } = await supabase.from("profiles").select("full_name").eq("user_id", user.id).maybeSingle();
+      const first = (me?.full_name || "").trim().split(/\s+/)[0] || "A rider";
+      const groupPayload = JSON.stringify({
+        title: `SOS from your group: ${first}`,
+        body: `${typeLabels[sos.sos_type] || "Needs help"}${message ? `: ${message}` : ""}`,
+        data: { url: "/road/ride", lat: sos.lat, lng: sos.lng, type: "sos" },
+      });
+      for (const sub of groupSubs || []) {
+        const ok = await sendWebPush(
+          { endpoint: sub.endpoint, p256dh: sub.p256dh, auth: sub.auth },
+          groupPayload,
+          VAPID_PUBLIC_KEY,
+          VAPID_PRIVATE_KEY,
+          "mailto:sos@tripweave.app"
+        );
+        if (ok) sent++;
+      }
+    }
     for (const sub of nearby) {
       const ok = await sendWebPush(
         { endpoint: sub.endpoint, p256dh: sub.p256dh, auth: sub.auth },

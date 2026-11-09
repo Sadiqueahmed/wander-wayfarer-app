@@ -224,6 +224,8 @@ export default function RealtimeProvider() {
         () => invalidate("live-ride"))
       .on("postgres_changes", { event: "*", schema: "public", table: "live_rides" },
         () => invalidate("live-ride"))
+      .on("postgres_changes", { event: "*", schema: "public", table: "live_checkins" },
+        () => invalidate("live-ride"))
 
       .subscribe((status) => {
         setConnected(status === "SUBSCRIBED");

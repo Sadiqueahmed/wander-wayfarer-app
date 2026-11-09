@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/useAuth";
+import { useSosRequests } from "@/hooks/useSosRequests";
 import {
   useCurrentLiveRideId,
   useJoinLiveRide,
@@ -158,6 +159,7 @@ const RiderRow = ({ r }: { r: RiderState }) => (
       <p className="truncate font-medium text-foreground">
         {r.name}
         {r.isMe && <span className="text-muted-foreground"> (you)</span>}
+        {r.sos && <span className="ml-1.5 rounded-full bg-danger px-2 py-0.5 text-xs font-semibold text-danger-foreground">SOS</span>}
         {r.isSweep && <span className="ml-1.5 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">Sweep</span>}
         {r.isOwner && <span className="ml-1.5 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">Started it</span>}
       </p>
@@ -184,6 +186,10 @@ const InRide = ({ rideId, userId, fix, online, tracking }: { rideId: string; use
   const leave = useLeaveLiveRide();
   const update = useUpdateLiveRide(rideId);
   const [confirmLeave, setConfirmLeave] = useState(false);
+  // Open SOS alerts (all riders); the group's own are flagged first (P7.6b).
+  const { sosQuery } = useSosRequests();
+  const sosKey = (sosQuery.data ?? []).map((x) => x.user_id).sort().join(",");
+  const sosIds = useMemo(() => new Set(sosKey ? sosKey.split(",") : []), [sosKey]);
   const [now, setNow] = useState(() => Date.now());
   useLivePublisher(ride.data ? rideId : null, fix, online, tracking);
 
@@ -197,9 +203,9 @@ const InRide = ({ rideId, userId, fix, online, tracking }: { rideId: string; use
   const states = useMemo(
     () =>
       r && members.data
-        ? riderStates({ members: members.data, positions: positions.data ?? [], route: r.route, me: userId, ownerId: r.ownerId, sweepId: r.sweepUserId, now })
+        ? riderStates({ members: members.data, positions: positions.data ?? [], route: r.route, me: userId, ownerId: r.ownerId, sweepId: r.sweepUserId, sosIds, now })
         : [],
-    [r, members.data, positions.data, userId, now],
+    [r, members.data, positions.data, userId, sosIds, now],
   );
   const alerts = useMemo(() => groupAlerts(states), [states]);
   const regroup = useMemo(() => (r ? r.regroupStops.map((i) => r.stops[i]).filter(Boolean) : []), [r]);
