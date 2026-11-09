@@ -22,10 +22,12 @@ import { invokeUserFunction } from "@/lib/aiAuth";
 
 interface PostCardProps {
   post: CommunityPost;
+  /** Open the comments straight away (the single-post page). */
+  defaultShowComments?: boolean;
 }
 
-const PostCard = ({ post }: PostCardProps) => {
-  const [showComments, setShowComments] = useState(false);
+const PostCard = ({ post, defaultShowComments = false }: PostCardProps) => {
+  const [showComments, setShowComments] = useState(defaultShowComments);
   const [showChat, setShowChat] = useState(false);
   const [tripInviteId, setTripInviteId] = useState<string | null>(null);
   const [joining, setJoining] = useState(false);

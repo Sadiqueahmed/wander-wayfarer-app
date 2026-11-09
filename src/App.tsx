@@ -22,6 +22,8 @@ import NortheastRedirect from "./components/routing/NortheastRedirect";
 const PlanTrip = lazy(() => import("./pages/PlanTrip"));
 const SharedTrip = lazy(() => import("./pages/SharedTrip"));
 const CommunityDetail = lazy(() => import("./pages/CommunityDetail"));
+const CommunityPost = lazy(() => import("./pages/CommunityPost"));
+const Notifications = lazy(() => import("./pages/Notifications"));
 const About = lazy(() => import("./pages/About"));
 const Explore = lazy(() => import("./pages/Explore"));
 const Place = lazy(() => import("./pages/Place"));
@@ -137,6 +139,7 @@ const App = () => {
               <Route path="/guides/write" element={<ProtectedRoute><WriteGuide /></ProtectedRoute>} />
               <Route path="/guides/:slug" element={<GuideDetail />} />
               <Route path="/community" element={<Community />} />
+              <Route path="/community/post/:id" element={<CommunityPost />} />
               <Route path="/community/:id" element={<CommunityDetail />} />
               <Route path="/auth" element={<AuthPage />} />
               <Route path="/reset-password" element={<ResetPassword />} />
@@ -149,6 +152,7 @@ const App = () => {
               {/* The vendor dashboard was retired in P5.3; hosts use /host (P5.4). */}
               <Route path="/vendor-dashboard" element={<Navigate to="/host" replace />} />
               <Route path="/reputation" element={<Navigate to="/community" replace />} />
+              <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
               <Route path="/saved" element={<ProtectedRoute><SavedPosts /></ProtectedRoute>} />
               <Route path="/admin" element={<AdminRoute><Admin /></AdminRoute>} />
               
