@@ -143,7 +143,7 @@ export type Database = {
           admin_name: string | null
           category: string
           city: string | null
-          community_type: string | null
+          community_type: string
           cover_image_url: string | null
           created_at: string
           creator_id: string
@@ -162,10 +162,10 @@ export type Database = {
           admin_name?: string | null
           category?: string
           city?: string | null
-          community_type?: string | null
+          community_type?: string
           cover_image_url?: string | null
           created_at?: string
-          creator_id: string
+          creator_id?: string
           description?: string | null
           formation_year?: number | null
           id?: string
@@ -181,7 +181,7 @@ export type Database = {
           admin_name?: string | null
           category?: string
           city?: string | null
-          community_type?: string | null
+          community_type?: string
           cover_image_url?: string | null
           created_at?: string
           creator_id?: string
@@ -195,17 +195,25 @@ export type Database = {
           rules?: string | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "communities_creator_id_fkey"
+            columns: ["creator_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
       }
       community_events: {
         Row: {
-          community_id: string | null
+          community_id: string
           cover_image_url: string | null
           created_at: string
           creator_id: string
           description: string | null
           end_date: string | null
-          event_date: string | null
+          event_date: string
           event_type: string
           id: string
           location: string | null
@@ -214,13 +222,13 @@ export type Database = {
           updated_at: string
         }
         Insert: {
-          community_id?: string | null
+          community_id: string
           cover_image_url?: string | null
           created_at?: string
-          creator_id: string
+          creator_id?: string
           description?: string | null
           end_date?: string | null
-          event_date?: string | null
+          event_date: string
           event_type?: string
           id?: string
           location?: string | null
@@ -229,13 +237,13 @@ export type Database = {
           updated_at?: string
         }
         Update: {
-          community_id?: string | null
+          community_id?: string
           cover_image_url?: string | null
           created_at?: string
           creator_id?: string
           description?: string | null
           end_date?: string | null
-          event_date?: string | null
+          event_date?: string
           event_type?: string
           id?: string
           location?: string | null
@@ -250,6 +258,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "communities"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "community_events_creator_id_fkey"
+            columns: ["creator_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
           },
         ]
       }
@@ -268,7 +283,7 @@ export type Database = {
           joined_at?: string
           role?: string
           status?: string
-          user_id: string
+          user_id?: string
         }
         Update: {
           community_id?: string
@@ -285,6 +300,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "communities"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "community_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
           },
         ]
       }
@@ -563,7 +585,7 @@ export type Database = {
           id?: string
           status?: string
           updated_at?: string
-          user_id: string
+          user_id?: string
         }
         Update: {
           created_at?: string
@@ -580,6 +602,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "community_events"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_rsvps_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
           },
         ]
       }
@@ -1159,6 +1188,7 @@ export type Database = {
           created_at: string
           id: string
           is_read: boolean
+          link: string | null
           post_id: string | null
           title: string
           type: string
@@ -1170,6 +1200,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_read?: boolean
+          link?: string | null
           post_id?: string | null
           title: string
           type?: string
@@ -1181,6 +1212,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_read?: boolean
+          link?: string | null
           post_id?: string | null
           title?: string
           type?: string
@@ -2803,6 +2835,26 @@ export type Database = {
       }
       is_community_moderator: {
         Args: { _community_id: string; _user_id: string }
+        Returns: boolean
+      }
+      is_club_admin: {
+        Args: { _community_id: string; _user_id: string }
+        Returns: boolean
+      }
+      is_club_member: {
+        Args: { _community_id: string; _user_id: string }
+        Returns: boolean
+      }
+      can_see_club: {
+        Args: { _community_id: string }
+        Returns: boolean
+      }
+      can_see_event: {
+        Args: { _event_id: string }
+        Returns: boolean
+      }
+      can_rsvp_event: {
+        Args: { _event_id: string }
         Returns: boolean
       }
       is_conversation_participant: {

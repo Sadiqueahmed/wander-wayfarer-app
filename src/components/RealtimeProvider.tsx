@@ -160,7 +160,7 @@ export default function RealtimeProvider() {
           "friend-requests-incoming", "friends", "friendship-status", "mutual-friends",
         ))
       .on("postgres_changes", { event: "*", schema: "public", table: "community_members" },
-        () => invalidate("communities", "community-members", "community-posts"))
+        () => invalidate("clubs", "club", "community-posts"))
       .on("postgres_changes", { event: "*", schema: "public", table: "conversations" },
         (p: any) => {
           const row = (p.new ?? p.old) as AnyRow;

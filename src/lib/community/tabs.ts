@@ -28,7 +28,7 @@ export interface ClubRow {
   id: string;
   name: string;
   category: string;
-  community_type: string | null;
+  community_type: string;
   city: string | null;
   description: string | null;
   cover_image_url: string | null;

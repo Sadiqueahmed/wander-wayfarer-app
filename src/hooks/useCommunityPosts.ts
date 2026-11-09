@@ -89,7 +89,7 @@ export function useCommunityPosts(
       if (user && userIds.length) {
         const [followsRes, myCommsRes, authorCommsRes] = await Promise.all([
           supabase.from("user_follows").select("following_id").eq("follower_id", user.id).in("following_id", userIds as string[]),
-          supabase.from("community_members").select("community_id").eq("user_id", user.id),
+          supabase.from("community_members").select("community_id").eq("user_id", user.id).eq("status", "approved"),
           supabase.from("community_members").select("user_id, community_id").in("user_id", userIds as string[]),
         ]);
         followingSet = new Set((followsRes.data || []).map((f) => f.following_id));
