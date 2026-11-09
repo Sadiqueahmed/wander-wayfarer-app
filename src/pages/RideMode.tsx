@@ -37,6 +37,8 @@ import OsmBadge from "@/components/road/OsmBadge";
 import { useHelpPoints } from "@/hooks/useHelpPoints";
 import { useOsmPlaces, useSupplyReports } from "@/hooks/useFuelCashSignal";
 import { useOnline } from "@/hooks/useOnline";
+import { buzz } from "@/lib/native/haptics";
+import { isNative } from "@/lib/native/platform";
 import { useRideData, useRideNetworkReports, useSaveRideData, useSavedTrips, useTripLine, type SaveProgress } from "@/hooks/useRideData";
 import { useRideTracking } from "@/hooks/useRideTracking";
 import { useAuth } from "@/hooks/useAuth";
@@ -330,7 +332,9 @@ const RideMode = () => {
                 ? "Finding you…"
                 : status === "denied"
                   ? "Location is blocked"
-                  : "Location isn't available"}
+                  : status === "off"
+                    ? "Location is off"
+                    : "Location isn't available"}
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-muted-foreground">
             <MonitorSmartphone className="h-3.5 w-3.5" aria-hidden="true" />
@@ -347,11 +351,15 @@ const RideMode = () => {
           )}
         </div>
 
-        {(status === "denied" || status === "unavailable") && (
+        {(status === "denied" || status === "off" || status === "unavailable") && (
           <p className="rounded-2xl border border-danger/30 bg-danger/5 p-3 text-sm text-foreground">
             {status === "denied"
-              ? "Ride Mode needs your location to know what's ahead. Allow location for this site in your browser settings, then reopen Ride Mode."
-              : "Your phone isn't giving a location right now. Check that location is on. SOS and 112 still work."}
+              ? isNative()
+                ? "Ride Mode needs your location to know what's ahead. Allow location for TripWeave in your phone's settings, then reopen Ride Mode."
+                : "Ride Mode needs your location to know what's ahead. Allow location for this site in your browser settings, then reopen Ride Mode."
+              : status === "off"
+                ? "Location is turned off on your phone. Turn it on, then reopen Ride Mode. SOS and 112 still work."
+                : "Your phone isn't giving a location right now. Check that location is on. SOS and 112 still work."}
           </p>
         )}
 
@@ -359,7 +367,10 @@ const RideMode = () => {
         <div className="grid grid-cols-2 gap-3">
           <Button
             type="button"
-            onClick={() => setSosOpen(true)}
+            onClick={() => {
+              buzz("tap");
+              setSosOpen(true);
+            }}
             className="h-20 rounded-3xl bg-danger text-xl font-bold text-danger-foreground hover:bg-danger/90"
           >
             <Siren className="h-7 w-7" aria-hidden="true" />

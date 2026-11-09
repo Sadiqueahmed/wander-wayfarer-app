@@ -3,7 +3,7 @@
  * Reads only from IndexedDB, and the page is precached by the service worker,
  * so it works with zero signal.
  */
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import Header from "@/components/Header";
 import SEO from "@/components/SEO";
+import { useOnline } from "@/hooks/useOnline";
 import { deletePack, getPack, listPacks } from "@/lib/offline/store";
 import type { OfflinePack, OfflinePackSummary, PackAlert, PackStop } from "@/lib/offline/pack";
 import { downloadGpx, gpxFilename } from "@/lib/route-intel/gpx";
@@ -39,17 +40,6 @@ const fmtKm = (km: number) => `${Math.round(km).toLocaleString("en-IN")} km`;
 const fmtSaved = (iso: string) =>
   new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 const telDigits = (p: string) => p.replace(/[^0-9+]/g, "");
-
-/* ─── Online status ─── */
-const subscribeOnline = (cb: () => void) => {
-  window.addEventListener("online", cb);
-  window.addEventListener("offline", cb);
-  return () => {
-    window.removeEventListener("online", cb);
-    window.removeEventListener("offline", cb);
-  };
-};
-const useOnline = () => useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true);
 
 /* ─── Route sketch (drawn from the saved geometry; no map tiles needed) ─── */
 function RouteSketch({ sketch, stops }: { sketch: OfflinePack["sketch"]; stops: PackStop[] }) {

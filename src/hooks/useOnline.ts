@@ -1,17 +1,10 @@
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
+import { isOnline, onNetworkChange } from "@/lib/native/network";
 
-/** Whether the browser thinks it's online (a hint: "online" can still mean no data). */
+/**
+ * Whether the phone thinks it's online (a hint: "online" can still mean no
+ * data). In the Android app this comes from the Network plugin (P11.1).
+ */
 export function useOnline() {
-  const [online, setOnline] = useState(() => (typeof navigator === "undefined" ? true : navigator.onLine));
-  useEffect(() => {
-    const on = () => setOnline(true);
-    const off = () => setOnline(false);
-    window.addEventListener("online", on);
-    window.addEventListener("offline", off);
-    return () => {
-      window.removeEventListener("online", on);
-      window.removeEventListener("offline", off);
-    };
-  }, []);
-  return online;
+  return useSyncExternalStore(onNetworkChange, isOnline, () => true);
 }

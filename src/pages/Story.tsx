@@ -2,6 +2,7 @@
  * /stories/:slug (P6.6): one story. Like, share, report; the author edits or
  * deletes it; admins can feature it. Drafts are visible only to their author.
  */
+import { publicOrigin } from "@/lib/native/platform";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -54,7 +55,7 @@ const Story = () => {
 
   const share = async () => {
     if (!story) return;
-    const url = `${window.location.origin}/stories/${story.slug}`;
+    const url = `${publicOrigin()}/stories/${story.slug}`;
     try {
       if (navigator.share) await navigator.share({ title: story.title, text: story.excerpt ?? undefined, url });
       else {
@@ -126,7 +127,7 @@ const Story = () => {
         description={story.excerpt ?? story.content.slice(0, 155)}
         image={story.cover_image ?? undefined}
         type="article"
-        canonical={`${window.location.origin}/stories/${story.slug}`}
+        canonical={`${publicOrigin()}/stories/${story.slug}`}
         jsonLd={{
           "@context": "https://schema.org",
           "@type": "Article",

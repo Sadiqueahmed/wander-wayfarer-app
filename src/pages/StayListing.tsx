@@ -5,6 +5,7 @@
  * Contact (call, WhatsApp) goes straight to the host and only opens once the
  * listing is verified. Pending listings are visible only to whoever added them.
  */
+import { publicOrigin } from "@/lib/native/platform";
 import { lazy, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { AlertTriangle, BadgeCheck, History, Home, Info, MapPin, MapPinOff, MessageCircle, Navigation, Pencil, Phone, Share2, ShieldCheck, Star } from "lucide-react";
@@ -119,7 +120,7 @@ function ListingView({ stay }: { stay: Stay }) {
   const lngLat: [number, number] | null =
     stay.latitude != null && stay.longitude != null ? [stay.longitude, stay.latitude] : null;
   const price = formatPriceRange(stay.price_min, stay.price_max);
-  const canonical = `${window.location.origin}${listingPath(stay)}`;
+  const canonical = `${publicOrigin()}${listingPath(stay)}`;
   const guide = guideForState(stay.state);
 
   const { stays } = useStays();

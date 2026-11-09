@@ -6,12 +6,13 @@
  * watch page explains before it alarms: it only suggests calling for help
  * after a long silence, and always says the rider may simply have no signal.
  */
+import { publicOrigin } from "@/lib/native/platform";
 import { durationText } from "@/lib/liveRide";
 
 /** Mirrors live_watch_links.token. */
 export const WATCH_TOKEN_RE = /^[0-9a-f]{40}$/;
 
-export const watchLink = (token: string, origin = typeof window === "undefined" ? "https://tripweave.netlify.app" : window.location.origin) =>
+export const watchLink = (token: string, origin = publicOrigin()) =>
   `${origin}/watch/${token}`;
 
 export const LABEL_MAX = 40;

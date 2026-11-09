@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { locateForSos } from "@/lib/sos";
+import { locationAllowed } from "@/lib/native/geo";
 
 export type Here = { lat: number; lng: number } | null;
 
@@ -21,12 +22,9 @@ export function useQuietLocation(): [Here, () => void, boolean] {
   }, []);
   useEffect(() => {
     let cancelled = false;
-    navigator.permissions
-      ?.query({ name: "geolocation" as PermissionName })
-      .then((status) => {
-        if (!cancelled && status.state === "granted") locate();
-      })
-      .catch(() => {});
+    void locationAllowed().then((allowed) => {
+      if (!cancelled && allowed) locate();
+    });
     return () => {
       cancelled = true;
     };

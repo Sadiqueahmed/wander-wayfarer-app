@@ -600,6 +600,18 @@
 ## Phase 11 — Android riding app (built right after Phase 7)
 The website is for planning, discovery, stays and community; the app is the riding companion. Same codebase (Capacitor), with native plugins only where the web can't reach. Navigation stays a hand-off to Google Maps: the app shows what Google doesn't (your group, hazards, fuel, signal, ILP gates). Not planned: voice or walkie-talkie, Bluetooth or mesh between phones, and crash detection (false alarms; maybe later, carefully). Agreed 2026-11-09.
 - [ ] **P11.1 Capacitor Android build** with the Geolocation, Camera, Network and Haptics plugins wired.
+  - **Code done 2026-11-10; not ticked until the app has been built and run on a phone** (this Mac has no Android SDK yet).
+  - **Android project** (`android/`, `@capacitor/android` 8.6, target SDK 36, min SDK 24): permissions for fine and coarse location, camera, network state and vibrate. No `READ_MEDIA_IMAGES` (Play restricts it; the photo picker needs none) and no background location (P11.2).
+  - **One native layer, `src/lib/native/`** (tested): `geo.ts` (`getPosition`, `watchPosition`, `locationAllowed`; plugin error codes mapped to `denied`/`off`/`timeout`/`unavailable`), `network.ts` (`isOnline`, `onNetworkChange`), `haptics.ts` (`buzz`) and `platform.ts` (`isNative`, `publicOrigin`). In the app they use the plugins; on the website, the browser APIs as before.
+  - **Moved onto it:** Ride Mode tracking, SOS and every "use my location" (planner, location picker, help points, signal and incident reports); the offline banner, the offline trips page, the offline queue, `RealtimeProvider` and Ride Mode's offline state; the gap-alert buzz. New: a buzz when an SOS goes out and on Ride Mode's SOS button, and a "location is off" state in Ride Mode and SOS.
+  - **Found and fixed for the app:**
+    - Links that leave the phone used the page's origin, which in the app is `https://localhost`: Tell home links, Ride together invites, trip shares, the PDF's QR code, post and story shares and the sign-up email would all have been dead. They now use `publicOrigin()` (the public site, or `VITE_PUBLIC_SITE_URL`).
+    - The Android WebView has no screen Wake Lock, so Ride Mode keeps the screen on with `@capacitor-community/keep-awake`.
+    - No service worker in the app (its files ship inside it; a cached copy could outlive an app update).
+    - Google and Facebook sign-in are hidden in the app: Google refuses sign-in inside a WebView, and OAuth needs deep links to come back to the app. Email sign-in works.
+  - Checked: typecheck, lint (0 errors) and the build pass, 416 tests pass (16 new), and `cap add android` / sync find all five plugins.
+  - Not checked: building the APK and running it on a phone (no Android SDK here): the permission dialogs, GPS in Ride Mode, network changes, haptics, keep-awake, and how the edge-to-edge layout and safe areas look on Android 15+.
+  - Follow-ups: deep links (App Links) for OAuth and for opening `/watch/…` and `/ride/join/…` in the app; the app icon and splash screen (P11.6); the Android back button closing open sheets before leaving a page.
 - [ ] **P11.2 Background location** (a foreground service with its ongoing notification) for Live ride and "Tell home", with battery-aware intervals. Play reviews background location, so the store listing must justify it.
 - [ ] **P11.3 FCM push:** group alerts (gaps, stops, regroup) and SOS to the group first.
 - [ ] **P11.4 Offline map tiles** for trips saved for offline, so the group map and Ride Mode have a map with no signal.

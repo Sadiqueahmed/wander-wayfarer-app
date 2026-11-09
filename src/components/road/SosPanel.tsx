@@ -18,6 +18,7 @@ import { Textarea } from "@/components/ui/textarea";
 import SosChatThread from "@/components/SosChatThread";
 import { useAuth } from "@/hooks/useAuth";
 import { useOnline } from "@/hooks/useOnline";
+import { buzz } from "@/lib/native/haptics";
 import { useMySos } from "@/hooks/useMySos";
 import {
   DEFAULT_SOS_TYPE,
@@ -114,6 +115,7 @@ const SosPanel = ({ active = true, className }: SosPanelProps) => {
       const { lat, lng } = await locateForSos();
       setLocating(false);
       await send.mutateAsync({ lat, lng, sos_type: type, message: note });
+      buzz("sos");
       setNote("");
       setType(DEFAULT_SOS_TYPE);
     } catch (e) {

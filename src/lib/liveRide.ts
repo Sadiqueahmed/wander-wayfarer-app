@@ -8,6 +8,7 @@
  *    so "stopped" comes from `moved_at`, not from a trail.
  *  - Every position has an age; with no signal, the group sees "last seen".
  */
+import { publicOrigin } from "@/lib/native/platform";
 import { haversineKm, projectOntoRoute } from "@/lib/geo/corridor";
 import type { LatLng } from "@/types";
 
@@ -205,7 +206,7 @@ export function shouldSend(last: { at: number; lat: number; lng: number } | null
 }
 
 /** The invite link for a ride code. */
-export const joinLink = (code: string, origin = typeof window === "undefined" ? "https://tripweave.netlify.app" : window.location.origin) =>
+export const joinLink = (code: string, origin = publicOrigin()) =>
   `${origin}/ride/join/${code}`;
 
 /** Join codes: 6 characters without look-alikes (no I, O, 0, 1). Mirrors live_rides.join_code. */
