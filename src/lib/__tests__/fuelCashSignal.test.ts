@@ -1,4 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+// offlineQueue imports the Supabase client, which needs localStorage (absent in CI's Node).
+vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
 import { overpassQuery, parseOverpass, snapCenter } from "@/lib/osm";
 import { latestReports, mergeSupplies, nearest } from "@/lib/fuelCash";
 import { agreementText, summarizeCoverage } from "@/lib/network";
