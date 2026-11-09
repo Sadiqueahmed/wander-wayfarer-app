@@ -451,8 +451,33 @@
   - Checked: typecheck, lint, 334 tests (6 new) and the build all pass. Browser, with mocked data: `/road` help points signed out and signed in (an approved number, your own pending number, the confirm button) and the add page, at 1366px and 375px, with no sideways scroll and no console errors. The add form was submitted end to end with the inserts intercepted.
   - Not checked against the real database: the migration's triggers and policies.
   - Follow-ups: help points on the planner map and in the survival PDF along the route; "still here?" and corrections; reporting a bad point goes through admin removal until P6.5. P7.4 (Fuel & Cash radar) builds on this data; decide there whether to also show OpenStreetMap fuel, ATMs and hospitals, credited and live (not copied in).
-- [ ] **P7.4 Fuel & Cash radar** and network coverage reports.
+- [x] **P7.4 Fuel & Cash radar** and network coverage reports. Done 2026-11-09.
+  - **"Fuel, cash and signal" on `/road`** (`components/road/FuelCashSignal.tsx`, new jump chip), between Road conditions and help points. It works around "you" (automatic if location is already allowed, otherwise "Use my location") or a town searched with the planner's place search ("Check another town").
+  - **Fuel and Cash (ATMs)** (`FuelCashRadar.tsx`): the nearest 3 of each within 60 km, with distance, trust badge, the latest rider report from the last 24 h ("Had fuel · 2 h ago", "Out of cash or not working · 30 min ago"), Directions, and for signed-in riders "Had fuel / No fuel" or "Gave cash / No cash". If nothing is known within 60 km, it says so and tells riders to fill up or carry cash.
+  - **OpenStreetMap, decided here:** fuel stations and ATMs (including banks tagged with an ATM) come live from the Overpass API and are never stored. They're credited on the page and badged "OpenStreetMap, unverified". The query point is snapped to a ~5 km grid and cached for 6 h, so Overpass only ever sees that grid point. The fallback mirror is `maps.mail.ru`, because kumi.systems and private.coffee timed out. An OSM point within 150 m of a rider-added point of the same kind is treated as a duplicate and hidden. Sorting is by whole km, then trust (verified, community, OSM). If Overpass fails, only rider points show, with a note. Live check: Tezpur has 17 fuel stations and 10 ATMs in OSM, Tawang has 1 and 3, so rider data matters most in the hills.
+  - **Phone signal within 5 km** (`SignalReports.tsx`): per carrier (Jio, Airtel, BSNL, Vi), the newest report from the last 180 days, its age, and how many reports agree. "Report signal where you are now" (carrier, then calls and data / calls only / no signal) always uses GPS, not the town searched.
+  - **Works offline:** both kinds of report go to `offlineQueue` when there's no connection and send on reconnect, since "no signal" is exactly when riders report. The report mutations use `networkMode: "always"`, because React Query had been pausing them offline.
+  - **Offline queue fix:** a queued insert the server refuses (22xxx, 23xxx, 54xxx, P0001) is now dropped and logged instead of being retried forever.
+  - **Migration `20261117120000_fuel_cash_signal.sql`:** `supply_reports` (a help point **or** an OSM ref, fuel/atm, available/out) and `network_reports` (carrier, signal, lat/lng).
+    - Both are public to read without the reporter's id (column grants). Only signed-in riders insert, and only admins delete.
+    - The triggers set the reporter, clamp `observed_at` to the last 2 days (for queued reports), allow 30 of each per rider per day, and replace the rider's own recent report on the same place (6 h). They also check that a help point's kind matches.
+    - Signal pins are rounded to ~100 m and must be inside the Northeast.
+  - Checked: typecheck, lint (0 errors) and the build pass, and 342 tests pass (8 new). In the browser, with mocked Supabase and Overpass, at 1366px and 375px: signed out, signed in, OSM down, no location then town search, the report posts, and the offline queue. No sideways scroll, no console errors besides the mocked 504s.
+  - Migration applied 2026-11-09. Checked live: both tables are readable without signing in, `user_id` is hidden (permission denied), and inserts without signing in are refused. Not tried live: a signed-in insert through the triggers (no test account).
+  - Follow-ups: fuel along a planned route needs stored route geometry (as with P7.2). Show fuel and cash on the planner map and in Ride Mode (P7.5). If traffic grows, move Overpass behind a cached edge function to stay inside its fair-use limits.
+- [ ] **P7.4b OpenStreetMap help points:** hospitals, clinics, mechanics and tyre shops from OSM in help points, plus a "Who fixed it?" prompt. Agreed 2026-11-09.
+  - Add `amenity=hospital|clinic` and `shop=motorcycle_repair|car_repair|tyres` to the same grid-cell Overpass query (`lib/osm.ts`), so there are no extra requests. Badge them "OpenStreetMap, unverified", show `emergency=yes`, dedupe against rider points within 150 m, and keep the current sort by distance.
+  - **Only places in India:** around Tawang, OSM returns hospitals across the border in Bhutan.
+  - **No phone numbers from OSM** (as in P7.3, a number shows only once an admin has checked it). Directions only, with 112/108 on top.
+  - When a "Breakdown" or "Flat tyre" SOS is closed, ask "Who fixed it? Add them" (`/road/help/add?kind=mechanic`).
+  - Why: a live check (2026-11-09) found Shillong has 35 hospitals and 19 clinics in OSM but only 6 repair or tyre shops, and Tawang none. Mechanics need seeded and rider data; seeding them from the user's list is a separate data task.
 - [ ] **P7.5 Ride Mode:** a big-button, offline-first screen.
+  - Scope agreed 2026-11-09:
+    - **Follows the rider live while it's open** (`watchPosition` plus a screen wake lock). It reuses the locate logic in `useQuietLocation` and `mergeSupplies` / `nearest` from `lib/fuelCash.ts`. No background tracking on the web; that waits for P11.2. `/road` and home keep a one-off location.
+    - **"Next fuel / next ATM / signal ahead":** what's in the direction of travel, not just nearby. The direction comes from recent GPS fixes (a cone filter) until trips store their routes. It refreshes every ~1 km or when the rider crosses an OSM grid cell, not on every fix.
+    - **"Save for this trip":** before setting off, cache the OSM grid cells, help points and signal reports along the trip, so "ahead" works with no signal.
+    - **Privacy as now:** only the snapped ~5 km point goes to OpenStreetMap, and the rider's movement is never stored.
+    - Also: the P7.1 follow-up (`useSosRequests` opens a second realtime channel) and deciding whether the planner's "Drop SOS Beacon" stays.
 - [ ] **P7.6 "Tell home"** live trip sharing for family.
 
 ## Phase 8 — Profile (`/me`)
