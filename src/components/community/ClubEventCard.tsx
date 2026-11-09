@@ -3,6 +3,7 @@
  */
 import { Bike, CalendarDays, Check, MapPin, Pencil, Star, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import ModerationMenu from "@/components/moderation/ModerationMenu";
 import type { ClubEvent } from "@/hooks/useClub";
 import {
   countRsvps,
@@ -53,11 +54,20 @@ const ClubEventCard = ({ event, userId, onSignIn, canManage, busy, onRsvp, onEdi
         </div>
 
         <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-2">
           <p className="mb-1 inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
             {event.event_type === "ride" && <Bike className="h-3 w-3" aria-hidden="true" />}
             {eventTypeLabel(event.event_type)}
             {over && <span className="text-muted-foreground"> · Over</span>}
           </p>
+            <ModerationMenu
+              targetType="event"
+              targetId={event.id}
+              ownerId={event.creator_id}
+              ownerName={event.creator?.full_name}
+              className="-mr-2 -mt-1.5"
+            />
+          </div>
           <h3 className="font-display text-xl leading-snug text-foreground">{event.title}</h3>
           <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
             <li className="flex items-start gap-1.5">

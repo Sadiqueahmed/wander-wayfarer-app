@@ -8,7 +8,7 @@ export interface NotificationLike {
   created_at: string;
 }
 
-export type NotificationKind = "comment" | "mention" | "post" | "friend" | "trip" | "club" | "event" | "host" | "review" | "other";
+export type NotificationKind = "comment" | "mention" | "post" | "friend" | "trip" | "club" | "event" | "host" | "review" | "safety" | "other";
 
 const KINDS: Record<string, NotificationKind> = {
   comment: "comment",
@@ -25,6 +25,7 @@ const KINDS: Record<string, NotificationKind> = {
   enquiry: "host",
   review: "review",
   "review-reply": "review",
+  "report-actioned": "safety",
 };
 
 export function notificationKind(type: string): NotificationKind {

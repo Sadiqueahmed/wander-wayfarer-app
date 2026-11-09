@@ -16,6 +16,9 @@ import {
 } from "lucide-react";
 import { useConversations, useDirectMessages, useGetOrCreateConversation } from "@/hooks/useDirectMessages";
 import { formatDistanceToNow } from "date-fns";
+import { toast } from "sonner";
+import ModerationMenu from "@/components/moderation/ModerationMenu";
+import { useBlockUser, useIsBlocked } from "@/hooks/useModeration";
 
 const Messages = () => {
   const navigate = useNavigate();
@@ -57,13 +60,27 @@ const Messages = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
+  const activeConvo = conversations.find((c) => c.id === activeConvoId);
+  const otherId = activeConvo?.other_user?.user_id ?? null;
+  const otherName = activeConvo?.other_user?.full_name || "Traveller";
+  const iBlocked = useIsBlocked(otherId);
+  const unblock = useBlockUser();
+
   const handleSend = () => {
-    if (!messageInput.trim()) return;
-    sendMessage.mutate(messageInput);
+    if (!messageInput.trim() || iBlocked) return;
+    const text = messageInput;
+    sendMessage.mutate(text, {
+      onError: (err) => {
+        setMessageInput(text);
+        toast.error(
+          (err as { code?: string })?.code === "42501"
+            ? "This message can't be sent. You may no longer be able to message each other."
+            : "Couldn't send. Please try again.",
+        );
+      },
+    });
     setMessageInput("");
   };
-
-  const activeConvo = conversations.find((c) => c.id === activeConvoId);
 
   const filteredConversations = searchTerm
     ? conversations.filter((c) =>
@@ -309,6 +326,16 @@ const Messages = () => {
                       </div>
                     </button>
                   )}
+                  {activeConvo && otherId && (
+                    <ModerationMenu
+                      targetType="user"
+                      targetId={otherId}
+                      ownerId={otherId}
+                      ownerName={otherName}
+                      className="ml-auto"
+                      label={`More options for ${otherName}`}
+                    />
+                  )}
                 </div>
 
                 {/* Messages */}
@@ -317,7 +344,7 @@ const Messages = () => {
                     {messages.map((msg) => {
                       const isMine = msg.sender_id === userId;
                       return (
-                        <div key={msg.id} className={`flex ${isMine ? "justify-end" : "justify-start"}`}>
+                        <div key={msg.id} className={`group flex items-center gap-1 ${isMine ? "justify-end" : "justify-start"}`}>
                           <div
                             className="max-w-[75%] px-3.5 py-2 text-sm"
                             style={{
@@ -338,6 +365,17 @@ const Messages = () => {
                               {new Date(msg.created_at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}
                             </p>
                           </div>
+                          {!isMine && !msg.id.startsWith("optimistic-") && (
+                            <ModerationMenu
+                              targetType="message"
+                              targetId={msg.id}
+                              ownerId={msg.sender_id}
+                              ownerName={otherName}
+                              allowBlock={false}
+                              className="h-7 w-7 opacity-60 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100"
+                              label="Report this message"
+                            />
+                          )}
                         </div>
                       );
                     })}
@@ -347,6 +385,24 @@ const Messages = () => {
 
                 {/* Input */}
                 <div className="p-3" style={{ borderTop: "1px solid hsl(var(--muted))" }}>
+                  {iBlocked ? (
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-sm" style={{ color: "hsl(var(--muted-foreground))" }}>
+                      <span>You blocked {otherName}. Unblock to message again.</span>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={unblock.isPending}
+                        onClick={() =>
+                          unblock.mutate(
+                            { userId: otherId!, block: false },
+                            { onSuccess: () => toast.success(`${otherName} is unblocked.`) },
+                          )
+                        }
+                      >
+                        Unblock
+                      </Button>
+                    </div>
+                  ) : (
                   <form
                     onSubmit={(e) => { e.preventDefault(); handleSend(); }}
                     className="flex gap-2"
@@ -375,6 +431,7 @@ const Messages = () => {
                       <Send className="h-4 w-4" />
                     </Button>
                   </form>
+                  )}
                 </div>
               </>
             )}

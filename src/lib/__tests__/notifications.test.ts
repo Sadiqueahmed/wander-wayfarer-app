@@ -57,6 +57,7 @@ describe("notificationKind", () => {
     expect(notificationKind("club-event")).toBe("event");
     expect(notificationKind("review-reply")).toBe("review");
     expect(notificationKind("friend-accepted")).toBe("friend");
+    expect(notificationKind("report-actioned")).toBe("safety");
     expect(notificationKind("something-new")).toBe("other");
   });
 });

@@ -11,8 +11,7 @@ import {
   Route,
   Star,
   UserPlus,
-  Users,
-} from "lucide-react";
+  Users, ShieldCheck } from "lucide-react";
 import type { AppNotification } from "@/hooks/useNotifications";
 import { notificationKind, notificationLink, timeAgo, type NotificationKind } from "@/lib/notifications";
 import { cn } from "@/lib/utils";
@@ -27,6 +26,7 @@ const ICONS: Record<NotificationKind, ElementType> = {
   event: CalendarDays,
   host: Home,
   review: Star,
+  safety: ShieldCheck,
   other: Bell,
 };
 

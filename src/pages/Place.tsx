@@ -26,6 +26,7 @@ import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
 import PhotoCredit from "@/components/PhotoCredit";
 import { EmptyState, MapPanel, PageHeader, PlaceCard, Section, StatPill } from "@/components/design";
+import ModerationMenu from "@/components/moderation/ModerationMenu";
 import GoogleMapsButton from "@/components/maps/GoogleMapsButton";
 import CommunityStatus from "@/components/place/CommunityStatus";
 import PlaceReviews from "@/components/place/PlaceReviews";
@@ -242,6 +243,14 @@ function PlaceView({ place, photos, onOpenPhoto, onShare, around }: ViewProps) {
             <Button variant="outline" size="icon" onClick={onShare} aria-label={`Share ${place.name}`}>
               <Share2 className="h-4 w-4" aria-hidden="true" />
             </Button>
+            <ModerationMenu
+              targetType="place"
+              targetId={place.id}
+              ownerId={place.added_by}
+              allowBlock={false}
+              className="h-10 w-10 border border-input"
+              label={`Report ${place.name}`}
+            />
           </div>
         }
       >

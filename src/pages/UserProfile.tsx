@@ -17,6 +17,9 @@ import {
   Heart, MessageSquare, ImageIcon, UserMinus, Clock, Send
 } from "lucide-react";
 import { useFriendRequests } from "@/hooks/useFriendRequests";
+import { toast } from "sonner";
+import ModerationMenu from "@/components/moderation/ModerationMenu";
+import { useBlockUser, useIsBlocked } from "@/hooks/useModeration";
 
 interface PublicProfile {
   user_id: string;
@@ -63,6 +66,8 @@ const UserProfile = () => {
   const mutualFriendsQuery = friendHook.useMutualFriends(userId);
   const friendshipStatus = friendshipQuery.data;
   const mutualFriends = mutualFriendsQuery.data || [];
+  const iBlocked = useIsBlocked(userId);
+  const unblock = useBlockUser();
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setCurrentUserId(data.session?.user?.id ?? null));
@@ -71,7 +76,7 @@ const UserProfile = () => {
   useEffect(() => {
     if (!userId) return;
     fetchAll();
-  }, [userId, currentUserId]);
+  }, [userId, currentUserId, iBlocked]);
 
   const fetchAll = async () => {
     setLoading(true);
@@ -261,15 +266,30 @@ const UserProfile = () => {
               </div>
 
               {/* Action Buttons */}
-              <div className="flex gap-2 mt-2 sm:mt-0 flex-wrap">
-                {!isOwnProfile && currentUserId && (
+              <div className="flex gap-2 mt-2 sm:mt-0 flex-wrap items-center">
+                {iBlocked && !isOwnProfile && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={unblock.isPending}
+                    onClick={() =>
+                      unblock.mutate(
+                        { userId: userId!, block: false },
+                        { onSuccess: () => toast.success(`${displayName} is unblocked.`) },
+                      )
+                    }
+                  >
+                    Unblock
+                  </Button>
+                )}
+                {!iBlocked && !isOwnProfile && currentUserId && (
                   <Button variant={isFollowing ? "outline" : "default"} size="sm" className="gap-1.5" onClick={handleFollow}>
                     {isFollowing ? <UserCheck className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
                     {isFollowing ? "Following" : "Follow"}
                   </Button>
                 )}
-                <FriendButton />
-                {!isOwnProfile && currentUserId && friendshipStatus?.status === "friends" && (
+                {!iBlocked && <FriendButton />}
+                {!iBlocked && !isOwnProfile && currentUserId && friendshipStatus?.status === "friends" && (
                   <Button variant="outline" size="sm" className="gap-1.5"
                     onClick={() => navigate(`/messages?with=${userId}`)}>
                     <MessageSquare className="h-4 w-4" />Message
@@ -280,8 +300,24 @@ const UserProfile = () => {
                     <Link to="/me">Edit Profile</Link>
                   </Button>
                 )}
+                {!isOwnProfile && (
+                  <ModerationMenu
+                    targetType="user"
+                    targetId={userId!}
+                    ownerId={userId}
+                    ownerName={displayName}
+                    label={`More options for ${displayName}`}
+                  />
+                )}
               </div>
             </div>
+
+            {iBlocked && !isOwnProfile && (
+              <p className="mt-4 rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
+                You blocked {displayName}. You won't see each other's posts, comments or stories, and they can't message,
+                follow or friend you.
+              </p>
+            )}
 
             {/* Mutual Friends */}
             {mutualFriends.length > 0 && (

@@ -6,6 +6,16 @@ import { Send, CornerDownRight } from "lucide-react";
 import { usePostComments, usePostInteractions } from "@/hooks/useCommunityPosts";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getDefaultAvatar } from "@/utils/defaultAvatar";
+import ModerationMenu from "@/components/moderation/ModerationMenu";
+import { toast } from "sonner";
+
+/** RLS refuses a comment where you can't see the post or a block is in the way. */
+const commentError = (err: unknown) =>
+  (err as { code?: string })?.code === "42501"
+    ? "You can't comment here."
+    : err instanceof Error && /authenticated/i.test(err.message)
+      ? "Sign in to comment."
+      : "Couldn't post your comment. Please try again.";
 
 interface CommentSectionProps {
   postId: string;
@@ -51,9 +61,18 @@ const CommentNode = ({
           <AvatarFallback>{(node.profiles?.full_name || "A").substring(0, 2)}</AvatarFallback>
         </Avatar>
         <div className="flex-1">
-          <div className="bg-muted rounded-lg px-3 py-2">
-            <p className="text-xs font-medium">{node.profiles?.full_name || "Anonymous"}</p>
-            <p className="text-sm">{node.content}</p>
+          <div className="flex items-start gap-1">
+            <div className="min-w-0 flex-1 bg-muted rounded-lg px-3 py-2">
+              <p className="text-xs font-medium">{node.profiles?.full_name || "Anonymous"}</p>
+              <p className="text-sm break-words">{node.content}</p>
+            </div>
+            <ModerationMenu
+              targetType="comment"
+              targetId={node.id}
+              ownerId={node.user_id}
+              ownerName={node.profiles?.full_name}
+              className="h-7 w-7"
+            />
           </div>
           {depth < maxDepth && (
             <button
@@ -108,14 +127,17 @@ const CommentSection = ({ postId }: CommentSectionProps) => {
 
   const handleSubmit = () => {
     if (!text.trim()) return;
-    addComment.mutate({ postId, content: text }, { onSuccess: () => setText("") });
+    addComment.mutate(
+      { postId, content: text },
+      { onSuccess: () => setText(""), onError: (err) => toast.error(commentError(err)) },
+    );
   };
 
   const handleReply = (parentId: string, content: string) => {
     if (!content.trim()) return;
     addComment.mutate(
       { postId, content, parentId },
-      { onSuccess: () => setReplyingTo(null) },
+      { onSuccess: () => setReplyingTo(null), onError: (err) => toast.error(commentError(err)) },
     );
   };
 

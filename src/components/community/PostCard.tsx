@@ -16,6 +16,7 @@ import CompatibilityBadge from "./CompatibilityBadge";
 import ReactionBar from "./ReactionBar";
 import PollBlock from "./PollBlock";
 import PresenceDot from "./PresenceDot";
+import ModerationMenu from "@/components/moderation/ModerationMenu";
 import { getDefaultAvatar } from "@/utils/defaultAvatar";
 import { useToast } from "@/hooks/use-toast";
 import { invokeUserFunction } from "@/lib/aiAuth";
@@ -171,6 +172,7 @@ const PostCard = ({ post, defaultShowComments = false }: PostCardProps) => {
           >
             <Bookmark className={`h-4 w-4 ${post.user_has_bookmarked ? "fill-primary text-primary" : ""}`} />
           </Button>
+          <ModerationMenu targetType="post" targetId={post.id} ownerId={post.user_id} ownerName={authorName} />
         </div>
       </CardHeader>
 
