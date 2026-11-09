@@ -1,41 +1,4 @@
-import { CheckCircle2, AlertTriangle, Info } from "lucide-react";
-import type { RoadStatus, SeasonalOutlook, HighwayStatus } from "./types";
-
-export const STATUS_CONFIG: Record<RoadStatus, { label: string; icon: typeof CheckCircle2; colorClass: string; badgeClass: string }> = {
-  clear: {
-    label: "Clear",
-    icon: CheckCircle2,
-    colorClass: "text-safe",
-    badgeClass: "bg-safe/10 text-safe border-safe/30",
-  },
-  restricted: {
-    label: "Restricted",
-    icon: AlertTriangle,
-    colorClass: "text-danger",
-    badgeClass: "bg-danger/10 text-danger border-danger/30",
-  },
-  caution: {
-    label: "Caution",
-    icon: AlertTriangle,
-    colorClass: "text-travel-warning",
-    badgeClass: "bg-travel-warning/10 text-travel-warning border-travel-warning/30",
-  },
-  unknown: {
-    label: "Unknown",
-    icon: Info,
-    colorClass: "text-muted-foreground",
-    badgeClass: "bg-muted text-muted-foreground",
-  },
-};
-
-export const REPORT_TYPE_MAP: Record<string, RoadStatus> = {
-  landslide: "restricted",
-  road_closure: "restricted",
-  heavy_fog: "caution",
-  construction: "caution",
-  clear: "clear",
-  caution: "caution",
-};
+import type { SeasonalOutlook, TypicalHighway } from "./types";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -122,65 +85,58 @@ export function getSeasonalOutlook(month?: string): SeasonalOutlook[] {
   }));
 }
 
-export const MAJOR_HIGHWAYS: HighwayStatus[] = [
+/**
+ * Typical conditions on the major highways: what they're usually like, not
+ * today's status. Live status comes from rider reports and official notices.
+ * Ids match NE_HIGHWAYS in supabase/functions/road-traffic (for drive times).
+ */
+export const MAJOR_HIGHWAYS: TypicalHighway[] = [
   {
     id: "nh-15",
     name: "NH-15 (Old NH-37)",
-    route: "NH-15",
     from: "Guwahati",
     to: "Imphal",
-    status: "clear",
-    statusText: "Fully operational. Some construction near Nagaon bypass.",
+    typical: "A long day. Mostly good road, with slow stretches through towns.",
     recommendation: "Drive — 12-14 hrs. Rental car recommended with buffer day.",
   },
   {
     id: "nh-13",
     name: "NH-13 (Bomdila–Tawang)",
-    route: "NH-13",
     from: "Tezpur",
     to: "Tawang",
-    status: "caution",
-    statusText: "Open but landslide-prone in monsoon. BRO maintenance ongoing near Sela.",
+    typical: "Landslide-prone in the monsoon. Sela Pass can close for snow in winter.",
     recommendation: "Drive only Oct–May. Fly to Tezpur/Guwahati, then drive 2 days.",
   },
   {
     id: "nh-6",
     name: "NH-6 (Shillong Road)",
-    route: "NH-6",
     from: "Guwahati",
     to: "Shillong",
-    status: "clear",
-    statusText: "Well-maintained 4-lane highway. Light traffic most days.",
+    typical: "Four-lane most of the way. Usually an easy drive.",
     recommendation: "Drive — 2.5 hrs easy drive. Rental car ideal. Shared taxis available.",
   },
   {
     id: "nh-44",
     name: "NH-44 (Silchar Road)",
-    route: "NH-44",
     from: "Shillong",
     to: "Silchar",
-    status: "caution",
-    statusText: "Single-lane stretches. Jowai–Silchar section under widening.",
+    typical: "Narrow, single-lane stretches. Slow in rain.",
     recommendation: "Consider flying Guwahati–Silchar. Drive adds 10+ hrs with delays.",
   },
   {
     id: "nh-29",
     name: "NH-29 (Kohima Road)",
-    route: "NH-29",
     from: "Dimapur",
     to: "Kohima",
-    status: "clear",
-    statusText: "Recently upgraded. Good condition except during heavy rain.",
+    typical: "Usually good, but slow and slippery in heavy rain.",
     recommendation: "Drive — 3 hrs from Dimapur. Train to Dimapur, then drive up.",
   },
   {
     id: "nh-10",
     name: "NH-10 (Gangtok Road)",
-    route: "NH-10",
     from: "Siliguri",
     to: "Gangtok",
-    status: "clear",
-    statusText: "Well-maintained. Teesta River scenic route. Occasional landslides in monsoon.",
+    typical: "Follows the Teesta river. Landslides are common in the monsoon.",
     recommendation: "Drive — 4.5 hrs. Shared jeeps frequent. Helicopter service available.",
   },
 ];

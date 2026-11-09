@@ -20,7 +20,7 @@ const SeasonalOutlookTab = () => {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <p className="text-xs font-medium text-muted-foreground">Monthly Travel Forecast</p>
+        <p className="text-sm font-semibold text-foreground">Typical for the month, by region</p>
         <Select value={selectedMonth} onValueChange={setSelectedMonth}>
           <SelectTrigger className="w-24 h-7 text-xs" aria-label="Month">
             <SelectValue />
@@ -58,7 +58,7 @@ const SeasonalOutlookTab = () => {
       })}
 
       <p className="text-xs text-muted-foreground text-center pt-1">
-        Curated seasonal advice — select a month to plan ahead
+        Usual weather and road patterns, not a forecast. Pick a month to plan ahead.
       </p>
     </div>
   );

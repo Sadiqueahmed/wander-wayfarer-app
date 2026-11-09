@@ -1946,19 +1946,54 @@ export type Database = {
         }
         Relationships: []
       }
+      road_report_votes: {
+        Row: {
+          created_at: string
+          report_id: string
+          updated_at: string
+          user_id: string
+          vote: string
+        }
+        Insert: {
+          created_at?: string
+          report_id: string
+          updated_at?: string
+          user_id?: string
+          vote: string
+        }
+        Update: {
+          created_at?: string
+          report_id?: string
+          updated_at?: string
+          user_id?: string
+          vote?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "road_report_votes_report_id_fkey"
+            columns: ["report_id"]
+            isOneToOne: false
+            referencedRelation: "road_reports"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       road_reports: {
         Row: {
           created_at: string
           description: string | null
           expires_at: string | null
           id: string
+          cleared_count: number
           is_active: boolean
+          last_confirmed_at: string | null
           lat: number | null
           lng: number | null
           location: string
           report_type: string
           route_name: string
           severity: string
+          still_there_count: number
           updated_at: string
           upvotes: number
           user_id: string
@@ -1968,13 +2003,16 @@ export type Database = {
           description?: string | null
           expires_at?: string | null
           id?: string
+          cleared_count?: number
           is_active?: boolean
+          last_confirmed_at?: string | null
           lat?: number | null
           lng?: number | null
           location: string
           report_type: string
           route_name: string
           severity?: string
+          still_there_count?: number
           updated_at?: string
           upvotes?: number
           user_id: string
@@ -1984,13 +2022,16 @@ export type Database = {
           description?: string | null
           expires_at?: string | null
           id?: string
+          cleared_count?: number
           is_active?: boolean
+          last_confirmed_at?: string | null
           lat?: number | null
           lng?: number | null
           location?: string
           report_type?: string
           route_name?: string
           severity?: string
+          still_there_count?: number
           updated_at?: string
           upvotes?: number
           user_id?: string
