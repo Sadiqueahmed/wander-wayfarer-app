@@ -3,6 +3,7 @@ import {
   EMPTY_CLUB,
   EMPTY_EVENT,
   clubDraftError,
+  readClubTab,
   clubDraftToRow,
   clubErrorMessage,
   clubKindLabel,
@@ -142,5 +143,14 @@ describe("events and RSVPs", () => {
     expect(clubErrorMessage({ message: "event_full" }, "x")).toMatch(/filled up/);
     expect(clubErrorMessage({ code: "42501" }, "x")).toMatch(/permission/);
     expect(clubErrorMessage(null, "fallback")).toBe("fallback");
+  });
+});
+
+describe("readClubTab", () => {
+  it("reads known tabs and falls back to events", () => {
+    expect(readClubTab("members")).toBe("members");
+    expect(readClubTab(" About ")).toBe("about");
+    expect(readClubTab("nope")).toBe("events");
+    expect(readClubTab(null)).toBe("events");
   });
 });

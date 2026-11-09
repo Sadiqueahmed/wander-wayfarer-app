@@ -1,23 +1,30 @@
-/** Header bell: unread count and the latest notifications. The full centre is P6.3. */
+/** Header bell: unread count and the latest notifications, with a link to the full centre at /notifications. */
+import { useState } from "react";
+import { Link } from "react-router-dom";
 import { Bell } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { useNotifications } from "@/hooks/useNotifications";
+import NotificationItem from "@/components/notifications/NotificationItem";
+import {
+  useLatestNotifications,
+  useNotificationActions,
+  useUnreadCount,
+  type AppNotification,
+} from "@/hooks/useNotifications";
 import { cn } from "@/lib/utils";
 
-const timeAgo = (iso: string) => {
-  const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
-  if (mins < 1) return "just now";
-  if (mins < 60) return `${mins} min ago`;
-  const hrs = Math.round(mins / 60);
-  if (hrs < 24) return `${hrs} h ago`;
-  const days = Math.round(hrs / 24);
-  return days < 7 ? `${days} d ago` : new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
-};
-
 const NotificationsBell = ({ className }: { className?: string }) => {
-  const { items, unread, isLoading, markAllRead } = useNotifications();
+  const [open, setOpen] = useState(false);
+  const unread = useUnreadCount();
+  const { data: items = [], isLoading } = useLatestNotifications(8);
+  const { markRead, markAllRead } = useNotificationActions();
+
+  const onOpen = (n: AppNotification) => {
+    if (!n.is_read) markRead.mutate(n.id);
+    setOpen(false);
+  };
+
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <button
           type="button"
@@ -35,11 +42,16 @@ const NotificationsBell = ({ className }: { className?: string }) => {
           )}
         </button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-80 p-0">
+      <PopoverContent align="end" className="w-[min(22rem,calc(100vw-2rem))] p-0">
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <p className="text-sm font-semibold text-foreground">Notifications</p>
           {unread > 0 && (
-            <button type="button" onClick={markAllRead} className="text-xs font-medium text-primary hover:underline">
+            <button
+              type="button"
+              onClick={() => markAllRead.mutate()}
+              disabled={markAllRead.isPending}
+              className="text-xs font-medium text-primary hover:underline disabled:opacity-50"
+            >
               Mark all read
             </button>
           )}
@@ -50,28 +62,24 @@ const NotificationsBell = ({ className }: { className?: string }) => {
           <div className="px-4 py-8 text-center">
             <Bell className="mx-auto mb-2 h-6 w-6 text-muted-foreground" aria-hidden="true" />
             <p className="text-sm font-medium text-foreground">You're all caught up</p>
-            <p className="mt-1 text-xs text-muted-foreground">Replies, friend requests and ride updates show up here.</p>
+            <p className="mt-1 text-xs text-muted-foreground">Replies, friend requests and club news show up here.</p>
           </div>
         ) : (
-          <ul className="max-h-96 overflow-y-auto py-1">
+          <ul className="max-h-96 divide-y divide-border/60 overflow-y-auto">
             {items.map((n) => (
-              <li key={n.id} className={cn("flex gap-3 px-4 py-2.5", !n.is_read && "bg-primary/[0.04]")}>
-                <span
-                  className={cn("mt-1.5 h-2 w-2 shrink-0 rounded-full", n.is_read ? "bg-transparent" : "bg-primary")}
-                  aria-hidden="true"
-                />
-                <div className="min-w-0">
-                  <p className="text-sm text-foreground">
-                    {!n.is_read && <span className="sr-only">Unread: </span>}
-                    {n.title}
-                  </p>
-                  {n.body && <p className="line-clamp-2 text-xs text-muted-foreground">{n.body}</p>}
-                  <p className="mt-0.5 text-[11px] text-muted-foreground">{timeAgo(n.created_at)}</p>
-                </div>
+              <li key={n.id}>
+                <NotificationItem n={n} onOpen={onOpen} compact />
               </li>
             ))}
           </ul>
         )}
+        <Link
+          to="/notifications"
+          onClick={() => setOpen(false)}
+          className="block border-t border-border px-4 py-2.5 text-center text-sm font-medium text-primary hover:bg-muted/60"
+        >
+          See all notifications
+        </Link>
       </PopoverContent>
     </Popover>
   );
