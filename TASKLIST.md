@@ -8,7 +8,9 @@
 **Milestones:**
 - **M1 Honest Beta:** after Phase 4
 - **M2 Public Launch:** after Phases 8 + 10
-- **M3 Play Store:** after Phase 11
+- **M3 Play Store:** after Phase 11, plus P10.1 (Play needs the privacy policy)
+
+**Order (changed 2026-11-09):** Phase 7 → **Phase 11 (Android riding app)** → Phases 8, 9, 10. Phase 11 keeps its IDs (code comments refer to P11.2) but is built straight after Phase 7, because the riding features only work properly in the app.
 
 ---
 
@@ -495,7 +497,11 @@
     - OSM has no fuel between Tezpur and Bhalukpong, so "no fuel ahead" was the correct answer there.
   - Not checked: a real phone on a real road (wake lock and GPS heading in the field); headless Chrome has no wake lock.
   - Follow-ups: rider reports from Ride Mode ("Had fuel", signal) with big buttons; the nearest hospital and mechanic ahead; fuel along trips that aren't saved for offline (needs trips to store routes). Overpass reliability matters more now: moving it behind a cached edge function (P7.4 note) is worth doing before launch.
-- [ ] **P7.6 "Tell home"** live trip sharing for family.
+- [ ] **P7.6 Live ride (web): "Tell home" + "Ride together".** One live-location engine, built on the web first; it only tracks while the screen is open (background tracking is P11.2). Agreed 2026-11-09.
+  - **Ride together:** create a ride on a planned route (building on the existing `ride_plans` / `ride_participants` tables) and invite riders by link or code. Positions are shared only while the ride is on and only with its members. A group map shows everyone with "last seen 6 min ago" when signal drops. Gap alerts ("Rahul is 8 km behind", "Priya stopped 12 min ago"), regroup points agreed before setting off, and a sweep rider. An SOS goes to the group first, then to riders nearby.
+  - **Tell home:** the same engine, with family as watch-only viewers through a private link: last-known location, its age, and check-ins.
+  - **Built for no signal:** positions are queued and sent when signal returns, every position shows its age, and there's an SMS fallback. Reuse P7.5's `useRideTracking`, `lib/ride.ts` and offline ride data.
+  - **Privacy:** sharing is opt-in per ride, ends when the ride ends, and old positions are deleted (decide the retention in the task).
 
 ## Phase 8 — Profile (`/me`)
 - [ ] **P8.1 `/me` restructure:** trips, documents and permits, garage, saved, settings.
@@ -517,11 +523,14 @@
 - [ ] **P10.6 Staging Supabase project**, the custom domain, and branch protection on `main`.
 - [ ] **→ M2 Public Launch**
 
-## Phase 11 — Android app
+## Phase 11 — Android riding app (built right after Phase 7)
+The website is for planning, discovery, stays and community; the app is the riding companion. Same codebase (Capacitor), with native plugins only where the web can't reach. Navigation stays a hand-off to Google Maps: the app shows what Google doesn't (your group, hazards, fuel, signal, ILP gates). Not planned: voice or walkie-talkie, Bluetooth or mesh between phones, and crash detection (false alarms; maybe later, carefully). Agreed 2026-11-09.
 - [ ] **P11.1 Capacitor Android build** with the Geolocation, Camera, Network and Haptics plugins wired.
-- [ ] **P11.2 FCM push** and background location for "Tell home".
-- [ ] **P11.3 Play Billing**, writing to the shared entitlements.
-- [ ] **P11.4 Store listing**, the data-safety form and the closed testing track.
+- [ ] **P11.2 Background location** (a foreground service with its ongoing notification) for Live ride and "Tell home", with battery-aware intervals. Play reviews background location, so the store listing must justify it.
+- [ ] **P11.3 FCM push:** group alerts (gaps, stops, regroup) and SOS to the group first.
+- [ ] **P11.4 Offline map tiles** for trips saved for offline, so the group map and Ride Mode have a map with no signal.
+- [ ] **P11.5 Play Billing**, writing to the shared entitlements.
+- [ ] **P11.6 Store listing**, the data-safety form (including background location) and the closed testing track.
 - [ ] **→ M3 Play Store**
 
 ## Phase 12 — Later
