@@ -319,7 +319,13 @@
 - [ ] **P5.8 Stays visual pass:** a photo-led look of its own instead of Explore's (large photo cards, rows such as "Bamboo huts" / "By the river", the map behind a floating Map button). Do it with the real seeded stays and photos from P5.7, not mock data.
 
 ## Phase 6 — Community
-- [ ] **P6.1 Community tabs:** Feed · Rides & Trips · Clubs · Stories.
+- [x] **P6.1 Community tabs:** Feed · Rides & Trips · Clubs · Stories. Done 2026-11-09.
+  - **`/community`** now uses the design kit: a `PageHeader` ("You're never a stranger in the Northeast") with the greetings line kept from the old Hearth banner (removed), and an underline tab bar (WAI-ARIA tabs, arrow/Home/End keys, sticky under the header). The tab lives in `?tab=rides|clubs|stories` (none = feed), so tabs can be linked and survive refresh/back; unknown values fall back to the feed (`lib/community/tabs.ts`).
+  - **Clubs:** real `communities` rows (`useClubs`, biggest first) as cards linking to `/community/:id`: name, kind and city, description, members, a Private tag. Live today: 0 clubs, so an honest empty state; starting a club comes with P6.2.
+  - **Stories:** the 6 published guides as cards (state, title, excerpt, author, read time) with "Write a story" and "See all" to `/guides`. P6.6 finishes Guides → Stories.
+  - Feed and Rides & Trips unchanged inside.
+  - Tests: tab parsing and URL, member and meta labels. Checked in a browser at 1280 and 375 (and 320): every tab live, clubs with mocked rows, bad `?tab`, keyboard, story link and back. No page errors, no sideways scroll.
+  - **Found:** the "ILP & Permit Guide" uses a Taj Mahal photo (wrong place). The feed's 24-hour photo ring is also called "stories" ("Sign in to see stories"), which now clashes with the Stories tab; rename it with P6.6.
 - [ ] **P6.2 Clubs directory**, creating a club, and community events with RSVPs (`event_rsvps`).
 - [ ] **P6.3 Notifications centre** (the table and triggers already exist).
 - [ ] **P6.4 Real Explorer Match:** opt-in; matches on interests + overlapping dates + region.
