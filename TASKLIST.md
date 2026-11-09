@@ -497,11 +497,31 @@
     - OSM has no fuel between Tezpur and Bhalukpong, so "no fuel ahead" was the correct answer there.
   - Not checked: a real phone on a real road (wake lock and GPS heading in the field); headless Chrome has no wake lock.
   - Follow-ups: rider reports from Ride Mode ("Had fuel", signal) with big buttons; the nearest hospital and mechanic ahead; fuel along trips that aren't saved for offline (needs trips to store routes). Overpass reliability matters more now: moving it behind a cached edge function (P7.4 note) is worth doing before launch.
-- [ ] **P7.6 Live ride (web): "Tell home" + "Ride together".** One live-location engine, built on the web first; it only tracks while the screen is open (background tracking is P11.2). Agreed 2026-11-09.
-  - **Ride together:** create a ride on a planned route (building on the existing `ride_plans` / `ride_participants` tables) and invite riders by link or code. Positions are shared only while the ride is on and only with its members. A group map shows everyone with "last seen 6 min ago" when signal drops. Gap alerts ("Rahul is 8 km behind", "Priya stopped 12 min ago"), regroup points agreed before setting off, and a sweep rider. An SOS goes to the group first, then to riders nearby.
-  - **Tell home:** the same engine, with family as watch-only viewers through a private link: last-known location, its age, and check-ins.
-  - **Built for no signal:** positions are queued and sent when signal returns, every position shows its age, and there's an SMS fallback. Reuse P7.5's `useRideTracking`, `lib/ride.ts` and offline ride data.
-  - **Privacy:** sharing is opt-in per ride, ends when the ride ends, and old positions are deleted (decide the retention in the task).
+- [x] **P7.6a Live ride (web): "Ride together".** Done 2026-11-09. Part of the live-location engine agreed 2026-11-09; tracking only while Ride Mode is open (background tracking is P11.2).
+  - **In Ride Mode** (`components/road/RideTogether.tsx`):
+    - **Start or join:** start a ride from a saved trip that has a route, or join with a 6-character code (no look-alike characters) or the invite link `/ride/join/<code>` (`pages/JoinRide.tsx`, sign-in first). "Invite" uses the phone's share sheet or copies the link.
+    - **The group view:** a map of the route with each rider (`GroupMap.tsx`; green riding, amber stopped, faded no signal, "S" for the sweep rider), and a rider list with "In front" / "8.8 km behind" / "Off route" and "Last seen 6 min ago".
+    - **Alerts:** gap alerts ("Bikram Rai is 9 km behind", 5 km or more, the phone buzzes), "stopped 15 min ago" and "no signal for 20 min". The sweep rider is left out of gap alerts.
+    - **Owner settings:** "Next regroup: Balipara, 5.5 km ahead", plus the sweep rider and regroup points (picked from the trip's stops; saved at once, rolled back if the server refuses). "End ride" (ends it for everyone) or "Leave ride", with a second tap to confirm.
+    - **Placement:** while you're in a group ride it sits right under SOS, and its route drives Ride Mode's "next fuel / ATM / signal ahead" unless you picked an offline trip.
+  - **Group logic** (`lib/liveRide.ts`, tested): position along the route, the leader (positions over 30 min old can't lead), gaps, stopped (no 150 m move for 10 min), no signal (5 min), off route (over 5 km), next regroup point.
+  - **Sending** (`useLivePublisher` in `hooks/useLiveRide.ts`): every 30 s or 200 m, and the newest fix at once when signal returns (never a backlog). A 30 s heartbeat re-sends the last fix while the GPS is working. Found in testing: phones stop reporting when you stand still, so a rider at a dhaba would have shown "no signal". GPS time-outs within 2 minutes of a fix no longer flip Ride Mode to "location unavailable".
+  - **Live updates:** `RealtimeProvider` patches positions in place and refreshes members and rides (one app-wide channel). Polling (45 s for positions, 2 min for members) covers a dropped channel, and a position from an unknown rider refreshes the member list.
+  - **Migration `20261118120000_live_rides.sql`:**
+    - **Tables:** `live_rides` (route ≤ 400 points and stops copied from the trip, join code, sweep rider, regroup stops), `live_ride_members` (up to 30) and `live_positions`.
+    - **Positions:** one row per rider, overwritten, with only "when they last moved 150 m" kept for "stopped". No trail. Stale or older fixes are ignored, at most one write per 10 s.
+    - **Access:** members only, by RLS; positions are never public. All writes go through `start_live_ride`, `join_live_ride`, `leave_live_ride`, `end_live_ride` and `update_live_position`. The owner can set only the sweep rider (who must be a member) and regroup stops (which must be real stops).
+    - **Ending:** ending the ride, or the owner leaving, deletes every position. Rides idle 12 h read as ended, and rides idle 24 h are ended and cleaned up whenever anyone starts a ride (no cron).
+    - **Realtime:** the three tables are in the publication.
+  - Checked: typecheck, lint (0 errors) and the build pass, and 393 tests pass (11 new).
+    - **The migration, in an in-memory Postgres (PGlite)** with Supabase's roles stubbed: route simplification, every RLS and grant rule (anon and non-members see nothing, no writing others' positions, no direct writes), moved/stopped tracking, the 10 s rule, sweep and regroup checks, end/leave clean-up, stale and idle rides, and the publication.
+    - **In the browser**, two riders in two browsers at 390px with an in-memory stand-in for Supabase: start, join by link, the 9 km gap alert on the leader's screen, the offline note, sweep and regroup settings, end ride (positions deleted), a bad code, and the heartbeat. No console errors and no sideways scroll.
+  - Not checked yet: the migration on the real database (waiting to be applied), realtime between two real accounts, and a real ride on real phones.
+- [ ] **P7.6b "Tell home" + SOS to the group.** Same engine as P7.6a.
+  - **Watch link:** a private, revocable link per rider (`/watch/<token>`, no sign-in) showing that rider's last position and its age, the ride's route and check-ins ("Reached Bomdila"). Check-ins are deleted when the ride ends.
+  - **When the rider goes quiet:** the watch page shows 112/108 and what to do if they've been silent for hours.
+  - **"Text home my location":** reuse `sosSmsHref`.
+  - **SOS to the group first:** an SOS from a ride member is highlighted on the group map. `send-sos-push` pushes the ride's members before riders nearby; the user deploys the function.
 
 ## Phase 8 — Profile (`/me`)
 - [ ] **P8.1 `/me` restructure:** trips, documents and permits, garage, saved, settings.

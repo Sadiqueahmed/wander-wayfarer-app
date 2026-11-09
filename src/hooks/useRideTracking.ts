@@ -56,7 +56,13 @@ export function useRideTracking(): RideTracking {
           setAnchor(anchorRef.current);
         }
       },
-      (err) => setStatus(err.code === err.PERMISSION_DENIED ? "denied" : "unavailable"),
+      (err) => {
+        // Standing still, some phones stop reporting and time out. A fix from the
+        // last 2 minutes is still where the rider is.
+        const lastFix = fixes.current[fixes.current.length - 1];
+        if (err.code === err.TIMEOUT && lastFix && Date.now() - lastFix.t < 2 * 60_000) return;
+        setStatus(err.code === err.PERMISSION_DENIED ? "denied" : "unavailable");
+      },
       { enableHighAccuracy: true, maximumAge: 5_000, timeout: 30_000 },
     );
     return () => navigator.geolocation.clearWatch(id);

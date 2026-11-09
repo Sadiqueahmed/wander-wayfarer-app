@@ -6,6 +6,7 @@
  * one is chosen and the rider is on it, otherwise in the direction of travel.
  * "Save for this trip" stores what's along the route on the device first, so
  * it all still works with no signal. SOS and 112 are always one tap away.
+ * "Ride together" (P7.6a) shows the group on a shared route.
  *
  * Privacy as on /road: only a snapped ~5 km grid point goes to OpenStreetMap,
  * and the rider's movement is never stored.
@@ -37,6 +38,8 @@ import { useOsmPlaces, useSupplyReports } from "@/hooks/useFuelCashSignal";
 import { useOnline } from "@/hooks/useOnline";
 import { useRideData, useRideNetworkReports, useSaveRideData, useSavedTrips, useTripLine, type SaveProgress } from "@/hooks/useRideData";
 import { useRideTracking } from "@/hooks/useRideTracking";
+import { useAuth } from "@/hooks/useAuth";
+import { useCurrentLiveRideId, useLiveRide } from "@/hooks/useLiveRide";
 import {
   STATUS_TEXT,
   byKmThenTrust,
@@ -54,6 +57,7 @@ import { mapsLink } from "@/lib/sos";
 import { cn } from "@/lib/utils";
 
 const SosPanel = lazy(() => import("@/components/road/SosPanel"));
+const RideTogether = lazy(() => import("@/components/road/RideTogether"));
 
 const TRIP_KEY = "tw-ride-trip";
 const NO_TRIP = "";
@@ -238,9 +242,16 @@ const RideMode = () => {
   const netLive = useRideNetworkReports(anchor?.here ?? null);
   const s = saved.data ?? null;
 
+  // Riding together: the group ride's route counts as "your route" unless you picked an offline trip.
+  const { user } = useAuth();
+  const liveId = useCurrentLiveRideId(user?.id);
+  const live = useLiveRide(liveId.data ?? null);
+  const inGroup = Boolean(live.data);
+  const routeLine = line.data ?? (live.data && live.data.route.length >= 2 ? live.data.route : null);
+
   const frame = useMemo(
-    () => (anchor ? makeFrame(anchor.here, anchor.heading, line.data ?? null) : null),
-    [anchor, line.data],
+    () => (anchor ? makeFrame(anchor.here, anchor.heading, routeLine) : null),
+    [anchor, routeLine],
   );
 
   const { fuel, atm } = useMemo(() => {
@@ -278,6 +289,12 @@ const RideMode = () => {
   const usingSaved = Boolean(s) && (!online || osmLive.isError);
 
   const trip = trips.data?.find((t) => t.id === tripId) ?? null;
+
+  const together = (
+    <Suspense fallback={<Skeleton className="h-40 w-full rounded-3xl" />}>
+      <RideTogether fix={fix} online={online} tracking={status === "tracking"} />
+    </Suspense>
+  );
 
   return (
     <div className="min-h-screen bg-background pb-[env(safe-area-inset-bottom)]">
@@ -353,6 +370,8 @@ const RideMode = () => {
           </Button>
         </div>
 
+        {inGroup && together}
+
         {osmState === "pending" && supplyReady && (fuel.length > 0 || atm.length > 0) && (
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -365,6 +384,8 @@ const RideMode = () => {
         <SupplyTile kind="fuel" hits={fuel} frame={frame} ready={supplyReady} osm={osmState} />
         <SupplyTile kind="atm" hits={atm} frame={frame} ready={supplyReady} osm={osmState} />
         <SignalTile frame={frame} reports={network} ready={signalReady} />
+
+        {!inGroup && together}
 
         {/* Trip */}
         <section aria-label="Your trip" className="space-y-3 rounded-3xl border border-border bg-card p-4 sm:p-5">
@@ -382,7 +403,7 @@ const RideMode = () => {
                 }}
                 className="h-12 w-full rounded-xl border border-input bg-background px-3 text-base text-foreground"
               >
-                <option value={NO_TRIP}>No trip: use my direction</option>
+                <option value={NO_TRIP}>{inGroup ? "No offline trip: use the group's route" : "No trip: use my direction"}</option>
                 {trips.data.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.title} ({t.from} → {t.to})
