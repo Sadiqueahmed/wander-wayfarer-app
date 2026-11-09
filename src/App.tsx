@@ -28,6 +28,7 @@ const About = lazy(() => import("./pages/About"));
 const Explore = lazy(() => import("./pages/Explore"));
 const Place = lazy(() => import("./pages/Place"));
 const AddPlace = lazy(() => import("./pages/AddPlace"));
+const AddHelpPoint = lazy(() => import("./pages/AddHelpPoint"));
 const Stays = lazy(() => import("./pages/Stays"));
 const Host = lazy(() => import("./pages/Host"));
 const HostListingEdit = lazy(() => import("./pages/HostListingEdit"));
@@ -125,6 +126,7 @@ const App = () => {
               <Route path="/destinations" element={<Redirect to="/explore" />} />
               <Route path="/destinations/:id" element={<Redirect to="/explore/:id" />} />
               <Route path="/road" element={<Road />} />
+              <Route path="/road/help/add" element={<ProtectedRoute><AddHelpPoint /></ProtectedRoute>} />
               <Route path="/campendium" element={<Navigate to="/stays" replace />} />
               <Route path="/stays" element={<Stays />} />
               <Route path="/stays/:slug" element={<StayListing />} />

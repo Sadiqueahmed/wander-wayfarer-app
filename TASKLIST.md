@@ -431,7 +431,26 @@
   - Checked: typecheck, lint, 328 tests (6 new) and the build all pass. `/road` was checked at 1366px and 375px with mocked data (no sideways scroll, no console errors), and so were voting and taking a vote back while signed in.
   - Not checked against the real database: the migration and the vote triggers.
   - Follow-ups: matching reports to a trip by route geometry needs trips to store routes, so home still matches by place name. Push alerts for new reports wait for P7.5 Ride Mode. `road-traffic` still computes the six old "Live" routes when asked; nothing asks now.
-- [ ] **P7.3 Help points** (mechanics, puncture shops, fuel, ATM, hospital), crowd-added and verified. Replaces `emergencyMechanics.ts`.
+- [x] **P7.3 Help points** (mechanics, puncture shops, fuel, ATM, hospital), crowd-added and verified. Replaces `emergencyMechanics.ts`. Done 2026-11-09.
+  - **On `/road`** ("Mechanics, fuel, ATMs and hospitals") and the profile's glovebox "recovery" tab, replacing `MechanicDirectory` (it only showed 112 and an empty state):
+    - "Call 112" on top.
+    - Kind chips with counts: mechanic, puncture repair, towing, fuel, ATM, hospital or clinic.
+    - "Sort by distance from me" (automatic if location is already allowed).
+    - Cards with the trust badge and "n of 3 rider confirmations". Call appears only for approved numbers; Directions always.
+    - "I've been here, it's real" for other riders. Honest empty state per kind. The first 10, then "Show all".
+  - **Add at `/road/help/add`** (sign-in required): a pin (search, tap the map or "I'm here now"), kind, name, state and area suggested from the pin, what a mechanic works on, open 24 hours, notes, and an optional phone number. It warns when the same kind is already listed within 500 m.
+  - **Trust model** as for community places (2026-11-05): a point is public at once as "Community-added, unverified", 3 other riders verify it, and admins can verify, unverify or delete. **Phone numbers** live in `help_point_phones` and are public only once an admin approves them; until then only the rider who gave the number sees it ("shows once our team has checked it"). Only the rider who added a point can give its number.
+  - **Admin:** a new "Help points" tab on `/admin`. Points with a number waiting come first, with a count badge. Approve or reject the number, verify or unverify the point, delete it.
+  - **Migration `20261116120000_help_points.sql`:** `help_points`, `help_point_phones` and `help_point_confirmations`. The `guard_help_point()` trigger:
+    - Riders' points are always community-added and credited to them.
+    - It checks name and notes length, refuses phone numbers outside the phone field, requires a Northeast state and a pin inside the Northeast box, allows 10 per rider per day, and refuses duplicates (same kind and name within ~2 km, or same kind within ~30 m).
+    - Phone format: 10 to 13 digits.
+    - Confirmations: no self-confirming, unverified points only.
+  - **Unchecked numbers removed:** the survival PDF and the trip export listed state police, hospital and tourism numbers that nobody had checked; the two copies disagreed (two different "BRO helplines", two Arunachal police numbers). Both now print only the national numbers (`PRINTED_EMERGENCY_NUMBERS` in `lib/sos.ts`: 112, 108, 1091, 1033, 100, 101, 1363), and the PDF points to help points on `/road`.
+  - `useQuietLocation` is now a shared hook (help points and "Riders who need help").
+  - Checked: typecheck, lint, 334 tests (6 new) and the build all pass. Browser, with mocked data: `/road` help points signed out and signed in (an approved number, your own pending number, the confirm button) and the add page, at 1366px and 375px, with no sideways scroll and no console errors. The add form was submitted end to end with the inserts intercepted.
+  - Not checked against the real database: the migration's triggers and policies.
+  - Follow-ups: help points on the planner map and in the survival PDF along the route; "still here?" and corrections; reporting a bad point goes through admin removal until P6.5. P7.4 (Fuel & Cash radar) builds on this data; decide there whether to also show OpenStreetMap fuel, ATMs and hospitals, credited and live (not copied in).
 - [ ] **P7.4 Fuel & Cash radar** and network coverage reports.
 - [ ] **P7.5 Ride Mode:** a big-button, offline-first screen.
 - [ ] **P7.6 "Tell home"** live trip sharing for family.

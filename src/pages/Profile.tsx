@@ -28,7 +28,7 @@ import MyRides from "@/components/profile/MyRides";
 import FriendRequests from "@/components/profile/FriendRequests";
 import InterestTagsEditor from "@/components/profile/InterestTagsEditor";
 import ExplorerPassport from "@/components/profile/ExplorerPassport";
-import MechanicDirectory from "@/components/profile/MechanicDirectory";
+import HelpPoints from "@/components/road/HelpPoints";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 
 type PrimaryHub = "expeditions" | "glovebox" | "garage" | "settings";
@@ -331,7 +331,7 @@ const Profile = () => {
                 </div>
               )}
 
-              {gloveboxSubTab === "recovery" && <MechanicDirectory />}
+              {gloveboxSubTab === "recovery" && <HelpPoints />}
             </motion.div>
           )}
 
