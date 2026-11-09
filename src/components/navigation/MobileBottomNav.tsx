@@ -1,6 +1,6 @@
 /**
  * Mobile bottom tabs (P2.3): Home · Explore · Plan · Community · Me.
- * Shown below 768px. Hidden on auth screens and on the full-screen planner.
+ * Shown below 768px. Hidden on auth screens, the full-screen planner and Ride Mode.
  */
 import { Link, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
@@ -8,7 +8,7 @@ import { MOBILE_TABS, isNavActive } from "@/config/navigation";
 import { cn } from "@/lib/utils";
 
 const HIDDEN_ROUTES = ["/auth", "/reset-password"];
-const FULL_SCREEN_PREFIXES = ["/plan"];
+const FULL_SCREEN_PREFIXES = ["/plan", "/road/ride"];
 
 const EASE: [number, number, number, number] = [0.25, 0.46, 0.45, 0.94];
 

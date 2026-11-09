@@ -28,7 +28,8 @@ const OfflineBanner = () => {
       .catch(() => setCount(0));
   }, [online]);
 
-  if (online || count === 0 || pathname.startsWith("/offline")) return null;
+  // Ride Mode shows its own offline state and uses the saved trip itself.
+  if (online || count === 0 || pathname.startsWith("/offline") || pathname.startsWith("/road/ride")) return null;
 
   return (
     <Link

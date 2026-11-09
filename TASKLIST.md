@@ -8,7 +8,9 @@
 **Milestones:**
 - **M1 Honest Beta:** after Phase 4
 - **M2 Public Launch:** after Phases 8 + 10
-- **M3 Play Store:** after Phase 11
+- **M3 Play Store:** after Phase 11, plus P10.1 (Play needs the privacy policy)
+
+**Order (changed 2026-11-09):** Phase 7 → **Phase 11 (Android riding app)** → Phases 8, 9, 10. Phase 11 keeps its IDs (code comments refer to P11.2) but is built straight after Phase 7, because the riding features only work properly in the app.
 
 ---
 
@@ -473,14 +475,33 @@
   - **"Who fixed it?"** (`SosPanel.tsx`): after the rider closes a Breakdown SOS it offers "Add them" to `/road/help/add?kind=mechanic`, and after a Flat tyre SOS `kind=puncture`, with the pin at the SOS location. The SOS sheet now closes when a link inside it changes the page (this also fixes "Sign in" leaving it open).
   - Checked: typecheck, lint (no issues in changed files) and the build pass, and 367 tests pass (25 new). In the browser against live Overpass at 390px: near Tawang only the District Hospital shows (the 22 Bhutan hospitals are gone); Shillong shows Civil Hospital with "Emergency care", clinics and fuel, with no console errors. One Shillong load came back empty first time (Overpass busy), as noted in P7.4. Not checked in a browser: the "Who fixed it?" card (it needs a real SOS from a signed-in account); it is covered by unit tests.
   - Follow-ups: OSM has few mechanics (Tawang none), so seeding mechanics from the user's list is still a separate data task. The P7.4 edge-function note now matters more, since help points also call Overpass.
-- [ ] **P7.5 Ride Mode:** a big-button, offline-first screen.
-  - Scope agreed 2026-11-09:
-    - **Follows the rider live while it's open** (`watchPosition` plus a screen wake lock). It reuses the locate logic in `useQuietLocation` and `mergeSupplies` / `nearest` from `lib/fuelCash.ts`. No background tracking on the web; that waits for P11.2. `/road` and home keep a one-off location.
-    - **"Next fuel / next ATM / signal ahead":** what's in the direction of travel, not just nearby. The direction comes from recent GPS fixes (a cone filter) until trips store their routes. It refreshes every ~1 km or when the rider crosses an OSM grid cell, not on every fix.
-    - **"Save for this trip":** before setting off, cache the OSM grid cells, help points and signal reports along the trip, so "ahead" works with no signal.
-    - **Privacy as now:** only the snapped ~5 km point goes to OpenStreetMap, and the rider's movement is never stored.
-    - Also: the P7.1 follow-up (`useSosRequests` opens a second realtime channel) and deciding whether the planner's "Drop SOS Beacon" stays.
-- [ ] **P7.6 "Tell home"** live trip sharing for family.
+- [x] **P7.5 Ride Mode:** a big-button, offline-first screen. Done 2026-11-09.
+  - **`/road/ride`** (`pages/RideMode.tsx`), linked as "Start Ride Mode" at the top of `/road`. Full screen: no bottom tabs, assistant button or "No signal" banner (it shows its own offline state). Large SOS (opens the same SOS panel) and Call 112 buttons, then three tiles: **Next fuel**, **Next ATM** (distance, name, trust badge, latest rider report, a big Directions button, the next two below) and **Signal ahead** (per carrier here, then the next stretches ahead where riders reported signal, no-signal ones in red).
+  - **Follows the rider while open** (`hooks/useRideTracking.ts`): `watchPosition` plus a screen wake lock, taken again when the tab comes back. Fixes stay in memory; nothing is stored or sent. No background tracking (P11.2).
+  - **What "ahead" means** (`lib/ride.ts`, tested):
+    - With a saved trip and the rider within 5 km of its route: further along the route, within 3 km of it, with distance along the road.
+    - Otherwise: a ±50° cone around the direction from the last 3 minutes of fixes (once the rider has moved 200 m), plus anything within 500 m.
+    - Not moving yet: everything nearby.
+    - It looks up to 60 km ahead, and recomputes after ~1 km, on a new OSM grid cell, or when a direction first appears, not on every fix.
+  - **"Save for this trip"** (`hooks/useRideData.ts`): pick one of the trips saved for offline (the planner's "Save offline"; its route line is already in the pack). It asks OpenStreetMap every ~30 km along the route, one grid cell at a time (at most 25, ~750 km), and keeps places within 5 km of the route. It also keeps help points, signal reports and today's fuel/cash reports along it. Stored in IndexedDB next to the pack (`ride` store, DB version 2) and deleted with it. Offline, Ride Mode uses the saved data; online, live data and saved data are combined. Partial saves say so ("OpenStreetMap missed 1 stretch").
+  - **Honest when data is missing:** tiles say "Checking OpenStreetMap…", "OpenStreetMap isn't answering", or "nothing saved on this phone, and no signal" instead of "nothing known". Riders' own places show without waiting for OSM.
+  - **Overpass time limit:** each Overpass request now gives up after 35 s and tries the next server (`OSM_TIMEOUT_MS`). In testing today Overpass returned many 502/504s, and one request hung for minutes.
+  - **P7.1 follow-ups done:**
+    - `useSosRequests` no longer opens its own realtime channel. `RealtimeProvider` now refetches SOS lists, since the raw row lacks the rider's profile. The unused send/close mutations are gone.
+    - **"Drop SOS Beacon" removed from the planner map.** It sent an SOS at any spot tapped on the map, not the rider's GPS position, so a stray tap could send responders to the wrong place. It also duplicated the header SOS. Active SOS markers still show in Bikerhood Mode.
+  - `useOnline` is a shared hook now, and `byKmThenTrust` (the radar's sort) is exported for Ride Mode.
+  - Checked: typecheck, lint (0 errors) and the build pass, and 382 tests pass (15 new). In the browser at 390px against live Overpass and Supabase:
+    - Tracking while still and while moving north from Tezpur (faked GPS).
+    - A saved Tezpur → Bhalukpong trip: save, route mode ("ATM 18 km ahead on your route"), then offline using the saved data.
+    - The Start Ride Mode link, the SOS sheet, no bottom tabs, no sideways scroll, and no console errors besides Overpass's 502/504s.
+    - OSM has no fuel between Tezpur and Bhalukpong, so "no fuel ahead" was the correct answer there.
+  - Not checked: a real phone on a real road (wake lock and GPS heading in the field); headless Chrome has no wake lock.
+  - Follow-ups: rider reports from Ride Mode ("Had fuel", signal) with big buttons; the nearest hospital and mechanic ahead; fuel along trips that aren't saved for offline (needs trips to store routes). Overpass reliability matters more now: moving it behind a cached edge function (P7.4 note) is worth doing before launch.
+- [ ] **P7.6 Live ride (web): "Tell home" + "Ride together".** One live-location engine, built on the web first; it only tracks while the screen is open (background tracking is P11.2). Agreed 2026-11-09.
+  - **Ride together:** create a ride on a planned route (building on the existing `ride_plans` / `ride_participants` tables) and invite riders by link or code. Positions are shared only while the ride is on and only with its members. A group map shows everyone with "last seen 6 min ago" when signal drops. Gap alerts ("Rahul is 8 km behind", "Priya stopped 12 min ago"), regroup points agreed before setting off, and a sweep rider. An SOS goes to the group first, then to riders nearby.
+  - **Tell home:** the same engine, with family as watch-only viewers through a private link: last-known location, its age, and check-ins.
+  - **Built for no signal:** positions are queued and sent when signal returns, every position shows its age, and there's an SMS fallback. Reuse P7.5's `useRideTracking`, `lib/ride.ts` and offline ride data.
+  - **Privacy:** sharing is opt-in per ride, ends when the ride ends, and old positions are deleted (decide the retention in the task).
 
 ## Phase 8 — Profile (`/me`)
 - [ ] **P8.1 `/me` restructure:** trips, documents and permits, garage, saved, settings.
@@ -502,11 +523,14 @@
 - [ ] **P10.6 Staging Supabase project**, the custom domain, and branch protection on `main`.
 - [ ] **→ M2 Public Launch**
 
-## Phase 11 — Android app
+## Phase 11 — Android riding app (built right after Phase 7)
+The website is for planning, discovery, stays and community; the app is the riding companion. Same codebase (Capacitor), with native plugins only where the web can't reach. Navigation stays a hand-off to Google Maps: the app shows what Google doesn't (your group, hazards, fuel, signal, ILP gates). Not planned: voice or walkie-talkie, Bluetooth or mesh between phones, and crash detection (false alarms; maybe later, carefully). Agreed 2026-11-09.
 - [ ] **P11.1 Capacitor Android build** with the Geolocation, Camera, Network and Haptics plugins wired.
-- [ ] **P11.2 FCM push** and background location for "Tell home".
-- [ ] **P11.3 Play Billing**, writing to the shared entitlements.
-- [ ] **P11.4 Store listing**, the data-safety form and the closed testing track.
+- [ ] **P11.2 Background location** (a foreground service with its ongoing notification) for Live ride and "Tell home", with battery-aware intervals. Play reviews background location, so the store listing must justify it.
+- [ ] **P11.3 FCM push:** group alerts (gaps, stops, regroup) and SOS to the group first.
+- [ ] **P11.4 Offline map tiles** for trips saved for offline, so the group map and Ride Mode have a map with no signal.
+- [ ] **P11.5 Play Billing**, writing to the shared entitlements.
+- [ ] **P11.6 Store listing**, the data-safety form (including background location) and the closed testing track.
 - [ ] **→ M3 Play Store**
 
 ## Phase 12 — Later

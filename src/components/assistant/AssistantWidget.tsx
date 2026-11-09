@@ -31,7 +31,7 @@ const STARTERS = [
   'How do I export my itinerary?',
 ];
 
-const HIDDEN_PATHS = ['/auth', '/reset-password'];
+const HIDDEN_PATHS = ['/auth', '/reset-password', '/road/ride'];
 
 const AssistantWidget: React.FC = () => {
   const location = useLocation();

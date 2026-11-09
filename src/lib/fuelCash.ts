@@ -123,8 +123,13 @@ export function nearest(
     .filter((p) => p.kind === kind)
     .map((p) => ({ ...p, km: haversineKm(origin, p), latest: latest.get(p.key) ?? null }))
     .filter((p) => p.km <= RADAR_MAX_KM)
-    .sort((a, b) => Math.floor(a.km) - Math.floor(b.km) || SOURCE_RANK[a.source] - SOURCE_RANK[b.source] || a.km - b.km)
+    .sort(byKmThenTrust)
     .slice(0, limit);
+}
+
+/** Whole kilometres first, then trust (verified, rider-added, OSM), then exact distance. */
+export function byKmThenTrust(a: Pick<RadarHit, "km" | "source">, b: Pick<RadarHit, "km" | "source">): number {
+  return Math.floor(a.km) - Math.floor(b.km) || SOURCE_RANK[a.source] - SOURCE_RANK[b.source] || a.km - b.km;
 }
 
 /** Labels for what riders report, by kind. */

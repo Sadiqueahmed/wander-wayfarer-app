@@ -44,6 +44,9 @@ export const OSM_ENDPOINTS = [
 
 export const OSM_COPYRIGHT_URL = "https://www.openstreetmap.org/copyright";
 
+/** Per-server time limit; the query itself asks Overpass for 25 s. */
+export const OSM_TIMEOUT_MS = 35_000;
+
 /** How far around the search point to look. Fuel can be 50+ km apart in the hills. */
 export const OSM_RADIUS_KM = 40;
 
@@ -152,13 +155,21 @@ async function fetchOverpass(center: { lat: number; lng: number }, signal?: Abor
   const body = new URLSearchParams({ data: overpassQuery(center) });
   let lastError: unknown = null;
   for (const url of OSM_ENDPOINTS) {
+    // Give up on a busy server after a while and try the next (Overpass queues can hang for minutes).
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), OSM_TIMEOUT_MS);
+    const onAbort = () => ctrl.abort();
+    signal?.addEventListener("abort", onAbort);
     try {
-      const res = await fetch(url, { method: "POST", body, signal });
+      const res = await fetch(url, { method: "POST", body, signal: ctrl.signal });
       if (!res.ok) throw new Error(`Overpass ${res.status}`);
       return parseOverpass(await res.json());
     } catch (e) {
       if (signal?.aborted) throw e;
       lastError = e;
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", onAbort);
     }
   }
   throw lastError ?? new Error("Overpass unavailable");

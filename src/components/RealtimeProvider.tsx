@@ -200,12 +200,10 @@ export default function RealtimeProvider() {
         })
       .on("postgres_changes", { event: "*", schema: "public", table: "pit_stop_votes" },
         () => invalidate("pit-stops", "pit-stop-votes"))
+      // Refetch rather than patch: the list joins each rider's profile, which the raw row lacks.
+      // This is the only sos_requests channel (useSosRequests used to open its own).
       .on("postgres_changes", { event: "*", schema: "public", table: "sos_requests" },
-        (p: any) => {
-          const row = (p.new ?? p.old) as AnyRow;
-          patch([["sos-requests"]], p.eventType, row);
-          invalidate("my-sos");
-        })
+        () => invalidate("sos-requests", "my-sos"))
 
       .subscribe((status) => {
         setConnected(status === "SUBSCRIBED");
