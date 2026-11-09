@@ -6,7 +6,8 @@
  * one is chosen and the rider is on it, otherwise in the direction of travel.
  * "Save for this trip" stores what's along the route on the device first, so
  * it all still works with no signal. SOS and 112 are always one tap away.
- * "Ride together" (P7.6a) shows the group on a shared route.
+ * "Ride together" (P7.6a) shows the group on a shared route; "Tell home" (P7.6b)
+ * shares it with family and sends check-ins.
  *
  * Privacy as on /road: only a snapped ~5 km grid point goes to OpenStreetMap,
  * and the rider's movement is never stored.
@@ -58,6 +59,7 @@ import { cn } from "@/lib/utils";
 
 const SosPanel = lazy(() => import("@/components/road/SosPanel"));
 const RideTogether = lazy(() => import("@/components/road/RideTogether"));
+const TellHome = lazy(() => import("@/components/road/TellHome"));
 
 const TRIP_KEY = "tw-ride-trip";
 const NO_TRIP = "";
@@ -293,6 +295,7 @@ const RideMode = () => {
   const together = (
     <Suspense fallback={<Skeleton className="h-40 w-full rounded-3xl" />}>
       <RideTogether fix={fix} online={online} tracking={status === "tracking"} />
+      <TellHome fix={fix} />
     </Suspense>
   );
 

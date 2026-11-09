@@ -518,11 +518,43 @@
     - **In the browser**, two riders in two browsers at 390px with an in-memory stand-in for Supabase: start, join by link, the 9 km gap alert on the leader's screen, the offline note, sweep and regroup settings, end ride (positions deleted), a bad code, and the heartbeat. No console errors and no sideways scroll.
   - **Migration applied to production 2026-11-10** (with its history row, in one transaction). Checked live through the public API: the three tables exist and refuse signed-out visitors (permission denied, while an unknown table gives "not found"), and every live-ride function refuses signed-out callers.
   - Not checked yet: signed-in calls on the real database (no test account), realtime between two real accounts, and a real ride on real phones.
-- [ ] **P7.6b "Tell home" + SOS to the group.** Same engine as P7.6a.
-  - **Watch link:** a private, revocable link per rider (`/watch/<token>`, no sign-in) showing that rider's last position and its age, the ride's route and check-ins ("Reached Bomdila"). Check-ins are deleted when the ride ends.
-  - **When the rider goes quiet:** the watch page shows 112/108 and what to do if they've been silent for hours.
-  - **"Text home my location":** reuse `sosSmsHref`.
-  - **SOS to the group first:** an SOS from a ride member is highlighted on the group map. `send-sos-push` pushes the ride's members before riders nearby; the user deploys the function.
+- [x] **P7.6b "Tell home" + SOS to the group.** Same engine as P7.6a. Done 2026-11-10.
+  - **Family links** ("Tell home" in Ride Mode, `components/road/TellHome.tsx`):
+    - **Making them:** the rider makes a private link per person ("Mum", up to 5), sends it with the share sheet, and can stop it at any time.
+    - **One link for every ride:** a link belongs to the rider, not to one ride. Between rides it says "Asha isn't on a live ride right now".
+    - **What family see:** only that rider (never the group), only during a live ride.
+  - **Check-ins:** one tap ("Reached Bomdila" when within 1.5 km of a trip stop, "All good, riding on", "Stopped for food", "Stopping for the night") or a short note. The group sees them in Ride Mode and family see them on the watch page. They're deleted with the ride, like positions.
+  - **"Text home my location":** opens the phone's messages with a map link and the time in IST. SMS often gets through where data doesn't.
+  - **Watch page `/watch/<token>`** (`pages/WatchRide.tsx`, no sign-in):
+    - The rider's last position on the ride's route map, "Open this spot in Google Maps", check-ins, and a refresh every 30 s.
+    - **Silence is explained before it alarms** (`watchStatus` in `lib/tellHome.ts`, tested):
+      - under 15 min: "was here 6 min ago";
+      - up to 3 h: "many roads here have no signal";
+      - from 3 h: "common in the hills… try calling them";
+      - from 8 h: "may simply have no signal… if you can't reach them and you're worried, call 112", with a Call 112 button.
+    - **Kept private:** marked no-index (new `noindex` option on `SEO`, which also keeps the token out of canonical/og:url), and `/watch/` and `/ride/join/` are disallowed in robots.txt.
+  - **SOS to the group first:**
+    - In the app, a ride member's open SOS turns their marker red, adds an "SOS" badge, and puts "Bikram Rai sent an SOS" above every other alert.
+    - `send-sos-push` now pushes the sender's active ride group first ("SOS from your group: Asha", opens Ride Mode), wherever they are. Then it pushes riders within 50 km who aren't in the group, so nobody gets two alerts.
+  - **Migration `20261119120000_tell_home.sql`:**
+    - **Tables:** `live_watch_links` (40-hex token from two v4 UUIDs, label, revoked_at; the rider sees only their own) and `live_checkins` (members only, by RLS; in the realtime publication).
+    - **Functions:** `create_watch_link`, `revoke_watch_link`, `add_live_checkin` (30 a day), and `get_live_watch` (anon; returns only name, label, riding, ride title/route, own position, own last 20 check-ins; NULL for unknown or stopped links).
+    - **Clean-up:** `end_live_ride`, `leave_live_ride` and `end_idle_live_rides` now also delete check-ins.
+  - Checked: typecheck, lint (0 errors) and the build pass, and 400 tests pass (7 new).
+    - **Both migrations, in PGlite:**
+      - links (anon refused, empty label, the 6th refused, riders can't see or stop others' links, stopping works at once);
+      - check-ins (non-members refused, empty refused, cleared on leave, end and idle clean-up);
+      - the watch data (not riding / riding / stopped / unknown token / no-name rider "Your rider", and nothing about other members);
+      - the publication.
+    - **In the browser**, with two riders and a signed-out family member, and an in-memory stand-in for Supabase:
+      - making a link and checking in;
+      - the family page fresh and after 9 h of silence;
+      - a group member's SOS;
+      - stopping the link ("This link has been stopped");
+      - no-index and canonical;
+      - no console errors.
+    - Found and fixed: the watch page nested a second `<main>`, and its map would have been rebuilt on every 30 s refresh.
+  - Not yet: the migration on the real database, the `send-sos-push` deploy (the user runs it), and a real ride with family watching.
 
 ## Phase 8 — Profile (`/me`)
 - [ ] **P8.1 `/me` restructure:** trips, documents and permits, garage, saved, settings.

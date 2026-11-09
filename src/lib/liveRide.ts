@@ -56,6 +56,8 @@ export interface RiderState {
   offRoute: boolean;
   /** Km behind the leader along the route; null when unknown. 0 for the leader. */
   behindKm: number | null;
+  /** They have an SOS open right now (P7.6b). */
+  sos: boolean;
 }
 
 export interface MemberInfo {
@@ -73,6 +75,8 @@ export function riderStates(args: {
   me: string | undefined;
   ownerId: string;
   sweepId: string | null;
+  /** Riders with an open SOS. */
+  sosIds?: ReadonlySet<string>;
   now?: number;
 }): RiderState[] {
   const now = args.now ?? Date.now();
@@ -88,6 +92,7 @@ export function riderStates(args: {
       isOwner: m.userId === args.ownerId,
       isSweep: m.userId === args.sweepId,
       position,
+      sos: args.sosIds?.has(m.userId) ?? false,
     };
     if (!position) {
       return { ...base, status: "waiting", ageMin: null, stoppedMin: null, alongKm: null, offRoute: false, behindKm: null };
@@ -136,6 +141,9 @@ const whole = (n: number) => Math.round(n);
 export function groupAlerts(states: readonly RiderState[]): GroupAlert[] {
   const alerts: Array<GroupAlert & { rank: number }> = [];
   for (const s of states) {
+    if (s.sos && !s.isMe) {
+      alerts.push({ key: `sos:${s.userId}`, tone: "danger", rank: -1, text: `${s.name} sent an SOS` });
+    }
     if (s.isMe || !s.position) continue;
     // Hours of silence is a ride that's over for them, not an emergency to flag forever.
     if (s.status === "no_signal" && s.ageMin! < 12 * 60) {

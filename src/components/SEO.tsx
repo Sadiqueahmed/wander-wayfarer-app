@@ -7,6 +7,12 @@ interface SEOProps {
   image?: string;
   type?: "website" | "article";
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+  /**
+   * Private pages (a family watch link, an invite): ask search engines not to
+   * index them, and keep the page's own URL (which holds a secret) out of the
+   * canonical and og:url tags.
+   */
+  noindex?: boolean;
 }
 
 function setMeta(attr: "name" | "property", key: string, value?: string) {
@@ -44,6 +50,7 @@ export default function SEO({
   image,
   type = "website",
   jsonLd,
+  noindex = false,
 }: SEOProps) {
   useEffect(() => {
     const trimmedTitle = title.length > 60 ? `${title.slice(0, 57)}...` : title;
@@ -62,7 +69,9 @@ export default function SEO({
     setMeta("name", "twitter:description", desc);
     setMeta("name", "twitter:image", image);
 
-    const url = canonical || (typeof window !== "undefined" ? window.location.href : undefined);
+    const here = typeof window !== "undefined" ? (noindex ? `${window.location.origin}/` : window.location.href) : undefined;
+    const url = canonical || here;
+    if (noindex) setMeta("name", "robots", "noindex, nofollow");
     setLink("canonical", url);
     setMeta("property", "og:url", url);
 
@@ -82,8 +91,9 @@ export default function SEO({
     return () => {
       const s = document.getElementById(JSONLD_ID);
       if (s) s.remove();
+      if (noindex) document.head.querySelector('meta[name="robots"]')?.remove();
     };
-  }, [title, description, canonical, image, type, JSON.stringify(jsonLd)]);
+  }, [title, description, canonical, image, type, JSON.stringify(jsonLd), noindex]);
 
   return null;
 }

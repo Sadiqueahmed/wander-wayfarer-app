@@ -37,11 +37,11 @@ const initials = (name: string) =>
 function riderEl(r: RiderState): HTMLElement {
   const el = document.createElement("div");
   el.setAttribute("role", "img");
-  el.setAttribute("aria-label", `${r.name}${r.isMe ? " (you)" : ""}`);
+  el.setAttribute("aria-label", `${r.name}${r.isMe ? " (you)" : ""}${r.sos ? ", SOS" : ""}`);
   el.style.cssText = [
     "width:34px;height:34px;border-radius:9999px;display:flex;align-items:center;justify-content:center",
     "font:600 12px/1 system-ui,sans-serif;color:#fff;box-shadow:0 1px 4px rgba(0,0,0,.35)",
-    `background:${STATUS_COLOR[r.status]};border:3px solid ${r.isMe ? EARTH.amber : "#fff"}`,
+    `background:${r.sos ? EARTH.danger : STATUS_COLOR[r.status]};border:3px solid ${r.isMe ? EARTH.amber : "#fff"}`,
     r.status === "no_signal" ? "opacity:.6" : "",
   ].join(";");
   el.textContent = r.isSweep ? "S" : initials(r.name);
