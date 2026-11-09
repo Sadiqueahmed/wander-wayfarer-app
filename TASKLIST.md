@@ -554,7 +554,8 @@
       - no-index and canonical;
       - no console errors.
     - Found and fixed: the watch page nested a second `<main>`, and its map would have been rebuilt on every 30 s refresh.
-  - Not yet: the migration on the real database, the `send-sos-push` deploy (the user runs it), and a real ride with family watching.
+  - **Migration applied to production 2026-11-10** (with its history row). Checked live through the public API: both tables refuse signed-out visitors; `get_live_watch` is open but returns `null` for unknown or malformed tokens; `create_watch_link`, `add_live_checkin` and `revoke_watch_link` refuse signed-out callers.
+  - Not yet: the `send-sos-push` deploy (the user runs it after merge), and a real ride with family watching and real push alerts.
 
 ## Phase 8 — Profile (`/me`)
 - [ ] **P8.1 `/me` restructure:** trips, documents and permits, garage, saved, settings.
