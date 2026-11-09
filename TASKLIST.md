@@ -516,7 +516,8 @@
   - Checked: typecheck, lint (0 errors) and the build pass, and 393 tests pass (11 new).
     - **The migration, in an in-memory Postgres (PGlite)** with Supabase's roles stubbed: route simplification, every RLS and grant rule (anon and non-members see nothing, no writing others' positions, no direct writes), moved/stopped tracking, the 10 s rule, sweep and regroup checks, end/leave clean-up, stale and idle rides, and the publication.
     - **In the browser**, two riders in two browsers at 390px with an in-memory stand-in for Supabase: start, join by link, the 9 km gap alert on the leader's screen, the offline note, sweep and regroup settings, end ride (positions deleted), a bad code, and the heartbeat. No console errors and no sideways scroll.
-  - Not checked yet: the migration on the real database (waiting to be applied), realtime between two real accounts, and a real ride on real phones.
+  - **Migration applied to production 2026-11-10** (with its history row, in one transaction). Checked live through the public API: the three tables exist and refuse signed-out visitors (permission denied, while an unknown table gives "not found"), and every live-ride function refuses signed-out callers.
+  - Not checked yet: signed-in calls on the real database (no test account), realtime between two real accounts, and a real ride on real phones.
 - [ ] **P7.6b "Tell home" + SOS to the group.** Same engine as P7.6a.
   - **Watch link:** a private, revocable link per rider (`/watch/<token>`, no sign-in) showing that rider's last position and its age, the ride's route and check-ins ("Reached Bomdila"). Check-ins are deleted when the ride ends.
   - **When the rider goes quiet:** the watch page shows 112/108 and what to do if they've been silent for hours.
