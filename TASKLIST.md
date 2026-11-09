@@ -346,7 +346,13 @@
 - [ ] **P9.3 Featured Host listings.**
 
 ## Phase 10 — Production launch
-- [ ] **P10.1 Legal pages:** privacy, terms, community guidelines, cookie notice.
+- [x] **P10.1 Legal pages:** privacy, terms, community guidelines, cookie notice. Done 2026-11-09 (done early: hosts and beta users need them before P5.7 and M1).
+  - **`/privacy`, `/terms`, `/guidelines`** on one shared layout (`components/legal/LegalPage`, "On this page" list, numbered sections, links to the other two). Contact, date and request window live in `lib/legal.ts`. `/cookies` goes to `/privacy#cookies`.
+  - **Privacy is written from what the app actually does** (checked in code and RLS): public profiles and posts, private trips and share-link fields, permit vault, enquiry logging and who sees it, host numbers, no ID copies for Verified host, per-day view counts, location (pin picker in the browser; with notifications on, last location stored and refreshed every 15 min for SOS alerts within 50 km; an active SOS is visible to signed-in users), AI tools sending text to Gemini (plus up to 8 saved trips for the signed-in assistant), the services used (Supabase, Netlify, Mapbox, Google, Facebook, Open-Meteo), no analytics or ad trackers, DPDP rights, 18+. No cookie banner: nothing non-essential is stored, and the page lists what is.
+  - **Terms:** not a travel agent, bookings are between traveller and host, what "Verified" means, SOS is not an emergency service (call 112), content licence, host rules, suspension, liability, Indian law with Guwahati courts, complaints acknowledged in 24 hours and resolved in 15 days.
+  - Links: footer bottom bar, and the sign-in/sign-up line now links all three.
+  - Checked in a browser at 1280 and 375: all pages, `/cookies` scrolls to the section, footer links, the auth line. No page errors, no sideways scroll.
+  - **Owner to-dos:** account deletion is by email until P8.4, so requests must be handled within 30 days by hand. The IT Rules expect a named grievance officer: add a name to `lib/legal.ts` when ready. Keep the privacy page in step with new data features (e.g. Sentry and analytics in P10.2).
 - [ ] **P10.2 Sentry** (frontend and edge functions) and privacy-friendly analytics.
 - [ ] **P10.3 Prerender public content pages**, plus a sitemap and canonical URLs.
 - [ ] **P10.4 Playwright smoke tests:** sign up, plan and save, enquire, post, SOS.

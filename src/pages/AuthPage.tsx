@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -540,7 +540,11 @@ const AuthPage = () => {
               </Card>
 
               <p className="text-center mt-6 text-xs text-muted-foreground">
-                By signing up, you agree to our Terms of Service and Privacy Policy
+                By continuing, you agree to our{" "}
+                <Link to="/terms" className="underline underline-offset-2 hover:text-foreground">Terms</Link>,{" "}
+                <Link to="/guidelines" className="underline underline-offset-2 hover:text-foreground">Community guidelines</Link>{" "}
+                and{" "}
+                <Link to="/privacy" className="underline underline-offset-2 hover:text-foreground">Privacy policy</Link>.
               </p>
             </div>
           </div>
