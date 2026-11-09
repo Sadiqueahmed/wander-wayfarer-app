@@ -1254,6 +1254,163 @@ export type Database = {
           },
         ]
       }
+      live_rides: {
+        Row: {
+          ended_at: string | null
+          id: string
+          join_code: string
+          last_activity_at: string
+          owner_id: string
+          regroup_stops: number[]
+          route: Json
+          started_at: string
+          status: string
+          stops: Json
+          sweep_user_id: string | null
+          title: string
+          trip_id: string | null
+        }
+        Insert: {
+          ended_at?: string | null
+          id?: string
+          join_code: string
+          last_activity_at?: string
+          owner_id: string
+          regroup_stops?: number[]
+          route?: Json
+          started_at?: string
+          status?: string
+          stops?: Json
+          sweep_user_id?: string | null
+          title: string
+          trip_id?: string | null
+        }
+        Update: {
+          ended_at?: string | null
+          id?: string
+          join_code?: string
+          last_activity_at?: string
+          owner_id?: string
+          regroup_stops?: number[]
+          route?: Json
+          started_at?: string
+          status?: string
+          stops?: Json
+          sweep_user_id?: string | null
+          title?: string
+          trip_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "live_rides_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "live_rides_sweep_user_id_fkey"
+            columns: ["sweep_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "live_rides_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "trips"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      live_ride_members: {
+        Row: {
+          joined_at: string
+          ride_id: string
+          user_id: string
+        }
+        Insert: {
+          joined_at?: string
+          ride_id: string
+          user_id: string
+        }
+        Update: {
+          joined_at?: string
+          ride_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "live_ride_members_ride_id_fkey"
+            columns: ["ride_id"]
+            isOneToOne: false
+            referencedRelation: "live_rides"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "live_ride_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      live_positions: {
+        Row: {
+          accuracy_m: number | null
+          lat: number
+          lng: number
+          moved_at: string
+          moved_lat: number
+          moved_lng: number
+          recorded_at: string
+          ride_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          accuracy_m?: number | null
+          lat: number
+          lng: number
+          moved_at: string
+          moved_lat: number
+          moved_lng: number
+          recorded_at: string
+          ride_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          accuracy_m?: number | null
+          lat?: number
+          lng?: number
+          moved_at?: string
+          moved_lat?: number
+          moved_lng?: number
+          recorded_at?: string
+          ride_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "live_positions_ride_id_fkey"
+            columns: ["ride_id"]
+            isOneToOne: false
+            referencedRelation: "live_rides"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "live_positions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       network_reports: {
         Row: {
           carrier: string
@@ -3141,6 +3298,16 @@ export type Database = {
       event_lifecycle: {
         Args: { end_date: string; start_date: string }
         Returns: string
+      }
+      end_live_ride: { Args: { p_ride: string }; Returns: undefined }
+      is_live_ride_member: { Args: { p_ride: string }; Returns: boolean }
+      join_live_ride: { Args: { p_code: string }; Returns: string }
+      leave_live_ride: { Args: { p_ride: string }; Returns: undefined }
+      my_active_live_ride: { Args: never; Returns: string }
+      start_live_ride: { Args: { p_title?: string; p_trip_id: string }; Returns: Json }
+      update_live_position: {
+        Args: { p_accuracy: number; p_lat: number; p_lng: number; p_recorded_at: string; p_ride: string }
+        Returns: undefined
       }
       get_shared_trip: {
         Args: { p_slug: string }

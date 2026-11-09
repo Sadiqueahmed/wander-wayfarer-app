@@ -8,7 +8,7 @@ import { MOBILE_TABS, isNavActive } from "@/config/navigation";
 import { cn } from "@/lib/utils";
 
 const HIDDEN_ROUTES = ["/auth", "/reset-password"];
-const FULL_SCREEN_PREFIXES = ["/plan", "/road/ride"];
+const FULL_SCREEN_PREFIXES = ["/plan", "/road/ride", "/ride/join"];
 
 const EASE: [number, number, number, number] = [0.25, 0.46, 0.45, 0.94];
 

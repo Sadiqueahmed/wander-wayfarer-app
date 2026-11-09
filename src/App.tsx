@@ -29,6 +29,7 @@ const Explore = lazy(() => import("./pages/Explore"));
 const Place = lazy(() => import("./pages/Place"));
 const AddPlace = lazy(() => import("./pages/AddPlace"));
 const RideMode = lazy(() => import("./pages/RideMode"));
+const JoinRide = lazy(() => import("./pages/JoinRide"));
 const AddHelpPoint = lazy(() => import("./pages/AddHelpPoint"));
 const Stays = lazy(() => import("./pages/Stays"));
 const Host = lazy(() => import("./pages/Host"));
@@ -129,6 +130,7 @@ const App = () => {
               <Route path="/road" element={<Road />} />
               <Route path="/road/help/add" element={<ProtectedRoute><AddHelpPoint /></ProtectedRoute>} />
               <Route path="/road/ride" element={<RideMode />} />
+              <Route path="/ride/join/:code" element={<ProtectedRoute><JoinRide /></ProtectedRoute>} />
               <Route path="/campendium" element={<Navigate to="/stays" replace />} />
               <Route path="/stays" element={<Stays />} />
               <Route path="/stays/:slug" element={<StayListing />} />
