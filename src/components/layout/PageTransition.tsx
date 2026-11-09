@@ -27,7 +27,7 @@ const reducedVariants: Variants = {
 };
 
 /** Routes that host full-bleed interactive maps/chat — skip scroll reveal there. */
-const NO_REVEAL_PREFIXES = ['/plan', '/messages'];
+const NO_REVEAL_PREFIXES = ['/plan', '/messages', '/road/ride'];
 
 /** Branded skeleton shown while a lazily-loaded route chunk downloads. */
 export const RouteFallback = () => (

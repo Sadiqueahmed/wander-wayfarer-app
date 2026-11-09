@@ -9,7 +9,7 @@
  * - Live SOS: who is responding, a chat with them, and "I'm safe now".
  * - No data or no location: call 112, or text your location by SMS.
  */
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { formatDistanceToNow } from "date-fns";
 import { Loader2, MapPin, MessageSquareText, Phone, Siren, WifiOff, Wrench, X } from "lucide-react";
@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import SosChatThread from "@/components/SosChatThread";
 import { useAuth } from "@/hooks/useAuth";
+import { useOnline } from "@/hooks/useOnline";
 import { useMySos } from "@/hooks/useMySos";
 import {
   DEFAULT_SOS_TYPE,
@@ -31,21 +32,6 @@ import {
   type LocateError,
 } from "@/lib/sos";
 import { cn } from "@/lib/utils";
-
-function useOnline() {
-  const [online, setOnline] = useState(() => (typeof navigator === "undefined" ? true : navigator.onLine));
-  useEffect(() => {
-    const on = () => setOnline(true);
-    const off = () => setOnline(false);
-    window.addEventListener("online", on);
-    window.addEventListener("offline", off);
-    return () => {
-      window.removeEventListener("online", on);
-      window.removeEventListener("offline", off);
-    };
-  }, []);
-  return online;
-}
 
 /** Tap-to-call tiles for the national numbers. */
 export const EmergencyNumbers = ({ compact = false }: { compact?: boolean }) => (

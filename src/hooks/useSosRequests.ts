@@ -1,8 +1,11 @@
+/**
+ * Live SOS alerts from all riders, and responding to one. Live updates come
+ * from RealtimeProvider (one app-wide channel), with polling as a backup.
+ * Sending and closing your own SOS is useMySos (the SOS panel).
+ */
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { triggerSosPush } from "./usePushSubscription";
 
 export interface SosRequest {
   id: string;
@@ -20,22 +23,6 @@ export interface SosRequest {
 
 export function useSosRequests() {
   const queryClient = useQueryClient();
-
-  // Real-time subscription
-  useEffect(() => {
-    const channel = supabase
-      .channel("sos-realtime")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "sos_requests" },
-        () => {
-          queryClient.invalidateQueries({ queryKey: ["sos-requests"] });
-        }
-      )
-      .subscribe();
-
-    return () => { supabase.removeChannel(channel); };
-  }, [queryClient]);
 
   const sosQuery = useQuery({
     queryKey: ["sos-requests"],
@@ -65,30 +52,6 @@ export function useSosRequests() {
     refetchInterval: 30000, // poll every 30s as backup
   });
 
-  const createSos = useMutation({
-    mutationFn: async (params: { lat: number; lng: number; sos_type: string; message?: string }) => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Must be logged in to send SOS");
-
-      const { data, error } = await supabase.from("sos_requests" as any).insert({
-        user_id: user.id,
-        lat: params.lat,
-        lng: params.lng,
-        sos_type: params.sos_type,
-        message: params.message || null,
-      } as any).select("id").single();
-      if (error) throw error;
-      return (data as unknown as { id: string }).id;
-    },
-    onSuccess: (sosId) => {
-      queryClient.invalidateQueries({ queryKey: ["sos-requests"] });
-      toast.success("SOS sent. Riders nearby can see your location.");
-      // Trigger push notifications to nearby bikers
-      triggerSosPush(sosId);
-    },
-    onError: (err: any) => toast.error(err.message),
-  });
-
   const respondToSos = useMutation({
     mutationFn: async (sosId: string) => {
       const { data: { user } } = await supabase.auth.getUser();
@@ -107,20 +70,5 @@ export function useSosRequests() {
     onError: (err: any) => toast.error(err.message),
   });
 
-  const resolveSos = useMutation({
-    mutationFn: async (sosId: string) => {
-      const { error } = await supabase
-        .from("sos_requests" as any)
-        .update({ is_active: false, resolved_at: new Date().toISOString() } as any)
-        .eq("id", sosId);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["sos-requests"] });
-      toast.success("SOS resolved. Glad you're safe.");
-    },
-    onError: (err: any) => toast.error(err.message),
-  });
-
-  return { sosQuery, createSos, respondToSos, resolveSos };
+  return { sosQuery, respondToSos };
 }

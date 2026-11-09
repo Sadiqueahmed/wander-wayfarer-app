@@ -7,10 +7,11 @@
  * notices, typical conditions), mechanics, pit stops and pre-ride tools.
  * Help points (P7.3) are rider-added mechanics, fuel, ATMs and hospitals.
  * Fuel, cash and signal (P7.4): the nearest fuel and ATMs, and carrier coverage.
+ * Ride Mode (P7.5) is linked from the top: /road/ride.
  */
 import { lazy, Suspense } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, CloudOff, FileCheck, ShieldAlert } from "lucide-react";
+import { ArrowRight, CloudOff, FileCheck, Gauge, ShieldAlert } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
@@ -83,6 +84,21 @@ const Road = () => (
             ))}
           </ul>
         </nav>
+        <Link
+          to="/road/ride"
+          className="mt-4 flex items-center gap-3 rounded-2xl border border-primary/30 bg-primary/5 p-4 transition-colors hover:border-primary/60"
+        >
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+            <Gauge className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold text-foreground">Start Ride Mode</span>
+            <span className="block text-sm text-muted-foreground">
+              Big buttons for the handlebar: next fuel, ATM and signal ahead, with SOS one tap away. Works offline for saved trips.
+            </span>
+          </span>
+          <ArrowRight className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+        </Link>
       </PageHeader>
 
       <Section
