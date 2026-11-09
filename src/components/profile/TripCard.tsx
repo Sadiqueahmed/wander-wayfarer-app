@@ -2,13 +2,13 @@
  * TripCard — Single trip card with variant-specific actions.
  * - upcoming: Edit Itinerary button
  * - active: Live status
- * - past: Diary reflections, photos, publish toggle, documents
+ * - past: Diary reflections, photos, "Write a story from this trip" (P6.6), documents
  */
 import { useState, useEffect, useCallback } from "react";
+import { Link } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import {
@@ -19,7 +19,7 @@ import {
   BookHeart,
   Camera,
   FileText,
-  Globe,
+  PenLine,
   ChevronDown,
   ChevronUp,
   Trash2,
@@ -194,26 +194,6 @@ const TripCard = ({ trip, variant, userId, onUpdate }: TripCardProps) => {
     }
   };
 
-  const togglePublish = async (dayNumber: number, isPublished: boolean) => {
-    try {
-      const entryId = await ensureDiaryEntry(dayNumber);
-      const { error } = await supabase
-        .from("trip_diary_entries" as any)
-        .update({ is_published: isPublished } as any)
-        .eq("id", entryId);
-      if (error) throw error;
-      toast({
-        title: isPublished ? "Published!" : "Unpublished",
-        description: isPublished
-          ? "This diary entry is now visible in the community feed."
-          : "Entry hidden from community.",
-      });
-      await fetchDiaryEntries();
-    } catch (err) {
-      toast({ variant: "destructive", title: "Error", description: "Failed to toggle publish." });
-    }
-  };
-
   const handlePhotoUpload = async (dayNumber: number, file: File) => {
     setUploadingPhoto(`day-${dayNumber}`);
     try {
@@ -382,6 +362,14 @@ const TripCard = ({ trip, variant, userId, onUpdate }: TripCardProps) => {
             </CollapsibleTrigger>
 
             <CollapsibleContent className="mt-3 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+                <span>Your diary is private. Turn it into a story to share it.</span>
+                <Button size="sm" variant="outline" className="h-7 gap-1 text-xs" asChild>
+                  <Link to={`/stories/write?fromTrip=${trip.id}`}>
+                    <PenLine className="h-3 w-3" /> Write a story from this trip
+                  </Link>
+                </Button>
+              </div>
               {loadingDiary ? (
                 <div className="flex items-center justify-center py-6">
                   <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
@@ -399,19 +387,6 @@ const TripCard = ({ trip, variant, userId, onUpdate }: TripCardProps) => {
                         <div>
                           <h4 className="text-sm font-semibold">Day {day}</h4>
                           {entryDate && <p className="text-xs text-muted-foreground">{entryDate}</p>}
-                        </div>
-
-                        {/* Publish toggle */}
-                        <div className="flex items-center gap-2">
-                          <Globe className="h-3.5 w-3.5 text-muted-foreground" />
-                          <Label htmlFor={`publish-${trip.id}-${day}`} className="text-xs text-muted-foreground">
-                            Publish
-                          </Label>
-                          <Switch
-                            id={`publish-${trip.id}-${day}`}
-                            checked={entry?.is_published || false}
-                            onCheckedChange={(checked) => togglePublish(day, checked)}
-                          />
                         </div>
                       </div>
 

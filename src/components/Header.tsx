@@ -106,7 +106,7 @@ const Header = () => {
 
   const navigation = PRIMARY_NAV.map((n) => ({ name: n.label, href: n.href, icon: n.icon }));
   const moreLinks = [
-    { name: "Guides", href: "/guides" },
+    { name: "Stories", href: "/stories" },
     { name: "About", href: "/about" },
   ];
 

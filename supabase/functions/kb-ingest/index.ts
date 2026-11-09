@@ -174,7 +174,7 @@ serve(guarded({ fn: 'kb-ingest', auth: 'public' }, async (req) => {
         source_kind: 'guide',
         source_id: g.id,
         title: g.title,
-        url: `/guides/${g.slug}`,
+        url: `/stories/${g.slug}`,
         content: `${header}\n\n${(g.content || '').replace(/[#*_>`]/g, '').slice(0, 12000)}`,
         metadata: { state: g.state, category: g.category },
       });

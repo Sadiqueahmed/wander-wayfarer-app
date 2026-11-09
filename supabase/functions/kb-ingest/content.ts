@@ -24,7 +24,7 @@ Main areas of the app:
 - Tribes and cultures (/cultures) — sourced pages on Northeast communities and how to visit them as a good guest.
 - Permits (/permits) — which permits your trip needs (for Indian or foreign visitors), your own permit checklist, and the ILP check gates map.
 - On the road (/road) — emergency numbers, road conditions, incident reports, mechanics and pit stops.
-- Guides (/guides) — long-form traveller guides, and /guides/write to publish your own.
+- Stories (/stories) — travellers' long-form stories from the road, and /stories/write to publish your own (you can start from a trip diary).
 - Community (/community) — feed, groups, events, biker rides.
 - Profile (/me) — saved trips, travel diary, garage badges, document vault, permit tracker.
 - Messages (/messages) — direct messages with friends.
@@ -178,18 +178,18 @@ Every festival says how sure its dates are: "Dates confirmed" means the organise
 Each festival has its own page at /festivals/<name-year>, for example /festivals/hornbill-festival-2026, with the venue on a map, travel and permit notes, the town to stay in, places to see nearby, and buttons to plan a trip around it, add it to your phone or computer calendar (.ics file) and share it. The trip planner also warns you when a festival falls on your route and dates.`,
   },
   {
-    id: 'guides',
-    title: 'Reading and writing guides',
-    url: '/guides',
-    body: `Guides (/guides) are long-form traveller write-ups with routes, costs and tips, filterable by state, category and difficulty. A guide can carry a route, so "Load Itinerary" opens the planner pre-filled with it.
+    id: 'stories',
+    title: 'Reading and writing stories',
+    url: '/stories',
+    body: `Stories (/stories, also the Stories tab in Community) are travellers' write-ups from the Northeast: rides, road trips, food, photography, permits and bike care. Filter by kind and state, or search. Each story shows its author, read time, likes and related stories, and can carry a "Plan this trip" button that opens the planner to its destination. Old /guides links redirect here.
 
-Signed-in travellers can publish their own at /guides/write, with a cover image, tags, difficulty and read time. Guides can also be created from a trip diary entry.`,
+Signed-in travellers write at /stories/write: title, summary, a cover photo they upload, kind, state, the story itself (## headings, - lists, **bold**, > quotes, and photos), tags and an optional destination. Save a draft or publish; authors can edit or delete their stories. "Start from a trip diary" (also "Write a story from this trip" in your trip's diary on /me) turns your day notes into a first draft and copies the diary photos you pick into the story. The trip and diary themselves stay private. Stories can be reported from the ··· menu.`,
   },
   {
     id: 'community',
     title: 'Community: feed, groups and events',
     url: '/community',
-    body: `Community (/community) is the social side of TripWeave: a chronological feed with photos, videos, moods, locations and polls; hashtags you can tap to filter; reactions and threaded comments; stories that expire; and a "new posts" pill when fresh posts arrive.
+    body: `Community (/community) is the social side of TripWeave: a chronological feed with photos, videos, moods, locations and polls; hashtags you can tap to filter; reactions and threaded comments; 24-hour moments (photos that expire); and a "new posts" pill when fresh posts arrive.
 
 There are also groups and topic rooms, an events calendar with RSVPs, and Bikerhood for organising rides. Friend requests, presence dots and the notification bell keep track of activity.`,
   },

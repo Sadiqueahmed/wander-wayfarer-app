@@ -361,7 +361,47 @@
   - Migration `20261112120000_report_block_moderation.sql`, tested on a local Postgres copy of the live rules (90 checks: private-club leaks, mention matching, every block effect in both directions, reply-to-blocker, report snapshot/duplicate/own/invisible/rate limit/column grants, admin-only actions, remove for each type with cascades, dismiss, suspend/ban/lift and sign-out, admin protections, helpers not callable). Applied to production 2026-11-09 and checked: history row, both tables with RLS and their policies, the 9 replaced rules, 3 new triggers, function access (trigger helpers not callable; admin actions signed-in only and admin-checked inside), grants (anon nothing; signed-in people insert only `blocked_id` / `target_type, target_id, reason, details`, no report edits or deletes). Existing posts, comments, notifications and friend requests untouched.
   - Tests: reasons and draft checks, error wording, queue grouping and ordering, labels, the new notification kind. Checked in a browser at 1280 and 375 with mocked sessions: report with and without a reason, report + block, the post disappearing, duplicate report, profile block/unblock, Settings → Blocked, chat block and refused send, admin remove / suspend / lift / dismiss, signed-out report → sign-in. No page errors, no sideways scroll.
   - Follow-ups: auto-hide content after several reports (one admin for now); reporting trip-invite chats, SOS chat and 24-hour stories; owners can't delete their own comments from the UI; likes and reactions on private-club posts are still countable by anyone (ids only); link the report dialog to the community guidelines once P10.1 (PR #40) is merged.
-- [ ] **P6.6 Guides become Stories**, and trip diary entries can be published there.
+- [x] **P6.6 Guides become Stories**, and trip diary entries can be published there. Done 2026-11-09.
+  - **`/stories`** replaces `/guides`, rebuilt on the design kit. Old `/guides`, `/guides/write` and `/guides/:slug` links redirect. The header "More" menu, footer, Community nav highlight and the Community Stories tab all point to Stories.
+    - List: filters by kind and state, search, featured first, and your drafts shown on top.
+    - Story page:
+      - Serif title, author, date, read time and views.
+      - Like (signed out → sign-in), share, and Report from the ··· menu.
+      - The author gets Edit and Delete; admins get Feature/Unfeature and Delete.
+      - A "Plan this trip" button when there's a destination, plus related stories.
+    - Drafts are visible only to their author.
+    - Story text is a safe markdown subset (`lib/stories.ts`): `##` headings, lists, **bold**, quotes, rules and https-only photos. No HTML is ever injected.
+  - **Write / edit (`/stories/write`, `?edit=<slug>`):**
+    - Title, summary, a cover photo you upload (no more pasted image links), kind, state, body with Write/Preview and "Add a photo", tags, and a destination for "Plan this trip".
+    - Save draft, Publish, or Update / Move to drafts.
+    - Photos go to `community-images/<you>/stories/`.
+  - **From a trip diary:**
+    - "Start from a trip diary" on the write page, or **"Write a story from this trip"** in a past trip's diary on `/me` (`?fromTrip=`).
+    - It turns your day notes into "## Day N · date" sections and copies the diary photos you pick (up to 8; the first becomes the cover) from your private diary into the story. You edit it before publishing.
+    - The old per-day "Publish" switch is gone.
+  - **Security and privacy fixes:**
+    - Publishing one diary entry made the **whole trip row** (budget, places, full plan), its diary entries and photo files readable by anyone, with nowhere to show them. Diaries and diary photos are private again, and existing entries were unpublished.
+    - Authors could set their own featured flag, views, likes, rating and badge. Now column grants plus a trigger set the author, slug (once), read time and timestamps; only admins feature.
+    - `anon` had write grants on stories, likes and diaries; removed.
+  - **Also fixed:**
+    - Views never counted (the app called a function that didn't exist). Now `count_story_view()`, once per story per browser session.
+    - Likes only on published stories.
+    - Stories by people you've blocked are hidden, and stories can be reported and removed from the admin queue.
+    - 5 new stories a day per person.
+    - The "ILP & Permit Guide" lost its Taj Mahal cover.
+    - The feed's 24-hour photo ring is now **"Moments"** ("Your moment", "Share a 24-hour moment"), so it no longer clashes with Stories.
+  - Migration `20261114120000_stories.sql`, tested on a local Postgres copy of the live rules (48 checks: writing and limits, author/slug/featured/counters protected, drafts private, others can't edit or delete, admin feature/unpublish, likes and views counted and not on drafts, blocks, reporting and removal, diaries/trip/photo files private, own-diary source only, rate limit), plus the P6.5 suite again (88, all passing). Applied to production 2026-11-09 and checked: history row, the 6 new story policies and the like policy, all 7 old policies gone (including the trip and diary-photo leaks), diary images owner-only, the guard trigger, 5 checks, unique slug, `story` reportable, grants (anon read-only; signed-in people can't set the author or counters; `featured` only sticks for admins via the trigger), view counter callable, guard not callable. 6 stories kept; the ILP cover cleared; 0 published diary entries.
+  - Tests: draft checks, word count and read time, tags, error wording, diary → story, state detection, the markdown parser (including unsafe image links). Checked in a browser at 1280 and 375 with mocked sessions:
+    - Redirects, filters, and the story page (body, like, report).
+    - Writing from a diary with a photo: preview, tag, publish, then delete.
+    - Editing your own draft; editing someone else's story is refused.
+    - Missing story, the Community tab, admin unfeature, signed-out write and like.
+    - No page errors, no sideways scroll.
+  - Assistant: the knowledge-base text now describes Stories. Re-run `kb-ingest` to update its answers; until then it may still mention `/guides`, which redirects.
+  - Follow-ups:
+    - The 6 seeded stories are editorial guides with stock photos; replace or credit them with the curated-content work.
+    - Comments on stories.
+    - Prerender stories for SEO (P10.3).
 
 ## Phase 7 — Road & safety (always free)
 - [ ] **P7.1 `/road` hub**, with SOS reachable in 2 taps from anywhere.

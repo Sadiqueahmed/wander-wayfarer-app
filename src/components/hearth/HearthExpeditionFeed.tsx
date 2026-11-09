@@ -92,11 +92,11 @@ const HearthExpeditionFeed = () => {
       ) : allPosts.length === 0 ? (
         <EmptyState
           icon={Compass}
-          title={feedType === "following" ? "Nothing from people you follow yet" : "No stories yet"}
+          title={feedType === "following" ? "Nothing from people you follow yet" : "No posts yet"}
           description={
             feedType === "following"
               ? "Follow riders and travellers to see their road notes here."
-              : "Be the first to share a road note, a photo or a story from the Northeast."
+              : "Be the first to share a road note or a photo from the Northeast."
           }
         />
       ) : (

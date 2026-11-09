@@ -2917,6 +2917,10 @@ export type Database = {
         Args: { _community_id: string; _user_id: string }
         Returns: boolean
       }
+      count_story_view: {
+        Args: { p_story: string }
+        Returns: undefined
+      }
       explorer_matches: {
         Args: never
         Returns: {

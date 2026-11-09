@@ -11,6 +11,7 @@ describe('isNavActive', () => {
     expect(isNavActive(EXPLORE, '/cultures')).toBe(true);
     expect(isNavActive(PLAN, '/permits')).toBe(true);
     expect(isNavActive(COMMUNITY, '/guides/some-slug')).toBe(true);
+    expect(isNavActive(COMMUNITY, '/stories/some-slug')).toBe(true);
     expect(isNavActive(ME, '/saved')).toBe(true);
   });
   it('does not match a path that only shares a prefix', () => {
