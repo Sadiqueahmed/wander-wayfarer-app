@@ -21,6 +21,7 @@ import { PRIMARY_NAV, isNavActive } from "@/config/navigation";
 import NotificationsBell from "@/components/navigation/NotificationsBell";
 import { useNotificationsLive } from "@/hooks/useNotifications";
 import SearchDialog from "@/components/navigation/SearchDialog";
+import SosButton from "@/components/road/SosButton";
 import { ThemeMenu, ThemeSegmented } from "@/components/navigation/ThemeToggle";
 import { Search } from "lucide-react";
 
@@ -172,6 +173,7 @@ const Header = () => {
 
           {/* Desktop Actions */}
           <div className="hidden lg:flex items-center gap-2">
+            <SosButton />
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
@@ -238,6 +240,7 @@ const Header = () => {
 
           {/* Mobile: search, notifications, menu */}
           <div className="flex items-center gap-1 lg:hidden">
+          <SosButton className="mr-0.5 px-2.5" />
           <button
             type="button"
             onClick={() => setSearchOpen(true)}

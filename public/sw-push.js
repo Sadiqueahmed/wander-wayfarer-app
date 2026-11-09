@@ -51,14 +51,18 @@ self.addEventListener("notificationclick", (event) => {
 
   if (event.action === "dismiss") return;
 
-  // For "respond" action, navigate to the map with biker mode
-  const baseUrl = event.notification.data?.url || "/plan";
-  const url = event.action === "respond" ? baseUrl : baseUrl;
+  // SOS pushes open the live list on /road (P7.1). Older pushes carry "/plan".
+  const data = event.notification.data || {};
+  const url = data.type === "sos" ? "/road#help-nearby" : data.url || "/";
 
   event.waitUntil(
-    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (clients) => {
       for (const client of clients) {
         if (client.url.includes(self.location.origin) && "focus" in client) {
+          // An open tab is taken to the alert, not just focused where it was.
+          if ("navigate" in client) {
+            try { await client.navigate(url); } catch { /* uncontrolled tab: focus only */ }
+          }
           return client.focus();
         }
       }

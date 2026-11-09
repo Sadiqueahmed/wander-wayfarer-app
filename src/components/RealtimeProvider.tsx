@@ -204,6 +204,7 @@ export default function RealtimeProvider() {
         (p: any) => {
           const row = (p.new ?? p.old) as AnyRow;
           patch([["sos-requests"]], p.eventType, row);
+          invalidate("my-sos");
         })
 
       .subscribe((status) => {
