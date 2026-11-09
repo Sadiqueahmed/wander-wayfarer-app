@@ -4,7 +4,7 @@
  * can respond, get directions and chat with the rider once they respond.
  * Pushes for a new SOS link here.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { formatDistanceToNow } from "date-fns";
 import { HandHelping, LocateFixed, MessageCircle, Navigation } from "lucide-react";
@@ -14,30 +14,8 @@ import { EmptyState } from "@/components/design";
 import SosChatThread from "@/components/SosChatThread";
 import { useAuth } from "@/hooks/useAuth";
 import { useSosRequests, type SosRequest } from "@/hooks/useSosRequests";
-import { distanceLabel, locateForSos, mapsLink, sosTypeLabel } from "@/lib/sos";
-
-type Here = { lat: number; lng: number } | null;
-
-/** The rider's position for distances, only if they've already allowed location (no prompt on page load). */
-function useQuietLocation(): [Here, () => void] {
-  const [here, setHere] = useState<Here>(null);
-  const locate = () => {
-    locateForSos().then(({ lat, lng }) => setHere({ lat, lng })).catch(() => setHere(null));
-  };
-  useEffect(() => {
-    let cancelled = false;
-    navigator.permissions
-      ?.query({ name: "geolocation" as PermissionName })
-      .then((status) => {
-        if (!cancelled && status.state === "granted") locate();
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-  return [here, locate];
-}
+import { useQuietLocation, type Here } from "@/hooks/useQuietLocation";
+import { distanceLabel, mapsLink, sosTypeLabel } from "@/lib/sos";
 
 interface SosCardProps {
   sos: SosRequest;

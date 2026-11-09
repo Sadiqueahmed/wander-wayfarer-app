@@ -41,6 +41,19 @@ export const EMERGENCY_NUMBERS: EmergencyNumber[] = [
   { label: "Highway emergency (NHAI)", number: "1033" },
 ];
 
+/**
+ * For printed and exported trip packs: the national numbers plus police, fire
+ * and the tourist helpline. State and hospital numbers aren't listed: nobody
+ * had checked them, and two copies in the code disagreed (P7.3). Checked local
+ * help is on /road under help points.
+ */
+export const PRINTED_EMERGENCY_NUMBERS: EmergencyNumber[] = [
+  ...EMERGENCY_NUMBERS,
+  { label: "Police", number: "100" },
+  { label: "Fire", number: "101" },
+  { label: "Tourist helpline", number: "1363" },
+];
+
 const round5 = (n: number) => Number(n.toFixed(5));
 
 /** A Google Maps link to a point. Opens in the Maps app on phones. */

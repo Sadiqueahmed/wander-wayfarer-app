@@ -5,7 +5,7 @@
  * the same panel this page shows first. Then: riders who need help right now,
  * reporting a road problem, road conditions (P7.2: live rider reports, official
  * notices, typical conditions), mechanics, pit stops and pre-ride tools.
- * P7.3 replaces the mechanics list with crowd-added help points.
+ * Help points (P7.3) are rider-added mechanics, fuel, ATMs and hospitals.
  */
 import { lazy, Suspense } from "react";
 import { Link } from "react-router-dom";
@@ -17,7 +17,7 @@ import { PageHeader, Section } from "@/components/design";
 import SosPanel from "@/components/road/SosPanel";
 import HelpNearby from "@/components/road/HelpNearby";
 import IncidentReporter from "@/components/northeast/IncidentReporter";
-import MechanicDirectory from "@/components/profile/MechanicDirectory";
+import HelpPoints from "@/components/road/HelpPoints";
 import PitStopLayer from "@/components/northeast/PitStopLayer";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -29,7 +29,7 @@ const JUMPS = [
   { id: "help-nearby", label: "Riders who need help" },
   { id: "report", label: "Report a problem" },
   { id: "conditions", label: "Road conditions" },
-  { id: "help", label: "Mechanics" },
+  { id: "help", label: "Mechanics, fuel & ATMs" },
   { id: "pit-stops", label: "Pit stops" },
   { id: "tools", label: "Before you ride" },
 ];
@@ -121,8 +121,13 @@ const Road = () => (
         </Suspense>
       </Section>
 
-      <Section id="help" title="Mechanics and recovery" tone="muted">
-        <MechanicDirectory />
+      <Section
+        id="help"
+        title="Mechanics, fuel, ATMs and hospitals"
+        description="Help points riders have used and added. Sort by distance to find the nearest one."
+        tone="muted"
+      >
+        <HelpPoints />
       </Section>
 
       {/* Moved from /northeast in P3.1. */}

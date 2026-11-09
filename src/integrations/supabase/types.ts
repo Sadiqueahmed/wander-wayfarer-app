@@ -866,6 +866,146 @@ export type Database = {
           },
         ]
       }
+      help_point_confirmations: {
+        Row: {
+          created_at: string
+          help_point_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          help_point_id: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          help_point_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "help_point_confirmations_help_point_id_fkey"
+            columns: ["help_point_id"]
+            isOneToOne: false
+            referencedRelation: "help_points"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "help_point_confirmations_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      help_point_phones: {
+        Row: {
+          created_at: string
+          help_point_id: string
+          phone: string
+          reviewed_at: string | null
+          status: string
+          submitted_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          help_point_id: string
+          phone: string
+          reviewed_at?: string | null
+          status?: string
+          submitted_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          help_point_id?: string
+          phone?: string
+          reviewed_at?: string | null
+          status?: string
+          submitted_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "help_point_phones_help_point_id_fkey"
+            columns: ["help_point_id"]
+            isOneToOne: false
+            referencedRelation: "help_points"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "help_point_phones_submitted_by_fkey"
+            columns: ["submitted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      help_points: {
+        Row: {
+          added_by: string | null
+          area: string | null
+          confirmations: number
+          created_at: string
+          id: string
+          kind: string
+          lat: number
+          lng: number
+          name: string
+          notes: string | null
+          open_24h: boolean
+          serves: string | null
+          state: string
+          updated_at: string
+          verification: string
+          verified_at: string | null
+        }
+        Insert: {
+          added_by?: string | null
+          area?: string | null
+          confirmations?: number
+          created_at?: string
+          id?: string
+          kind: string
+          lat: number
+          lng: number
+          name: string
+          notes?: string | null
+          open_24h?: boolean
+          serves?: string | null
+          state: string
+          updated_at?: string
+          verification?: string
+          verified_at?: string | null
+        }
+        Update: {
+          added_by?: string | null
+          area?: string | null
+          confirmations?: number
+          created_at?: string
+          id?: string
+          kind?: string
+          lat?: number
+          lng?: number
+          name?: string
+          notes?: string | null
+          open_24h?: boolean
+          serves?: string | null
+          state?: string
+          updated_at?: string
+          verification?: string
+          verified_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "help_points_added_by_fkey"
+            columns: ["added_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       kb_chunks: {
         Row: {
           chunk_index: number
