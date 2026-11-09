@@ -1254,6 +1254,39 @@ export type Database = {
           },
         ]
       }
+      network_reports: {
+        Row: {
+          carrier: string
+          created_at: string
+          id: string
+          lat: number
+          lng: number
+          observed_at: string
+          signal: string
+          user_id: string
+        }
+        Insert: {
+          carrier: string
+          created_at?: string
+          id?: string
+          lat: number
+          lng: number
+          observed_at?: string
+          signal: string
+          user_id?: string
+        }
+        Update: {
+          carrier?: string
+          created_at?: string
+          id?: string
+          lat?: number
+          lng?: number
+          observed_at?: string
+          signal?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       newsletter_subscribers: {
         Row: {
           email: string
@@ -2477,6 +2510,47 @@ export type Database = {
             columns: ["story_id"]
             isOneToOne: false
             referencedRelation: "stories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      supply_reports: {
+        Row: {
+          created_at: string
+          help_point_id: string | null
+          id: string
+          kind: string
+          observed_at: string
+          osm_ref: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          help_point_id?: string | null
+          id?: string
+          kind: string
+          observed_at?: string
+          osm_ref?: string | null
+          status: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          help_point_id?: string | null
+          id?: string
+          kind?: string
+          observed_at?: string
+          osm_ref?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "supply_reports_help_point_id_fkey"
+            columns: ["help_point_id"]
+            isOneToOne: false
+            referencedRelation: "help_points"
             referencedColumns: ["id"]
           },
         ]
