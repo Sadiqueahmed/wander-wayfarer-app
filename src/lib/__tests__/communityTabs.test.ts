@@ -3,12 +3,13 @@ import { clubMeta, communityTabSearch, COMMUNITY_TABS, memberLabel, readCommunit
 
 describe("community tabs", () => {
   it("has the four planned tabs in order", () => {
-    expect(COMMUNITY_TABS.map((t) => t.label)).toEqual(["Feed", "Rides & Trips", "Clubs", "Stories"]);
+    expect(COMMUNITY_TABS.map((t) => t.label)).toEqual(["Feed", "Rides & Trips", "Explorer Match", "Clubs", "Stories"]);
   });
 
   it("reads ?tab= and falls back to the feed", () => {
     expect(readCommunityTab("clubs")).toBe("clubs");
     expect(readCommunityTab(" Stories ")).toBe("stories");
+    expect(readCommunityTab("match")).toBe("match");
     expect(readCommunityTab(null)).toBe("feed");
     expect(readCommunityTab("")).toBe("feed");
     expect(readCommunityTab("hearth")).toBe("feed");

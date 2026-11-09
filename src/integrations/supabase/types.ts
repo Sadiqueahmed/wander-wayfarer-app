@@ -2336,6 +2336,34 @@ export type Database = {
         }
         Relationships: []
       }
+      travel_windows: {
+        Row: {
+          created_at: string
+          end_date: string
+          id: string
+          note: string | null
+          start_date: string
+          states: string[]
+          travel_mode: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          end_date: string
+          note?: string | null
+          start_date: string
+          states: string[]
+          travel_mode?: string
+        }
+        Update: {
+          end_date?: string
+          note?: string | null
+          start_date?: string
+          states?: string[]
+          travel_mode?: string
+        }
+        Relationships: []
+      }
       trip_diary_entries: {
         Row: {
           created_at: string
@@ -2888,6 +2916,30 @@ export type Database = {
       is_community_moderator: {
         Args: { _community_id: string; _user_id: string }
         Returns: boolean
+      }
+      explorer_matches: {
+        Args: never
+        Returns: {
+          avatar_url: string | null
+          end_date: string
+          friendship: string | null
+          full_name: string | null
+          is_verified: boolean
+          location: string | null
+          my_window_id: string
+          note: string | null
+          overlap_days: number
+          overlap_end: string
+          overlap_start: string
+          score: number
+          shared_interests: string[]
+          shared_states: string[]
+          start_date: string
+          states: string[]
+          travel_mode: string
+          user_id: string
+          window_id: string
+        }[]
       }
       is_blocked_between: {
         Args: { _a: string; _b: string }

@@ -1,7 +1,8 @@
-/** Community tabs (P6.1): Feed · Rides & Trips · Clubs · Stories, kept in `?tab=` so a tab can be linked. */
+/** Community tabs (P6.1, Explorer Match P6.4): Feed · Rides & Trips · Explorer Match · Clubs · Stories, kept in `?tab=` so a tab can be linked. */
 export const COMMUNITY_TABS = [
   { key: "feed", label: "Feed" },
   { key: "rides", label: "Rides & Trips" },
+  { key: "match", label: "Explorer Match" },
   { key: "clubs", label: "Clubs" },
   { key: "stories", label: "Stories" },
 ] as const;
