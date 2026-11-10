@@ -24,6 +24,13 @@
 
         </activity>
 
+        <!-- Keeps location coming with the screen off during a live ride (P11.2). Only
+             started while Ride Mode is on screen, so no background location permission. -->
+        <service
+            android:name=".ridelocation.RideLocationService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -35,13 +42,18 @@
         </provider>
     </application>
 
-    <!-- Permissions (P11.1). Background location is P11.2 and not asked for here. -->
+    <!-- Permissions (P11.1, P11.2). No ACCESS_BACKGROUND_LOCATION: live ride sharing with the
+         screen off uses a location foreground service started while the app is open. -->
 
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Location: Ride Mode, Ride together, Tell home, SOS, help points nearby -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+    <!-- Live ride with the screen off (P11.2): the foreground service and its notification -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Camera: photos for posts, stories and documents (picking from the gallery uses the
          system photo picker, so no READ_MEDIA_IMAGES: Play restricts it) -->
     <uses-permission android:name="android.permission.CAMERA" />

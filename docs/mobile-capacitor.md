@@ -23,6 +23,7 @@ The web code calls small helpers in `src/lib/native/` that pick the plugin in th
 | `geo.ts`: `getPosition`, `watchPosition`, `locationAllowed` | Geolocation plugin (fused location, Android permission dialog, "location is off" error) | `navigator.geolocation` |
 | `network.ts`: `isOnline`, `onNetworkChange` (and the `useOnline` hook) | Network plugin (the WebView's `navigator.onLine` isn't reliable) | `navigator.onLine` and online/offline events |
 | `haptics.ts`: `buzz("tap" / "alert" / "sos")` | Haptics plugin | `navigator.vibrate` |
+| `rideLocation.ts`: `startBackgroundWatch`, `trackingPlan` | the app's own `RideLocation` plugin and foreground service (see below) | not used: no background tracking on the web |
 | `platform.ts`: `isNative`, `publicOrigin` | links that leave the phone use the public site (the page itself is `https://localhost`) | the page's own origin |
 
 Also in the app:
@@ -30,6 +31,22 @@ Also in the app:
 - No service worker: the app's files ship inside it, and a cached copy could outlive an app update.
 - Google and Facebook sign-in are hidden: Google refuses sign-in inside a WebView, and the app needs deep links before OAuth can return to it. Email sign-in works; the confirmation email links to the website.
 - Photo inputs (`<input type="file">`) open the camera or the system photo picker through Capacitor's WebView, so the Camera plugin isn't called from code yet.
+
+## Sharing with the screen off (P11.2)
+During a live ride (Ride together, which also feeds Tell home), Ride Mode in the app gets its fixes from `RideLocationService`, a foreground service of type `location` in `android/app/src/main/java/com/tripweave/app/ridelocation/`. The web app still decides what the group gets (`useLivePublisher`).
+- **No background location permission.** The service is only started while Ride Mode is on screen, so Android keeps "while in use" location after the rider turns the screen off or opens Google Maps. The manifest has `FOREGROUND_SERVICE_LOCATION` and `POST_NOTIFICATIONS`, not `ACCESS_BACKGROUND_LOCATION`.
+- **The notification** ("Sharing your location with your group", channel "Live ride sharing", silent) is there the whole time. Tapping it opens the app; **Stop sharing** stops the service, and Ride Mode then says so and offers "Share with the screen off" again. Without the notification permission (Android 13+), sharing still works; the notification just isn't shown in the shade.
+- **It stops** when the ride ends or the rider leaves, when Ride Mode closes, and when the app is swiped away (nothing would be left to send the positions).
+- **Battery-aware intervals** (`trackingPlan`, always high accuracy, because a network-only fix in the hills can be kilometres off):
+
+| | Moving, screen on | Moving, screen off | Stopped |
+| --- | --- | --- | --- |
+| Battery above 30 % or charging | 5 s | 10 s | 30 s |
+| 16–30 % | 15 s | 15 s | 30 s |
+| 15 % or less | 30 s | 30 s | 60 s |
+
+"Stopped" means no speed and under 100 m in the last 2 minutes.
+- **Google Play:** declare the location foreground service in Play Console (App content → Foreground service permissions) with a short video: start a group ride, turn the screen off, show the notification and Stop sharing (P11.6).
 
 ## Day-to-day
 ```bash
@@ -58,7 +75,7 @@ Network and Haptics need no iOS permission strings.
 ### Android — `android/app/src/main/AndroidManifest.xml`
 Already set: fine and coarse location (GPS optional), camera (optional), network state and vibrate.
 `READ_MEDIA_IMAGES` is left out on purpose: Google Play only allows it for apps whose core job is the photo library, and the system photo picker needs no permission.
-Background location is P11.2.
+Live ride with the screen off (P11.2): `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION` and `POST_NOTIFICATIONS`, and the `RideLocationService` (not exported). No `ACCESS_BACKGROUND_LOCATION`.
 
 ## Notes
 - Safe areas are handled in CSS (`.pt-safe`, `.pb-safe` in `src/index.css`); `index.html` sets `viewport-fit=cover` and the iOS config uses `contentInset: "never"`.
