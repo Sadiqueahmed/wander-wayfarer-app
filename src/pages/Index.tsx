@@ -1,3 +1,4 @@
+import { publicOrigin } from "@/lib/native/platform";
 import { Link } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
 import { Home, Route, Siren } from "lucide-react";
@@ -107,7 +108,7 @@ const GuestHome = () => (
 
 const Index = () => {
   const { user, loading } = useAuth();
-  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  const origin = publicOrigin();
 
   return (
     <>

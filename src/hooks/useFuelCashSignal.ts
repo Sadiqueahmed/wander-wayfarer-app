@@ -3,6 +3,7 @@
  * no connection are queued and sent when the rider is back online
  * (lib/offlineQueue), since "no signal" is exactly when riders want to report.
  */
+import { isOnline } from "@/lib/native/network";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { enqueueInsert } from "@/lib/offlineQueue";
@@ -89,7 +90,7 @@ async function insertOrQueue(
   table: "supply_reports" | "network_reports",
   values: Record<string, unknown>,
 ): Promise<{ queued: boolean }> {
-  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+  if (!isOnline()) {
     enqueueInsert(table, values);
     return { queued: true };
   }

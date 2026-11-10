@@ -2,7 +2,7 @@
   "name": "tripweave",
   "private": true,
   "version": "0.1.0",
-  "description": "TripWeave \u2014 AI-powered Northeast India road trip planner",
+  "description": "TripWeave — AI-powered Northeast India road trip planner",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -18,6 +18,8 @@
     "cap:android": "cap open android"
   },
   "dependencies": {
+    "@capacitor-community/keep-awake": "^8.0.1",
+    "@capacitor/android": "^8.6.0",
     "@capacitor/camera": "^8.2.6",
     "@capacitor/core": "^8.6.0",
     "@capacitor/geolocation": "^8.2.4",

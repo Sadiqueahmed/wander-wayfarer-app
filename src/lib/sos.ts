@@ -1,8 +1,9 @@
 /**
  * SOS helpers (P7.1): emergency types, the official numbers, and the
  * no-data fallbacks (a call, or an SMS with the rider's location).
- * Pure functions only, so they can be tested and used offline.
+ * Pure functions (plus `locateForSos`), so they can be tested and used offline.
  */
+import { getPosition, type GeoError } from "@/lib/native/geo";
 import { haversineKm } from "@/lib/geo/corridor";
 
 export interface SosTypeOption {
@@ -90,32 +91,17 @@ export function distanceLabel(from: { lat: number; lng: number }, to: { lat: num
   return `${Math.round(km)} km`;
 }
 
-export type LocateError = "denied" | "unavailable" | "timeout" | "unsupported";
+export type LocateError = GeoError;
 
-/** The rider's position, as accurate as the phone can give within 15 seconds. */
-export function locateForSos(): Promise<{ lat: number; lng: number; accuracy: number }> {
-  return new Promise((resolve, reject) => {
-    if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
-      reject("unsupported" satisfies LocateError);
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(
-      (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy }),
-      (err) =>
-        reject(
-          (err.code === err.PERMISSION_DENIED
-            ? "denied"
-            : err.code === err.TIMEOUT
-              ? "timeout"
-              : "unavailable") satisfies LocateError,
-        ),
-      { enableHighAccuracy: true, timeout: 15_000, maximumAge: 60_000 },
-    );
-  });
+/** The rider's position, as accurate as the phone can give within 15 seconds. Rejects with a `LocateError`. */
+export async function locateForSos(): Promise<{ lat: number; lng: number; accuracy: number }> {
+  const { lat, lng, accuracy } = await getPosition({ enableHighAccuracy: true, timeout: 15_000, maximumAge: 60_000 });
+  return { lat, lng, accuracy };
 }
 
 export const LOCATE_ERROR_TEXT: Record<LocateError, string> = {
-  denied: "Location is blocked for this site. Allow it in your browser settings, or call 112.",
+  denied: "Location is blocked for TripWeave. Allow it in your phone or browser settings, or call 112.",
+  off: "Location is turned off on your phone. Turn it on and try again, or call 112.",
   unavailable: "Your phone couldn't find your location. Step into the open and try again, or call 112.",
   timeout: "Finding your location took too long. Try again, or call 112.",
   unsupported: "This browser can't share your location. Call 112.",

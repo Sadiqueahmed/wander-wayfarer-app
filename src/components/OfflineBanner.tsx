@@ -2,22 +2,14 @@
  * OfflineBanner: when the connection drops, point to trips saved on this
  * device. Only shown if at least one trip is saved, and never on /offline itself.
  */
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { WifiOff } from "lucide-react";
 import { listPacks } from "@/lib/offline/store";
-
-const subscribe = (cb: () => void) => {
-  window.addEventListener("online", cb);
-  window.addEventListener("offline", cb);
-  return () => {
-    window.removeEventListener("online", cb);
-    window.removeEventListener("offline", cb);
-  };
-};
+import { useOnline } from "@/hooks/useOnline";
 
 const OfflineBanner = () => {
-  const online = useSyncExternalStore(subscribe, () => navigator.onLine, () => true);
+  const online = useOnline();
   const { pathname } = useLocation();
   const [count, setCount] = useState(0);
 

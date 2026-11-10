@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { recordError } from "./observability";
+import { isOnline, onNetworkChange } from "./native/network";
 
 /**
  * Minimal offline mutation queue. Writes that fail because the browser is
@@ -56,7 +57,7 @@ export function isRefused(error: { code?: string } | null | undefined): boolean 
 
 let flushing = false;
 export async function flushQueue(): Promise<{ ok: number; failed: number }> {
-  if (flushing || !navigator.onLine) return { ok: 0, failed: 0 };
+  if (flushing || !isOnline()) return { ok: 0, failed: 0 };
   flushing = true;
   let ok = 0, failed = 0;
   try {
@@ -86,7 +87,7 @@ export async function flushQueue(): Promise<{ ok: number; failed: number }> {
 }
 
 export function initOfflineQueue() {
-  window.addEventListener("online", () => { void flushQueue(); });
+  onNetworkChange((online) => { if (online) void flushQueue(); });
   // Best-effort flush on load in case we missed the event
-  if (navigator.onLine) void flushQueue();
+  if (isOnline()) void flushQueue();
 }

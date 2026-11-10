@@ -599,7 +599,22 @@
 
 ## Phase 11 — Android riding app (built right after Phase 7)
 The website is for planning, discovery, stays and community; the app is the riding companion. Same codebase (Capacitor), with native plugins only where the web can't reach. Navigation stays a hand-off to Google Maps: the app shows what Google doesn't (your group, hazards, fuel, signal, ILP gates). Not planned: voice or walkie-talkie, Bluetooth or mesh between phones, and crash detection (false alarms; maybe later, carefully). Agreed 2026-11-09.
-- [ ] **P11.1 Capacitor Android build** with the Geolocation, Camera, Network and Haptics plugins wired.
+- [x] **P11.1 Capacitor Android build** with the Geolocation, Camera, Network and Haptics plugins wired. Done 2026-11-10.
+  - **Android project** (`android/`, `@capacitor/android` 8.6, target SDK 36, min SDK 24): permissions for fine and coarse location, camera, network state and vibrate. No `READ_MEDIA_IMAGES` (Play restricts it; the photo picker needs none) and no background location (P11.2).
+  - **One native layer, `src/lib/native/`** (tested): `geo.ts` (`getPosition`, `watchPosition`, `locationAllowed`; plugin error codes mapped to `denied`/`off`/`timeout`/`unavailable`), `network.ts` (`isOnline`, `onNetworkChange`), `haptics.ts` (`buzz`) and `platform.ts` (`isNative`, `publicOrigin`). In the app they use the plugins; on the website, the browser APIs as before.
+  - **Moved onto it:** Ride Mode tracking, SOS and every "use my location" (planner, location picker, help points, signal and incident reports); the offline banner, the offline trips page, the offline queue, `RealtimeProvider` and Ride Mode's offline state; the gap-alert buzz. New: a buzz when an SOS goes out and on Ride Mode's SOS button, and a "location is off" state in Ride Mode and SOS.
+  - **Found and fixed for the app:**
+    - Links that leave the phone used the page's origin, which in the app is `https://localhost`: Tell home links, Ride together invites, trip shares, the PDF's QR code, post and story shares and the sign-up email would all have been dead. They now use `publicOrigin()` (the public site, or `VITE_PUBLIC_SITE_URL`).
+    - The Android WebView has no screen Wake Lock, so Ride Mode keeps the screen on with `@capacitor-community/keep-awake`.
+    - No service worker in the app (its files ship inside it; a cached copy could outlive an app update).
+    - Google and Facebook sign-in are hidden in the app: Google refuses sign-in inside a WebView, and OAuth needs deep links to come back to the app. Email sign-in works.
+    - Found on the phone: the header sat under the status bar (the app runs edge to edge with `viewport-fit=cover`). In the app, a tiny script in `index.html` drops `cover`, so Capacitor pads the page below the status bar and above the gesture bar natively. That fixes every page at once. The website keeps `cover`.
+  - **Building:** needs Java 21 exactly (the plugins ask for a Java 21 toolchain); see `docs/mobile-capacitor.md`.
+  - Checked: typecheck, lint (0 errors) and the build pass, 416 tests pass (16 new), and `cap add android` / sync find all five plugins.
+  - **Checked on a real phone** (Samsung, Android 16, debug build): email sign-in; the location permission prompt; Ride Mode "Following you (±15 m)" from the native plugin; the screen stays on; turning location off brings up Google's "turn on location" dialog; airplane mode shows offline and back online; the SOS button buzzes; a Ride together invite links to `https://tripweave.netlify.app/ride/join/…`; the header and bottom nav clear the system bars.
+  - Not checked: photo upload through the camera, and the realtime channel (it logged `CHANNEL_ERROR` while signed out).
+  - Follow-ups: native Google sign-in and deep links (App Links) for opening `/watch/…` and `/ride/join/…` in the app (riders who signed up with Google can't sign in to the app yet); the app icon and splash screen (P11.6); the Android back button closing open sheets before leaving a page.
+  - Found while testing, not app-specific (next task): the planner's auto-save saves again every ~3 s and shows "Trip updated successfully" each time; Export is hidden in the Trip tools sheet on phones; the Days tab's cards wrap one word per line under the time badge.
 - [ ] **P11.2 Background location** (a foreground service with its ongoing notification) for Live ride and "Tell home", with battery-aware intervals. Play reviews background location, so the store listing must justify it.
 - [ ] **P11.3 FCM push:** group alerts (gaps, stops, regroup) and SOS to the group first.
 - [ ] **P11.4 Offline map tiles** for trips saved for offline, so the group map and Ride Mode have a map with no signal.

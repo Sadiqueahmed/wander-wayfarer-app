@@ -1,3 +1,4 @@
+import { publicOrigin } from "@/lib/native/platform";
 import { createSafePdf } from "@/lib/pdf/safeText";
 
 interface ExportOptions {
@@ -155,7 +156,7 @@ export const exportItineraryPdf = async (
 
     // QR Code
     if (options.includeQRCode && itinerary.shareSlug) {
-      const qrCodeData = generateQRCode(`${window.location.origin}/t/${itinerary.shareSlug}`);
+      const qrCodeData = generateQRCode(`${publicOrigin()}/t/${itinerary.shareSlug}`);
       if (qrCodeData) {
         pdf.addImage(qrCodeData, 'PNG', pageWidth - 120, yPos + 20, 80, 80);
         pdf.setFontSize(10);

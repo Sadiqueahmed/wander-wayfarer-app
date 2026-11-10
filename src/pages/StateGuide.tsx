@@ -3,6 +3,7 @@
  * date we last checked), best season by month, road notes, must-sees linked
  * to their place pages, and the state's upcoming festivals.
  */
+import { publicOrigin } from "@/lib/native/platform";
 import { useMemo } from "react";
 import { Link, useParams } from "react-router-dom";
 import { AlertTriangle, ArrowRight, CalendarRange, ExternalLink, FileCheck2, MapPin, Navigation, Route } from "lucide-react";
@@ -128,7 +129,7 @@ function GuideView({ guide: g }: { guide: Guide }) {
   const bySlug = useMemo(() => new Map(places.map((p) => [p.slug, p])), [places]);
   const inState = places.filter((p) => p.state === g.state);
   const festivals = useMemo(() => activeEvents(events).filter((e) => e.state === g.state).slice(0, 4), [events, g.state]);
-  const canonical = `${window.location.origin}${stateGuidePath(g)}`;
+  const canonical = `${publicOrigin()}${stateGuidePath(g)}`;
   const bestMonths = bestMonthsLabel(g.season.months);
   const exploreHref = `/explore?state=${encodeURIComponent(g.state)}`;
   const hasGates = g.state === "Arunachal Pradesh" || g.state === "Nagaland";

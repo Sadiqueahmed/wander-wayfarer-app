@@ -3,6 +3,7 @@
  * northeast_events, grouped by month, filterable by state. Every festival
  * says how sure its dates are and links to "Plan a trip around this".
  */
+import { publicOrigin } from "@/lib/native/platform";
 import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { CalendarCheck, CalendarClock, CalendarDays, CalendarRange, PartyPopper } from "lucide-react";
@@ -53,7 +54,7 @@ const Festivals = () => {
       <SEO
         title="Festival calendar — Northeast India"
         description="Hornbill, Sangai, Bihu, Nyokum and more: upcoming festivals across the eight Northeast states, with honest dates and a trip planner for each."
-        canonical={`${window.location.origin}/festivals`}
+        canonical={`${publicOrigin()}/festivals`}
       />
       <Header />
       <div className="pt-16 lg:pt-[4.5rem]">

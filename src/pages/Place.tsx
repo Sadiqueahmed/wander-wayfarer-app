@@ -3,6 +3,7 @@
  * nearby places, real reviews and "Plan a trip here". Old /explore/<id>
  * links resolve and move to the slug URL.
  */
+import { publicOrigin } from "@/lib/native/platform";
 import { lazy, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
@@ -85,7 +86,7 @@ const Place = () => {
 
   const share = async () => {
     if (!place) return;
-    const url = `${window.location.origin}${placePath(place)}`;
+    const url = `${publicOrigin()}${placePath(place)}`;
     try {
       if (navigator.share) {
         await navigator.share({ title: place.name, text: place.description ?? undefined, url });
@@ -185,7 +186,7 @@ function PlaceView({ place, photos, onOpenPhoto, onShare, around }: ViewProps) {
   const hasRating = place.rating != null && (place.review_count ?? 0) > 0;
   const closed = place.discovery_status === "temporarily-closed";
   const hero = photos[0];
-  const canonical = `${window.location.origin}${placePath(place)}`;
+  const canonical = `${publicOrigin()}${placePath(place)}`;
   const people = communitiesForPlace(place.slug);
 
   return (

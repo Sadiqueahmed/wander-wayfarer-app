@@ -1,7 +1,8 @@
 /**
  * Follows the rider while Ride Mode is open (P7.5): GPS via watchPosition and
- * a screen wake lock so the phone doesn't sleep. Both stop when the screen
- * closes. There is no background tracking on the web (that waits for the
+ * a screen wake lock so the phone doesn't sleep. In the Android app, GPS comes
+ * from the Capacitor plugin and the screen is kept on natively (P11.1). Both
+ * stop when the screen closes. There is no background tracking on the web (that waits for the
  * Android app, P11.2), and fixes are kept in memory only, never stored or sent.
  *
  * `anchor` is what "ahead" is computed from. It moves every ~1 km, on a new
@@ -9,9 +10,12 @@
  * so lists don't jump around and queries stay cached.
  */
 import { useEffect, useRef, useState } from "react";
+import { KeepAwake } from "@capacitor-community/keep-awake";
+import { watchPosition } from "@/lib/native/geo";
+import { isNative } from "@/lib/native/platform";
 import { addFix, headingFromFixes, makeAnchor, needsRefresh, type Anchor, type Fix } from "@/lib/ride";
 
-export type TrackingStatus = "starting" | "tracking" | "denied" | "unavailable";
+export type TrackingStatus = "starting" | "tracking" | "denied" | "off" | "unavailable";
 export type WakeStatus = "on" | "unsupported" | "off";
 
 export interface RideTracking {
@@ -35,18 +39,8 @@ export function useRideTracking(): RideTracking {
 
   // GPS
   useEffect(() => {
-    if (typeof navigator === "undefined" || !navigator.geolocation) {
-      setStatus("unavailable");
-      return;
-    }
-    const id = navigator.geolocation.watchPosition(
-      (pos) => {
-        const f: Fix = {
-          lat: pos.coords.latitude,
-          lng: pos.coords.longitude,
-          t: pos.timestamp || Date.now(),
-          accuracy: pos.coords.accuracy,
-        };
+    return watchPosition(
+      (f) => {
         fixes.current = addFix(fixes.current, f);
         setFix(f);
         setStatus("tracking");
@@ -60,16 +54,26 @@ export function useRideTracking(): RideTracking {
         // Standing still, some phones stop reporting and time out. A fix from the
         // last 2 minutes is still where the rider is.
         const lastFix = fixes.current[fixes.current.length - 1];
-        if (err.code === err.TIMEOUT && lastFix && Date.now() - lastFix.t < 2 * 60_000) return;
-        setStatus(err.code === err.PERMISSION_DENIED ? "denied" : "unavailable");
+        if (err === "timeout" && lastFix && Date.now() - lastFix.t < 2 * 60_000) return;
+        setStatus(err === "denied" ? "denied" : err === "off" ? "off" : "unavailable");
       },
       { enableHighAccuracy: true, maximumAge: 5_000, timeout: 30_000 },
     );
-    return () => navigator.geolocation.clearWatch(id);
   }, []);
 
   // Keep the screen on. The browser drops the lock when the tab is hidden, so take it again on return.
   useEffect(() => {
+    // The Android WebView has no Wake Lock API: the app keeps the screen on natively.
+    if (isNative()) {
+      let cancelled = false;
+      KeepAwake.keepAwake()
+        .then(() => !cancelled && setWake("on"))
+        .catch(() => !cancelled && setWake("unsupported"));
+      return () => {
+        cancelled = true;
+        void KeepAwake.allowSleep().catch(() => {});
+      };
+    }
     const nav = navigator as WakeLockNavigator;
     if (!nav.wakeLock) {
       setWake("unsupported");

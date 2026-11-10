@@ -7,6 +7,7 @@
  * screen is open, and it's deleted when the ride ends. Alerts are in-app on
  * the web (push alerts come with the Android app, P11.3).
  */
+import { buzz } from "@/lib/native/haptics";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { AlertTriangle, Copy, Flag, Loader2, LogOut, Share2, Users } from "lucide-react";
@@ -226,7 +227,7 @@ const InRide = ({ rideId, userId, fix, online, tracking }: { rideId: string; use
   useEffect(() => {
     const fresh = alerts.filter((a) => a.tone === "danger" && !seen.current.has(a.key));
     alerts.forEach((a) => seen.current.add(a.key));
-    if (fresh.length > 0) navigator.vibrate?.([200, 100, 200]);
+    if (fresh.length > 0) buzz("alert");
   }, [alerts]);
 
   if (ride.isLoading || members.isLoading) return <Skeleton className="h-64 w-full rounded-2xl" />;

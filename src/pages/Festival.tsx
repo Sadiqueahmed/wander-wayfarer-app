@@ -3,6 +3,7 @@
  * we are), where it is, travel notes, "Plan a trip around this", a calendar
  * file, places nearby and what else is coming up.
  */
+import { publicOrigin } from "@/lib/native/platform";
 import { lazy, useMemo } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
@@ -112,7 +113,7 @@ function FestivalView({ festival: e, events }: { festival: NortheastEvent; event
   const regional = e.match_radius_km > REGIONAL_RADIUS_KM;
   const lngLat: [number, number] | null = e.latitude != null && e.longitude != null ? [e.longitude, e.latitude] : null;
   const days = festivalDays(e);
-  const canonical = `${window.location.origin}${festivalPath(e)}`;
+  const canonical = `${publicOrigin()}${festivalPath(e)}`;
   const base = e.plan_destination.split(",")[0];
   const guide = guideForState(e.state);
 

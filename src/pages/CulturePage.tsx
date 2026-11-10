@@ -2,6 +2,7 @@
  * /cultures/:slug (P3.6): one community's page, written for visitors who want
  * to be good guests. Every fact is sourced on the page; see src/data/communities.ts.
  */
+import { publicOrigin } from "@/lib/native/platform";
 import { useMemo } from "react";
 import { Link, useParams } from "react-router-dom";
 import { BookOpen, HandHeart, Home, Navigation, Users } from "lucide-react";
@@ -81,7 +82,7 @@ function CommunityView({ c }: { c: Community }) {
     [events, c.eventCommunities],
   );
   const guides = c.states.map((s) => guideForState(s)).filter((g) => g !== undefined);
-  const canonical = `${window.location.origin}${communityPath(c)}`;
+  const canonical = `${publicOrigin()}${communityPath(c)}`;
 
   const toc: [string, string][] = [
     ...c.about.map((s, i): [string, string] => [`#about-${i}`, s.heading]),

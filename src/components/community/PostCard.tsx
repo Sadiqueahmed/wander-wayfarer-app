@@ -1,3 +1,4 @@
+import { publicOrigin } from "@/lib/native/platform";
 import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -318,7 +319,7 @@ const PostCard = ({ post, defaultShowComments = false }: PostCardProps) => {
               size="sm"
               className="text-muted-foreground hover:text-primary"
               onClick={async () => {
-                const url = `${window.location.origin}/community#feed`;
+                const url = `${publicOrigin()}/community#feed`;
                 try {
                   if (navigator.share) {
                     await navigator.share({ title: authorName + " on TripWeave", text: post.content.slice(0, 80), url });

@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { recordRealtime } from "@/lib/observability";
 import { flushQueue, pendingCount } from "@/lib/offlineQueue";
+import { onNetworkChange } from "@/lib/native/network";
 
 /**
  * Global realtime fan-out. Mount once at the app root.
@@ -250,12 +251,10 @@ export default function RealtimeProvider() {
     const onOffline = () => {
       toast({ title: "You're offline", description: "Changes will sync when you reconnect", variant: "destructive" });
     };
-    window.addEventListener("online", onOnline);
-    window.addEventListener("offline", onOffline);
+    const stopNetwork = onNetworkChange((online) => (online ? onOnline() : onOffline()));
 
     return () => {
-      window.removeEventListener("online", onOnline);
-      window.removeEventListener("offline", onOffline);
+      stopNetwork();
       supabase.removeChannel(channel);
     };
   }, [queryClient, toast]);
