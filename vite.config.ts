@@ -34,7 +34,8 @@ export default defineConfig(({ mode }) => ({
       },
       workbox: {
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
-        globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
+        // mjs: MapLibre's worker (P11.4), so the offline map starts with no signal.
+        globPatterns: ["**/*.{js,mjs,css,html,ico,png,svg,woff2}"],
         navigateFallbackDenylist: [/^\/~oauth/],
         importScripts: ["/sw-push.js"],
         runtimeCaching: [
@@ -99,6 +100,16 @@ export default defineConfig(({ mode }) => ({
             urlPattern: /\/(rest|realtime|auth|storage)\/v1\//,
             handler: "NetworkOnly",
           },
+          // Offline map fonts and icons (P11.4): fetched when a map is saved, then always from the cache.
+          {
+            urlPattern: /\/map\/(fonts|sprites)\//,
+            handler: "CacheFirst",
+            options: {
+              cacheName: "map-assets-cache",
+              expiration: { maxEntries: 40, maxAgeSeconds: 60 * 60 * 24 * 365 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
           // Self-hosted place/destination photos (public/images/{places,destinations}) — cached on first view
           {
             urlPattern: /\/images\/(places|destinations)\/[^/]+\.webp$/,
@@ -149,6 +160,9 @@ export default defineConfig(({ mode }) => ({
           if (id.includes("node_modules/@supabase/")) return "supabase";
           if (/node_modules\/(framer-motion|motion-dom|motion-utils)\//.test(id)) return "motion";
           if (id.includes("node_modules/mapbox-gl/")) return "mapbox";
+          // fflate is shared by pmtiles and jsPDF: on its own, so a PDF doesn't load the map.
+          if (id.includes("node_modules/fflate/")) return "fflate";
+          if (/node_modules\/(maplibre-gl|@maplibre|pmtiles|@protomaps)\//.test(id)) return "maplibre";
           return undefined;
         },
       },

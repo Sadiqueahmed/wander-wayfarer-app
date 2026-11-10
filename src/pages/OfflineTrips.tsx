@@ -27,6 +27,9 @@ import Header from "@/components/Header";
 import SEO from "@/components/SEO";
 import { useOnline } from "@/hooks/useOnline";
 import { deletePack, getPack, listPacks } from "@/lib/offline/store";
+import { useQueryClient } from "@tanstack/react-query";
+import SaveMapButton from "@/components/road/SaveMapButton";
+import { mbText, offlineMapKeys, useDeleteMap, useSavedMaps } from "@/hooks/useOfflineMap";
 import type { OfflinePack, OfflinePackSummary, PackAlert, PackStop } from "@/lib/offline/pack";
 import { downloadGpx, gpxFilename } from "@/lib/route-intel/gpx";
 
@@ -128,6 +131,7 @@ function PackView({ pack, onDelete }: { pack: OfflinePack; onDelete: () => void 
       </div>
 
       <RouteSketch sketch={pack.sketch} stops={pack.stops} />
+      <SaveMapButton owner={pack.id} line={pack.sketch} />
 
       <Section title="Stops" icon={Navigation}>
         <ol className="rounded-xl bg-card text-sm" style={{ border: `1px solid ${FAINT}` }}>
@@ -263,7 +267,36 @@ function PackView({ pack, onDelete }: { pack: OfflinePack; onDelete: () => void 
   );
 }
 
+/** Maps saved for group rides (P11.4) aren't tied to a trip here, so they get one line to clear them. */
+function RideMaps() {
+  const maps = useSavedMaps();
+  const del = useDeleteMap();
+  const rides = (maps.data ?? []).filter((m) => m.id.startsWith("ride:"));
+  if (rides.length === 0) return null;
+  const bytes = rides.reduce((a, m) => a + m.bytes, 0);
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-xl bg-card p-4 text-sm" style={{ border: `1px solid ${FAINT}` }}>
+      <p style={{ color: MUTED }}>
+        Maps saved for {rides.length} group ride{rides.length === 1 ? "" : "s"} ({mbText(bytes)})
+      </p>
+      <button
+        type="button"
+        disabled={del.isPending}
+        onClick={async () => {
+          if (!window.confirm("Remove the maps saved for group rides from this device?")) return;
+          for (const m of rides) await del.mutateAsync(m.id);
+        }}
+        className="shrink-0 inline-flex items-center gap-1.5 text-sm font-medium min-h-11 px-2"
+        style={{ color: "hsl(var(--danger))" }}
+      >
+        {del.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />} Remove
+      </button>
+    </div>
+  );
+}
+
 const OfflineTrips = () => {
+  const qc = useQueryClient();
   const online = useOnline();
   const [params, setParams] = useSearchParams();
   const openId = params.get("pack");
@@ -290,6 +323,7 @@ const OfflineTrips = () => {
   const remove = async (id: string) => {
     if (!window.confirm("Remove this trip from this device?")) return;
     await deletePack(id);
+    void qc.invalidateQueries({ queryKey: offlineMapKeys.all });
     setParams({});
     refresh();
   };
@@ -358,6 +392,7 @@ const OfflineTrips = () => {
             ))}
           </ul>
         )}
+        {!openId && <RideMaps />}
       </div>
     </div>
   );

@@ -48,6 +48,8 @@ import {
 import type { Fix } from "@/lib/ride";
 import { cn } from "@/lib/utils";
 
+import SaveMapButton from "./SaveMapButton";
+
 const GroupMap = lazy(() => import("./GroupMap"));
 
 const kmText = (km: number) => (km < 1 ? `${Math.max(10, Math.round(km * 100) * 10)} m` : km < 10 ? `${km.toFixed(1)} km` : `${Math.round(km)} km`);
@@ -309,6 +311,7 @@ const InRide = ({ rideId, userId, fix, online, tracking }: { rideId: string; use
           <GroupMap route={r.route} regroup={regroup} riders={states} />
         </Suspense>
       </div>
+      <SaveMapButton owner={`ride:${rideId}`} line={r.route} />
 
       <ul className="divide-y divide-border">
         {states.map((s) => (
