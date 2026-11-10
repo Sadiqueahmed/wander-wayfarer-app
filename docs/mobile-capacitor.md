@@ -6,13 +6,13 @@ Installed plugins: `@capacitor/geolocation`, `@capacitor/camera`, `@capacitor/ne
 The Android project (`android/`) is in the repo (P11.1) with its permissions set. iOS isn't set up (the app is Android first).
 
 ## Building the Android app
-Needs Android Studio (it brings the Android SDK; Java 17 is enough for Gradle).
+Needs Android Studio (it brings the Android SDK) and **Java 21** exactly: the Capacitor 8 plugins ask Gradle for a Java 21 toolchain, and neither Java 17 nor Android Studio's built-in Java 25 satisfies it. On a Mac: `brew install openjdk@21`, then in Android Studio set **Settings → Build, Execution, Deployment → Build Tools → Gradle → Gradle JDK** to that JDK (`/opt/homebrew/opt/openjdk@21`).
 
 ```bash
 npm run cap:sync       # build the website and copy it into android/
 npm run cap:android    # open in Android Studio, then Run on a phone or emulator
 ```
-Or from the command line, once the SDK is installed: `cd android && ./gradlew assembleDebug`
+Or from the command line: `cd android && JAVA_HOME=$(brew --prefix openjdk@21) ANDROID_HOME=~/Library/Android/sdk ./gradlew assembleDebug`
 (the APK lands in `android/app/build/outputs/apk/debug/`).
 
 ## How the app differs from the website
