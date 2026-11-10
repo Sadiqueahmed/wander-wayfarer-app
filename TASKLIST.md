@@ -639,7 +639,12 @@ The website is for planning, discovery, stays and community; the app is the ridi
     - **No GPS for 2 minutes** in the background (a tunnel, a deep valley) shows "Location isn't available", and the group heartbeat stops so ages stay honest.
   - Also: ESLint now skips `android/` (Gradle's build output has copies of the web build).
   - Checked: typecheck, lint (0 errors) and the build pass, and 432 tests pass (16 new). The Java compiles, a debug APK builds, and the merged manifest's permissions are as above.
-  - **Not checked yet: on a real phone.** Start a group ride, turn the screen off for a few minutes or open Google Maps, and watch from a second account or a Tell home link. Also check the notification, Stop sharing and "Share with the screen off", swiping the app away, and battery over an hour's ride.
+  - **Checked on a real phone** (Samsung, Android 16, debug build), 2026-11-10:
+    - a group ride kept updating with the screen off and with Google Maps in front, watched from a second account and a Tell home link;
+    - the notification;
+    - Stop sharing, then "Share with the screen off";
+    - swiping the app away removes the notification.
+  - Not checked yet: battery over a long real ride.
 - [ ] **P11.3 FCM push:** group alerts (gaps, stops, regroup) and SOS to the group first.
 - [ ] **P11.4 Offline map tiles** for trips saved for offline, so the group map and Ride Mode have a map with no signal.
 - [ ] **P11.5 Play Billing**, writing to the shared entitlements.
