@@ -1,0 +1,12 @@
+{
+	"appId": "com.tripweave.app",
+	"appName": "TripWeave",
+	"webDir": "dist",
+	"backgroundColor": "#FAF7F2",
+	"ios": {
+		"contentInset": "never"
+	},
+	"android": {
+		"allowMixedContent": false
+	}
+}

@@ -10,6 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
+import GoogleSignInButton from "@/components/auth/GoogleSignInButton";
 import { useToast } from "@/hooks/use-toast";
 import { z } from "zod";
 import { 
@@ -17,7 +18,6 @@ import {
   Mail, 
   Lock, 
   Globe,
-  Chrome,
   Facebook,
   Loader2
 } from "lucide-react";
@@ -212,6 +212,10 @@ const AuthPage = () => {
     }
   };
 
+  const googleError = (message: string) =>
+    toast({ variant: "destructive", title: "Authentication failed", description: message });
+
+  /** The redirect flow, used when Google's own button can't be shown (GoogleSignInButton). */
   const handleGoogleAuth = async () => {
     try {
       const redirectPath = searchParams.get('redirect') || '/';
@@ -393,15 +397,8 @@ const AuthPage = () => {
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-3">
-                        <Button
-                          variant="outline"
-                          onClick={handleGoogleAuth}
-                          className="w-full h-11 rounded-xl hover:bg-muted/50 transition-all"
-                        >
-                          <Chrome className="h-4 w-4 mr-2" />
-                          Google
-                        </Button>
+                      <div className="grid grid-cols-1 gap-3">
+                        <GoogleSignInButton text="signin_with" onFallback={handleGoogleAuth} onError={googleError} />
                         <Button
                           variant="outline"
                           onClick={handleFacebookAuth}
@@ -516,15 +513,8 @@ const AuthPage = () => {
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-3">
-                        <Button
-                          variant="outline"
-                          onClick={handleGoogleAuth}
-                          className="w-full h-11 rounded-xl hover:bg-muted/50 transition-all"
-                        >
-                          <Chrome className="h-4 w-4 mr-2" />
-                          Google
-                        </Button>
+                      <div className="grid grid-cols-1 gap-3">
+                        <GoogleSignInButton text="signup_with" onFallback={handleGoogleAuth} onError={googleError} />
                         <Button
                           variant="outline"
                           onClick={handleFacebookAuth}

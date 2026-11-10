@@ -1,0 +1,24 @@
+User-agent: Googlebot
+Allow: /
+Disallow: /watch/
+Disallow: /ride/join/
+
+User-agent: Bingbot
+Allow: /
+Disallow: /watch/
+Disallow: /ride/join/
+
+User-agent: Twitterbot
+Allow: /
+Disallow: /watch/
+Disallow: /ride/join/
+
+User-agent: facebookexternalhit
+Allow: /
+Disallow: /watch/
+Disallow: /ride/join/
+
+User-agent: *
+Allow: /
+Disallow: /watch/
+Disallow: /ride/join/

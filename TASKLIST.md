@@ -272,6 +272,16 @@
   - Tests: slugs match the DB check, parsing, summary text, fingerprint, copy link and waypoints, meta injection against the real index.html (escaping, one tag each, site image kept when none), route projection. Edge function: Deno type-check, plus a run with a mocked context (real slug rewritten; unknown, bad and empty slugs untouched).
   - Checked in a browser at 1280 and 375 with a test session and mocked Supabase: share on (one upload, link), reopen (no re-upload unless the trip changed), owner and stranger views, no dates, budget or costs on the page, copy (stops, 4 days, no ₹0), share off ("isn't shared"), bad copy link (toast). No page errors, no sideways scroll.
   - **Follow-ups:** the "Trips with published diary entries are viewable" policy still exposes whole trip rows (fix with P6.6 Stories). Seen live 2026-11-08: the WhatsApp card shows the trip's route image (needed an owner SELECT policy on `trip-share`, PR #31).
+- [x] **Google sign-in names TripWeave, not the Supabase project.** Done 2026-11-10 (code). Google's consent screen said "Sign in to kdzydvomvwttkegnpyhb.supabase.co", which looks like phishing. It wasn't a leak: the project address and anon key are public by design, and RLS guards the data.
+  - **Google's own button** (Google Identity Services) on the sign-in page, then `supabase.auth.signInWithIdToken` with a nonce: Google gets its SHA-256 and Supabase the raw value (`lib/googleSignIn.ts`, `components/auth/GoogleSignInButton.tsx`, tested). There's no redirect through supabase.co, so Google names our site, and "TripWeave" once the brand is verified.
+  - **Falls back** to the old redirect flow when `VITE_GOOGLE_CLIENT_ID` isn't set or Google's script is blocked or slow (8 s). Facebook is unchanged (its dialog shows the app name).
+  - **To switch it on (you):**
+    1. Google Cloud → Credentials → the web OAuth client: add the JavaScript origins `https://tripweave.netlify.app` and `http://localhost:8080`.
+    2. Set `VITE_GOOGLE_CLIENT_ID` in Netlify and `.env`.
+    3. Check that the client ID is listed in Supabase → Auth → Google.
+    4. Branding: name TripWeave, logo, home page, privacy and terms links (P10.1), and the authorised domain `tripweave.netlify.app`, verified in Search Console. Then submit brand verification.
+  - Later: native Google sign-in in the app can reuse `signInWithGoogleToken` (P11.1 follow-up).
+  - Checked: typecheck, lint (0 errors) and the build pass, and 407 tests pass (8 new). **Not checked yet:** a real Google sign-in. It needs the client ID and origins above.
 - [ ] **→ M1 Honest Beta:** invite 20–50 real riders and hosts and collect feedback.
 
 ## Phase 5 — Stays & Local

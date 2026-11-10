@@ -1,0 +1,1 @@
+function t(o,e){return!Number.isFinite(o)||!Number.isFinite(e)||Math.abs(o)>90||Math.abs(e)>180?null:`https://www.google.com/maps/search/?api=1&query=${o.toFixed(6)},${e.toFixed(6)}`}function i(o){const e=o.trim();return e?`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(e)}`:null}export{i as a,t as g};
