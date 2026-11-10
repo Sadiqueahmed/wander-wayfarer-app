@@ -24,6 +24,7 @@ import {
   Loader2,
   LocateFixed,
   MonitorSmartphone,
+  Share2,
   Navigation,
   Phone,
   Signal,
@@ -223,7 +224,13 @@ const SignalTile = ({ frame, reports, ready }: { frame: Frame | null; reports: P
 
 const RideMode = () => {
   const online = useOnline();
-  const { status, fix, anchor, wake } = useRideTracking();
+  // Riding together: the group ride's route counts as "your route" unless you picked an offline trip.
+  const { user } = useAuth();
+  const liveId = useCurrentLiveRideId(user?.id);
+  const live = useLiveRide(liveId.data ?? null);
+  const inGroup = Boolean(live.data);
+  // In the app, a live ride keeps sharing with the screen off (P11.2).
+  const { status, fix, anchor, wake, background, resumeBackground } = useRideTracking({ background: inGroup });
   const [sosOpen, setSosOpen] = useState(false);
 
   // Trip
@@ -246,11 +253,6 @@ const RideMode = () => {
   const netLive = useRideNetworkReports(anchor?.here ?? null);
   const s = saved.data ?? null;
 
-  // Riding together: the group ride's route counts as "your route" unless you picked an offline trip.
-  const { user } = useAuth();
-  const liveId = useCurrentLiveRideId(user?.id);
-  const live = useLiveRide(liveId.data ?? null);
-  const inGroup = Boolean(live.data);
   const routeLine = line.data ?? (live.data && live.data.route.length >= 2 ? live.data.route : null);
 
   const frame = useMemo(
@@ -340,6 +342,12 @@ const RideMode = () => {
             <MonitorSmartphone className="h-3.5 w-3.5" aria-hidden="true" />
             {wake === "on" ? "Screen stays on" : "Screen may turn off"}
           </span>
+          {(background === "on" || background === "starting") && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-forest/10 px-2.5 py-1 text-forest">
+              <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+              {background === "on" ? "Sharing with the screen off" : "Starting sharing…"}
+            </span>
+          )}
           {!online && (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-travel-warning/10 px-2.5 py-1 text-travel-warning">
               <CloudOff className="h-3.5 w-3.5" aria-hidden="true" />
@@ -361,6 +369,19 @@ const RideMode = () => {
                 ? "Location is turned off on your phone. Turn it on, then reopen Ride Mode. SOS and 112 still work."
                 : "Your phone isn't giving a location right now. Check that location is on. SOS and 112 still work."}
           </p>
+        )}
+
+        {(background === "stopped" || background === "failed") && (
+          <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-travel-warning/30 bg-travel-warning/5 p-3 text-sm text-foreground">
+            <p className="min-w-0 flex-1">
+              {background === "stopped"
+                ? "You stopped sharing from the notification. Your group and family see you only while Ride Mode is open."
+                : "Your phone wouldn't keep sharing with the screen off. Your group and family see you only while Ride Mode is open."}
+            </p>
+            <Button type="button" size="sm" variant="outline" onClick={resumeBackground}>
+              {background === "stopped" ? "Share with the screen off" : "Try again"}
+            </Button>
+          </div>
         )}
 
         {/* Emergency */}

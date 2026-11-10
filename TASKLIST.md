@@ -272,6 +272,14 @@
   - Tests: slugs match the DB check, parsing, summary text, fingerprint, copy link and waypoints, meta injection against the real index.html (escaping, one tag each, site image kept when none), route projection. Edge function: Deno type-check, plus a run with a mocked context (real slug rewritten; unknown, bad and empty slugs untouched).
   - Checked in a browser at 1280 and 375 with a test session and mocked Supabase: share on (one upload, link), reopen (no re-upload unless the trip changed), owner and stranger views, no dates, budget or costs on the page, copy (stops, 4 days, no ₹0), share off ("isn't shared"), bad copy link (toast). No page errors, no sideways scroll.
   - **Follow-ups:** the "Trips with published diary entries are viewable" policy still exposes whole trip rows (fix with P6.6 Stories). Seen live 2026-11-08: the WhatsApp card shows the trip's route image (needed an owner SELECT policy on `trip-share`, PR #31).
+- [ ] **Google sign-in should name TripWeave, not the Supabase project.** Parked 2026-11-10; code is ready in PR #59 (draft).
+  - **The problem:** Google's consent screen says "Sign in to kdzydvomvwttkegnpyhb.supabase.co", which looks like phishing to new riders. It isn't a leak: the project address and anon key are public by design, and RLS guards the data.
+  - **The fix in #59:** Google's own sign-in button plus `signInWithIdToken`, falling back to the redirect flow.
+  - **To finish:**
+    1. Add the JavaScript origins to the web OAuth client.
+    2. Set `VITE_GOOGLE_CLIENT_ID` in Netlify.
+    3. Set up branding (name, logo, privacy and terms from P10.1, the authorised domain verified in Search Console) and submit brand verification.
+  - Native Google sign-in in the app can reuse it.
 - [ ] **→ M1 Honest Beta:** invite 20–50 real riders and hosts and collect feedback.
 
 ## Phase 5 — Stays & Local
@@ -615,11 +623,32 @@ The website is for planning, discovery, stays and community; the app is the ridi
   - Not checked: photo upload through the camera, and the realtime channel (it logged `CHANNEL_ERROR` while signed out).
   - Follow-ups: native Google sign-in and deep links (App Links) for opening `/watch/…` and `/ride/join/…` in the app (riders who signed up with Google can't sign in to the app yet); the app icon and splash screen (P11.6); the Android back button closing open sheets before leaving a page.
   - Found while testing, not app-specific (next task): the planner's auto-save saves again every ~3 s and shows "Trip updated successfully" each time; Export is hidden in the Trip tools sheet on phones; the Days tab's cards wrap one word per line under the time badge.
-- [ ] **P11.2 Background location** (a foreground service with its ongoing notification) for Live ride and "Tell home", with battery-aware intervals. Play reviews background location, so the store listing must justify it.
+- [x] **P11.2 Background location** (a foreground service with its ongoing notification) for Live ride and "Tell home", with battery-aware intervals. Done 2026-11-10.
+  - **The app's own plugin**, `RideLocation` (`android/app/src/main/java/com/tripweave/app/ridelocation/`). The community background-geolocation plugin asks for a high-accuracy fix every second with no way to change it, so it wasn't used.
+    - `RideLocationService` is a foreground service of type `location` (not exported). It uses Google's fused location provider, always at high accuracy, and the web app sets the interval.
+    - **The notification** is silent: "Sharing your location with your group". Tapping it opens the app, and it has a **Stop sharing** button.
+  - **No background location permission:** the service only starts while Ride Mode is on screen, so Android keeps "while in use" location with the screen off or Google Maps in front. The merged manifest has `FOREGROUND_SERVICE_LOCATION` and `POST_NOTIFICATIONS`, and no `ACCESS_BACKGROUND_LOCATION`. Play then needs only the foreground-service declaration with a video (P11.6), not the background-location review.
+  - **When it runs:** in the app, while Ride Mode is open during a live ride (which also feeds Tell home). It stops when the ride ends or the rider leaves, when Ride Mode closes, and when the app is swiped away. Outside a ride, and on the website, tracking works as before.
+  - **Battery-aware** (`trackingPlan` in `src/lib/native/rideLocation.ts`, tested):
+    - **Moving:** 5 s with the screen on and 10 s with it off; 15 s at 30 % battery or below; 30 s at 15 % or below.
+    - **Stopped** (under 100 m in 2 minutes): 30 s, or 60 s on a critical battery.
+    - The group still gets a position every 30 s or 200 m (`useLivePublisher`), unchanged.
+  - **In Ride Mode** (`useRideTracking({ background })`):
+    - **Status chip:** "Sharing with the screen off".
+    - **After Stop sharing,** or if Android refuses to start it, a note says the group and family see you only while Ride Mode is open, with "Share with the screen off" / "Try again".
+    - **No GPS for 2 minutes** in the background (a tunnel, a deep valley) shows "Location isn't available", and the group heartbeat stops so ages stay honest.
+  - Also: ESLint now skips `android/` (Gradle's build output has copies of the web build).
+  - Checked: typecheck, lint (0 errors) and the build pass, and 432 tests pass (16 new). The Java compiles, a debug APK builds, and the merged manifest's permissions are as above.
+  - **Checked on a real phone** (Samsung, Android 16, debug build), 2026-11-10:
+    - a group ride kept updating with the screen off and with Google Maps in front, watched from a second account and a Tell home link;
+    - the notification;
+    - Stop sharing, then "Share with the screen off";
+    - swiping the app away removes the notification.
+  - Not checked yet: battery over a long real ride.
 - [ ] **P11.3 FCM push:** group alerts (gaps, stops, regroup) and SOS to the group first.
 - [ ] **P11.4 Offline map tiles** for trips saved for offline, so the group map and Ride Mode have a map with no signal.
 - [ ] **P11.5 Play Billing**, writing to the shared entitlements.
-- [ ] **P11.6 Store listing**, the data-safety form (including background location) and the closed testing track.
+- [ ] **P11.6 Store listing**, the data-safety form (including location shared with the screen off) and the closed testing track. Declare the location foreground service in Play Console with a short video (start a group ride, screen off, the notification and Stop sharing); see `docs/mobile-capacitor.md`. The app doesn't ask for background location (P11.2).
 - [ ] **→ M3 Play Store**
 
 ## Phase 12 — Later
