@@ -1,2 +1,5 @@
 /build/*
 !/build/.npmkeep
+
+# Firebase config for push (P11.3); each machine adds its own copy, see docs/mobile-capacitor.md
+google-services.json

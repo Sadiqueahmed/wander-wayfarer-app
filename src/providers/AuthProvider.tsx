@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
+import { forgetPush } from '@/lib/native/push';
 import { AuthContext, type AuthContextValue } from '@/contexts/auth-context';
 import { toast } from 'sonner';
 
@@ -114,6 +115,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    await forgetPush().catch(() => undefined);
     await supabase.auth.signOut();
   }, []);
 

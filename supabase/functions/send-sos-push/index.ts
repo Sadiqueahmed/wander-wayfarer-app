@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { guarded } from "../_shared/guard.ts";
+import { pushToTokens, pushToUsers } from "../_shared/fcm.ts";
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
@@ -255,9 +256,8 @@ Deno.serve(guarded({ fn: 'send-sos-push', auth: 'public' }, async (req) => {
     const VAPID_PUBLIC_KEY = Deno.env.get("VAPID_PUBLIC_KEY");
     const VAPID_PRIVATE_KEY = Deno.env.get("VAPID_PRIVATE_KEY");
 
-    if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) {
-      return json({ error: "VAPID keys not configured" }, 500);
-    }
+    // Website push needs the VAPID keys; app push (FCM, P11.3) works without them.
+    const webPush = Boolean(VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY);
 
     const supabase = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
 
@@ -311,16 +311,18 @@ Deno.serve(guarded({ fn: 'send-sos-push', auth: 'public' }, async (req) => {
     //    the people riding with them. Then riders nearby who aren't in the group.
     const groupIds = await liveRideMates(supabase, user.id);
 
-    const { data: groupSubs, error: groupError } = groupIds.length
+    const { data: groupSubs, error: groupError } = groupIds.length && webPush
       ? await supabase.from("push_subscriptions").select("user_id, endpoint, p256dh, auth").in("user_id", groupIds)
       : { data: [], error: null };
     if (groupError) throw groupError;
 
-    const { data: subscriptions, error } = await supabase
-      .from("push_subscriptions")
-      .select("user_id, endpoint, p256dh, auth, lat, lng")
-      .not("lat", "is", null)
-      .not("lng", "is", null);
+    const { data: subscriptions, error } = webPush
+      ? await supabase
+        .from("push_subscriptions")
+        .select("user_id, endpoint, p256dh, auth, lat, lng")
+        .not("lat", "is", null)
+        .not("lng", "is", null)
+      : { data: [], error: null };
     if (error) throw error;
 
     const inGroup = new Set(groupIds);
@@ -343,31 +345,69 @@ Deno.serve(guarded({ fn: 'send-sos-push', auth: 'public' }, async (req) => {
     });
 
     let sent = 0;
-    if ((groupSubs || []).length > 0) {
+    const sosData = { type: "sos", sos_id: sos.id, lat: String(sos.lat), lng: String(sos.lng) };
+
+    // The group first: the app (FCM), then the website.
+    if (groupIds.length > 0) {
       const { data: me } = await supabase.from("profiles").select("full_name").eq("user_id", user.id).maybeSingle();
       const first = (me?.full_name || "").trim().split(/\s+/)[0] || "A rider";
+      const groupTitle = `SOS from your group: ${first}`;
+      const groupBody = `${typeLabels[sos.sos_type] || "Needs help"}${message ? `: ${message}` : ""}`;
+      sent += await pushToUsers(supabase, groupIds, {
+        title: groupTitle,
+        body: groupBody,
+        channel: "sos",
+        tag: `sos:${sos.id}`,
+        url: "/road/ride",
+        data: sosData,
+      });
       const groupPayload = JSON.stringify({
-        title: `SOS from your group: ${first}`,
-        body: `${typeLabels[sos.sos_type] || "Needs help"}${message ? `: ${message}` : ""}`,
+        title: groupTitle,
+        body: groupBody,
         data: { url: "/road/ride", lat: sos.lat, lng: sos.lng, type: "sos" },
       });
       for (const sub of groupSubs || []) {
         const ok = await sendWebPush(
           { endpoint: sub.endpoint, p256dh: sub.p256dh, auth: sub.auth },
           groupPayload,
-          VAPID_PUBLIC_KEY,
-          VAPID_PRIVATE_KEY,
+          VAPID_PUBLIC_KEY!,
+          VAPID_PRIVATE_KEY!,
           "mailto:sos@tripweave.app"
         );
         if (ok) sent++;
       }
     }
+
+    // Then riders nearby who aren't in the group: app phones within 50 km...
+    const { data: devices, error: devicesError } = await supabase
+      .from("push_devices")
+      .select("token, user_id, lat, lng")
+      .not("lat", "is", null)
+      .not("lng", "is", null);
+    if (devicesError) console.error("send-sos-push: push_devices:", devicesError.message);
+    const nearbyTokens = (devices || [])
+      .filter((d: any) =>
+        d.user_id !== user.id &&
+        !inGroup.has(d.user_id) &&
+        haversineKm(sos.lat, sos.lng, d.lat, d.lng) <= SOS_RADIUS_KM
+      )
+      .map((d: any) => d.token);
+    sent += await pushToTokens(supabase, nearbyTokens, {
+      title: `SOS: ${typeLabels[sos.sos_type] || "Rider needs help"}`,
+      body: message || "A fellow rider needs help nearby!",
+      channel: "sos",
+      tag: `sos:${sos.id}`,
+      url: "/road#help-nearby",
+      data: sosData,
+    });
+
+    // ...and website subscriptions.
     for (const sub of nearby) {
       const ok = await sendWebPush(
         { endpoint: sub.endpoint, p256dh: sub.p256dh, auth: sub.auth },
         pushPayload,
-        VAPID_PUBLIC_KEY,
-        VAPID_PRIVATE_KEY,
+        VAPID_PUBLIC_KEY!,
+        VAPID_PRIVATE_KEY!,
         "mailto:sos@tripweave.app"
       );
       if (ok) sent++;

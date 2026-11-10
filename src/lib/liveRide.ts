@@ -159,6 +159,63 @@ export function groupAlerts(states: readonly RiderState[]): GroupAlert[] {
   return alerts.sort((a, b) => a.rank - b.rank).map(({ rank: _rank, ...a }) => a);
 }
 
+/** Stopped this long before the group's phones get a push (the in-app alert comes at 10 min). */
+export const STOPPED_PUSH_MIN = 15;
+/** No signal this long before a push: many roads here drop signal for a few minutes. */
+export const NO_SIGNAL_PUSH_MIN = 20;
+/** Within this along the route (and 1 km in a straight line) of a regroup stop: reached it. */
+export const REGROUP_REACHED_KM = 0.5;
+
+/** An alert worth a push to the group's phones (P11.3); send-ride-alert checks it again. */
+export interface PushAlert {
+  /** Stable while it lasts: report it once. */
+  key: string;
+  kind: "gap" | "stopped" | "no_signal" | "regroup";
+  /** The rider's user id, or the regroup stop's index. */
+  subject: string;
+  km?: number;
+}
+
+/**
+ * The subset of alerts that go out as push, with stricter thresholds than the
+ * in-app list, plus "I reached a regroup point". Any phone in the group may
+ * report them; the server sends each once.
+ */
+export function pushAlerts(
+  states: readonly RiderState[],
+  regroup?: { stops: readonly LiveStop[]; regroupIdx: readonly number[]; route: readonly LatLng[] },
+): PushAlert[] {
+  const out: PushAlert[] = [];
+  for (const s of states) {
+    if (s.isMe || !s.position) continue;
+    if (!s.isSweep && s.status !== "no_signal" && s.behindKm !== null && s.behindKm >= GAP_KM) {
+      out.push({ key: `gap:${s.userId}`, kind: "gap", subject: s.userId, km: Math.round(s.behindKm * 10) / 10 });
+    }
+    if (s.status === "stopped" && s.stoppedMin! >= STOPPED_PUSH_MIN) {
+      out.push({ key: `stopped:${s.userId}`, kind: "stopped", subject: s.userId });
+    }
+    if (s.status === "no_signal" && s.ageMin! >= NO_SIGNAL_PUSH_MIN && s.ageMin! < 12 * 60) {
+      out.push({ key: `no_signal:${s.userId}`, kind: "no_signal", subject: s.userId });
+    }
+  }
+
+  const me = states.find((s) => s.isMe);
+  if (regroup && me?.position && me.alongKm !== null && me.status !== "no_signal" && regroup.route.length >= 2) {
+    const line = [...regroup.route];
+    for (const i of regroup.regroupIdx) {
+      const stop = regroup.stops[i];
+      if (!stop) continue;
+      const hit = projectOntoRoute(stop, line);
+      // The start isn't "reached": everyone is there before they set off.
+      if (!hit || hit.alongKm < 1) continue;
+      if (Math.abs(hit.alongKm - me.alongKm) <= REGROUP_REACHED_KM && haversineKm(me.position, stop) <= 1) {
+        out.push({ key: `regroup:${i}`, kind: "regroup", subject: String(i) });
+      }
+    }
+  }
+  return out;
+}
+
 /** "4 min", "1 h 10 min". */
 export function durationText(min: number): string {
   const m = Math.max(1, Math.round(min));

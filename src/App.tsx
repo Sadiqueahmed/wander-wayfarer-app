@@ -15,6 +15,7 @@ import { AdminRoute } from "./components/auth/AdminRoute";
 import { AnimatedRoutes, HashScroller } from "./components/layout/PageTransition";
 import RouteProgress from "./components/layout/RouteProgress";
 import OfflineBanner from "./components/OfflineBanner";
+import NativePushBridge from "./components/NativePushBridge";
 import AIPlannerRedirect from "./components/routing/AIPlannerRedirect";
 import Redirect from "./components/routing/Redirect";
 import NortheastRedirect from "./components/routing/NortheastRedirect";
@@ -109,6 +110,7 @@ const App = () => {
           <BrowserRouter>
             <a href="#main-content" className="skip-link">Skip to main content</a>
             <RouteProgress />
+            <NativePushBridge />
             <OfflineBanner />
             <HashScroller />
             <ErrorBoundary>
