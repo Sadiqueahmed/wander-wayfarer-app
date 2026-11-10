@@ -3396,6 +3396,11 @@ export type Database = {
         Args: { p_accuracy: number; p_lat: number; p_lng: number; p_recorded_at: string; p_ride: string }
         Returns: undefined
       }
+      register_push_device: {
+        Args: { p_lat?: number; p_lng?: number; p_platform?: string; p_token: string }
+        Returns: undefined
+      }
+      unregister_push_device: { Args: { p_token: string }; Returns: undefined }
       get_shared_trip: {
         Args: { p_slug: string }
         Returns: Json

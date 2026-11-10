@@ -9,6 +9,7 @@ import {
   liveRideErrorMessage,
   nextRegroup,
   normalizeCode,
+  pushAlerts,
   riderStates,
   shouldSend,
   type LivePosition,
@@ -126,5 +127,47 @@ describe("sending and codes", () => {
     expect(lastSeenText(6)).toBe("Last seen 6 min ago");
     expect(liveRideErrorMessage({ code: "22023", message: "This ride is full" })).toBe("This ride is full");
     expect(liveRideErrorMessage(new TypeError("Failed to fetch"))).toMatch(/signal/);
+  });
+});
+
+describe("push alerts (P11.3)", () => {
+  it("pushes gaps at once, but stops and lost signal only after longer than the in-app list", () => {
+    // In-app: stopped at 10 min, no signal at 5 min. Push: 15 and 20.
+    const early = pushAlerts(states([pos("me", 26.75), pos("c", 26.74, 1, 12), pos("d", 26.73, 8)]));
+    expect(early).toEqual([]);
+    const late = pushAlerts(states([pos("me", 26.75), pos("b", 26.62), pos("c", 26.74, 1, 16), pos("d", 26.73, 25)]));
+    expect(late.map((a) => a.key).sort()).toEqual(["gap:b", "no_signal:d", "stopped:c"]);
+    const gap = late.find((a) => a.kind === "gap")!;
+    expect(gap.subject).toBe("b");
+    expect(gap.km).toBeCloseTo(14.4, 0);
+  });
+
+  it("never reports me, the sweep rider's gap, or hours-old silence", () => {
+    expect(pushAlerts(states([pos("me", 26.62), pos("b", 26.75)]))).toEqual([]);
+    expect(pushAlerts(states([pos("me", 26.75), pos("b", 26.62)], "b"))).toEqual([]);
+    expect(pushAlerts(states([pos("me", 26.75), pos("b", 26.62, 13 * 60)]))).toEqual([]);
+  });
+
+  describe("regroup", () => {
+    const stops = [
+      { name: "Tezpur", lat: 26.6, lng: 92.8 },
+      { name: "Balipara", lat: 26.7, lng: 92.8 },
+      { name: "Bhalukpong", lat: 26.9, lng: 92.8 },
+    ];
+    const regroup = { stops, regroupIdx: [0, 1, 2], route: ROUTE };
+
+    it("reports the regroup point I've reached", () => {
+      const a = pushAlerts(states([pos("me", 26.702)]), regroup);
+      expect(a).toEqual([{ key: "regroup:1", kind: "regroup", subject: "1" }]);
+    });
+
+    it("not the start, and not a point I'm still riding towards", () => {
+      expect(pushAlerts(states([pos("me", 26.6)]), regroup)).toEqual([]);
+      expect(pushAlerts(states([pos("me", 26.68)]), regroup)).toEqual([]);
+    });
+
+    it("not when my own position is stale", () => {
+      expect(pushAlerts(states([pos("me", 26.7, 8)]), regroup)).toEqual([]);
+    });
   });
 });

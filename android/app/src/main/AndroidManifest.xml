@@ -31,6 +31,15 @@
             android:exported="false"
             android:foregroundServiceType="location" />
 
+        <!-- App push (P11.3): the same small icon as the ride notification, and the group-alerts
+             channel for any push that doesn't name one (the app makes "sos" and "ride_alerts"). -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_stat_ride" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="ride_alerts" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

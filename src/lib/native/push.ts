@@ -1,0 +1,132 @@
+/**
+ * App push through Firebase Cloud Messaging (P11.3). Android app only; the
+ * website keeps its own web push (hooks/usePushSubscription.ts).
+ *
+ *  - `startPush` (once, at app start): makes the notification channels, listens
+ *    for the token, taps and pushes that arrive while the app is open.
+ *  - `syncPush` (signed in): registers silently if notifications are already
+ *    allowed, and saves this phone's token with a rough location (~1 km, for
+ *    "SOS nearby").
+ *  - `askForPush`: asks for the notification permission, in context (Ride Mode).
+ *  - `forgetPush` (before signing out): this phone stops getting that account's pushes.
+ *
+ * Every call is a no-op on the website, and in a build without Firebase
+ * (no google-services.json): the plugin's register() would crash the app there.
+ */
+import { registerPlugin } from "@capacitor/core";
+import { PushNotifications, type PushNotificationSchema } from "@capacitor/push-notifications";
+import { supabase } from "@/integrations/supabase/client";
+import { getPosition, locationAllowed } from "./geo";
+import { isNative } from "./platform";
+
+const PushSetup = registerPlugin<{ isConfigured(): Promise<{ configured: boolean }> }>("PushSetup");
+
+export interface AppPushData {
+  /** Where tapping it goes, e.g. "/road/ride". */
+  url?: string;
+  /** "sos" or "ride_alert". */
+  type?: string;
+}
+
+export interface ForegroundPush {
+  title: string;
+  body: string;
+  data: AppPushData;
+}
+
+let ready: Promise<boolean> | null = null;
+let token: string | null = null;
+let signedIn = false;
+let saving: Promise<void> | null = null;
+
+/** Firebase is set up in this build and we're in the app. */
+function available(): Promise<boolean> {
+  if (!isNative()) return Promise.resolve(false);
+  ready ??= PushSetup.isConfigured()
+    .then((r) => r.configured)
+    .catch(() => false);
+  return ready;
+}
+
+async function saveToken(): Promise<void> {
+  if (!token || !signedIn) return;
+  let lat: number | undefined;
+  let lng: number | undefined;
+  // A rough location for "SOS nearby", only if it's already allowed: never a prompt here.
+  if (await locationAllowed()) {
+    try {
+      const fix = await getPosition({ enableHighAccuracy: false, maximumAge: 15 * 60_000, timeout: 10_000 });
+      lat = fix.lat;
+      lng = fix.lng;
+    } catch {
+      /* the last known location stays */
+    }
+  }
+  const { error } = await supabase.rpc("register_push_device", { p_token: token, p_platform: "android", p_lat: lat, p_lng: lng });
+  if (error) console.warn("[push] could not save this phone:", error.message);
+}
+
+/** Once, at app start. `onTap` gets the url of a tapped notification. */
+export async function startPush(handlers: { onTap: (url: string) => void; onForeground: (p: ForegroundPush) => void }): Promise<void> {
+  if (!(await available())) return;
+  await PushNotifications.createChannel({
+    id: "sos",
+    name: "SOS",
+    description: "Someone in your group, or a rider nearby, needs help",
+    importance: 5,
+    visibility: 1,
+    vibration: true,
+  }).catch(() => undefined);
+  await PushNotifications.createChannel({
+    id: "ride_alerts",
+    name: "Ride together",
+    description: "Gaps, stops, no signal and regroup points in your group ride",
+    importance: 4,
+    visibility: 1,
+    vibration: true,
+  }).catch(() => undefined);
+
+  await PushNotifications.addListener("registration", ({ value }) => {
+    token = value;
+    saving = saveToken();
+  });
+  await PushNotifications.addListener("registrationError", (err) => console.warn("[push] registration failed:", err.error));
+  await PushNotifications.addListener("pushNotificationActionPerformed", ({ notification }) => {
+    const url = (notification.data as AppPushData | undefined)?.url;
+    if (url?.startsWith("/")) handlers.onTap(url);
+  });
+  // With the app open Android doesn't show the notification; the app does.
+  await PushNotifications.addListener("pushNotificationReceived", (n: PushNotificationSchema) => {
+    handlers.onForeground({ title: n.title ?? "", body: n.body ?? "", data: (n.data ?? {}) as AppPushData });
+  });
+}
+
+/** Signed in or out. Registers silently when notifications are already allowed. */
+export async function syncPush(isSignedIn: boolean): Promise<void> {
+  signedIn = isSignedIn;
+  if (!isSignedIn || !(await available())) return;
+  const perm = await PushNotifications.checkPermissions();
+  if (perm.receive !== "granted") return;
+  if (token) saving = saveToken();
+  else await PushNotifications.register();
+}
+
+/** Asks for the notification permission (Android 13+) and registers. True when allowed. */
+export async function askForPush(): Promise<boolean> {
+  if (!(await available())) return false;
+  let perm = await PushNotifications.checkPermissions();
+  if (perm.receive === "prompt" || perm.receive === "prompt-with-rationale") perm = await PushNotifications.requestPermissions();
+  if (perm.receive !== "granted") return false;
+  if (token) saving = saveToken();
+  else await PushNotifications.register();
+  return true;
+}
+
+/** Before signing out: this phone stops getting that account's pushes. */
+export async function forgetPush(): Promise<void> {
+  if (!token) return;
+  await saving?.catch(() => undefined);
+  const { error } = await supabase.rpc("unregister_push_device", { p_token: token });
+  if (error) console.warn("[push] could not forget this phone:", error.message);
+  signedIn = false;
+}

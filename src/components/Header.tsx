@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { supabase } from "@/integrations/supabase/client";
+import { forgetPush } from "@/lib/native/push";
 import { useToast } from "@/hooks/use-toast";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { useAuth } from "@/hooks/useAuth";
@@ -100,6 +101,7 @@ const Header = () => {
   };
 
   const handleLogout = async () => {
+    await forgetPush().catch(() => undefined);
     await supabase.auth.signOut();
     toast({ title: "Signed out", description: "You've been signed out successfully." });
     navigate('/');

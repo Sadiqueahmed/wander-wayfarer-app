@@ -83,6 +83,9 @@ verify_jwt = false
 [functions.send-sos-push]
 verify_jwt = true
 
+[functions.send-ride-alert]
+verify_jwt = true
+
 [functions.vapid-public-key]
 verify_jwt = false
 

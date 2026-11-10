@@ -12,7 +12,7 @@ import { useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Fix } from "@/lib/ride";
-import { SEND_EVERY_MS, shouldSend, type LivePosition, type LiveStop, type MemberInfo } from "@/lib/liveRide";
+import { SEND_EVERY_MS, shouldSend, type LivePosition, type LiveStop, type MemberInfo, type PushAlert } from "@/lib/liveRide";
 import type { LatLng } from "@/types";
 
 export interface LiveRide {
@@ -290,4 +290,37 @@ export function useLivePublisher(rideId: string | null, fix: Fix | null, online:
     }, 10_000);
     return () => clearInterval(t);
   }, [rideId]);
+}
+
+/**
+ * Reports the group's push alerts (P11.3) to send-ride-alert, each once while
+ * it lasts. Every phone in the group may report the same one; the server sends
+ * it once and checks it against the database. A report that didn't get through
+ * (no signal) is tried again on the next update.
+ */
+export function useRideAlertReporter(rideId: string | null, alerts: readonly PushAlert[], online: boolean) {
+  const reported = useRef(new Set<string>());
+
+  useEffect(() => {
+    reported.current.clear();
+  }, [rideId]);
+
+  useEffect(() => {
+    if (!rideId) return;
+    // Gone and back later is a new alert (the server's cooldown stops repeats).
+    const current = new Set(alerts.map((a) => a.key));
+    for (const k of [...reported.current]) if (!current.has(k)) reported.current.delete(k);
+    if (!online) return;
+    for (const a of alerts) {
+      if (reported.current.has(a.key)) continue;
+      reported.current.add(a.key);
+      void supabase.functions
+        .invoke("send-ride-alert", { body: { ride_id: rideId, kind: a.kind, subject: a.subject, km: a.km } })
+        .then(({ error }) => {
+          // Only a failed request is retried; the server saying "no" is final.
+          if (error && error.name === "FunctionsFetchError") reported.current.delete(a.key);
+        })
+        .catch(() => reported.current.delete(a.key));
+    }
+  }, [rideId, alerts, online]);
 }

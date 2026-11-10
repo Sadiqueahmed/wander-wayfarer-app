@@ -4,10 +4,11 @@
  * stopped and who has lost signal.
  *
  * Your position is shared with the ride's members only, only while this
- * screen is open, and it's deleted when the ride ends. Alerts are in-app on
- * the web (push alerts come with the Android app, P11.3).
+ * screen is open, and it's deleted when the ride ends. Alerts show here, and
+ * go to the group's phones as app push (P11.3, `useRideAlertReporter`).
  */
 import { buzz } from "@/lib/native/haptics";
+import { askForPush } from "@/lib/native/push";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { AlertTriangle, Copy, Flag, Loader2, LogOut, Share2, Users } from "lucide-react";
@@ -25,6 +26,7 @@ import {
   useLivePositions,
   useLivePublisher,
   useLiveRide,
+  useRideAlertReporter,
   useRideableTrips,
   useStartLiveRide,
   useUpdateLiveRide,
@@ -37,6 +39,7 @@ import {
   liveRideErrorMessage,
   nextRegroup,
   normalizeCode,
+  pushAlerts,
   riderStates,
   durationText,
   joinLink,
@@ -209,6 +212,16 @@ const InRide = ({ rideId, userId, fix, online, tracking }: { rideId: string; use
     [r, members.data, positions.data, userId, sosIds, now],
   );
   const alerts = useMemo(() => groupAlerts(states), [states]);
+  // The same alerts as app push for the group's phones (P11.3), plus "I reached a regroup point".
+  const toPush = useMemo(
+    () => pushAlerts(states, r ? { stops: r.stops, regroupIdx: r.regroupStops, route: r.route } : undefined),
+    [states, r],
+  );
+  useRideAlertReporter(r ? rideId : null, toPush, online);
+  // Group alerts and SOS reach a pocket only with notifications allowed: ask here, where it's clear why.
+  useEffect(() => {
+    void askForPush().catch(() => undefined);
+  }, []);
   const regroup = useMemo(() => (r ? r.regroupStops.map((i) => r.stops[i]).filter(Boolean) : []), [r]);
   const me = states.find((s) => s.isMe) ?? null;
   const nextStop = r && me ? nextRegroup(r.stops, r.regroupStops, r.route, me.alongKm) : null;
