@@ -63,11 +63,34 @@ const sections: LegalSection[] = [
     body: (
       <>
         <p>
-          <strong>In an emergency, call 112 first.</strong> TripWeave's SOS alerts other riders nearby who have turned on
-          notifications. It depends on mobile signal and on someone being close enough to help, and nobody is obliged
-          to respond.
+          <strong>In an emergency, call 112 first.</strong> TripWeave's SOS alerts the riders in your group ride, then
+          other riders nearby who have turned on notifications. It depends on mobile signal and on someone being close
+          enough to help, and nobody is obliged to respond.
         </p>
         <p>Only send an SOS in a real emergency. False alarms put other riders at risk and lead to a ban.</p>
+      </>
+    ),
+  },
+  {
+    id: "live",
+    title: "Live ride and Tell home",
+    body: (
+      <>
+        <p>
+          Ride together, Tell home, ride alerts (gaps, stops, lost signal) and offline maps help a group and their
+          family keep track of each other. <strong>They are aids, not guarantees.</strong> They need signal, battery,
+          location permission and the app staying open or allowed to run, and positions can be late or missing in
+          valleys and tunnels. No alert, or a quiet watch page, does not mean someone is safe or in trouble.
+        </p>
+        <ul>
+          <li>Ride Mode's next fuel, cash and signal come from riders' reports and OpenStreetMap, and can be out of date.</li>
+          <li>Navigation opens in Google Maps. Follow road signs, police and local advice over any app.</li>
+          <li>
+            Only add people to a ride, and only share a watch link, with their agreement. You can end sharing at any
+            time.
+          </li>
+          <li>Don't use your phone while riding or driving. Stop somewhere safe first.</li>
+        </ul>
       </>
     ),
   },

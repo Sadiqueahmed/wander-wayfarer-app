@@ -603,6 +603,16 @@
   - **Terms:** not a travel agent, bookings are between traveller and host, what "Verified" means, SOS is not an emergency service (call 112), content licence, host rules, suspension, liability, Indian law with Guwahati courts, complaints acknowledged in 24 hours and resolved in 15 days.
   - Links: footer bottom bar, and the sign-in/sign-up line now links all three.
   - Checked in a browser at 1280 and 375: all pages, `/cookies` scrolls to the section, footer links, the auth line. No page errors, no sideways scroll.
+  - **Updated 2026-11-11** for what shipped since (P6.3–P6.5, P7.3–P7.6, P11.1–P11.4), checked against the migrations:
+    - **Location:** Ride Mode (on the phone only); Ride together (latest point only, members only, deleted when the ride ends or after 24 h idle); Tell home watch links (what family see, up to 5, revocable); sharing with the screen off through the app's notification, without "all the time" location; the app's rough (~1 km) SOS location; SOS reaching the group first; fuel, cash and signal reports anonymous, with signal rounded to ~100 m.
+    - **Community:** clubs and private clubs, Explorer Match (only people with an overlapping window), stored notifications, reports (with a saved copy; the reporter isn't shown) and blocks (only the blocker sees them).
+    - **App:** the Firebase push token (up to 5 phones, removed on sign-out); camera only on demand; offline trips and maps on the phone.
+    - **Services added:** Firebase, Cloudflare (map file), OpenStreetMap Overpass, UI Avatars, and the Google Maps hand-off.
+    - **Retention and deletion:** what's kept for less than the life of the account. A **"Delete your account"** section (`/privacy#delete`) to use as Play's account-deletion link until P8.4 adds the button.
+    - **Terms:** a "Live ride and Tell home" section (aids, not guarantees; signal and battery; consent before adding people or sharing links; don't use a phone while riding), and SOS reaches the group first.
+    - **Guidelines:** the Report button and blocking (P6.5); don't pass on join codes or watch links.
+    - **Gravatar dropped:** with no profile photo, your own profile sent an MD5 hash of your email to Gravatar. That hash can often be reversed, and it wasn't disclosed. The default avatar now uses the name only (`utils/defaultAvatar.ts`; the unused `md5.ts` is gone).
+    - Checked: typecheck, lint (0 errors) and tests pass. The three pages have no overflow at 360, 390, 768 and 1280 px.
   - **Owner to-dos:** account deletion is by email until P8.4, so requests must be handled within 30 days by hand. The IT Rules expect a named grievance officer: add a name to `lib/legal.ts` when ready. Keep the privacy page in step with new data features (e.g. Sentry and analytics in P10.2).
 - [ ] **P10.2 Sentry** (frontend and edge functions) and privacy-friendly analytics.
 - [ ] **P10.3 Prerender public content pages**, plus a sitemap and canonical URLs.

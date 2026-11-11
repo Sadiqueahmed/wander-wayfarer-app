@@ -52,6 +52,7 @@ const sections: LegalSection[] = [
     body: (
       <ul>
         <li>Don't post someone else's phone number, address or live location without their permission.</li>
+        <li>Don't share a ride's join code or someone's watch link outside the people it was meant for.</li>
         <li>Use SOS only in a real emergency. False alarms lead to a ban.</li>
         <li>
           Don't post routes or tips for entering restricted or protected areas without the permits they need, or for
@@ -94,8 +95,9 @@ const sections: LegalSection[] = [
           act faster on anything that puts someone's safety at risk.
         </p>
         <p>
-          <strong>To report something,</strong> email {mail} with a link to it and what's wrong. A report button in the
-          app is coming.
+          <strong>To report something,</strong> use Report in its menu (posts, comments, people, clubs, events, reviews,
+          places and messages all have one), or email {mail} with a link to it and what's wrong. You can also block
+          anyone: they can no longer message you, comment on your posts or see yours.
         </p>
         <p>
           These guidelines sit alongside our <Link to="/terms">terms</Link>.

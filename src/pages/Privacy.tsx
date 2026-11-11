@@ -99,18 +99,74 @@ const sections: LegalSection[] = [
             "I'm here now" and locating yourself on a map use it in your browser. It is saved only if you save the pin.
           </li>
           <li>
-            <strong>Rider alerts:</strong> if you are signed in and turn on notifications, we store your last known
-            location with your notification settings and refresh it every 15 minutes while TripWeave is open. This lets
-            us alert you when a rider within 50 km sends an SOS. Nobody else sees this stored location; a rider who sends
-            an SOS only learns how many people were alerted. To stop it, turn off notifications or location for
-            TripWeave in your browser or phone settings.
+            <strong>Ride Mode</strong> follows your location while it is open, to show the fuel, cash and signal ahead.
+            On its own, this stays on your phone and is not sent to us.
           </li>
           <li>
-            <strong>When you send an SOS,</strong> its location and message are visible to signed-in TripWeave users
-            while it is active, so riders nearby can reach you.
+            <strong>Ride together:</strong> while you are on a group ride, we keep your <em>latest</em> position (one
+            point, replaced each time, never a trail) so the other riders in that group can see where you are. Only
+            members of that ride see it. When the ride ends we delete every position and check-in; a ride with no
+            updates for 24 hours is ended and deleted the same way.
+          </li>
+          <li>
+            <strong>Tell home:</strong> you can make a private watch link for family (up to 5, and you can turn any of
+            them off at any time). Anyone with the link sees, only while you are on a live ride: your first name, the
+            ride's route, your latest position and how old it is, and your check-ins. Never your group or anything
+            else. Share a watch link only with people you trust.
+          </li>
+          <li>
+            <strong>With the screen off (Android app):</strong> during a group ride or Tell home, the app keeps sharing
+            your position while the screen is off or another app, such as Google Maps, is in front. Android shows an
+            ongoing "sharing your location" notification the whole time, with a button to stop. It stops when you end
+            the ride, tap Stop, or close Ride Mode. The app does not ask for "allow all the time" location.
+          </li>
+          <li>
+            <strong>Rider alerts:</strong> if you are signed in and turn on notifications, we store a rough last known
+            location (on the website, refreshed every 15 minutes while TripWeave is open; in the Android app, rounded
+            to about 1 km and refreshed when the app opens) with your notification settings. This lets us alert you
+            when a rider within 50 km sends an SOS. Nobody else sees this stored location; a rider who sends an SOS
+            only learns how many people were alerted. To stop it, turn off notifications or location for TripWeave in
+            your browser or phone settings.
+          </li>
+          <li>
+            <strong>When you send an SOS,</strong> its location and message go first to the riders in your group ride,
+            if you are on one, then to riders within 50 km. They are visible to signed-in TripWeave users while the SOS
+            is active, so riders nearby can reach you.
+          </li>
+          <li>
+            <strong>Fuel, cash and signal reports</strong> are public but don't show who made them. Signal reports are
+            rounded to about 100 m.
           </li>
         </ul>
-
+        <h3>Community features</h3>
+        <ul>
+          <li>
+            Clubs and events show their members and who is going. Posts in a private club are only seen by its
+            members.
+          </li>
+          <li>
+            <strong>Explorer Match</strong> is opt-in. If you post a travel window (states, dates, how you travel and a
+            note), only people with an overlapping window of their own can see it, with your name, photo, home town
+            and shared interests. Without a window you are invisible, and you see nobody.
+          </li>
+          <li>We keep your notifications (likes, replies, requests, ride alerts) so you can read them in the app.</li>
+          <li>
+            <strong>Reporting and blocking:</strong> when you report something we keep your report and a short copy of
+            what you reported, so it can be reviewed even if it is later edited or deleted. The person you reported is
+            not told who reported them. When you block someone, only you can see that you blocked them.
+          </li>
+        </ul>
+        <h3>The Android app</h3>
+        <ul>
+          <li>
+            To send you ride and SOS alerts, the app registers your phone with Google's Firebase Cloud Messaging and
+            we store the token it gives (up to 5 phones per account). Signing out removes it.
+          </li>
+          <li>
+            The camera is used only when you choose to take a photo. Photos are uploaded only when you post them.
+          </li>
+          <li>Trips and maps you save for offline stay on your phone until you delete them.</li>
+        </ul>
         <h3>Newsletter</h3>
         <p>If you subscribe, we keep your email address to send it.</p>
 
@@ -162,6 +218,25 @@ const sections: LegalSection[] = [
             <strong>Facebook:</strong> sign-in, only if you choose it.
           </li>
           <li>
+            <strong>Google Firebase:</strong> delivers alerts to the Android app. It gets your phone's push token and
+            the alert's text.
+          </li>
+          <li>
+            <strong>Cloudflare:</strong> hosts the map file behind the group-ride map and offline maps. It sees your IP
+            address and which map areas are downloaded, not who you are.
+          </li>
+          <li>
+            <strong>OpenStreetMap (Overpass):</strong> fuel stations, ATMs, hospitals and repair shops near your route.
+            It gets map coordinates, not who you are.
+          </li>
+          <li>
+            <strong>UI Avatars:</strong> draws a letter avatar from your name when you have no profile photo.
+          </li>
+          <li>
+            <strong>Google Maps:</strong> when you tap Navigate, the route opens in Google Maps under Google's own
+            policy.
+          </li>
+          <li>
             <strong>Open-Meteo:</strong> weather and elevation for points on your route. It gets map coordinates, not
             who you are.
           </li>
@@ -178,13 +253,36 @@ const sections: LegalSection[] = [
     title: "How long we keep it",
     body: (
       <>
-        <p>We keep your data while your account exists.</p>
+        <p>We keep your data while your account exists, except:</p>
+        <ul>
+          <li>live ride positions and check-ins, deleted when the ride ends (or after 24 hours without updates);</li>
+          <li>Tell home watch links, until you turn them off;</li>
+          <li>the Android app's push token, until you sign out on that phone;</li>
+          <li>reports, kept as a moderation record after they are resolved.</li>
+        </ul>
         <p>
           You can ask us to delete your account at {mail}. We delete your account, profile, trips, messages, permit
           documents and notification settings within {PRIVACY_REQUEST_DAYS} days. Places you added that other
           travellers rely on may stay on TripWeave without your name.
         </p>
         <p>We keep enquiry records as long as the listing exists, so hosts keep their history.</p>
+      </>
+    ),
+  },
+  {
+    id: "delete",
+    title: "Delete your account",
+    body: (
+      <>
+        <p>
+          Email {mail} from the address on your account with the subject "Delete my account". We confirm it's you,
+          then within {PRIVACY_REQUEST_DAYS} days delete your account and profile, your trips and travel windows,
+          messages, permit documents, ride data, watch links, phones registered for alerts and notification settings.
+        </p>
+        <p>
+          Public contributions that other travellers rely on (places, help points, road reports) may stay without your
+          name. A delete button in the app is coming.
+        </p>
       </>
     ),
   },
@@ -226,7 +324,8 @@ const sections: LegalSection[] = [
           <li>keeping you signed in;</li>
           <li>light or dark theme;</li>
           <li>your recent place searches and the trip you are planning;</li>
-          <li>trips you saved for offline use;</li>
+          <li>trips and maps you saved for offline use;</li>
+          <li>road reports you made with no signal, until they can be sent;</li>
           <li>which listings you opened this session, so a listing's views are counted once.</li>
         </ul>
         <p>
