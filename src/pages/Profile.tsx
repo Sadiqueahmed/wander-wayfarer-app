@@ -4,21 +4,9 @@ import { motion } from "framer-motion";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { ProfileSkeleton } from "@/components/layout/RouteSkeletons";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import DeleteAccountCard from "@/components/profile/DeleteAccountCard";
 import { supabase } from "@/integrations/supabase/client";
-import {
-  Compass,
-  ShieldCheck,
-  Bike,
-  Settings,
-  Route,
-  ShieldAlert,
-  FileText,
-  Wrench,
-  Users,
-  Sparkles,
-} from "lucide-react";
+import { Bookmark, Bike, Compass, FileText, Settings, type LucideIcon } from "lucide-react";
 import ProfileHeader from "@/components/profile/ProfileHeader";
 import ProfileSettings from "@/components/profile/ProfileSettings";
 import BlockedPeople from "@/components/profile/BlockedPeople";
@@ -30,46 +18,31 @@ import MyRides from "@/components/profile/MyRides";
 import FriendRequests from "@/components/profile/FriendRequests";
 import InterestTagsEditor from "@/components/profile/InterestTagsEditor";
 import ExplorerPassport from "@/components/profile/ExplorerPassport";
-import HelpPoints from "@/components/road/HelpPoints";
+import SavedHub from "@/components/profile/SavedHub";
+import { meTabParam, resolveMeTab, type MeSection, type SettingsPane } from "@/lib/meTabs";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 
-type PrimaryHub = "expeditions" | "glovebox" | "garage" | "settings";
-type GloveboxSubTab = "permits" | "vault" | "recovery";
-type GarageSubTab = "garage" | "rides";
-type SettingsSubTab = "profile" | "match" | "friends" | "blocked";
-
 const EASE: [number, number, number, number] = [0.25, 0.46, 0.45, 0.94];
+
+const SECTIONS: { id: MeSection; label: string; icon: LucideIcon }[] = [
+  { id: "trips", label: "Trips", icon: Compass },
+  { id: "documents", label: "Documents", icon: FileText },
+  { id: "garage", label: "Garage", icon: Bike },
+  { id: "saved", label: "Saved", icon: Bookmark },
+  { id: "settings", label: "Settings", icon: Settings },
+];
+
+const PANES: { id: SettingsPane; label: string }[] = [
+  { id: "profile", label: "Profile" },
+  { id: "interests", label: "Interests" },
+  { id: "friends", label: "Friends" },
+  { id: "blocked", label: "Blocked" },
+];
 
 const Profile = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const rawTab = searchParams.get("tab") || "expeditions";
-
-  // Map legacy tabs to 4 primary hubs
-  const resolveInitialHub = (tab: string): PrimaryHub => {
-    if (tab === "trips" || tab === "expeditions") return "expeditions";
-    if (tab === "permits" || tab === "documents" || tab === "glovebox") return "glovebox";
-    if (tab === "garage" || tab === "rides") return "garage";
-    if (tab === "profile" || tab === "friends" || tab === "interests" || tab === "settings" || tab === "blocked") return "settings";
-    return "expeditions";
-  };
-
-  const [activeHub, setActiveHub] = useState<PrimaryHub>(() => resolveInitialHub(rawTab));
-  const [gloveboxSubTab, setGloveboxSubTab] = useState<GloveboxSubTab>(() => {
-    if (rawTab === "permits") return "permits";
-    if (rawTab === "documents") return "vault";
-    return "permits";
-  });
-  const [garageSubTab, setGarageSubTab] = useState<GarageSubTab>(() => {
-    if (rawTab === "rides") return "rides";
-    return "garage";
-  });
-  const [settingsSubTab, setSettingsSubTab] = useState<SettingsSubTab>(() => {
-    if (rawTab === "friends") return "friends";
-    if (rawTab === "interests") return "match";
-    if (rawTab === "blocked") return "blocked";
-    return "profile";
-  });
+  const { section, pane } = resolveMeTab(searchParams.get("tab"));
 
   const [user, setUser] = useState<SupabaseUser | null>(null);
   const [profile, setProfile] = useState<any>(null);
@@ -120,10 +93,8 @@ const Profile = () => {
     setDiaryCount(count || 0);
   };
 
-  const handleHubChange = (hub: PrimaryHub) => {
-    setActiveHub(hub);
-    setSearchParams({ tab: hub });
-  };
+  const go = (next: MeSection, nextPane: SettingsPane = "profile") =>
+    setSearchParams({ tab: meTabParam({ section: next, pane: nextPane }) }, { replace: true });
 
   if (loading) {
     return (
@@ -145,7 +116,6 @@ const Profile = () => {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45, ease: EASE }}
         >
-          {/* 1. Explorer Header Banner */}
           <ProfileHeader
             user={user!}
             profile={profile}
@@ -154,7 +124,7 @@ const Profile = () => {
             onProfileUpdate={() => fetchProfile(user!.id)}
           />
 
-          {/* 2. Clean & Tidy 4-Hub Segmented Switcher */}
+          {/* Section switcher: scrolls sideways on phones, five equal columns from sm up. */}
           <div
             className="sticky top-0 z-20 py-2 -mx-4 px-4 sm:mx-0 sm:px-0"
             style={{
@@ -164,93 +134,45 @@ const Profile = () => {
             }}
           >
             <div
-              className="grid grid-cols-2 sm:grid-cols-4 gap-1 p-1 rounded-2xl border"
-              style={{
-                background: "hsl(var(--muted))",
-                borderColor: "hsl(var(--foreground) / 0.08)",
-              }}
+              role="tablist"
+              aria-label="Your profile"
+              className="flex sm:grid sm:grid-cols-5 gap-1 p-1 rounded-2xl border overflow-x-auto no-scrollbar"
+              style={{ background: "hsl(var(--muted))", borderColor: "hsl(var(--foreground) / 0.08)" }}
             >
-              {/* Hub 1: My Expeditions */}
-              <button
-                onClick={() => handleHubChange("expeditions")}
-                className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all"
-                style={{
-                  background: activeHub === "expeditions" ? "hsl(var(--card))" : "transparent",
-                  color: activeHub === "expeditions" ? "hsl(var(--foreground))" : "hsl(var(--muted-foreground))",
-                  boxShadow:
-                    activeHub === "expeditions" ? "var(--shadow-sm)" : "none",
-                }}
-              >
-                <Compass className="h-4 w-4 shrink-0 text-primary" />
-                <span>My trips</span>
-              </button>
-
-              {/* Hub 2: Digital Glovebox & Permits */}
-              <button
-                onClick={() => handleHubChange("glovebox")}
-                className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all"
-                style={{
-                  background: activeHub === "glovebox" ? "hsl(var(--card))" : "transparent",
-                  color: activeHub === "glovebox" ? "hsl(var(--foreground))" : "hsl(var(--muted-foreground))",
-                  boxShadow:
-                    activeHub === "glovebox" ? "var(--shadow-sm)" : "none",
-                }}
-              >
-                <ShieldCheck className="h-4 w-4 shrink-0 text-safe" />
-                <span>Documents & permits</span>
-              </button>
-
-              {/* Hub 3: Garage & Gear */}
-              <button
-                onClick={() => handleHubChange("garage")}
-                className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all"
-                style={{
-                  background: activeHub === "garage" ? "hsl(var(--card))" : "transparent",
-                  color: activeHub === "garage" ? "hsl(var(--foreground))" : "hsl(var(--muted-foreground))",
-                  boxShadow:
-                    activeHub === "garage" ? "var(--shadow-sm)" : "none",
-                }}
-              >
-                <Bike className="h-4 w-4 shrink-0 text-river" />
-                <span>Garage & Gear</span>
-              </button>
-
-              {/* Hub 4: Hearth & Settings */}
-              <button
-                onClick={() => handleHubChange("settings")}
-                className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all"
-                style={{
-                  background: activeHub === "settings" ? "hsl(var(--card))" : "transparent",
-                  color: activeHub === "settings" ? "hsl(var(--foreground))" : "hsl(var(--muted-foreground))",
-                  boxShadow:
-                    activeHub === "settings" ? "var(--shadow-sm)" : "none",
-                }}
-              >
-                <Settings className="h-4 w-4 shrink-0 text-river" />
-                <span>Settings</span>
-              </button>
+              {SECTIONS.map(({ id, label, icon: Icon }) => {
+                const active = section === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => go(id)}
+                    className="flex shrink-0 items-center justify-center gap-2 min-h-11 px-4 rounded-xl text-sm font-semibold whitespace-nowrap transition-all"
+                    style={{
+                      background: active ? "hsl(var(--card))" : "transparent",
+                      color: active ? "hsl(var(--foreground))" : "hsl(var(--muted-foreground))",
+                      boxShadow: active ? "var(--shadow-sm)" : "none",
+                    }}
+                  >
+                    <Icon className={`h-4 w-4 shrink-0 ${active ? "text-primary" : ""}`} />
+                    {label}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          {/* ─── Hub 1: My Expeditions & Passport ─── */}
-          {activeHub === "expeditions" && (
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.35, ease: EASE }}
-              className="space-y-8"
-            >
-              {/* Northeast 8-State Explorer Passport Stamp Book */}
-              <ExplorerPassport onPlanRoute={() => navigate("/plan")} />
-
-              {/* Saved & Active Trip Management */}
-              <div className="space-y-3 pt-2">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-base font-bold text-foreground flex items-center gap-2">
-                    <Route className="h-4 w-4 text-primary" />
-                    Trip Records & Day-by-Day Itineraries
-                  </h3>
-                </div>
+          <motion.div
+            key={section}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35, ease: EASE }}
+            className="space-y-8"
+            role="tabpanel"
+          >
+            {section === "trips" && (
+              <>
                 <TripTabs
                   trips={trips}
                   userId={user!.id}
@@ -259,182 +181,61 @@ const Profile = () => {
                     fetchDiaryCount(user!.id);
                   }}
                 />
-              </div>
-            </motion.div>
-          )}
+                <MyRides userId={user!.id} />
+                <ExplorerPassport onPlanRoute={() => navigate("/plan")} />
+              </>
+            )}
 
-          {/* ─── Hub 2: Digital Glovebox & Permits ─── */}
-          {activeHub === "glovebox" && (
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.35, ease: EASE }}
-              className="space-y-6"
-            >
-              {/* Sub-tab Navigation Bar for Glovebox */}
-              <div className="flex items-center gap-1.5 p-1 rounded-xl bg-muted/60 overflow-x-auto scrollbar-hide">
-                <button
-                  onClick={() => setGloveboxSubTab("permits")}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
-                    gloveboxSubTab === "permits"
-                      ? "bg-card text-foreground shadow-sm"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  e-ILP Permit Tracker
-                </button>
-                <button
-                  onClick={() => setGloveboxSubTab("vault")}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
-                    gloveboxSubTab === "vault"
-                      ? "bg-card text-foreground shadow-sm"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  Document Vault (Aadhaar/RC/DL)
-                </button>
-                <button
-                  onClick={() => setGloveboxSubTab("recovery")}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
-                    gloveboxSubTab === "recovery"
-                      ? "bg-card text-foreground shadow-sm"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  Emergency Mechanics
-                </button>
-              </div>
+            {section === "documents" && (
+              <>
+                <PermitTracker userId={user!.id} />
+                <DocumentVault userId={user!.id} />
+              </>
+            )}
 
-              {/* Sub-tab Content */}
-              {gloveboxSubTab === "permits" && (
-                <div className="space-y-4">
-                  <PermitTracker userId={user!.id} />
+            {section === "garage" && <MyGarage userId={user!.id} />}
+
+            {section === "saved" && <SavedHub userId={user!.id} />}
+
+            {section === "settings" && (
+              <div className="space-y-6">
+                <div className="flex max-w-full w-fit items-center gap-1 overflow-x-auto no-scrollbar p-1 rounded-xl bg-muted/60">
+                  {PANES.map(({ id, label }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => go("settings", id)}
+                      aria-pressed={pane === id}
+                      className={`shrink-0 whitespace-nowrap min-h-9 px-3 rounded-lg text-sm font-semibold transition-all ${
+                        pane === id ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
                 </div>
-              )}
 
-              {gloveboxSubTab === "vault" && (
-                <div className="space-y-4">
-                  <DocumentVault userId={user!.id} />
-                </div>
-              )}
+                {pane === "profile" && (
+                  <div className="space-y-6">
+                    <ProfileSettings user={user!} profile={profile} onProfileUpdate={() => fetchProfile(user!.id)} />
+                    <DeleteAccountCard userId={user!.id} email={user!.email} />
+                  </div>
+                )}
 
-              {gloveboxSubTab === "recovery" && <HelpPoints />}
-            </motion.div>
-          )}
-
-          {/* ─── Hub 3: Garage & Gear ─── */}
-          {activeHub === "garage" && (
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.35, ease: EASE }}
-              className="space-y-6"
-            >
-              {/* Sub-tab switcher */}
-              <div className="flex items-center gap-1.5 p-1 rounded-xl bg-muted/60 w-fit">
-                <button
-                  onClick={() => setGarageSubTab("garage")}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                    garageSubTab === "garage"
-                      ? "bg-card text-foreground shadow-sm"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  My Garage (Vehicles & Specs)
-                </button>
-                <button
-                  onClick={() => setGarageSubTab("rides")}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                    garageSubTab === "rides"
-                      ? "bg-card text-foreground shadow-sm"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  My Group Rides & Convoys
-                </button>
-              </div>
-
-              {garageSubTab === "garage" && <MyGarage userId={user!.id} />}
-              {garageSubTab === "rides" && <MyRides userId={user!.id} />}
-            </motion.div>
-          )}
-
-          {/* ─── Hub 4: Hearth & Settings ─── */}
-          {activeHub === "settings" && (
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.35, ease: EASE }}
-              className="space-y-6"
-            >
-              {/* Sub-tab switcher */}
-              <div className="flex max-w-full items-center gap-1.5 overflow-x-auto no-scrollbar p-1 rounded-xl bg-muted/60 w-fit">
-                <button
-                  onClick={() => setSettingsSubTab("profile")}
-                  className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                    settingsSubTab === "profile"
-                      ? "bg-card text-foreground shadow-sm"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  Profile & Credentials
-                </button>
-                <button
-                  onClick={() => setSettingsSubTab("match")}
-                  className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                    settingsSubTab === "match"
-                      ? "bg-card text-foreground shadow-sm"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  Explorer Match Tags
-                </button>
-                <button
-                  onClick={() => setSettingsSubTab("friends")}
-                  className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                    settingsSubTab === "friends"
-                      ? "bg-card text-foreground shadow-sm"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  Rider Friend Requests
-                </button>
-                <button
-                  onClick={() => setSettingsSubTab("blocked")}
-                  className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                    settingsSubTab === "blocked"
-                      ? "bg-card text-foreground shadow-sm"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  Blocked
-                </button>
-              </div>
-
-              {settingsSubTab === "profile" && (
-                <div className="space-y-6">
-                  <ProfileSettings
-                    user={user!}
-                    profile={profile}
-                    onProfileUpdate={() => fetchProfile(user!.id)}
+                {pane === "interests" && (
+                  <InterestTagsEditor
+                    userId={user!.id}
+                    initialTags={profile?.interest_tags || []}
+                    onUpdate={() => fetchProfile(user!.id)}
                   />
-                  <DeleteAccountCard userId={user!.id} email={user!.email} />
-                </div>
-              )}
+                )}
 
-              {settingsSubTab === "match" && (
-                <InterestTagsEditor
-                  userId={user!.id}
-                  initialTags={profile?.interest_tags || []}
-                  onUpdate={() => fetchProfile(user!.id)}
-                />
-              )}
+                {pane === "friends" && <FriendRequests userId={user!.id} />}
 
-              {settingsSubTab === "friends" && <FriendRequests userId={user!.id} />}
-
-              {settingsSubTab === "blocked" && <BlockedPeople />}
-            </motion.div>
-          )}
+                {pane === "blocked" && <BlockedPeople />}
+              </div>
+            )}
+          </motion.div>
         </motion.div>
       </div>
 

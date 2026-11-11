@@ -74,7 +74,7 @@ const MyRides = ({ userId }: MyRidesProps) => {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Bike className="h-5 w-5" /> My Rides
+            <Bike className="h-5 w-5" /> Group rides
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -92,7 +92,7 @@ const MyRides = ({ userId }: MyRidesProps) => {
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Bike className="h-5 w-5 text-primary" />
-          My Rides
+          Group rides
           {rides && rides.length > 0 && (
             <Badge variant="secondary" className="ml-auto text-xs">
               {rides.length}
