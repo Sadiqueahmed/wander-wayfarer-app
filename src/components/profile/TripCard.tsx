@@ -36,6 +36,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
+import { SectionLoader } from "@/components/ui/spinner";
 
 interface DiaryEntry {
   id: string;
@@ -371,9 +372,7 @@ const TripCard = ({ trip, variant, userId, onUpdate }: TripCardProps) => {
                 </Button>
               </div>
               {loadingDiary ? (
-                <div className="flex items-center justify-center py-6">
-                  <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-                </div>
+                <SectionLoader label="Loading your diary…" className="py-6" />
               ) : (
                 Array.from({ length: tripDays }, (_, i) => i + 1).map((day) => {
                   const entry = diaryEntries.find((e) => e.day_number === day);

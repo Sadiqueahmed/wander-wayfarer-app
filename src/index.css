@@ -523,7 +523,8 @@
   .skeleton-shimmer {
     position: relative;
     overflow: hidden;
-    background: hsl(var(--muted));
+    /* A touch stronger than --muted so the shape reads on paper and on espresso. */
+    background: hsl(var(--muted-foreground) / 0.13);
   }
   .skeleton-shimmer::after {
     content: '';

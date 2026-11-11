@@ -14,13 +14,13 @@ import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
 import { toast } from "sonner";
+import { SectionLoader } from "@/components/ui/spinner";
 import {
   BadgeCheck,
   Check,
   Eye,
   EyeOff,
   Home,
-  Loader2,
   MapPin,
   Phone,
   RotateCcw,
@@ -306,9 +306,7 @@ function Empty({ children }: { children: React.ReactNode }) {
 
 function Loading() {
   return (
-    <p className="flex items-center justify-center gap-2 py-12 text-sm" style={{ color: MUTED }}>
-      <Loader2 className="h-4 w-4 animate-spin" /> Loading…
-    </p>
+    <SectionLoader className="py-12" />
   );
 }
 

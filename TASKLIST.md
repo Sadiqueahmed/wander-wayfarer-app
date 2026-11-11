@@ -630,6 +630,20 @@
     - Also in this PR: the co-pilot's "Draft my days" needed both dates, so a one-day trip with only a start date was refused. It now needs only the start date; without an end date, `ai-itinerary` sizes the trip from the route. The function was deployed and checked on the phone on 2026-11-11.
     - Also: the planner's stop rows left the name about 20 px on a phone, between the drag handle, letter, search icon, status dot, pin and delete. A placed stop now shows its full name (and address) as wrapping text, and tapping it opens the search box. Pin and delete stack on phones (`RoutePlanner.tsx`). Typing over a stop with no saved address (template stops) used to keep the old coordinates; it now clears them.
     - **Scroll lag on phones:** outline buttons, outline badges, the header and the glass cards all used backdrop blur, and phones re-paint blur on every scroll frame. On touch screens the blur is now off, and those elements get a near-solid background (`index.css`). Measured on the Galaxy A55 with adb swipes over the planner's Days tab (`dumpsys gfxinfo`): typical frame 22 ms → 13 ms, slow frames 23% → 1.5%, worst 1% 31 ms → 17 ms. Desktop keeps the blur.
+  - **Loading states** (2026-11-11, asked for before the friends test):
+    - **Boot screen:** the page used to stay blank until the JavaScript loaded. `index.html` now shows "TripWeave" with a small amber line running under it, in light or dark to match the saved theme, and a still line with reduced motion. React replaces it when it starts. It's a placeholder until the new logo is chosen.
+    - **Page-shaped skeletons:** while a page's code downloads, the skeleton now matches the page (`components/layout/RouteSkeletons.tsx`):
+      - a grid for lists;
+      - an image with text lines for a place, stay or story;
+      - a map with a sheet for the planner;
+      - fields for forms.
+      `/me` and other people's profiles show a profile skeleton instead of a bare spinner. Skeleton blocks are a little darker so they show on paper.
+    - **One spinner** (`components/ui/spinner.tsx`: `Spinner`, `PageLoader`, `SectionLoader`), with a label for screen readers, used for:
+      - the sign-in and admin checks;
+      - admin lists, rental agencies, "My trips", the trip diary and saved offline trips;
+      - the profile photo upload.
+      Buttons keep their small inline spinners.
+    - Checked: typecheck, lint (0 errors), 471 tests (17 new for the skeleton choice) and the build pass. Screenshots of the boot screen and each skeleton at 360 and 1280 px, light and dark.
 - [ ] **P10.6 Staging Supabase project**, the custom domain, and branch protection on `main`.
 - [ ] **→ M2 Public Launch**
 

@@ -32,6 +32,7 @@ import SaveMapButton from "@/components/road/SaveMapButton";
 import { mbText, offlineMapKeys, useDeleteMap, useSavedMaps } from "@/hooks/useOfflineMap";
 import type { OfflinePack, OfflinePackSummary, PackAlert, PackStop } from "@/lib/offline/pack";
 import { downloadGpx, gpxFilename } from "@/lib/route-intel/gpx";
+import { SectionLoader } from "@/components/ui/spinner";
 
 const INK = "hsl(var(--foreground))";
 const MUTED = "hsl(var(--muted-foreground))";
@@ -355,12 +356,12 @@ const OfflineTrips = () => {
           pack ? (
             <PackView pack={pack} onDelete={() => remove(pack.id)} />
           ) : packs === null ? (
-            <Loader2 className="h-5 w-5 animate-spin mx-auto" style={{ color: MUTED }} />
+            <SectionLoader label="Loading saved trips…" />
           ) : (
             <p className="text-sm" style={{ color: MUTED }}>This trip isn't saved on this device.</p>
           )
         ) : packs === null ? (
-          <Loader2 className="h-5 w-5 animate-spin mx-auto" style={{ color: MUTED }} />
+          <SectionLoader label="Loading saved trips…" />
         ) : packs.length === 0 ? (
           <div className="text-center py-14 space-y-3">
             <WifiOff className="h-8 w-8 mx-auto" style={{ color: "hsl(var(--muted-foreground))" }} />

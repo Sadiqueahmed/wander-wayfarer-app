@@ -18,7 +18,6 @@ import {
   AlertTriangle,
   MessageCircle,
   FileDown,
-  Loader2,
   Bike,
   Search,
   UserCheck,
@@ -34,6 +33,7 @@ import RentalAgencyCard from "./RentalAgencyCard";
 import { useRentals } from "@/hooks/useStays";
 import { filterRentals, type VehicleFilter } from "@/lib/listings/rentals";
 import { NE_STATES } from "@/types/stay";
+import { SectionLoader } from "@/components/ui/spinner";
 
 const TAXI_UNION_STATES = ["meghalaya", "arunachal pradesh", "arunachal"];
 
@@ -198,9 +198,7 @@ const TransportRentals = () => {
       </div>
 
       {isLoading && (
-        <div className="flex justify-center py-12">
-          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" aria-label="Loading agencies" />
-        </div>
+        <SectionLoader label="Loading rental agencies…" className="py-12" />
       )}
 
       {error && !isLoading && (
