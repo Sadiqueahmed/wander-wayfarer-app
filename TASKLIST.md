@@ -680,7 +680,16 @@ The website is for planning, discovery, stays and community; the app is the ridi
     - the button turns off when offline;
     - with no tiles URL set, it falls back to Mapbox with no Save map button.
   - **Your setup:** build the file, upload it to R2 with the CORS policy, then set `VITE_MAP_TILES_URL` in Netlify and in `.env` before the next APK build (`docs/offline-maps.md`).
-  - Not checked yet: on a real phone in airplane mode; the website fully offline through the service worker; storage on a phone that's nearly full.
+  - **Checked on a real phone** (Galaxy A55, debug APK, 2026-11-11), with the file on R2 (241 MB after cutting around Bangladesh):
+    - the group map draws our tiles, and Save map stored the ride's route (3 MB);
+    - in airplane mode the map still draws from the phone;
+    - `/offline` lists the map, and deleting the trip removes it;
+    - the logs had no tile or map errors; realtime retried with back-off while offline; 6% of frames were janky (p50 13 ms, p95 24 ms).
+  - **Fixed while checking:**
+    - the Android location watch stopped for good after one timeout, because the plugin drops it on any error. It now restarts after 3 s (`lib/native/geo.ts`). Ride Mode's screen-off service wasn't affected.
+    - The day-by-day itinerary squeezed stop names into a thin column on phones: the time badge sat over the title, and the hidden hover-only edit, delete and drag buttons still took up room. It now wraps, and the buttons show on touch screens (`DayByDay.tsx`).
+    - The planner's auto-save looped on an idle screen: each finished save marked the trip changed again, so it re-uploaded the whole trip every few seconds and showed "Trip updated successfully" each time. It now saves only when the content differs from what was last saved or loaded (`useTripPersistence.ts`). The shared create and update calls no longer show their own toasts, so auto-save is silent and a manual save shows one toast, not two (`useTrips.ts`).
+  - Not checked yet: the website fully offline through the service worker; storage on a phone that's nearly full.
 - [ ] **P11.5 Play Billing**, writing to the shared entitlements.
 - [ ] **P11.6 Store listing**, the data-safety form (including location shared with the screen off) and the closed testing track. Declare the location foreground service in Play Console with a short video (start a group ride, screen off, the notification and Stop sharing); see `docs/mobile-capacitor.md`. The app doesn't ask for background location (P11.2).
 - [ ] **→ M3 Play Store**

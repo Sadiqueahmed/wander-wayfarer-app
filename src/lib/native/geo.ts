@@ -70,6 +70,9 @@ export async function getPosition(opts: GeoOptions = {}): Promise<GeoFix> {
   });
 }
 
+/** How long to wait before watching again after a timeout or lost signal. */
+export const WATCH_RESTART_MS = 3_000;
+
 /**
  * Follows the phone's position. Returns a function that stops it. The plugin
  * hands back its watch id asynchronously, so stopping early is handled too.
@@ -80,27 +83,46 @@ export function watchPosition(
   opts: GeoOptions = {},
 ): () => void {
   if (isNative()) {
+    // On Android the plugin drops a watch after its first error ("save": false),
+    // so a timeout in a tunnel or in airplane mode would end it for good. After
+    // a timeout or a lost signal, clear it and start a fresh one.
     let stopped = false;
     let id: string | null = null;
-    Geolocation.watchPosition(
-      // Android only: ask for a fix about every 5 s, and no faster than every 2 s.
-      { ...opts, interval: 5_000, minimumUpdateInterval: 2_000 },
-      (pos, err) => {
-        if (stopped) return;
-        if (pos) onFix(toFix(pos));
-        else if (err) onError(nativeGeoError(err));
-      },
-    )
-      .then((watchId) => {
-        id = watchId;
-        if (stopped) void Geolocation.clearWatch({ id: watchId });
-      })
-      .catch((e) => {
-        if (!stopped) onError(nativeGeoError(e));
-      });
+    let restart: ReturnType<typeof setTimeout> | null = null;
+    const clear = () => {
+      if (id) void Geolocation.clearWatch({ id });
+      id = null;
+    };
+    const start = () => {
+      let dead = false;
+      const fail = (e: unknown) => {
+        if (stopped || dead) return;
+        dead = true;
+        clear();
+        const err = nativeGeoError(e);
+        onError(err);
+        if (err === "timeout" || err === "unavailable") restart = setTimeout(start, WATCH_RESTART_MS);
+      };
+      Geolocation.watchPosition(
+        // Android only: ask for a fix about every 5 s, and no faster than every 2 s.
+        { ...opts, interval: 5_000, minimumUpdateInterval: 2_000 },
+        (pos, err) => {
+          if (stopped || dead) return;
+          if (pos) onFix(toFix(pos));
+          else if (err) fail(err);
+        },
+      )
+        .then((watchId) => {
+          if (stopped || dead) void Geolocation.clearWatch({ id: watchId });
+          else id = watchId;
+        })
+        .catch(fail);
+    };
+    start();
     return () => {
       stopped = true;
-      if (id) void Geolocation.clearWatch({ id });
+      if (restart) clearTimeout(restart);
+      clear();
     };
   }
   if (!hasWebGeo()) {

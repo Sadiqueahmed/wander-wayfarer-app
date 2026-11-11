@@ -74,16 +74,9 @@ export const useTrips = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: tripKeys.lists() });
-      toast({ title: 'Success', description: 'Trip created successfully' });
     },
-    onError: (error) => {
-      console.error('Error creating trip:', error);
-      toast({
-        title: 'Error',
-        description: 'Failed to create trip',
-        variant: 'destructive',
-      });
-    },
+    // No toasts here: the caller says "saved" or "failed" itself, and stays
+    // quiet for auto-saves (useTripPersistence).
   });
 
   /* ---- Mutation: update trip ------------------------------------ */
@@ -113,16 +106,9 @@ export const useTrips = () => {
         tripKeys.list(user?.id ?? ''),
         (old = []) => old.map(t => (t.id === data.id ? { ...t, ...data } : t)),
       );
-      toast({ title: 'Success', description: 'Trip updated successfully' });
     },
-    onError: (error) => {
-      console.error('Error updating trip:', error);
-      toast({
-        title: 'Error',
-        description: 'Failed to update trip',
-        variant: 'destructive',
-      });
-    },
+    // No toasts here: auto-save runs every few seconds of editing and must stay
+    // quiet. The caller reports manual saves and failures (useTripPersistence).
   });
 
   /* ---- Mutation: delete trip ------------------------------------ */

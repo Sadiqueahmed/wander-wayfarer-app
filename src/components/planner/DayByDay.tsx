@@ -409,8 +409,8 @@ const DayByDay: React.FC<DayByDayProps> = ({ waypoints, routeData, onDaysChange,
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
           <h2 className="text-2xl font-bold bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
             Day-by-Day Itinerary
           </h2>
@@ -418,16 +418,16 @@ const DayByDay: React.FC<DayByDayProps> = ({ waypoints, routeData, onDaysChange,
             Your personalized travel schedule
           </p>
         </div>
-        <div className="flex gap-2 text-sm">
-          <Badge variant="outline" className="gap-1">
+        <div className="flex flex-wrap gap-2 text-sm">
+          <Badge variant="outline" className="gap-1 whitespace-nowrap">
             <Calendar className="h-3 w-3" />
             {days.length} {days.length === 1 ? 'day' : 'days'}
           </Badge>
-          <Badge variant="outline" className="gap-1">
+          <Badge variant="outline" className="gap-1 whitespace-nowrap">
             <Navigation className="h-3 w-3" />
             {days.reduce((acc, day) => acc + day.summary.distanceKm, 0).toFixed(0)} km
           </Badge>
-          <Badge variant="outline" className="gap-1">
+          <Badge variant="outline" className="gap-1 whitespace-nowrap">
             <DollarSign className="h-3 w-3" />
             approx. ₹{days.reduce((acc, day) => acc + day.summary.estimatedCost, 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
           </Badge>
@@ -439,7 +439,7 @@ const DayByDay: React.FC<DayByDayProps> = ({ waypoints, routeData, onDaysChange,
           {days.map((day, dayIndex) => (
             <Card key={day.id} className="overflow-hidden border-l-4 border-l-primary/30 hover:border-l-primary transition-colors animate-fade-in">
               <CardHeader className="pb-3 bg-gradient-to-r from-primary/5 to-transparent">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center space-x-3">
                     <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
                       <Calendar className="h-5 w-5 text-primary" />
@@ -448,7 +448,7 @@ const DayByDay: React.FC<DayByDayProps> = ({ waypoints, routeData, onDaysChange,
                       <CardTitle className="text-lg flex items-center gap-2">
                         Day {dayIndex + 1}
                         {day.date && (
-                          <span className="text-sm font-normal text-muted-foreground">
+                          <span className="text-sm font-normal text-muted-foreground whitespace-nowrap">
                             • {new Date(day.date).toLocaleDateString('en-US', { 
                               weekday: 'short', 
                               month: 'short', 
@@ -482,7 +482,7 @@ const DayByDay: React.FC<DayByDayProps> = ({ waypoints, routeData, onDaysChange,
                 </div>
 
                 {/* Day Summary Stats */}
-                <div className="flex items-center gap-4 mt-3 text-sm">
+                <div className="flex flex-wrap items-center gap-2 mt-3 text-sm">
                   <div className="flex items-center gap-1.5 px-3 py-1.5 bg-background rounded-full">
                     <Navigation className="h-4 w-4 text-river" />
                     <span className="font-medium">{day.summary.distanceKm.toFixed(0)}</span>
@@ -513,7 +513,7 @@ const DayByDay: React.FC<DayByDayProps> = ({ waypoints, routeData, onDaysChange,
                             <div
                               ref={provided.innerRef}
                               {...provided.draggableProps}
-                              className={`group relative pl-8 ${
+                              className={`group relative pl-7 ${
                                 snapshot.isDragging ? 'z-50' : ''
                               }`}
                             >
@@ -530,15 +530,15 @@ const DayByDay: React.FC<DayByDayProps> = ({ waypoints, routeData, onDaysChange,
                               </div>
 
                               <div
-                                className={`p-4 rounded-lg border transition-all ${
+                                className={`p-3 sm:p-4 rounded-lg border transition-all ${
                                   snapshot.isDragging 
                                     ? 'shadow-lg bg-background border-primary scale-105' 
                                     : 'hover:bg-muted/50 hover:border-primary/30'
                                 }`}
                               >
-                                <div className="flex items-start space-x-3">
-                                  <div {...provided.dragHandleProps} className="mt-1">
-                                    <GripVertical className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity cursor-move" />
+                                <div className="flex items-start gap-2 sm:gap-3">
+                                  <div {...provided.dragHandleProps} className="mt-1 shrink-0">
+                                    <GripVertical className="h-4 w-4 text-muted-foreground opacity-50 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 transition-opacity cursor-move" />
                                   </div>
 
                                   <div className="flex-1 min-w-0">
@@ -589,8 +589,8 @@ const DayByDay: React.FC<DayByDayProps> = ({ waypoints, routeData, onDaysChange,
                                       </div>
                                     ) : (
                                       <div>
-                                        <div className="flex items-start justify-between gap-2">
-                                          <div className="flex-1 min-w-0">
+                                        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                                          <div className="flex-1 min-w-0 break-words">
                                             <h4 className="font-medium text-sm leading-tight mb-1">
                                               {item.title || 'Untitled'}
                                             </h4>
@@ -600,7 +600,7 @@ const DayByDay: React.FC<DayByDayProps> = ({ waypoints, routeData, onDaysChange,
                                               </p>
                                             )}
                                           </div>
-                                          <div className="flex flex-wrap gap-1.5 items-start">
+                                          <div className="flex flex-wrap gap-1.5 items-start sm:shrink-0">
                                             {item.time && (
                                               <Badge variant="secondary" className="text-xs whitespace-nowrap">
                                                 <Clock className="h-3 w-3 mr-1" />
@@ -619,7 +619,7 @@ const DayByDay: React.FC<DayByDayProps> = ({ waypoints, routeData, onDaysChange,
                                     )}
                                   </div>
 
-                                  <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                  <div className="flex shrink-0 flex-col sm:flex-row items-center gap-1 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 transition-opacity">
                                     <Button
                                       variant="ghost"
                                       size="sm"
