@@ -436,8 +436,8 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
   return (
     <div className="space-y-4">
       {/* Quick Action Buttons */}
-      <div className="flex gap-2 p-3 bg-primary/5 rounded-lg border border-primary/10">
-        <div className="flex-1">
+      <div className="flex flex-wrap items-center gap-2 p-3 bg-primary/5 rounded-lg border border-primary/10">
+        <div className="min-w-[10rem] flex-1">
           <p className="text-sm font-medium mb-1">Quick Start</p>
           <p className="text-xs text-muted-foreground">Add destinations using search or map picker below</p>
         </div>

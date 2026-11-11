@@ -602,6 +602,15 @@
 - [ ] **P10.3 Prerender public content pages**, plus a sitemap and canonical URLs.
 - [ ] **P10.4 Playwright smoke tests:** sign up, plan and save, enquire, post, SOS.
 - [ ] **P10.5 Accessibility (axe, WCAG AA) and performance audit.**
+  - **Screen-size sweep, part 1** (2026-11-11, pulled forward after the phone check of P11.4):
+    - A Playwright script visited 20 public pages at 360, 390, 768 and 1280 px. At the phone widths it also ran with text at 130% and 150%, like a phone with large system text (the Galaxy A55 is 384 px wide). It reported page overflow, anything off the screen, and text squeezed into a column narrower than 110 px.
+    - **Fixed:**
+      - the header with large text: the logo pushed SOS and the menu button off the screen. The name now hides when it doesn't fit and the T mark stays (`Header.tsx`);
+      - the planner tabs ran past the edge (`PlannerTabs.tsx`);
+      - the Quick Start note was squeezed beside Find POIs (`RoutePlanner.tsx`);
+      - the /road season cards were squeezed by their badge (`SeasonalOutlookTab.tsx`).
+    - Now clean: every page at all four widths, and at 130% and 150% text.
+    - Not covered yet: the pages behind sign-in (`/me`, `/messages`, `/host`, `/notifications`, `/saved`, `/admin`), and states that only appear with data (a planned trip, a live ride, open dialogs and sheets). These need a signed-in test account in the sweep, which fits P10.4's Playwright tests.
 - [ ] **P10.6 Staging Supabase project**, the custom domain, and branch protection on `main`.
 - [ ] **→ M2 Public Launch**
 

@@ -40,8 +40,8 @@ const SeasonalOutlookTab = () => {
         const Icon = cfg.icon;
         return (
           <div key={item.id} className="rounded-lg border border-border p-3 hover:bg-muted/30 transition-colors">
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex items-start gap-2 flex-1 min-w-0">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="flex items-start gap-2 flex-1 min-w-[12rem]">
                 <Icon className={`h-4 w-4 mt-0.5 flex-shrink-0 ${cfg.colorClass}`} />
                 <div className="min-w-0">
                   <p className="text-sm font-semibold">{item.region}</p>
