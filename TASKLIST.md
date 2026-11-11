@@ -734,6 +734,23 @@ The website is for planning, discovery, stays and community; the app is the ridi
   - Not checked yet: the website fully offline through the service worker; storage on a phone that's nearly full.
 - [ ] **P11.5 Play Billing**, writing to the shared entitlements.
 - [ ] **P11.6 Store listing**, the data-safety form (including location shared with the screen off) and the closed testing track. Declare the location foreground service in Play Console with a short video (start a group ride, screen off, the notification and Stop sharing); see `docs/mobile-capacitor.md`. The app doesn't ask for background location (P11.2).
+  - **Repo side done 2026-11-11** (owner steps are in `docs/play-store.md`):
+    - **Icon and splash:** the cream "T" on amber, as an adaptive icon with a monochrome layer for Android 13 themed icons, plus round and legacy icons. Android 12+ splash: the icon on paper (`values-v31`); older versions use `splash.png`. Play's 512 px icon and the 1024×500 feature graphic are in `docs/play/`. All drawn by `scripts/make-app-icons.cjs`.
+    - **Signed release:** `npm run android:bundle` makes the AAB. The signing settings come from the git-ignored `android/keystore.properties`; without it the build stops with a message instead of making an unsigned bundle. Checked with a throwaway key (16.7 MB AAB, signature verified, key deleted). `*.jks` and `*.keystore` are git-ignored. versionName 1.0.0.
+    - **Account deletion in the app** (a Play requirement): Me → Settings → Profile → "Delete your account" opens an email with the account id filled in, and links to `/privacy#delete`.
+    - **`docs/play-store.md`:**
+      - listing text, within limits: name 25/30, short 79/80, full 1,367/4,000;
+      - graphics and the screenshots to take;
+      - App content answers and the data-safety table, matched to `/privacy`;
+      - the foreground-service description and a video script;
+      - closed-test steps.
+  - **Owner to-dos:**
+    - create the Play account (a personal account needs 12 testers for 14 days);
+    - make the upload key and `keystore.properties`;
+    - take the screenshots and record the video;
+    - fill in Play Console;
+    - recruit testers.
+    - Testers who signed up with Google can't sign in to the app yet (PR #59 is parked).
 - [ ] **→ M3 Play Store**
 
 ## Phase 12 — Later
