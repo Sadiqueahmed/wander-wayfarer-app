@@ -25,8 +25,8 @@ export const COMMUNITY: NavItem = {
   label: "Community",
   href: "/community",
   icon: Users,
-  // Guides become Stories inside Community in P6.6.
-  match: ["/community", "/guides", "/messages", "/user"],
+  // Stories (P6.6) belong to Community; old /guides links redirect to /stories.
+  match: ["/community", "/stories", "/guides", "/messages", "/user"],
 };
 export const ROAD: NavItem = { label: "Road", href: "/road", icon: Siren, match: ["/road"] };
 export const HOME: NavItem = { label: "Home", href: "/", icon: Home, match: [] };

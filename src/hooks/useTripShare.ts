@@ -1,3 +1,4 @@
+import { publicOrigin } from '@/lib/native/platform';
 import { useCallback, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -37,7 +38,7 @@ async function uploadPreview(path: string, t: Trip) {
   if (error) throw error;
 }
 
-export const shareUrlFor = (slug: string) => `${window.location.origin}${sharePath(slug)}`;
+export const shareUrlFor = (slug: string) => `${publicOrigin()}${sharePath(slug)}`;
 
 export function useTripShare(trip: Trip | undefined) {
   const queryClient = useQueryClient();

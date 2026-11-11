@@ -1,0 +1,326 @@
+/**
+ * Live ride data (P7.6a, "Ride together"): the rider's current ride, its
+ * members and their latest positions, the start/join/leave/end actions, and
+ * the sender that shares this rider's newest position.
+ *
+ * Positions arrive through RealtimeProvider (one app-wide channel, patched
+ * into ["live-ride-positions", id]) with polling as a backup. Only the newest
+ * fix is ever sent: after a signal gap the group gets where you are now, not
+ * a backlog of where you were.
+ */
+import { useEffect, useRef } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import type { Fix } from "@/lib/ride";
+import { SEND_EVERY_MS, shouldSend, type LivePosition, type LiveStop, type MemberInfo, type PushAlert } from "@/lib/liveRide";
+import type { LatLng } from "@/types";
+
+export interface LiveRide {
+  id: string;
+  ownerId: string;
+  title: string;
+  joinCode: string;
+  route: LatLng[];
+  stops: LiveStop[];
+  regroupStops: number[];
+  sweepUserId: string | null;
+  startedAt: string;
+}
+
+export const liveKeys = {
+  current: (userId: string | undefined) => ["live-ride", "current", userId] as const,
+  ride: (id: string | null) => ["live-ride", id] as const,
+  members: (id: string | null) => ["live-ride", id, "members"] as const,
+  positions: (id: string | null) => ["live-ride-positions", id] as const,
+  trips: (userId: string | undefined) => ["live-ride", "trips", userId] as const,
+};
+
+const asPoints = (v: unknown): LatLng[] =>
+  Array.isArray(v)
+    ? v.filter((p) => typeof p?.lat === "number" && typeof p?.lng === "number").map((p) => ({ lat: p.lat, lng: p.lng }))
+    : [];
+
+const asStops = (v: unknown): LiveStop[] =>
+  Array.isArray(v)
+    ? v
+        .filter((p) => typeof p?.lat === "number" && typeof p?.lng === "number")
+        .map((p) => ({ name: String(p.name ?? "Stop"), lat: p.lat, lng: p.lng }))
+    : [];
+
+/** The id of the live ride this rider is in, if any. */
+export function useCurrentLiveRideId(userId: string | undefined) {
+  return useQuery({
+    queryKey: liveKeys.current(userId),
+    enabled: Boolean(userId),
+    queryFn: async (): Promise<string | null> => {
+      const { data, error } = await supabase.rpc("my_active_live_ride");
+      if (error) throw error;
+      return (data as string | null) ?? null;
+    },
+    staleTime: 60_000,
+  });
+}
+
+export function useLiveRide(id: string | null) {
+  return useQuery({
+    queryKey: liveKeys.ride(id),
+    enabled: Boolean(id),
+    queryFn: async (): Promise<LiveRide | null> => {
+      const { data, error } = await supabase
+        .from("live_rides")
+        .select("id, owner_id, title, join_code, route, stops, regroup_stops, sweep_user_id, started_at, status")
+        .eq("id", id!)
+        .maybeSingle();
+      if (error) throw error;
+      if (!data || data.status !== "active") return null;
+      return {
+        id: data.id,
+        ownerId: data.owner_id,
+        title: data.title,
+        joinCode: data.join_code,
+        route: asPoints(data.route),
+        stops: asStops(data.stops),
+        regroupStops: data.regroup_stops ?? [],
+        sweepUserId: data.sweep_user_id,
+        startedAt: data.started_at,
+      };
+    },
+    staleTime: 60_000,
+  });
+}
+
+/** Members with their display names. */
+export function useLiveMembers(id: string | null) {
+  return useQuery({
+    queryKey: liveKeys.members(id),
+    enabled: Boolean(id),
+    queryFn: async (): Promise<MemberInfo[]> => {
+      const { data, error } = await supabase.from("live_ride_members").select("user_id, joined_at").eq("ride_id", id!);
+      if (error) throw error;
+      const ids = (data ?? []).map((m) => m.user_id);
+      if (ids.length === 0) return [];
+      const { data: profiles } = await supabase.from("profiles").select("user_id, full_name").in("user_id", ids);
+      const names = new Map((profiles ?? []).map((p) => [p.user_id, p.full_name?.trim()]));
+      return (data ?? []).map((m) => ({ userId: m.user_id, name: names.get(m.user_id) || "A rider" }));
+    },
+    staleTime: 60_000,
+    // Backup for a missed realtime update (riders joining or leaving).
+    refetchInterval: 2 * 60_000,
+  });
+}
+
+export function useLivePositions(id: string | null) {
+  return useQuery({
+    queryKey: liveKeys.positions(id),
+    enabled: Boolean(id),
+    queryFn: async (): Promise<LivePosition[]> => {
+      const { data, error } = await supabase
+        .from("live_positions")
+        .select("user_id, lat, lng, accuracy_m, recorded_at, moved_at")
+        .eq("ride_id", id!);
+      if (error) throw error;
+      return data ?? [];
+    },
+    // Realtime patches this; polling covers a dropped channel.
+    refetchInterval: 45_000,
+    staleTime: 15_000,
+  });
+}
+
+/** The rider's saved trips that have a route, to start a ride from. */
+export function useRideableTrips(userId: string | undefined) {
+  return useQuery({
+    queryKey: liveKeys.trips(userId),
+    enabled: Boolean(userId),
+    queryFn: async () => {
+      // Plain string select: the JSON path keeps the big trip_data out of the response.
+      const columns: string = "id, title, start_location, end_location, updated_at, distance:trip_data->routeData->distance";
+      const { data, error } = await supabase
+        .from("trips")
+        .select(columns)
+        .eq("user_id", userId!)
+        .order("updated_at", { ascending: false })
+        .limit(50);
+      if (error) throw error;
+      const rows = (data ?? []) as unknown as Array<{
+        id: string;
+        title: string;
+        start_location: string;
+        end_location: string;
+        distance: unknown;
+      }>;
+      return rows.filter((t) => typeof t.distance === "number" && t.distance > 0);
+    },
+    staleTime: 5 * 60_000,
+  });
+}
+
+function useRefreshLive() {
+  const qc = useQueryClient();
+  return () => {
+    void qc.invalidateQueries({ queryKey: ["live-ride"] });
+    void qc.invalidateQueries({ queryKey: ["live-ride-positions"] });
+  };
+}
+
+export function useStartLiveRide() {
+  const refresh = useRefreshLive();
+  return useMutation({
+    mutationFn: async ({ tripId, title }: { tripId: string; title?: string }) => {
+      const { data, error } = await supabase.rpc("start_live_ride", { p_trip_id: tripId, p_title: title });
+      if (error) throw error;
+      return data as { id: string; join_code: string };
+    },
+    onSuccess: refresh,
+  });
+}
+
+export function useJoinLiveRide() {
+  const refresh = useRefreshLive();
+  return useMutation({
+    mutationFn: async (code: string) => {
+      const { data, error } = await supabase.rpc("join_live_ride", { p_code: code });
+      if (error) throw error;
+      return data as string;
+    },
+    onSuccess: refresh,
+  });
+}
+
+export function useLeaveLiveRide() {
+  const refresh = useRefreshLive();
+  return useMutation({
+    mutationFn: async ({ id, end }: { id: string; end: boolean }) => {
+      const { error } = end
+        ? await supabase.rpc("end_live_ride", { p_ride: id })
+        : await supabase.rpc("leave_live_ride", { p_ride: id });
+      if (error) throw error;
+    },
+    onSuccess: refresh,
+  });
+}
+
+/** Owner settings: the sweep rider and which stops are regroup points. */
+export function useUpdateLiveRide(id: string | null) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (patch: { sweep_user_id?: string | null; regroup_stops?: number[] }) => {
+      const { error } = await supabase.from("live_rides").update(patch).eq("id", id!);
+      if (error) throw error;
+    },
+    // Show the change at once (signal can be slow); roll back if the server says no.
+    onMutate: async (patch) => {
+      await qc.cancelQueries({ queryKey: liveKeys.ride(id) });
+      const before = qc.getQueryData<LiveRide | null>(liveKeys.ride(id));
+      if (before) {
+        qc.setQueryData<LiveRide | null>(liveKeys.ride(id), {
+          ...before,
+          ...(patch.sweep_user_id !== undefined ? { sweepUserId: patch.sweep_user_id } : {}),
+          ...(patch.regroup_stops !== undefined ? { regroupStops: patch.regroup_stops } : {}),
+        });
+      }
+      return { before };
+    },
+    onError: (_e, _patch, ctx) => {
+      if (ctx?.before !== undefined) qc.setQueryData(liveKeys.ride(id), ctx.before);
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: liveKeys.ride(id) }),
+  });
+}
+
+/**
+ * Shares this rider's position while the ride is on and the screen is open:
+ * every 30 s or 200 m, and at once when signal comes back. Fails quietly:
+ * the next try goes out with the newest fix.
+ *
+ * Phones often stop reporting GPS while you're standing still, so a 30 s
+ * heartbeat re-sends the last fix as "still here, now". Without it a rider
+ * stopped at a dhaba would show "no signal" to the group. `tracking` is false
+ * when the GPS is failing; then nothing is re-sent, so the age stays honest.
+ */
+export function useLivePublisher(rideId: string | null, fix: Fix | null, online: boolean, tracking = true) {
+  const last = useRef<{ at: number; lat: number; lng: number } | null>(null);
+  const sending = useRef(false);
+  const latest = useRef({ rideId, fix, online, tracking });
+  latest.current = { rideId, fix, online, tracking };
+
+  const send = useRef(async (force: boolean) => {
+    const { rideId: id, fix: f, online: on } = latest.current;
+    if (!id || !f || !on || sending.current) return;
+    const now = Date.now();
+    if (!force && !shouldSend(last.current, f, now)) return;
+    sending.current = true;
+    try {
+      const { error } = await supabase.rpc("update_live_position", {
+        p_ride: id,
+        p_lat: f.lat,
+        p_lng: f.lng,
+        p_accuracy: Math.round(f.accuracy),
+        // A heartbeat vouches for the last fix now; a fresh fix keeps its own time.
+        p_recorded_at: new Date(force ? now : f.t).toISOString(),
+      });
+      if (!error) last.current = { at: now, lat: f.lat, lng: f.lng };
+    } catch {
+      // No signal: the next try goes out with the newest fix.
+    } finally {
+      sending.current = false;
+    }
+  });
+
+  useEffect(() => {
+    last.current = null;
+  }, [rideId]);
+
+  // A new fix: send if it's been 30 s or 200 m.
+  useEffect(() => {
+    void send.current(false);
+  }, [rideId, fix]);
+
+  // Back online: send the newest position at once (not a backlog).
+  useEffect(() => {
+    if (online) void send.current(true);
+  }, [online]);
+
+  // Heartbeat while the GPS is working.
+  useEffect(() => {
+    if (!rideId) return;
+    const t = setInterval(() => {
+      const { tracking: ok } = latest.current;
+      if (ok && last.current && Date.now() - last.current.at >= SEND_EVERY_MS) void send.current(true);
+    }, 10_000);
+    return () => clearInterval(t);
+  }, [rideId]);
+}
+
+/**
+ * Reports the group's push alerts (P11.3) to send-ride-alert, each once while
+ * it lasts. Every phone in the group may report the same one; the server sends
+ * it once and checks it against the database. A report that didn't get through
+ * (no signal) is tried again on the next update.
+ */
+export function useRideAlertReporter(rideId: string | null, alerts: readonly PushAlert[], online: boolean) {
+  const reported = useRef(new Set<string>());
+
+  useEffect(() => {
+    reported.current.clear();
+  }, [rideId]);
+
+  useEffect(() => {
+    if (!rideId) return;
+    // Gone and back later is a new alert (the server's cooldown stops repeats).
+    const current = new Set(alerts.map((a) => a.key));
+    for (const k of [...reported.current]) if (!current.has(k)) reported.current.delete(k);
+    if (!online) return;
+    for (const a of alerts) {
+      if (reported.current.has(a.key)) continue;
+      reported.current.add(a.key);
+      void supabase.functions
+        .invoke("send-ride-alert", { body: { ride_id: rideId, kind: a.kind, subject: a.subject, km: a.km } })
+        .then(({ error }) => {
+          // Only a failed request is retried; the server saying "no" is final.
+          if (error && error.name === "FunctionsFetchError") reported.current.delete(a.key);
+        })
+        .catch(() => reported.current.delete(a.key));
+    }
+  }, [rideId, alerts, online]);
+}

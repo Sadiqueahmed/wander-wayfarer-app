@@ -13,13 +13,16 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { supabase } from "@/integrations/supabase/client";
+import { forgetPush } from "@/lib/native/push";
 import { useToast } from "@/hooks/use-toast";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
 import { PRIMARY_NAV, isNavActive } from "@/config/navigation";
 import NotificationsBell from "@/components/navigation/NotificationsBell";
+import { useNotificationsLive } from "@/hooks/useNotifications";
 import SearchDialog from "@/components/navigation/SearchDialog";
+import SosButton from "@/components/road/SosButton";
 import { ThemeMenu, ThemeSegmented } from "@/components/navigation/ThemeToggle";
 import { Search } from "lucide-react";
 
@@ -45,6 +48,7 @@ const Header = () => {
   const [searchOpen, setSearchOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const { user } = useAuth();
+  useNotificationsLive();
   const { isAdmin } = useIsAdmin();
   const [profile, setProfile] = useState<{ full_name?: string | null; avatar_url?: string | null } | null>(null);
   const navigate = useNavigate();
@@ -97,6 +101,7 @@ const Header = () => {
   };
 
   const handleLogout = async () => {
+    await forgetPush().catch(() => undefined);
     await supabase.auth.signOut();
     toast({ title: "Signed out", description: "You've been signed out successfully." });
     navigate('/');
@@ -104,7 +109,7 @@ const Header = () => {
 
   const navigation = PRIMARY_NAV.map((n) => ({ name: n.label, href: n.href, icon: n.icon }));
   const moreLinks = [
-    { name: "Guides", href: "/guides" },
+    { name: "Stories", href: "/stories" },
     { name: "About", href: "/about" },
   ];
 
@@ -170,6 +175,7 @@ const Header = () => {
 
           {/* Desktop Actions */}
           <div className="hidden lg:flex items-center gap-2">
+            <SosButton />
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
@@ -236,6 +242,7 @@ const Header = () => {
 
           {/* Mobile: search, notifications, menu */}
           <div className="flex items-center gap-1 lg:hidden">
+          <SosButton className="mr-0.5 px-2.5" />
           <button
             type="button"
             onClick={() => setSearchOpen(true)}

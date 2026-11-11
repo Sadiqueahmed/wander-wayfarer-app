@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, Bike } from "lucide-react";
 import { Sheet } from "@/components/design";
 import PermitGate from "@/components/northeast/PermitGate";
-import RoadWatchDashboard from "@/components/northeast/RoadWatchDashboard";
+import RoadConditions from "@/components/road/RoadConditions";
 import SurvivalPDF from "@/components/northeast/SurvivalPDF";
 import WeatherWidget from "@/components/planner/WeatherWidget";
 import { TripManagementPanel, TripOverviewPanel, TripSettingsPanel } from "@/components/planner/panels";
@@ -19,7 +19,7 @@ interface Props {
 
 /**
  * Trip tools: everything that used to sit in the planner's side column —
- * saved trips, trip settings, overview, weather, permits, road watch and the
+ * saved trips, trip settings, overview, weather, permits, road conditions and the
  * offline kit — in one sheet that opens when you need it.
  */
 const TripToolsSheet = ({ tp, open, onOpenChange, showActions = false }: Props) => {
@@ -68,7 +68,10 @@ const TripToolsSheet = ({ tp, open, onOpenChange, showActions = false }: Props) 
 
         {tp.permitStates.length > 0 && <PermitGate detectedStates={tp.permitStates} />}
 
-        <RoadWatchDashboard />
+        <section aria-labelledby="trip-tools-road" className="rounded-2xl border border-border bg-card p-4">
+          <h2 id="trip-tools-road" className="mb-4 text-base font-semibold text-foreground">Road conditions</h2>
+          <RoadConditions compact />
+        </section>
 
         <div className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4">
           <div>

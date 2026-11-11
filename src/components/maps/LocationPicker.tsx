@@ -3,6 +3,7 @@
  * then drag the pin to fine-tune. Used by Add a place (P3.3) and Add a
  * homestay (P5.2). Search results and pins are limited to Northeast India.
  */
+import { getPosition } from "@/lib/native/geo";
 import { lazy, useEffect, useId, useRef, useState } from "react";
 import { Crosshair, Loader2, MapPin, Search } from "lucide-react";
 import { toast } from "sonner";
@@ -100,15 +101,11 @@ const LocationPicker = ({
   };
 
   const locateMe = () => {
-    if (!navigator.geolocation) {
-      toast.error("Your browser can't share your location.");
-      return;
-    }
     setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
+    getPosition({ enableHighAccuracy: true, timeout: 10_000 }).then(
+      (fix) => {
         setLocating(false);
-        const p: [number, number] = [pos.coords.longitude, pos.coords.latitude];
+        const p: [number, number] = [fix.lng, fix.lat];
         if (!isInNortheast(p[0], p[1])) {
           toast.error("You seem to be outside Northeast India. Search or tap the map instead.");
           return;
@@ -120,7 +117,6 @@ const LocationPicker = ({
         setLocating(false);
         toast.error("Couldn't get your location. Search or tap the map instead.");
       },
-      { enableHighAccuracy: true, timeout: 10_000 },
     );
   };
 

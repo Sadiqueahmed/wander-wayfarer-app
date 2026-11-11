@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import ProfileHeader from "@/components/profile/ProfileHeader";
 import ProfileSettings from "@/components/profile/ProfileSettings";
+import BlockedPeople from "@/components/profile/BlockedPeople";
 import TripTabs from "@/components/profile/TripTabs";
 import DocumentVault from "@/components/profile/DocumentVault";
 import PermitTracker from "@/components/permits/PermitTracker";
@@ -27,13 +28,13 @@ import MyRides from "@/components/profile/MyRides";
 import FriendRequests from "@/components/profile/FriendRequests";
 import InterestTagsEditor from "@/components/profile/InterestTagsEditor";
 import ExplorerPassport from "@/components/profile/ExplorerPassport";
-import MechanicDirectory from "@/components/profile/MechanicDirectory";
+import HelpPoints from "@/components/road/HelpPoints";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 
 type PrimaryHub = "expeditions" | "glovebox" | "garage" | "settings";
 type GloveboxSubTab = "permits" | "vault" | "recovery";
 type GarageSubTab = "garage" | "rides";
-type SettingsSubTab = "profile" | "match" | "friends";
+type SettingsSubTab = "profile" | "match" | "friends" | "blocked";
 
 const EASE: [number, number, number, number] = [0.25, 0.46, 0.45, 0.94];
 
@@ -47,7 +48,7 @@ const Profile = () => {
     if (tab === "trips" || tab === "expeditions") return "expeditions";
     if (tab === "permits" || tab === "documents" || tab === "glovebox") return "glovebox";
     if (tab === "garage" || tab === "rides") return "garage";
-    if (tab === "profile" || tab === "friends" || tab === "interests" || tab === "settings") return "settings";
+    if (tab === "profile" || tab === "friends" || tab === "interests" || tab === "settings" || tab === "blocked") return "settings";
     return "expeditions";
   };
 
@@ -64,6 +65,7 @@ const Profile = () => {
   const [settingsSubTab, setSettingsSubTab] = useState<SettingsSubTab>(() => {
     if (rawTab === "friends") return "friends";
     if (rawTab === "interests") return "match";
+    if (rawTab === "blocked") return "blocked";
     return "profile";
   });
 
@@ -329,7 +331,7 @@ const Profile = () => {
                 </div>
               )}
 
-              {gloveboxSubTab === "recovery" && <MechanicDirectory />}
+              {gloveboxSubTab === "recovery" && <HelpPoints />}
             </motion.div>
           )}
 
@@ -379,10 +381,10 @@ const Profile = () => {
               className="space-y-6"
             >
               {/* Sub-tab switcher */}
-              <div className="flex items-center gap-1.5 p-1 rounded-xl bg-muted/60 w-fit">
+              <div className="flex max-w-full items-center gap-1.5 overflow-x-auto no-scrollbar p-1 rounded-xl bg-muted/60 w-fit">
                 <button
                   onClick={() => setSettingsSubTab("profile")}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                  className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                     settingsSubTab === "profile"
                       ? "bg-card text-foreground shadow-sm"
                       : "text-muted-foreground hover:text-foreground"
@@ -392,7 +394,7 @@ const Profile = () => {
                 </button>
                 <button
                   onClick={() => setSettingsSubTab("match")}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                  className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                     settingsSubTab === "match"
                       ? "bg-card text-foreground shadow-sm"
                       : "text-muted-foreground hover:text-foreground"
@@ -402,13 +404,23 @@ const Profile = () => {
                 </button>
                 <button
                   onClick={() => setSettingsSubTab("friends")}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                  className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                     settingsSubTab === "friends"
                       ? "bg-card text-foreground shadow-sm"
                       : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
                   Rider Friend Requests
+                </button>
+                <button
+                  onClick={() => setSettingsSubTab("blocked")}
+                  className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                    settingsSubTab === "blocked"
+                      ? "bg-card text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  Blocked
                 </button>
               </div>
 
@@ -429,6 +441,8 @@ const Profile = () => {
               )}
 
               {settingsSubTab === "friends" && <FriendRequests userId={user!.id} />}
+
+              {settingsSubTab === "blocked" && <BlockedPeople />}
             </motion.div>
           )}
         </motion.div>

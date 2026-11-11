@@ -3,6 +3,7 @@
  * Generates a downloadable PDF for areas with low connectivity.
  */
 import { useState } from "react";
+import { PRINTED_EMERGENCY_NUMBERS } from "@/lib/sos";
 import { Button } from "@/components/ui/button";
 import { Download, Shield, Loader2, CheckCircle2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -20,43 +21,6 @@ interface SurvivalPDFProps {
   detectedStates?: string[];
 }
 
-// Northeast emergency contacts — add more states as needed
-const EMERGENCY_CONTACTS: Record<string, { label: string; number: string }[]> = {
-  default: [
-    { label: "National Emergency", number: "112" },
-    { label: "Police", number: "100" },
-    { label: "Ambulance", number: "108" },
-    { label: "Fire", number: "101" },
-    { label: "Tourist Helpline", number: "1800-111-363" },
-  ],
-  "Arunachal Pradesh": [
-    { label: "AP Police Control Room", number: "0360-2244400" },
-    { label: "Itanagar Hospital", number: "0360-2212546" },
-    { label: "ITBP (Border Control)", number: "0360-2292100" },
-    { label: "AP Tourism", number: "0360-2217045" },
-    { label: "BRO Road Helpline", number: "1800-180-3478" },
-  ],
-  "Nagaland": [
-    { label: "Nagaland Police", number: "0370-2290033" },
-    { label: "Kohima Hospital", number: "0370-2290172" },
-    { label: "Nagaland Tourism", number: "0370-2221382" },
-  ],
-  "Meghalaya": [
-    { label: "Meghalaya Police", number: "0364-2502011" },
-    { label: "NEIGRIHMS Shillong", number: "0364-2538043" },
-    { label: "Meghalaya Tourism", number: "0364-2226054" },
-  ],
-  "Assam": [
-    { label: "Assam Police Control", number: "0361-2237826" },
-    { label: "GMCH Guwahati", number: "0361-2529457" },
-    { label: "Assam Tourism", number: "0361-2737833" },
-  ],
-  "Mizoram": [
-    { label: "Mizoram Police", number: "0389-2322429" },
-    { label: "Civil Hospital Aizawl", number: "0389-2342273" },
-    { label: "Mizoram Tourism", number: "0389-2341443" },
-  ],
-};
 
 const SurvivalPDF = ({ tripTitle, waypoints, tripData, detectedStates = [] }: SurvivalPDFProps) => {
   const [generating, setGenerating] = useState(false);
@@ -141,14 +105,11 @@ const SurvivalPDF = ({ tripTitle, waypoints, tripData, detectedStates = [] }: Su
 
       // Emergency contacts
       addSection("EMERGENCY CONTACTS");
-      const relevantStates = detectedStates.filter(s => EMERGENCY_CONTACTS[s]);
-      const allContacts = [
-        ...EMERGENCY_CONTACTS.default,
-        ...relevantStates.flatMap(s => EMERGENCY_CONTACTS[s] || []),
-      ];
-      allContacts.forEach(c => {
+      PRINTED_EMERGENCY_NUMBERS.forEach(c => {
         addLine(`${c.label.padEnd(30)} ${c.number}`, 10);
       });
+      addLine("112 works on any network, even without a SIM.", 10);
+      addLine("Mechanics, fuel, ATMs and hospitals riders have added: TripWeave > On the road.", 10);
 
       // Footer
       addSection("ℹ️  IMPORTANT REMINDERS");

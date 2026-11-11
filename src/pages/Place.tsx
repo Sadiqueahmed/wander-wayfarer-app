@@ -3,6 +3,7 @@
  * nearby places, real reviews and "Plan a trip here". Old /explore/<id>
  * links resolve and move to the slug URL.
  */
+import { publicOrigin } from "@/lib/native/platform";
 import { lazy, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
@@ -26,6 +27,7 @@ import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
 import PhotoCredit from "@/components/PhotoCredit";
 import { EmptyState, MapPanel, PageHeader, PlaceCard, Section, StatPill } from "@/components/design";
+import ModerationMenu from "@/components/moderation/ModerationMenu";
 import GoogleMapsButton from "@/components/maps/GoogleMapsButton";
 import CommunityStatus from "@/components/place/CommunityStatus";
 import PlaceReviews from "@/components/place/PlaceReviews";
@@ -84,7 +86,7 @@ const Place = () => {
 
   const share = async () => {
     if (!place) return;
-    const url = `${window.location.origin}${placePath(place)}`;
+    const url = `${publicOrigin()}${placePath(place)}`;
     try {
       if (navigator.share) {
         await navigator.share({ title: place.name, text: place.description ?? undefined, url });
@@ -184,7 +186,7 @@ function PlaceView({ place, photos, onOpenPhoto, onShare, around }: ViewProps) {
   const hasRating = place.rating != null && (place.review_count ?? 0) > 0;
   const closed = place.discovery_status === "temporarily-closed";
   const hero = photos[0];
-  const canonical = `${window.location.origin}${placePath(place)}`;
+  const canonical = `${publicOrigin()}${placePath(place)}`;
   const people = communitiesForPlace(place.slug);
 
   return (
@@ -242,6 +244,14 @@ function PlaceView({ place, photos, onOpenPhoto, onShare, around }: ViewProps) {
             <Button variant="outline" size="icon" onClick={onShare} aria-label={`Share ${place.name}`}>
               <Share2 className="h-4 w-4" aria-hidden="true" />
             </Button>
+            <ModerationMenu
+              targetType="place"
+              targetId={place.id}
+              ownerId={place.added_by}
+              allowBlock={false}
+              className="h-10 w-10 border border-input"
+              label={`Report ${place.name}`}
+            />
           </div>
         }
       >

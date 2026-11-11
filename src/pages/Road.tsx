@@ -1,27 +1,41 @@
 /**
- * /road — "On the road". A first, honest hub for the safety tools that
- * already exist (P2.3), plus the pit-stop map from the old /northeast page (P3.1). P7.1 turns it into the full hub with SOS in two
- * taps, live conditions and help points. Always free.
+ * /road — "On the road" (P7.1), the riders' safety hub. Always free.
+ *
+ * SOS is reachable in two taps from anywhere: the header's SOS button opens
+ * the same panel this page shows first. Then: riders who need help right now,
+ * reporting a road problem, road conditions (P7.2: live rider reports, official
+ * notices, typical conditions), mechanics, pit stops and pre-ride tools.
+ * Help points (P7.3) are rider-added mechanics, fuel, ATMs and hospitals.
+ * Fuel, cash and signal (P7.4): the nearest fuel and ATMs, and carrier coverage.
+ * Ride Mode (P7.5) is linked from the top: /road/ride.
  */
 import { lazy, Suspense } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, CloudOff, FileCheck, Phone, ShieldAlert } from "lucide-react";
+import { ArrowRight, CloudOff, FileCheck, Gauge, ShieldAlert } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
 import { PageHeader, Section } from "@/components/design";
+import SosPanel from "@/components/road/SosPanel";
+import HelpNearby from "@/components/road/HelpNearby";
 import IncidentReporter from "@/components/northeast/IncidentReporter";
-import MechanicDirectory from "@/components/profile/MechanicDirectory";
+import HelpPoints from "@/components/road/HelpPoints";
 import PitStopLayer from "@/components/northeast/PitStopLayer";
 import { Skeleton } from "@/components/ui/skeleton";
 
-const RoadWatchDashboard = lazy(() => import("@/components/northeast/RoadWatchDashboard"));
+const RoadConditions = lazy(() => import("@/components/road/RoadConditions"));
+const FuelCashSignal = lazy(() => import("@/components/road/FuelCashSignal"));
 
-const EMERGENCY = [
-  { label: "All emergencies", number: "112" },
-  { label: "Ambulance", number: "108" },
-  { label: "Women's helpline", number: "1091" },
-  { label: "Highway emergency (NHAI)", number: "1033" },
+/** In-page shortcuts, in page order. */
+const JUMPS = [
+  { id: "sos", label: "SOS" },
+  { id: "help-nearby", label: "Riders who need help" },
+  { id: "report", label: "Report a problem" },
+  { id: "conditions", label: "Road conditions" },
+  { id: "fuel-cash", label: "Fuel, cash & signal" },
+  { id: "help", label: "Mechanics, fuel & ATMs" },
+  { id: "pit-stops", label: "Pit stops" },
+  { id: "tools", label: "Before you ride" },
 ];
 
 const LINKS = [
@@ -42,54 +56,107 @@ const LINKS = [
 const Road = () => (
   <div className="min-h-screen bg-background">
     <SEO
-      title="On the road — Northeast India road conditions and help"
-      description="Road conditions, emergency numbers and incident reports for riders and road travellers in Northeast India. Always free."
+      title="On the road — SOS, road conditions and help in Northeast India"
+      description="Send an SOS to riders nearby, call emergency numbers, report road problems and check conditions across Northeast India. Always free."
     />
     <Header />
     <div className="pt-16 lg:pt-[4.5rem]">
       <PageHeader
         eyebrow="On the road"
         title="Ride safe in the Northeast"
-        description="Road conditions, emergency numbers and a way to warn other travellers. Safety tools are always free."
-      />
+        description="Get help fast, help other riders, and warn travellers about the road ahead. Safety tools are always free."
+      >
+        <nav aria-label="On this page" className="-mx-4 mt-6 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+          <ul className="flex w-max gap-2 sm:w-auto sm:flex-wrap">
+            {JUMPS.map(({ id, label }) => (
+              <li key={id}>
+                <a
+                  href={`#${id}`}
+                  className={
+                    id === "sos"
+                      ? "inline-flex min-h-9 items-center rounded-full bg-danger px-3.5 text-sm font-semibold text-danger-foreground"
+                      : "inline-flex min-h-9 items-center whitespace-nowrap rounded-full border border-border bg-card px-3.5 text-sm text-foreground hover:border-primary/40"
+                  }
+                >
+                  {label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <Link
+          to="/road/ride"
+          className="mt-4 flex items-center gap-3 rounded-2xl border border-primary/30 bg-primary/5 p-4 transition-colors hover:border-primary/60"
+        >
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+            <Gauge className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold text-foreground">Start Ride Mode</span>
+            <span className="block text-sm text-muted-foreground">
+              Big buttons for the handlebar: next fuel, ATM and signal ahead, with SOS one tap away. Works offline for saved trips.
+            </span>
+          </span>
+          <ArrowRight className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+        </Link>
+      </PageHeader>
 
-      <Section id="emergency" title="Emergency numbers" tone="muted">
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {EMERGENCY.map(({ label, number }) => (
-            <li key={number}>
-              <a
-                href={`tel:${number}`}
-                className="flex items-center gap-3 rounded-xl border border-border bg-card p-4 transition-shadow hover:shadow-[var(--shadow-md)]"
-              >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-danger/10 text-danger">
-                  <Phone className="h-4 w-4" aria-hidden="true" />
-                </span>
-                <span>
-                  <span className="block text-lg font-semibold tabular-nums text-foreground">{number}</span>
-                  <span className="block text-xs text-muted-foreground">{label}</span>
-                </span>
-              </a>
-            </li>
-          ))}
-        </ul>
+      <Section
+        id="sos"
+        title="Get help now"
+        description="Alert riders nearby with your exact location, call emergency services, or text someone where you are. You can also open this from the red SOS button at the top of any page."
+        tone="muted"
+        width="narrow"
+      >
+        <div className="rounded-2xl border border-border bg-background p-4 sm:p-6">
+          <SosPanel />
+        </div>
+      </Section>
+
+      <Section
+        id="help-nearby"
+        title="Riders who need help"
+        description="Live SOS alerts from other riders. If you're close, you can respond and chat with them."
+      >
+        <HelpNearby />
       </Section>
 
       <Section
         id="report"
         title="Report a problem on the road"
-        description="Landslide, closed road, accident or a rider who needs help. Your report alerts travellers nearby."
+        description="Landslide, closed road, thick fog or road work. Your report shows under Road conditions for every rider, until it expires or riders mark it cleared."
+        tone="muted"
       >
         <IncidentReporter buttonClassName="h-12 px-6" label="Report a road issue" />
       </Section>
 
-      <Section id="conditions" title="Road conditions" tone="muted">
+      <Section
+        id="conditions"
+        title="Road conditions"
+        description="Live reports from riders first, then official notices, then what the main highways are usually like."
+      >
         <Suspense fallback={<Skeleton className="h-64 w-full rounded-2xl" />}>
-          <RoadWatchDashboard />
+          <RoadConditions />
         </Suspense>
       </Section>
 
-      <Section id="help" title="Mechanics and recovery">
-        <MechanicDirectory />
+      <Section
+        id="fuel-cash"
+        title="Fuel, cash and signal"
+        description="The nearest fuel stations and ATMs, whether riders found fuel or cash there today, and which network works where."
+        tone="muted"
+      >
+        <Suspense fallback={<Skeleton className="h-40 w-full rounded-2xl" />}>
+          <FuelCashSignal />
+        </Suspense>
+      </Section>
+
+      <Section
+        id="help"
+        title="Mechanics, fuel, ATMs and hospitals"
+        description="Help points riders have used and added, plus hospitals and repair shops from OpenStreetMap near you."
+      >
+        <HelpPoints />
       </Section>
 
       {/* Moved from /northeast in P3.1. */}

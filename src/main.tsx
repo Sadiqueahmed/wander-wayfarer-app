@@ -5,16 +5,20 @@ import './index.css'
 import ErrorBoundary from './components/ErrorBoundary'
 import { initObservability, recordError } from './lib/observability'
 import { initOfflineQueue } from './lib/offlineQueue'
+import { isNative } from './lib/native/platform'
 
-// Register service worker with auto-update
-registerSW({
-  onNeedRefresh() {
-    // Could show a toast here; auto-updates on next load
-  },
-  onOfflineReady() {
-    // Nothing to show yet: the app works offline from here on.
-  },
-});
+// Register service worker with auto-update. Not in the Android app: its files
+// ship inside the app already, and a cached copy could outlive an app update.
+if (!isNative()) {
+  registerSW({
+    onNeedRefresh() {
+      // Could show a toast here; auto-updates on next load
+    },
+    onOfflineReady() {
+      // Nothing to show yet: the app works offline from here on.
+    },
+  });
+}
 
 // Web Vitals (CLS, FCP, INP, LCP, TTFB) — stored locally for the diagnostics panel
 initObservability();

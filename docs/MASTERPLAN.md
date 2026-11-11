@@ -6,6 +6,8 @@
 ## Vision
 **One place for anyone travelling Northeast India by road.** Plan the route, find the offbeat places, stay with local homestays, meet people who travel the same way (riders, group trips, clubs), stay safe on remote roads, and experience the tribes and cultures of the region with respect. Northeast has huge offbeat potential and no dedicated platform. TripWeave exists to give its places, hosts and people the exposure they deserve.
 
+**Two jobs, one product (agreed 2026-11-09):** the website is for planning, discovery, stays and community; the Android app is the **riding companion**. It's the same codebase (Capacitor), and its headline feature is **Ride together**: riders on the same route see each other live, with gap alerts, regroup points and an SOS that reaches the group first. It's built right after Phase 7 (see `TASKLIST.md`).
+
 **Decisions locked (2026-11-06):**
 - **Brand:** TripWeave everywhere.
 - **Look:** warm editorial (NatGeo × Airbnb).
@@ -114,6 +116,8 @@
 - **Add:**
   - **Ride Mode:** a big-button, glanceable, offline-first screen showing next stop, fuel and cash ahead, weather, SOS and road alerts.
   - **"Tell home" live trip sharing:** a family link that shows the last-known location plus check-ins. This is the biggest emotional safety feature.
+  - **Ride together** (2026-11-09): one live-location engine with "Tell home". Group rides on a shared route, positions shared only during the ride, "last seen" ages when signal drops, gap and stop alerts, regroup points, a sweep rider, SOS to the group first. Web first (screen open only), then background tracking in the Android app.
+  - **Navigation is a hand-off.** We don't build turn-by-turn; we show what Google Maps doesn't (group, hazards, fuel, signal, ILP gates) and open Google Maps for directions.
   - **Fuel & Cash radar** and **network coverage reports** ("no signal from X to Y").
 
 ### Profile (`/me`)

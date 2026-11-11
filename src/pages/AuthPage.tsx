@@ -1,3 +1,4 @@
+import { isNative, publicOrigin } from "@/lib/native/platform";
 import { useState, useEffect } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
@@ -160,7 +161,7 @@ const AuthPage = () => {
         email: signupForm.email.trim(),
         password: signupForm.password,
         options: {
-          emailRedirectTo: `${window.location.origin}/`,
+          emailRedirectTo: `${publicOrigin()}/`,
           data: {
             full_name: signupForm.name.trim(),
           }
@@ -218,7 +219,7 @@ const AuthPage = () => {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${window.location.origin}${redirectPath}`,
+          redirectTo: `${publicOrigin()}${redirectPath}`,
         }
       });
 
@@ -238,7 +239,7 @@ const AuthPage = () => {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'facebook',
         options: {
-          redirectTo: `${window.location.origin}${redirectPath}`,
+          redirectTo: `${publicOrigin()}${redirectPath}`,
         }
       });
 
@@ -382,35 +383,40 @@ const AuthPage = () => {
                         </Button>
                       </form>
 
-                      <div className="relative">
-                        <div className="absolute inset-0 flex items-center">
-                          <Separator className="w-full" />
-                        </div>
-                        <div className="relative flex justify-center text-xs uppercase">
-                          <span className="bg-card px-3 text-muted-foreground font-medium tracking-wider">
-                            Or continue with
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-3">
-                        <Button
-                          variant="outline"
-                          onClick={handleGoogleAuth}
-                          className="w-full h-11 rounded-xl hover:bg-muted/50 transition-all"
-                        >
-                          <Chrome className="h-4 w-4 mr-2" />
-                          Google
-                        </Button>
-                        <Button
-                          variant="outline"
-                          onClick={handleFacebookAuth}
-                          className="w-full h-11 rounded-xl hover:bg-muted/50 transition-all"
-                        >
-                          <Facebook className="h-4 w-4 mr-2" />
-                          Facebook
-                        </Button>
-                      </div>
+                      {/* Google blocks sign-in inside app WebViews; the app needs deep links first. */}
+                      {!isNative() && (
+                        <>
+                          <div className="relative">
+                            <div className="absolute inset-0 flex items-center">
+                              <Separator className="w-full" />
+                            </div>
+                            <div className="relative flex justify-center text-xs uppercase">
+                              <span className="bg-card px-3 text-muted-foreground font-medium tracking-wider">
+                                Or continue with
+                              </span>
+                            </div>
+                          </div>
+  
+                          <div className="grid grid-cols-2 gap-3">
+                            <Button
+                              variant="outline"
+                              onClick={handleGoogleAuth}
+                              className="w-full h-11 rounded-xl hover:bg-muted/50 transition-all"
+                            >
+                              <Chrome className="h-4 w-4 mr-2" />
+                              Google
+                            </Button>
+                            <Button
+                              variant="outline"
+                              onClick={handleFacebookAuth}
+                              className="w-full h-11 rounded-xl hover:bg-muted/50 transition-all"
+                            >
+                              <Facebook className="h-4 w-4 mr-2" />
+                              Facebook
+                            </Button>
+                          </div>
+                        </>
+                      )}
                     </TabsContent>
 
                     <TabsContent value="signup" className="space-y-4">
@@ -505,35 +511,40 @@ const AuthPage = () => {
                         </Button>
                       </form>
 
-                      <div className="relative">
-                        <div className="absolute inset-0 flex items-center">
-                          <Separator className="w-full" />
-                        </div>
-                        <div className="relative flex justify-center text-xs uppercase">
-                          <span className="bg-card px-3 text-muted-foreground font-medium tracking-wider">
-                            Or continue with
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-3">
-                        <Button
-                          variant="outline"
-                          onClick={handleGoogleAuth}
-                          className="w-full h-11 rounded-xl hover:bg-muted/50 transition-all"
-                        >
-                          <Chrome className="h-4 w-4 mr-2" />
-                          Google
-                        </Button>
-                        <Button
-                          variant="outline"
-                          onClick={handleFacebookAuth}
-                          className="w-full h-11 rounded-xl hover:bg-muted/50 transition-all"
-                        >
-                          <Facebook className="h-4 w-4 mr-2" />
-                          Facebook
-                        </Button>
-                      </div>
+                      {/* Google blocks sign-in inside app WebViews; the app needs deep links first. */}
+                      {!isNative() && (
+                        <>
+                          <div className="relative">
+                            <div className="absolute inset-0 flex items-center">
+                              <Separator className="w-full" />
+                            </div>
+                            <div className="relative flex justify-center text-xs uppercase">
+                              <span className="bg-card px-3 text-muted-foreground font-medium tracking-wider">
+                                Or continue with
+                              </span>
+                            </div>
+                          </div>
+  
+                          <div className="grid grid-cols-2 gap-3">
+                            <Button
+                              variant="outline"
+                              onClick={handleGoogleAuth}
+                              className="w-full h-11 rounded-xl hover:bg-muted/50 transition-all"
+                            >
+                              <Chrome className="h-4 w-4 mr-2" />
+                              Google
+                            </Button>
+                            <Button
+                              variant="outline"
+                              onClick={handleFacebookAuth}
+                              className="w-full h-11 rounded-xl hover:bg-muted/50 transition-all"
+                            >
+                              <Facebook className="h-4 w-4 mr-2" />
+                              Facebook
+                            </Button>
+                          </div>
+                        </>
+                      )}
                     </TabsContent>
                   </Tabs>
                 </CardContent>

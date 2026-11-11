@@ -1,3 +1,4 @@
+import { publicOrigin } from "@/lib/native/platform";
 import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -16,16 +17,19 @@ import CompatibilityBadge from "./CompatibilityBadge";
 import ReactionBar from "./ReactionBar";
 import PollBlock from "./PollBlock";
 import PresenceDot from "./PresenceDot";
+import ModerationMenu from "@/components/moderation/ModerationMenu";
 import { getDefaultAvatar } from "@/utils/defaultAvatar";
 import { useToast } from "@/hooks/use-toast";
 import { invokeUserFunction } from "@/lib/aiAuth";
 
 interface PostCardProps {
   post: CommunityPost;
+  /** Open the comments straight away (the single-post page). */
+  defaultShowComments?: boolean;
 }
 
-const PostCard = ({ post }: PostCardProps) => {
-  const [showComments, setShowComments] = useState(false);
+const PostCard = ({ post, defaultShowComments = false }: PostCardProps) => {
+  const [showComments, setShowComments] = useState(defaultShowComments);
   const [showChat, setShowChat] = useState(false);
   const [tripInviteId, setTripInviteId] = useState<string | null>(null);
   const [joining, setJoining] = useState(false);
@@ -169,6 +173,7 @@ const PostCard = ({ post }: PostCardProps) => {
           >
             <Bookmark className={`h-4 w-4 ${post.user_has_bookmarked ? "fill-primary text-primary" : ""}`} />
           </Button>
+          <ModerationMenu targetType="post" targetId={post.id} ownerId={post.user_id} ownerName={authorName} />
         </div>
       </CardHeader>
 
@@ -314,7 +319,7 @@ const PostCard = ({ post }: PostCardProps) => {
               size="sm"
               className="text-muted-foreground hover:text-primary"
               onClick={async () => {
-                const url = `${window.location.origin}/community#feed`;
+                const url = `${publicOrigin()}/community#feed`;
                 try {
                   if (navigator.share) {
                     await navigator.share({ title: authorName + " on TripWeave", text: post.content.slice(0, 80), url });

@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { recordRealtime } from "@/lib/observability";
 import { flushQueue, pendingCount } from "@/lib/offlineQueue";
+import { onNetworkChange } from "@/lib/native/network";
 
 /**
  * Global realtime fan-out. Mount once at the app root.
@@ -160,7 +161,7 @@ export default function RealtimeProvider() {
           "friend-requests-incoming", "friends", "friendship-status", "mutual-friends",
         ))
       .on("postgres_changes", { event: "*", schema: "public", table: "community_members" },
-        () => invalidate("communities", "community-members", "community-posts"))
+        () => invalidate("clubs", "club", "community-posts"))
       .on("postgres_changes", { event: "*", schema: "public", table: "conversations" },
         (p: any) => {
           const row = (p.new ?? p.old) as AnyRow;
@@ -200,11 +201,32 @@ export default function RealtimeProvider() {
         })
       .on("postgres_changes", { event: "*", schema: "public", table: "pit_stop_votes" },
         () => invalidate("pit-stops", "pit-stop-votes"))
+      // Refetch rather than patch: the list joins each rider's profile, which the raw row lacks.
+      // This is the only sos_requests channel (useSosRequests used to open its own).
       .on("postgres_changes", { event: "*", schema: "public", table: "sos_requests" },
+        () => invalidate("sos-requests", "my-sos"))
+
+      // ── Live ride (P7.6a): members only, by RLS ─────────────────────────
+      // Positions change every 30 s per rider, so patch them in place.
+      .on("postgres_changes", { event: "*", schema: "public", table: "live_positions" },
         (p: any) => {
           const row = (p.new ?? p.old) as AnyRow;
-          patch([["sos-requests"]], p.eventType, row);
+          if (p.eventType === "DELETE" || !row?.ride_id) {
+            invalidate("live-ride-positions");
+            return;
+          }
+          queryClient.setQueryData(["live-ride-positions", row.ride_id], (old: unknown) => {
+            if (!Array.isArray(old)) return old;
+            const rest = (old as AnyRow[]).filter((r) => r.user_id !== row.user_id);
+            return [...rest, row];
+          });
         })
+      .on("postgres_changes", { event: "*", schema: "public", table: "live_ride_members" },
+        () => invalidate("live-ride"))
+      .on("postgres_changes", { event: "*", schema: "public", table: "live_rides" },
+        () => invalidate("live-ride"))
+      .on("postgres_changes", { event: "*", schema: "public", table: "live_checkins" },
+        () => invalidate("live-ride"))
 
       .subscribe((status) => {
         setConnected(status === "SUBSCRIBED");
@@ -229,12 +251,10 @@ export default function RealtimeProvider() {
     const onOffline = () => {
       toast({ title: "You're offline", description: "Changes will sync when you reconnect", variant: "destructive" });
     };
-    window.addEventListener("online", onOnline);
-    window.addEventListener("offline", onOffline);
+    const stopNetwork = onNetworkChange((online) => (online ? onOnline() : onOffline()));
 
     return () => {
-      window.removeEventListener("online", onOnline);
-      window.removeEventListener("offline", onOffline);
+      stopNetwork();
       supabase.removeChannel(channel);
     };
   }, [queryClient, toast]);

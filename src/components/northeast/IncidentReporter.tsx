@@ -1,8 +1,10 @@
 /**
- * IncidentReporter — Floating button for crowdsourced road issue reporting.
- * Now saves reports to Supabase road_reports table.
+ * IncidentReporter — a button that opens the road report form. Reports go to
+ * road_reports and show under Road conditions on /road until they expire
+ * (the server sets the expiry by type) or riders mark them cleared.
  */
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -14,6 +16,9 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { ROAD_REPORTS_KEY } from "@/hooks/useRoadConditions";
+import { shownForLabel } from "@/lib/roadReports";
+import { locateForSos } from "@/lib/sos";
 import {
   Plus,
   AlertTriangle,
@@ -23,6 +28,7 @@ import {
   XCircle,
   Send,
   MapPin,
+  LocateFixed,
 } from "lucide-react";
 
 type IncidentType = "landslide" | "road_closure" | "heavy_fog" | "construction";
@@ -90,7 +96,28 @@ const IncidentReporter = ({
   const [routeName, setRouteName] = useState("");
   const [location, setLocation] = useState(currentLocation || "");
   const [description, setDescription] = useState("");
+  const [spot, setSpot] = useState<{ lat: number; lng: number } | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [locateError, setLocateError] = useState<string | null>(null);
   const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const addMyLocation = async () => {
+    setLocating(true);
+    setLocateError(null);
+    try {
+      const { lat, lng } = await locateForSos();
+      setSpot({ lat, lng });
+    } catch (err) {
+      setLocateError(
+        err === "denied"
+          ? "Location is blocked for TripWeave. Type the place instead."
+          : "Couldn't find your location. Type the place instead.",
+      );
+    } finally {
+      setLocating(false);
+    }
+  };
 
   const handleSubmit = async () => {
     if (!selected) return;
@@ -119,18 +146,22 @@ const IncidentReporter = ({
         location: location || currentLocation || "Unknown Location",
         description: description || incident.description,
         severity: incident.severity,
+        lat: spot?.lat ?? null,
+        lng: spot?.lng ?? null,
       });
 
       if (error) throw error;
+      queryClient.invalidateQueries({ queryKey: ROAD_REPORTS_KEY, exact: true });
 
       setOpen(false);
       setSelected(null);
       setRouteName("");
       setLocation("");
       setDescription("");
+      setSpot(null);
       toast({
-        title: "Report submitted",
-        description: "Thank you! Other travellers on this route have been notified.",
+        title: "Report shared",
+        description: `Riders can see it under Road conditions on /road for ${shownForLabel(selected)}, or until they mark it cleared.`,
       });
     } catch (err) {
       console.error('Error submitting report:', err);
@@ -187,6 +218,21 @@ const IncidentReporter = ({
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
               />
+              {spot ? (
+                <p className="flex items-center gap-2 text-sm text-safe">
+                  <MapPin className="h-4 w-4" aria-hidden="true" />
+                  Your location will be added.
+                  <button type="button" className="text-muted-foreground underline" onClick={() => setSpot(null)}>
+                    Remove
+                  </button>
+                </p>
+              ) : (
+                <Button type="button" variant="outline" size="sm" className="h-9" onClick={addMyLocation} disabled={locating}>
+                  <LocateFixed className="h-4 w-4" aria-hidden="true" />
+                  {locating ? "Finding you…" : "Add my location (optional)"}
+                </Button>
+              )}
+              {locateError && <p className="text-xs text-muted-foreground">{locateError}</p>}
             </div>
 
             <p className="text-sm text-muted-foreground">
@@ -252,7 +298,7 @@ const IncidentReporter = ({
             </Button>
 
             <p className="text-xs text-center text-muted-foreground">
-              Reports are shared with all travellers and expire after 24 hours.
+              Reports are public. Fog shows for 6 hours, landslides and closures for 2 days, road work for 7 days. Riders can mark them cleared.
             </p>
           </div>
         </DialogContent>

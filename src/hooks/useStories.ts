@@ -72,7 +72,7 @@ export function useStories() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["stories"] });
-      toast({ title: "Story posted!", description: "Visible for 24 hours." });
+      toast({ title: "Moment shared", description: "Visible for 24 hours." });
     },
     onError: (e: any) => toast({ title: "Failed", description: e.message, variant: "destructive" }),
   });

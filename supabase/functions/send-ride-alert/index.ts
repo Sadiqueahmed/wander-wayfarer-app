@@ -1,0 +1,206 @@
+/**
+ * Ride together alerts as app push (P11.3): gaps, stops, no signal, regroup.
+ *
+ * Every phone in the group works out the alerts from the same positions
+ * (src/lib/liveRide.ts, `pushAlerts`), and any of them may report one here.
+ * This function:
+ *  1. checks the caller is in the live ride;
+ *  2. checks the alert against the database where it can (fresh positions,
+ *     how long since they moved, the regroup stop and the caller's position);
+ *  3. sends it once per cooldown, however many phones report it
+ *     (claim_ride_alert), to the rest of the group's app installs;
+ *  4. builds the text itself from names in the database, never from the request.
+ *
+ * Body: { ride_id, kind: "gap" | "stopped" | "no_signal", subject: <user id>, km? }
+ *    or { ride_id, kind: "regroup", subject: <stop index> }
+ */
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { guarded } from "../_shared/guard.ts";
+import { pushToUsers } from "../_shared/fcm.ts";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+};
+
+// Same thresholds as pushAlerts in src/lib/liveRide.ts.
+const GAP_KM = 5;
+const STOPPED_PUSH_MIN = 15;
+const NO_SIGNAL_PUSH_MIN = 20;
+/** A position older than this isn't "riding" any more. */
+const FRESH_MIN = 5;
+/** The caller must be this close to a regroup stop to say they've reached it. */
+const REGROUP_NEAR_KM = 1.5;
+/** Everyone else this close: the group is stopped together, not news. */
+const TOGETHER_KM = 2;
+const IDLE_RIDE_H = 12;
+
+const COOLDOWN: Record<Kind, string> = {
+  gap: "30 minutes",
+  stopped: "45 minutes",
+  no_signal: "60 minutes",
+  regroup: "24 hours",
+};
+
+type Kind = "gap" | "stopped" | "no_signal" | "regroup";
+const KINDS = new Set<Kind>(["gap", "stopped", "no_signal", "regroup"]);
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+}
+
+function haversineKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+  const R = 6371;
+  const dLat = ((b.lat - a.lat) * Math.PI) / 180;
+  const dLng = ((b.lng - a.lng) * Math.PI) / 180;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos((a.lat * Math.PI) / 180) * Math.cos((b.lat * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+}
+
+const minutesSince = (iso: string) => (Date.now() - Date.parse(iso)) / 60_000;
+
+/** "25 min", "1 h 10 min". */
+function duration(min: number): string {
+  const m = Math.max(1, Math.round(min));
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60);
+  return m % 60 ? `${h} h ${m % 60} min` : `${h} h`;
+}
+
+const firstName = (full: string | null | undefined) => (full || "").trim().split(/\s+/)[0] || "A rider";
+
+Deno.serve(guarded({ fn: "send-ride-alert", auth: "public" }, async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+
+  try {
+    const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+
+    const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+    if (!token) return json({ error: "Unauthorized" }, 401);
+    const { data: userData, error: userError } = await supabase.auth.getUser(token);
+    const user = userData?.user;
+    if (userError || !user) return json({ error: "Unauthorized" }, 401);
+
+    let body: { ride_id?: unknown; kind?: unknown; subject?: unknown; km?: unknown } = {};
+    try { body = await req.json(); } catch { /* checked below */ }
+    const rideId = typeof body.ride_id === "string" ? body.ride_id : "";
+    const kind = body.kind as Kind;
+    const subject = typeof body.subject === "string" || typeof body.subject === "number" ? String(body.subject) : "";
+    if (!UUID.test(rideId) || !KINDS.has(kind)) return json({ error: "ride_id and kind are required" }, 400);
+    if (kind === "regroup" ? !/^\d{1,3}$/.test(subject) : !UUID.test(subject)) return json({ error: "Bad subject" }, 400);
+
+    // 1. An active ride the caller is in.
+    const since = new Date(Date.now() - IDLE_RIDE_H * 3600_000).toISOString();
+    const { data: ride, error: rideError } = await supabase
+      .from("live_rides")
+      .select("id, title, stops, regroup_stops, sweep_user_id")
+      .eq("id", rideId)
+      .eq("status", "active")
+      .gt("last_activity_at", since)
+      .maybeSingle();
+    if (rideError) throw rideError;
+    if (!ride) return json({ error: "Ride not found" }, 404);
+
+    const { data: members, error: membersError } = await supabase.from("live_ride_members").select("user_id").eq("ride_id", rideId);
+    if (membersError) throw membersError;
+    const memberIds = (members || []).map((m: { user_id: string }) => m.user_id);
+    if (!memberIds.includes(user.id)) return json({ error: "Ride not found" }, 404);
+
+    const { data: positions, error: posError } = await supabase
+      .from("live_positions")
+      .select("user_id, lat, lng, recorded_at, moved_at")
+      .eq("ride_id", rideId);
+    if (posError) throw posError;
+    type Pos = { user_id: string; lat: number; lng: number; recorded_at: string; moved_at: string };
+    const posOf = new Map<string, Pos>(((positions || []) as Pos[]).map((p) => [p.user_id, p]));
+
+    // 2. Is it true?
+    let title = "";
+    let text = "";
+    let recipients: string[];
+    if (kind === "regroup") {
+      const idx = Number(subject);
+      const stop = Array.isArray(ride.stops) ? ride.stops[idx] : null;
+      const mine = posOf.get(user.id);
+      if (!stop || !(ride.regroup_stops || []).includes(idx)) return json({ error: "Not a regroup point" }, 409);
+      if (!mine || minutesSince(mine.recorded_at) > FRESH_MIN || haversineKm(mine, stop) > REGROUP_NEAR_KM) {
+        return json({ error: "Not at the regroup point" }, 409);
+      }
+      const { data: me } = await supabase.from("profiles").select("full_name").eq("user_id", user.id).maybeSingle();
+      title = `${firstName(me?.full_name)} reached ${String(stop.name || "the regroup point").slice(0, 60)}`;
+      text = "Regroup point: the group meets here.";
+      recipients = memberIds.filter((id: string) => id !== user.id);
+    } else {
+      if (!memberIds.includes(subject) || subject === user.id) return json({ error: "Not in this ride" }, 409);
+      const p = posOf.get(subject);
+      if (!p) return json({ error: "No position yet" }, 409);
+      const age = minutesSince(p.recorded_at);
+      const { data: them } = await supabase.from("profiles").select("full_name").eq("user_id", subject).maybeSingle();
+      const name = firstName(them?.full_name);
+
+      if (kind === "gap") {
+        const km = Number(body.km);
+        if (subject === ride.sweep_user_id || age > FRESH_MIN || !Number.isFinite(km) || km < GAP_KM || km > 1000) {
+          return json({ error: "No gap" }, 409);
+        }
+        // Road distance is never shorter than a straight line: someone fresh must be at least
+        // a third of that away (hairpins), and at least 1 km.
+        const farthest = Math.max(
+          0,
+          ...memberIds
+            .filter((id: string) => id !== subject)
+            .map((id: string) => posOf.get(id))
+            .filter((q): q is Pos => Boolean(q) && minutesSince(q!.recorded_at) <= FRESH_MIN)
+            .map((q) => haversineKm(p, q)),
+        );
+        if (farthest < Math.max(1, km / 3)) return json({ error: "No gap" }, 409);
+        title = `${name} is ${Math.round(km)} km behind`;
+        text = "Find a safe spot to wait, or check on them in Ride Mode.";
+      } else if (kind === "stopped") {
+        const still = minutesSince(p.moved_at);
+        if (age > FRESH_MIN || still < STOPPED_PUSH_MIN) return json({ error: "Not stopped" }, 409);
+        // Not news: stopped at one of the trip's stops, or the whole group is stopped with them.
+        const atStop = (Array.isArray(ride.stops) ? ride.stops : []).some(
+          (s: { lat?: number; lng?: number }) => typeof s?.lat === "number" && typeof s?.lng === "number" && haversineKm(p, s as { lat: number; lng: number }) <= REGROUP_NEAR_KM,
+        );
+        const othersAway = memberIds
+          .filter((id: string) => id !== subject)
+          .map((id: string) => posOf.get(id))
+          .some((q) => Boolean(q) && minutesSince(q!.recorded_at) <= FRESH_MIN && haversineKm(p, q!) > TOGETHER_KM);
+        if (atStop || !othersAway) return json({ error: "Stopped with the group" }, 409);
+        title = `${name} has stopped`;
+        text = `No movement for ${duration(still)}. Check on them in Ride Mode.`;
+      } else {
+        if (age < NO_SIGNAL_PUSH_MIN || age > IDLE_RIDE_H * 60) return json({ error: "Signal is fine" }, 409);
+        title = `No signal from ${name}`;
+        text = `Last seen ${duration(age)} ago. Many roads here have no signal, so it may be nothing.`;
+      }
+      recipients = memberIds.filter((id: string) => id !== subject);
+    }
+
+    // 3. Once per cooldown, whoever reports it first.
+    const { data: claimed, error: claimError } = await supabase.rpc("claim_ride_alert", {
+      p_ride: rideId,
+      p_kind: kind,
+      p_subject: subject,
+      p_cooldown: COOLDOWN[kind],
+    });
+    if (claimError) throw claimError;
+    if (!claimed) return json({ sent: 0, duplicate: true });
+
+    const sent = await pushToUsers(supabase, recipients, {
+      title,
+      body: text,
+      channel: "ride_alerts",
+      tag: `${kind}:${subject}`,
+      url: "/road/ride",
+      data: { type: "ride_alert", kind, ride_id: rideId },
+    });
+    return json({ sent });
+  } catch (err) {
+    console.error("send-ride-alert error:", err instanceof Error ? err.message : err);
+    return json({ error: "Could not send the alert" }, 500);
+  }
+}));

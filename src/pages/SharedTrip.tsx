@@ -4,6 +4,7 @@
  * budget and travellers are never part of it (get_shared_trip leaves them out).
  * Link previews (WhatsApp etc.) come from netlify/edge-functions/trip-share.ts.
  */
+import { publicOrigin } from "@/lib/native/platform";
 import { lazy } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
@@ -119,7 +120,7 @@ const SharedTrip = () => {
 function TripView({ trip }: { trip: Shared }) {
   const { user } = useAuth();
   const mine = user?.id === trip.author?.id;
-  const origin = window.location.origin;
+  const origin = publicOrigin();
   const image = trip.share_image ? publicImageUrl(import.meta.env.VITE_SUPABASE_URL, trip.share_image) : null;
   const meta = shareMeta(trip, origin, image);
   const names = stopNames(trip.stops);

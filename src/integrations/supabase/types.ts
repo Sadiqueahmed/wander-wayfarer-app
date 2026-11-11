@@ -137,13 +137,42 @@ export type Database = {
         }
         Relationships: []
       }
+      content_reports: {
+        Row: {
+          action: string | null
+          created_at: string
+          details: string | null
+          excerpt: string | null
+          id: string
+          reason: string
+          reporter_id: string
+          resolution_note: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          status: string
+          target_id: string
+          target_link: string | null
+          target_type: string
+          target_user_id: string | null
+        }
+        Insert: {
+          details?: string | null
+          reason: string
+          target_id: string
+          target_type: string
+        }
+        Update: {
+          [_ in never]: never
+        }
+        Relationships: []
+      }
       communities: {
         Row: {
           about: string | null
           admin_name: string | null
           category: string
           city: string | null
-          community_type: string | null
+          community_type: string
           cover_image_url: string | null
           created_at: string
           creator_id: string
@@ -162,10 +191,10 @@ export type Database = {
           admin_name?: string | null
           category?: string
           city?: string | null
-          community_type?: string | null
+          community_type?: string
           cover_image_url?: string | null
           created_at?: string
-          creator_id: string
+          creator_id?: string
           description?: string | null
           formation_year?: number | null
           id?: string
@@ -181,7 +210,7 @@ export type Database = {
           admin_name?: string | null
           category?: string
           city?: string | null
-          community_type?: string | null
+          community_type?: string
           cover_image_url?: string | null
           created_at?: string
           creator_id?: string
@@ -195,17 +224,25 @@ export type Database = {
           rules?: string | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "communities_creator_id_fkey"
+            columns: ["creator_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
       }
       community_events: {
         Row: {
-          community_id: string | null
+          community_id: string
           cover_image_url: string | null
           created_at: string
           creator_id: string
           description: string | null
           end_date: string | null
-          event_date: string | null
+          event_date: string
           event_type: string
           id: string
           location: string | null
@@ -214,13 +251,13 @@ export type Database = {
           updated_at: string
         }
         Insert: {
-          community_id?: string | null
+          community_id: string
           cover_image_url?: string | null
           created_at?: string
-          creator_id: string
+          creator_id?: string
           description?: string | null
           end_date?: string | null
-          event_date?: string | null
+          event_date: string
           event_type?: string
           id?: string
           location?: string | null
@@ -229,13 +266,13 @@ export type Database = {
           updated_at?: string
         }
         Update: {
-          community_id?: string | null
+          community_id?: string
           cover_image_url?: string | null
           created_at?: string
           creator_id?: string
           description?: string | null
           end_date?: string | null
-          event_date?: string | null
+          event_date?: string
           event_type?: string
           id?: string
           location?: string | null
@@ -250,6 +287,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "communities"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "community_events_creator_id_fkey"
+            columns: ["creator_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
           },
         ]
       }
@@ -268,7 +312,7 @@ export type Database = {
           joined_at?: string
           role?: string
           status?: string
-          user_id: string
+          user_id?: string
         }
         Update: {
           community_id?: string
@@ -285,6 +329,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "communities"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "community_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
           },
         ]
       }
@@ -563,7 +614,7 @@ export type Database = {
           id?: string
           status?: string
           updated_at?: string
-          user_id: string
+          user_id?: string
         }
         Update: {
           created_at?: string
@@ -580,6 +631,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "community_events"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_rsvps_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
           },
         ]
       }
@@ -805,6 +863,146 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "trip_diary_entries"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      help_point_confirmations: {
+        Row: {
+          created_at: string
+          help_point_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          help_point_id: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          help_point_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "help_point_confirmations_help_point_id_fkey"
+            columns: ["help_point_id"]
+            isOneToOne: false
+            referencedRelation: "help_points"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "help_point_confirmations_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      help_point_phones: {
+        Row: {
+          created_at: string
+          help_point_id: string
+          phone: string
+          reviewed_at: string | null
+          status: string
+          submitted_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          help_point_id: string
+          phone: string
+          reviewed_at?: string | null
+          status?: string
+          submitted_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          help_point_id?: string
+          phone?: string
+          reviewed_at?: string | null
+          status?: string
+          submitted_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "help_point_phones_help_point_id_fkey"
+            columns: ["help_point_id"]
+            isOneToOne: false
+            referencedRelation: "help_points"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "help_point_phones_submitted_by_fkey"
+            columns: ["submitted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      help_points: {
+        Row: {
+          added_by: string | null
+          area: string | null
+          confirmations: number
+          created_at: string
+          id: string
+          kind: string
+          lat: number
+          lng: number
+          name: string
+          notes: string | null
+          open_24h: boolean
+          serves: string | null
+          state: string
+          updated_at: string
+          verification: string
+          verified_at: string | null
+        }
+        Insert: {
+          added_by?: string | null
+          area?: string | null
+          confirmations?: number
+          created_at?: string
+          id?: string
+          kind: string
+          lat: number
+          lng: number
+          name: string
+          notes?: string | null
+          open_24h?: boolean
+          serves?: string | null
+          state: string
+          updated_at?: string
+          verification?: string
+          verified_at?: string | null
+        }
+        Update: {
+          added_by?: string | null
+          area?: string | null
+          confirmations?: number
+          created_at?: string
+          id?: string
+          kind?: string
+          lat?: number
+          lng?: number
+          name?: string
+          notes?: string | null
+          open_24h?: boolean
+          serves?: string | null
+          state?: string
+          updated_at?: string
+          verification?: string
+          verified_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "help_points_added_by_fkey"
+            columns: ["added_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
           },
         ]
       }
@@ -1056,6 +1254,276 @@ export type Database = {
           },
         ]
       }
+      live_rides: {
+        Row: {
+          ended_at: string | null
+          id: string
+          join_code: string
+          last_activity_at: string
+          owner_id: string
+          regroup_stops: number[]
+          route: Json
+          started_at: string
+          status: string
+          stops: Json
+          sweep_user_id: string | null
+          title: string
+          trip_id: string | null
+        }
+        Insert: {
+          ended_at?: string | null
+          id?: string
+          join_code: string
+          last_activity_at?: string
+          owner_id: string
+          regroup_stops?: number[]
+          route?: Json
+          started_at?: string
+          status?: string
+          stops?: Json
+          sweep_user_id?: string | null
+          title: string
+          trip_id?: string | null
+        }
+        Update: {
+          ended_at?: string | null
+          id?: string
+          join_code?: string
+          last_activity_at?: string
+          owner_id?: string
+          regroup_stops?: number[]
+          route?: Json
+          started_at?: string
+          status?: string
+          stops?: Json
+          sweep_user_id?: string | null
+          title?: string
+          trip_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "live_rides_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "live_rides_sweep_user_id_fkey"
+            columns: ["sweep_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "live_rides_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "trips"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      live_ride_members: {
+        Row: {
+          joined_at: string
+          ride_id: string
+          user_id: string
+        }
+        Insert: {
+          joined_at?: string
+          ride_id: string
+          user_id: string
+        }
+        Update: {
+          joined_at?: string
+          ride_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "live_ride_members_ride_id_fkey"
+            columns: ["ride_id"]
+            isOneToOne: false
+            referencedRelation: "live_rides"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "live_ride_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      live_checkins: {
+        Row: {
+          created_at: string
+          id: string
+          lat: number | null
+          lng: number | null
+          ride_id: string
+          text: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          lat?: number | null
+          lng?: number | null
+          ride_id: string
+          text: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          lat?: number | null
+          lng?: number | null
+          ride_id?: string
+          text?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "live_checkins_ride_id_fkey"
+            columns: ["ride_id"]
+            isOneToOne: false
+            referencedRelation: "live_rides"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "live_checkins_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      live_positions: {
+        Row: {
+          accuracy_m: number | null
+          lat: number
+          lng: number
+          moved_at: string
+          moved_lat: number
+          moved_lng: number
+          recorded_at: string
+          ride_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          accuracy_m?: number | null
+          lat: number
+          lng: number
+          moved_at: string
+          moved_lat: number
+          moved_lng: number
+          recorded_at: string
+          ride_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          accuracy_m?: number | null
+          lat?: number
+          lng?: number
+          moved_at?: string
+          moved_lat?: number
+          moved_lng?: number
+          recorded_at?: string
+          ride_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "live_positions_ride_id_fkey"
+            columns: ["ride_id"]
+            isOneToOne: false
+            referencedRelation: "live_rides"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "live_positions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      live_watch_links: {
+        Row: {
+          created_at: string
+          id: string
+          label: string
+          revoked_at: string | null
+          token: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          label: string
+          revoked_at?: string | null
+          token: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          label?: string
+          revoked_at?: string | null
+          token?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "live_watch_links_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      network_reports: {
+        Row: {
+          carrier: string
+          created_at: string
+          id: string
+          lat: number
+          lng: number
+          observed_at: string
+          signal: string
+          user_id: string
+        }
+        Insert: {
+          carrier: string
+          created_at?: string
+          id?: string
+          lat: number
+          lng: number
+          observed_at?: string
+          signal: string
+          user_id?: string
+        }
+        Update: {
+          carrier?: string
+          created_at?: string
+          id?: string
+          lat?: number
+          lng?: number
+          observed_at?: string
+          signal?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       newsletter_subscribers: {
         Row: {
           email: string
@@ -1159,6 +1627,7 @@ export type Database = {
           created_at: string
           id: string
           is_read: boolean
+          link: string | null
           post_id: string | null
           title: string
           type: string
@@ -1170,6 +1639,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_read?: boolean
+          link?: string | null
           post_id?: string | null
           title: string
           type?: string
@@ -1181,6 +1651,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_read?: boolean
+          link?: string | null
           post_id?: string | null
           title?: string
           type?: string
@@ -1885,19 +2356,54 @@ export type Database = {
         }
         Relationships: []
       }
+      road_report_votes: {
+        Row: {
+          created_at: string
+          report_id: string
+          updated_at: string
+          user_id: string
+          vote: string
+        }
+        Insert: {
+          created_at?: string
+          report_id: string
+          updated_at?: string
+          user_id?: string
+          vote: string
+        }
+        Update: {
+          created_at?: string
+          report_id?: string
+          updated_at?: string
+          user_id?: string
+          vote?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "road_report_votes_report_id_fkey"
+            columns: ["report_id"]
+            isOneToOne: false
+            referencedRelation: "road_reports"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       road_reports: {
         Row: {
           created_at: string
           description: string | null
           expires_at: string | null
           id: string
+          cleared_count: number
           is_active: boolean
+          last_confirmed_at: string | null
           lat: number | null
           lng: number | null
           location: string
           report_type: string
           route_name: string
           severity: string
+          still_there_count: number
           updated_at: string
           upvotes: number
           user_id: string
@@ -1907,13 +2413,16 @@ export type Database = {
           description?: string | null
           expires_at?: string | null
           id?: string
+          cleared_count?: number
           is_active?: boolean
+          last_confirmed_at?: string | null
           lat?: number | null
           lng?: number | null
           location: string
           report_type: string
           route_name: string
           severity?: string
+          still_there_count?: number
           updated_at?: string
           upvotes?: number
           user_id: string
@@ -1923,13 +2432,16 @@ export type Database = {
           description?: string | null
           expires_at?: string | null
           id?: string
+          cleared_count?: number
           is_active?: boolean
+          last_confirmed_at?: string | null
           lat?: number | null
           lng?: number | null
           location?: string
           report_type?: string
           route_name?: string
           severity?: string
+          still_there_count?: number
           updated_at?: string
           upvotes?: number
           user_id?: string
@@ -2239,6 +2751,47 @@ export type Database = {
           },
         ]
       }
+      supply_reports: {
+        Row: {
+          created_at: string
+          help_point_id: string | null
+          id: string
+          kind: string
+          observed_at: string
+          osm_ref: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          help_point_id?: string | null
+          id?: string
+          kind: string
+          observed_at?: string
+          osm_ref?: string | null
+          status: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          help_point_id?: string | null
+          id?: string
+          kind?: string
+          observed_at?: string
+          osm_ref?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "supply_reports_help_point_id_fkey"
+            columns: ["help_point_id"]
+            isOneToOne: false
+            referencedRelation: "help_points"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       testimonials: {
         Row: {
           avatar_url: string | null
@@ -2272,6 +2825,34 @@ export type Database = {
           name?: string
           rating?: number
           trip_name?: string | null
+        }
+        Relationships: []
+      }
+      travel_windows: {
+        Row: {
+          created_at: string
+          end_date: string
+          id: string
+          note: string | null
+          start_date: string
+          states: string[]
+          travel_mode: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          end_date: string
+          note?: string | null
+          start_date: string
+          states: string[]
+          travel_mode?: string
+        }
+        Update: {
+          end_date?: string
+          note?: string | null
+          start_date?: string
+          states?: string[]
+          travel_mode?: string
         }
         Relationships: []
       }
@@ -2617,6 +3198,20 @@ export type Database = {
           },
         ]
       }
+      user_blocks: {
+        Row: {
+          blocked_id: string
+          blocker_id: string
+          created_at: string
+        }
+        Insert: {
+          blocked_id: string
+        }
+        Update: {
+          [_ in never]: never
+        }
+        Relationships: []
+      }
       user_follows: {
         Row: {
           created_at: string
@@ -2755,6 +3350,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_suspended_users: {
+        Args: never
+        Returns: {
+          avatar_url: string | null
+          banned_until: string
+          full_name: string | null
+          user_id: string
+        }[]
+      }
       can_review_listing: {
         Args: { p_listing: string }
         Returns: boolean
@@ -2775,6 +3379,28 @@ export type Database = {
         Args: { end_date: string; start_date: string }
         Returns: string
       }
+      add_live_checkin: {
+        Args: { p_lat?: number; p_lng?: number; p_ride: string; p_text: string }
+        Returns: string
+      }
+      create_watch_link: { Args: { p_label: string }; Returns: string }
+      get_live_watch: { Args: { p_token: string }; Returns: Json }
+      revoke_watch_link: { Args: { p_id: string }; Returns: undefined }
+      end_live_ride: { Args: { p_ride: string }; Returns: undefined }
+      is_live_ride_member: { Args: { p_ride: string }; Returns: boolean }
+      join_live_ride: { Args: { p_code: string }; Returns: string }
+      leave_live_ride: { Args: { p_ride: string }; Returns: undefined }
+      my_active_live_ride: { Args: never; Returns: string }
+      start_live_ride: { Args: { p_title?: string; p_trip_id: string }; Returns: Json }
+      update_live_position: {
+        Args: { p_accuracy: number; p_lat: number; p_lng: number; p_recorded_at: string; p_ride: string }
+        Returns: undefined
+      }
+      register_push_device: {
+        Args: { p_lat?: number; p_lng?: number; p_platform?: string; p_token: string }
+        Returns: undefined
+      }
+      unregister_push_device: { Args: { p_token: string }; Returns: undefined }
       get_shared_trip: {
         Args: { p_slug: string }
         Returns: Json
@@ -2803,6 +3429,62 @@ export type Database = {
       }
       is_community_moderator: {
         Args: { _community_id: string; _user_id: string }
+        Returns: boolean
+      }
+      count_story_view: {
+        Args: { p_story: string }
+        Returns: undefined
+      }
+      explorer_matches: {
+        Args: never
+        Returns: {
+          avatar_url: string | null
+          end_date: string
+          friendship: string | null
+          full_name: string | null
+          is_verified: boolean
+          location: string | null
+          my_window_id: string
+          note: string | null
+          overlap_days: number
+          overlap_end: string
+          overlap_start: string
+          score: number
+          shared_interests: string[]
+          shared_states: string[]
+          start_date: string
+          states: string[]
+          travel_mode: string
+          user_id: string
+          window_id: string
+        }[]
+      }
+      is_blocked_between: {
+        Args: { _a: string; _b: string }
+        Returns: boolean
+      }
+      is_club_admin: {
+        Args: { _community_id: string; _user_id: string }
+        Returns: boolean
+      }
+      is_club_member: {
+        Args: { _community_id: string; _user_id: string }
+        Returns: boolean
+      }
+      can_reply_to: {
+        Args: { _parent: string; _post: string }
+        Returns: boolean
+      }
+      can_see_club: {
+        Args: { _community_id: string }
+        Returns: boolean
+      }
+      can_see_event: {
+        Args: { _event_id: string }
+        Returns: boolean
+      }
+      can_rsvp_event: {
+        Args: { _event_id: string }
         Returns: boolean
       }
       is_conversation_participant: {
@@ -2837,9 +3519,17 @@ export type Database = {
         Args: { p_approve: boolean; p_claim: string }
         Returns: undefined
       }
+      resolve_report: {
+        Args: { p_action: string; p_note?: string; p_report: string }
+        Returns: number
+      }
       shared_trip_count: {
         Args: { p_user: string }
         Returns: number
+      }
+      suspend_user: {
+        Args: { p_days: number; p_report?: string; p_user: string }
+        Returns: string
       }
       match_kb_chunks: {
         Args: {
