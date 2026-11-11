@@ -5,6 +5,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { ProfileSkeleton } from "@/components/layout/RouteSkeletons";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import DeleteAccountCard from "@/components/profile/DeleteAccountCard";
 import { supabase } from "@/integrations/supabase/client";
 import {
   Compass,
@@ -411,11 +412,14 @@ const Profile = () => {
               </div>
 
               {settingsSubTab === "profile" && (
-                <ProfileSettings
-                  user={user!}
-                  profile={profile}
-                  onProfileUpdate={() => fetchProfile(user!.id)}
-                />
+                <div className="space-y-6">
+                  <ProfileSettings
+                    user={user!}
+                    profile={profile}
+                    onProfileUpdate={() => fetchProfile(user!.id)}
+                  />
+                  <DeleteAccountCard userId={user!.id} email={user!.email} />
+                </div>
               )}
 
               {settingsSubTab === "match" && (
