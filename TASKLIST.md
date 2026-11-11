@@ -602,6 +602,18 @@
 - [ ] **P10.3 Prerender public content pages**, plus a sitemap and canonical URLs.
 - [ ] **P10.4 Playwright smoke tests:** sign up, plan and save, enquire, post, SOS.
 - [ ] **P10.5 Accessibility (axe, WCAG AA) and performance audit.**
+  - **Screen-size sweep, part 1** (2026-11-11, pulled forward after the phone check of P11.4):
+    - A Playwright script visited 20 public pages at 360, 390, 768 and 1280 px. At the phone widths it also ran with text at 130% and 150%, like a phone with large system text (the Galaxy A55 is 384 px wide). It reported page overflow, anything off the screen, and text squeezed into a column narrower than 110 px.
+    - **Fixed:**
+      - the header with large text: the logo pushed SOS and the menu button off the screen. The name now hides when it doesn't fit and the T mark stays (`Header.tsx`);
+      - the planner tabs ran past the edge (`PlannerTabs.tsx`);
+      - the Quick Start note was squeezed beside Find POIs (`RoutePlanner.tsx`);
+      - the /road season cards were squeezed by their badge (`SeasonalOutlookTab.tsx`).
+    - Now clean: every page at all four widths, and at 130% and 150% text.
+    - Not covered yet: the pages behind sign-in (`/me`, `/messages`, `/host`, `/notifications`, `/saved`, `/admin`), and states that only appear with data (a planned trip, a live ride, open dialogs and sheets). These need a signed-in test account in the sweep, which fits P10.4's Playwright tests.
+    - Also in this PR: the co-pilot's "Draft my days" needed both dates, so a one-day trip with only a start date was refused. It now needs only the start date; without an end date, `ai-itinerary` sizes the trip from the route. The function was deployed and checked on the phone on 2026-11-11.
+    - Also: the planner's stop rows left the name about 20 px on a phone, between the drag handle, letter, search icon, status dot, pin and delete. A placed stop now shows its full name (and address) as wrapping text, and tapping it opens the search box. Pin and delete stack on phones (`RoutePlanner.tsx`). Typing over a stop with no saved address (template stops) used to keep the old coordinates; it now clears them.
+    - **Scroll lag on phones:** outline buttons, outline badges, the header and the glass cards all used backdrop blur, and phones re-paint blur on every scroll frame. On touch screens the blur is now off, and those elements get a near-solid background (`index.css`). Measured on the Galaxy A55 with adb swipes over the planner's Days tab (`dumpsys gfxinfo`): typical frame 22 ms → 13 ms, slow frames 23% → 1.5%, worst 1% 31 ms → 17 ms. Desktop keeps the blur.
 - [ ] **P10.6 Staging Supabase project**, the custom domain, and branch protection on `main`.
 - [ ] **→ M2 Public Launch**
 

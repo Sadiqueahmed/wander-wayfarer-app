@@ -729,3 +729,24 @@
   }
 }
 
+
+/* ═══ Touch screens: no backdrop blur ═══
+   Blur re-samples everything behind an element on every frame, and phones
+   paint it on scroll: with outline buttons, badges, the header and glass cards
+   all blurring, scrolling the planner on a mid-range Android phone fell to
+   about 30 fps with blank tiles. On touch screens, draw them on a near-solid
+   background instead. Unlayered and !important so it beats Tailwind's
+   backdrop-blur utilities. */
+@media (hover: none) and (pointer: coarse) {
+  *,
+  *::before,
+  *::after {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .glass,
+  .glass-subtle,
+  .glass-card {
+    background: hsl(var(--card) / 0.97);
+  }
+}

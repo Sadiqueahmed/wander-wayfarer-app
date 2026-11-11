@@ -20,6 +20,9 @@ interface PlacesAutocompleteProps {
   isGeocoding?: boolean;
   /** id for the input, so a <label htmlFor> can name it. */
   inputId?: string;
+  autoFocus?: boolean;
+  /** Called once the input has lost focus and the suggestions have closed. */
+  onBlurDone?: () => void;
 }
 
 /**
@@ -61,6 +64,8 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
   className,
   inputId,
   isGeocoding = false,
+  autoFocus,
+  onBlurDone,
 }) => {
   const [predictions, setPredictions] = useState<GeocodeResult[]>([]);
   const [showPredictions, setShowPredictions] = useState(false);
@@ -215,7 +220,10 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
   };
 
   const handleBlur = () => {
-    setTimeout(() => setShowPredictions(false), 200);
+    setTimeout(() => {
+      setShowPredictions(false);
+      onBlurDone?.();
+    }, 200);
   };
 
   const isLoading = searching || isGeocoding;
@@ -241,6 +249,7 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
           onKeyDown={handleKeyDown}
           onFocus={handleFocus}
           onBlur={handleBlur}
+          autoFocus={autoFocus}
           placeholder={isMissingConfig ? 'Mapbox token needed in .env' : placeholder}
           className={cn('pl-10', isLoading && 'pr-8 animate-pulse', className)}
           role="combobox"

@@ -59,6 +59,8 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
         ]
   );
   const [showMapPicker, setShowMapPicker] = useState(false);
+  /** The stop whose search box is open; a placed stop otherwise shows its name as text. */
+  const [editingWaypointId, setEditingWaypointId] = useState<string | null>(null);
   const [activeWaypoint, setActiveWaypoint] = useState<string | null>(null);
   const [showFilters, setShowFilters] = useState(false);
   const [filters, setFilters] = useState({ fuel: false, food: false });
@@ -160,7 +162,9 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
         return { ...wp, name: newName, lat: 0, lng: 0, address: undefined, placeId: undefined };
       }
 
-      const locationChanged = wp.address && newName.trim() !== wp.address;
+      // Any edit away from the placed name drops the old coordinates (stops
+      // from a template have no address, so compare with the name too).
+      const locationChanged = newName.trim() !== (wp.address ?? wp.name).trim();
 
       return {
         ...wp,
@@ -436,8 +440,8 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
   return (
     <div className="space-y-4">
       {/* Quick Action Buttons */}
-      <div className="flex gap-2 p-3 bg-primary/5 rounded-lg border border-primary/10">
-        <div className="flex-1">
+      <div className="flex flex-wrap items-center gap-2 p-3 bg-primary/5 rounded-lg border border-primary/10">
+        <div className="min-w-[10rem] flex-1">
           <p className="text-sm font-medium mb-1">Quick Start</p>
           <p className="text-xs text-muted-foreground">Add destinations using search or map picker below</p>
         </div>
@@ -528,21 +532,41 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
                         snapshot.isDragging ? 'shadow-lg rotate-2' : ''
                       } ${waypoint.type === 'start' || waypoint.type === 'end' ? 'border-primary/40' : ''}`}
                     >
-                      <CardContent className="p-4">
-                        <div className="flex items-center space-x-3">
+                      <CardContent className="p-3 sm:p-4">
+                        <div className="flex items-center gap-2 sm:gap-3">
                           {waypoint.type === 'waypoint' && (
-                            <div {...provided.dragHandleProps}>
+                            <div {...provided.dragHandleProps} className="shrink-0">
                               <GripVertical className="h-4 w-4 text-muted-foreground cursor-move hover:text-primary transition-colors" />
                             </div>
                           )}
                           
-                           <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold text-primary-foreground ${LOCATION_COLORS[waypoint.type]}`}>
+                           <div className={`w-6 h-6 shrink-0 rounded-full flex items-center justify-center text-xs font-bold text-primary-foreground ${LOCATION_COLORS[waypoint.type]}`}>
                             {waypoint.type === 'start' ? 'S' : 
                              waypoint.type === 'end' ? 'E' : 
                              String.fromCharCode(65 + waypoints.filter((wp, i) => i < index && wp.type === 'waypoint').length)}
                           </div>
                           
-                           <div className="flex-1 relative">
+                           <div className="flex-1 min-w-0 relative">
+                             {hasValidCoordinates(waypoint) && waypoint.name.trim() && editingWaypointId !== waypoint.id && resolvingWaypointId !== waypoint.id ? (
+                               // Placed: the full name as wrapping text. Tap to change it.
+                               (() => {
+                                 const primary = waypoint.name.split(',')[0].trim();
+                                 const full = waypoint.address || waypoint.name;
+                                 const rest = full.startsWith(primary) ? full.slice(primary.length).replace(/^,\s*/, '') : full;
+                                 return (
+                                   <button
+                                     type="button"
+                                     onClick={() => setEditingWaypointId(waypoint.id)}
+                                     className="block w-full rounded-md px-2 py-1 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                     aria-label={`${primary}. Tap to change this stop`}
+                                   >
+                                     <span className="block break-words text-sm font-medium leading-snug">{primary}</span>
+                                     {rest && <span className="mt-0.5 block break-words text-xs leading-snug text-muted-foreground">{rest}</span>}
+                                   </button>
+                                 );
+                               })()
+                             ) : (
+                             <>
                              <PlacesAutocomplete
                                value={waypoint.name}
                                  onChange={(newName) => handleWaypointInputChange(waypoint.id, newName)}
@@ -571,8 +595,10 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
                                   waypoint.type === 'end' ? 'End location (e.g., Shillong)' :
                                   'Stop location'
                                 }
-                                className="border-0 bg-transparent focus:bg-background transition-colors pr-12"
+                                className="border-0 bg-transparent focus:bg-background transition-colors pr-7"
                                  isGeocoding={resolvingWaypointId === waypoint.id}
+                                 autoFocus={editingWaypointId === waypoint.id}
+                                 onBlurDone={() => setEditingWaypointId((id) => (id === waypoint.id ? null : id))}
                               />
 
                               {waypoint.name.trim() && !hasValidCoordinates(waypoint) && (
@@ -594,7 +620,7 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
                               )}
                              
                              {/* Location status indicator */}
-                             <div className="absolute right-8 top-1/2 transform -translate-y-1/2">
+                             <div className="absolute right-3 top-5 -translate-y-1/2">
                                  {resolvingWaypointId === waypoint.id ? (
                                   <div className="w-2 h-2 bg-primary rounded-full animate-pulse"></div>
                                  ) : hasValidCoordinates(waypoint) ? (
@@ -606,21 +632,21 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
                                )}
                              </div>
                              
-                             {waypoint.address && waypoint.address !== waypoint.name && (
-                               <p className="text-xs text-muted-foreground mt-1 px-3">
-                                 {waypoint.address}
-                               </p>
+                             </>
                              )}
                            </div>
                           
+                          {/* Stacked on phones, so the name keeps the width. */}
+                          <div className="flex shrink-0 flex-col items-center gap-1 sm:flex-row">
                           <Button
                             variant="ghost"
                             size="sm"
                             onClick={() => openMapPicker(waypoint.id)}
-                            className="text-primary hover:text-primary/80 hover:bg-primary/10"
+                            className="h-8 w-8 p-0 sm:w-auto sm:px-3 text-primary hover:text-primary/80 hover:bg-primary/10"
                             title="Pick location on map"
+                            aria-label="Pick location on map"
                           >
-                            <MapPin className="h-4 w-4 mr-1" />
+                            <MapPin className="h-4 w-4 sm:mr-1" />
                             <span className="text-xs hidden sm:inline">Pick</span>
                           </Button>
                           
@@ -629,11 +655,13 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
                               variant="ghost"
                               size="sm"
                               onClick={() => removeWaypoint(waypoint.id)}
-                              className="sm:opacity-0 sm:group-hover:opacity-100 transition-opacity text-destructive hover:text-destructive/80"
+                              className="h-8 w-8 p-0 [@media(hover:hover)]:sm:opacity-0 [@media(hover:hover)]:sm:group-hover:opacity-100 transition-opacity text-destructive hover:text-destructive/80"
+                              aria-label="Remove stop"
                             >
                               <Trash2 className="h-4 w-4" />
                             </Button>
                           )}
+                          </div>
                         </div>
                       </CardContent>
                     </Card>

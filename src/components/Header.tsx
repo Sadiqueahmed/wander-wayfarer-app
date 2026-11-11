@@ -123,17 +123,19 @@ const Header = () => {
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div
           className={cn(
-            'flex items-center justify-between transition-[height] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]',
+            'flex items-center justify-between gap-2 transition-[height] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]',
             scrolled ? 'h-14 lg:h-16' : 'h-16 lg:h-[4.5rem]'
           )}
         >
 
           {/* Logo */}
-          <Link to="/" className="flex items-center gap-2.5 group" aria-label="TripWeave home">
-            <span className="flex items-center justify-center w-9 h-9 rounded-xl bg-primary text-primary-foreground font-display text-lg shadow-sm transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:rotate-[-8deg]">
+          {/* With large system text on a narrow phone, the name wraps onto a hidden
+              second line so SOS and the menu always fit; the T mark stays. */}
+          <Link to="/" className="flex h-9 min-w-0 flex-wrap content-start items-center gap-x-2.5 overflow-hidden group" aria-label="TripWeave home">
+            <span className="flex shrink-0 items-center justify-center w-9 h-9 rounded-xl bg-primary text-primary-foreground font-display text-lg shadow-sm transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:rotate-[-8deg]">
               T
             </span>
-            <span className="text-xl font-semibold tracking-tight text-foreground transition-all duration-300 group-hover:text-primary">
+            <span className="text-xl leading-9 font-semibold tracking-tight text-foreground transition-all duration-300 group-hover:text-primary">
               TripWeave
             </span>
           </Link>
@@ -241,7 +243,7 @@ const Header = () => {
           </div>
 
           {/* Mobile: search, notifications, menu */}
-          <div className="flex items-center gap-1 lg:hidden">
+          <div className="flex shrink-0 items-center gap-1 lg:hidden">
           <SosButton className="mr-0.5 px-2.5" />
           <button
             type="button"
