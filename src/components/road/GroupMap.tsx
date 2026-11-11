@@ -1,14 +1,16 @@
 /**
  * The group map for a live ride (P7.6a): the shared route, regroup points and
  * one marker per rider, coloured by status (riding, stopped, no signal).
- * Lazy-loaded so Mapbox stays out of Ride Mode's first load. The map needs
- * signal for its tiles; offline tiles come with the app (P11.4).
+ * Lazy-loaded so the map engine stays out of Ride Mode's first load.
+ *
+ * With our own tiles (P11.4) it draws from the map saved on the phone first,
+ * so it works with no signal along a saved trip or ride; without them it's
+ * Mapbox and needs signal.
  */
 import { useEffect, useRef, useState } from "react";
-import mapboxgl from "mapbox-gl";
-import "mapbox-gl/dist/mapbox-gl.css";
+import type * as maplibregl from "maplibre-gl";
 import { EARTH } from "@/lib/palette";
-import { MAPBOX_TOKEN, MAP_STYLES, isMapboxConfigured } from "@/config/mapbox";
+import { isMapEngineConfigured, loadMapEngine, type MapLib } from "@/lib/map/engine";
 import MapUnavailable from "@/components/maps/MapUnavailable";
 import type { LiveStop, RiderState } from "@/lib/liveRide";
 import type { LatLng } from "@/types";
@@ -50,8 +52,9 @@ function riderEl(r: RiderState): HTMLElement {
 
 const GroupMap = ({ route, regroup, riders }: Props) => {
   const containerRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<mapboxgl.Map | null>(null);
-  const markersRef = useRef<mapboxgl.Marker[]>([]);
+  const mapRef = useRef<maplibregl.Map | null>(null);
+  const libRef = useRef<MapLib | null>(null);
+  const markersRef = useRef<maplibregl.Marker[]>([]);
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
   // How many riders the view was last framed for; re-frame when more appear.
@@ -59,47 +62,57 @@ const GroupMap = ({ route, regroup, riders }: Props) => {
 
   // Map + route + regroup points (they don't change during a ride).
   useEffect(() => {
-    if (!containerRef.current || !isMapboxConfigured || route.length < 2) return;
-    mapboxgl.accessToken = MAPBOX_TOKEN;
-    let map: mapboxgl.Map;
-    try {
-      map = new mapboxgl.Map({
-        container: containerRef.current,
-        style: MAP_STYLES.streets,
-        center: [route[0].lng, route[0].lat],
-        zoom: 9,
-        cooperativeGestures: true,
+    if (!containerRef.current || !isMapEngineConfigured || route.length < 2) return;
+    const container = containerRef.current;
+    let cancelled = false;
+    let map: maplibregl.Map | null = null;
+    let stopMarkers: maplibregl.Marker[] = [];
+
+    loadMapEngine()
+      .then(({ lib, style }) => {
+        if (cancelled) return;
+        libRef.current = lib;
+        const m = new lib.Map({
+          container,
+          style,
+          center: [route[0].lng, route[0].lat],
+          zoom: 9,
+          cooperativeGestures: true,
+        });
+        map = m;
+        m.addControl(new lib.NavigationControl({ showCompass: false }), "bottom-right");
+        stopMarkers = regroup.map((s) =>
+          new lib.Marker({ color: EARTH.clay, scale: 0.8 })
+            .setLngLat([s.lng, s.lat])
+            .setPopup(new lib.Popup({ offset: 20 }).setText(`Regroup: ${s.name}`))
+            .addTo(m),
+        );
+        m.on("load", () => {
+          m.addSource("live-route", {
+            type: "geojson",
+            data: { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: route.map((p) => [p.lng, p.lat]) } },
+          });
+          m.addLayer({
+            id: "live-route",
+            type: "line",
+            source: "live-route",
+            layout: { "line-join": "round", "line-cap": "round" },
+            paint: { "line-color": EARTH.river, "line-width": 4, "line-opacity": 0.8 },
+          });
+          setReady(true);
+        });
+        mapRef.current = m;
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        console.warn("[GroupMap] Map could not start:", err);
+        setFailed(true);
       });
-    } catch (err) {
-      console.warn("[GroupMap] Map could not start:", err);
-      setFailed(true);
-      return;
-    }
-    map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "bottom-right");
-    const stopMarkers = regroup.map((s) =>
-      new mapboxgl.Marker({ color: EARTH.clay, scale: 0.8 })
-        .setLngLat([s.lng, s.lat])
-        .setPopup(new mapboxgl.Popup({ offset: 20 }).setText(`Regroup: ${s.name}`))
-        .addTo(map),
-    );
-    map.on("load", () => {
-      map.addSource("live-route", {
-        type: "geojson",
-        data: { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: route.map((p) => [p.lng, p.lat]) } },
-      });
-      map.addLayer({
-        id: "live-route",
-        type: "line",
-        source: "live-route",
-        layout: { "line-join": "round", "line-cap": "round" },
-        paint: { "line-color": EARTH.river, "line-width": 4, "line-opacity": 0.8 },
-      });
-      setReady(true);
-    });
-    mapRef.current = map;
+
     return () => {
+      cancelled = true;
       stopMarkers.forEach((m) => m.remove());
-      map.remove();
+      map?.remove();
       mapRef.current = null;
       fittedFor.current = 0;
       setReady(false);
@@ -109,18 +122,19 @@ const GroupMap = ({ route, regroup, riders }: Props) => {
   // Rider markers, redrawn as positions change.
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !ready) return;
+    const lib = libRef.current;
+    if (!map || !lib || !ready) return;
     markersRef.current.forEach((m) => m.remove());
     const placed = riders.filter((r) => r.position);
     markersRef.current = placed.map((r) =>
-      new mapboxgl.Marker({ element: riderEl(r) })
+      new lib.Marker({ element: riderEl(r) })
         .setLngLat([r.position!.lng, r.position!.lat])
-        .setPopup(new mapboxgl.Popup({ offset: 20 }).setText(r.isMe ? `${r.name} (you)` : r.name))
+        .setPopup(new lib.Popup({ offset: 20 }).setText(r.isMe ? `${r.name} (you)` : r.name))
         .addTo(map),
     );
     // Frame the group when riders first appear (not on every move, so the rider can pan).
     if (placed.length > fittedFor.current) {
-      const bounds = new mapboxgl.LngLatBounds();
+      const bounds = new lib.LngLatBounds();
       placed.forEach((r) => bounds.extend([r.position!.lng, r.position!.lat]));
       if (placed.length === 1) map.easeTo({ center: bounds.getCenter(), zoom: 12 });
       else map.fitBounds(bounds, { padding: 60, maxZoom: 13 });
@@ -130,7 +144,7 @@ const GroupMap = ({ route, regroup, riders }: Props) => {
 
   useEffect(() => () => markersRef.current.forEach((m) => m.remove()), []);
 
-  if (failed || !isMapboxConfigured) return <MapUnavailable />;
+  if (failed || !isMapEngineConfigured) return <MapUnavailable />;
 
   return <div ref={containerRef} className="h-full w-full" role="region" aria-label="Map of your group on the route" />;
 };

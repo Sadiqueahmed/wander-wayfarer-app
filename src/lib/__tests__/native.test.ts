@@ -35,7 +35,7 @@ vi.mock("@capacitor/haptics", () => ({
 }));
 const { geo, network, haptics, state } = m;
 
-import { getPosition, locationAllowed, nativeGeoError, watchPosition } from "@/lib/native/geo";
+import { getPosition, locationAllowed, nativeGeoError, watchPosition, WATCH_RESTART_MS } from "@/lib/native/geo";
 import { __resetNetworkForTests, isOnline, onNetworkChange } from "@/lib/native/network";
 import { buzz } from "@/lib/native/haptics";
 import { PUBLIC_SITE_URL, publicOrigin } from "@/lib/native/platform";
@@ -131,6 +131,55 @@ describe("watchPosition in the app", () => {
     stop();
     await flush();
     expect(geo.clearWatch).toHaveBeenCalledWith({ id: "late" });
+  });
+  it("starts a fresh watch after a timeout, since the plugin drops the old one", async () => {
+    vi.useFakeTimers();
+    state.native = true;
+    const cbs: ((p: unknown, e?: unknown) => void)[] = [];
+    let n = 0;
+    geo.watchPosition.mockImplementation((_o: unknown, c: (p: unknown, e?: unknown) => void) => {
+      cbs.push(c);
+      return Promise.resolve(`w${++n}`);
+    });
+    const fixes: unknown[] = [];
+    const errors: string[] = [];
+    const stop = watchPosition((f) => fixes.push(f), (e) => errors.push(e));
+    await vi.advanceTimersByTimeAsync(0);
+    cbs[0](null, { code: "OS-PLUG-GLOC-0010" });
+    expect(errors).toEqual(["timeout"]);
+    expect(geo.clearWatch).toHaveBeenCalledWith({ id: "w1" });
+    cbs[0](null, { code: "OS-PLUG-GLOC-0010" }); // a late repeat from the dead watch is ignored
+    expect(errors).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(WATCH_RESTART_MS);
+    expect(geo.watchPosition).toHaveBeenCalledTimes(2);
+    cbs[1]({ timestamp: 7, coords: { latitude: 1, longitude: 2, accuracy: 3 } });
+    expect(fixes).toEqual([{ lat: 1, lng: 2, accuracy: 3, t: 7 }]);
+    stop();
+    expect(geo.clearWatch).toHaveBeenCalledWith({ id: "w2" });
+    vi.useRealTimers();
+  });
+  it("doesn't restart after a denial, or once stopped", async () => {
+    vi.useFakeTimers();
+    state.native = true;
+    let cb: ((p: unknown, e?: unknown) => void) | null = null;
+    geo.watchPosition.mockImplementation((_o: unknown, c: typeof cb) => {
+      cb = c;
+      return Promise.resolve("w1");
+    });
+    const stopDenied = watchPosition(() => {}, () => {});
+    await vi.advanceTimersByTimeAsync(0);
+    cb!(null, { code: "OS-PLUG-GLOC-0003" });
+    await vi.advanceTimersByTimeAsync(WATCH_RESTART_MS * 2);
+    expect(geo.watchPosition).toHaveBeenCalledTimes(1);
+    stopDenied();
+
+    const stop = watchPosition(() => {}, () => {});
+    await vi.advanceTimersByTimeAsync(0);
+    cb!(null, { code: "OS-PLUG-GLOC-0010" });
+    stop();
+    await vi.advanceTimersByTimeAsync(WATCH_RESTART_MS * 2);
+    expect(geo.watchPosition).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
   });
 });
 

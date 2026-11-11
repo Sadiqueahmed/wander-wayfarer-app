@@ -38,6 +38,7 @@ import OsmBadge from "@/components/road/OsmBadge";
 import { useHelpPoints } from "@/hooks/useHelpPoints";
 import { useOsmPlaces, useSupplyReports } from "@/hooks/useFuelCashSignal";
 import { useOnline } from "@/hooks/useOnline";
+import SaveMapButton from "@/components/road/SaveMapButton";
 import { buzz } from "@/lib/native/haptics";
 import { isNative } from "@/lib/native/platform";
 import { useRideData, useRideNetworkReports, useSaveRideData, useSavedTrips, useTripLine, type SaveProgress } from "@/hooks/useRideData";
@@ -477,6 +478,7 @@ const RideMode = () => {
                       {(save.error as Error).message || "Couldn't save. Try again on good signal."}
                     </p>
                   )}
+                  <SaveMapButton owner={tripId} line={line.data} />
                 </div>
               )}
             </>

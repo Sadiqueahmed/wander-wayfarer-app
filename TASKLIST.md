@@ -657,7 +657,39 @@ The website is for planning, discovery, stays and community; the app is the ridi
   - **Live 2026-11-10:** Firebase project `tripweave-d5de6` (its `google-services.json` built into the debug APK), the `FCM_SERVICE_ACCOUNT` secret set, the migration applied to production with its history row, and `send-ride-alert` / `send-sos-push` deployed. Checked through the public API: both new tables and all three functions exist and refuse signed-out callers, and both edge functions answer.
   - Not checked yet: a real push on a phone (needs Firebase), and alerts in a real group ride.
   - Follow-ups: push for club and DM notifications and "a new window matches yours" (Phase 6 notes), as small tasks of their own; App Links so a tapped notification for `/watch/…` or `/ride/join/…` opens the app.
-- [ ] **P11.4 Offline map tiles** for trips saved for offline, so the group map and Ride Mode have a map with no signal.
+- [x] **P11.4 Offline map tiles** for trips saved for offline, so the group map and Ride Mode have a map with no signal. Done 2026-11-10 (code; goes live once the map file is hosted).
+  - **Our own tiles, not Mapbox's:** Mapbox only allows offline maps through its native phone SDKs, and ours are web maps. So the group map uses an OpenStreetMap extract of the Northeast (Protomaps build, ODbL) in one PMTiles file that we host (357 MB), drawn with MapLibre. Every other map stays on Mapbox. Setup and hosting (Cloudflare R2 recommended): `docs/offline-maps.md` and `scripts/build-map-tiles.sh`.
+  - **Switch:** `VITE_MAP_TILES_URL`. Without it the group map is Mapbox as before and no "Save map" button shows (`lib/map/engine.ts`).
+  - **Tiles** go through a `tw://` protocol (`lib/map/ownTiles.ts`): saved on the phone first, then the hosted file by range request, else blank. With no signal there are no requests at all.
+  - **Save map for offline** (`SaveMapButton`):
+    - where: in Ride Mode under "Save for this trip", under the group map (for the ride's route), and on each trip in `/offline`;
+    - what it saves: z5–8 over the route's box, z9–11 within 10 km of the road, z12–14 within 3 km, at most 8,000 tiles per save (a longer route drops the deepest zoom first and says so);
+    - size: about 2 MB for 90 km of road;
+    - re-saves: tiles already on the phone aren't downloaded again; a failed tile is tried twice, then counted ("save again on good signal").
+  - **Storage:** IndexedDB version 3 adds `tiles` (shared between saved maps, each listing its owners) and `maps` (one record per trip or `ride:<id>`). Deleting a trip deletes its map. A re-save lets go of the old route's tiles. `/offline` has one line to clear the maps saved for group rides.
+  - **Offline pieces:**
+    - map fonts (Noto Sans Latin plus Devanagari) and icons are in `public/map/`, with licences;
+    - the service worker caches them when a map is saved, and precaches MapLibre's worker (`setWorkerUrl`, which Vite needs).
+  - **Look:** warm sand land, river-blue water, amber highways; the map credits OpenStreetMap and Protomaps.
+  - **Bundle:** MapLibre has its own chunk, loaded only when the group map opens or a map is saved. fflate has its own chunk too, so making a PDF doesn't load the map.
+  - Checked: typecheck, lint (0 errors) and the build pass, and 452 tests pass (15 new): tile maths, the route strip, the zoom cap, shared tiles and deletes, pruning, and the downloader against a stubbed archive (skips saved tiles, retries, counts failures, "server not answering").
+  - **Checked in the browser** with a real Tezpur–Tawang extract, in dev and in a production build, at 420px:
+    - the map draws;
+    - Save map stores 311 tiles (1.8 MB);
+    - with the tile file blocked, the map redraws from the phone and zooms to village streets, with no requests to the file and no console errors;
+    - the button turns off when offline;
+    - with no tiles URL set, it falls back to Mapbox with no Save map button.
+  - **Your setup:** build the file, upload it to R2 with the CORS policy, then set `VITE_MAP_TILES_URL` in Netlify and in `.env` before the next APK build (`docs/offline-maps.md`).
+  - **Checked on a real phone** (Galaxy A55, debug APK, 2026-11-11), with the file on R2 (241 MB after cutting around Bangladesh):
+    - the group map draws our tiles, and Save map stored the ride's route (3 MB);
+    - in airplane mode the map still draws from the phone;
+    - `/offline` lists the map, and deleting the trip removes it;
+    - the logs had no tile or map errors; realtime retried with back-off while offline; 6% of frames were janky (p50 13 ms, p95 24 ms).
+  - **Fixed while checking:**
+    - the Android location watch stopped for good after one timeout, because the plugin drops it on any error. It now restarts after 3 s (`lib/native/geo.ts`). Ride Mode's screen-off service wasn't affected.
+    - The day-by-day itinerary squeezed stop names into a thin column on phones: the time badge sat over the title, and the hidden hover-only edit, delete and drag buttons still took up room. It now wraps, and the buttons show on touch screens (`DayByDay.tsx`).
+    - The planner's auto-save looped on an idle screen: each finished save marked the trip changed again, so it re-uploaded the whole trip every few seconds and showed "Trip updated successfully" each time. It now saves only when the content differs from what was last saved or loaded (`useTripPersistence.ts`). The shared create and update calls no longer show their own toasts, so auto-save is silent and a manual save shows one toast, not two (`useTrips.ts`).
+  - Not checked yet: the website fully offline through the service worker; storage on a phone that's nearly full.
 - [ ] **P11.5 Play Billing**, writing to the shared entitlements.
 - [ ] **P11.6 Store listing**, the data-safety form (including location shared with the screen off) and the closed testing track. Declare the location foreground service in Play Console with a short video (start a group ride, screen off, the notification and Stop sharing); see `docs/mobile-capacitor.md`. The app doesn't ask for background location (P11.2).
 - [ ] **→ M3 Play Store**
