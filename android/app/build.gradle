@@ -1,5 +1,18 @@
 apply plugin: 'com.android.application'
 
+// Release signing (P11.6). The upload key and its passwords live in
+// android/keystore.properties, which is git-ignored and never committed:
+//   storeFile=/absolute/path/to/tripweave-upload.jks
+//   storePassword=...
+//   keyAlias=upload
+//   keyPassword=...
+// See docs/play-store.md for the one-time keytool command.
+def keystoreProps = new Properties()
+def keystoreFile = rootProject.file('keystore.properties')
+if (keystoreFile.exists()) {
+    keystoreFile.withInputStream { keystoreProps.load(it) }
+}
+
 android {
     namespace = "com.tripweave.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -7,8 +20,10 @@ android {
         applicationId "com.tripweave.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
+        // Bump both before every Play upload: versionCode by 1 (Play refuses a
+        // code it has seen), versionName as people should read it.
         versionCode 1
-        versionName "1.0"
+        versionName "1.0.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,8 +31,21 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            if (keystoreFile.exists()) {
+                storeFile file(keystoreProps['storeFile'])
+                storePassword keystoreProps['storePassword']
+                keyAlias keystoreProps['keyAlias']
+                keyPassword keystoreProps['keyPassword']
+            }
+        }
+    }
     buildTypes {
         release {
+            if (keystoreFile.exists()) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
@@ -45,6 +73,15 @@ dependencies {
 }
 
 apply from: 'capacitor.build.gradle'
+
+// Play rejects unsigned bundles: stop a release build early instead of
+// producing one.
+gradle.taskGraph.whenReady { graph ->
+    def releasing = graph.allTasks.any { it.name in ['bundleRelease', 'assembleRelease'] }
+    if (releasing && !keystoreFile.exists()) {
+        throw new GradleException("Release builds need android/keystore.properties with the upload key (see docs/play-store.md).")
+    }
+}
 
 try {
     def servicesJSON = file('google-services.json')
