@@ -41,15 +41,15 @@ Every other map in the app stays on Mapbox.
 
 ## Hosting the file (one-time setup)
 
-1. **Build the file** (about 360 MB; needs `brew install pmtiles`):
+1. **Build the file** (about 240 MB; needs `brew install pmtiles`). It's cut to `scripts/ne-india-region.geojson`: the Northeast, Sikkim, north Bengal and Bhutan, leaving out most of Bangladesh, which keeps it under wrangler's 300 MiB upload limit:
 
    ```bash
    scripts/build-map-tiles.sh ne-india.pmtiles
    ```
 
 2. **Host it** where range requests and CORS work. The recommendation is Cloudflare R2: it charges nothing for downloads, and its 10 GB free tier covers this.
-   - Create a bucket, for example `tripweave-maps`, and upload `ne-india.pmtiles`. Use `rclone` or `wrangler r2 object put` for a file this size; the dashboard upload stops at 300 MB.
-   - Turn on public access, with a custom domain or the `r2.dev` URL.
+   - Create a bucket, for example `tripweave-maps`, and upload `ne-india.pmtiles`. Upload with `npx wrangler r2 object put tripweave-maps/ne-india.pmtiles --file ne-india.pmtiles --remote` (up to 300 MiB; use `rclone` for anything bigger).
+   - Turn on public access, with a custom domain or the `r2.dev` URL (`npx wrangler r2 bucket dev-url enable tripweave-maps`). Ours is `https://pub-a88beddc12034d908cb4f09367f972b2.r2.dev/ne-india.pmtiles`.
    - Add this CORS policy:
 
      ```json
