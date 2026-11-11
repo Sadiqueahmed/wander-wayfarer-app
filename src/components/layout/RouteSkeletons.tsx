@@ -74,7 +74,7 @@ export function ProfileSkeleton() {
         </div>
       </div>
       <div className="flex gap-2 overflow-hidden">
-        {[0, 1, 2, 3].map((i) => (
+        {[0, 1, 2, 3, 4].map((i) => (
           <Skeleton key={i} className="h-10 w-24 shrink-0 rounded-xl" style={delay(i)} />
         ))}
       </div>

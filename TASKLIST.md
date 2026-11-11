@@ -586,7 +586,16 @@
   - Not yet: the `send-sos-push` deploy (the user runs it after merge), and a real ride with family watching and real push alerts.
 
 ## Phase 8 — Profile (`/me`)
-- [ ] **P8.1 `/me` restructure:** trips, documents and permits, garage, saved, settings.
+- [x] **P8.1 `/me` restructure:** trips, documents and permits, garage, saved, settings. Done 2026-11-11.
+  - **Five sections:** Trips, Documents, Garage, Saved and Settings, as one row of tabs that scrolls sideways on phones.
+    - **Trips:** your trips, then group rides (moved from Garage), then the Passport (unchanged until P8.2).
+    - **Documents:** permits, then the document vault, with no sub-tabs. Help points are no longer shown here; they stay on Road.
+    - **Garage:** vehicles only.
+    - **Saved (new):** the 3 latest saved posts and offline trips, with "See all" links to `/saved` and `/offline`.
+    - **Settings:** Profile (with Delete account), Interests, Friends and Blocked.
+  - **Links:** `?tab=` maps old values (`expeditions`, `permits`, `rides`, `match`, `friends` …) onto the new sections (`src/lib/meTabs.ts`, tested). Settings panes are written to the URL, so links to them can be shared.
+  - **Fixed:** the composer's SOS button pointed to `/me?tab=safety`, which doesn't exist. It now goes to `/road#sos`.
+  - **Not included:** saved places and stays, because there's no table for them yet.
 - [ ] **P8.2 Real Passport:** stamps earned from completed trips and check-ins.
 - [ ] **P8.3 Contributor credit:** places added and confirmed.
 - [ ] **P8.4 Account deletion and data export.**
