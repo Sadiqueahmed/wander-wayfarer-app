@@ -113,7 +113,7 @@ const ProfileSettings = ({ user, profile, onProfileUpdate }: ProfileSettingsProp
   const displayAvatar =
     avatarPreview ||
     formData.avatar_url ||
-    getDefaultAvatar({ email: user.email, name: formData.full_name });
+    getDefaultAvatar({ name: formData.full_name });
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">

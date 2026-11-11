@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Mail, MapPin, Loader2, ArrowUpRight, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
+import { LEGAL_LINKS } from "@/lib/legal";
 
 const Footer = () => {
   const [email, setEmail] = useState("");
@@ -144,6 +145,13 @@ const Footer = () => {
               <Sparkles className="h-3 w-3 text-primary/50" />
               Made for Indian travellers.
             </p>
+            <nav aria-label="Legal" className="flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs">
+              {LEGAL_LINKS.map((l) => (
+                <Link key={l.href} to={l.href} className="text-white/60 hover:text-white transition-colors">
+                  {l.name}
+                </Link>
+              ))}
+            </nav>
 
           </div>
         </div>

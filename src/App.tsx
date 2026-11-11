@@ -26,6 +26,9 @@ const CommunityDetail = lazy(() => import("./pages/CommunityDetail"));
 const CommunityPost = lazy(() => import("./pages/CommunityPost"));
 const Notifications = lazy(() => import("./pages/Notifications"));
 const About = lazy(() => import("./pages/About"));
+const Privacy = lazy(() => import("./pages/Privacy"));
+const Terms = lazy(() => import("./pages/Terms"));
+const Guidelines = lazy(() => import("./pages/Guidelines"));
 const Explore = lazy(() => import("./pages/Explore"));
 const Place = lazy(() => import("./pages/Place"));
 const AddPlace = lazy(() => import("./pages/AddPlace"));
@@ -124,6 +127,10 @@ const App = () => {
               {/* Retired pages: keep old links working. */}
               <Route path="/ai-planner" element={<AIPlannerRedirect />} />
               <Route path="/about" element={<About />} />
+              <Route path="/privacy" element={<Privacy />} />
+              <Route path="/terms" element={<Terms />} />
+              <Route path="/guidelines" element={<Guidelines />} />
+              <Route path="/cookies" element={<Navigate to="/privacy#cookies" replace />} />
               <Route path="/explore" element={<Explore />} />
               <Route path="/explore/add" element={<ProtectedRoute><AddPlace /></ProtectedRoute>} />
               <Route path="/explore/state/:slug" element={<StateGuide />} />
