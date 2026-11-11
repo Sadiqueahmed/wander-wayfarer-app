@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import { ProfileSkeleton } from "@/components/layout/RouteSkeletons";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -127,22 +128,7 @@ const Profile = () => {
     return (
       <div className="min-h-screen" style={{ background: "hsl(var(--background))" }}>
         <Header />
-        <div className="flex items-center justify-center h-96">
-          <motion.div
-            className="flex flex-col items-center gap-4"
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.4 }}
-          >
-            <div
-              className="h-10 w-10 rounded-full border-2 border-t-transparent animate-spin"
-              style={{ borderColor: "hsl(var(--brand))", borderTopColor: "transparent" }}
-            />
-            <p className="text-sm" style={{ color: "hsl(var(--muted-foreground))" }}>
-              Loading your explorer credentials…
-            </p>
-          </motion.div>
-        </div>
+        <ProfileSkeleton />
       </div>
     );
   }

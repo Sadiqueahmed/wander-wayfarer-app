@@ -14,6 +14,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { getDefaultAvatar } from "@/utils/defaultAvatar";
 import { useQueryClient } from "@tanstack/react-query";
+import { Spinner } from "@/components/ui/spinner";
 
 interface ProfileSettingsProps {
   user: { id: string; email?: string };
@@ -136,7 +137,7 @@ const ProfileSettings = ({ user, profile, onProfileUpdate }: ProfileSettingsProp
               </Avatar>
               {uploadingAvatar && (
                 <div className="absolute inset-0 flex items-center justify-center bg-background/60 rounded-full">
-                  <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                  <Spinner label="Uploading photo…" />
                 </div>
               )}
             </div>

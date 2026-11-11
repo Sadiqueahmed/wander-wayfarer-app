@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { Loader2, ShieldOff } from "lucide-react";
+import { ShieldOff } from "lucide-react";
+import { PageLoader } from "@/components/ui/spinner";
 import { ProtectedRoute } from "./ProtectedRoute";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 
@@ -17,11 +18,7 @@ function AdminGate({ children }: { children: ReactNode }) {
   const { isAdmin, loading } = useIsAdmin();
 
   if (loading) {
-    return (
-      <div className="flex min-h-[60vh] w-full items-center justify-center" aria-busy="true">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" aria-label="Checking access" />
-      </div>
-    );
+    return <PageLoader label="Checking access…" />;
   }
 
   if (!isAdmin) {
