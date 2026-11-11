@@ -611,6 +611,7 @@
       - the /road season cards were squeezed by their badge (`SeasonalOutlookTab.tsx`).
     - Now clean: every page at all four widths, and at 130% and 150% text.
     - Not covered yet: the pages behind sign-in (`/me`, `/messages`, `/host`, `/notifications`, `/saved`, `/admin`), and states that only appear with data (a planned trip, a live ride, open dialogs and sheets). These need a signed-in test account in the sweep, which fits P10.4's Playwright tests.
+    - Also in this PR: the co-pilot's "Draft my days" needed both dates, so a one-day trip with only a start date was refused. It now needs only the start date; without an end date, `ai-itinerary` sizes the trip from the route. The function was deployed and checked on the phone on 2026-11-11.
 - [ ] **P10.6 Staging Supabase project**, the custom domain, and branch protection on `main`.
 - [ ] **→ M2 Public Launch**
 
