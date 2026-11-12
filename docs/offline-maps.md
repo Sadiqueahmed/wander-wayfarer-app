@@ -55,7 +55,7 @@ Every other map in the app stays on Mapbox.
      ```json
      [
        {
-         "AllowedOrigins": ["https://tripweave.netlify.app", "https://localhost", "http://localhost:8080"],
+         "AllowedOrigins": ["https://ridgeloom.netlify.app", "https://localhost", "http://localhost:8080"],
          "AllowedMethods": ["GET", "HEAD"],
          "AllowedHeaders": ["range", "if-match"],
          "ExposeHeaders": ["etag"],

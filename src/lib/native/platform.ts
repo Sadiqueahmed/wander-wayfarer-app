@@ -4,7 +4,7 @@ import { Capacitor } from "@capacitor/core";
 export const isNative = (): boolean => Capacitor.isNativePlatform();
 
 /** The public website, for links that leave the phone (share, Tell home, invites, email). */
-export const PUBLIC_SITE_URL = (import.meta.env.VITE_PUBLIC_SITE_URL as string | undefined) || "https://tripweave.netlify.app";
+export const PUBLIC_SITE_URL = (import.meta.env.VITE_PUBLIC_SITE_URL as string | undefined) || "https://ridgeloom.netlify.app";
 
 /**
  * The origin to put in links other people open. On the website that's the page

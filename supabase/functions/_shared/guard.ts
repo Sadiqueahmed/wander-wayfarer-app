@@ -25,7 +25,8 @@
 import { createClient, type User } from "https://esm.sh/@supabase/supabase-js@2.56.0";
 
 const DEFAULT_ORIGINS = [
-  "https://tripweave.netlify.app", // production (Netlify site "tripweave")
+  "https://ridgeloom.netlify.app", // production (Netlify site "ridgeloom")
+  "https://tripweave.netlify.app", // old address; now a redirect site, kept while links move
   "https://wander-wayfarer-app.vercel.app",
   "http://localhost:8080",
   "http://localhost:5173",
@@ -33,10 +34,10 @@ const DEFAULT_ORIGINS = [
   "https://localhost", // Android app
   "http://localhost", // Android app (older Capacitor)
 ];
-// Netlify deploy previews / branch deploys ("deploy-preview-2--tripweave.netlify.app")
+// Netlify deploy previews / branch deploys ("deploy-preview-2--ridgeloom.netlify.app")
 // and Vercel previews of this project.
 const PREVIEW_ORIGIN =
-  /^https:\/\/([a-z0-9-]+--tripweave\.netlify\.app|wander-wayfarer-app-[a-z0-9-]+\.vercel\.app)$/;
+  /^https:\/\/([a-z0-9-]+--(?:ridgeloom|tripweave)\.netlify\.app|wander-wayfarer-app-[a-z0-9-]+\.vercel\.app)$/;
 
 const ALLOW_HEADERS = "authorization, x-client-info, apikey, content-type";
 

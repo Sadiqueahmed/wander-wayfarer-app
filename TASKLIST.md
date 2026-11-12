@@ -622,6 +622,11 @@
     - Supabase: update the auth email templates and site name, and the Google OAuth consent screen name.
     - Redeploy the edge functions.
   - **The logo** (parked) will be made for the new name.
+  - **Site address, 2026-11-12:** the Netlify site is renamed to `ridgeloom.netlify.app`.
+    - Edge functions allow the new origin (and its previews), and keep the old one.
+    - `PUBLIC_SITE_URL`, the OG tags, the README, the Play docs and the tests use the new address.
+    - `tools/tripweave-redirect/` is a tiny Netlify site, deployed as `tripweave`, that forwards every old link (`/t/...`, ride joins, watch links) to the same path on the new address.
+    - Owner: deploy the redirect site; set the Supabase Auth Site URL and Redirect URLs; add the new origin to the R2 CORS rule; redeploy the edge functions; rebuild the app.
 - [x] **P10.1 Legal pages:** privacy, terms, community guidelines, cookie notice. Done 2026-11-09 (done early: hosts and beta users need them before P5.7 and M1).
   - **`/privacy`, `/terms`, `/guidelines`** on one shared layout (`components/legal/LegalPage`, "On this page" list, numbered sections, links to the other two). Contact, date and request window live in `lib/legal.ts`. `/cookies` goes to `/privacy#cookies`.
   - **Privacy is written from what the app actually does** (checked in code and RLS): public profiles and posts, private trips and share-link fields, permit vault, enquiry logging and who sees it, host numbers, no ID copies for Verified host, per-day view counts, location (pin picker in the browser; with notifications on, last location stored and refreshed every 15 min for SOS alerts within 50 km; an active SOS is visible to signed-in users), AI tools sending text to Gemini (plus up to 8 saved trips for the signed-in assistant), the services used (Supabase, Netlify, Mapbox, Google, Facebook, Open-Meteo), no analytics or ad trackers, DPDP rights, 18+. No cookie banner: nothing non-essential is stored, and the page lists what is.
