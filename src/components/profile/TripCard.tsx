@@ -26,6 +26,8 @@ import {
   Upload,
   Loader2,
   Star,
+  Flag,
+  Undo2,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -100,6 +102,23 @@ const TripCard = ({ trip, variant, userId, onUpdate }: TripCardProps) => {
   const [showVibeRating, setShowVibeRating] = useState(false);
   const [vibeTargetUser, setVibeTargetUser] = useState<{ id: string; name: string } | null>(null);
   const [tripParticipants, setTripParticipants] = useState<{ user_id: string; full_name: string }[]>([]);
+  const [markingDone, setMarkingDone] = useState(false);
+
+  /** "We made it": a completed trip stamps the Passport (P8.2). */
+  const setDone = async (done: boolean) => {
+    setMarkingDone(true);
+    const { error } = await supabase
+      .from("trips")
+      .update({ status: done ? "completed" : "planned" })
+      .eq("id", trip.id);
+    setMarkingDone(false);
+    if (error) {
+      toast({ variant: "destructive", title: "Couldn't update the trip", description: error.message });
+      return;
+    }
+    toast({ title: done ? "Trip marked as done" : "Trip no longer marked as done", description: done ? "Its states are stamped in your Passport." : undefined });
+    onUpdate();
+  };
 
   const tripDays = (() => {
     if (!trip.start_date || !trip.end_date) return 1;
@@ -304,6 +323,12 @@ const TripCard = ({ trip, variant, userId, onUpdate }: TripCardProps) => {
               </Badge>
             </>
           )}
+          {(variant === "past" || variant === "active") && trip.status !== "completed" && (
+            <Button size="sm" className="gap-1.5" disabled={markingDone} onClick={() => setDone(true)}>
+              {markingDone ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Flag className="h-3.5 w-3.5" />}
+              We made it
+            </Button>
+          )}
           {variant === "past" && (
             <>
               <Button size="sm" variant="outline" asChild>
@@ -312,6 +337,12 @@ const TripCard = ({ trip, variant, userId, onUpdate }: TripCardProps) => {
                   View Trip
                 </a>
               </Button>
+              {trip.status === "completed" && (
+                <Button size="sm" variant="ghost" className="gap-1.5 text-muted-foreground" disabled={markingDone} onClick={() => setDone(false)}>
+                  <Undo2 className="h-3.5 w-3.5" />
+                  Not done
+                </Button>
+              )}
               <Button
                 size="sm"
                 variant="outline"

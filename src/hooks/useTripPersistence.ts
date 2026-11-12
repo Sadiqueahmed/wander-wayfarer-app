@@ -145,7 +145,7 @@ export function useTripPersistence(state: TripState) {
         fuel_price: state.tripData.fuelPrice || 110,
         total_distance: state.routeData.distance || 0,
         estimated_fuel_cost: state.calculateFuelCost(),
-        status: 'draft',
+        // No status here: saving must not undo "We made it" (P8.2). New trips start as drafts below.
         trip_data: {
           waypoints: state.waypoints.filter(
             wp => wp.lat !== 0 && wp.lng !== 0,
@@ -167,7 +167,7 @@ export function useTripPersistence(state: TripState) {
           });
       } else {
         // New trips start private; sharing is turned on from the Share dialog (P4.5).
-        savedTrip = await createTrip({ ...tripToSave, is_public: false });
+        savedTrip = await createTrip({ ...tripToSave, status: 'draft', is_public: false });
         savedKeyRef.current = keyAtSave;
         setCurrentTripId(savedTrip.id);
         setHasUnsavedChanges(contentKeyRef.current !== keyAtSave);

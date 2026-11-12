@@ -596,7 +596,16 @@
   - **Links:** `?tab=` maps old values (`expeditions`, `permits`, `rides`, `match`, `friends` …) onto the new sections (`src/lib/meTabs.ts`, tested). Settings panes are written to the URL, so links to them can be shared.
   - **Fixed:** the composer's SOS button pointed to `/me?tab=safety`, which doesn't exist. It now goes to `/road#sos`.
   - **Not included:** saved places and stays, because there's no table for them yet.
-- [ ] **P8.2 Real Passport:** stamps earned from completed trips and check-ins.
+- [x] **P8.2 Real Passport:** stamps earned from completed trips and check-ins. Done 2026-11-12 (trips only; see below).
+  - **How stamps are earned:** tap **We made it** on a past or active trip (`TripCard`). The trip becomes `completed`, and every Northeast state its stops are in gets a stamp dated from the trip's end date. **Not done** undoes it.
+  - **Place stamps:** any known place within 1 km of a stop gets a stamp, listed under its state with a link to the place.
+  - **State lookup:** the 8 OSM state boundaries (`src/data/neStates.ts`, rebuilt by `scripts/build-ne-states.cjs`, ODbL), checked with a point-in-polygon test on the device. They load as their own chunk (49 KB gzipped), only on the Passport.
+  - **Logic:** `src/lib/passport.ts`, tested: all 8 capitals land in the right state, Siliguri and Thimphu in none, plus the date and 1 km rules.
+  - **Nothing stored and no migration:** stamps are worked out on the device.
+  - **Removed:** the made-up checkpoints, stories and native-script seals.
+  - **Fixed:** saving a trip in the planner wrote `status: 'draft'` every time. It now sets draft only when the trip is created, so a completed trip stays completed (`useTripPersistence.ts`).
+  - **Not yet: GPS check-in stamps.** `live_checkins` locations are deleted when a ride ends, as the privacy page promises. Revisit with Ride Mode in the app, storing only the state and date, never coordinates.
+  - Not yet checked in a browser while signed in.
 - [ ] **P8.3 Contributor credit:** places added and confirmed.
 - [ ] **P8.4 Account deletion and data export.**
 
