@@ -78,7 +78,7 @@ const DENSITIES = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
     `<div style="width:1024px;height:500px;background:${AMBER};display:flex;align-items:center;gap:56px;padding:0 96px;box-sizing:border-box">
        ${mark(220, 0.6, "rgba(250,247,242,0.12)", "22%")}
        <div>
-         <div class="t" style="font-size:96px">TripWeave</div>
+         <div class="t" style="font-size:96px">Ridgeloom</div>
          <div style="font-family:Inter,sans-serif;font-weight:500;font-size:34px;color:${PAPER};opacity:.9;margin-top:18px">
            Ride Northeast India together
          </div>

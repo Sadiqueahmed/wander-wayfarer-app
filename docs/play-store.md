@@ -44,7 +44,7 @@ Keep this in step with `/privacy` (P10.1): Play compares the data-safety form wi
 
 **App name** (30 max):
 
-> TripWeave: Ride Northeast
+> Ridgeloom: Ride Northeast
 
 **Short description** (80 max):
 
@@ -52,7 +52,7 @@ Keep this in step with `/privacy` (P10.1): Play compares the data-safety form wi
 
 **Full description** (4,000 max):
 
-> TripWeave is a road-travel companion for Northeast India, made for riders and road trippers.
+> Ridgeloom is a road-travel companion for Northeast India, made for riders and road trippers.
 >
 > PLAN THE ROAD
 > • Plan a route with real distances and hill-road times, permits (ILP and PAP) and weather on the way
@@ -79,7 +79,7 @@ Keep this in step with `/privacy` (P10.1): Play compares the data-safety form wi
 > • Add places, road reports and stories; join clubs and rides
 > • No ads. Safety features are always free.
 >
-> In an emergency, call 112 first. TripWeave helps riders reach each other; it is not an emergency service.
+> In an emergency, call 112 first. Ridgeloom helps riders reach each other; it is not an emergency service.
 
 - **Category:** Travel & Local. **Tags:** Travel, Navigation, Maps.
 - **Contact email:** the `LEGAL_CONTACT_EMAIL` in `src/lib/legal.ts`. **Website:** <https://tripweave.netlify.app>.
@@ -146,17 +146,17 @@ Location is **not** collected in the background in Play's sense of "all the time
 
 - **Feature:** Ride together and Tell home.
 - **Description to paste:**
-  > During a group ride or a ride family are following, TripWeave keeps sharing the rider's latest position with the group and their family while the screen is off or another app (usually Google Maps for navigation) is in front. It starts only when the rider starts sharing in Ride Mode, shows an ongoing "sharing your location" notification with a Stop button the whole time, and stops when the ride ends or the rider taps Stop. Riders on mountain roads keep the screen off to save battery, and stopping updates would wrongly tell the group the rider has lost signal or fallen behind.
+  > During a group ride or a ride family are following, Ridgeloom keeps sharing the rider's latest position with the group and their family while the screen is off or another app (usually Google Maps for navigation) is in front. It starts only when the rider starts sharing in Ride Mode, shows an ongoing "sharing your location" notification with a Stop button the whole time, and stops when the ride ends or the rider taps Stop. Riders on mountain roads keep the screen off to save battery, and stopping updates would wrongly tell the group the rider has lost signal or fallen behind.
 - **User impact if deferred or interrupted:** the group and family lose the rider's position and get false "lost signal" alerts.
 
 **Video** (30–60 s, screen recording on a phone, upload to YouTube as unlisted and paste the link):
 
-1. Open TripWeave → Plan → open a saved trip → Ride Mode → **Ride together** → Start. Show the code and the group map.
+1. Open Ridgeloom → Plan → open a saved trip → Ride Mode → **Ride together** → Start. Show the code and the group map.
 2. Show Android's **"Sharing your location"** notification appearing.
 3. Turn the screen off for a few seconds, turn it on: the notification is still there.
 4. Switch to Google Maps (navigation hand-off), pull down the notification shade: the notification is still there.
 5. Tap **Stop sharing** in the notification: it disappears.
-6. Back in TripWeave, end the ride.
+6. Back in Ridgeloom, end the ride.
 
 ## 7. Closed testing (personal accounts: 12 testers, 14 days)
 

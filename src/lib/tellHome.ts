@@ -131,7 +131,7 @@ export function watchStatus(w: WatchData, now = Date.now()): WatchStatus {
 /** A text home with a map link. Works with no data, only SMS signal. */
 export function homeSmsBody(lat: number, lng: number, now = new Date()): string {
   const time = now.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
-  return `I'm here at ${time}: https://maps.google.com/?q=${lat.toFixed(5)},${lng.toFixed(5)} (sent from TripWeave)`;
+  return `I'm here at ${time}: https://maps.google.com/?q=${lat.toFixed(5)},${lng.toFixed(5)} (sent from Ridgeloom)`;
 }
 
 export const homeSmsHref = (lat: number, lng: number, now = new Date()) => `sms:?&body=${encodeURIComponent(homeSmsBody(lat, lng, now))}`;

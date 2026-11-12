@@ -15,8 +15,8 @@ export default defineConfig(({ mode }) => ({
       registerType: "autoUpdate",
       includeAssets: ["favicon.ico", "icons/apple-touch-icon.png", "robots.txt"],
       manifest: {
-        name: "TripWeave — Northeast India Travel Planner",
-        short_name: "TripWeave",
+        name: "Ridgeloom — Northeast India Travel Planner",
+        short_name: "Ridgeloom",
         description: "Plan your Northeast India road trip: routes, permits, local homestays and road conditions. Works offline.",
         theme_color: "#FAF7F2",
         background_color: "#FAF7F2",

@@ -1,5 +1,5 @@
 ## Goal
-Turn TripWeave into a fully real-time, production-grade application: every social, planning, safety, and vendor surface updates live; offline gaps are healed; flaky paths are hardened.
+Turn Ridgeloom into a fully real-time, production-grade application: every social, planning, safety, and vendor surface updates live; offline gaps are healed; flaky paths are hardened.
 
 ## Current state (audit)
 - Realtime already enabled on: `profiles`, `stories`, `post_reactions`, `post_poll_votes`, SOS chat, trip presence.

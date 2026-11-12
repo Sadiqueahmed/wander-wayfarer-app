@@ -303,7 +303,7 @@ const TransportRentals = () => {
                 {!chosenAgency
                   ? "Pick an agency to message them."
                   : agencyWhatsApp
-                  ? "You'll chat with the agency directly. TripWeave takes no commission."
+                  ? "You'll chat with the agency directly. Ridgeloom takes no commission."
                   : "This agency has no WhatsApp number listed. Call them from their card instead."}
               </p>
             </div>

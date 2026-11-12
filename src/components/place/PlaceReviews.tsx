@@ -118,7 +118,7 @@ function ReviewItem({
   onEdit?: () => void;
   onDelete?: () => void;
 }) {
-  const name = review.author?.full_name?.trim() || "TripWeave rider";
+  const name = review.author?.full_name?.trim() || "Ridgeloom rider";
   const visited = visitedLabel(review.visited_on);
   const posted = new Date(review.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
   return (

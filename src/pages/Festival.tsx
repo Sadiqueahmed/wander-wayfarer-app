@@ -80,7 +80,7 @@ const Festival = () => {
   } else if (!festival) {
     content = (
       <div className="mx-auto max-w-xl px-4 py-16">
-        <SEO title="Festival not found — TripWeave" description="We couldn't find that festival." />
+        <SEO title="Festival not found — Ridgeloom" description="We couldn't find that festival." />
         <h1 className="sr-only">Festival not found</h1>
         <EmptyState
           icon={CalendarX}

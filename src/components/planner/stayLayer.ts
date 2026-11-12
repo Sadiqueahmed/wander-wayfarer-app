@@ -8,6 +8,7 @@ import { EARTH } from "@/lib/palette";
 import type { FeatureCollection, Point } from "geojson";
 import { NETWORK_LABELS, stayLabel, type Stay, type NetworkReliability } from "@/types/stay";
 
+// Map ids keep the old name (TripWeave); they are internal and never shown.
 export const STAY_SOURCE_ID = "tripweave-stays";
 const CLUSTER_LAYER = "tripweave-stay-clusters";
 const COUNT_LAYER = "tripweave-stay-cluster-count";

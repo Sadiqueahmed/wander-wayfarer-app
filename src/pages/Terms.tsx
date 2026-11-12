@@ -1,4 +1,4 @@
-/** /terms (P10.1): the rules for using TripWeave, in plain words. */
+/** /terms (P10.1): the rules for using Ridgeloom, in plain words. */
 import { Link } from "react-router-dom";
 import LegalPage, { type LegalSection } from "@/components/legal/LegalPage";
 import { LEGAL_CONTACT_EMAIL } from "@/lib/legal";
@@ -8,11 +8,11 @@ const mail = <a href={`mailto:${LEGAL_CONTACT_EMAIL}`}>{LEGAL_CONTACT_EMAIL}</a>
 const sections: LegalSection[] = [
   {
     id: "what",
-    title: "What TripWeave is",
+    title: "What Ridgeloom is",
     body: (
       <>
         <p>
-          TripWeave helps people plan road trips in Northeast India: places, routes, permits, road reports, and stays
+          Ridgeloom helps people plan road trips in Northeast India: places, routes, permits, road reports, and stays
           and rentals run by local hosts. By using the site you agree to these terms and our{" "}
           <Link to="/privacy">privacy page</Link>.
         </p>
@@ -38,7 +38,7 @@ const sections: LegalSection[] = [
   },
   {
     id: "information",
-    title: "Information on TripWeave",
+    title: "Information on Ridgeloom",
     body: (
       <>
         <p>
@@ -63,7 +63,7 @@ const sections: LegalSection[] = [
     body: (
       <>
         <p>
-          <strong>In an emergency, call 112 first.</strong> TripWeave's SOS alerts the riders in your group ride, then
+          <strong>In an emergency, call 112 first.</strong> Ridgeloom's SOS alerts the riders in your group ride, then
           other riders nearby who have turned on notifications. It depends on mobile signal and on someone being close
           enough to help, and nobody is obliged to respond.
         </p>
@@ -102,7 +102,7 @@ const sections: LegalSection[] = [
         <ul>
           <li>You keep ownership of what you post: places, photos, reviews, guides, posts and road reports.</li>
           <li>
-            You allow TripWeave to show, store, resize and share it on TripWeave and in link previews, for as long as
+            You allow Ridgeloom to show, store, resize and share it on Ridgeloom and in link previews, for as long as
             it is on the site. Places you added may stay without your name after you leave (see{" "}
             <Link to="/privacy#retention">Privacy</Link>).
           </li>
@@ -125,7 +125,7 @@ const sections: LegalSection[] = [
         <li>Follow local laws, including any homestay or tourism registration your state needs.</li>
         <li>Don't post or ask for fake reviews, and don't review your own place.</li>
         <li>
-          Listing on TripWeave is free. If we add paid extras later, they will be optional and explained before you pay.
+          Listing on Ridgeloom is free. If we add paid extras later, they will be optional and explained before you pay.
         </li>
       </ul>
     ),
@@ -139,7 +139,7 @@ const sections: LegalSection[] = [
           We may suspend or close accounts that break these terms or the community guidelines, put others at risk, or
           misuse the site (spam, scraping, attacks). Where it is safe to, we will tell you why.
         </p>
-        <p>You can stop using TripWeave at any time and ask us to delete your account at {mail}.</p>
+        <p>You can stop using Ridgeloom at any time and ask us to delete your account at {mail}.</p>
       </>
     ),
   },
@@ -149,7 +149,7 @@ const sections: LegalSection[] = [
     body: (
       <>
         <p>
-          We work to keep TripWeave accurate and running, but we provide it "as is". As far as the law allows, we are
+          We work to keep Ridgeloom accurate and running, but we provide it "as is". As far as the law allows, we are
           not responsible for:
         </p>
         <ul>
@@ -185,8 +185,8 @@ const Terms = () => (
     path="/terms"
     title="Terms"
     seoTitle="Terms of use"
-    description="The rules for using TripWeave: accounts, information on the site, SOS, what you post, listing a place, and complaints."
-    intro="The rules for using TripWeave. Short version: be honest, check conditions before you ride, and deal with hosts directly."
+    description="The rules for using Ridgeloom: accounts, information on the site, SOS, what you post, listing a place, and complaints."
+    intro="The rules for using Ridgeloom. Short version: be honest, check conditions before you ride, and deal with hosts directly."
     sections={sections}
   />
 );

@@ -75,7 +75,7 @@ const StayListing = () => {
   } else if (!stay) {
     content = (
       <div className="mx-auto max-w-xl px-4 py-16">
-        <SEO title="Listing not found — TripWeave" description="We couldn't find that stay or rental." />
+        <SEO title="Listing not found — Ridgeloom" description="We couldn't find that stay or rental." />
         <h1 className="sr-only">Listing not found</h1>
         <EmptyState
           icon={MapPinOff}
@@ -168,7 +168,7 @@ function ListingView({ stay }: { stay: Stay }) {
     <>
       <SEO
         title={`${stay.name}, ${where} — ${kind}`}
-        description={stay.description || `${kind} in ${where}. Contact the host directly on TripWeave, with no booking platform and no commission.`}
+        description={stay.description || `${kind} in ${where}. Contact the host directly on Ridgeloom, with no booking platform and no commission.`}
         canonical={canonical}
         image={stay.image_url ?? undefined}
         type="article"
@@ -415,7 +415,7 @@ function ListingView({ stay }: { stay: Stay }) {
           {trust === "verified" && (
             <p className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
               <BadgeCheck className="mt-px h-3.5 w-3.5 shrink-0 text-forest" aria-hidden="true" />
-              Verified means the TripWeave team reviewed this listing. Prices, {isRental ? "vehicles" : "rooms"} and hours change, so confirm when you get in touch.
+              Verified means the Ridgeloom team reviewed this listing. Prices, {isRental ? "vehicles" : "rooms"} and hours change, so confirm when you get in touch.
             </p>
           )}
         </aside>

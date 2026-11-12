@@ -65,9 +65,9 @@ const WatchRide = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <SEO title={w ? `Where ${w.name} is — TripWeave` : "Tell home — TripWeave"} description="A private link to follow a rider's trip." noindex />
+      <SEO title={w ? `Where ${w.name} is — Ridgeloom` : "Tell home — Ridgeloom"} description="A private link to follow a rider's trip." noindex />
       <header className="border-b border-border px-4 py-3">
-        <p className="mx-auto max-w-xl font-display text-lg font-semibold text-foreground">TripWeave</p>
+        <p className="mx-auto max-w-xl font-display text-lg font-semibold text-foreground">Ridgeloom</p>
       </header>
 
       <div className="mx-auto max-w-xl space-y-4 px-4 py-5" data-watch>

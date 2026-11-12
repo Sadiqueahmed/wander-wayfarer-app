@@ -1,6 +1,6 @@
-# TripWeave Native Shell (Capacitor 8)
+# Ridgeloom Native Shell (Capacitor 8)
 
-Config: `capacitor.config.ts` — App ID `com.tripweave.app`, name `TripWeave`, web assets `dist/`.
+Config: `capacitor.config.ts` — App ID `com.ridgeloom.app`, name `Ridgeloom`, web assets `dist/`.
 Installed plugins: `@capacitor/geolocation`, `@capacitor/camera`, `@capacitor/network`, `@capacitor/haptics`, `@capacitor/push-notifications`, `@capacitor-community/keep-awake`.
 
 The Android project (`android/`) is in the repo (P11.1) with its permissions set. iOS isn't set up (the app is Android first).
@@ -34,7 +34,7 @@ Also in the app:
 - Photo inputs (`<input type="file">`) open the camera or the system photo picker through Capacitor's WebView, so the Camera plugin isn't called from code yet.
 
 ## Sharing with the screen off (P11.2)
-During a live ride (Ride together, which also feeds Tell home), Ride Mode in the app gets its fixes from `RideLocationService`, a foreground service of type `location` in `android/app/src/main/java/com/tripweave/app/ridelocation/`. The web app still decides what the group gets (`useLivePublisher`).
+During a live ride (Ride together, which also feeds Tell home), Ride Mode in the app gets its fixes from `RideLocationService`, a foreground service of type `location` in `android/app/src/main/java/com/ridgeloom/app/ridelocation/`. The web app still decides what the group gets (`useLivePublisher`).
 - **No background location permission.** The service is only started while Ride Mode is on screen, so Android keeps "while in use" location after the rider turns the screen off or opens Google Maps. The manifest has `FOREGROUND_SERVICE_LOCATION` and `POST_NOTIFICATIONS`, not `ACCESS_BACKGROUND_LOCATION`.
 - **The notification** ("Sharing your location with your group", channel "Live ride sharing", silent) is there the whole time. Tapping it opens the app; **Stop sharing** stops the service, and Ride Mode then says so and offers "Share with the screen off" again. Without the notification permission (Android 13+), sharing still works; the notification just isn't shown in the shade.
 - **It stops** when the ride ends or the rider leaves, when Ride Mode closes, and when the app is swiped away (nothing would be left to send the positions).
@@ -67,7 +67,9 @@ The app gets pushes through Firebase Cloud Messaging (FCM). The website keeps it
 **Stored:** `push_devices` (token, user, platform, rough location rounded to ~1 km for "SOS nearby"), at most 5 phones per account, deleted with the account; tokens Google reports as gone are deleted when a send fails. Users can't read or write it directly, only through `register_push_device` / `unregister_push_device`.
 
 ### Setting up Firebase (once)
-1. In the [Firebase console](https://console.firebase.google.com/), create a project (Analytics not needed), then **Add app → Android** with the package name `com.tripweave.app`.
+**After the rename to Ridgeloom (2026-11-12):** the app id changed from `com.tripweave.app` to `com.ridgeloom.app`, so push stops working until the Firebase file matches it. In the existing project (`tripweave-d5de6`), choose **Add app → Android**, use the package name `com.ridgeloom.app`, then download the new `google-services.json` into `android/app/` to replace the old one. The `FCM_SERVICE_ACCOUNT` secret stays as it is, because it belongs to the project, not the app.
+
+1. In the [Firebase console](https://console.firebase.google.com/), create a project (Analytics not needed), then **Add app → Android** with the package name `com.ridgeloom.app`.
 2. Download `google-services.json` into `android/app/`. It's git-ignored, so each machine that builds the app needs its own copy. Without it the app builds and runs, with push turned off (the `PushSetup` plugin tells the web app, because the push plugin crashes the app without Firebase).
 3. **Project settings → Service accounts → Generate new private key.** Store the whole JSON as one Supabase secret:
    `npx supabase secrets set FCM_SERVICE_ACCOUNT="$(cat ~/Downloads/<key>.json)"`
@@ -86,15 +88,15 @@ npm run cap:android    # open in Android Studio
 ### iOS — `ios/App/App/Info.plist` (for when iOS is added: `npx cap add ios`)
 ```xml
 <key>NSLocationWhenInUseUsageDescription</key>
-<string>TripWeave uses your location to show your position on the route and nearby fuel, stays and help.</string>
+<string>Ridgeloom uses your location to show your position on the route and nearby fuel, stays and help.</string>
 <key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-<string>TripWeave uses your location to keep your convoy and SOS position up to date on the road.</string>
+<string>Ridgeloom uses your location to keep your convoy and SOS position up to date on the road.</string>
 <key>NSCameraUsageDescription</key>
-<string>TripWeave uses the camera to scan permits and capture road and trip photos.</string>
+<string>Ridgeloom uses the camera to scan permits and capture road and trip photos.</string>
 <key>NSPhotoLibraryUsageDescription</key>
-<string>TripWeave lets you attach photos from your library to trips and community posts.</string>
+<string>Ridgeloom lets you attach photos from your library to trips and community posts.</string>
 <key>NSPhotoLibraryAddUsageDescription</key>
-<string>TripWeave saves trip photos and permit cards to your library.</string>
+<string>Ridgeloom saves trip photos and permit cards to your library.</string>
 ```
 Network and Haptics need no iOS permission strings.
 

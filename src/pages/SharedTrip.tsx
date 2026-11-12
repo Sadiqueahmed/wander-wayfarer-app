@@ -90,7 +90,7 @@ const SharedTrip = () => {
   } else if (!trip) {
     content = (
       <div className="mx-auto max-w-xl px-4 py-16">
-        <SEO title="Trip not shared — TripWeave" description="This trip isn't shared." />
+        <SEO title="Trip not shared — Ridgeloom" description="This trip isn't shared." />
         <h1 className="sr-only">{isError ? "Couldn't load this trip" : "This trip isn't shared"}</h1>
         <EmptyState
           icon={Link2Off}
@@ -186,7 +186,7 @@ function TripView({ trip }: { trip: Shared }) {
             <span>
               Shared by{" "}
               <Link to={`/user/${trip.author.id}`} className="font-medium text-foreground hover:underline">
-                {mine ? "you" : trip.author.name || "a TripWeave rider"}
+                {mine ? "you" : trip.author.name || "a Ridgeloom rider"}
               </Link>
             </span>
           </p>

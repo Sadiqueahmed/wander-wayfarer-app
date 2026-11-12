@@ -42,7 +42,7 @@ describe("gpx text helpers", () => {
   });
   it("gpxFilename makes a safe ASCII slug", () => {
     expect(gpxFilename("Dzükou Valley: Day 1!")).toBe("dzukou-valley-day-1.gpx");
-    expect(gpxFilename("   ")).toBe("tripweave-route.gpx");
+    expect(gpxFilename("   ")).toBe("ridgeloom-route.gpx");
     expect(gpxFilename("x".repeat(100))).toBe(`${"x".repeat(60)}.gpx`);
   });
 });

@@ -1,4 +1,4 @@
-// Streams the in-app TripWeave Guide from the `assistant-chat` edge function.
+// Streams the in-app Ridgeloom Guide from the `assistant-chat` edge function.
 
 import { readResponsesStream, readErrorMessage } from './sseToolStream';
 import { AuthRequiredError } from './aiAuth';

@@ -185,7 +185,7 @@ const SearchDialog = ({ open, onOpenChange }: SearchDialogProps) => {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="top-[12vh] max-w-lg translate-y-0 gap-0 overflow-hidden p-0 [&>button]:hidden">
-        <DialogTitle className="sr-only">Search TripWeave</DialogTitle>
+        <DialogTitle className="sr-only">Search Ridgeloom</DialogTitle>
         <div className="flex items-center gap-2 border-b border-border px-4">
           <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           <input

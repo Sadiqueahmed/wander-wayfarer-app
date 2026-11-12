@@ -117,7 +117,7 @@ const Story = () => {
     );
   }
 
-  const author = story.author?.full_name?.trim() || "TripWeave traveller";
+  const author = story.author?.full_name?.trim() || "Ridgeloom traveller";
   const eyebrow = [story.state, categoryLabel(story.category)].filter(Boolean).join(" · ");
 
   return (

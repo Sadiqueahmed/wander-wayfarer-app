@@ -6,6 +6,7 @@
 import type { OfflinePack, OfflinePackSummary } from "./pack";
 import type { RideData } from "./rideData";
 
+// Kept from the old name (TripWeave): renaming the database would wipe trips saved offline.
 const DB_NAME = "tripweave-offline";
 // 2: adds "ride" (Ride Mode data saved for a trip, P7.5), keyed by the pack id.
 // 3: adds "tiles" (map tiles, shared between saved maps) and "maps" (one record per saved map), P11.4.

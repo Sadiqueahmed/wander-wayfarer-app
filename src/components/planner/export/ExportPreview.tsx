@@ -86,7 +86,7 @@ const ExportPreview = ({ model, editingField, onEdit, onTitleChange, onDescChang
       <div className="relative z-10">
         <div className="flex items-center gap-2 mb-4">
           <Globe className="h-8 w-8 text-white drop-shadow" />
-          <span className="text-lg font-bold tracking-wide">TripWeave</span>
+          <span className="text-lg font-bold tracking-wide">Ridgeloom</span>
         </div>
         <EditableText field="title" editing={editingField} onEdit={onEdit} value={title} onChange={onTitleChange} className="text-2xl sm:text-3xl font-bold text-white leading-tight" />
         <div className="flex flex-wrap items-center gap-3 mt-3 text-sm opacity-90">
@@ -433,11 +433,11 @@ const ExportPreview = ({ model, editingField, onEdit, onTitleChange, onDescChang
           <div className="flex items-center gap-2">
             <Globe className="h-7 w-7 text-primary" />
             <div>
-              <p className="text-xs font-bold text-foreground">TripWeave</p>
+              <p className="text-xs font-bold text-foreground">Ridgeloom</p>
               <p className="text-[10px] text-muted-foreground">Your Northeast India Travel Companion</p>
             </div>
           </div>
-          <p className="text-[10px] text-muted-foreground">tripweave.app</p>
+          <p className="text-[10px] text-muted-foreground">ridgeloom.in</p>
         </div>
       </div>
     </div>

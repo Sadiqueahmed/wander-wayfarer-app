@@ -294,8 +294,8 @@ const CommunityDetail = () => {
   return (
     <div className="min-h-screen bg-background">
       <SEO
-        title={`${club.name}: ${meta} on TripWeave`}
-        description={club.description || `${club.name}, a ${clubKindLabel(club.community_type).toLowerCase()} in the TripWeave community.`}
+        title={`${club.name}: ${meta} on Ridgeloom`}
+        description={club.description || `${club.name}, a ${clubKindLabel(club.community_type).toLowerCase()} in the Ridgeloom community.`}
       />
       <Header />
 

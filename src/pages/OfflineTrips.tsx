@@ -331,7 +331,7 @@ const OfflineTrips = () => {
 
   return (
     <div className="min-h-screen" style={{ background: "hsl(var(--background))" }}>
-      <SEO title="Offline trips — TripWeave" description="Trips saved to this device for use without signal." />
+      <SEO title="Offline trips — Ridgeloom" description="Trips saved to this device for use without signal." />
       <Header />
       <div className="mx-auto max-w-2xl px-4 pt-24 pb-10 space-y-5">
         <div className="flex items-center justify-between gap-3">

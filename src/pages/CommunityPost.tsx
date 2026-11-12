@@ -22,8 +22,8 @@ const CommunityPost = () => {
   return (
     <div className="min-h-screen bg-background">
       <SEO
-        title={post ? `${author} on TripWeave Community` : "Post — TripWeave"}
-        description={post ? post.content.slice(0, 150) : "A post from the TripWeave community."}
+        title={post ? `${author} on Ridgeloom Community` : "Post — Ridgeloom"}
+        description={post ? post.content.slice(0, 150) : "A post from the Ridgeloom community."}
         canonical={id ? `/community/post/${id}` : undefined}
       />
       <Header />

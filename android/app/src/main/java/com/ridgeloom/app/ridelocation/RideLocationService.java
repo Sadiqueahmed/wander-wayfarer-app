@@ -1,4 +1,4 @@
-package com.tripweave.app.ridelocation;
+package com.ridgeloom.app.ridelocation;
 
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -27,8 +27,8 @@ import com.google.android.gms.location.LocationResult;
 import com.google.android.gms.location.LocationServices;
 import com.google.android.gms.location.Priority;
 
-import com.tripweave.app.MainActivity;
-import com.tripweave.app.R;
+import com.ridgeloom.app.MainActivity;
+import com.ridgeloom.app.R;
 
 /**
  * Keeps the rider's location coming while the screen is off or another app
@@ -44,11 +44,11 @@ import com.tripweave.app.R;
  */
 public class RideLocationService extends Service {
 
-    static final String ACTION_START = "com.tripweave.app.ridelocation.START";
-    static final String ACTION_UPDATE = "com.tripweave.app.ridelocation.UPDATE";
-    static final String ACTION_STOP = "com.tripweave.app.ridelocation.STOP";
+    static final String ACTION_START = "com.ridgeloom.app.ridelocation.START";
+    static final String ACTION_UPDATE = "com.ridgeloom.app.ridelocation.UPDATE";
+    static final String ACTION_STOP = "com.ridgeloom.app.ridelocation.STOP";
     /** The "Stop sharing" button on the notification. */
-    static final String ACTION_STOP_BY_USER = "com.tripweave.app.ridelocation.STOP_BY_USER";
+    static final String ACTION_STOP_BY_USER = "com.ridgeloom.app.ridelocation.STOP_BY_USER";
 
     static final String EXTRA_TITLE = "title";
     static final String EXTRA_TEXT = "text";

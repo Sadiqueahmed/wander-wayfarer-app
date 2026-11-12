@@ -13,7 +13,7 @@ const FeaturedStays = () => {
       id="featured-stays"
       eyebrow="Stays"
       title="Stay with local hosts"
-      description="Homestays run by families in the villages you ride through. You contact the host directly, and TripWeave takes no commission."
+      description="Homestays run by families in the villages you ride through. You contact the host directly, and Ridgeloom takes no commission."
       link={{ to: "/stays", label: "All stays" }}
     >
       {isLoading ? (

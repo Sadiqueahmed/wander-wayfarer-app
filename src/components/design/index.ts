@@ -1,5 +1,5 @@
 /**
- * TripWeave design system (P2.2). Token-only, presentational components:
+ * Ridgeloom design system (P2.2). Token-only, presentational components:
  * no data fetching, no inline colours. Import from "@/components/design".
  */
 export { default as PageHeader, type PageHeaderProps } from "./PageHeader";

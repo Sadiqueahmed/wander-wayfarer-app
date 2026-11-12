@@ -66,6 +66,6 @@ describe("buildGpx", () => {
     const small = buildGpx({ name: "", stops: [stops[0]], track: [] });
     expect(small).not.toContain("<rte>");
     expect(small).not.toContain("<trk>");
-    expect(small).toContain("<name>TripWeave route</name>");
+    expect(small).toContain("<name>Ridgeloom route</name>");
   });
 });

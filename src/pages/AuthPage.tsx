@@ -187,7 +187,7 @@ const AuthPage = () => {
           }, { onConflict: 'user_id' });
 
         if (profileError) {
-          console.warn('[TripWeave] Could not auto-create profile:', profileError.message);
+          console.warn('[Ridgeloom] Could not auto-create profile:', profileError.message);
         }
       }
 
@@ -308,7 +308,7 @@ const AuthPage = () => {
                 <div className="flex items-center justify-center space-x-2 mb-4">
                   <Globe className="h-8 w-8 text-primary" />
                   <span className="text-2xl font-bold text-primary">
-                    TripWeave
+                    Ridgeloom
                   </span>
                 </div>
                 <h1 className="text-2xl font-bold font-display mb-2">Welcome Back</h1>

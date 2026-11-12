@@ -1,4 +1,4 @@
-package com.tripweave.app.push;
+package com.ridgeloom.app.push;
 
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;

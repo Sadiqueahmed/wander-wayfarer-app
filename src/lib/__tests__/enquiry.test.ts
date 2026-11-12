@@ -41,13 +41,13 @@ describe("dates", () => {
 describe("enquiryMessage", () => {
   it("writes a stay enquiry with dates, nights, guests and the reference", () => {
     const m = enquiryMessage(homestay, { start: "2026-11-12", end: "2026-11-14", guests: 2, note: " Two riders " }, "TW-ABCDEFGH");
-    expect(m).toContain("Hi, I found Riverside Bamboo Hut on TripWeave");
+    expect(m).toContain("Hi, I found Riverside Bamboo Hut on Ridgeloom");
     expect(m).toContain("Check-in: 12 Nov 2026");
     expect(m).toContain("(2 nights)");
     expect(m).toContain("Guests: 2");
     expect(m).toContain("\nTwo riders\n");
     expect(m).toContain("Do you have a room free?");
-    expect(m.endsWith("(TripWeave ref TW-ABCDEFGH)")).toBe(true);
+    expect(m.endsWith("(Ridgeloom ref TW-ABCDEFGH)")).toBe(true);
   });
   it("writes a rental enquiry", () => {
     const m = enquiryMessage(rental, { start: "2026-11-12", destination: "Tawang", driveMode: "with-driver" });
@@ -60,7 +60,7 @@ describe("enquiryMessage", () => {
   });
   it("keeps a bare enquiry short", () => {
     expect(enquiryMessage(homestay)).toBe(
-      "Hi, I found Riverside Bamboo Hut on TripWeave and would like to stay.\n\nDo you have a room free?",
+      "Hi, I found Riverside Bamboo Hut on Ridgeloom and would like to stay.\n\nDo you have a room free?",
     );
   });
 });

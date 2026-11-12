@@ -252,7 +252,7 @@ const InRide = ({ rideId, userId, fix, online, tracking }: { rideId: string; use
 
   const share = async () => {
     const url = joinLink(r.joinCode);
-    const text = `Ride with me on TripWeave: ${r.title}. Join with code ${r.joinCode}`;
+    const text = `Ride with me on Ridgeloom: ${r.title}. Join with code ${r.joinCode}`;
     try {
       if (navigator.share) {
         await navigator.share({ title: r.title, text, url });

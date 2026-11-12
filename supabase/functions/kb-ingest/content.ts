@@ -1,4 +1,4 @@
-// Static help articles for the TripWeave in-app guide.
+// Static help articles for the Ridgeloom in-app guide.
 // Each article is embedded and retrieved by the `assistant-chat` function.
 
 export interface HelpArticle {
@@ -11,9 +11,9 @@ export interface HelpArticle {
 export const HELP_ARTICLES: HelpArticle[] = [
   {
     id: 'overview',
-    title: 'What TripWeave does',
+    title: 'What Ridgeloom does',
     url: '/',
-    body: `TripWeave is a road-trip planner built specifically for Northeast India — Assam, Meghalaya, Arunachal Pradesh, Nagaland, Manipur, Mizoram, Tripura and Sikkim.
+    body: `Ridgeloom is a road-trip planner built specifically for Northeast India — Assam, Meghalaya, Arunachal Pradesh, Nagaland, Manipur, Mizoram, Tripura and Sikkim.
 
 Main areas of the app:
 - Home (/) — search a destination and start a trip.
@@ -113,13 +113,13 @@ The Union Helper explains local taxi-union rules that apply on some Northeast ro
     url: '/permits',
     body: `Arunachal Pradesh, Nagaland, Mizoram and Manipur require an Inner Line Permit (ILP) for Indian visitors from other states; foreign nationals follow separate rules. Apply online on the state portal before you travel and carry a printed copy plus photo ID.
 
-In TripWeave:
+In Ridgeloom:
 - The Permits page (/permits) starts with "Which permits does my trip need?". Pick the states on your trip and whether you are Indian or a foreign national, and it lists each permit with its fee, how long it's valid, what to have ready (photo, ID, phone number) and a button to the official portal. States that need nothing are listed as "No permit".
 - Below that, "My permits" is your own checklist (sign in): add a permit, mark "I've applied" and "I've got it" (enter the valid-until date printed on it). It warns you when your trip is a week away and a permit isn't sorted, and when a permit is about to run out. The same checklist is in your Profile under Documents & permits.
 - The Permits page also has the ILP check gates map with the official Arunachal Pradesh gates and Nagaland entry checkposts, searchable by gate or district.
 - The planner warns you when your route enters a permit state; "What to apply for and how" opens the Permits page with those states already picked.
 - Your Profile has a Document Vault for keeping ID and permit copies privately.
-- TripWeave doesn't fill in or submit permit applications. Every state takes them on its own official portal.
+- Ridgeloom doesn't fill in or submit permit applications. Every state takes them on its own official portal.
 - Each state has a guide at /explore/state/<state> with its permit rules, links to the official portal and the sources we checked.`,
   },
   {
@@ -165,7 +165,7 @@ SOS sends an alert with your location to travellers within about 50 km and opens
 
 Each place has its own page at /explore/<name>, for example /explore/tawang-monastery, with photos, quick facts, a map pin, nearby places within about 100 km, places in the same state, a "Plan a trip here" button and reviews. Signed-in travellers can leave one star-rated review per place and edit or delete it later; a place's rating comes only from these reviews.
 
-Anyone signed in can add a missing place at /explore/add (also reachable from the "Add a place" button on Explore, or from search when nothing matches). Find it by search, tap the map or use your current location, then give a name, type, state and a short description. Phone numbers are not allowed; homestays go through Stays. A new place shows straight away, labelled "Community-added, unverified", with a blue pin on the map. It becomes verified when 3 other riders press "I've been here, it's real" on its page, or when the TripWeave team checks it. Each rider can add up to 5 places a day.`,
+Anyone signed in can add a missing place at /explore/add (also reachable from the "Add a place" button on Explore, or from search when nothing matches). Find it by search, tap the map or use your current location, then give a name, type, state and a short description. Phone numbers are not allowed; homestays go through Stays. A new place shows straight away, labelled "Community-added, unverified", with a blue pin on the map. It becomes verified when 3 other riders press "I've been here, it's real" on its page, or when the Ridgeloom team checks it. Each rider can add up to 5 places a day.`,
   },
   {
     id: 'festivals',
@@ -189,7 +189,7 @@ Signed-in travellers write at /stories/write: title, summary, a cover photo they
     id: 'community',
     title: 'Community: feed, groups and events',
     url: '/community',
-    body: `Community (/community) is the social side of TripWeave: a chronological feed with photos, videos, moods, locations and polls; hashtags you can tap to filter; reactions and threaded comments; 24-hour moments (photos that expire); and a "new posts" pill when fresh posts arrive.
+    body: `Community (/community) is the social side of Ridgeloom: a chronological feed with photos, videos, moods, locations and polls; hashtags you can tap to filter; reactions and threaded comments; 24-hour moments (photos that expire); and a "new posts" pill when fresh posts arrive.
 
 There are also groups and topic rooms, an events calendar with RSVPs, and Bikerhood for organising rides. Friend requests, presence dots and the notification bell keep track of activity.`,
   },
@@ -207,7 +207,7 @@ Verified Traveler status is awarded automatically after three completed trips. A
     url: '/auth',
     body: `Create an account or sign in at /auth with email and password; a reset link is available if you forget it. Signing in is needed to save trips, post in the community, message friends, store documents and get notifications.
 
-Push notifications cover friend requests, replies, mentions and nearby SOS alerts, and need permission from the browser. TripWeave also installs as an app on a phone home screen, and cached pages keep working with a weak connection.`,
+Push notifications cover friend requests, replies, mentions and nearby SOS alerts, and need permission from the browser. Ridgeloom also installs as an app on a phone home screen, and cached pages keep working with a weak connection.`,
   },
   {
     id: 'shortcuts',

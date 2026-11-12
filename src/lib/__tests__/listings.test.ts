@@ -81,7 +81,7 @@ describe("listing types", () => {
     const allowed = sql.match(/stays_listing_type_check CHECK \(listing_type IN \(\s*([^)]*)\)/)![1];
     expect(allowed.match(/'([a-z_]+)'/g)!.map((s) => s.slice(1, -1))).toEqual(Object.keys(LISTING_TYPES));
   });
-  it("seeds no TripWeave middleman number", () => {
+  it("seeds no Ridgeloom middleman number", () => {
     const sql = readFileSync("supabase/migrations/20261108170000_listing_types.sql", "utf8");
     expect(sql).not.toMatch(/98765\s?43210/);
   });

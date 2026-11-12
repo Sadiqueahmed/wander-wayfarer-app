@@ -13,7 +13,7 @@ export const isMapboxConfigured = MAPBOX_TOKEN.startsWith('pk.');
 
 if (!isMapboxConfigured) {
   console.warn(
-    '[TripWeave] VITE_MAPBOX_TOKEN is missing or not a public (pk.) token. ' +
+    '[Ridgeloom] VITE_MAPBOX_TOKEN is missing or not a public (pk.) token. ' +
       'Maps, search and routing will be unavailable.',
   );
 }

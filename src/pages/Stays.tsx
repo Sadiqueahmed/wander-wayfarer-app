@@ -160,7 +160,7 @@ const Stays = () => {
   return (
     <div className="min-h-screen bg-background">
       <SEO
-        title="Northeast homestays, campsites and bike rentals — TripWeave"
+        title="Northeast homestays, campsites and bike rentals — Ridgeloom"
         description="Family homestays, bamboo huts, campsites and guesthouses across Northeast India, plus bike and car rentals. Contact hosts directly, with no booking platform and no commission."
       />
       <Header />

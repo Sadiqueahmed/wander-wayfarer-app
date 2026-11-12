@@ -13,7 +13,7 @@ const placeImage = (p: ExplorePlace) => {
 };
 
 /**
- * Hand-picked places: a PlaceCard when the place is on TripWeave, otherwise a
+ * Hand-picked places: a PlaceCard when the place is on Ridgeloom, otherwise a
  * plain card offering to add it.
  */
 const MustSeeGrid = ({ items, bySlug }: { items: MustSee[]; bySlug: Map<string, ExplorePlace> }) => (
@@ -44,7 +44,7 @@ const MustSeeGrid = ({ items, bySlug }: { items: MustSee[]; bySlug: Map<string, 
                   className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                  Not on TripWeave yet. Add it
+                  Not on Ridgeloom yet. Add it
                 </Link>
               )}
             </div>

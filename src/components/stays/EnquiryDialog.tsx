@@ -164,13 +164,13 @@ const EnquiryDialog = ({ listing, open, onOpenChange, signedIn, onSend }: Props)
           </Button>
           <p className="text-center text-xs text-muted-foreground">
             {signedIn ? (
-              "We keep a copy so you can find it again. TripWeave takes no commission."
+              "We keep a copy so you can find it again. Ridgeloom takes no commission."
             ) : (
               <>
                 <Link to="/auth" className="font-medium text-primary underline-offset-4 hover:underline">
                   Sign in
                 </Link>{" "}
-                to keep a record of your enquiries. TripWeave takes no commission.
+                to keep a record of your enquiries. Ridgeloom takes no commission.
               </>
             )}
           </p>

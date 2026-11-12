@@ -1,5 +1,5 @@
 /**
- * /privacy (P10.1): what TripWeave collects, why, who else sees it and the
+ * /privacy (P10.1): what Ridgeloom collects, why, who else sees it and the
  * rights people have under India's DPDP Act. Every line here must match what
  * the app actually does; update it when a feature starts collecting something new.
  */
@@ -16,7 +16,7 @@ const sections: LegalSection[] = [
     body: (
       <>
         <p>
-          TripWeave is a road-travel guide to Northeast India, run from Guwahati, Assam. We decide what personal data
+          Ridgeloom is a road-travel guide to Northeast India, run from Guwahati, Assam. We decide what personal data
           the site collects and why, so under India's Digital Personal Data Protection Act, 2023 we are the "data
           fiduciary" for it.
         </p>
@@ -29,7 +29,7 @@ const sections: LegalSection[] = [
     title: "What we collect and why",
     body: (
       <>
-        <p>We only collect what a feature needs. Most of TripWeave works without an account.</p>
+        <p>We only collect what a feature needs. Most of Ridgeloom works without an account.</p>
 
         <h3>Your account</h3>
         <ul>
@@ -72,7 +72,7 @@ const sections: LegalSection[] = [
             got in touch.
           </li>
           <li>
-            The WhatsApp chat or phone call itself happens outside TripWeave. We don't see it.
+            The WhatsApp chat or phone call itself happens outside Ridgeloom. We don't see it.
           </li>
         </ul>
 
@@ -122,15 +122,15 @@ const sections: LegalSection[] = [
           </li>
           <li>
             <strong>Rider alerts:</strong> if you are signed in and turn on notifications, we store a rough last known
-            location (on the website, refreshed every 15 minutes while TripWeave is open; in the Android app, rounded
+            location (on the website, refreshed every 15 minutes while Ridgeloom is open; in the Android app, rounded
             to about 1 km and refreshed when the app opens) with your notification settings. This lets us alert you
             when a rider within 50 km sends an SOS. Nobody else sees this stored location; a rider who sends an SOS
-            only learns how many people were alerted. To stop it, turn off notifications or location for TripWeave in
+            only learns how many people were alerted. To stop it, turn off notifications or location for Ridgeloom in
             your browser or phone settings.
           </li>
           <li>
             <strong>When you send an SOS,</strong> its location and message go first to the riders in your group ride,
-            if you are on one, then to riders within 50 km. They are visible to signed-in TripWeave users while the SOS
+            if you are on one, then to riders within 50 km. They are visible to signed-in Ridgeloom users while the SOS
             is active, so riders nearby can reach you.
           </li>
           <li>
@@ -198,7 +198,7 @@ const sections: LegalSection[] = [
     body: (
       <>
         <p>
-          <strong>We don't sell personal data, and we don't show ads.</strong> We use these services to run TripWeave.
+          <strong>We don't sell personal data, and we don't show ads.</strong> We use these services to run Ridgeloom.
           They only get what their job needs:
         </p>
         <ul>
@@ -263,7 +263,7 @@ const sections: LegalSection[] = [
         <p>
           You can ask us to delete your account at {mail}. We delete your account, profile, trips, messages, permit
           documents and notification settings within {PRIVACY_REQUEST_DAYS} days. Places you added that other
-          travellers rely on may stay on TripWeave without your name.
+          travellers rely on may stay on Ridgeloom without your name.
         </p>
         <p>We keep enquiry records as long as the listing exists, so hosts keep their history.</p>
       </>
@@ -309,7 +309,7 @@ const sections: LegalSection[] = [
   {
     id: "children",
     title: "Children",
-    body: <p>TripWeave accounts are for people aged 18 and over. We don't knowingly collect data from children.</p>,
+    body: <p>Ridgeloom accounts are for people aged 18 and over. We don't knowingly collect data from children.</p>,
   },
   {
     id: "cookies",
@@ -317,7 +317,7 @@ const sections: LegalSection[] = [
     body: (
       <>
         <p>
-          <strong>We don't use advertising or tracking cookies.</strong> TripWeave stores a few things in your
+          <strong>We don't use advertising or tracking cookies.</strong> Ridgeloom stores a few things in your
           browser so the site works:
         </p>
         <ul>
@@ -363,7 +363,7 @@ const Privacy = () => (
     path="/privacy"
     title="Privacy"
     seoTitle="Privacy policy"
-    description="What TripWeave collects, why, who else sees it, and your rights under India's DPDP Act."
+    description="What Ridgeloom collects, why, who else sees it, and your rights under India's DPDP Act."
     intro="What we collect, why we need it, who else sees it, and how to get it changed or deleted. In plain words."
     sections={sections}
   />

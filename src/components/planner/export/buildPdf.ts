@@ -80,7 +80,7 @@ export async function downloadTripPdf(x: ExportModel): Promise<void> {
   ].filter(Boolean).join('  •  ');
   pdf.text(sub, m, 32);
   pdf.setFontSize(8).setTextColor(220, 240, 220);
-  pdf.text(`Generated ${new Date().toLocaleDateString('en-IN', { dateStyle: 'long' })}  •  TripWeave`, m, 41);
+  pdf.text(`Generated ${new Date().toLocaleDateString('en-IN', { dateStyle: 'long' })}  •  Ridgeloom`, m, 41);
   y = 58;
   pdf.setTextColor(...BRAND.dark);
 
@@ -379,7 +379,7 @@ export async function downloadTripPdf(x: ExportModel): Promise<void> {
     pdf.setDrawColor(...BRAND.lightGreen).setLineWidth(0.3);
     pdf.line(m, ph - 14, pw - m, ph - 14);
     pdf.setFontSize(7).setTextColor(...BRAND.muted);
-    pdf.text('TripWeave — Your Northeast India Travel Companion', m, ph - 9);
+    pdf.text('Ridgeloom — Your Northeast India Travel Companion', m, ph - 9);
     pdf.text(`Page ${i} of ${pages}`, pw - m, ph - 9, { align: 'right' });
   }
 
