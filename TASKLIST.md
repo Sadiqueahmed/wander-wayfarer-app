@@ -624,7 +624,13 @@
   - **Fixed:** saving a trip in the planner wrote `status: 'draft'` every time. It now sets draft only when the trip is created, so a completed trip stays completed (`useTripPersistence.ts`).
   - **Not yet: GPS check-in stamps.** `live_checkins` locations are deleted when a ride ends, as the privacy page promises. Revisit with Ride Mode in the app, storing only the state and date, never coordinates.
   - Not yet checked in a browser while signed in.
-- [ ] **P8.3 Contributor credit:** places added and confirmed.
+- [x] **P8.3 Contributor credit:** places added and confirmed. Done 2026-11-15.
+  - **Where:** a Contributor credit panel on `/me` → Trips (under the Passport), and a smaller one on public profiles (`/user/:userId`).
+  - **Counts:** Added, Verified (added and since verified by riders or an admin) and Confirmed (given to other riders). Help points count as well as places, since they work the same way.
+  - **On /me:** "You added" (verified, or "n of 3 confirmations") and "You confirmed" ("Verified now" or "Waiting"), 5 of each with "Show all". Places open their page; help points open `/road#help`. With nothing yet, it links to Add a place and Add a help point.
+  - **On public profiles:** the counts and what they added, never the list of what they confirmed. Hidden when there's nothing to credit.
+  - **Nothing stored and no migration:** read from `destinations`, `help_points` and both confirmation tables, which are already public (`src/lib/contributions.ts`, tested).
+  - Live queries checked against the database (no rows yet). Not yet checked in a browser while signed in.
 - [ ] **P8.4 Account deletion and data export.**
 
 ## Phase 9 — Monetisation
@@ -808,6 +814,20 @@ The website is for planning, discovery, stays and community; the app is the ridi
     - fill in Play Console;
     - recruit testers.
     - Testers who signed up with Google can't sign in to the app yet (PR #59 is parked).
+- [x] **P11.7 App shell: the Android app looks and works like an app, not the website.** Added and done 2026-11-15, after the owner saw the website footer in the installed app.
+  - **One switch, same pages:** `isNative()` picks the app pieces; the website is unchanged. `html.native` lets CSS tell them apart.
+  - **No footer** in the app. Its links and the legal pages (Privacy, Terms, Guidelines, About) live in the account sheet.
+  - **App bar** (`AppTopBar`) instead of the website header:
+    - Tab screens: the title, then SOS, search, notifications and an account button that opens a sheet with Plan, Stays, Festivals, Permits, Stories, Offline trips, Host dashboard, Theme, About and legal, and Sign out.
+    - Other screens: a back arrow and a short title (`appTitle` in `src/config/navigation.ts`, tested).
+  - **Tabs:** Home · Explore · Ride · Community · Me (`APP_TABS`). Ride is `/road`; Plan is on Home's quick links and in the account sheet. The tabs show on tablets too.
+  - **Android back button** (`@capacitor/app`, `src/lib/native/backButton.ts`, tested): closes an open sheet or dialog, goes back, goes up to the screen's tab, then Home; on Home, press twice to exit.
+  - **Status bar icons** follow light and dark (Capacitor's built-in `SystemBars`).
+  - **First launch while signed out:** a welcome screen (`/welcome`, three swipe cards, then Sign in or Continue as guest), shown once. In the app, a signed-out Home shows a short intro and a sign-in card instead of the website hero.
+  - **Touch:** no tap flash, no text selection or long-press menu on buttons and bars, no overscroll bounce. Hover styles now apply only on devices that really hover (`hoverOnlyWhenSupported`, the website on phones too).
+  - **Kept as is:** external links. The app already hands them to the system, which is what sends navigation to the Google Maps app.
+  - Checked on the Galaxy A55 (debug build): welcome, app bar with back arrow and titles, the back button staying in the app, the Ride tab, and no footer. Not yet checked: the account sheet, exit on Home, and light mode.
+  - **Found:** the website header logo still shows "T" from TripWeave (the app shows "R"). Left for the logo task.
 - [ ] **→ M3 Play Store**
 
 ## Phase 12 — Later
