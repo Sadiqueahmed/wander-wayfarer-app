@@ -1,6 +1,6 @@
 import { Home } from "lucide-react";
 import { amenityFeatures } from "@/components/stays/stayDisplay";
-import { EmptyState, ListingCard, Section } from "@/components/design";
+import { EmptyState, ListingCard, ScrollItem, ScrollRow, Section } from "@/components/design";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useVerifiedStays } from "@/hooks/useHome";
 import { stayLabel } from "@/types/stay";
@@ -16,6 +16,7 @@ const FeaturedStays = () => {
       title="Stay with local hosts"
       description="Homestays run by families in the villages you ride through. You contact the host directly, and Ridgeloom takes no commission."
       link={{ to: "/stays", label: "All stays" }}
+      compactHeader
     >
       {isLoading ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -31,8 +32,9 @@ const FeaturedStays = () => {
           action={{ label: "Add a homestay", to: "/stays" }}
         />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ScrollRow label="Featured stays" className="sm:grid-cols-2 lg:grid-cols-3">
           {stays.map((s) => (
+            <ScrollItem key={s.id}>
             <ListingCard
               key={s.id}
               title={s.name}
@@ -46,8 +48,9 @@ const FeaturedStays = () => {
               features={amenityFeatures(s)}
               to="/stays"
             />
+            </ScrollItem>
           ))}
-        </div>
+        </ScrollRow>
       )}
     </Section>
   );
