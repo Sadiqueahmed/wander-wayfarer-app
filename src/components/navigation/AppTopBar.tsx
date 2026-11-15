@@ -25,7 +25,7 @@ import {
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { supabase } from "@/integrations/supabase/client";
 import { forgetPush } from "@/lib/native/push";
 import { useAuth } from "@/hooks/useAuth";
@@ -182,6 +182,7 @@ const AppTopBar = () => {
       <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
         <SheetContent side="right" className="flex w-[85vw] max-w-sm flex-col overflow-y-auto bg-background p-4 pt-8">
           <SheetTitle className="sr-only">Account and more</SheetTitle>
+          <SheetDescription className="sr-only">Your profile, more of Ridgeloom, theme, and legal pages</SheetDescription>
 
           {user ? (
             <Link to="/me" onClick={close} className="flex items-center gap-3 rounded-2xl border bg-card p-3 active:bg-muted">
