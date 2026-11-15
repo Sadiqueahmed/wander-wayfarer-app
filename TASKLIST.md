@@ -382,6 +382,10 @@
     - New: Tsejor (Sangti), Zewa Cottage (Dirang), RI-CHEE and Lama's (Shergaon), The Wooden Haven and Dilang (Ziro). Namfang now has its corrected pin.
     - **No pin yet:** Tsejor and Zewa. Their sheet location is 20.6901, 75.2397 (Maharashtra), the same wrong point Namfang had at first.
     - **Not imported yet:** GTL Homestay (no phone; pin also wrong) and BIIRII ANE (no phone, not called).
+  - **Sheet batch S3, live 2026-11-15:** the owner corrected the pins (migration `20261127120000_stays_sheet_batch_s3.sql`, applied to production). 38 live stays now.
+    - Every stay from the sheet now has a Northeast pin, Tsejor and Zewa included. Only the 27 Tawang stays still have no pin.
+    - New: Red Berry Riverview Heritage Homestay and Lopon Homestay (Shergaon). Shergaon has 4 stays now.
+    - Still not imported: GTL Homestay (its pin is fixed, but there's no phone) and BIIRII ANE (no phone, not called).
 - [ ] **P5.8 Stays visual pass:** a photo-led look of its own instead of Explore's (large photo cards, rows such as "Bamboo huts" / "By the river", the map behind a floating Map button). Do it with the real seeded stays and photos from P5.7, not mock data.
   - **Part 1, layout: done 2026-11-15** (from the owner's phone screenshot). The first screen was all controls: a half-screen header, three mismatched top actions, four rows of chips (with "0" options) and a List/Map switch under the assistant bubble. Website and app share the code; desktop keeps its layout.
     - **Phones:**
