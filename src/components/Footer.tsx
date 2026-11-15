@@ -4,8 +4,9 @@ import { Mail, MapPin, Loader2, ArrowUpRight, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { LEGAL_LINKS } from "@/lib/legal";
+import { isNative } from "@/lib/native/platform";
 
-const Footer = () => {
+const WebFooter = () => {
   const [email, setEmail] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
@@ -159,5 +160,11 @@ const Footer = () => {
     </footer>
   );
 };
+
+/**
+ * The website footer. The Android app has none (P11.7): its links and the
+ * legal pages live in the account sheet of the app bar.
+ */
+const Footer = () => (isNative() ? null : <WebFooter />);
 
 export default Footer;

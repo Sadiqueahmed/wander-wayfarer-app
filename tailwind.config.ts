@@ -3,6 +3,9 @@ import animate from "tailwindcss-animate";
 
 export default {
 	darkMode: ["class"],
+	// Hover styles only on devices that really hover, so a tap on a phone
+	// doesn't leave a button stuck in its hover look (P11.7).
+	future: { hoverOnlyWhenSupported: true },
 	content: [
 		"./pages/**/*.{ts,tsx}",
 		"./components/**/*.{ts,tsx}",

@@ -1,26 +1,32 @@
 /**
  * Mobile bottom tabs (P2.3): Home · Explore · Plan · Community · Me.
+ * In the Android app (P11.7): Home · Explore · Ride · Community · Me, always shown.
  * Shown below 768px. Hidden on auth screens, the full-screen planner and Ride Mode.
  */
 import { Link, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { MOBILE_TABS, isNavActive } from "@/config/navigation";
+import { APP_TABS, MOBILE_TABS, isNavActive } from "@/config/navigation";
+import { isNative } from "@/lib/native/platform";
 import { cn } from "@/lib/utils";
 
-const HIDDEN_ROUTES = ["/auth", "/reset-password"];
+const HIDDEN_ROUTES = ["/auth", "/reset-password", "/welcome"];
 const FULL_SCREEN_PREFIXES = ["/plan", "/road/ride", "/ride/join", "/watch/"];
 
 const EASE: [number, number, number, number] = [0.25, 0.46, 0.45, 0.94];
 
+const TABS = isNative() ? APP_TABS : MOBILE_TABS;
+/** The website hides the tabs on wide screens (the header has the links); the app never does. */
+const WIDE = isNative() ? "" : "md:hidden";
+
 export const MobileBottomNav = () => {
   const { pathname } = useLocation();
   const hidden = HIDDEN_ROUTES.includes(pathname) || FULL_SCREEN_PREFIXES.some((p) => pathname.startsWith(p));
-  const activeKey = MOBILE_TABS.find((t) => isNavActive(t, pathname))?.href;
+  const activeKey = TABS.find((t) => isNavActive(t, pathname))?.href;
 
   return (
     <>
       {/* In-flow spacer the height of the bar, so page footers scroll clear of it */}
-      {!hidden && <div aria-hidden="true" className="h-[calc(3.5rem+max(env(safe-area-inset-bottom,0px),8px))] md:hidden" />}
+      {!hidden && <div aria-hidden="true" className={cn("h-[calc(3.5rem+max(env(safe-area-inset-bottom,0px),8px))]", WIDE)} />}
       <AnimatePresence>
         {!hidden && (
           <motion.nav
@@ -28,11 +34,11 @@ export const MobileBottomNav = () => {
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 100, opacity: 0 }}
             transition={{ duration: 0.35, ease: EASE }}
-            className="fixed inset-x-0 bottom-0 z-50 md:hidden"
+            className={cn("fixed inset-x-0 bottom-0 z-50", WIDE)}
             aria-label="Main"
           >
             <ul className="flex items-stretch justify-around border-t border-border bg-background/95 px-1 pt-1.5 pb-[max(env(safe-area-inset-bottom,0px),8px)] shadow-[0_-4px_24px_hsl(var(--espresso)/0.05)] backdrop-blur-xl">
-              {MOBILE_TABS.map((tab) => {
+              {TABS.map((tab) => {
                 const active = activeKey === tab.href;
                 const Icon = tab.icon;
                 return (
