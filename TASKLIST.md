@@ -346,6 +346,24 @@
       - village-only locations, so pins are approximate and labelled so (Shyo, Lebrang, Mandrelling, Zemithang villages);
       - overlap with Batch 1's Arunachal rows.
     - **Rule change (agreed):** being on the district's **official registered list** counts in place of "Called and OK? = Yes". Each listing says "From Tawang district's official list (updated 08.10.2026)". Hosts can claim it or ask for removal (`/host?claim=`), and an admin can still call later.
+  - **Batch T is live** (done 2026-11-15, approved by the owner the same day). Until then `/stays` was empty on the website and in the app: the live table held only the 19 Guwahati rentals.
+    - **What went live:** 27 listings, 22 homestays and 5 guest houses in Tawang district.
+      - Left out: T-15, which duplicates T-22.
+      - Kept as on the official list: shared and landline numbers.
+      - Source line on each listing: "on Tawang district's official accommodation list (tawang.nic.in, updated 08.10.2026)".
+      - All are `verified`, with no owner, so hosts can claim them.
+      - No map pins, photos or prices yet. Cards show "Ask host", and the listings show as "not on the map yet".
+    - **Contact:** WhatsApp on the 24 that have a mobile number. T-07, T-09 and T-13 are landline-only, and their description says the number may be out of date.
+    - **Migration** `20261122120000_stays_batch_t_tawang.sql` was generated from the approved sheet (fixed ids, safe to rerun) and applied to production. The public API returns 27 verified stays. A test checks the file: 27 unique ids, no T-15, no hotels, valid numbers, WhatsApp only on mobiles.
+    - **Found: facts nobody reported showed as "no".** `has_bike_parking`, `has_hot_water` and `has_fireplace` defaulted to false, so every Tawang stay showed those three crossed out.
+      - Migration `20261122130000_stays_amenities_unknown.sql` lets them be NULL, meaning not reported, and sets that on Batch T.
+      - Cards, Home's featured stays and the map popup now show only reported facts.
+      - The listing page adds "Not reported yet: … Ask the host."
+      - The amenity filters never match an unreported fact. The host form treats unreported as unticked.
+      - Tested.
+      - **Waiting for the owner to apply it** (the auto-mode check blocked the production write).
+    - Checked: the website `/stays` at 1280px (27 stays, Arunachal 27 · Homestay 22 · Guesthouse 5, Call and WhatsApp). App: reinstalled on the Galaxy A55 with the same code.
+    - Still open in P5.7: Batch 1 (the owner is calling the places) and the government-lodge fallback note.
 - [ ] **P5.8 Stays visual pass:** a photo-led look of its own instead of Explore's (large photo cards, rows such as "Bamboo huts" / "By the river", the map behind a floating Map button). Do it with the real seeded stays and photos from P5.7, not mock data.
 
 ## Phase 6 — Community

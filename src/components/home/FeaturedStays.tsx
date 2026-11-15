@@ -1,4 +1,5 @@
-import { Bike, Flame, Home, ShowerHead } from "lucide-react";
+import { Home } from "lucide-react";
+import { amenityFeatures } from "@/components/stays/stayDisplay";
 import { EmptyState, ListingCard, Section } from "@/components/design";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useVerifiedStays } from "@/hooks/useHome";
@@ -42,11 +43,7 @@ const FeaturedStays = () => {
               rating={s.rating != null ? { value: Number(s.rating), count: s.review_count } : null}
               price={{ min: s.price_min, max: s.price_max, unit: "night" }}
               host={s.host_name ? { name: s.host_name, note: s.host_community ?? undefined } : undefined}
-              features={[
-                { icon: Bike, label: "Bike parking", available: s.has_bike_parking },
-                { icon: ShowerHead, label: "Hot water", available: s.has_hot_water },
-                { icon: Flame, label: "Fireplace", available: s.has_fireplace },
-              ]}
+              features={amenityFeatures(s)}
               to="/stays"
             />
           ))}

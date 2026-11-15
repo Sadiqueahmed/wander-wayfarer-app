@@ -21,13 +21,31 @@ export function stayIcon(s: Pick<Stay, "stay_type" | "listing_type">): React.Ele
   return s.listing_type === "camp" ? Tent : Home;
 }
 
-/** The honest amenity picture: what's there, what isn't, and signal only when someone reported it. */
+type AmenityStay = Pick<Stay, "has_bike_parking" | "has_hot_water" | "has_fireplace">;
+
+const AMENITIES = (s: AmenityStay) =>
+  [
+    { icon: Bike, label: "Bike parking", value: s.has_bike_parking },
+    { icon: ShowerHead, label: "Hot water", value: s.has_hot_water },
+    { icon: Flame, label: "Fireplace", value: s.has_fireplace },
+  ] as const;
+
+/** Amenities nobody has reported yet (null): shown as "ask the host", never as missing. */
+export function unreportedAmenities(s: AmenityStay): string[] {
+  return AMENITIES(s)
+    .filter((a) => a.value == null)
+    .map((a) => a.label);
+}
+
+/** The honest amenity picture: only what was reported (there or not there); signal only when someone reported it. */
+export function amenityFeatures(s: AmenityStay): ListingFeature[] {
+  return AMENITIES(s)
+    .filter((a) => a.value != null)
+    .map(({ icon, label, value }) => ({ icon, label, available: value === true }));
+}
+
 export function stayFeatures(s: Stay): ListingFeature[] {
-  const features: ListingFeature[] = [
-    { icon: Bike, label: "Bike parking", available: s.has_bike_parking },
-    { icon: ShowerHead, label: "Hot water", available: s.has_hot_water },
-    { icon: Flame, label: "Fireplace", available: s.has_fireplace },
-  ];
+  const features = amenityFeatures(s);
   if (s.network_reliability === "good") features.push({ icon: Signal, label: "Good signal" });
   else if (s.network_reliability === "patchy") features.push({ icon: SignalLow, label: "Patchy signal" });
   else if (s.network_reliability === "none") features.push({ icon: Signal, label: "Signal", available: false });
