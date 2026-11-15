@@ -18,6 +18,7 @@ import MyRides from "@/components/profile/MyRides";
 import FriendRequests from "@/components/profile/FriendRequests";
 import InterestTagsEditor from "@/components/profile/InterestTagsEditor";
 import ExplorerPassport from "@/components/profile/ExplorerPassport";
+import ContributorCredit from "@/components/profile/ContributorCredit";
 import SavedHub from "@/components/profile/SavedHub";
 import { meTabParam, resolveMeTab, type MeSection, type SettingsPane } from "@/lib/meTabs";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
@@ -183,6 +184,7 @@ const Profile = () => {
                 />
                 <MyRides userId={user!.id} />
                 <ExplorerPassport trips={trips} />
+                <ContributorCredit userId={user!.id} own />
               </>
             )}
 

@@ -606,7 +606,13 @@
   - **Fixed:** saving a trip in the planner wrote `status: 'draft'` every time. It now sets draft only when the trip is created, so a completed trip stays completed (`useTripPersistence.ts`).
   - **Not yet: GPS check-in stamps.** `live_checkins` locations are deleted when a ride ends, as the privacy page promises. Revisit with Ride Mode in the app, storing only the state and date, never coordinates.
   - Not yet checked in a browser while signed in.
-- [ ] **P8.3 Contributor credit:** places added and confirmed.
+- [x] **P8.3 Contributor credit:** places added and confirmed. Done 2026-11-15.
+  - **Where:** a Contributor credit panel on `/me` → Trips (under the Passport), and a smaller one on public profiles (`/user/:userId`).
+  - **Counts:** Added, Verified (added and since verified by riders or an admin) and Confirmed (given to other riders). Help points count as well as places, since they work the same way.
+  - **On /me:** "You added" (verified, or "n of 3 confirmations") and "You confirmed" ("Verified now" or "Waiting"), 5 of each with "Show all". Places open their page; help points open `/road#help`. With nothing yet, it links to Add a place and Add a help point.
+  - **On public profiles:** the counts and what they added, never the list of what they confirmed. Hidden when there's nothing to credit.
+  - **Nothing stored and no migration:** read from `destinations`, `help_points` and both confirmation tables, which are already public (`src/lib/contributions.ts`, tested).
+  - Live queries checked against the database (no rows yet). Not yet checked in a browser while signed in.
 - [ ] **P8.4 Account deletion and data export.**
 
 ## Phase 9 — Monetisation
