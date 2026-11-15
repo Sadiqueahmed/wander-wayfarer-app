@@ -370,7 +370,7 @@ const Stays = () => {
         )}
 
         {show === "stays" ? (
-          <div className="mx-auto grid w-full max-w-6xl gap-6 px-4 pb-10 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
+          <div className="mx-auto grid w-full max-w-6xl gap-6 px-4 pb-24 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:pb-10">
             <section aria-labelledby="stays-results" className={cn(view === "map" && "hidden lg:block")}>
               <h2 id="stays-results" className="mb-4 text-sm text-muted-foreground" aria-live="polite">
                 {isLoading && stays.length === 0

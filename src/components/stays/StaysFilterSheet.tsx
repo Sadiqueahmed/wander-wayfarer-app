@@ -38,7 +38,7 @@ const StaysFilterSheet = ({
   onClear,
 }: Props) => (
   <Sheet open={open} onOpenChange={onOpenChange}>
-    <SheetContent side="bottom" className="rounded-t-3xl px-4 pb-6 pt-5">
+    <SheetContent side="bottom" className="rounded-t-3xl bg-background px-4 pb-6 pt-5 backdrop-blur-none">
       <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-border" aria-hidden="true" />
       <SheetTitle className="text-lg">Filters</SheetTitle>
       <SheetDescription className="sr-only">Kind of stay and amenities</SheetDescription>
