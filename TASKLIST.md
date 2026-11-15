@@ -425,7 +425,16 @@
       - **Found and fixed on the phone:** the pin popup opened off the map's left edge, and the floating List button covered "View". On phones and tablets, the stay's card now sits across the top of the map with a close button (as in map apps). A tap on empty map closes it. Desktop keeps the bubble beside the pin, now drawn before Mapbox places it so it picks the right side.
       - **Found and fixed:** cards in a row stretched to the tallest one, so a long name (Zewa Cottage's) left a big gap in the others. Card titles are now at most 2 lines; the full name is on the listing.
       - Plan route from the card opens the planner as "Trip to Shergaon…" with the stay as the end point.
-      - Not checked on the phone yet: saving while signed in (the app isn't signed in) and the reinstalled build with the top-of-map card. The phone was in use, so I stopped.
+      - **Rechecked on the phone with the fixed build** (real taps):
+        - The top-of-map card fits, and nothing covers it.
+        - Plan route calculated "Trip to Kigwema, Nagaland" (355 km) from the phone's location.
+        - Android back returns to the Stays map.
+        - The gap in the rows is down to what 2-line names need.
+        - Save while signed out opens sign-in with the way back to /stays.
+      - Still not checked on the phone: saving while signed in (the app isn't signed in; it was checked on the website with a mocked session).
+      - **Seen, not fixed (separate tasks):**
+        - The planner showed two different times for the same route: "10h 16m" in the route toast and "15h 24m" in the trip summary.
+        - The sign-in screen still says "plan your perfect Indian adventure" under a globe icon.
     - **Next (not started):** Save on Explore places and place pages (same table, `kind = 'place'`), and "your saved stays on this route" in the planner.
 
 ## Phase 6 — Community
