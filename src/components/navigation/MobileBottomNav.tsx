@@ -17,6 +17,8 @@ const EASE: [number, number, number, number] = [0.25, 0.46, 0.45, 0.94];
 const TABS = isNative() ? APP_TABS : MOBILE_TABS;
 /** The website hides the tabs on wide screens (the header has the links); the app never does. */
 const WIDE = isNative() ? "" : "md:hidden";
+/** Solid in the app: the WebView's blur is weak, so text showed through the tabs (P11.7). */
+const BAR = isNative() ? "bg-background" : "bg-background/95 backdrop-blur-xl";
 
 export const MobileBottomNav = () => {
   const { pathname } = useLocation();
@@ -37,7 +39,7 @@ export const MobileBottomNav = () => {
             className={cn("fixed inset-x-0 bottom-0 z-50", WIDE)}
             aria-label="Main"
           >
-            <ul className="flex items-stretch justify-around border-t border-border bg-background/95 px-1 pt-1.5 pb-[max(env(safe-area-inset-bottom,0px),8px)] shadow-[0_-4px_24px_hsl(var(--espresso)/0.05)] backdrop-blur-xl">
+            <ul className={cn("flex items-stretch justify-around border-t border-border px-1 pt-1.5 pb-[max(env(safe-area-inset-bottom,0px),8px)] shadow-[0_-4px_24px_hsl(var(--espresso)/0.05)]", BAR)}>
               {TABS.map((tab) => {
                 const active = activeKey === tab.href;
                 const Icon = tab.icon;
