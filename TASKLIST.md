@@ -453,6 +453,7 @@
     - **11 px minimum:** photo credits and card labels (were 10 px).
     - Page titles 24 px and section titles 20 px on phones.
     - **Whole audit, all phone widths:** small tap targets 2,760 → 981; text under 11 px 246 → 93; cards taller than half the screen 34 → 0. No sideways scroll and no page errors at any width. Desktop measurements are unchanged.
+    - **App on the Galaxy A55, 2026-11-16:** the stay card is 248×225; the price and the round Call/WhatsApp buttons share a row; both state rows show on the first screen. No page errors. The installed build also has the planner time fix (#78): "355 km · about 15h 11m riding" in the message and "15h 11m" in the summary.
   - [ ] **Step 2, Home:** the hero's text links ("Browse places", "Find a homestay", trip links) are 20–24 px tall, and the first card is about 1,200 px down.
   - [ ] **Step 3, Plan:** 21 small targets (the sheet handle 44×24, "Add on Map" and "POIs" at 36 px), plus the map controls.
   - [ ] **Step 4, Community:** the composer's Photo/Video/Poll at 32 px, post links, festivals' month chips (32 px), cultures.
