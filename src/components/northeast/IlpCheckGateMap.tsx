@@ -347,7 +347,7 @@ export default function IlpCheckGateMap({ className = "" }: { className?: string
                 <p className="text-sm text-muted-foreground py-6 text-center">No check gate matches that search.</p>
               )}
             </div>
-            <Badge variant="outline" className="mt-3 text-[10px] font-normal leading-snug whitespace-normal text-left">
+            <Badge variant="outline" className="mt-3 text-[11px] font-normal leading-snug whitespace-normal text-left">
               {active.credit}
             </Badge>
           </CardContent>

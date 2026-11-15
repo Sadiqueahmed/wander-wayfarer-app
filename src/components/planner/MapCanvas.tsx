@@ -422,13 +422,14 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
       const el = document.createElement('button');
       el.type = 'button';
       el.setAttribute('aria-label', `${SCENIC_LABELS[s.kind]}: ${s.name}`);
-      el.className = 'flex items-center justify-center rounded-full border-2 border-white shadow-md text-white transition-transform hover:scale-110';
-      el.style.cssText = `width:22px;height:22px;background:${SCENIC_PIN_COLOR};cursor:pointer;`;
-      el.innerHTML = CAMERA_SVG;
+      // A 22 px dot inside a 40 px tap area (docs/sizing.md).
+      el.className = 'group flex items-center justify-center rounded-full';
+      el.style.cssText = 'width:40px;height:40px;background:transparent;cursor:pointer;';
+      el.innerHTML = `<span class="flex items-center justify-center rounded-full border-2 border-white shadow-md text-white transition-transform group-hover:scale-110" style="width:22px;height:22px;background:${SCENIC_PIN_COLOR}">${CAMERA_SVG}</span>`;
 
       const source =
         s.source === 'community'
-          ? `<div style="margin-top:2px;font-size:10px;color:hsl(var(--muted-foreground))">${s.verified ? 'Community, verified' : 'Community-added, unverified'}</div>`
+          ? `<div style="margin-top:2px;font-size:11px;color:hsl(var(--muted-foreground))">${s.verified ? 'Community, verified' : 'Community-added, unverified'}</div>`
           : '';
       const popup = new mapboxgl.Popup({ offset: 14, closeButton: false }).setHTML(
         `<div style="font-family:inherit;max-width:200px">` +

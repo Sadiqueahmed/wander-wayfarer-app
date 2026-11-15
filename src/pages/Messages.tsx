@@ -224,7 +224,7 @@ const Messages = () => {
                       </Avatar>
                       {convo.unread_count > 0 && (
                         <div
-                          className="absolute -top-0.5 -right-0.5 h-4 min-w-4 rounded-full text-[10px] flex items-center justify-center px-1 font-bold"
+                          className="absolute -top-0.5 -right-0.5 h-4 min-w-4 rounded-full text-[11px] flex items-center justify-center px-1 font-bold"
                           style={{ background: "hsl(0, 72%, 51%)", color: "#fff" }}
                         >
                           {convo.unread_count}
@@ -254,7 +254,7 @@ const Messages = () => {
                         </p>
                       )}
                     </div>
-                    <span className="text-[10px] flex-shrink-0" style={{ color: "hsl(var(--muted-foreground))" }}>
+                    <span className="text-[11px] flex-shrink-0" style={{ color: "hsl(var(--muted-foreground))" }}>
                       {formatDistanceToNow(new Date(convo.last_message_at), { addSuffix: false })}
                     </span>
                   </button>
@@ -357,7 +357,7 @@ const Messages = () => {
                           >
                             <p className="whitespace-pre-wrap break-words">{msg.content}</p>
                             <p
-                              className="text-[10px] mt-1"
+                              className="text-[11px] mt-1"
                               style={{
                                 color: isMine ? "hsl(var(--paper) / 0.6)" : "hsl(var(--muted-foreground))",
                               }}

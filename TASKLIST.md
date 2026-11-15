@@ -462,7 +462,17 @@
     - **Festival cards:** the whole card opens the festival; "Plan a trip around this" sits above it.
     - **Audit:** it now counts a link stretched over its card as the card's size.
     - **Result at 320–600 px:** 0 small targets on Home (guest and signed-in), down from 5–8. The first card is about 400 px higher. Website Home is about 4,800 px tall (it was about 7,500). Tablet and desktop measurements are unchanged.
-  - [ ] **Step 3, Plan:** 21 small targets (the sheet handle 44×24, "Add on Map" and "POIs" at 36 px), plus the map controls.
+  - [x] **Step 3, Plan: done 2026-11-16.** The planner on a 384 px phone is down from about 45 small targets (route loaded) to 0. Mapbox's attribution and logo don't count; they're its required credit.
+    - **App-wide, on phones:**
+      - The shared small `Button` (241 uses) and `Tabs` are 40 px; they stay 36 px from `sm`.
+      - Map zoom and compass buttons are 40 px on every map. That rule sits outside `@layer`, which drops classes only Mapbox renders, and it outranks Mapbox's later stylesheet.
+      - Switches keep their 24 px look with an invisible 40 px tap area.
+    - **Text under 11 px is gone everywhere:** 94 uses of 8–10 px went to 11 px, and so did the map popup text. The export preview keeps print scale.
+    - **Planner:**
+      - The sheet handle is a 40 px band, and the header icons are 40 px.
+      - Scenic-stop pins are a 22 px dot in a 40 px tap area.
+      - Pick-location, the day drag handle and edit/delete, Vehicle/GPX/Save offline, "Show all", and the Budget link are 40 px.
+    - **Full audit, all phone widths:** small targets 981 → 527 (2,760 before step 1). Text under 11 px is 0 on every device. No sideways scroll and no errors at any width. Desktop layouts are unchanged.
   - [ ] **Step 4, Community:** the composer's Photo/Video/Poll at 32 px, post links, festivals' month chips (32 px), cultures.
   - [ ] **Step 5, Road and riding screens (48 px or more there):** SOS 36 px, "Riders who need help" and "Report a problem" at 36 px; the Map zoom buttons (32 px) on stays, listings and the map. Then Me (Change Banner, 32 px icon buttons), Permits (state tabs 38 px), Bikes & cars (16 tiny-text items, filter chips), Messages search (36 px).
   - [ ] **Step 6, forms:** the auth Login/Sign Up tabs (36 px), host and add-place forms.

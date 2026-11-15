@@ -24,7 +24,7 @@ function Seal({ code, stamp }: { code: string; stamp?: StateStamp }) {
       aria-hidden="true"
     >
       <span className="font-serif text-xl font-bold leading-none">{code}</span>
-      {stamp && <span className="mt-1 font-mono text-[9px] uppercase tracking-tight">{fmtDate(stamp.date)}</span>}
+      {stamp && <span className="mt-1 font-mono text-[11px] uppercase tracking-tight">{fmtDate(stamp.date)}</span>}
     </div>
   );
 }

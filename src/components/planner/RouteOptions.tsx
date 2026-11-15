@@ -94,7 +94,7 @@ const RouteOptions = ({ options, selectedIndex, onSelect, durationFactor, startD
                 </div>
                 {active ? (
                   <span
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold shrink-0"
                     style={{ background: ACTIVE_ROUTE_COLOR, color: "#FFFFFF" }}
                   >
                     <Check className="h-3 w-3" /> Active
@@ -108,15 +108,15 @@ const RouteOptions = ({ options, selectedIndex, onSelect, durationFactor, startD
 
               <dl className="grid grid-cols-3 gap-2 font-mono tabular-nums text-xs">
                 <div>
-                  <dt className="text-[10px] font-sans uppercase tracking-wider" style={{ color: MUTED }}>Distance</dt>
+                  <dt className="text-[11px] font-sans uppercase tracking-wider" style={{ color: MUTED }}>Distance</dt>
                   <dd style={{ color: INK }}>{Math.round(m.distanceKm).toLocaleString("en-IN")} km</dd>
                 </div>
                 <div>
-                  <dt className="text-[10px] font-sans uppercase tracking-wider" style={{ color: MUTED }}>Drive</dt>
+                  <dt className="text-[11px] font-sans uppercase tracking-wider" style={{ color: MUTED }}>Drive</dt>
                   <dd style={{ color: INK }}>{fmtDur(m.durationMin)}</dd>
                 </div>
                 <div>
-                  <dt className="text-[10px] font-sans uppercase tracking-wider" style={{ color: MUTED }}>Highest</dt>
+                  <dt className="text-[11px] font-sans uppercase tracking-wider" style={{ color: MUTED }}>Highest</dt>
                   <dd style={{ color: INK }}>{m.peakM != null ? `${Math.round(m.peakM).toLocaleString("en-IN")} m` : "…"}</dd>
                 </div>
               </dl>

@@ -773,3 +773,9 @@
     -webkit-user-drag: none;
   }
 }
+
+/* Map zoom and compass buttons: 40 px on phones (docs/sizing.md). Outside any
+   @layer: Tailwind drops layered rules whose classes only Mapbox renders. */
+@media (max-width: 639px) {
+  .mapboxgl-ctrl.mapboxgl-ctrl-group button { width: 40px; height: 40px; }
+}

@@ -38,12 +38,12 @@ const RentalAgencyCard = ({ agency }: Props) => {
 
         {/* Category & Drive type badges */}
         <div className="flex flex-wrap gap-1.5">
-          <Badge variant="outline" className="text-[10px] border-accent/40 text-accent">
+          <Badge variant="outline" className="text-[11px] border-accent/40 text-accent">
             {vehiclesLabel(agency.vehicles)}
           </Badge>
           <Badge
             variant="outline"
-            className={`text-[10px] ${
+            className={`text-[11px] ${
               agency.driveMode === "self_drive"
                 ? "border-[hsl(var(--forest))]/40 text-[hsl(var(--forest))]"
                 : agency.driveMode === "with_driver"

@@ -73,7 +73,7 @@ const StoriesRing = () => {
                 <Plus className="h-3 w-3" />
               </div>
             </div>
-            <span className="text-[10px] text-muted-foreground truncate w-full text-center">Your moment</span>
+            <span className="text-[11px] text-muted-foreground truncate w-full text-center">Your moment</span>
           </button>
         )}
         {authors.map(([userId, list]) => {
@@ -98,7 +98,7 @@ const StoriesRing = () => {
                   <AvatarFallback>{name.substring(0, 2).toUpperCase()}</AvatarFallback>
                 </Avatar>
               </div>
-              <span className="text-[10px] truncate w-full text-center">{name.split(" ")[0]}</span>
+              <span className="text-[11px] truncate w-full text-center">{name.split(" ")[0]}</span>
             </button>
           );
         })}

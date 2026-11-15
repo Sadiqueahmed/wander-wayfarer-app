@@ -145,7 +145,7 @@ const PostCard = ({ post, defaultShowComments = false }: PostCardProps) => {
             </div>
             <div className="flex items-center gap-2 text-sm text-muted-foreground flex-wrap">
               {isTripInvite && (
-                <Badge variant="outline" className="text-[10px] gap-0.5 border-primary/30 text-primary mr-1">
+                <Badge variant="outline" className="text-[11px] gap-0.5 border-primary/30 text-primary mr-1">
                   <Route className="h-2.5 w-2.5" /> Trip Invite
                 </Badge>
               )}
@@ -215,7 +215,7 @@ const PostCard = ({ post, defaultShowComments = false }: PostCardProps) => {
             <Button
               variant="ghost"
               size="sm"
-              className="text-[10px] h-6 px-1.5 text-muted-foreground"
+              className="text-[11px] h-6 px-1.5 text-muted-foreground"
               onClick={() => setTargetLang(targetLang === "en" ? "as" : "en")}
             >
               <Languages className="h-3 w-3 mr-1" aria-hidden="true" />{targetLang === "en" ? "Show in Assamese" : "Show in English"}

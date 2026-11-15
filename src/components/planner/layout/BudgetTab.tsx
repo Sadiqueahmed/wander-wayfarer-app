@@ -28,7 +28,7 @@ const BudgetTab = ({ tp, onOpenTools }: { tp: Planner; onOpenTools: () => void }
         ) : (
           <p className="mt-2 text-sm text-muted-foreground">Set a start and destination on the Route tab to estimate fuel.</p>
         )}
-        <button type="button" onClick={onOpenTools} className="mt-3 text-sm font-medium text-primary hover:underline">
+        <button type="button" onClick={onOpenTools} className="mt-2 inline-flex min-h-10 items-center text-sm font-medium text-primary hover:underline sm:mt-3 sm:min-h-0">
           Change vehicle, mileage or budget
         </button>
       </section>
