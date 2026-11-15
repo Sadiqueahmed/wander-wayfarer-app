@@ -16,6 +16,7 @@ import { AnimatedRoutes, HashScroller } from "./components/layout/PageTransition
 import RouteProgress from "./components/layout/RouteProgress";
 import OfflineBanner from "./components/OfflineBanner";
 import NativePushBridge from "./components/NativePushBridge";
+import { isNative } from "./lib/native/platform";
 import AIPlannerRedirect from "./components/routing/AIPlannerRedirect";
 import Redirect from "./components/routing/Redirect";
 import NortheastRedirect from "./components/routing/NortheastRedirect";
@@ -65,6 +66,10 @@ const DiagnosticsPanel = import.meta.env.DEV ? lazy(() => import("./components/D
 const DesignKit = import.meta.env.DEV ? lazy(() => import("./pages/dev/DesignKit")) : null;
 const AssistantWidget = lazy(() => import("./components/assistant/AssistantWidget"));
 const MobileBottomNav = lazy(() => import("./components/navigation/MobileBottomNav"));
+// App-only (P11.7): the back button, system bars and the first-launch welcome.
+// Loaded only inside the Android app, so the website never downloads it.
+const NativeAppShell = isNative() ? lazy(() => import("./components/navigation/NativeAppShell")) : null;
+const Welcome = lazy(() => import("./pages/Welcome"));
 
 
 function createQueryClient() {
@@ -114,6 +119,11 @@ const App = () => {
             <a href="#main-content" className="skip-link">Skip to main content</a>
             <RouteProgress />
             <NativePushBridge />
+            {NativeAppShell && (
+              <Suspense fallback={null}>
+                <NativeAppShell />
+              </Suspense>
+            )}
             <OfflineBanner />
             <HashScroller />
             <ErrorBoundary>
@@ -127,6 +137,7 @@ const App = () => {
               {/* Retired pages: keep old links working. */}
               <Route path="/ai-planner" element={<AIPlannerRedirect />} />
               <Route path="/about" element={<About />} />
+              <Route path="/welcome" element={<Welcome />} />
               <Route path="/privacy" element={<Privacy />} />
               <Route path="/terms" element={<Terms />} />
               <Route path="/guidelines" element={<Guidelines />} />

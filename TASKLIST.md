@@ -790,6 +790,20 @@ The website is for planning, discovery, stays and community; the app is the ridi
     - fill in Play Console;
     - recruit testers.
     - Testers who signed up with Google can't sign in to the app yet (PR #59 is parked).
+- [x] **P11.7 App shell: the Android app looks and works like an app, not the website.** Added and done 2026-11-15, after the owner saw the website footer in the installed app.
+  - **One switch, same pages:** `isNative()` picks the app pieces; the website is unchanged. `html.native` lets CSS tell them apart.
+  - **No footer** in the app. Its links and the legal pages (Privacy, Terms, Guidelines, About) live in the account sheet.
+  - **App bar** (`AppTopBar`) instead of the website header:
+    - Tab screens: the title, then SOS, search, notifications and an account button that opens a sheet with Plan, Stays, Festivals, Permits, Stories, Offline trips, Host dashboard, Theme, About and legal, and Sign out.
+    - Other screens: a back arrow and a short title (`appTitle` in `src/config/navigation.ts`, tested).
+  - **Tabs:** Home · Explore · Ride · Community · Me (`APP_TABS`). Ride is `/road`; Plan is on Home's quick links and in the account sheet. The tabs show on tablets too.
+  - **Android back button** (`@capacitor/app`, `src/lib/native/backButton.ts`, tested): closes an open sheet or dialog, goes back, goes up to the screen's tab, then Home; on Home, press twice to exit.
+  - **Status bar icons** follow light and dark (Capacitor's built-in `SystemBars`).
+  - **First launch while signed out:** a welcome screen (`/welcome`, three swipe cards, then Sign in or Continue as guest), shown once. In the app, a signed-out Home shows a short intro and a sign-in card instead of the website hero.
+  - **Touch:** no tap flash, no text selection or long-press menu on buttons and bars, no overscroll bounce. Hover styles now apply only on devices that really hover (`hoverOnlyWhenSupported`, the website on phones too).
+  - **Kept as is:** external links. The app already hands them to the system, which is what sends navigation to the Google Maps app.
+  - Checked on the Galaxy A55 (debug build): welcome, app bar with back arrow and titles, the back button staying in the app, the Ride tab, and no footer. Not yet checked: the account sheet, exit on Home, and light mode.
+  - **Found:** the website header logo still shows "T" from TripWeave (the app shows "R"). Left for the logo task.
 - [ ] **→ M3 Play Store**
 
 ## Phase 12 — Later
