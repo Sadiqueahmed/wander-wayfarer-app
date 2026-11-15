@@ -261,9 +261,10 @@ const sections: LegalSection[] = [
           <li>reports, kept as a moderation record after they are resolved.</li>
         </ul>
         <p>
-          You can ask us to delete your account at {mail}. We delete your account, profile, trips, messages, permit
-          documents and notification settings within {PRIVACY_REQUEST_DAYS} days. Places you added that other
-          travellers rely on may stay on Ridgeloom without your name.
+          You can delete your account yourself in Settings, or ask us at {mail}. We delete your account, profile,
+          trips, messages, permit documents and notification settings (straight away from Settings, within{" "}
+          {PRIVACY_REQUEST_DAYS} days by email). Places you added that other travellers rely on may stay on Ridgeloom
+          without your name.
         </p>
         <p>We keep enquiry records as long as the listing exists, so hosts keep their history.</p>
       </>
@@ -275,13 +276,18 @@ const sections: LegalSection[] = [
     body: (
       <>
         <p>
-          Email {mail} from the address on your account with the subject "Delete my account". We confirm it's you,
-          then within {PRIVACY_REQUEST_DAYS} days delete your account and profile, your trips and travel windows,
-          messages, permit documents, ride data, watch links, phones registered for alerts and notification settings.
+          In the app or on the website, go to <Link to="/me?tab=profile">Settings → Profile</Link>, tap{" "}
+          <strong>Delete my account</strong> and type DELETE. It happens straight away: your account and profile, trips
+          and travel windows, posts, comments, stories, messages, permit documents, ride data, watch links, phones
+          registered for alerts and notification settings are deleted, along with your photos and files.
         </p>
         <p>
-          Public contributions that other travellers rely on (places, help points, road reports) may stay without your
-          name. A delete button in the app is coming.
+          Public contributions that other travellers rely on (places, help points, road reports) stay without your
+          name. Stays you host stay listed and can be claimed again, and hosts keep the enquiries you sent them.
+        </p>
+        <p>
+          You can also email {mail} from the address on your account with the subject "Delete my account". We confirm
+          it's you, then delete it within {PRIVACY_REQUEST_DAYS} days.
         </p>
       </>
     ),
@@ -293,7 +299,10 @@ const sections: LegalSection[] = [
       <>
         <p>Under the DPDP Act you can:</p>
         <ul>
-          <li>ask what personal data we hold about you, and who we shared it with;</li>
+          <li>
+            ask what personal data we hold about you, and who we shared it with (you can download a copy yourself from{" "}
+            <Link to="/me?tab=profile">Settings → Profile</Link>);
+          </li>
           <li>ask us to correct or complete it;</li>
           <li>ask us to delete it, or withdraw your consent;</li>
           <li>name someone to act for you if you die or can't act yourself;</li>

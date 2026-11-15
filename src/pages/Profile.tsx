@@ -5,6 +5,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { ProfileSkeleton } from "@/components/layout/RouteSkeletons";
 import DeleteAccountCard from "@/components/profile/DeleteAccountCard";
+import YourDataCard from "@/components/profile/YourDataCard";
 import { supabase } from "@/integrations/supabase/client";
 import { Bookmark, Bike, Compass, FileText, Settings, type LucideIcon } from "lucide-react";
 import ProfileHeader from "@/components/profile/ProfileHeader";
@@ -220,6 +221,7 @@ const Profile = () => {
                 {pane === "profile" && (
                   <div className="space-y-6">
                     <ProfileSettings user={user!} profile={profile} onProfileUpdate={() => fetchProfile(user!.id)} />
+                    <YourDataCard userId={user!.id} email={user!.email} />
                     <DeleteAccountCard userId={user!.id} email={user!.email} />
                   </div>
                 )}

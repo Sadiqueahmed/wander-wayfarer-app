@@ -650,7 +650,24 @@
   - **On public profiles:** the counts and what they added, never the list of what they confirmed. Hidden when there's nothing to credit.
   - **Nothing stored and no migration:** read from `destinations`, `help_points` and both confirmation tables, which are already public (`src/lib/contributions.ts`, tested).
   - Live queries checked against the database (no rows yet). Not yet checked in a browser while signed in.
-- [ ] **P8.4 Account deletion and data export.**
+- [x] **P8.4 Account deletion and data export.** Done 2026-11-15 (code; goes live once the migration is applied and the function is deployed).
+  - **Found by an audit of the live database:** `profiles.user_id` and 43 other person columns had **no foreign key**. Deleting a login left the profile, trips, posts, comments, messages, SOS requests, permit documents, stories, follows and notifications behind. Post reactions and polls weren't tied to their post either.
+  - **Migration `20261123120000_account_deletion_links.sql`** links them all to `auth.users`:
+    - **Deleted with the person:** personal data.
+    - **Kept without the name:** road reports, enquiries (hosts keep their history), moderation records and the SOS responder.
+    - **Already in place:** places, help points and stays a host owns were already kept without the name, so stays become claimable again.
+    - **Also adds** post-part links and an `account_deletions` log (date and file count only).
+    - Dry-run in PGlite: after deleting a user nothing points at them, shared rows are kept without the name, and others' data is untouched.
+  - **Edge function `delete-account`:**
+    - signed-in only, 5 a day, needs "DELETE";
+    - removes the person's files from profile-images, community-images, permit-documents, trip-diary and trip-share (stops if that fails);
+    - then deletes the login, so the links do the rest.
+  - **Settings → Profile:**
+    - **Your data:** "Download my data" makes one JSON file of your rows from 41 tables, plus your trips' stops (`src/lib/account/exportData.ts`, tested). It's a download on the website and the share sheet in the app (`@capacitor/filesystem`, `@capacitor/share`).
+    - **Delete your account:** a dialog saying what's deleted and what's kept, then "type DELETE". It signs you out and goes Home. Email stays as a fallback.
+  - **Privacy page:** explains the button and the download; dated 15 November 2026.
+  - **Owner steps:** apply the migration, then `npx supabase functions deploy delete-account`.
+  - **Not yet checked:** a real end-to-end delete with a throwaway account (after deploy), and the app's share sheet on the phone (it was locked).
 
 ## Phase 9 — Monetisation
 - [ ] **P9.1 `subscriptions` and `entitlements` tables**, a Razorpay Subscriptions webhook, and an entitlement check in `guard.ts` and the UI.
