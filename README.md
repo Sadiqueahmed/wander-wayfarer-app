@@ -15,12 +15,12 @@
 
 ### ✈️ Live Application Preview
 
-<a href="https://tripweave.netlify.app/">
-  <img src="https://api.microlink.io?url=https%3A%2F%2Ftripweave.netlify.app&screenshot=true&meta=false&embed=screenshot.url" alt="Ridgeloom live preview" width="100%" style="border-radius: 12px; border: 1px solid #eaeaea;" />
+<a href="https://ridgeloom.netlify.app/">
+  <img src="https://api.microlink.io?url=https%3A%2F%2Fridgeloom.netlify.app&screenshot=true&meta=false&embed=screenshot.url" alt="Ridgeloom live preview" width="100%" style="border-radius: 12px; border: 1px solid #eaeaea;" />
 </a>
 
 > [!TIP]
-> **Ready for an adventure?** [Open Ridgeloom](https://tripweave.netlify.app/) 🌍
+> **Ready for an adventure?** [Open Ridgeloom](https://ridgeloom.netlify.app/) 🌍
 
 ---
 

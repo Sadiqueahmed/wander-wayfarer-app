@@ -82,8 +82,8 @@ Keep this in step with `/privacy` (P10.1): Play compares the data-safety form wi
 > In an emergency, call 112 first. Ridgeloom helps riders reach each other; it is not an emergency service.
 
 - **Category:** Travel & Local. **Tags:** Travel, Navigation, Maps.
-- **Contact email:** the `LEGAL_CONTACT_EMAIL` in `src/lib/legal.ts`. **Website:** <https://tripweave.netlify.app>.
-- **Privacy policy:** <https://tripweave.netlify.app/privacy>
+- **Contact email:** the `LEGAL_CONTACT_EMAIL` in `src/lib/legal.ts`. **Website:** <https://ridgeloom.netlify.app>.
+- **Privacy policy:** <https://ridgeloom.netlify.app/privacy>
 
 **Graphics** (made by `scripts/make-app-icons.cjs`):
 
@@ -99,7 +99,7 @@ Screenshots to take on a phone, in this order: the planner with a route, Ride Mo
 
 | Section | Answer |
 |---|---|
-| Privacy policy | <https://tripweave.netlify.app/privacy> |
+| Privacy policy | <https://ridgeloom.netlify.app/privacy> |
 | App access | Some features need sign-in. Give reviewers a **test account** (email and password, not Google), and say: "Sign in with email. Ride Mode: Road tab → Ride Mode; Ride together needs a saved trip, so open Plan, pick any template and save it." |
 | Ads | No ads |
 | Content rating | Fill the IARC questionnaire. Answer **yes** to: users can interact or exchange content (posts, messages, clubs) and the app shares a user's location with other users (group rides, Tell home). The app's own content has no violence, sexual content, gambling, drugs or profanity. |
@@ -110,7 +110,7 @@ Screenshots to take on a phone, in this order: the planner with a route, Ride Mo
 | Health | None |
 | Data safety | Section 5 |
 | Foreground service permissions | Section 6 |
-| Account deletion | In the app: **Me → Settings → Profile → Delete your account**. Web link: <https://tripweave.netlify.app/privacy#delete> |
+| Account deletion | In the app: **Me → Settings → Profile → Delete your account**. Web link: <https://ridgeloom.netlify.app/privacy#delete> |
 
 ## 5. Data safety form
 
