@@ -63,7 +63,7 @@ const Section = ({
                 </p>
               )}
               {title && (
-                <h2 id={headingId} className="font-display text-2xl leading-tight sm:text-3xl">
+                <h2 id={headingId} className="font-display text-xl leading-tight sm:text-3xl">
                   {title}
                 </h2>
               )}

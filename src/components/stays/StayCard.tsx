@@ -41,14 +41,14 @@ const StayCard = ({ stay }: { stay: Stay }) => {
           <>
             {phone && (
               <a href={`tel:+${phone}`} onClick={onCall} className={`${contactClass} bg-secondary text-secondary-foreground`}>
-                <Phone className="h-3.5 w-3.5" aria-hidden="true" />
-                Call
+                <Phone className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
+                <span className="sr-only sm:not-sr-only">Call</span>
               </a>
             )}
             {whatsapp && (
               <button type="button" onClick={() => openWhatsApp()} className={`${contactClass} bg-forest text-forest-foreground`}>
-                <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                WhatsApp
+                <MessageCircle className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
+                <span className="sr-only sm:not-sr-only">WhatsApp</span>
               </button>
             )}
           </>

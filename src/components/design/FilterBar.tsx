@@ -53,7 +53,7 @@ const FilterBar = (props: FilterBarProps) => {
   const options = hideEmpty ? nonEmptyOptions(props.options, isActive) : props.options;
 
   return (
-    <div className={cn("flex flex-col gap-3 sm:flex-row sm:items-center", className)}>
+    <div className={cn("flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3", className)}>
       {search && (
         <div className="relative sm:w-64 sm:shrink-0">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
@@ -69,7 +69,7 @@ const FilterBar = (props: FilterBarProps) => {
             <button
               type="button"
               onClick={() => search.onChange("")}
-              className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+              className="absolute right-0 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:text-foreground"
               aria-label="Clear search"
             >
               <X className="h-3.5 w-3.5" />
@@ -88,7 +88,7 @@ const FilterBar = (props: FilterBarProps) => {
               aria-pressed={active}
               onClick={() => toggle(value)}
               className={cn(
-                "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors",
+                "inline-flex h-10 sm:h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors",
                 active
                   ? "border-secondary bg-secondary text-secondary-foreground"
                   : "border-border bg-card text-foreground hover:border-foreground/30",

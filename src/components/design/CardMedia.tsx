@@ -21,15 +21,17 @@ interface CardMediaProps {
   className?: string;
 }
 
-const ASPECTS = { video: "aspect-video", wide: "aspect-[16/7]", square: "aspect-square" };
+// Phones get a slightly shorter 2:1 photo so a card fits with its text (docs/sizing.md).
+const ASPECTS = { video: "aspect-[2/1] sm:aspect-video", wide: "aspect-[16/7]", square: "aspect-square" };
 
 /**
  * Lazy, sized card image with its credit. With no photo it's a short, quiet band
  * in the page's own colours (P5.8), not a tall dark tile: a list of photo-less
- * listings shouldn't read as a wall of black boxes.
+ * listings shouldn't read as a wall of black boxes. On phones the band is a
+ * slim 48 px strip that just carries the badges (docs/sizing.md).
  */
 const CardMedia = ({ image, fallbackIcon: Icon, aspect = "video", topLeft, topRight, className }: CardMediaProps) => (
-  <div className={cn("relative overflow-hidden", image ? cn("bg-espresso", ASPECTS[aspect]) : "aspect-[3/1] bg-muted", className)}>
+  <div className={cn("relative overflow-hidden", image ? cn("bg-espresso", ASPECTS[aspect]) : "h-12 bg-muted sm:aspect-[3/1] sm:h-auto", className)}>
     {image ? (
       <img
         src={image.src}
@@ -40,11 +42,16 @@ const CardMedia = ({ image, fallbackIcon: Icon, aspect = "video", topLeft, topRi
       />
     ) : (
       <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-muted to-primary/[0.06]">
-        {Icon && <Icon className="h-7 w-7 text-muted-foreground/40" aria-hidden="true" />}
+        {Icon && <Icon className={cn("h-7 w-7 text-muted-foreground/40", (topLeft || topRight) && "hidden sm:block")} aria-hidden="true" />}
       </div>
     )}
     {(topLeft || topRight) && (
-      <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3">
+      <div
+        className={cn(
+          "absolute flex justify-between gap-2",
+          image ? "inset-x-0 top-0 items-start p-2 sm:p-3" : "inset-0 items-center py-1 pl-2.5 pr-1 sm:inset-x-0 sm:bottom-auto sm:items-start sm:p-3",
+        )}
+      >
         <div>{topLeft}</div>
         <div>{topRight}</div>
       </div>

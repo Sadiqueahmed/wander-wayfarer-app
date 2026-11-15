@@ -38,3 +38,4 @@ supabase/.temp/
 
 # Deno (edge function checks)
 deno.lock
+audit-out/

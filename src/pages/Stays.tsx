@@ -214,7 +214,7 @@ const Stays = () => {
       : "Call or WhatsApp the host directly. No commission.";
 
   const switcher = (
-    <div role="tablist" aria-label="Show" className="flex w-full rounded-full border border-border bg-card p-1 sm:w-auto sm:self-start">
+    <div role="tablist" aria-label="Show" className="flex w-full rounded-full border border-border bg-card p-0.5 sm:w-auto sm:self-start sm:p-1">
       {(
         [
           ["stays", "Stays", Home],
@@ -228,7 +228,7 @@ const Stays = () => {
           aria-selected={show === id}
           onClick={() => setShow(id)}
           className={cn(
-            "inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors sm:flex-none",
+            "inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors sm:h-9 sm:flex-none",
             show === id ? "bg-secondary text-secondary-foreground" : "text-muted-foreground hover:text-foreground",
           )}
         >
@@ -361,7 +361,7 @@ const Stays = () => {
             </>
           }
         >
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-2 sm:gap-3">
             {switcher}
             {show === "stays" && (
               <>
@@ -392,7 +392,7 @@ const Stays = () => {
         {show === "stays" ? (
           <div className="mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)] gap-6 px-4 pb-24 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:pb-10">
             <section aria-labelledby="stays-results" className={cn(view === "map" && "hidden lg:block")}>
-              <h2 id="stays-results" className="mb-4 text-sm text-muted-foreground" aria-live="polite">
+              <h2 id="stays-results" className="mb-3 text-sm text-muted-foreground sm:mb-4" aria-live="polite">
                 {isLoading && stays.length === 0
                   ? "Loading stays…"
                   : `${filtered.length} ${filtered.length === 1 ? "stay" : "stays"}`}

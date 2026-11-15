@@ -50,7 +50,7 @@ const SaveButton = ({ kind, id, name, variant = "icon", className }: SaveButtonP
       aria-label={saved ? `Remove ${name} from saved` : `Save ${name}`}
       title={saved ? "Saved" : "Save"}
       className={cn(
-        "relative z-10 flex h-9 w-9 items-center justify-center rounded-full bg-paper/90 text-espresso shadow-sm transition-colors hover:bg-paper",
+        "relative z-10 flex h-10 w-10 items-center justify-center rounded-full bg-paper/90 sm:h-9 sm:w-9 text-espresso shadow-sm transition-colors hover:bg-paper",
         saved && "text-primary",
         className,
       )}

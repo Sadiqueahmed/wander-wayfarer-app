@@ -133,7 +133,7 @@ const WebHeader = () => {
           {/* Logo */}
           {/* With large system text on a narrow phone, the name wraps onto a hidden
               second line so SOS and the menu always fit; the T mark stays. */}
-          <Link to="/" className="flex h-9 min-w-0 flex-wrap content-start items-center gap-x-2.5 overflow-hidden group" aria-label="Ridgeloom home">
+          <Link to="/" className="flex h-10 lg:h-9 min-w-0 flex-wrap content-start items-center gap-x-2.5 overflow-hidden group" aria-label="Ridgeloom home">
             <span className="flex shrink-0 items-center justify-center w-9 h-9 rounded-xl bg-primary text-primary-foreground font-display text-lg shadow-sm transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:rotate-[-8deg]">
               T
             </span>
@@ -250,7 +250,7 @@ const WebHeader = () => {
           <button
             type="button"
             onClick={() => setSearchOpen(true)}
-            className="flex h-9 w-9 items-center justify-center rounded-full transition-colors text-foreground hover:bg-muted"
+            className="flex h-10 w-10 items-center justify-center rounded-full transition-colors text-foreground hover:bg-muted"
             aria-label="Search"
           >
             <Search className="h-[18px] w-[18px]" aria-hidden="true" />
@@ -259,7 +259,7 @@ const WebHeader = () => {
           <Sheet open={isMenuOpen} onOpenChange={setIsMenuOpen}>
             <SheetTrigger asChild className="lg:hidden">
               <button
-                className="flex items-center gap-2 px-3 py-2 rounded-xl border transition-all duration-300 border-border/60 hover:bg-primary/[0.04] hover:border-primary/20"
+                className="flex h-10 min-w-10 items-center justify-center gap-2 px-3 rounded-xl border transition-all duration-300 border-border/60 hover:bg-primary/[0.04] hover:border-primary/20"
                 aria-label="Open menu"
                 aria-expanded={isMenuOpen}
               >

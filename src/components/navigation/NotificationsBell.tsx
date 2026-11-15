@@ -29,7 +29,7 @@ const NotificationsBell = ({ className }: { className?: string }) => {
         <button
           type="button"
           className={cn(
-            "relative flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+            "relative flex h-10 w-10 lg:h-9 lg:w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
             className,
           )}
           aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
