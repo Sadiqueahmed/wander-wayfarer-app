@@ -20,6 +20,7 @@ import {
 import { useFriendRequests } from "@/hooks/useFriendRequests";
 import { toast } from "sonner";
 import ModerationMenu from "@/components/moderation/ModerationMenu";
+import ContributorCredit from "@/components/profile/ContributorCredit";
 import { useBlockUser, useIsBlocked } from "@/hooks/useModeration";
 
 interface PublicProfile {
@@ -388,6 +389,10 @@ const UserProfile = () => {
             </p>
           </CardContent>
         </Card>
+
+        <div className="mt-6">
+          <ContributorCredit userId={profile.user_id} own={profile.user_id === currentUserId} />
+        </div>
 
         {/* Tabs: Posts */}
         <Tabs defaultValue="posts" className="mt-6">
