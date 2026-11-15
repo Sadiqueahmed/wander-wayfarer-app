@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useAuth } from "@/hooks/useAuth";
 import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -88,8 +89,15 @@ export default function RealtimeProvider() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [, setConnected] = useState(true);
+  // Join only once the session is restored (and refreshed if it had expired):
+  // joining with a stale token got the channel refused on first load, then it
+  // retried. Re-join when the signed-in person changes, so row-level security
+  // filters changes for the right user.
+  const { user, loading: authLoading } = useAuth();
+  const userId = user?.id ?? null;
 
   useEffect(() => {
+    if (authLoading) return;
     /** Shorthand: invalidate one or more query key roots. */
     const invalidate = (...keys: string[]) => {
       for (const k of keys) queryClient.invalidateQueries({ queryKey: [k] });
@@ -267,7 +275,7 @@ export default function RealtimeProvider() {
       stopNetwork();
       supabase.removeChannel(channel);
     };
-  }, [queryClient, toast]);
+  }, [queryClient, toast, authLoading, userId]);
 
   return null;
 }
