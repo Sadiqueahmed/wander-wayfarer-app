@@ -550,8 +550,8 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
           </div>
         )}
 
-        {/* Map style toggle overlay */}
-        <div className="absolute top-4 left-4 z-10 flex gap-2">
+        {/* Map style toggle overlay. Phones: stops short of the zoom buttons and scrolls sideways. */}
+        <div className="absolute left-4 right-16 top-4 z-10 -my-1 flex gap-2 overflow-x-auto py-1 no-scrollbar sm:right-auto sm:overflow-visible [&>*]:shrink-0">
           <Button
             type="button"
             variant="secondary"
@@ -569,10 +569,11 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
               size="sm"
               onClick={() => setShowStays((v) => !v)}
               aria-pressed={showStays}
-              className="bg-background/90 text-foreground backdrop-blur shadow-md hover:bg-background border text-xs"
+              className="bg-background/90 text-foreground backdrop-blur shadow-md hover:bg-background border text-xs aria-pressed:border-primary/60"
             >
               <BedDouble className="h-3.5 w-3.5 mr-1.5" style={{ color: showStays ? 'hsl(var(--primary))' : undefined }} />
-              {showStays ? 'Hide stays' : 'Stays'}
+              <span className="sm:hidden">Stays</span>
+              <span className="hidden sm:inline">{showStays ? 'Hide stays' : 'Stays'}</span>
             </Button>
           )}
           {scenicSpots && scenicSpots.length > 0 && (
@@ -582,10 +583,11 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
               size="sm"
               onClick={() => setShowScenic((v) => !v)}
               aria-pressed={showScenic}
-              className="bg-background/90 text-foreground backdrop-blur shadow-md hover:bg-background border text-xs"
+              className="bg-background/90 text-foreground backdrop-blur shadow-md hover:bg-background border text-xs aria-pressed:border-primary/60"
             >
               <Camera className="h-3.5 w-3.5 mr-1.5" style={{ color: showScenic ? SCENIC_PIN_COLOR : undefined }} />
-              {showScenic ? 'Hide scenic' : 'Scenic stops'}
+              <span className="sm:hidden">Scenic</span>
+              <span className="hidden sm:inline">{showScenic ? 'Hide scenic' : 'Scenic stops'}</span>
             </Button>
           )}
         </div>

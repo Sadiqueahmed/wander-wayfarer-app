@@ -472,6 +472,7 @@
       - The sheet handle is a 40 px band, and the header icons are 40 px.
       - Scenic-stop pins are a 22 px dot in a 40 px tap area.
       - Pick-location, the day drag handle and edit/delete, Vehicle/GPX/Save offline, "Show all", and the Budget link are 40 px.
+      - **Found on the phone:** with 40 px chips and zoom buttons, the map's chip row ran under the zoom buttons. On phones it now stops short of them and scrolls sideways, the labels are "Stays" / "Scenic", and an active chip gets an outline. All three fit at 384 px.
     - **Full audit, all phone widths:** small targets 981 → 527 (2,760 before step 1). Text under 11 px is 0 on every device. No sideways scroll and no errors at any width. Desktop layouts are unchanged.
   - [ ] **Step 4, Community:** the composer's Photo/Video/Poll at 32 px, post links, festivals' month chips (32 px), cultures.
   - [ ] **Step 5, Road and riding screens (48 px or more there):** SOS 36 px, "Riders who need help" and "Report a problem" at 36 px; the Map zoom buttons (32 px) on stays, listings and the map. Then Me (Change Banner, 32 px icon buttons), Permits (state tabs 38 px), Bikes & cars (16 tiny-text items, filter chips), Messages search (36 px).
