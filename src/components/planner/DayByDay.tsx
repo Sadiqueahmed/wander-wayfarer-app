@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { hoursMinutes, isHillRoute, ridingMinutes } from '@/lib/planner/ridingTime';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -96,7 +97,8 @@ const DayByDay: React.FC<DayByDayProps> = ({ waypoints, routeData, onDaysChange,
         ? totalDistance - (i * avgDailyDistance)
         : avgDailyDistance;
       
-      const dayDuration = (dayDistance / totalDistance) * (routeData.duration || 0);
+      // Riding time, with the same hill buffer as the trip summary.
+      const dayDuration = (dayDistance / totalDistance) * ridingMinutes(routeData.duration || 0, isHillRoute(waypoints));
       
       const dayItems: DayItem[] = [];
 
@@ -110,7 +112,7 @@ const DayByDay: React.FC<DayByDayProps> = ({ waypoints, routeData, onDaysChange,
           type: 'leg',
           title: `${fromWaypoint?.name || 'Start'} to ${toWaypoint?.name || 'Next Stop'}`,
           details: `Drive ${dayDistance.toFixed(0)} km`,
-          time: `${Math.floor(dayDuration / 60)}h ${Math.floor(dayDuration % 60)}m`,
+          time: hoursMinutes(dayDuration),
           distanceKm: dayDistance,
           durationMin: dayDuration,
           lat: toWaypoint.lat,
@@ -490,7 +492,7 @@ const DayByDay: React.FC<DayByDayProps> = ({ waypoints, routeData, onDaysChange,
                   </div>
                   <div className="flex items-center gap-1.5 px-3 py-1.5 bg-background rounded-full">
                     <Clock className="h-4 w-4 text-primary" />
-                    <span className="font-medium">{Math.floor(day.summary.durationMin / 60)}h {Math.floor(day.summary.durationMin % 60)}m</span>
+                    <span className="font-medium">{hoursMinutes(day.summary.durationMin)}</span>
                   </div>
                   <div className="flex items-center gap-1.5 px-3 py-1.5 bg-background rounded-full">
                     <DollarSign className="h-4 w-4 text-safe" />

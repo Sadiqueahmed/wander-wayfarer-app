@@ -286,6 +286,14 @@
     2. Set `VITE_GOOGLE_CLIENT_ID` in Netlify.
     3. Set up branding (name, logo, privacy and terms from P10.1, the authorised domain verified in Search Console) and submit brand verification.
   - Native Google sign-in in the app can reuse it.
+- [x] **Planner: one riding time everywhere.** Done 2026-11-15 (the owner saw "10h 16m" in the route message and "15h 24m" in the trip summary for the same trip).
+  - **Cause:** the summary, overview, route options and stats added the 1.5× hill buffer to Mapbox's car time. The "Route calculated" message, the route card, the Days times and the export showed the raw time.
+  - **Fix:** one rule in `lib/planner/ridingTime.ts`: which routes are hill routes, the 1.5× factor, and the "Xh Ym" format. Every one of those places uses it.
+    - The message now reads "363 km · about 15h 47m riding (hill roads)".
+    - The format rounds to the minute (it could say "10h 60m" before).
+    - The Hours tile rounds to the nearest hour.
+  - The AI itinerary still gets Mapbox's time plus the hill flag, as before.
+  - Checked in a browser (Guwahati → Kigwema): the message, route card and summary all say 15h 47m, and the 2 days show 7h 54m each. Tested.
 - [ ] **→ M1 Honest Beta:** invite 20–50 real riders and hosts and collect feedback.
 
 ## Phase 5 — Stays & Local
