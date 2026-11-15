@@ -1,7 +1,7 @@
-import { publicOrigin } from "@/lib/native/platform";
+import { isNative, publicOrigin } from "@/lib/native/platform";
 import { Link } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
-import { Home, Route, Siren } from "lucide-react";
+import { ArrowRight, Home, Route, Siren } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
@@ -95,9 +95,39 @@ const UpcomingFestivals = () => {
   );
 };
 
+/* In the app (P11.7), guests get a short intro instead of the website's marketing hero. */
+const AppGuestIntro = () => (
+  <div className="mx-auto w-full max-w-6xl px-4 pb-4 pt-20">
+    <p className="text-sm text-muted-foreground">{greeting()}</p>
+    <h1 className="font-display text-3xl leading-tight text-foreground">Ride the Northeast</h1>
+    <nav aria-label="Quick links" className="mt-4 grid grid-cols-3 gap-2">
+      {QUICK_LINKS.map(({ to, label, icon: Icon }) => (
+        <Link
+          key={to}
+          to={to}
+          className="flex min-h-20 flex-col items-start justify-between rounded-2xl border border-border bg-card p-3 text-sm font-semibold text-foreground active:bg-muted"
+        >
+          <Icon className="h-5 w-5 text-primary" aria-hidden="true" />
+          {label}
+        </Link>
+      ))}
+    </nav>
+    <Link
+      to="/auth?redirect=%2F"
+      className="mt-4 flex items-center gap-3 rounded-2xl bg-secondary p-4 text-secondary-foreground active:opacity-90"
+    >
+      <span className="flex-1">
+        <span className="block font-semibold">Sign in to ride together</span>
+        <span className="block text-sm opacity-80">Save trips, share your ride and send SOS to your group.</span>
+      </span>
+      <ArrowRight className="h-5 w-5 shrink-0" aria-hidden="true" />
+    </Link>
+  </div>
+);
+
 const GuestHome = () => (
   <>
-    <HomeHero />
+    {isNative() ? <AppGuestIntro /> : <HomeHero />}
     <TripTemplates />
     <FeaturedPlaces />
     <UpcomingFestivals />

@@ -751,3 +751,23 @@
     background: hsl(var(--card) / 0.97);
   }
 }
+
+/* ─── Android app (P11.7): touch like an app, not a web page ───
+   `html.native` is set in main.tsx only inside the app. */
+@layer base {
+  html.native {
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
+  }
+  /* Buttons, tabs and bars don't select or pop the long-press menu.
+     Text people read (posts, stories, place pages) stays selectable. */
+  html.native :is(header, nav, button, [role="tab"], [role="button"], label) {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  html.native img {
+    -webkit-touch-callout: none;
+    -webkit-user-drag: none;
+  }
+}
