@@ -5,7 +5,7 @@
  * enquiries for signed-in travellers (P5.3).
  */
 import { MessageCircle, Phone } from "lucide-react";
-import { ListingCard } from "@/components/design";
+import { ListingCard, SaveButton } from "@/components/design";
 import { stayLabel, type Stay } from "@/types/stay";
 import { contactClass, stayFeatures, stayIcon } from "./stayDisplay";
 import { listingPath, placeLine, trustOf } from "@/lib/listings/stays";
@@ -35,6 +35,7 @@ const StayCard = ({ stay }: { stay: Stay }) => {
       }
       description={cardDescription(stay.description)}
       to={listingPath(stay)}
+      save={<SaveButton kind="stay" id={stay.id} name={stay.name} />}
       actions={
         phone || whatsapp ? (
           <>

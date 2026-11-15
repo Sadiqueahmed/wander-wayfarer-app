@@ -1,24 +1,26 @@
 /**
  * StaysMap — Mapbox GL map of stays with native (Supercluster) clustering.
  * Reports which stays are inside the current viewport so the page can list
- * "stays in view"; a pin's popup opens the listing page (P5.2).
+ * "stays in view". A pin's popup is a small card (StayPopupCard): Plan route,
+ * Save and View, rendered by React into the Mapbox popup.
  */
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { EARTH } from "@/lib/palette";
 import mapboxgl from "mapbox-gl";
 import 'mapbox-gl/dist/mapbox-gl.css';
 import type { FeatureCollection, Point } from "geojson";
 import { DEFAULT_MAP_STYLE, MAPBOX_TOKEN, MAP_STYLES, NORTHEAST_CENTER, isMapboxConfigured } from "@/config/mapbox";
 import MapUnavailable from "@/components/maps/MapUnavailable";
-import { stayLabel, type Stay } from "@/types/stay";
-import { placeLine } from "@/lib/listings/stays";
+import type { Stay } from "@/types/stay";
+import StayPopupCard from "./StayPopupCard";
 
 const SOURCE_ID = "stays";
 const AMBER = EARTH.amber;
 const ESPRESSO = EARTH.espresso;
 const PAPER = EARTH.paper;
 
-type StayProps = { id: string; name: string; place: string; type: string };
+type StayProps = { id: string };
 
 function toGeoJSON(stays: Stay[]): FeatureCollection<Point, StayProps> {
   return {
@@ -28,36 +30,9 @@ function toGeoJSON(stays: Stay[]): FeatureCollection<Point, StayProps> {
       .map((s) => ({
         type: "Feature",
         geometry: { type: "Point", coordinates: [s.longitude as number, s.latitude as number] },
-        properties: {
-          id: s.id,
-          name: s.name,
-          place: placeLine(s),
-          type: stayLabel(s),
-        },
+        properties: { id: s.id },
       })),
   };
-}
-
-/** Builds popup content with textContent only, since stay names are user-submitted. */
-function popupNode(p: StayProps, onOpen: (id: string) => void): HTMLElement {
-  const root = document.createElement("div");
-  root.style.cssText = `font-family: inherit; color: ${ESPRESSO}; min-width: 170px;`;
-  const type = document.createElement("div");
-  type.textContent = p.type;
-  type.style.cssText = "font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: hsl(var(--primary));";
-  const name = document.createElement("div");
-  name.textContent = p.name;
-  name.style.cssText = "font-size: 13px; font-weight: 600; margin-top: 2px;";
-  const place = document.createElement("div");
-  place.textContent = p.place;
-  place.style.cssText = "font-size: 11px; color: hsl(var(--foreground) / .55); margin-top: 1px;";
-  const open = document.createElement("button");
-  open.type = "button";
-  open.textContent = "View stay →";
-  open.style.cssText = "margin-top: 8px; font-size: 12px; font-weight: 600; color: hsl(var(--primary)); background: none; border: 0; padding: 0; cursor: pointer;";
-  open.addEventListener("click", () => onOpen(p.id));
-  root.append(type, name, place, open);
-  return root;
 }
 
 interface Props {
@@ -80,6 +55,10 @@ const StaysMap = ({ stays, onVisibleChange, onUserMove, onOpen }: Props) => {
   onOpenRef.current = onOpen;
   const onUserMoveRef = useRef(onUserMove);
   onUserMoveRef.current = onUserMove;
+  const staysRef = useRef(stays);
+  staysRef.current = stays;
+  // The open popup's stay and the element React renders the card into.
+  const [popup, setPopup] = useState<{ stay: Stay; node: HTMLDivElement } | null>(null);
 
   // Init once.
   useEffect(() => {
@@ -163,10 +142,15 @@ const StaysMap = ({ stays, onVisibleChange, onUserMove, onOpen }: Props) => {
       map.on("click", "stay-point", (e) => {
         const f = e.features?.[0];
         if (!f) return;
-        new mapboxgl.Popup({ offset: 12, closeButton: false })
+        const stay = staysRef.current.find((s) => s.id === (f.properties as StayProps).id);
+        if (!stay) return;
+        const node = document.createElement("div");
+        const p = new mapboxgl.Popup({ offset: 12, closeButton: false, maxWidth: "none", className: "stay-popup" })
           .setLngLat((f.geometry as Point).coordinates as [number, number])
-          .setDOMContent(popupNode(f.properties as StayProps, (id) => onOpenRef.current(id)))
+          .setDOMContent(node)
           .addTo(map);
+        setPopup({ stay, node });
+        p.on("close", () => setPopup((cur) => (cur?.node === node ? null : cur)));
       });
 
       for (const layer of ["stay-clusters", "stay-point"]) {
@@ -178,6 +162,8 @@ const StaysMap = ({ stays, onVisibleChange, onUserMove, onOpen }: Props) => {
     });
 
     mapRef.current = map;
+    // Dev only: lets browser checks find a pin on screen.
+    if (import.meta.env.DEV) (window as unknown as { __staysMap?: mapboxgl.Map }).__staysMap = map;
     return () => {
       map.remove();
       mapRef.current = null;
@@ -222,7 +208,12 @@ const StaysMap = ({ stays, onVisibleChange, onUserMove, onOpen }: Props) => {
 
   if (deviceError || !isMapboxConfigured) return <MapUnavailable />;
 
-  return <div ref={containerRef} className="h-full w-full" role="region" aria-label="Map of Northeast stays" />;
+  return (
+    <>
+      <div ref={containerRef} className="h-full w-full" role="region" aria-label="Map of Northeast stays" />
+      {popup && createPortal(<StayPopupCard stay={popup.stay} onOpen={(id) => onOpenRef.current(id)} />, popup.node)}
+    </>
+  );
 };
 
 export default StaysMap;

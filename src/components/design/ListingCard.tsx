@@ -33,6 +33,8 @@ export interface ListingCardProps {
   to?: string;
   /** Contact buttons etc. Clicks don't follow the card link. */
   actions?: ReactNode;
+  /** Top-right of the photo, e.g. a SaveButton. The trust badge then sits beside the type. */
+  save?: ReactNode;
   className?: string;
 }
 
@@ -52,6 +54,7 @@ const ListingCard = ({
   description,
   to,
   actions,
+  save,
   className,
 }: ListingCardProps) => {
   const priceText = price ? formatPriceRange(price.min, price.max) : null;
@@ -67,12 +70,15 @@ const ListingCard = ({
         image={image}
         fallbackIcon={TypeIcon}
         topLeft={
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-paper/90 px-2.5 py-1 text-[11px] font-medium text-espresso">
-            <TypeIcon className="h-3 w-3" aria-hidden="true" />
-            {typeLabel}
+          <span className="flex flex-wrap items-center gap-1.5">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-paper/90 px-2.5 py-1 text-[11px] font-medium text-espresso">
+              <TypeIcon className="h-3 w-3" aria-hidden="true" />
+              {typeLabel}
+            </span>
+            {save && trust && <TrustBadge status={trust} onMedia />}
           </span>
         }
-        topRight={trust ? <TrustBadge status={trust} onMedia /> : undefined}
+        topRight={save ?? (trust ? <TrustBadge status={trust} onMedia /> : undefined)}
       />
       <div className="flex flex-1 flex-col gap-3 p-4">
         <div className="min-w-0">

@@ -29,6 +29,7 @@ import { stayFeatures, unreportedAmenities } from "@/components/stays/stayDispla
 import { useStay, useStays } from "@/hooks/useStays";
 import { formatPriceRange } from "@/lib/format";
 import { planLink } from "@/lib/planner/prefill";
+import SaveButton from "@/components/design/SaveButton";
 import { guideForState, stateGuidePath } from "@/data/stateGuides";
 import { DRIVE_MODE_LABELS, vehiclesLabel, type DriveMode, type RentalVehicle } from "@/lib/listings/rentals";
 import { addressLine, canContact, listingIdFromParam, listingPath, placeLine, safeWebsite, trustOf, websiteLabel } from "@/lib/listings/stays";
@@ -252,6 +253,7 @@ function ListingView({ stay }: { stay: Stay }) {
                 Plan a route
               </Link>
             </Button>
+            {!isRental && <SaveButton kind="stay" id={stay.id} name={stay.name} variant="pill" />}
             <Button variant="outline" size="icon" onClick={share} aria-label={`Share ${stay.name}`}>
               <Share2 className="h-4 w-4" aria-hidden="true" />
             </Button>
