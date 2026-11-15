@@ -202,7 +202,7 @@ function ListingView({ stay }: { stay: Stay }) {
       />
 
       <PageHeader
-        back={{ to: isRental ? "/stays#transport" : "/stays", label: isRental ? "All rentals" : "All stays" }}
+        back={{ to: isRental ? "/stays?show=rentals" : "/stays", label: isRental ? "All rentals" : "All stays" }}
         eyebrow={
           <>
             {kind} ·{" "}

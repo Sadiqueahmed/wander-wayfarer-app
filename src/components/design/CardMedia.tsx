@@ -12,7 +12,7 @@ export interface CardImage {
 
 interface CardMediaProps {
   image?: CardImage | null;
-  /** Shown on the espresso tile when there is no photo. */
+  /** Shown on the placeholder band when there is no photo. */
   fallbackIcon?: ElementType;
   aspect?: "video" | "wide" | "square";
   /** Overlaid in the top corners (badges). */
@@ -23,9 +23,13 @@ interface CardMediaProps {
 
 const ASPECTS = { video: "aspect-video", wide: "aspect-[16/7]", square: "aspect-square" };
 
-/** Lazy, sized card image with its credit; an editorial espresso tile when there is no photo. */
+/**
+ * Lazy, sized card image with its credit. With no photo it's a short, quiet band
+ * in the page's own colours (P5.8), not a tall dark tile: a list of photo-less
+ * listings shouldn't read as a wall of black boxes.
+ */
 const CardMedia = ({ image, fallbackIcon: Icon, aspect = "video", topLeft, topRight, className }: CardMediaProps) => (
-  <div className={cn("relative overflow-hidden bg-espresso", ASPECTS[aspect], className)}>
+  <div className={cn("relative overflow-hidden", image ? cn("bg-espresso", ASPECTS[aspect]) : "aspect-[3/1] bg-muted", className)}>
     {image ? (
       <img
         src={image.src}
@@ -35,8 +39,8 @@ const CardMedia = ({ image, fallbackIcon: Icon, aspect = "video", topLeft, topRi
         className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
       />
     ) : (
-      <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-espresso to-secondary">
-        {Icon && <Icon className="h-8 w-8 text-paper/30" aria-hidden="true" />}
+      <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-muted to-primary/[0.06]">
+        {Icon && <Icon className="h-7 w-7 text-muted-foreground/40" aria-hidden="true" />}
       </div>
     )}
     {(topLeft || topRight) && (

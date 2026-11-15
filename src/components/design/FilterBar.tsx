@@ -1,6 +1,7 @@
 import type { ElementType, ReactNode } from "react";
 import { Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { nonEmptyOptions } from "@/lib/filterOptions";
 
 export interface FilterOption {
   value: string;
@@ -16,6 +17,10 @@ interface BaseProps {
   search?: { value: string; onChange: (value: string) => void; placeholder?: string };
   /** Right-hand slot, e.g. a sort select or a map/list toggle. */
   trailing?: ReactNode;
+  /** Left of the chips, e.g. a "Filters" button (P5.8). */
+  leading?: ReactNode;
+  /** Hide options with a count of 0 (kept when selected), so no chip leads to an empty list. */
+  hideEmpty?: boolean;
   className?: string;
 }
 
@@ -35,7 +40,7 @@ export type FilterBarProps = SingleProps | MultiProps;
 
 /** A search box plus a row of filter chips that scrolls sideways on phones instead of wrapping. */
 const FilterBar = (props: FilterBarProps) => {
-  const { label, options, search, trailing, className } = props;
+  const { label, search, trailing, leading, hideEmpty, className } = props;
   const isActive = (v: string) => (props.multiple ? props.value.includes(v) : props.value === v);
   const toggle = (v: string) => {
     if (props.multiple) {
@@ -44,6 +49,8 @@ const FilterBar = (props: FilterBarProps) => {
       (props as SingleProps).onChange(v);
     }
   };
+
+  const options = hideEmpty ? nonEmptyOptions(props.options, isActive) : props.options;
 
   return (
     <div className={cn("flex flex-col gap-3 sm:flex-row sm:items-center", className)}>
@@ -71,6 +78,7 @@ const FilterBar = (props: FilterBarProps) => {
         </div>
       )}
       <div role="group" aria-label={label} className="scroll-x no-scrollbar -mx-4 flex min-w-0 flex-1 gap-2 px-4 sm:mx-0 sm:px-0">
+        {leading}
         {options.map(({ value, label: text, icon: Icon, count }) => {
           const active = isActive(value);
           return (

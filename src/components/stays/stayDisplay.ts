@@ -4,6 +4,7 @@
  */
 import { Bike, Flame, Home, ShowerHead, Signal, SignalLow, Sprout, Tent, TreePine, Warehouse, Waves } from "lucide-react";
 import type { ListingFeature } from "@/components/design";
+import { cn } from "@/lib/utils";
 import { STAY_TYPES, type Stay, type StayType } from "@/types/stay";
 
 const STAY_TYPE_ICONS: Record<StayType, React.ElementType> = {
@@ -36,3 +37,10 @@ export function stayFeatures(s: Stay): ListingFeature[] {
 
 export const contactClass =
   "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-opacity hover:opacity-90";
+
+/** A filter chip on /stays and in its Filters sheet (P5.8). */
+export const chipClass = (active: boolean) =>
+  cn(
+    "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors disabled:opacity-40",
+    active ? "border-secondary bg-secondary text-secondary-foreground" : "border-border bg-card text-foreground hover:border-foreground/30",
+  );

@@ -92,7 +92,7 @@ const TripToolsSheet = ({ tp, open, onOpenChange, showActions = false }: Props) 
         </div>
 
         <Link
-          to="/stays#transport"
+          to="/stays?show=rentals"
           className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4 hover:border-foreground/30"
         >
           <span className="flex items-center gap-3">
