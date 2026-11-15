@@ -110,6 +110,8 @@ export default function RealtimeProvider() {
       }
     };
 
+    let wasLive = false;
+    let lastReconnectToast = 0;
     const channel = supabase
       .channel("tw-global-realtime")
 
@@ -231,9 +233,17 @@ export default function RealtimeProvider() {
       .subscribe((status) => {
         setConnected(status === "SUBSCRIBED");
         recordRealtime("tw-global-realtime", status);
+        if (status === "SUBSCRIBED") wasLive = true;
         if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
           console.warn("[realtime] channel status:", status);
-          toast({ title: "Reconnecting…", description: "Restoring live updates" });
+          // The client retries by itself. Only tell people when live updates that
+          // were working drop, and not more than once a minute: on every first
+          // load this popped up over the header (P5.8).
+          const now = Date.now();
+          if (wasLive && now - lastReconnectToast > 60_000) {
+            lastReconnectToast = now;
+            toast({ title: "Reconnecting…", description: "Restoring live updates" });
+          }
         }
         if (status === "SUBSCRIBED" && pendingCount() > 0) {
           flushQueue().then(({ ok, failed }) => {

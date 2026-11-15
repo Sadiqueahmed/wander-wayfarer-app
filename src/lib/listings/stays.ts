@@ -127,3 +127,13 @@ export function safeWebsite(url: string | null | undefined): string | null {
 
 /** "example.com/path" for display. */
 export const websiteLabel = (url: string): string => url.replace(/^https:\/\/(www\.)?/, "").replace(/\/$/, "");
+
+/**
+ * Which half of /stays to show (P5.8): stays, or bike and car rentals.
+ * `?show=rentals` is the switch; old `/stays#transport` links still land on rentals.
+ */
+export type StaysView = "stays" | "rentals";
+export function staysView(show: string | null, hash = ""): StaysView {
+  return show === "rentals" || hash === "#transport" ? "rentals" : "stays";
+}
+

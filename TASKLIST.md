@@ -365,6 +365,19 @@
     - Checked: the website `/stays` at 1280px (27 stays, Arunachal 27 · Homestay 22 · Guesthouse 5, Call and WhatsApp). App: reinstalled on the Galaxy A55 with the same code.
     - Still open in P5.7: Batch 1 (the owner is calling the places) and the government-lodge fallback note.
 - [ ] **P5.8 Stays visual pass:** a photo-led look of its own instead of Explore's (large photo cards, rows such as "Bamboo huts" / "By the river", the map behind a floating Map button). Do it with the real seeded stays and photos from P5.7, not mock data.
+  - **Part 1, layout: done 2026-11-15** (from the owner's phone screenshot). The first screen was all controls: a half-screen header, three mismatched top actions, four rows of chips (with "0" options) and a List/Map switch under the assistant bubble. Website and app share the code; desktop keeps its layout.
+    - **Phones:**
+      - A compact header (`PageHeader` `compact`): a one-line summary; in the app the title is only in the app bar.
+      - A **Stays | Bikes & cars** switch: `?show=rentals`, and old `#transport` links still work. Rentals are their own view now, instead of a section further down.
+      - The search box, then **one chip row**: a **Filters** button (a bottom sheet with Kind and "Must have", and "Show N stays") followed by the state chips.
+      - A floating **Map/List** button.
+    - **Everywhere:**
+      - No chip leads to an empty list: zero-count states and kinds are hidden (`hideEmpty` in `FilterBar`, `nonEmptyOptions`, tested).
+      - The host actions moved to a "For hosts" card at the end of the list ("Run a homestay?", "Know one we're missing?"). On desktop they're two matching buttons.
+      - No-photo cards are a short 3:1 band in the page's own colours instead of a tall black tile (`CardMedia`). Explore and other cards get this too.
+    - **Found and fixed:** "Reconnecting… Restoring live updates" popped up over the header on every load, because the live-updates channel errors on its first connect. It now shows only when live updates that were working drop, at most once a minute. **Follow-up:** find out why the first connect errors (live updates may not start until the retry succeeds).
+    - Checked: the website at 1280px and at a phone width (headless Chrome, real data), and the app on the Galaxy A55.
+    - Part 2 (photos, rows like "Bamboo huts") still waits for real photos.
 
 ## Phase 6 — Community
 - [x] **P6.1 Community tabs:** Feed · Rides & Trips · Clubs · Stories. Done 2026-11-09.
