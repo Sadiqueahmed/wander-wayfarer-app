@@ -182,7 +182,7 @@ const Profile = () => {
                   }}
                 />
                 <MyRides userId={user!.id} />
-                <ExplorerPassport onPlanRoute={() => navigate("/plan")} />
+                <ExplorerPassport trips={trips} />
               </>
             )}
 
