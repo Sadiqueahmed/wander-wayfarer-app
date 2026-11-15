@@ -15,25 +15,38 @@ import { isNative } from "@/lib/native/platform";
 import { closeTopOverlay, decideBack, historyIndex, overlayOpen } from "@/lib/native/backButton";
 import { welcomeSeen } from "@/lib/welcome";
 
+const BACK_DEBOUNCE_MS = 350;
+
 const Shell = () => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { user, loading } = useAuth();
   const { theme } = useTheme();
 
-  // The listener is registered once; it reads the latest route through a ref.
+  // The listener is registered once and reads the latest route and navigate
+  // through refs. Re-registering on every route change (navigate changes with
+  // the route) briefly left two listeners alive, so one press closed a sheet
+  // AND went back AND warned about exiting.
   const pathRef = useRef(pathname);
   pathRef.current = pathname;
+  const navigateRef = useRef(navigate);
+  navigateRef.current = navigate;
   const lastHomePress = useRef<number | null>(null);
+  const lastBack = useRef(0);
 
   useEffect(() => {
     const sub = CapApp.addListener("backButton", () => {
+      const now = Date.now();
+      // One press is one action, even if the event arrives twice.
+      if (now - lastBack.current < BACK_DEBOUNCE_MS) return;
+      lastBack.current = now;
+      const navigate = navigateRef.current;
       const action = decideBack({
         pathname: pathRef.current,
         overlayOpen: overlayOpen(),
         historyIndex: historyIndex(),
         lastHomePressAt: lastHomePress.current,
-        now: Date.now(),
+        now,
       });
       switch (action.type) {
         case "close-overlay":
@@ -46,7 +59,7 @@ const Shell = () => {
           navigate(action.to, { replace: true });
           break;
         case "warn-exit":
-          lastHomePress.current = Date.now();
+          lastHomePress.current = now;
           toast("Press back again to exit", { duration: 2000 });
           break;
         case "exit":
@@ -57,7 +70,7 @@ const Shell = () => {
     return () => {
       void sub.then((s) => s.remove());
     };
-  }, [navigate]);
+  }, []);
 
   // Dark theme → light icons on the bars, and the other way round.
   useEffect(() => {
