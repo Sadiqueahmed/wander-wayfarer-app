@@ -370,6 +370,14 @@
       - **Waiting for the owner to apply it** (the auto-mode check blocked the production write).
     - Checked: the website `/stays` at 1280px (27 stays, Arunachal 27 · Homestay 22 · Guesthouse 5, Call and WhatsApp). App: reinstalled on the Galaxy A55 with the same code.
     - Still open in P5.7: Batch 1 (the owner is calling the places) and the government-lodge fallback note.
+  - **Sheet batch S1, live 2026-11-15:** the first 3 stays from the owner's sheet "Ridgeloom stay list": Cedar Homestay (Kigwema), Acheso Homestay (Acheso) and Namfang – Sangti Riverside Homestay (Sangti). 30 live stays now.
+    - **Importer:** `scripts/import-sheet-stays.mjs`, with its rules in `scripts/lib/sheetStays.mjs` (tested).
+      - It reads "lat, lng" or Google Maps links and keeps pins outside the Northeast off the map.
+      - Yes / No / Don't know becomes true / false / not reported.
+      - It needs a phone and "Called and OK = Yes".
+      - It upserts on a fixed id per name and never overwrites a listing a host has claimed. Rerun it as the sheet grows.
+    - **Namfang's pin was in Maharashtra** (20.69, 75.24), so it's listed without one until the owner re-copies it.
+    - **Fixed:** the listing header repeated the state when the address already named it ("…Nagaland 797006, Nagaland").
 - [ ] **P5.8 Stays visual pass:** a photo-led look of its own instead of Explore's (large photo cards, rows such as "Bamboo huts" / "By the river", the map behind a floating Map button). Do it with the real seeded stays and photos from P5.7, not mock data.
   - **Part 1, layout: done 2026-11-15** (from the owner's phone screenshot). The first screen was all controls: a half-screen header, three mismatched top actions, four rows of chips (with "0" options) and a List/Map switch under the assistant bubble. Website and app share the code; desktop keeps its layout.
     - **Phones:**

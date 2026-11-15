@@ -31,7 +31,7 @@ import { formatPriceRange } from "@/lib/format";
 import { planLink } from "@/lib/planner/prefill";
 import { guideForState, stateGuidePath } from "@/data/stateGuides";
 import { DRIVE_MODE_LABELS, vehiclesLabel, type DriveMode, type RentalVehicle } from "@/lib/listings/rentals";
-import { canContact, listingIdFromParam, listingPath, placeLine, safeWebsite, trustOf, websiteLabel } from "@/lib/listings/stays";
+import { addressLine, canContact, listingIdFromParam, listingPath, placeLine, safeWebsite, trustOf, websiteLabel } from "@/lib/listings/stays";
 import { isStayListing, stayLabel, type Stay } from "@/types/stay";
 import { cn } from "@/lib/utils";
 
@@ -219,7 +219,7 @@ function ListingView({ stay }: { stay: Stay }) {
         description={
           <span className="inline-flex items-center gap-1.5">
             <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
-            {stay.address && stay.address !== stay.village ? `${stay.address}, ${stay.state}` : where}
+            {addressLine(stay)}
           </span>
         }
         actions={
