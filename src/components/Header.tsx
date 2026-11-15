@@ -25,6 +25,8 @@ import SearchDialog from "@/components/navigation/SearchDialog";
 import SosButton from "@/components/road/SosButton";
 import { ThemeMenu, ThemeSegmented } from "@/components/navigation/ThemeToggle";
 import { Search } from "lucide-react";
+import AppTopBar from "@/components/navigation/AppTopBar";
+import { isNative } from "@/lib/native/platform";
 
 // Hover prefetch — warms the lazy chunk so route transitions feel instant.
 const ROUTE_PREFETCH: Record<string, () => Promise<unknown>> = {
@@ -43,7 +45,7 @@ const prefetchRoute = (href: string) => {
   fn().catch(() => prefetched.delete(href));
 };
 
-const Header = () => {
+const WebHeader = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -371,5 +373,8 @@ const Header = () => {
     </header>
   );
 };
+
+/** The website header, or the app bar inside the Android app (P11.7). */
+const Header = () => (isNative() ? <AppTopBar /> : <WebHeader />);
 
 export default Header;

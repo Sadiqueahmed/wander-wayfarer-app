@@ -352,6 +352,24 @@
       - village-only locations, so pins are approximate and labelled so (Shyo, Lebrang, Mandrelling, Zemithang villages);
       - overlap with Batch 1's Arunachal rows.
     - **Rule change (agreed):** being on the district's **official registered list** counts in place of "Called and OK? = Yes". Each listing says "From Tawang district's official list (updated 08.10.2026)". Hosts can claim it or ask for removal (`/host?claim=`), and an admin can still call later.
+  - **Batch T is live** (done 2026-11-15, approved by the owner the same day). Until then `/stays` was empty on the website and in the app: the live table held only the 19 Guwahati rentals.
+    - **What went live:** 27 listings, 22 homestays and 5 guest houses in Tawang district.
+      - Left out: T-15, which duplicates T-22.
+      - Kept as on the official list: shared and landline numbers.
+      - Source line on each listing: "on Tawang district's official accommodation list (tawang.nic.in, updated 08.10.2026)".
+      - All are `verified`, with no owner, so hosts can claim them.
+      - No map pins, photos or prices yet. Cards show "Ask host", and the listings show as "not on the map yet".
+    - **Contact:** WhatsApp on the 24 that have a mobile number. T-07, T-09 and T-13 are landline-only, and their description says the number may be out of date.
+    - **Migration** `20261122120000_stays_batch_t_tawang.sql` was generated from the approved sheet (fixed ids, safe to rerun) and applied to production. The public API returns 27 verified stays. A test checks the file: 27 unique ids, no T-15, no hotels, valid numbers, WhatsApp only on mobiles.
+    - **Found: facts nobody reported showed as "no".** `has_bike_parking`, `has_hot_water` and `has_fireplace` defaulted to false, so every Tawang stay showed those three crossed out.
+      - Migration `20261122130000_stays_amenities_unknown.sql` lets them be NULL, meaning not reported, and sets that on Batch T.
+      - Cards, Home's featured stays and the map popup now show only reported facts.
+      - The listing page adds "Not reported yet: … Ask the host."
+      - The amenity filters never match an unreported fact. The host form treats unreported as unticked.
+      - Tested.
+      - **Waiting for the owner to apply it** (the auto-mode check blocked the production write).
+    - Checked: the website `/stays` at 1280px (27 stays, Arunachal 27 · Homestay 22 · Guesthouse 5, Call and WhatsApp). App: reinstalled on the Galaxy A55 with the same code.
+    - Still open in P5.7: Batch 1 (the owner is calling the places) and the government-lodge fallback note.
 - [ ] **P5.8 Stays visual pass:** a photo-led look of its own instead of Explore's (large photo cards, rows such as "Bamboo huts" / "By the river", the map behind a floating Map button). Do it with the real seeded stays and photos from P5.7, not mock data.
   - **Part 1, layout: done 2026-11-15** (from the owner's phone screenshot). The first screen was all controls: a half-screen header, three mismatched top actions, four rows of chips (with "0" options) and a List/Map switch under the assistant bubble. Website and app share the code; desktop keeps its layout.
     - **Phones:**
@@ -625,7 +643,13 @@
   - **Fixed:** saving a trip in the planner wrote `status: 'draft'` every time. It now sets draft only when the trip is created, so a completed trip stays completed (`useTripPersistence.ts`).
   - **Not yet: GPS check-in stamps.** `live_checkins` locations are deleted when a ride ends, as the privacy page promises. Revisit with Ride Mode in the app, storing only the state and date, never coordinates.
   - Not yet checked in a browser while signed in.
-- [ ] **P8.3 Contributor credit:** places added and confirmed.
+- [x] **P8.3 Contributor credit:** places added and confirmed. Done 2026-11-15.
+  - **Where:** a Contributor credit panel on `/me` → Trips (under the Passport), and a smaller one on public profiles (`/user/:userId`).
+  - **Counts:** Added, Verified (added and since verified by riders or an admin) and Confirmed (given to other riders). Help points count as well as places, since they work the same way.
+  - **On /me:** "You added" (verified, or "n of 3 confirmations") and "You confirmed" ("Verified now" or "Waiting"), 5 of each with "Show all". Places open their page; help points open `/road#help`. With nothing yet, it links to Add a place and Add a help point.
+  - **On public profiles:** the counts and what they added, never the list of what they confirmed. Hidden when there's nothing to credit.
+  - **Nothing stored and no migration:** read from `destinations`, `help_points` and both confirmation tables, which are already public (`src/lib/contributions.ts`, tested).
+  - Live queries checked against the database (no rows yet). Not yet checked in a browser while signed in.
 - [ ] **P8.4 Account deletion and data export.**
 
 ## Phase 9 — Monetisation
@@ -815,6 +839,20 @@ The website is for planning, discovery, stays and community; the app is the ridi
     - fill in Play Console;
     - recruit testers.
     - Testers who signed up with Google can't sign in to the app yet (PR #59 is parked).
+- [x] **P11.7 App shell: the Android app looks and works like an app, not the website.** Added and done 2026-11-15, after the owner saw the website footer in the installed app.
+  - **One switch, same pages:** `isNative()` picks the app pieces; the website is unchanged. `html.native` lets CSS tell them apart.
+  - **No footer** in the app. Its links and the legal pages (Privacy, Terms, Guidelines, About) live in the account sheet.
+  - **App bar** (`AppTopBar`) instead of the website header:
+    - Tab screens: the title, then SOS, search, notifications and an account button that opens a sheet with Plan, Stays, Festivals, Permits, Stories, Offline trips, Host dashboard, Theme, About and legal, and Sign out.
+    - Other screens: a back arrow and a short title (`appTitle` in `src/config/navigation.ts`, tested).
+  - **Tabs:** Home · Explore · Ride · Community · Me (`APP_TABS`). Ride is `/road`; Plan is on Home's quick links and in the account sheet. The tabs show on tablets too.
+  - **Android back button** (`@capacitor/app`, `src/lib/native/backButton.ts`, tested): closes an open sheet or dialog, goes back, goes up to the screen's tab, then Home; on Home, press twice to exit.
+  - **Status bar icons** follow light and dark (Capacitor's built-in `SystemBars`).
+  - **First launch while signed out:** a welcome screen (`/welcome`, three swipe cards, then Sign in or Continue as guest), shown once. In the app, a signed-out Home shows a short intro and a sign-in card instead of the website hero.
+  - **Touch:** no tap flash, no text selection or long-press menu on buttons and bars, no overscroll bounce. Hover styles now apply only on devices that really hover (`hoverOnlyWhenSupported`, the website on phones too).
+  - **Kept as is:** external links. The app already hands them to the system, which is what sends navigation to the Google Maps app.
+  - Checked on the Galaxy A55 (debug build): welcome, app bar with back arrow and titles, the back button staying in the app, the Ride tab, and no footer. Not yet checked: the account sheet, exit on Home, and light mode.
+  - **Found:** the website header logo still shows "T" from TripWeave (the app shows "R"). Left for the logo task.
 - [ ] **→ M3 Play Store**
 
 ## Phase 12 — Later
