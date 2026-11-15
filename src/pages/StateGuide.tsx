@@ -91,7 +91,7 @@ const StateGuidePage = () => {
           <GuideView guide={guide} />
         ) : (
           <div className="mx-auto max-w-xl px-4 py-16">
-            <SEO title="State guide not found — TripWeave" description="We couldn't find that state guide." />
+            <SEO title="State guide not found — Ridgeloom" description="We couldn't find that state guide." />
             <h1 className="sr-only">State guide not found</h1>
             <EmptyState
               icon={MapPin}

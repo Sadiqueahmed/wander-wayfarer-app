@@ -100,7 +100,7 @@ const ResetPassword = () => {
                   WebkitTextFillColor: "transparent",
                 }}
               >
-                TripWeave
+                Ridgeloom
               </span>
             </div>
             <h1

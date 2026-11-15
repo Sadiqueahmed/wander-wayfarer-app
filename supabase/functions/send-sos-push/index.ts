@@ -372,7 +372,7 @@ Deno.serve(guarded({ fn: 'send-sos-push', auth: 'public' }, async (req) => {
           groupPayload,
           VAPID_PUBLIC_KEY!,
           VAPID_PRIVATE_KEY!,
-          "mailto:sos@tripweave.app"
+          "mailto:sos@ridgeloom.in"
         );
         if (ok) sent++;
       }
@@ -408,7 +408,7 @@ Deno.serve(guarded({ fn: 'send-sos-push', auth: 'public' }, async (req) => {
         pushPayload,
         VAPID_PUBLIC_KEY!,
         VAPID_PRIVATE_KEY!,
-        "mailto:sos@tripweave.app"
+        "mailto:sos@ridgeloom.in"
       );
       if (ok) sent++;
     }

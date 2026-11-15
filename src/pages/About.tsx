@@ -26,8 +26,8 @@ const About = () => {
   return (
     <div className="min-h-screen bg-background">
       <SEO
-        title="About TripWeave"
-        description="TripWeave helps you plan safer Northeast India road trips — routes, permits, stays, and offline trip packs in one place."
+        title="About Ridgeloom"
+        description="Ridgeloom helps you plan safer Northeast India road trips — routes, permits, stays, and offline trip packs in one place."
       />
       <Header />
 

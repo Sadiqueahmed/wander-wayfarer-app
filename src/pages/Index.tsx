@@ -74,7 +74,7 @@ const SignedInHome = ({ user }: { user: User }) => {
   );
 };
 
-/* Guests: what TripWeave is, through real routes, festivals, places and hosts. */
+/* Guests: what Ridgeloom is, through real routes, festivals, places and hosts. */
 const UpcomingFestivals = () => {
   const festivals = useUpcomingFestivals(4);
   if (festivals.length === 0) return null;
@@ -113,12 +113,12 @@ const Index = () => {
   return (
     <>
       <SEO
-        title="TripWeave — Northeast India by road"
+        title="Ridgeloom — Northeast India by road"
         description="Plan road trips across Northeast India: real routes, permits, festivals, local homestays and a community of riders. Works offline on remote roads."
         jsonLd={{
           "@context": "https://schema.org",
           "@type": "WebSite",
-          name: "TripWeave",
+          name: "Ridgeloom",
           url: origin,
           description: "Road-trip planner and community for Northeast India: routes, permits, festivals and local homestays.",
         }}

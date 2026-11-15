@@ -116,7 +116,7 @@ describe("sending and codes", () => {
     expect(normalizeCode(" k7m-pq2 ")).toBe("K7MPQ2");
     expect(JOIN_CODE_RE.test("K7MPQ2")).toBe(true);
     expect(JOIN_CODE_RE.test("K7MPQ0")).toBe(false); // 0 isn't used
-    expect(joinLink("K7MPQ2", "https://tripweave.netlify.app")).toBe("https://tripweave.netlify.app/ride/join/K7MPQ2");
+    expect(joinLink("K7MPQ2", "https://ridgeloom.netlify.app")).toBe("https://ridgeloom.netlify.app/ride/join/K7MPQ2");
   });
 
   it("words times and errors for riders", () => {

@@ -79,7 +79,7 @@ const sections: LegalSection[] = [
       <ul>
         <li>No ads, promotions or repeated posts in the community.</li>
         <li>
-          Hosts and agencies: put your place on TripWeave through <Link to="/host">For hosts</Link>, which is free,
+          Hosts and agencies: put your place on Ridgeloom through <Link to="/host">For hosts</Link>, which is free,
           not in posts or comments.
         </li>
       </ul>
@@ -112,8 +112,8 @@ const Guidelines = () => (
     path="/guidelines"
     title="Community guidelines"
     seoTitle="Community guidelines"
-    description="How to add places, write reviews and post on TripWeave: keep it real, respect people and places, stay safe."
-    intro="TripWeave is built by the people who travel these roads. These are the few rules that keep it useful and kind."
+    description="How to add places, write reviews and post on Ridgeloom: keep it real, respect people and places, stay safe."
+    intro="Ridgeloom is built by the people who travel these roads. These are the few rules that keep it useful and kind."
     sections={sections}
   />
 );

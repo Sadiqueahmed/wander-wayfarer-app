@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">TripWeave</string>
-    <string name="title_activity_main">TripWeave</string>
-    <string name="package_name">com.tripweave.app</string>
-    <string name="custom_url_scheme">com.tripweave.app</string>
+    <string name="app_name">Ridgeloom</string>
+    <string name="title_activity_main">Ridgeloom</string>
+    <string name="package_name">com.ridgeloom.app</string>
+    <string name="custom_url_scheme">com.ridgeloom.app</string>
 </resources>

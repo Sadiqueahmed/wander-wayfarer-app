@@ -111,7 +111,7 @@ const IncidentReporter = ({
     } catch (err) {
       setLocateError(
         err === "denied"
-          ? "Location is blocked for TripWeave. Type the place instead."
+          ? "Location is blocked for Ridgeloom. Type the place instead."
           : "Couldn't find your location. Type the place instead.",
       );
     } finally {

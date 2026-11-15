@@ -187,7 +187,7 @@ export function addPlaceErrorMessage(error: { code?: string; message?: string; h
   existingSlug?: string;
 } {
   if (!error) return { message: "Something went wrong. Please try again." };
-  if (error.code === "23505" && error.hint) return { message: "This place is already on TripWeave.", existingSlug: error.hint };
+  if (error.code === "23505" && error.hint) return { message: "This place is already on Ridgeloom.", existingSlug: error.hint };
   if (error.code === "22023" || error.code === "54000") return { message: error.message ?? "Please check the details." };
   if (error.code === "42501") return { message: "Please sign in again to add a place." };
   return { message: "Couldn't add the place. Please try again." };

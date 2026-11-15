@@ -1,10 +1,10 @@
-package com.tripweave.app;
+package com.ridgeloom.app;
 
 import android.os.Bundle;
 
 import com.getcapacitor.BridgeActivity;
-import com.tripweave.app.push.PushSetupPlugin;
-import com.tripweave.app.ridelocation.RideLocationPlugin;
+import com.ridgeloom.app.push.PushSetupPlugin;
+import com.ridgeloom.app.ridelocation.RideLocationPlugin;
 
 public class MainActivity extends BridgeActivity {
     @Override

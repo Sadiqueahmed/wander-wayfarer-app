@@ -69,7 +69,7 @@ const SurvivalPDF = ({ tripTitle, waypoints, tripData, detectedStates = [] }: Su
       pdf.text("SURVIVAL KIT — OFFLINE ITINERARY", margin, 12);
       pdf.setFontSize(9);
       pdf.setFont("helvetica", "normal");
-      pdf.text(`TripWeave | Generated: ${new Date().toLocaleDateString("en-IN")}`, margin, 21);
+      pdf.text(`Ridgeloom | Generated: ${new Date().toLocaleDateString("en-IN")}`, margin, 21);
       y = 36;
 
       // Trip info
@@ -109,7 +109,7 @@ const SurvivalPDF = ({ tripTitle, waypoints, tripData, detectedStates = [] }: Su
         addLine(`${c.label.padEnd(30)} ${c.number}`, 10);
       });
       addLine("112 works on any network, even without a SIM.", 10);
-      addLine("Mechanics, fuel, ATMs and hospitals riders have added: TripWeave > On the road.", 10);
+      addLine("Mechanics, fuel, ATMs and hospitals riders have added: Ridgeloom > On the road.", 10);
 
       // Footer
       addSection("ℹ️  IMPORTANT REMINDERS");

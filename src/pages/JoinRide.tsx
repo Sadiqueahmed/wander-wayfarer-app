@@ -33,7 +33,7 @@ const JoinRide = () => {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <SEO title="Join a ride — TripWeave" description="Join a group ride and see each other on the route." />
+      <SEO title="Join a ride — Ridgeloom" description="Join a group ride and see each other on the route." />
       <div className="w-full max-w-sm space-y-4 text-center">
         <Users className="mx-auto h-10 w-10 text-primary" aria-hidden="true" />
         {!valid ? (

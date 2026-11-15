@@ -33,7 +33,7 @@ const CulturePage = () => {
           <CommunityView c={community} />
         ) : (
           <div className="mx-auto max-w-xl px-4 py-16">
-            <SEO title="Community not found — TripWeave" description="We couldn't find that community page." />
+            <SEO title="Community not found — Ridgeloom" description="We couldn't find that community page." />
             <h1 className="sr-only">Community not found</h1>
             <EmptyState
               icon={Users}
@@ -260,7 +260,7 @@ function CommunityView({ c }: { c: Community }) {
 
       <Section id="sources" title="Sources" width="narrow">
         <p className="text-base text-foreground/90">
-          This page was written by TripWeave from the sources below and last checked on {formatCheckedOn(c.checkedOn)}. It describes; it doesn't speak
+          This page was written by Ridgeloom from the sources below and last checked on {formatCheckedOn(c.checkedOn)}. It describes; it doesn't speak
           for the {c.name}. If something is wrong or missing, especially if you are {c.name}, please{" "}
           <Link to="/community" className="font-medium text-primary hover:underline">
             tell us

@@ -1,4 +1,4 @@
-package com.tripweave.app.ridelocation;
+package com.ridgeloom.app.ridelocation;
 
 import android.Manifest;
 import android.content.Context;

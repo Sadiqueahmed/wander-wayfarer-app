@@ -137,7 +137,7 @@ const AddHelpPoint = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <SEO title="Add a help point — TripWeave" description="Add a mechanic, puncture shop, fuel station, ATM or hospital for riders in Northeast India." />
+      <SEO title="Add a help point — Ridgeloom" description="Add a mechanic, puncture shop, fuel station, ATM or hospital for riders in Northeast India." />
       <Header />
       <div className="pt-16 lg:pt-[4.5rem]">
         <PageHeader

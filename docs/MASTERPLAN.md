@@ -1,15 +1,15 @@
-# TripWeave — Master Plan
+# Ridgeloom — Master Plan
 
 > **Source of truth for product direction.** Approved 2026-11-06. The ordered task list lives in [`/TASKLIST.md`](../TASKLIST.md).
 > Earlier sprint docs are kept in [`docs/archive/`](archive/).
 
 ## Vision
-**One place for anyone travelling Northeast India by road.** Plan the route, find the offbeat places, stay with local homestays, meet people who travel the same way (riders, group trips, clubs), stay safe on remote roads, and experience the tribes and cultures of the region with respect. Northeast has huge offbeat potential and no dedicated platform. TripWeave exists to give its places, hosts and people the exposure they deserve.
+**One place for anyone travelling Northeast India by road.** Plan the route, find the offbeat places, stay with local homestays, meet people who travel the same way (riders, group trips, clubs), stay safe on remote roads, and experience the tribes and cultures of the region with respect. Northeast has huge offbeat potential and no dedicated platform. Ridgeloom exists to give its places, hosts and people the exposure they deserve.
 
 **Two jobs, one product (agreed 2026-11-09):** the website is for planning, discovery, stays and community; the Android app is the **riding companion**. It's the same codebase (Capacitor), and its headline feature is **Ride together**: riders on the same route see each other live, with gap alerts, regroup points and an SOS that reaches the group first. It's built right after Phase 7 (see `TASKLIST.md`).
 
 **Decisions locked (2026-11-06):**
-- **Brand:** TripWeave everywhere.
+- **Brand:** Ridgeloom everywhere.
 - **Look:** warm editorial (NatGeo × Airbnb).
 - **Hero user:** road travellers and riders.
 - **Money:**
@@ -135,7 +135,7 @@
 
 ## 4. Monetisation (introduced after the product is real; Phase 9)
 - **Free forever:** planning (up to 3 saved trips), community, stays, enquiries, SOS and safety, basic AI (the current daily quotas).
-- **TripWeave Pro** (suggested ₹149/mo or ₹999/yr; validate with users first):
+- **Ridgeloom Pro** (suggested ₹149/mo or ₹999/yr; validate with users first):
   - Unlimited trips
   - Offline map and route-intel packs for whole regions
   - Unlimited AI co-pilot

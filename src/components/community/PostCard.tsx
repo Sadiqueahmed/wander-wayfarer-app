@@ -322,7 +322,7 @@ const PostCard = ({ post, defaultShowComments = false }: PostCardProps) => {
                 const url = `${publicOrigin()}/community#feed`;
                 try {
                   if (navigator.share) {
-                    await navigator.share({ title: authorName + " on TripWeave", text: post.content.slice(0, 80), url });
+                    await navigator.share({ title: authorName + " on Ridgeloom", text: post.content.slice(0, 80), url });
                   } else {
                     await navigator.clipboard.writeText(url);
                     toast({ title: "Link copied", description: "Share it anywhere." });

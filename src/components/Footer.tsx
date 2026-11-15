@@ -41,7 +41,7 @@ const Footer = () => {
       if (error) {
         if (error.code === "23505") toast({ title: "Already subscribed!" });
         else throw error;
-      } else toast({ title: "Subscribed!", description: "Welcome to the TripWeave newsletter." });
+      } else toast({ title: "Subscribed!", description: "Welcome to the Ridgeloom newsletter." });
       setEmail("");
     } catch { toast({ title: "Something went wrong", variant: "destructive" }); }
     finally { setIsLoading(false); }
@@ -64,7 +64,7 @@ const Footer = () => {
                 T
               </span>
               <span className="text-xl font-semibold tracking-tight text-white group-hover:text-primary transition-colors duration-300">
-                TripWeave
+                Ridgeloom
               </span>
             </Link>
 
@@ -141,7 +141,7 @@ const Footer = () => {
         <div className="pt-8 border-t border-white/[0.04]">
           <div className="flex flex-col md:flex-row items-center justify-between gap-5">
             <p className="text-xs text-white/60 text-center md:text-left flex items-center gap-1.5">
-              © {new Date().getFullYear()} TripWeave. All rights reserved.
+              © {new Date().getFullYear()} Ridgeloom. All rights reserved.
               <Sparkles className="h-3 w-3 text-primary/50" />
               Made for Indian travellers.
             </p>

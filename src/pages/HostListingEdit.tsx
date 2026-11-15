@@ -82,7 +82,7 @@ const HostListingEdit = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <SEO title={`${stay?.name ?? "Listing"} — Host dashboard — TripWeave`} description="Edit your listing on TripWeave." />
+      <SEO title={`${stay?.name ?? "Listing"} — Host dashboard — Ridgeloom`} description="Edit your listing on Ridgeloom." />
       <Header />
       <div className="pt-16 lg:pt-[4.5rem]">{content}</div>
       <Footer />
@@ -432,7 +432,7 @@ function Editor({ stay }: { stay: Stay }) {
                 Reviews
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                From travellers who contacted you through TripWeave. You can reply once to each, in public. Marking an enquiry Booked
+                From travellers who contacted you through Ridgeloom. You can reply once to each, in public. Marking an enquiry Booked
                 adds "Stay confirmed by host" to that traveller's review.
               </p>
             </div>

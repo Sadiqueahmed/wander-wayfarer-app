@@ -51,7 +51,7 @@ const Notifications = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <SEO title="Notifications — TripWeave" description="Replies, friend requests, club news and host updates." />
+      <SEO title="Notifications — Ridgeloom" description="Replies, friend requests, club news and host updates." />
       <Header />
       <div className="pt-16 lg:pt-[4.5rem]">
         <PageHeader

@@ -52,8 +52,8 @@ export function enquiryMessage(listing: Pick<Stay, "name" | "listing_type">, d: 
   const rental = listing.listing_type === "vehicle_rental";
   const lines = [
     rental
-      ? `Hi ${listing.name}, I found you on TripWeave and would like to rent a vehicle.`
-      : `Hi, I found ${listing.name} on TripWeave and would like to stay.`,
+      ? `Hi ${listing.name}, I found you on Ridgeloom and would like to rent a vehicle.`
+      : `Hi, I found ${listing.name} on Ridgeloom and would like to stay.`,
   ];
   const facts: string[] = [];
   const nights = nightsBetween(d.start, d.end);
@@ -68,7 +68,7 @@ export function enquiryMessage(listing: Pick<Stay, "name" | "listing_type">, d: 
   if (facts.length) lines.push("", ...facts);
   if (d.note?.trim()) lines.push("", d.note.trim());
   lines.push("", rental ? "Is a vehicle available?" : "Do you have a room free?");
-  if (reference) lines.push(`(TripWeave ref ${reference})`);
+  if (reference) lines.push(`(Ridgeloom ref ${reference})`);
   return lines.join("\n");
 }
 

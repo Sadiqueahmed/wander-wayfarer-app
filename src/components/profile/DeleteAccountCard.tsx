@@ -11,7 +11,7 @@ import { LEGAL_CONTACT_EMAIL, PRIVACY_REQUEST_DAYS } from "@/lib/legal";
  */
 const DeleteAccountCard = ({ userId, email }: { userId: string; email?: string | null }) => {
   const body = [
-    "Please delete my TripWeave account and its data.",
+    "Please delete my Ridgeloom account and its data.",
     "",
     `Account email: ${email ?? ""}`,
     `Account id: ${userId}`,

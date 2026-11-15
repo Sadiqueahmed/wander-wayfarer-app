@@ -243,7 +243,7 @@ export function verifiedHostLine(s: Pick<Stay, "host_verified_at" | "host_checks
   const checks = HOST_CHECK_ORDER.filter((c) => s.host_checks.includes(c)).map((c) => CHECK_PHRASE[c]);
   const what = checks.length > 1 ? `${checks.slice(0, -1).join(", ")} and ${checks[checks.length - 1]}` : (checks[0] ?? "ID");
   const when = new Date(s.host_verified_at).toLocaleDateString("en-IN", { month: "short", year: "numeric" });
-  return `${what[0].toUpperCase()}${what.slice(1)} checked by TripWeave, ${when}`;
+  return `${what[0].toUpperCase()}${what.slice(1)} checked by Ridgeloom, ${when}`;
 }
 
 export interface VerificationRequestLite {

@@ -1,13 +1,13 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
 /**
- * TripWeave native shell (iOS / Android) — wraps the Vite build in `dist/`.
+ * Ridgeloom native shell (iOS / Android) — wraps the Vite build in `dist/`.
  * Native permission strings for GPS, Camera, Network and Haptics are listed in
  * docs/mobile-capacitor.md and must be added after `npx cap add ios|android`.
  */
 const config: CapacitorConfig = {
-  appId: "com.tripweave.app",
-  appName: "TripWeave",
+  appId: "com.ridgeloom.app",
+  appName: "Ridgeloom",
   webDir: "dist",
   // Warm paper canvas, shown behind the WebView while it boots.
   backgroundColor: "#FAF7F2",

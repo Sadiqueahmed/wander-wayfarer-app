@@ -120,7 +120,7 @@ const Explore = () => {
     q.trim() ? (
       <EmptyState
         icon={MapPin}
-        title={`"${q.trim()}" isn't on TripWeave yet`}
+        title={`"${q.trim()}" isn't on Ridgeloom yet`}
         description="If you know where it is, add it for the next rider. Or clear the filters to see every place."
         action={{ label: `Add "${q.trim()}"`, to: `/explore/add?name=${encodeURIComponent(q.trim())}` }}
       />
@@ -166,7 +166,7 @@ const Explore = () => {
     <div className="min-h-screen bg-background">
       <SEO
         title="Explore Northeast India — valleys, passes, villages and waterfalls"
-        description="Every place on TripWeave across Assam, Meghalaya, Arunachal Pradesh, Nagaland, Manipur, Mizoram, Tripura and Sikkim, on one map. Filter by state, type, season and rider-friendly roads."
+        description="Every place on Ridgeloom across Assam, Meghalaya, Arunachal Pradesh, Nagaland, Manipur, Mizoram, Tripura and Sikkim, on one map. Filter by state, type, season and rider-friendly roads."
       />
       <Header />
       <div className="pt-16 lg:pt-[4.5rem]">
@@ -298,7 +298,7 @@ const Explore = () => {
                 <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                   <span className="inline-flex items-center gap-1.5">
                     <span className="h-2.5 w-2.5 rounded-full bg-brand ring-2 ring-paper" aria-hidden="true" />
-                    Listed by TripWeave or confirmed by riders
+                    Listed by Ridgeloom or confirmed by riders
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <span className="h-2.5 w-2.5 rounded-full bg-river ring-2 ring-paper" aria-hidden="true" />

@@ -306,7 +306,7 @@ const RideMode = () => {
 
   return (
     <div className="min-h-screen bg-background pb-[env(safe-area-inset-bottom)]">
-      <SEO title="Ride Mode — TripWeave" description="Next fuel, ATM and signal ahead while you ride, with SOS one tap away." />
+      <SEO title="Ride Mode — Ridgeloom" description="Next fuel, ATM and signal ahead while you ride, with SOS one tap away." />
 
       <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-border bg-background/95 px-4 py-3 backdrop-blur">
         <Button asChild variant="ghost" size="sm" className="h-11 px-2">
@@ -364,7 +364,7 @@ const RideMode = () => {
           <p className="rounded-2xl border border-danger/30 bg-danger/5 p-3 text-sm text-foreground">
             {status === "denied"
               ? isNative()
-                ? "Ride Mode needs your location to know what's ahead. Allow location for TripWeave in your phone's settings, then reopen Ride Mode."
+                ? "Ride Mode needs your location to know what's ahead. Allow location for Ridgeloom in your phone's settings, then reopen Ride Mode."
                 : "Ride Mode needs your location to know what's ahead. Allow location for this site in your browser settings, then reopen Ride Mode."
               : status === "off"
                 ? "Location is turned off on your phone. Turn it on, then reopen Ride Mode. SOS and 112 still work."

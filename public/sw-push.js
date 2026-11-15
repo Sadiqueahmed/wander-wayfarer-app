@@ -1,4 +1,4 @@
-// Push notification handler for TripWeave PWA
+// Push notification handler for Ridgeloom PWA
 // This file is injected into the service worker by vite-plugin-pwa
 
 // Urgent SOS vibration: three rapid bursts, pause, three rapid bursts (SOS morse pattern)

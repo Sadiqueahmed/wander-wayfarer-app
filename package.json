@@ -1,8 +1,8 @@
 {
-  "name": "tripweave",
+  "name": "ridgeloom",
   "private": true,
   "version": "0.1.0",
-  "description": "TripWeave — AI-powered Northeast India road trip planner",
+  "description": "Ridgeloom — AI-powered Northeast India road trip planner",
   "type": "module",
   "scripts": {
     "dev": "vite",

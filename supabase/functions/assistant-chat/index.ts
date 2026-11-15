@@ -1,4 +1,4 @@
-// TripWeave Guide — retrieval-augmented assistant.
+// Ridgeloom Guide — retrieval-augmented assistant.
 // Embeds the traveller's question, retrieves the closest knowledge-base chunks,
 // adds the signed-in traveller's own trips, and streams a grounded answer.
 
@@ -22,7 +22,7 @@ const NAVIGATE_TOOL = {
   function: {
     name: 'open_page',
     description:
-      'Offer the traveller a one-tap link to the page in TripWeave that does what they asked about. Call this whenever your answer points at a specific page.',
+      'Offer the traveller a one-tap link to the page in Ridgeloom that does what they asked about. Call this whenever your answer points at a specific page.',
     parameters: {
       type: 'object',
       required: ['path', 'label'],
@@ -122,7 +122,7 @@ serve(guarded({ fn: 'assistant-chat', auth: 'user', dailyLimit: 60 }, async (req
       }
     }
 
-    const systemPrompt = `You are TripWeave Guide, the in-app assistant for TripWeave — a road-trip planner for Northeast India.
+    const systemPrompt = `You are Ridgeloom Guide, the in-app assistant for Ridgeloom — a road-trip planner for Northeast India.
 
 Your job is to help the traveller use the app and plan real trips in the region.
 

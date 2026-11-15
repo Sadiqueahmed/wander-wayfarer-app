@@ -100,7 +100,7 @@ export async function locateForSos(): Promise<{ lat: number; lng: number; accura
 }
 
 export const LOCATE_ERROR_TEXT: Record<LocateError, string> = {
-  denied: "Location is blocked for TripWeave. Allow it in your phone or browser settings, or call 112.",
+  denied: "Location is blocked for Ridgeloom. Allow it in your phone or browser settings, or call 112.",
   off: "Location is turned off on your phone. Turn it on and try again, or call 112.",
   unavailable: "Your phone couldn't find your location. Step into the open and try again, or call 112.",
   timeout: "Finding your location took too long. Try again, or call 112.",

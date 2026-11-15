@@ -248,7 +248,7 @@ Deno.serve(guarded({ fn: 'send-friend-push', auth: 'user', dailyLimit: 50 }, asy
         pushPayload,
         VAPID_PUBLIC_KEY,
         VAPID_PRIVATE_KEY,
-        "mailto:friends@tripweave.app"
+        "mailto:friends@ridgeloom.in"
       );
       if (success) sent++;
       else failed++;

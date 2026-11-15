@@ -1,4 +1,4 @@
-# TripWeave — Task List
+# Ridgeloom — Task List
 
 > Ordered tasks for the [Master Plan](docs/MASTERPLAN.md). **One task at a time:** branch → PR → CI green → report → stop.
 > Each task ends with `npm run typecheck && npm run lint && npm test && npm run build`, a check of the affected pages at desktop width and 375px, and no fake data anywhere.
@@ -79,7 +79,7 @@
   - ⌘K / Ctrl+K search finds real places (destinations table) and sections. The notifications bell reads the existing `notifications` table live; the full centre and deep links are P6.3.
   - Footer contrast fixed (axe-clean on `/road`). Assistant help content updated to the new routes (re-run `kb-ingest`).
 - [x] **P2.4 Consistency pass.** Done 2026-11-07 (one PR, four commits).
-  - **A, brand & structure:** TripWeave app icons (192, 512, maskable, Apple, favicon), absolute OG/Twitter image URLs, paper/espresso theme colours, README rebranded (and its broken links fixed). Splash loader removed. Pages no longer nest a second `<main>`.
+  - **A, brand & structure:** Ridgeloom app icons (192, 512, maskable, Apple, favicon), absolute OG/Twitter image URLs, paper/espresso theme colours, README rebranded (and its broken links fixed). Splash loader removed. Pages no longer nest a second `<main>`.
   - **B, icons & words:** on-screen emoji → Lucide (map markers via `src/lib/map/markerIcon.ts`, reactions, feelings, tags, weather, pit stops, export preview, toasts). Jargon → plain labels (My trips, Documents & permits, Trip planner, Feed, Share a tip, Verified local guide). The ILP draft prints `[x]` (the PDF filter had blanked its check marks). Road Watch credits Mapbox (the P7.2 label fix).
   - **C, colours:** a codemod moved ~1,300 hardcoded colours (hex/rgb/hsl classes and inline styles) onto tokens. New `brand` token and an earth-tone categorical palette (`src/lib/palette.ts`) for map paint, pins, state colours, presence and stamps. Mapbox popups follow the theme. PDF/Word exports keep fixed print colours.
   - **D, dark mode on:** `DARK_MODE_ENABLED`, Light/Dark/Match-device menu in the header and the mobile menu, no-flash script in `index.html`. The footer stays espresso, and solid fills use `*-foreground` text.
@@ -153,7 +153,7 @@
   - `/explore/state/:slug` (for example `/explore/state/arunachal-pradesh`), one page per state:
     - permits for Indian and foreign visitors, the official "apply" link, sources and the date we last checked them;
     - a month-by-month season strip (best / possible / hard going, with this month marked), road notes and the way in;
-    - must-sees linked to their place pages (ones not on TripWeave yet offer "Add it"), the state's upcoming festivals and links to the other states;
+    - must-sees linked to their place pages (ones not on Ridgeloom yet offer "Add it"), the state's upcoming festivals and links to the other states;
     - Manipur shows the UK Foreign Office advisory at the top.
   - Content lives in `src/data/stateGuides.ts`. It's written from official portals where they exist (Arunachal eILP, Nagaland ILP fees, Manipur ILP, Mizoram district pages, e-FRRO), with news sources only where no official page says it (PAP reimposed Dec 2024, Meghalaya's 2025 guest registration and self-drive ban, Sikkim's permit changes). Where official pages disagree or give no figure (Manipur and Mizoram fees), the guide says so rather than pick one. No migration.
   - Links in: Explore (choosing a state shows its guide card), the state name on every place page, Permits ("Permits by state"), festival pages ("permits" now goes to that state's guide), the footer ("Permits by state") and ⌘K search (state names).
@@ -272,7 +272,7 @@
   - Tests: slugs match the DB check, parsing, summary text, fingerprint, copy link and waypoints, meta injection against the real index.html (escaping, one tag each, site image kept when none), route projection. Edge function: Deno type-check, plus a run with a mocked context (real slug rewritten; unknown, bad and empty slugs untouched).
   - Checked in a browser at 1280 and 375 with a test session and mocked Supabase: share on (one upload, link), reopen (no re-upload unless the trip changed), owner and stranger views, no dates, budget or costs on the page, copy (stops, 4 days, no ₹0), share off ("isn't shared"), bad copy link (toast). No page errors, no sideways scroll.
   - **Follow-ups:** the "Trips with published diary entries are viewable" policy still exposes whole trip rows (fix with P6.6 Stories). Seen live 2026-11-08: the WhatsApp card shows the trip's route image (needed an owner SELECT policy on `trip-share`, PR #31).
-- [ ] **Google sign-in should name TripWeave, not the Supabase project.** Parked 2026-11-10; code is ready in PR #59 (draft).
+- [ ] **Google sign-in should name Ridgeloom, not the Supabase project.** Parked 2026-11-10; code is ready in PR #59 (draft).
   - **The problem:** Google's consent screen says "Sign in to kdzydvomvwttkegnpyhb.supabase.co", which looks like phishing to new riders. It isn't a leak: the project address and anon key are public by design, and RLS guards the data.
   - **The fix in #59:** Google's own sign-in button plus `signInWithIdToken`, falling back to the redirect flow.
   - **To finish:**
@@ -320,7 +320,7 @@
   - Tests: photo URLs and cover, resize maths, reorder, stats, contact-change rules, form validation and the update for stays and rentals. Checked in a browser at 1280 and 375 (new host, host with a listing, admin): claim search and dialog, `?claim=` link, list-your-place form, dashboard stats, edit and save (live listing's new number held for review), photo upload, enquiries, the public page as host and as a stranger, a non-owner opening the edit page, admin approving a claim and a number.
   - Follow-ups: hosts can't yet mark an enquiry as replied/booked; views aren't bot-filtered (one per browser session); old `image_url`-only listings keep that photo until the host adds their own.
 - [x] **P5.5 Verified Host flow** and badge. Done 2026-11-09.
-  - **What the badge means:** the listing's "Verified" means the team reviewed the listing; "Verified host" means the team checked who runs it. Every host already passed the P5.4 phone check; for the badge an admin video-calls the listing's number and sees a government photo ID (required), plus a homestay/business registration or an in-person visit where there is one. **No documents are stored** (no ID scans to leak; DPDP); only which checks were done and when (`stays.host_verified_at`, `stays.host_checks`). Shown to travellers as "ID and registration checked by TripWeave, Nov 2026".
+  - **What the badge means:** the listing's "Verified" means the team reviewed the listing; "Verified host" means the team checked who runs it. Every host already passed the P5.4 phone check; for the badge an admin video-calls the listing's number and sees a government photo ID (required), plus a homestay/business registration or an in-person visit where there is one. **No documents are stored** (no ID scans to leak; DPDP); only which checks were done and when (`stays.host_verified_at`, `stays.host_checks`). Shown to travellers as "ID and registration checked by Ridgeloom, Nov 2026".
   - **Flow:** the host asks from `/host` ("Get verified" on a live listing, with a best-time-to-call note) → `host_verification_requests` → admin approves with the checks (`review_host_verification`; ID required, requester must still own the listing) or rejects with a reason the host sees → the host is notified and can ask again. Admin can **revoke** from the Live list with a reason (`revoke_host_verification`); the request log keeps who decided and why (the admin's id never sits on the public listing). A new owner, or the owner's account being deleted, clears the badge (trigger). Hosts can't set the badge themselves (guard trigger and insert policy).
   - **Where it shows:** listing page header plus a "Verified host." line by the facts, the host block on stay cards, the host dashboard and edit page. Dashboard cards show where each listing stands: eligible, requested, verified, or rejected/revoked with the reason.
   - **Enquiry status (P5.4 follow-up):** hosts mark each enquiry New / Replied / Booked / Didn't work out on the edit page (`set_enquiry_status`, own listings only; `enquiries.status` now has a check constraint). The header counts the ones still new.
@@ -615,6 +615,27 @@
 - [ ] **P9.3 Featured Host listings.**
 
 ## Phase 10 — Production launch
+- [x] **Rename TripWeave → Ridgeloom.** Done 2026-11-12. Another platform already uses "TripWeave".
+  - **The name:** ridge for the hills and roads, loom for the handloom craft all eight states share.
+  - **SEO:** keywords go around the name. Play title: "Ridgeloom: Northeast Road Trips". Tagline: "Northeast India, by road".
+  - **The code:** every user-facing "TripWeave" is now "Ridgeloom": the app, SEO, legal pages, emails and push, AI assistant prompts, docs and the Play listing.
+  - **Android:** the app id is now `com.ridgeloom.app` (the Java package moved too). Nothing had been uploaded to Play yet, so this was the last free chance to change it.
+  - **Database:** migration `20261121120000_rename_ridgeloom` renames the editorial team's profile, the "thanks for reporting" notification and the duplicate-place error.
+  - **Kept on purpose** (hidden, and renaming them would hurt users): the offline database `tripweave-offline` (renaming it would wipe saved trips), map layer ids, calendar event UIDs, and the old site URL (`tripweave.netlify.app`, the default for `VITE_PUBLIC_SITE_URL` until the new domain is live).
+  - **Owner to-dos:**
+    - Register `ridgeloom.in` (main) and `ridgeloom.app`. `ridgeloom.com` belongs to an unrelated shop.
+    - File the IP India trademark in classes 9, 39 and 42, and claim the Instagram handle.
+    - Apply the migration.
+    - Firebase: add the Android app `com.ridgeloom.app` and replace `google-services.json` (see `docs/mobile-capacitor.md`).
+    - Attach the domain in Netlify and set `VITE_PUBLIC_SITE_URL`.
+    - Supabase: update the auth email templates and site name, and the Google OAuth consent screen name.
+    - Redeploy the edge functions.
+  - **The logo** (parked) will be made for the new name.
+  - **Site address, 2026-11-12:** the Netlify site is renamed to `ridgeloom.netlify.app`.
+    - Edge functions allow the new origin (and its previews), and keep the old one.
+    - `PUBLIC_SITE_URL`, the OG tags, the README, the Play docs and the tests use the new address.
+    - `tools/tripweave-redirect/` is a tiny Netlify site, deployed as `tripweave`, that forwards every old link (`/t/...`, ride joins, watch links) to the same path on the new address.
+    - Owner: deploy the redirect site; set the Supabase Auth Site URL and Redirect URLs; add the new origin to the R2 CORS rule; redeploy the edge functions; rebuild the app.
 - [x] **P10.1 Legal pages:** privacy, terms, community guidelines, cookie notice. Done 2026-11-09 (done early: hosts and beta users need them before P5.7 and M1).
   - **`/privacy`, `/terms`, `/guidelines`** on one shared layout (`components/legal/LegalPage`, "On this page" list, numbered sections, links to the other two). Contact, date and request window live in `lib/legal.ts`. `/cookies` goes to `/privacy#cookies`.
   - **Privacy is written from what the app actually does** (checked in code and RLS): public profiles and posts, private trips and share-link fields, permit vault, enquiry logging and who sees it, host numbers, no ID copies for Verified host, per-day view counts, location (pin picker in the browser; with notifications on, last location stored and refreshed every 15 min for SOS alerts within 50 km; an active SOS is visible to signed-in users), AI tools sending text to Gemini (plus up to 8 saved trips for the signed-in assistant), the services used (Supabase, Netlify, Mapbox, Google, Facebook, Open-Meteo), no analytics or ad trackers, DPDP rights, 18+. No cookie banner: nothing non-essential is stored, and the page lists what is.
@@ -649,7 +670,7 @@
     - Also: the planner's stop rows left the name about 20 px on a phone, between the drag handle, letter, search icon, status dot, pin and delete. A placed stop now shows its full name (and address) as wrapping text, and tapping it opens the search box. Pin and delete stack on phones (`RoutePlanner.tsx`). Typing over a stop with no saved address (template stops) used to keep the old coordinates; it now clears them.
     - **Scroll lag on phones:** outline buttons, outline badges, the header and the glass cards all used backdrop blur, and phones re-paint blur on every scroll frame. On touch screens the blur is now off, and those elements get a near-solid background (`index.css`). Measured on the Galaxy A55 with adb swipes over the planner's Days tab (`dumpsys gfxinfo`): typical frame 22 ms → 13 ms, slow frames 23% → 1.5%, worst 1% 31 ms → 17 ms. Desktop keeps the blur.
   - **Loading states** (2026-11-11, asked for before the friends test):
-    - **Boot screen:** the page used to stay blank until the JavaScript loaded. `index.html` now shows "TripWeave" with a small amber line running under it, in light or dark to match the saved theme, and a still line with reduced motion. React replaces it when it starts. It's a placeholder until the new logo is chosen.
+    - **Boot screen:** the page used to stay blank until the JavaScript loaded. `index.html` now shows "Ridgeloom" with a small amber line running under it, in light or dark to match the saved theme, and a still line with reduced motion. React replaces it when it starts. It's a placeholder until the new logo is chosen.
     - **Page-shaped skeletons:** while a page's code downloads, the skeleton now matches the page (`components/layout/RouteSkeletons.tsx`):
       - a grid for lists;
       - an image with text lines for a place, stay or story;
@@ -684,7 +705,7 @@ The website is for planning, discovery, stays and community; the app is the ridi
   - Follow-ups: native Google sign-in and deep links (App Links) for opening `/watch/…` and `/ride/join/…` in the app (riders who signed up with Google can't sign in to the app yet); the app icon and splash screen (P11.6); the Android back button closing open sheets before leaving a page.
   - Found while testing, not app-specific (next task): the planner's auto-save saves again every ~3 s and shows "Trip updated successfully" each time; Export is hidden in the Trip tools sheet on phones; the Days tab's cards wrap one word per line under the time badge.
 - [x] **P11.2 Background location** (a foreground service with its ongoing notification) for Live ride and "Tell home", with battery-aware intervals. Done 2026-11-10.
-  - **The app's own plugin**, `RideLocation` (`android/app/src/main/java/com/tripweave/app/ridelocation/`). The community background-geolocation plugin asks for a high-accuracy fix every second with no way to change it, so it wasn't used.
+  - **The app's own plugin**, `RideLocation` (`android/app/src/main/java/com/ridgeloom/app/ridelocation/`). The community background-geolocation plugin asks for a high-accuracy fix every second with no way to change it, so it wasn't used.
     - `RideLocationService` is a foreground service of type `location` (not exported). It uses Google's fused location provider, always at high accuracy, and the web app sets the interval.
     - **The notification** is silent: "Sharing your location with your group". Tapping it opens the app, and it has a **Stop sharing** button.
   - **No background location permission:** the service only starts while Ride Mode is on screen, so Android keeps "while in use" location with the screen off or Google Maps in front. The merged manifest has `FOREGROUND_SERVICE_LOCATION` and `POST_NOTIFICATIONS`, and no `ACCESS_BACKGROUND_LOCATION`. Play then needs only the foreground-service declaration with a video (P11.6), not the background-location review.

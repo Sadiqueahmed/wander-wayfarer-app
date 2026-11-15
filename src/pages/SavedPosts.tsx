@@ -67,8 +67,8 @@ const SavedPosts = () => {
   return (
     <div className="min-h-screen bg-background">
       <SEO
-        title="Saved Posts — TripWeave"
-        description="Your bookmarked community posts on TripWeave."
+        title="Saved Posts — Ridgeloom"
+        description="Your bookmarked community posts on Ridgeloom."
         canonical="/saved"
       />
       <Header />

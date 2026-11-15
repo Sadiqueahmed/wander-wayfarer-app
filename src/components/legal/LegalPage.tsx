@@ -30,7 +30,7 @@ const LegalPage = ({ path, title, seoTitle, description, intro, sections }: Lega
     <SEO title={seoTitle} description={description} />
     <Header />
     <div className="pt-16 lg:pt-[4.5rem]">
-      <PageHeader eyebrow="TripWeave" title={title} description={intro} className="max-w-3xl">
+      <PageHeader eyebrow="Ridgeloom" title={title} description={intro} className="max-w-3xl">
         <p className="text-sm text-muted-foreground">Last updated {LEGAL_UPDATED}</p>
       </PageHeader>
 

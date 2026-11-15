@@ -1,7 +1,7 @@
 /**
  * /host (P5.4): the host dashboard. A host's listings with their views and
  * enquiries, open claims, and two ways in: list your place, or claim one
- * that's already on TripWeave. Free and zero commission.
+ * that's already on Ridgeloom. Free and zero commission.
  */
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -63,14 +63,14 @@ const Host = () => {
   return (
     <div className="min-h-screen bg-background">
       <SEO
-        title="Host dashboard — TripWeave"
-        description="Manage your homestay or rental on TripWeave: photos, prices and enquiries. Free, zero commission."
+        title="Host dashboard — Ridgeloom"
+        description="Manage your homestay or rental on Ridgeloom: photos, prices and enquiries. Free, zero commission."
       />
       <Header />
       <div className="pt-16 lg:pt-[4.5rem]">
         <PageHeader
           eyebrow="For hosts"
-          title={hasListings ? "Your host dashboard" : "Host travellers on TripWeave"}
+          title={hasListings ? "Your host dashboard" : "Host travellers on Ridgeloom"}
           description={
             hasListings
               ? `Keep your listing up to date and see who's interested. Numbers cover the last ${STATS_DAYS} days.`
@@ -152,7 +152,7 @@ const Host = () => {
                 <Home className="mb-3 h-6 w-6 text-primary" aria-hidden="true" />
                 <h3 className="font-display text-xl text-foreground">List your place</h3>
                 <p className="mb-5 mt-1 flex-1 text-sm text-muted-foreground">
-                  A homestay, campsite or guesthouse that isn't on TripWeave yet. Takes a minute; we call you before it goes live.
+                  A homestay, campsite or guesthouse that isn't on Ridgeloom yet. Takes a minute; we call you before it goes live.
                 </p>
                 <Button onClick={() => setAdding(true)} className="self-start">
                   List your place
@@ -291,7 +291,7 @@ function ClaimSearch({ claimed, onClaim }: { claimed: Set<string>; onClaim: (l: 
   return (
     <div className="flex flex-col rounded-2xl border border-border bg-card p-6">
       <Search className="mb-3 h-6 w-6 text-primary" aria-hidden="true" />
-      <h3 className="font-display text-xl text-foreground">Already on TripWeave?</h3>
+      <h3 className="font-display text-xl text-foreground">Already on Ridgeloom?</h3>
       <p className="mb-4 mt-1 text-sm text-muted-foreground">
         Find your listing and claim it. We call the number on it to confirm it's you.
       </p>
@@ -327,7 +327,7 @@ function ClaimSearch({ claimed, onClaim }: { claimed: Set<string>; onClaim: (l: 
           ))}
           {!isFetching && results.length === 0 && (
             <li className="py-3 text-sm text-muted-foreground">
-              No unclaimed listing matches. If it isn't on TripWeave yet, list it instead.
+              No unclaimed listing matches. If it isn't on Ridgeloom yet, list it instead.
             </li>
           )}
         </ul>

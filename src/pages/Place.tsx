@@ -117,7 +117,7 @@ const Place = () => {
   } else if (!place) {
     content = (
       <div className="mx-auto max-w-xl px-4 py-16">
-        <SEO title="Place not found — TripWeave" description="We couldn't find that place." />
+        <SEO title="Place not found — Ridgeloom" description="We couldn't find that place." />
         <h1 className="sr-only">Place not found</h1>
         <EmptyState
           icon={MapPinOff}
@@ -195,7 +195,7 @@ function PlaceView({ place, photos, onOpenPhoto, onShare, around }: ViewProps) {
         title={`${place.name}, ${place.state ?? "Northeast India"} — ${kind} guide`}
         description={
           place.description ||
-          `${kind} in ${region}. Best time: ${place.best_time ?? "year-round"}. Reviews and trip planning on TripWeave.`
+          `${kind} in ${region}. Best time: ${place.best_time ?? "year-round"}. Reviews and trip planning on Ridgeloom.`
         }
         canonical={canonical}
         image={hero?.src}

@@ -51,7 +51,7 @@ const VerifyHostDialog = ({ listing, onOpenChange }: Props) => {
         <DialogHeader>
           <DialogTitle className="font-display text-2xl">Get the Verified host badge</DialogTitle>
           <DialogDescription>
-            Travellers see it on {listing?.name ?? "your listing"}: it tells them the TripWeave team has checked who they'll be staying with.
+            Travellers see it on {listing?.name ?? "your listing"}: it tells them the Ridgeloom team has checked who they'll be staying with.
             Free, like everything for hosts.
           </DialogDescription>
         </DialogHeader>

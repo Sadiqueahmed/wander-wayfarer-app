@@ -66,7 +66,7 @@ describe("watch data", () => {
 
   it("texts home a map link with the time in IST", () => {
     expect(homeSmsBody(27.123456, 92.654321, new Date(NOW))).toBe(
-      "I'm here at 12:00 pm: https://maps.google.com/?q=27.12346,92.65432 (sent from TripWeave)",
+      "I'm here at 12:00 pm: https://maps.google.com/?q=27.12346,92.65432 (sent from Ridgeloom)",
     );
     expect(homeSmsHref(27, 92, new Date(NOW))).toMatch(/^sms:\?&body=I'm%20here/);
   });

@@ -104,9 +104,10 @@ export function festivalIcs(e: NortheastEvent, pageUrl: string, now: Date = new 
   return [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//TripWeave//Festival calendar//EN",
+    "PRODID:-//Ridgeloom//Festival calendar//EN",
     "CALSCALE:GREGORIAN",
     "BEGIN:VEVENT",
+    // Keeps the old name (TripWeave) so re-imported events update instead of duplicating.
     `UID:${e.slug}@tripweave`,
     `DTSTAMP:${stamp}`,
     `DTSTART;VALUE=DATE:${icsDate(e.start_date)}`,

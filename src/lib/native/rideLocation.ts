@@ -1,7 +1,7 @@
 /**
  * Location with the screen off, for a live ride in the Android app (P11.2).
  *
- * The app's own plugin, `RideLocation` (android/app/src/main/java/com/tripweave/app/ridelocation/),
+ * The app's own plugin, `RideLocation` (android/app/src/main/java/com/ridgeloom/app/ridelocation/),
  * runs a foreground service with an ongoing "Sharing your location with your
  * group" notification and a "Stop sharing" button. It is started only while
  * Ride Mode is on screen, so Android keeps "while in use" location and the app

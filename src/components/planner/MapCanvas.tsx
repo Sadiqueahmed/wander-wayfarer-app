@@ -57,6 +57,7 @@ interface MapCanvasProps {
   onAddStay?: (stay: Stay) => void;
 }
 
+// Map ids keep the old name (TripWeave); they're internal and never shown.
 const ROUTE_SOURCE_ID = 'tripweave-route-source';
 const ROUTE_CASING_LAYER_ID = 'tripweave-route-casing';
 const ROUTE_LINE_LAYER_ID = 'tripweave-route-line';

@@ -26,7 +26,7 @@ const REACHED_KM = 1.5;
 
 const shareLink = async (l: WatchLink, name: string) => {
   const url = watchLink(l.token);
-  const text = `${name ? `${name} is` : "I'm"} riding. See where I am while I ride (TripWeave):`;
+  const text = `${name ? `${name} is` : "I'm"} riding. See where I am while I ride (Ridgeloom):`;
   try {
     if (navigator.share) {
       await navigator.share({ title: "Where I am", text, url });

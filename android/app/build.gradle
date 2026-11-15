@@ -14,10 +14,10 @@ if (keystoreFile.exists()) {
 }
 
 android {
-    namespace = "com.tripweave.app"
+    namespace = "com.ridgeloom.app"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.tripweave.app"
+        applicationId "com.ridgeloom.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         // Bump both before every Play upload: versionCode by 1 (Play refuses a
