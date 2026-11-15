@@ -183,6 +183,12 @@
   - **Data:** one module (`src/data/airServices.ts`) with the source URL and checked date.
   - **Why:** for riders and families when Sela is snowed in or blocked, for anyone who can't do 12–16 h of road, and for flying out after riding in.
 
+- [x] **Explore layout pass (phones, website and app).** Done 2026-11-15, the same treatment as Stays (P5.8 part 1).
+  - Compact header with a one-line summary.
+  - One chip row: a **Filters** sheet (type of place, a month grid with this month marked, rider-friendly roads, "Show N places") followed by the state chips, with zero counts hidden.
+  - A floating **Map/List** button (`MapListPill`, now shared with Stays).
+  - "Add a place" and "Festival calendar" moved to a card after the list. On desktop they're two matching buttons, and the selects stay inline.
+
 ## Phase 4 — Plan
 - [x] **P4.1 `/plan` with 3 tabs** (Route · Days · Budget) and the side panels moved into one "Trip tools" sheet. Split `PlanTrip.tsx`, `ExportDialog.tsx` and `RouteIntelPanel.tsx`. Done 2026-11-08.
   - `/plan` has three tabs: Route · Days · Budget (plus Map on tablets). The ten old tabs went like this:
@@ -666,6 +672,12 @@
     - **Gravatar dropped:** with no profile photo, your own profile sent an MD5 hash of your email to Gravatar. That hash can often be reversed, and it wasn't disclosed. The default avatar now uses the name only (`utils/defaultAvatar.ts`; the unused `md5.ts` is gone).
     - Checked: typecheck, lint (0 errors) and tests pass. The three pages have no overflow at 360, 390, 768 and 1280 px.
   - **Owner to-dos:** account deletion is by email until P8.4, so requests must be handled within 30 days by hand. The IT Rules expect a named grievance officer: add a name to `lib/legal.ts` when ready. Keep the privacy page in step with new data features (e.g. Sentry and analytics in P10.2).
+- [x] **Live updates wait for the session** (found 2026-11-15).
+  - **Symptom:** "Reconnecting… Restoring live updates" sometimes popped up on first load.
+  - **Ruled out:** every one of the 20 subscribed tables joins fine, and so does the full channel (about 1 s, public key).
+  - **Likely cause:** `RealtimeProvider` joined before the session was restored. With an expired token the server refused the join, and the client retried after the refresh.
+  - **Fix:** it now joins once auth has loaded, and re-joins when the signed-in user changes.
+  - Can't be reproduced on demand (it needs an expired token). Watch for it after reopening the app the next day.
 - [ ] **P10.2 Sentry** (frontend and edge functions) and privacy-friendly analytics.
 - [ ] **P10.3 Prerender public content pages**, plus a sitemap and canonical URLs.
 - [ ] **P10.4 Playwright smoke tests:** sign up, plan and save, enquire, post, SOS.

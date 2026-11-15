@@ -10,6 +10,7 @@ export { default as TripCard, type TripCardProps, type TripStatus } from "./Trip
 export { default as EmptyState, type EmptyStateProps, type EmptyStateAction } from "./EmptyState";
 export { default as StatPill, type StatPillProps, type StatTone } from "./StatPill";
 export { default as FilterBar, type FilterBarProps, type FilterOption } from "./FilterBar";
+export { default as MapListPill } from "./MapListPill";
 export { default as Sheet, type SheetProps } from "./Sheet";
 export { default as MapPanel, type MapPanelProps } from "./MapPanel";
 export { default as TrustBadge, type TrustStatus } from "./TrustBadge";

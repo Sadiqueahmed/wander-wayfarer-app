@@ -8,11 +8,11 @@
  */
 import { lazy, Suspense, useCallback, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowRight, Bike, Car, Flame, Home, Info, List, Map as MapIcon, Plus, SearchX, ShowerHead, SlidersHorizontal, Signal, Tent, X } from "lucide-react";
+import { ArrowRight, Bike, Car, Flame, Home, Info, Plus, SearchX, ShowerHead, SlidersHorizontal, Signal, Tent, X } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
-import { EmptyState, FilterBar, MapPanel, PageHeader, type FilterOption } from "@/components/design";
+import { EmptyState, FilterBar, MapListPill, MapPanel, PageHeader, type FilterOption } from "@/components/design";
 import { Skeleton } from "@/components/ui/skeleton";
 import StayCard from "@/components/stays/StayCard";
 import AddHomestayModal from "@/components/stays/AddHomestayModal";
@@ -410,14 +410,7 @@ const Stays = () => {
 
       {/* Phones: one floating button flips between the list and the map. */}
       {show === "stays" && stays.length > 0 && !desktop && (
-        <button
-          type="button"
-          onClick={() => setParam("view", view === "map" ? null : "map")}
-          className="fixed fab-offset left-1/2 z-40 inline-flex h-11 -translate-x-1/2 items-center gap-2 rounded-full bg-secondary px-5 text-sm font-semibold text-secondary-foreground shadow-lg active:scale-95"
-        >
-          {view === "map" ? <List className="h-4 w-4" aria-hidden="true" /> : <MapIcon className="h-4 w-4" aria-hidden="true" />}
-          {view === "map" ? "List" : "Map"}
-        </button>
+        <MapListPill view={view} onToggle={() => setParam("view", view === "map" ? null : "map")} />
       )}
 
       <StaysFilterSheet
