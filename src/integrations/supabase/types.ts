@@ -2588,9 +2588,9 @@ export type Database = {
           website: string | null
           created_at: string
           description: string | null
-          has_bike_parking: boolean
-          has_fireplace: boolean
-          has_hot_water: boolean
+          has_bike_parking: boolean | null
+          has_fireplace: boolean | null
+          has_hot_water: boolean | null
           host_community: string | null
           host_name: string | null
           host_phone: string | null
@@ -2628,9 +2628,9 @@ export type Database = {
           website?: string | null
           created_at?: string
           description?: string | null
-          has_bike_parking?: boolean
-          has_fireplace?: boolean
-          has_hot_water?: boolean
+          has_bike_parking?: boolean | null
+          has_fireplace?: boolean | null
+          has_hot_water?: boolean | null
           host_community?: string | null
           host_name?: string | null
           host_phone?: string | null
@@ -2668,9 +2668,9 @@ export type Database = {
           website?: string | null
           created_at?: string
           description?: string | null
-          has_bike_parking?: boolean
-          has_fireplace?: boolean
-          has_hot_water?: boolean
+          has_bike_parking?: boolean | null
+          has_fireplace?: boolean | null
+          has_hot_water?: boolean | null
           host_community?: string | null
           host_name?: string | null
           host_phone?: string | null

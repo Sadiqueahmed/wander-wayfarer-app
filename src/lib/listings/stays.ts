@@ -47,11 +47,11 @@ export const AMENITY_LABELS: Record<Amenity, string> = {
 export function hasAmenity(s: Stay, a: Amenity): boolean {
   switch (a) {
     case "bike":
-      return s.has_bike_parking;
+      return s.has_bike_parking === true;
     case "hotwater":
-      return s.has_hot_water;
+      return s.has_hot_water === true;
     case "fire":
-      return s.has_fireplace;
+      return s.has_fireplace === true;
     case "signal":
       return s.network_reliability === "good";
   }
