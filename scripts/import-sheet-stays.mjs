@@ -26,6 +26,8 @@ const VILLAGE_FIX = {
   "BIIRII ANE Homestay": "Ziro",
   "Dilang Homestay": "Ziro",
   "Lama's Homestay Shergaon": "Shergaon",
+  "Red Berry Riverview Heritage Homestay, Shergaon": "Shergaon",
+  "Lopon Homestay Shergaon": "Shergaon",
 };
 
 const DEFAULT_DESCRIPTION = "Details checked with the host by phone (November 2026).";
