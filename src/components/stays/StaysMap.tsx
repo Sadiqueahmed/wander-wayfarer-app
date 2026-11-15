@@ -1,11 +1,13 @@
 /**
  * StaysMap — Mapbox GL map of stays with native (Supercluster) clustering.
  * Reports which stays are inside the current viewport so the page can list
- * "stays in view". A pin's popup is a small card (StayPopupCard): Plan route,
- * Save and View, rendered by React into the Mapbox popup.
+ * "stays in view". A pin opens a small card (StayPopupCard: Plan route, Save,
+ * View). On desktop it's a Mapbox popup beside the pin; on phones and tablets
+ * it sits across the top of the map, as in map apps, because a bubble beside
+ * a pin doesn't fit a phone-width map.
  */
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import { EARTH } from "@/lib/palette";
 import mapboxgl from "mapbox-gl";
 import 'mapbox-gl/dist/mapbox-gl.css';
@@ -14,6 +16,7 @@ import { DEFAULT_MAP_STYLE, MAPBOX_TOKEN, MAP_STYLES, NORTHEAST_CENTER, isMapbox
 import MapUnavailable from "@/components/maps/MapUnavailable";
 import type { Stay } from "@/types/stay";
 import StayPopupCard from "./StayPopupCard";
+import { useBreakpoint } from "@/hooks/useBreakpoint";
 
 const SOURCE_ID = "stays";
 const AMBER = EARTH.amber;
@@ -57,8 +60,13 @@ const StaysMap = ({ stays, onVisibleChange, onUserMove, onOpen }: Props) => {
   onUserMoveRef.current = onUserMove;
   const staysRef = useRef(stays);
   staysRef.current = stays;
-  // The open popup's stay and the element React renders the card into.
+  // Desktop: the open popup's stay and the element React renders the card into.
   const [popup, setPopup] = useState<{ stay: Stay; node: HTMLDivElement } | null>(null);
+  // Phones and tablets: the stay whose card is shown across the top of the map.
+  const [sheetStay, setSheetStay] = useState<Stay | null>(null);
+  const desktop = useBreakpoint() === "desktop";
+  const desktopRef = useRef(desktop);
+  desktopRef.current = desktop;
 
   // Init once.
   useEffect(() => {
@@ -144,13 +152,24 @@ const StaysMap = ({ stays, onVisibleChange, onUserMove, onOpen }: Props) => {
         if (!f) return;
         const stay = staysRef.current.find((s) => s.id === (f.properties as StayProps).id);
         if (!stay) return;
+        if (!desktopRef.current) {
+          setSheetStay(stay);
+          return;
+        }
         const node = document.createElement("div");
+        // Draw the card first: Mapbox picks the popup's side from its size when it's added,
+        // and an empty box made it open off the map's edge on phones.
+        flushSync(() => setPopup({ stay, node }));
         const p = new mapboxgl.Popup({ offset: 12, closeButton: false, maxWidth: "none", className: "stay-popup" })
           .setLngLat((f.geometry as Point).coordinates as [number, number])
           .setDOMContent(node)
           .addTo(map);
-        setPopup({ stay, node });
         p.on("close", () => setPopup((cur) => (cur?.node === node ? null : cur)));
+      });
+
+      // Phones: a tap on empty map closes the card.
+      map.on("click", (e) => {
+        if (!map.queryRenderedFeatures(e.point, { layers: ["stay-point"] }).length) setSheetStay(null);
       });
 
       for (const layer of ["stay-clusters", "stay-point"]) {
@@ -212,6 +231,16 @@ const StaysMap = ({ stays, onVisibleChange, onUserMove, onOpen }: Props) => {
     <>
       <div ref={containerRef} className="h-full w-full" role="region" aria-label="Map of Northeast stays" />
       {popup && createPortal(<StayPopupCard stay={popup.stay} onOpen={(id) => onOpenRef.current(id)} />, popup.node)}
+      {sheetStay && !desktop && (
+        <div className="absolute inset-x-2 top-2 z-10">
+          <StayPopupCard
+            stay={sheetStay}
+            onOpen={(id) => onOpenRef.current(id)}
+            onClose={() => setSheetStay(null)}
+            className="w-full border border-border shadow-[var(--shadow-lg)]"
+          />
+        </div>
+      )}
     </>
   );
 };

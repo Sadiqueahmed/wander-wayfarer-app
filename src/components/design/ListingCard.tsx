@@ -82,7 +82,7 @@ const ListingCard = ({
       />
       <div className="flex flex-1 flex-col gap-3 p-4">
         <div className="min-w-0">
-          <h3 className="font-display text-xl leading-snug text-foreground">
+          <h3 className="line-clamp-2 font-display text-xl leading-snug text-foreground" title={title}>
             {to ? (
               <Link to={to} className="after:absolute after:inset-0 focus-visible:outline-none">
                 {title}

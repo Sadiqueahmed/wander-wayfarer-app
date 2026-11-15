@@ -418,7 +418,14 @@
       - Tested on PGlite: 13 checks (own rows only, no saving as someone else, no duplicates, bad kind, anon, account deletion, safe to rerun).
     - **Map popup** (`StayPopupCard`): photo band, type, name, place, price or "Ask host", Save, **Plan route** (the planner with the stay as destination, same link as the listing) and View. It's rendered by React into the Mapbox popup, so host-entered text is escaped.
     - **Fixed:** the fixed header covered the `/saved` page title on phones.
-    - Checked in a browser with a mocked signed-in session: saving from a card (the card doesn't open), the popup and the listing; `/saved` tabs; `/me`; unsave; signed-out → sign-in; Plan route opens `/plan`; 375 px with no sideways scroll; no page errors. The app wasn't reinstalled: the phone wasn't connected.
+    - Checked in a browser with a mocked signed-in session: saving from a card (the card doesn't open), the popup and the listing; `/saved` tabs; `/me`; unsave; signed-out → sign-in; Plan route opens `/plan`; 375 px with no sideways scroll; no page errors.
+    - **App (Galaxy A55), 2026-11-15:** installed with #75–#77 and checked by driving the app's WebView.
+      - Correction: earlier notes said the phone wasn't connected. It was; plain `adb` isn't on the PATH (use `~/Library/Android/sdk/platform-tools/adb`).
+      - Works: the rows per state (a sideways swipe snaps one card and doesn't scroll the page); "See all" and then the Android back button returns to the rows; the map shows the new pins.
+      - **Found and fixed on the phone:** the pin popup opened off the map's left edge, and the floating List button covered "View". On phones and tablets, the stay's card now sits across the top of the map with a close button (as in map apps). A tap on empty map closes it. Desktop keeps the bubble beside the pin, now drawn before Mapbox places it so it picks the right side.
+      - **Found and fixed:** cards in a row stretched to the tallest one, so a long name (Zewa Cottage's) left a big gap in the others. Card titles are now at most 2 lines; the full name is on the listing.
+      - Plan route from the card opens the planner as "Trip to Shergaon…" with the stay as the end point.
+      - Not checked on the phone yet: saving while signed in (the app isn't signed in) and the reinstalled build with the top-of-map card. The phone was in use, so I stopped.
     - **Next (not started):** Save on Explore places and place pages (same table, `kind = 'place'`), and "your saved stays on this route" in the planner.
 
 ## Phase 6 — Community

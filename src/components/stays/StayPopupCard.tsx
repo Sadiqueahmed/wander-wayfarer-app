@@ -5,22 +5,41 @@
  * into Mapbox's popup, so host-entered text is escaped like anywhere else.
  */
 import { Link } from "react-router-dom";
-import { ArrowRight, Navigation } from "lucide-react";
+import { ArrowRight, Navigation, X } from "lucide-react";
 import { SaveButton } from "@/components/design";
 import { formatPriceRange } from "@/lib/format";
 import { placeLine } from "@/lib/listings/stays";
 import { planLink } from "@/lib/planner/prefill";
 import { stayLabel, type Stay } from "@/types/stay";
 import { stayIcon } from "./stayDisplay";
+import { cn } from "@/lib/utils";
 
 const action =
   "inline-flex h-8 items-center justify-center gap-1 rounded-full px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
-const StayPopupCard = ({ stay, onOpen }: { stay: Stay; onOpen: (id: string) => void }) => {
+interface Props {
+  stay: Stay;
+  onOpen: (id: string) => void;
+  /** Shows a close button (the phone card across the top of the map). */
+  onClose?: () => void;
+  className?: string;
+}
+
+const StayPopupCard = ({ stay, onOpen, onClose, className }: Props) => {
   const Icon = stayIcon(stay);
   const price = stay.price_min != null || stay.price_max != null ? formatPriceRange(stay.price_min, stay.price_max) : null;
   return (
-    <div className="w-64 overflow-hidden rounded-xl bg-card text-foreground">
+    <div className={cn("relative w-64 overflow-hidden rounded-xl bg-card text-foreground", className)}>
+      {onClose && (
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+          className="absolute right-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-paper/90 text-espresso shadow-sm"
+        >
+          <X className="h-4 w-4" aria-hidden="true" />
+        </button>
+      )}
       {stay.image_url ? (
         <img src={stay.image_url} alt="" className="aspect-[16/9] w-full object-cover" loading="lazy" />
       ) : (
