@@ -7,6 +7,9 @@ import { initObservability, recordError } from './lib/observability'
 import { initOfflineQueue } from './lib/offlineQueue'
 import { isNative } from './lib/native/platform'
 
+// Lets CSS tell the Android app from the website (P11.7).
+if (isNative()) document.documentElement.classList.add('native')
+
 // Register service worker with auto-update. Not in the Android app: its files
 // ship inside the app already, and a cached copy could outlive an app update.
 if (!isNative()) {

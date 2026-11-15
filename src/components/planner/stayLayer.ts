@@ -78,12 +78,15 @@ function popupNode(stay: Stay, handlers: StayLayerHandlers, close: () => void): 
   }
 
   const network = (stay.network_reliability in NETWORK_LABELS ? stay.network_reliability : "unknown") as NetworkReliability;
-  const badges: [string, boolean][] = [
-    ["Bike parking", stay.has_bike_parking],
-    ["Hot water", stay.has_hot_water],
-    ["Fireplace", stay.has_fireplace],
-    [NETWORK_LABELS[network], network === "good" || network === "patchy"],
-  ];
+  // Amenities nobody reported (null) are left out rather than shown as missing.
+  const badges = (
+    [
+      ["Bike parking", stay.has_bike_parking],
+      ["Hot water", stay.has_hot_water],
+      ["Fireplace", stay.has_fireplace],
+      [NETWORK_LABELS[network], network === "good" || network === "patchy"],
+    ] as [string, boolean | null][]
+  ).filter((b): b is [string, boolean] => b[1] != null);
   const badgeRow = el("div", "display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;");
   for (const [label, on] of badges) {
     badgeRow.append(

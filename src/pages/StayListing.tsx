@@ -25,7 +25,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { listingPhotos, verifiedHostLine } from "@/lib/listings/host";
 import ListingReviews from "@/components/stays/ListingReviews";
 import { formatEnquiryDate } from "@/lib/listings/enquiry";
-import { stayFeatures } from "@/components/stays/stayDisplay";
+import { stayFeatures, unreportedAmenities } from "@/components/stays/stayDisplay";
 import { useStay, useStays } from "@/hooks/useStays";
 import { formatPriceRange } from "@/lib/format";
 import { planLink } from "@/lib/planner/prefill";
@@ -321,7 +321,7 @@ function ListingView({ stay }: { stay: Stay }) {
               <h2 id="truth-title" className="mb-1 font-display text-2xl text-foreground">
                 Biker truth
               </h2>
-              <p className="mb-4 text-sm text-muted-foreground">What a rider needs to know before arriving at dusk. Crossed out means it isn't there.</p>
+              <p className="mb-4 text-sm text-muted-foreground">What a rider needs to know before arriving at dusk. Crossed out means it isn't there; anything not reported yet, ask the host when you call.</p>
               <ul className="grid gap-2.5 sm:grid-cols-2">
                 {stayFeatures(stay).map(({ icon: FIcon, label, available = true }) => (
                   <li
@@ -335,6 +335,12 @@ function ListingView({ stay }: { stay: Stay }) {
                     {available ? label : <><span className="sr-only">No </span>{label}</>}
                   </li>
                 ))}
+                {unreportedAmenities(stay).length > 0 && (
+                  <li className="flex items-center gap-3 rounded-xl border border-dashed border-border px-4 py-3 text-sm text-muted-foreground sm:col-span-2">
+                    <Info className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    Not reported yet: {unreportedAmenities(stay).join(", ").toLowerCase()}. Ask the host.
+                  </li>
+                )}
                 {stay.network_reliability === "unknown" && (
                   <li className="flex items-center gap-3 rounded-xl border border-dashed border-border px-4 py-3 text-sm text-muted-foreground">
                     <Info className="h-4 w-4 shrink-0" aria-hidden="true" />
