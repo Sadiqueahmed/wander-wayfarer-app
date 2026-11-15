@@ -378,6 +378,10 @@
       - It upserts on a fixed id per name and never overwrites a listing a host has claimed. Rerun it as the sheet grows.
     - **Namfang's pin was in Maharashtra** (20.69, 75.24), so it's listed without one until the owner re-copies it.
     - **Fixed:** the listing header repeated the state when the address already named it ("…Nagaland 797006, Nagaland").
+  - **Sheet batch S2, live 2026-11-15:** importer rerun on the updated sheet (migration `20261125120000_stays_sheet_batch_s2.sql`, applied to production). 36 live stays now.
+    - New: Tsejor (Sangti), Zewa Cottage (Dirang), RI-CHEE and Lama's (Shergaon), The Wooden Haven and Dilang (Ziro). Namfang now has its corrected pin.
+    - **No pin yet:** Tsejor and Zewa. Their sheet location is 20.6901, 75.2397 (Maharashtra), the same wrong point Namfang had at first.
+    - **Not imported yet:** GTL Homestay (no phone; pin also wrong) and BIIRII ANE (no phone, not called).
 - [ ] **P5.8 Stays visual pass:** a photo-led look of its own instead of Explore's (large photo cards, rows such as "Bamboo huts" / "By the river", the map behind a floating Map button). Do it with the real seeded stays and photos from P5.7, not mock data.
   - **Part 1, layout: done 2026-11-15** (from the owner's phone screenshot). The first screen was all controls: a half-screen header, three mismatched top actions, four rows of chips (with "0" options) and a List/Map switch under the assistant bubble. Website and app share the code; desktop keeps its layout.
     - **Phones:**

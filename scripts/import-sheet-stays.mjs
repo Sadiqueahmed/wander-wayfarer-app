@@ -18,6 +18,14 @@ const VILLAGE_FIX = {
   "Namfang - Sangti Riverside Homestay": "Sangti",
   "Cedar Homestay": "Kigwema",
   "Acheso Homestay": "Acheso",
+  "GTL HOMESTAY": "Mechuka",
+  "Tsejor Homestay": "Sangti",
+  "Zewa Cottage - Riverside homestay, camping and local hikes": "Dirang",
+  "RI-CHEE Homestay Shergaon": "Shergaon",
+  "The Wooden Haven": "Ziro",
+  "BIIRII ANE Homestay": "Ziro",
+  "Dilang Homestay": "Ziro",
+  "Lama's Homestay Shergaon": "Shergaon",
 };
 
 const DEFAULT_DESCRIPTION = "Details checked with the host by phone (November 2026).";
