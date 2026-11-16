@@ -5,6 +5,7 @@
  *
  *   node scripts/audit-sizes.mjs [--base http://localhost:8080] [--out dir]
  *        [--widths 320,384,1280] [--routes /stays,/explore] [--playwright path/to/playwright-core]
+ *        [--examples 6]   (how many small targets to list per screen)
  *
  * Needs the dev server running and Playwright's Chromium installed. For each
  * route × width it records: sideways scroll, tappable things under 40 px, text
@@ -26,6 +27,7 @@ const BASE = arg("base", "http://localhost:8080");
 const OUT = arg("out", "audit-out");
 const WIDTHS = arg("widths", "320,360,384,412,430,600,768,1024,1280,1440").split(",").map(Number);
 const PW = arg("playwright", "playwright-core");
+const EXAMPLES = Number(arg("examples", "6"));
 
 /** Public screens, and screens that need a signed-in person. */
 const PUBLIC = [
@@ -41,7 +43,7 @@ const HEIGHT = (w) => (w < 600 ? 800 : w < 1024 ? 1024 : 900);
 const slug = (r) => r.replace(/[^a-z0-9]+/gi, "_").replace(/^_|_$/g, "") || "home";
 
 /** Runs inside the page: the numbers for one screen. */
-function measure() {
+function measure(EXAMPLES) {
   const W = innerWidth;
   const H = innerHeight;
   const visible = (el) => {
@@ -94,7 +96,7 @@ function measure() {
   return {
     sideways: document.documentElement.scrollWidth > W + 1,
     smallTargets: small.length,
-    smallExamples: [...new Set(small)].slice(0, 6),
+    smallExamples: [...new Set(small)].slice(0, EXAMPLES),
     tinyText: tinyText.length,
     tinyExamples: [...new Set(tinyText)].slice(0, 4),
     beforeContent,
@@ -138,7 +140,7 @@ async function main() {
           /* slow map tiles: measure what's there */
         }
         await page.waitForTimeout(1200);
-        const m = await page.evaluate(measure).catch((e) => ({ error: String(e) }));
+        const m = await page.evaluate(measure, EXAMPLES).catch((e) => ({ error: String(e) }));
         const shot = join(OUT, String(w), `${slug(route)}.png`);
         mkdirSync(join(OUT, String(w)), { recursive: true });
         await page.screenshot({ path: shot }).catch(() => {});

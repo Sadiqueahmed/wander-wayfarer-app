@@ -17,7 +17,7 @@ import { NE_STATES } from "@/lib/places";
 import { STORY_CATEGORIES } from "@/lib/stories";
 
 const writeClass =
-  "inline-flex items-center gap-1.5 rounded-lg bg-secondary px-4 py-2 text-sm font-medium text-secondary-foreground transition-opacity hover:opacity-85";
+  "inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-secondary px-4 py-2 text-sm font-medium text-secondary-foreground transition-opacity hover:opacity-85";
 
 const Stories = () => {
   const { user } = useAuth();

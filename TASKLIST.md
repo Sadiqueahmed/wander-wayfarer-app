@@ -474,8 +474,14 @@
       - Pick-location, the day drag handle and edit/delete, Vehicle/GPX/Save offline, "Show all", and the Budget link are 40 px.
       - **Found on the phone:** with 40 px chips and zoom buttons, the map's chip row ran under the zoom buttons. On phones it now stops short of them and scrolls sideways, the labels are "Stays" / "Scenic", and an active chip gets an outline. All three fit at 384 px.
     - **Full audit, all phone widths:** small targets 981 → 527 (2,760 before step 1). Text under 11 px is 0 on every device. No sideways scroll and no errors at any width. Desktop layouts are unchanged.
-  - [ ] **Step 4, Community:** the composer's Photo/Video/Poll at 32 px, post links, festivals' month chips (32 px), cultures.
-  - [ ] **Step 5, Road and riding screens (48 px or more there):** SOS 36 px, "Riders who need help" and "Report a problem" at 36 px; the Map zoom buttons (32 px) on stays, listings and the map. Then Me (Change Banner, 32 px icon buttons), Permits (state tabs 38 px), Bikes & cars (16 tiny-text items, filter chips), Messages search (36 px).
+  - [x] **Step 4, Community: done 2026-11-16.** On a 384 px phone, Community (feed, clubs, stories), a post page, Festivals, Cultures and Guides went from 36 small targets to 0.
+    - **Composer:** Photo, Video, Poll, Location, Feeling, Trip and SOS are 40 px, as is "What's on your mind".
+    - **Posts:** the "…" menu (posts and comments, everywhere it's used) and Bookmark are 40 px. Bookmark has a label for screen readers now. Translate, "Show in Assamese", Follow and the author name have 40 px tap areas, and the layout doesn't change. The avatar is 40 px on phones so the name and Verified tick fit on one line.
+    - **Comments:** Reply is 40 px tall (12 px text), and the reply box is 40 px with 16 px text (iPhones don't zoom).
+    - **Feed switch** (Discover / Following), "Write a story", and the festival month chips are 40 px.
+    - **Back links** ("All places", "Community"; every `PageHeader` back link) have a 40 px tap area without moving the page.
+    - **Audit:** `--examples N` lists more than 6 small targets per screen.
+  - [ ] **Step 5, Road and riding screens (48 px or more there):** SOS 36 px, "Riders who need help" and "Report a problem" at 36 px; the Map zoom buttons (32 px) on stays, listings and the map; the listing map's Map/Satellite switch (28 px) and state-page fact links. Then Me (Change Banner, 32 px icon buttons), Permits (state tabs 38 px), Bikes & cars (16 tiny-text items, filter chips), Messages search (36 px).
   - [ ] **Step 6, forms:** the auth Login/Sign Up tabs (36 px), host and add-place forms.
   - Tablets (600–1024) still use desktop-size controls (36 px). Revisit after the phone steps.
 

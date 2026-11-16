@@ -20,7 +20,7 @@ const CommunityStories = () => {
       <p className="text-sm text-muted-foreground">Road trips, rides and places, written up by the people who went.</p>
       <Link
         to="/stories/write"
-        className="inline-flex items-center gap-1.5 rounded-lg bg-secondary px-4 py-2 text-sm font-medium text-secondary-foreground transition-opacity hover:opacity-85"
+        className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-secondary px-4 py-2 text-sm font-medium text-secondary-foreground transition-opacity hover:opacity-85"
       >
         <PenLine className="h-4 w-4" aria-hidden="true" /> Write a story
       </Link>

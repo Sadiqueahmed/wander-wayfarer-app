@@ -50,7 +50,7 @@ const HearthExpeditionFeed = () => {
           <button
             key={key}
             onClick={() => setFeedType(key)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium transition-all duration-200 sm:min-h-9"
             style={{
               background: feedType === key ? "hsl(var(--card))" : "transparent",
               color: feedType === key ? "hsl(var(--foreground))" : "hsl(var(--muted-foreground))",
