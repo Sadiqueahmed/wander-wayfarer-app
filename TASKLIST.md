@@ -870,6 +870,11 @@ The website is for planning, discovery, stays and community; the app is the ridi
   - **Kept as is:** external links. The app already hands them to the system, which is what sends navigation to the Google Maps app.
   - Checked on the Galaxy A55 (debug build): welcome, app bar with back arrow and titles, the back button staying in the app, the Ride tab, and no footer. Not yet checked: the account sheet, exit on Home, and light mode.
   - **Found:** the website header logo still shows "T" from TripWeave (the app shows "R"). Left for the logo task.
+  - **Sign-in screen copy, 2026-11-16** (the owner asked for this fix).
+    - **Header:** "Sign in to plan your perfect Indian adventure" under a globe icon is now the "R" mark with "Welcome back. Sign in to save your trips, ride with your group and send SOS."
+    - **Website side panel:** it claimed "Permits handled: ILP applications processed the day you book", which isn't true; we point to the official portals. It also mentioned "AI-powered itineraries" and "local guides". It now lists what Ridgeloom does: plan the ride, know your permits, ride together.
+    - **Labels:** "Sign in" / "Sign up" in sentence case throughout, including the toasts. "Your name" replaces "Full Name", with a local example name.
+    - **Not fixed here:** the footer newsletter still says "Weekly travel tips & exclusive deals".
 - [ ] **→ M3 Play Store**
 
 ## Phase 12 — Later
