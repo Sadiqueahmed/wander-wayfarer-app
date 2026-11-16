@@ -437,6 +437,30 @@
         - The sign-in screen still says "plan your perfect Indian adventure" under a globe icon.
     - **Next (not started):** Save on Explore places and place pages (same table, `kind = 'place'`), and "your saved stays on this route" in the planner.
 
+- [ ] **P5.9 Phone sizing across the app** (the owner, 2026-11-16: "the cards look bigger… reconsider the sizes of every element… on all devices").
+  - **Rules:** `docs/sizing.md`.
+    - Devices: 320, 360, 384 (A55), 412, 430, 600, 768, 1024, 1280 and 1440 px.
+    - On phones: tappable things at least 40 px; text at least 11 px (inputs 16 px); card titles 17 px, at most 2 lines; sideways-row cards `min(15.5rem, 68vw)`.
+    - Desktop keeps its sizes.
+  - **Audit:** `scripts/audit-sizes.mjs` (Playwright). It covers 28 screens × 10 widths, signed out and with a mocked signed-in session. For each it records sideways scroll, small tap targets, tiny text, the space before the first card, card size and page errors, plus screenshots.
+  - [x] **Step 1, the kit and Stays: done 2026-11-16.**
+    - **Stay card on the A55:** 280×373 → 248×225 px.
+      - With no photo, a slim 48 px band holds the type, Verified and Save.
+      - Title 17 px. 2 feature chips, then "+N".
+      - The price and round 40 px Call/WhatsApp buttons share one row.
+    - **Explore card:** 352×411 → 352×377 px (a 2:1 photo on phones, tighter padding).
+    - **40 px on phones:** the website header (logo, SOS, Search, menu, bell), filter chips, the Stays/Bikes switch, the search clear button, Save, "See all", "Plan a trip", the footer links and the Saved tabs.
+    - **11 px minimum:** photo credits and card labels (were 10 px).
+    - Page titles 24 px and section titles 20 px on phones.
+    - **Whole audit, all phone widths:** small tap targets 2,760 → 981; text under 11 px 246 → 93; cards taller than half the screen 34 → 0. No sideways scroll and no page errors at any width. Desktop measurements are unchanged.
+    - **App on the Galaxy A55, 2026-11-16:** the stay card is 248×225; the price and the round Call/WhatsApp buttons share a row; both state rows show on the first screen. No page errors. The installed build also has the planner time fix (#78): "355 km · about 15h 11m riding" in the message and "15h 11m" in the summary.
+  - [ ] **Step 2, Home:** the hero's text links ("Browse places", "Find a homestay", trip links) are 20–24 px tall, and the first card is about 1,200 px down.
+  - [ ] **Step 3, Plan:** 21 small targets (the sheet handle 44×24, "Add on Map" and "POIs" at 36 px), plus the map controls.
+  - [ ] **Step 4, Community:** the composer's Photo/Video/Poll at 32 px, post links, festivals' month chips (32 px), cultures.
+  - [ ] **Step 5, Road and riding screens (48 px or more there):** SOS 36 px, "Riders who need help" and "Report a problem" at 36 px; the Map zoom buttons (32 px) on stays, listings and the map. Then Me (Change Banner, 32 px icon buttons), Permits (state tabs 38 px), Bikes & cars (16 tiny-text items, filter chips), Messages search (36 px).
+  - [ ] **Step 6, forms:** the auth Login/Sign Up tabs (36 px), host and add-place forms.
+  - Tablets (600–1024) still use desktop-size controls (36 px). Revisit after the phone steps.
+
 ## Phase 6 — Community
 - [x] **P6.1 Community tabs:** Feed · Rides & Trips · Clubs · Stories. Done 2026-11-09.
   - **`/community`** now uses the design kit: a `PageHeader` ("You're never a stranger in the Northeast") with the greetings line kept from the old Hearth banner (removed), and an underline tab bar (WAI-ARIA tabs, arrow/Home/End keys, sticky under the header). The tab lives in `?tab=rides|clubs|stories` (none = feed), so tabs can be linked and survive refresh/back; unknown values fall back to the feed (`lib/community/tabs.ts`).

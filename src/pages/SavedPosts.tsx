@@ -132,7 +132,7 @@ const SavedPosts = () => {
               aria-selected={tab === id}
               onClick={() => setParams(id === "posts" ? {} : { tab: id }, { replace: true })}
               className={cn(
-                "-mb-px border-b-2 px-4 py-2 text-sm font-semibold transition-colors",
+                "-mb-px h-11 border-b-2 px-4 text-sm font-semibold transition-colors",
                 tab === id ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
               )}
             >

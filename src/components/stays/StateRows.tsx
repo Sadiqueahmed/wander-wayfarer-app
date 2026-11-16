@@ -20,14 +20,14 @@ const StateRows = ({ stays, onSeeAll }: Props) => {
   const rows = useMemo(() => stateRows(stays, dayKey()), [stays]);
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6 sm:gap-8">
       {rows.map((row) => {
         const name = row.state ?? "Other";
         const more = row.state != null && row.total > row.stays.length;
         const headingId = `stays-row-${name.replace(/\W+/g, "-").toLowerCase()}`;
         return (
           <section key={name} aria-labelledby={headingId}>
-            <div className="mb-3 flex items-baseline justify-between gap-3">
+            <div className="mb-2 flex items-center justify-between gap-3 sm:mb-3 sm:items-baseline">
               <h3 id={headingId} className="font-display text-lg font-semibold text-foreground">
                 {name}
                 <span className="ml-2 text-sm font-normal text-muted-foreground tabular-nums">
@@ -38,7 +38,7 @@ const StateRows = ({ stays, onSeeAll }: Props) => {
                 <button
                   type="button"
                   onClick={() => onSeeAll(row.state!)}
-                  className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-primary hover:underline"
+                  className="-mr-2 inline-flex h-10 shrink-0 items-center gap-1 px-2 text-sm font-semibold text-primary hover:underline sm:mr-0 sm:h-auto sm:px-0"
                 >
                   See all {row.total}
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -47,12 +47,12 @@ const StateRows = ({ stays, onSeeAll }: Props) => {
             </div>
             <ul className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 sm:-mx-0 sm:scroll-px-0 sm:px-0 [scrollbar-width:thin]">
               {row.stays.map((stay) => (
-                <li key={stay.id} className="flex w-[17.5rem] shrink-0 snap-start">
+                <li key={stay.id} className="flex w-[min(15.5rem,68vw)] shrink-0 snap-start sm:w-[17.5rem]">
                   <StayCard stay={stay} />
                 </li>
               ))}
               {more && (
-                <li className="flex w-40 shrink-0 snap-start">
+                <li className="flex w-32 shrink-0 snap-start sm:w-40">
                   <button
                     type="button"
                     onClick={() => onSeeAll(row.state!)}

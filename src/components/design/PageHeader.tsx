@@ -28,7 +28,7 @@ export interface PageHeaderProps {
 const PageHeader = ({ title, eyebrow, description, actions, back, children, compact, className }: PageHeaderProps) => {
   const app = isNative();
   return (
-    <header className={cn("mx-auto w-full max-w-6xl px-4 pb-6 sm:px-6 sm:pt-12", compact ? "pt-4" : "pt-8", className)}>
+    <header className={cn("mx-auto w-full max-w-6xl px-4 sm:px-6 sm:pb-6 sm:pt-12", compact ? "pb-4 pt-3" : "pb-6 pt-6", className)}>
       {back && (
         <Link
           to={back.to}
@@ -56,7 +56,7 @@ const PageHeader = ({ title, eyebrow, description, actions, back, children, comp
               <span className="hidden sm:inline">{title}</span>
             </h1>
           ) : (
-            <h1 className="font-display text-3xl leading-tight text-foreground sm:text-4xl md:text-5xl">{title}</h1>
+            <h1 className="font-display text-2xl leading-tight text-foreground sm:text-4xl md:text-5xl">{title}</h1>
           )}
           {description && (
             <p className={cn("mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground", compact && "hidden sm:block")}>
@@ -69,7 +69,7 @@ const PageHeader = ({ title, eyebrow, description, actions, back, children, comp
         </div>
         {actions && <div className={cn("flex-wrap items-center gap-2 sm:shrink-0", compact ? "hidden sm:flex" : "flex")}>{actions}</div>}
       </div>
-      {children && <div className={compact ? "mt-4 sm:mt-6" : "mt-6"}>{children}</div>}
+      {children && <div className={compact ? "mt-3 sm:mt-6" : "mt-4 sm:mt-6"}>{children}</div>}
     </header>
   );
 };
