@@ -386,6 +386,12 @@
     - Every stay from the sheet now has a Northeast pin, Tsejor and Zewa included. Only the 27 Tawang stays still have no pin.
     - New: Red Berry Riverview Heritage Homestay and Lopon Homestay (Shergaon). Shergaon has 4 stays now.
     - Still not imported: GTL Homestay (its pin is fixed, but there's no phone) and BIIRII ANE (no phone, not called).
+  - **Batch S4, 2026-11-16:** from the owner's sheet; applied with `20261128120000_stays_sheet_batch_s4.sql`. Live now: 41 verified stays (29 without a pin: the 27 in Tawang, plus Lanying and D Cloud Family).
+    - **New:** Kunphen Homestay (Morshing, with a pin), Lanying Riverview Homestay (Sangti) and D Cloud Family Homestay (Sohra, Meghalaya).
+    - **Pins:** all 11 earlier sheet stays got the owner's refined pins (moved 30–60 m).
+    - **Importer:** an empty location cell now keeps the live pin. Red Berry and Lopon were blank this time and kept theirs. Hotels and resorts are skipped with a reason: Koliabor Manor (resort) and Hotel Ningtop (Bhutan).
+    - **Still waiting on the owner:** a phone number and a call for GTL, BIIRII ANE, Khandak, Gongkhar la, La kora, East Haven, D Cloud Homestay and Chill Hillside Escape.
+    - **Photos:** the 2 in the Drive folder came from Google Maps (owner confirmed), so they aren't published. They were used only for a private preview on the owner's Desktop. Real photos need to be the owner's own or sent by the host, about 1,600 px.
 - [ ] **P5.8 Stays visual pass:** a photo-led look of its own instead of Explore's (large photo cards, rows such as "Bamboo huts" / "By the river", the map behind a floating Map button). Do it with the real seeded stays and photos from P5.7, not mock data.
   - **Part 1, layout: done 2026-11-15** (from the owner's phone screenshot). The first screen was all controls: a half-screen header, three mismatched top actions, four rows of chips (with "0" options) and a List/Map switch under the assistant bubble. Website and app share the code; desktop keeps its layout.
     - **Phones:**
