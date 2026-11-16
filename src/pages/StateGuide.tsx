@@ -13,6 +13,8 @@ import SEO from "@/components/SEO";
 import { EmptyState, PageHeader, Section, StatPill } from "@/components/design";
 import MustSeeGrid from "@/components/guides/MustSeeGrid";
 import SourceList from "@/components/guides/SourceList";
+import HelicopterCard from "@/components/guides/HelicopterCard";
+import { TAWANG_HELICOPTER } from "@/data/airServices";
 import { FestivalRow } from "@/components/home/Festivals";
 import { Button } from "@/components/ui/button";
 import { communitiesInState, communityPath } from "@/data/communities";
@@ -134,6 +136,7 @@ function GuideView({ guide: g }: { guide: Guide }) {
   const exploreHref = `/explore?state=${encodeURIComponent(g.state)}`;
   const hasGates = g.state === "Arunachal Pradesh" || g.state === "Nagaland";
   const communities = communitiesInState(g.state);
+  const helicopter = g.state === TAWANG_HELICOPTER.state;
 
   return (
     <>
@@ -276,6 +279,10 @@ function GuideView({ guide: g }: { guide: Guide }) {
             </p>
             <SourceList sources={g.road.sources ?? []} checkedOn={g.checkedOn} />
           </section>
+
+          {helicopter && (
+            <HelicopterCard intro="For when Sela is snowed in, or you can't spend two days on the road. You can also ride in and fly out." />
+          )}
         </div>
 
         <aside className="hidden space-y-6 lg:block" aria-label="On this page">
@@ -286,6 +293,7 @@ function GuideView({ guide: g }: { guide: Guide }) {
                 ["#permits", "Permits"],
                 ["#season", "When to go"],
                 ["#roads", "Road notes"],
+                ...(helicopter ? [[`#${TAWANG_HELICOPTER.id}`, "Helicopter to Tawang"]] : []),
                 ["#must-see", "Must-sees"],
                 ...(festivals.length > 0 ? [["#festivals", "Festivals"]] : []),
               ].map(([href, label]) => (

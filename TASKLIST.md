@@ -172,7 +172,7 @@
   - Tests: community data (sourced, valid states, phrases carry a source) and the lookups.
   - Follow-ups: community-run homestays and experiences on each page arrive with P5; next communities (the masterplan lists Ao, Monpa, Mishing) are best written with a community reviewer. `useTripPrefill`'s `?festival=` branch has no caller now that the map is gone; tidy it in P4.5.
 
-- [ ] **P3.7 Getting there by air: the Tawang helicopter.** Agreed 2026-11-10.
+- [x] **P3.7 Getting there by air: the Tawang helicopter.** Agreed 2026-11-10.
   - **What it is:** information only; we don't sell or book. Helicopter Guwahati (LGBI) ↔ Tawang (55–60 min) and Naharlagun ↔ Tawang, from the Tawang district's official page ([tawang.nic.in/tourism/how-to-reach](https://tawang.nic.in/tourism/how-to-reach/), updated 27.08.2026).
   - **What to show:** the booking desks, Guwahati +91 9085738939 and Tawang +91 9402217755 (Naharlagun: the counter at the helipad, no number), with the source link and "checked" date. Also the official caveats: it runs on designated days only and strictly in clear weather.
   - **No fares, days, operator or baggage rules** until someone confirms them by phone. They aren't on the official page. Any extra number needs a source and a checked date.
@@ -182,6 +182,15 @@
     - the planner, when a trip includes Tawang ("Short on time, or Sela closed? There's a helicopter").
   - **Data:** one module (`src/data/airServices.ts`) with the source URL and checked date.
   - **Why:** for riders and families when Sela is snowed in or blocked, for anyone who can't do 12–16 h of road, and for flying out after riding in.
+  - **Done 2026-11-16.**
+    - **Data:** `src/data/airServices.ts`. The routes, the two desk numbers, the Naharlagun counter and the caveats were re-read from the official page that day (still "Last Updated 27.08.2026"). It has no fares, days or operator, and a test fails if a ₹ price is added.
+    - **One card everywhere:** `HelicopterCard` shows the routes, tap-to-call desks, the caveats, "Ridgeloom doesn't book flights" and the source with both dates.
+    - **Where it shows:**
+      - Place pages in Tawang district: Tawang Monastery, Jung Falls and Zemithang (the place's location says Tawang).
+      - The Arunachal guide, after Road notes, with a link under "On this page".
+      - The planner's Route tab when any stop is within 22 km of Tawang town. That includes Zemithang but not Sela Pass (26 km), which riders cross anyway.
+    - **Checked:** 384 and 1280 px. On phones every link is 40 px, there's no sideways scroll and no errors. The card isn't shown for Guwahati → Shillong or on Dirang. The app on the A55 shows it on the place page and the guide, with no errors.
+    - **Copy:** the place page says the road from Guwahati is "two riding days for most people". The "12–16 h" figure above has no source, so it isn't used.
 
 - [x] **Explore layout pass (phones, website and app).** Done 2026-11-15, the same treatment as Stays (P5.8 part 1).
   - Compact header with a one-line summary.
