@@ -32,6 +32,7 @@ export const EXPORT_SOURCES: ExportSource[] = [
   { table: "post_comments", columns: ["user_id"], label: "Your comments" },
   { table: "post_reactions", columns: ["user_id"], label: "Your reactions" },
   { table: "post_bookmarks", columns: ["user_id"], label: "Posts you saved" },
+  { table: "saved_items", columns: ["user_id"], label: "Stays and places you saved" },
   { table: "stories", columns: ["user_id"], label: "Your stories" },
   { table: "community_members", columns: ["user_id"], label: "Clubs you're in" },
   { table: "event_rsvps", columns: ["user_id"], label: "Events you said you'd go to" },

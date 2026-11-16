@@ -32,7 +32,7 @@ const SosButton = ({ className }: { className?: string }) => {
         onMouseEnter={() => void loadPanel()}
         onFocus={() => void loadPanel()}
         className={cn(
-          "inline-flex h-9 items-center gap-1.5 rounded-full bg-danger px-3 text-sm font-semibold text-danger-foreground shadow-sm transition-colors hover:bg-danger/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger focus-visible:ring-offset-2",
+          "inline-flex h-10 lg:h-9 items-center gap-1.5 rounded-full bg-danger px-3 text-sm font-semibold text-danger-foreground shadow-sm transition-colors hover:bg-danger/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger focus-visible:ring-offset-2",
           className,
         )}
         aria-haspopup="dialog"

@@ -15,7 +15,7 @@ export const FestivalRow = ({ festival: e, className }: FestivalRowProps) => {
   const start = new Date(`${e.start_date}T00:00:00Z`);
   const live = eventLifecycle(e) === "live_now";
   return (
-    <article className={cn("flex min-w-0 gap-4 rounded-2xl border border-border bg-card p-4", className)}>
+    <article className={cn("relative flex min-w-0 gap-3 rounded-2xl border border-border bg-card p-3 focus-within:ring-2 focus-within:ring-ring sm:gap-4 sm:p-4", className)}>
       <div
         className={cn(
           "flex h-16 w-14 shrink-0 flex-col items-center justify-center rounded-xl tabular-nums",
@@ -31,7 +31,8 @@ export const FestivalRow = ({ festival: e, className }: FestivalRowProps) => {
       <div className="min-w-0 flex-1">
         <p className={cn("text-xs font-semibold", live ? "text-primary" : "text-muted-foreground")}>{festivalWhen(e)}</p>
         <h3 className="font-display text-lg leading-snug text-foreground">
-          <Link to={festivalPath(e)} className="underline-offset-4 hover:underline">
+          {/* The whole card opens the festival; "Plan a trip around this" sits above it. */}
+          <Link to={festivalPath(e)} className="underline-offset-4 after:absolute after:inset-0 hover:underline focus-visible:outline-none">
             {e.name}
           </Link>
         </h3>
@@ -48,7 +49,7 @@ export const FestivalRow = ({ festival: e, className }: FestivalRowProps) => {
         </p>
         <Link
           to={planAroundHref(e)}
-          className="mt-2 inline-block text-sm font-medium text-primary underline-offset-4 hover:underline"
+          className="relative z-10 -ml-1 mt-1 inline-flex min-h-10 items-center px-1 text-sm font-medium text-primary underline-offset-4 hover:underline sm:ml-0 sm:mt-2 sm:min-h-0 sm:px-0"
         >
           Plan a trip around this<span className="sr-only">: {e.name}</span>
         </Link>

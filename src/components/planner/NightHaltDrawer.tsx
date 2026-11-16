@@ -165,7 +165,7 @@ const NightHaltDrawer = ({ waypoints, routeData, onAdd }: Props) => {
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-[10px] uppercase tracking-wider" style={{ color: "hsl(var(--primary))" }}>
+                      <p className="text-[11px] uppercase tracking-wider" style={{ color: "hsl(var(--primary))" }}>
                         {stayLabel(s)}
                       </p>
                       <p className="text-sm font-semibold truncate" style={{ color: "hsl(var(--foreground))" }}>
@@ -244,7 +244,7 @@ const DestinationCard = ({ stay: s, distanceKm }: { stay: Stay; distanceKm: numb
     <div className="rounded-xl p-4" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--foreground) / 0.08)" }}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[10px] uppercase tracking-wider" style={{ color: "hsl(var(--primary))" }}>
+          <p className="text-[11px] uppercase tracking-wider" style={{ color: "hsl(var(--primary))" }}>
             {stayLabel(s)}
           </p>
           <p className="text-sm font-semibold truncate" style={{ color: "hsl(var(--foreground))" }}>{s.name}</p>
@@ -280,7 +280,7 @@ const DestinationCard = ({ stay: s, distanceKm }: { stay: Stay; distanceKm: numb
             )}
           </div>
         ) : (
-          <span className="text-[10px]" style={{ color: "hsl(var(--muted-foreground))" }}>
+          <span className="text-[11px]" style={{ color: "hsl(var(--muted-foreground))" }}>
             {s.status === "verified" ? "No contact listed" : "Contact after admin verifies"}
           </span>
         )}

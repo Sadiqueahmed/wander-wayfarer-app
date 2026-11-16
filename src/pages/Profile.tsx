@@ -209,7 +209,7 @@ const Profile = () => {
                       type="button"
                       onClick={() => go("settings", id)}
                       aria-pressed={pane === id}
-                      className={`shrink-0 whitespace-nowrap min-h-9 px-3 rounded-lg text-sm font-semibold transition-all ${
+                      className={`shrink-0 whitespace-nowrap min-h-10 px-3 sm:min-h-9 rounded-lg text-sm font-semibold transition-all ${
                         pane === id ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
                       }`}
                     >

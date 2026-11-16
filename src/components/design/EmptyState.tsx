@@ -18,11 +18,11 @@ export interface EmptyStateProps {
 }
 
 const actionClass =
-  "inline-flex items-center gap-1.5 rounded-lg bg-secondary px-4 py-2 text-sm font-medium text-secondary-foreground transition-opacity hover:opacity-85";
+  "inline-flex h-10 items-center gap-1.5 rounded-lg bg-secondary px-4 text-sm font-medium text-secondary-foreground transition-opacity hover:opacity-85";
 
 /** A warm, honest placeholder for a section with no real data yet. Never fill the gap with fake content. */
 const EmptyState = ({ icon: Icon, title, description, action, className }: EmptyStateProps) => (
-  <div className={cn("rounded-xl border border-dashed border-border bg-card px-6 py-10 text-center", className)}>
+  <div className={cn("rounded-xl border border-dashed border-border bg-card px-5 py-8 text-center sm:px-6 sm:py-10", className)}>
     <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
       <Icon className="h-5 w-5 text-primary" aria-hidden="true" />
     </div>

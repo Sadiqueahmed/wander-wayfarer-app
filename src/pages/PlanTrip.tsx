@@ -206,7 +206,7 @@ const PlanTrip = () => {
 
   /* ═══ PHONE (< 768px): full-screen map + draggable bottom sheet ═══ */
   if (bp === "mobile") {
-    const iconButton = "h-9 w-9 rounded-xl p-0";
+    const iconButton = "h-10 w-10 rounded-xl p-0";
     return (
       <div className="h-[100dvh] overflow-hidden bg-background">
         <SEO {...SEO_PROPS} />
@@ -222,7 +222,7 @@ const PlanTrip = () => {
               </div>
               <div className="flex shrink-0 items-center gap-1.5">
                 {/* Road incident reporting lives in the sheet header: always reachable, never covering the map. */}
-                <IncidentReporter currentLocation={startName} buttonClassName="h-9 w-9 [&_svg]:h-5 [&_svg]:w-5" />
+                <IncidentReporter currentLocation={startName} buttonClassName="h-10 w-10 [&_svg]:h-5 [&_svg]:w-5" />
                 <Button size="sm" variant="outline" className={iconButton} onClick={() => setCopilotOpen(true)} aria-label="Co-pilot">
                   <Sparkles className="h-4 w-4" />
                 </Button>
@@ -258,7 +258,7 @@ const PlanTrip = () => {
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <Compass className="h-4 w-4 text-primary" aria-hidden="true" />
-              <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-primary">Trip planner</span>
+              <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-primary">Trip planner</span>
             </div>
             <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl lg:text-4xl">
               {tp.tripData.title || "Untitled trip"}
@@ -289,7 +289,7 @@ const PlanTrip = () => {
                 </div>
                 <div className="min-w-0 text-center">
                   <p className="text-xl font-bold leading-none tracking-tight text-foreground tabular-nums sm:text-2xl">{s.value}</p>
-                  <p className="mt-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground sm:text-xs">{s.label}</p>
+                  <p className="mt-0.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground sm:text-xs">{s.label}</p>
                 </div>
               </div>
             ))}

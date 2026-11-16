@@ -60,7 +60,7 @@ const RichComposerTrigger = ({ composerInitialText, onComposerClear }: Props) =>
             <DialogTrigger asChild>
               <button
                 onClick={() => setMode(undefined)}
-                className="flex-1 text-left rounded-full bg-muted hover:bg-muted/80 transition px-4 py-2.5 text-sm text-muted-foreground"
+                className="flex-1 text-left min-h-10 rounded-full bg-muted hover:bg-muted/80 transition px-4 py-2.5 text-sm text-muted-foreground"
               >
                 What's on your mind, {me.name.split(" ")[0]}?
               </button>
@@ -103,7 +103,7 @@ const RichComposerTrigger = ({ composerInitialText, onComposerClear }: Props) =>
 const QuickAction = ({ icon, label, onClick }: { icon: React.ReactNode; label: string; onClick?: () => void }) => (
   <button
     onClick={onClick}
-    className="flex flex-1 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-2 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground sm:text-sm"
+    className="flex flex-1 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap min-h-10 rounded-md px-2.5 py-2 text-xs font-medium sm:min-h-9 text-muted-foreground transition hover:bg-muted hover:text-foreground sm:text-sm"
     type="button"
   >
     {icon}

@@ -30,7 +30,7 @@ const CommunityPost = () => {
       <main className="mx-auto w-full max-w-2xl px-4 pb-16 pt-24 sm:px-6 lg:pt-28">
         <Link
           to="/community"
-          className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+          className="-my-2 mb-2 inline-flex min-h-10 items-center gap-1.5 py-2 text-sm text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Community
