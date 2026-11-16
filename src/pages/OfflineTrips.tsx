@@ -138,9 +138,9 @@ function PackView({ pack, onDelete }: { pack: OfflinePack; onDelete: () => void 
         <ol className="rounded-xl bg-card text-sm" style={{ border: `1px solid ${FAINT}` }}>
           {pack.stops.map((s, i) => (
             <li key={i} className="flex items-center gap-2 px-3 py-2" style={{ borderTop: i ? `1px solid ${FAINT}` : undefined }}>
-              {s.kind === "night_halt" ? <Moon className="h-3.5 w-3.5 shrink-0" style={{ color: AMBER }} /> : <span className="w-3.5 text-center text-[10px] font-mono" style={{ color: MUTED }}>{i + 1}</span>}
+              {s.kind === "night_halt" ? <Moon className="h-3.5 w-3.5 shrink-0" style={{ color: AMBER }} /> : <span className="w-3.5 text-center text-[11px] font-mono" style={{ color: MUTED }}>{i + 1}</span>}
               <span style={{ color: INK }}>{s.name}</span>
-              <span className="ml-auto text-[10px] font-mono tabular-nums" style={{ color: MUTED }}>
+              <span className="ml-auto text-[11px] font-mono tabular-nums" style={{ color: MUTED }}>
                 {s.lat.toFixed(4)}, {s.lng.toFixed(4)}
               </span>
             </li>
@@ -170,7 +170,7 @@ function PackView({ pack, onDelete }: { pack: OfflinePack; onDelete: () => void 
         <Section title="Day plan" icon={Sunset}>
           <table className="w-full text-xs bg-card rounded-xl overflow-hidden" style={{ border: `1px solid ${FAINT}` }}>
             <thead>
-              <tr className="text-[10px] uppercase tracking-wider" style={{ color: MUTED }}>
+              <tr className="text-[11px] uppercase tracking-wider" style={{ color: MUTED }}>
                 <th className="text-left font-medium px-3 py-2">Day</th>
                 <th className="text-right font-medium px-2 py-2">Drive</th>
                 <th className="text-right font-medium px-2 py-2">Sleep at</th>
@@ -182,7 +182,7 @@ function PackView({ pack, onDelete }: { pack: OfflinePack; onDelete: () => void 
                 <tr key={d.day} style={{ borderTop: `1px solid ${FAINT}`, color: d.flagged ? "hsl(var(--danger))" : INK }}>
                   <td className="px-3 py-2">
                     Day {d.day}
-                    <div className="text-[10px]" style={{ color: MUTED }}>km {d.fromKm}–{d.toKm}</div>
+                    <div className="text-[11px]" style={{ color: MUTED }}>km {d.fromKm}–{d.toKm}</div>
                   </td>
                   <td className="text-right px-2 py-2">{fmtDur(d.driveMin)}</td>
                   <td className="text-right px-2 py-2">{d.sleepElevM.toLocaleString("en-IN")} m</td>
@@ -370,7 +370,7 @@ const OfflineTrips = () => {
               Plan a route, then tap <strong>Save offline</strong> in Route intelligence. The route, day plan, warnings and
               contacts will be here even with no signal.
             </p>
-            <Link to="/plan" className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium" style={{ background: INK, color: "hsl(var(--paper))" }}>
+            <Link to="/plan" className="inline-flex min-h-10 items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium" style={{ background: INK, color: "hsl(var(--paper))" }}>
               Plan a trip
             </Link>
           </div>

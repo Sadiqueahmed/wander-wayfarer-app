@@ -74,9 +74,9 @@ const TripCard = ({
           }
         />
       )}
-      <div className="flex flex-1 flex-col gap-3 p-4">
+      <div className="flex flex-1 flex-col gap-2 p-3 sm:gap-3 sm:p-4">
         <div className="flex items-start justify-between gap-2">
-          <h3 className="min-w-0 font-display text-xl leading-snug text-foreground">
+          <h3 className="min-w-0 font-display text-[17px] leading-snug text-foreground sm:text-xl">
             {href ? (
               <Link to={href} className="after:absolute after:inset-0 focus-visible:outline-none">
                 {title}

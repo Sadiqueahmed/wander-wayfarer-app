@@ -567,6 +567,8 @@
     color: hsl(var(--card-foreground));
   }
   .mapboxgl-popup-close-button { color: hsl(var(--muted-foreground)); }
+  /* The stays card popup brings its own padding and photo edge. */
+  .stay-popup .mapboxgl-popup-content { padding: 0 !important; overflow: hidden; }
   .mapboxgl-popup-anchor-top .mapboxgl-popup-tip, .mapboxgl-popup-anchor-top-left .mapboxgl-popup-tip, .mapboxgl-popup-anchor-top-right .mapboxgl-popup-tip { border-bottom-color: hsl(var(--card)) !important; }
   .mapboxgl-popup-anchor-bottom .mapboxgl-popup-tip, .mapboxgl-popup-anchor-bottom-left .mapboxgl-popup-tip, .mapboxgl-popup-anchor-bottom-right .mapboxgl-popup-tip { border-top-color: hsl(var(--card)) !important; }
   .mapboxgl-popup-anchor-left .mapboxgl-popup-tip { border-right-color: hsl(var(--card)) !important; }
@@ -769,5 +771,23 @@
   html.native img {
     -webkit-touch-callout: none;
     -webkit-user-drag: none;
+  }
+}
+
+/* Map zoom and compass buttons: 40 px on phones (docs/sizing.md). Outside any
+   @layer: Tailwind drops layered rules whose classes only Mapbox renders. */
+@media (max-width: 639px) {
+  .mapboxgl-ctrl.mapboxgl-ctrl-group button { width: 40px; height: 40px; }
+}
+
+/* Riding screens (Road, Ride mode): every control is at least 48 px on phones,
+   since they're used on a moving bike, often with gloves (docs/sizing.md).
+   Outside @layer so it isn't dropped; .ride-size + element outranks min-h-* classes. */
+@media (max-width: 639px) {
+  .ride-size :is(button, [role="button"], [role="combobox"], select, a.inline-flex, input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"])) {
+    min-height: 3rem;
+  }
+  .ride-size :is(button, [role="button"]) {
+    min-width: 3rem;
   }
 }
