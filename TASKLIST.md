@@ -481,8 +481,15 @@
     - **Feed switch** (Discover / Following), "Write a story", and the festival month chips are 40 px.
     - **Back links** ("All places", "Community"; every `PageHeader` back link) have a 40 px tap area without moving the page.
     - **Audit:** `--examples N` lists more than 6 small targets per screen.
-  - [ ] **Step 5, Road and riding screens (48 px or more there):** SOS 36 px, "Riders who need help" and "Report a problem" at 36 px; the Map zoom buttons (32 px) on stays, listings and the map; the listing map's Map/Satellite switch (28 px) and state-page fact links. Then Me (Change Banner, 32 px icon buttons), Permits (state tabs 38 px), Bikes & cars (16 tiny-text items, filter chips), Messages search (36 px).
-  - [ ] **Step 6, forms:** the auth Login/Sign Up tabs (36 px), host and add-place forms.
+  - [x] **Step 5, Road, riding screens and the rest: done 2026-11-16.**
+    - **Riding screens at 48 px:** a `ride-size` wrapper class (`src/index.css`, phones only) makes every button, input, select and button-style link at least 48 px tall, and buttons 48 px wide. It's on Road and Ride mode. The "On this page" chips on Road are 48 px. Measured: 0 controls under 48 px in Road or Ride mode (the shared app bar and footer keep 40 px).
+    - **Permits:** state and traveller chips are 40 px, and the check-gate Directions buttons are 40 px (they were 24). "Apply for ILP" has a 40 px tap area.
+    - **Bikes & cars:** the filter chips, Details and Call Now buttons, and the agency names are 40 px.
+    - **Me:** the photo button is 40 px and labelled "Change profile photo". "Change Banner" only showed on mouse hover, so phones never saw it; it now sits in the banner's corner on phones.
+    - **Also 40 px:** the map's Map/Satellite switch (stay pages and every map that uses `MapStyleToggle`), the Messages search (16 px text), Offline's "Plan a trip", and the source links on state pages.
+    - **Full audit, all phone widths:** small targets 527 → 0 (2,760 before step 1). No tiny text, tall cards, sideways scroll or errors anywhere.
+    - **App on the A55:** Road, Ride mode and Permits measured clean, with no errors. Me needs sign-in on the phone, so it's checked in the audit with a mocked session.
+  - [ ] **Step 6, forms:** the auth Login/Sign Up tabs (36 px), host and add-place forms (not in the audit yet: add `/stays/new`, `/places/new`, `/host/listings/new`).
   - Tablets (600–1024) still use desktop-size controls (36 px). Revisit after the phone steps.
 
 ## Phase 6 — Community

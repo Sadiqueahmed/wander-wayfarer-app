@@ -60,7 +60,8 @@ const Road = () => (
       description="Send an SOS to riders nearby, call emergency numbers, report road problems and check conditions across Northeast India. Always free."
     />
     <Header />
-    <div className="pt-16 lg:pt-[4.5rem]">
+    {/* ride-size: 48 px controls on phones, used on a moving bike (docs/sizing.md) */}
+    <div className="ride-size pt-16 lg:pt-[4.5rem]">
       <PageHeader
         eyebrow="On the road"
         title="Ride safe in the Northeast"
@@ -74,8 +75,8 @@ const Road = () => (
                   href={`#${id}`}
                   className={
                     id === "sos"
-                      ? "inline-flex min-h-9 items-center rounded-full bg-danger px-3.5 text-sm font-semibold text-danger-foreground"
-                      : "inline-flex min-h-9 items-center whitespace-nowrap rounded-full border border-border bg-card px-3.5 text-sm text-foreground hover:border-primary/40"
+                      ? "inline-flex min-h-12 items-center rounded-full bg-danger sm:min-h-9 px-3.5 text-sm font-semibold text-danger-foreground"
+                      : "inline-flex min-h-12 items-center whitespace-nowrap rounded-full sm:min-h-9 border border-border bg-card px-3.5 text-sm text-foreground hover:border-primary/40"
                   }
                 >
                   {label}

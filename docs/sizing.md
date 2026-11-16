@@ -31,7 +31,7 @@ Breakpoints are Tailwind's: phones are under `sm` (640). `md` is 768 and `lg` is
 ## Touch (phones)
 - Anything you tap is at least **40 px** tall and wide. Chips, pills and icon buttons included.
 - Leave at least **8 px** between two things you can tap.
-- Riding screens (Ride mode, SOS, Road) go bigger: 48 px or more. They're used on a moving bike.
+- Riding screens (Ride mode, SOS, Road) go bigger: 48 px or more. They're used on a moving bike. Put `ride-size` on the screen's wrapper (not the header or footer): `src/index.css` makes every button, input and button-styled link inside it at least 48 px on phones.
 - Links inside running text are exempt. They're sized by the text around them.
 
 ## Density (phones)
