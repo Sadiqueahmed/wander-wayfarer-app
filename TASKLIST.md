@@ -489,7 +489,15 @@
     - **Also 40 px:** the map's Map/Satellite switch (stay pages and every map that uses `MapStyleToggle`), the Messages search (16 px text), Offline's "Plan a trip", and the source links on state pages.
     - **Full audit, all phone widths:** small targets 527 → 0 (2,760 before step 1). No tiny text, tall cards, sideways scroll or errors anywhere.
     - **App on the A55:** Road, Ride mode and Permits measured clean, with no errors. Me needs sign-in on the phone, so it's checked in the audit with a mocked session.
-  - [ ] **Step 6, forms:** the auth Login/Sign Up tabs (36 px), host and add-place forms (not in the audit yet: add `/stays/new`, `/places/new`, `/host/listings/new`).
+  - [x] **Step 6, forms: done 2026-11-16.** The audit now covers sign-up, reset password, welcome, Ride mode, Settings, add a place, add a help point and write a story (37 screens × 10 widths).
+    - **Already clean from earlier steps:** sign-in and sign-up (the Login/Sign Up tabs became 40 px with the shared `Tabs` in step 3).
+    - **Checkboxes** (`ui/checkbox`) keep their 16 px look with an invisible 40 px tap area, like switches.
+    - **40 px:** the story editor's category and state chips and Write/Preview, the Settings tabs (Profile, Interests, Friends, Blocked), the welcome page dots, and "What gets deleted".
+    - **16 px text in every text box on phones**, so iPhones don't zoom in: `ui/textarea` (all text areas), the shared search box (`FilterBar`: Stays, Explore, Stories), the footer's email box, and the story editor. The audit now checks this ("inputs < 16 px").
+    - **Audit:** it counts any `::before` tap area, and skips the hidden form copies Radix renders.
+    - **Full audit, all phone widths:** 0 small targets, 0 text boxes under 16 px, no tiny text, tall cards, sideways scroll or errors on any screen.
+    - **App on the A55:** sign-in measured clean (16 px fields, nothing under 40 px), no errors.
+    - **Noticed, not fixed here:** the sign-in screen still says "Sign in to plan your perfect Indian adventure" under a globe icon. It's off-brand; it needs its own small fix.
   - Tablets (600–1024) still use desktop-size controls (36 px). Revisit after the phone steps.
 
 ## Phase 6 — Community

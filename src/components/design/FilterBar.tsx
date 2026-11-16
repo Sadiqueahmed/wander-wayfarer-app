@@ -63,7 +63,7 @@ const FilterBar = (props: FilterBarProps) => {
             onChange={(e) => search.onChange(e.target.value)}
             placeholder={search.placeholder ?? "Search"}
             aria-label={search.placeholder ?? "Search"}
-            className="h-10 w-full rounded-full border border-input bg-card pl-9 pr-9 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-search-cancel-button]:hidden"
+            className="h-10 w-full rounded-full border border-input bg-card pl-9 pr-9 text-base text-foreground sm:text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-search-cancel-button]:hidden"
           />
           {search.value && (
             <button
