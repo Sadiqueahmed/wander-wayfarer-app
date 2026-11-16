@@ -83,7 +83,7 @@ export default function ScenicStops({ isLoading, error, spots }: { isLoading: bo
       )}
 
       {spots && spots.length > SCENIC_PREVIEW && (
-        <button type="button" onClick={() => setShowAll((v) => !v)} className="inline-flex min-h-10 items-center text-xs font-medium underline-offset-2 hover:underline sm:min-h-0" style={{ color: AMBER }}>
+        <button type="button" onClick={() => setShowAll((v) => !v)} className="inline-flex min-h-10 items-center text-xs font-medium underline-offset-2 hover:underline desk:min-h-0" style={{ color: AMBER }}>
           {showAll ? "Show fewer" : `Show all ${spots.length}`}
         </button>
       )}

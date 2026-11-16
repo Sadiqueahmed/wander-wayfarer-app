@@ -313,7 +313,7 @@ export default function IlpCheckGateMap({ className = "" }: { className?: string
                 href={active.portal}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="-my-3 inline-flex min-h-10 items-center gap-1 text-xs text-primary hover:underline sm:my-0 sm:min-h-0"
+                className="-my-3 inline-flex min-h-10 items-center gap-1 text-xs text-primary hover:underline desk:my-0 desk:min-h-0"
               >
                 Apply for ILP <ExternalLink className="h-3 w-3" />
               </a>
@@ -336,7 +336,7 @@ export default function IlpCheckGateMap({ className = "" }: { className?: string
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={(e) => e.stopPropagation()}
-                    className="-my-2 flex h-10 w-10 shrink-0 items-center justify-center text-muted-foreground hover:text-primary sm:my-0 sm:h-auto sm:w-auto sm:p-1"
+                    className="-my-2 flex h-10 w-10 shrink-0 items-center justify-center text-muted-foreground hover:text-primary desk:my-0 desk:h-auto desk:w-auto desk:p-1"
                     aria-label={`Directions to ${g.name} check gate`}
                   >
                     <Navigation className="h-4 w-4" />

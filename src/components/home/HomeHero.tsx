@@ -71,10 +71,10 @@ const HomeHero = () => {
             </span>
           </p>
           <div className="mt-3 flex flex-wrap gap-2 text-sm sm:gap-5">
-            <Link to="/explore" className="inline-flex h-10 items-center rounded-full border border-border px-4 font-medium text-primary underline-offset-4 hover:underline sm:h-auto sm:rounded-none sm:border-0 sm:px-0">
+            <Link to="/explore" className="inline-flex h-10 items-center rounded-full border border-border px-4 font-medium text-primary underline-offset-4 hover:underline desk:h-auto desk:rounded-none desk:border-0 desk:px-0">
               Browse places
             </Link>
-            <Link to="/stays" className="inline-flex h-10 items-center rounded-full border border-border px-4 font-medium text-primary underline-offset-4 hover:underline sm:h-auto sm:rounded-none sm:border-0 sm:px-0">
+            <Link to="/stays" className="inline-flex h-10 items-center rounded-full border border-border px-4 font-medium text-primary underline-offset-4 hover:underline desk:h-auto desk:rounded-none desk:border-0 desk:px-0">
               Find a homestay
             </Link>
           </div>
