@@ -62,7 +62,7 @@ const BikerBadges = ({ userId, compact = false }: BikerBadgesProps) => {
             <Tooltip key={badge.id}>
               <TooltipTrigger asChild>
                 <div
-                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
                     compact ? "px-1.5 py-0" : ""
                   }`}
                   style={{

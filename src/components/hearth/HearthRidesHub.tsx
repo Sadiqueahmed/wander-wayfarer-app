@@ -175,7 +175,7 @@ const HearthRidesHub = () => {
                           {trip.title}
                         </h3>
                         <span
-                          className="px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0"
+                          className="px-2 py-0.5 rounded-full text-[11px] font-semibold shrink-0"
                           style={{ background: diff.bg, color: diff.text }}
                         >
                           {trip.difficulty}

@@ -28,15 +28,15 @@ const HomeHero = () => {
 
   return (
     <section aria-labelledby="home-hero-title" className="bg-background text-foreground">
-      <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 pb-14 pt-28 sm:px-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-center lg:pb-20 lg:pt-32">
+      <div className="mx-auto grid w-full max-w-6xl gap-6 px-4 pb-8 pt-20 sm:gap-10 sm:px-6 sm:pb-14 sm:pt-28 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-center lg:pb-20 lg:pt-32">
         <div className="min-w-0">
-          <p className="mb-4 text-[11px] font-semibold uppercase tracking-[0.2em] text-primary">
+          <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-primary sm:mb-4">
             Northeast India · eight states · by road
           </p>
-          <h1 id="home-hero-title" className="font-display text-5xl leading-[0.95] sm:text-6xl lg:text-7xl">
+          <h1 id="home-hero-title" className="font-display text-4xl leading-[0.98] sm:text-6xl lg:text-7xl">
             The roads most people never take.
           </h1>
-          <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+          <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-muted-foreground sm:mt-5 sm:text-lg">
             Plan the route, sort the permits, stay with local hosts and ride with people who know these hills.
           </p>
 
@@ -44,7 +44,7 @@ const HomeHero = () => {
             onSubmit={submit}
             role="search"
             aria-label="Plan a trip"
-            className="mt-8 grid max-w-xl gap-3 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-md)] sm:grid-cols-[1fr_auto] sm:items-end"
+            className="mt-5 grid max-w-xl gap-3 rounded-2xl border border-border bg-card p-3 shadow-[var(--shadow-md)] sm:mt-8 sm:grid-cols-[1fr_auto] sm:items-end sm:p-4"
           >
             <div className="min-w-0 space-y-1.5">
               <label htmlFor="home-destination" className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
@@ -64,23 +64,23 @@ const HomeHero = () => {
             </Button>
           </form>
 
-          <p className="mt-5 flex max-w-xl items-start gap-2 text-sm text-muted-foreground">
+          <p className="mt-4 flex max-w-xl items-start gap-2 text-sm text-muted-foreground sm:mt-5">
             <SeasonIcon className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
             <span>
               <span className="font-medium text-foreground">{monthLabel}.</span> {season.text}
             </span>
           </p>
-          <div className="mt-3 flex gap-5 text-sm">
-            <Link to="/explore" className="font-medium text-primary underline-offset-4 hover:underline">
+          <div className="mt-3 flex flex-wrap gap-2 text-sm sm:gap-5">
+            <Link to="/explore" className="inline-flex h-10 items-center rounded-full border border-border px-4 font-medium text-primary underline-offset-4 hover:underline sm:h-auto sm:rounded-none sm:border-0 sm:px-0">
               Browse places
             </Link>
-            <Link to="/stays" className="font-medium text-primary underline-offset-4 hover:underline">
+            <Link to="/stays" className="inline-flex h-10 items-center rounded-full border border-border px-4 font-medium text-primary underline-offset-4 hover:underline sm:h-auto sm:rounded-none sm:border-0 sm:px-0">
               Find a homestay
             </Link>
           </div>
         </div>
 
-        <div className="relative aspect-[4/3] overflow-hidden rounded-3xl bg-espresso lg:aspect-[4/5]">
+        <div className="relative aspect-video overflow-hidden rounded-2xl bg-espresso sm:aspect-[4/3] sm:rounded-3xl lg:aspect-[4/5]">
           <img
             src="/images/biker_himalayas.jpg"
             alt="A rider on a winding mountain road in the Northeast"

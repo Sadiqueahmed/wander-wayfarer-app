@@ -43,7 +43,7 @@ const PlaceCard = ({
 }: PlaceCardProps) => {
   const row = layout === "row";
   const title = (
-    <h3 className={cn("font-display leading-snug text-foreground", row ? "text-base" : "text-xl")}>
+    <h3 className={cn("font-display leading-snug text-foreground", row ? "text-base" : "text-[17px] sm:text-xl")}>
       {to ? (
         <Link to={to} className="after:absolute after:inset-0 focus-visible:outline-none">
           {name}
@@ -69,7 +69,7 @@ const PlaceCard = ({
         className={row ? "w-24 shrink-0 sm:w-32" : undefined}
         topLeft={!row && kind ? <span className="rounded-full bg-paper/90 px-2.5 py-1 text-[11px] font-medium text-espresso">{kind}</span> : undefined}
       />
-      <div className={cn("flex min-w-0 flex-1 flex-col", row ? "gap-1 p-3" : "gap-2 p-4")}>
+      <div className={cn("flex min-w-0 flex-1 flex-col", row ? "gap-1 p-3" : "gap-1.5 p-3 sm:gap-2 sm:p-4")}>
         {title}
         {(region || (row && kind)) && (
           <p className="flex items-center gap-1 text-xs text-muted-foreground">
@@ -93,7 +93,7 @@ const PlaceCard = ({
             ))}
           </div>
         )}
-        {actions && <div className="relative z-10 mt-auto flex flex-wrap gap-2 pt-2">{actions}</div>}
+        {actions && <div className="relative z-10 mt-auto flex flex-wrap gap-2 pt-1 sm:pt-2">{actions}</div>}
       </div>
     </article>
   );

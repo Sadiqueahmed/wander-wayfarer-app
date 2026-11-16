@@ -45,7 +45,7 @@ export default function TripManagementPanel({
             <span className="font-semibold text-sm">Trip Manager</span>
           </div>
           {hasUnsavedChanges && currentTripId && (
-            <Badge variant="secondary" className="text-[10px] animate-pulse-glow bg-brand/10 text-primary border-brand/20">
+            <Badge variant="secondary" className="text-[11px] animate-pulse-glow bg-brand/10 text-primary border-brand/20">
               Unsaved
             </Badge>
           )}
@@ -112,13 +112,13 @@ export default function TripManagementPanel({
                         <p className="text-xs text-muted-foreground flex items-center gap-1">
                           {trip.start_location} <ChevronRight className="h-3 w-3" /> {trip.end_location}
                         </p>
-                        <p className="text-[10px] text-muted-foreground">
+                        <p className="text-[11px] text-muted-foreground">
                           {new Date(trip.created_at).toLocaleDateString()}
                         </p>
                       </div>
                       <Badge
                         variant={trip.status === 'completed' ? 'default' : 'secondary'}
-                        className="text-[10px]"
+                        className="text-[11px]"
                       >
                         {trip.status}
                       </Badge>
@@ -131,7 +131,7 @@ export default function TripManagementPanel({
         </Dialog>
 
         {currentTripId && (
-          <div className="text-[10px] text-center text-muted-foreground font-mono">
+          <div className="text-[11px] text-center text-muted-foreground font-mono">
             {currentTripId.slice(0, 8)}…
           </div>
         )}
