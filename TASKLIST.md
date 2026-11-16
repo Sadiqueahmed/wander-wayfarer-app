@@ -870,6 +870,7 @@ The website is for planning, discovery, stays and community; the app is the ridi
   - **Kept as is:** external links. The app already hands them to the system, which is what sends navigation to the Google Maps app.
   - Checked on the Galaxy A55 (debug build): welcome, app bar with back arrow and titles, the back button staying in the app, the Ride tab, and no footer. Not yet checked: the account sheet, exit on Home, and light mode.
   - **Found:** the website header logo still shows "T" from TripWeave (the app shows "R"). Left for the logo task.
+  - **"R" mark everywhere, 2026-11-16** (the owner asked for this fix). The website header, its menu and the footer drew a "T" from TripWeave. So did every icon: the browser tab, home-screen icons, Android launcher icons, splash screens and Play Store graphics. All of them now use the "R" the app bar already used. `scripts/make-app-icons.cjs` now also writes the website icons and `favicon.ico`. This is still a placeholder until the real logo is picked; then rerun that script.
 - [ ] **→ M3 Play Store**
 
 ## Phase 12 — Later

@@ -132,10 +132,10 @@ const WebHeader = () => {
 
           {/* Logo */}
           {/* With large system text on a narrow phone, the name wraps onto a hidden
-              second line so SOS and the menu always fit; the T mark stays. */}
+              second line so SOS and the menu always fit; the R mark stays. */}
           <Link to="/" className="flex h-9 min-w-0 flex-wrap content-start items-center gap-x-2.5 overflow-hidden group" aria-label="Ridgeloom home">
             <span className="flex shrink-0 items-center justify-center w-9 h-9 rounded-xl bg-primary text-primary-foreground font-display text-lg shadow-sm transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:rotate-[-8deg]">
-              T
+              R
             </span>
             <span className="text-xl leading-9 font-semibold tracking-tight text-foreground transition-all duration-300 group-hover:text-primary">
               Ridgeloom
@@ -275,7 +275,7 @@ const WebHeader = () => {
               <div className="flex flex-col space-y-6 pt-6">
                 <Link to="/" className="flex items-center gap-2.5" onClick={() => setIsMenuOpen(false)}>
                   <span className="flex items-center justify-center w-8 h-8 rounded-xl bg-primary text-primary-foreground font-display text-base">
-                    T
+                    R
                   </span>
                   <span className="text-lg font-semibold tracking-tight text-foreground">Ridgeloom</span>
                 </Link>
