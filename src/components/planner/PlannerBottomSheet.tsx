@@ -99,7 +99,7 @@ const PlannerBottomSheet = ({ header, children, initialSnap = "half" }: Props) =
       >
         <button
           type="button"
-          className="w-full flex justify-center pt-2.5 pb-2"
+          className="w-full flex h-10 items-center justify-center"
           aria-label={`Resize planner panel (currently ${snap === "peek" ? "minimized" : snap === "half" ? "half height" : "full height"})`}
           onClick={() => setSnap(snap === "full" ? "peek" : snap === "peek" ? "half" : "full")}
           onKeyDown={(e) => {

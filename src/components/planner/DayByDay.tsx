@@ -537,7 +537,7 @@ const DayByDay: React.FC<DayByDayProps> = ({ waypoints, routeData, onDaysChange,
                                 }`}
                               >
                                 <div className="flex items-start gap-2 sm:gap-3">
-                                  <div {...provided.dragHandleProps} className="mt-1 shrink-0">
+                                  <div {...provided.dragHandleProps} className="-ml-2 flex h-10 w-10 shrink-0 items-center justify-center sm:ml-0 sm:mt-1 sm:block sm:h-auto sm:w-auto">
                                     <GripVertical className="h-4 w-4 text-muted-foreground opacity-50 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 transition-opacity cursor-move" />
                                   </div>
 
@@ -624,7 +624,7 @@ const DayByDay: React.FC<DayByDayProps> = ({ waypoints, routeData, onDaysChange,
                                       variant="ghost"
                                       size="sm"
                                       onClick={() => setEditingItem(item.id)}
-                                      className="h-8 w-8 p-0"
+                                      className="h-10 w-10 p-0 sm:h-8 sm:w-8"
                                     >
                                       <Edit className="h-4 w-4" />
                                     </Button>
@@ -632,7 +632,7 @@ const DayByDay: React.FC<DayByDayProps> = ({ waypoints, routeData, onDaysChange,
                                       variant="ghost"
                                       size="sm"
                                       onClick={() => removeItem(day.id, item.id)}
-                                      className="h-8 w-8 p-0 text-destructive hover:text-destructive"
+                                      className="h-10 w-10 p-0 text-destructive hover:text-destructive sm:h-8 sm:w-8"
                                     >
                                       <Trash2 className="h-4 w-4" />
                                     </Button>

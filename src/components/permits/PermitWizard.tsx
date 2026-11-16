@@ -15,7 +15,7 @@ const NEED_LABEL: Record<PermitNeed["need"], string> = {
 
 const chip = (on: boolean) =>
   cn(
-    "inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm transition-colors",
+    "inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm transition-colors",
     on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:border-foreground/30",
   );
 

@@ -64,7 +64,7 @@ function popupNode(stay: Stay, handlers: StayLayerHandlers, close: () => void): 
   const typeLabel = stayLabel(stay);
   const tag = stay.status === "pending" ? " · Pending review" : "";
   root.append(
-    el("div", "font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:hsl(var(--primary));", typeLabel + tag),
+    el("div", "font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:hsl(var(--primary));", typeLabel + tag),
     el("div", "font-size:13px;font-weight:600;margin-top:2px;", stay.name),
     el("div", "font-size:11px;color:hsl(var(--foreground) / .55);margin-top:1px;", `${stay.village}, ${stay.state}`),
   );
@@ -92,7 +92,7 @@ function popupNode(stay: Stay, handlers: StayLayerHandlers, close: () => void): 
     badgeRow.append(
       el(
         "span",
-        `font-size:10px;padding:2px 6px;border-radius:5px;${
+        `font-size:11px;padding:2px 6px;border-radius:5px;${
           on ? "background:hsl(var(--brand) / .1);color:hsl(var(--primary));" : "background:hsl(var(--foreground) / .04);color:hsl(var(--foreground) / .35);text-decoration:line-through;"
         }`,
         label,
@@ -141,7 +141,7 @@ function popupNode(stay: Stay, handlers: StayLayerHandlers, close: () => void): 
     root.append(
       el(
         "div",
-        "font-size:10px;color:hsl(var(--foreground) / .45);margin-top:6px;",
+        "font-size:11px;color:hsl(var(--foreground) / .45);margin-top:6px;",
         "Contact shown once an admin verifies this stay.",
       ),
     );
