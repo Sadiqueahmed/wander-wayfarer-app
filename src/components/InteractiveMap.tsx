@@ -231,7 +231,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           : EARTH.river;
 
       const popup = new mapboxgl.Popup({ offset: 10 }).setHTML(
-        `<div class="p-2"><h4 class="font-bold text-xs">${escapeHtml(poi.name)}</h4><p class="text-[10px] text-muted-foreground capitalize">${escapeHtml(poi.type.replace('-', ' '))}</p></div>`
+        `<div class="p-2"><h4 class="font-bold text-xs">${escapeHtml(poi.name)}</h4><p class="text-[11px] text-muted-foreground capitalize">${escapeHtml(poi.type.replace('-', ' '))}</p></div>`
       );
 
       const marker = new mapboxgl.Marker({ element: el })
@@ -269,7 +269,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           `<div class="p-2.5 max-w-[200px]">
             <h4 class="font-bold text-xs">${escapeHtml(poi.name)}</h4>
             <p class="text-[11px] font-semibold mt-0.5" style="color:${escapeHtml(bikerPinColor[poi.type])}">${escapeHtml(typeLabel)}</p>
-            <p class="text-[10px] text-muted-foreground mt-1">${escapeHtml(poi.description)}</p>
+            <p class="text-[11px] text-muted-foreground mt-1">${escapeHtml(poi.description)}</p>
           </div>`
         );
 
@@ -313,9 +313,9 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         const popup = new mapboxgl.Popup({ offset: 12 }).setHTML(
           `<div class="p-2 max-w-[220px]">
             <div class="text-xs font-bold">${escapeHtml(stop.name)}</div>
-            <div class="text-[10px] text-muted-foreground capitalize mt-0.5">${escapeHtml(String(stop.category).replace('-', ' '))}</div>
-            ${stop.must_try ? `<div class="text-[10px] text-primary mt-1 font-medium">Must try: ${escapeHtml(stop.must_try)}</div>` : ''}
-            ${crowdBadge ? `<div class="text-[10px] text-muted-foreground mt-0.5">${crowdBadge}</div>` : ''}
+            <div class="text-[11px] text-muted-foreground capitalize mt-0.5">${escapeHtml(String(stop.category).replace('-', ' '))}</div>
+            ${stop.must_try ? `<div class="text-[11px] text-primary mt-1 font-medium">Must try: ${escapeHtml(stop.must_try)}</div>` : ''}
+            ${crowdBadge ? `<div class="text-[11px] text-muted-foreground mt-0.5">${crowdBadge}</div>` : ''}
           </div>`
         );
 

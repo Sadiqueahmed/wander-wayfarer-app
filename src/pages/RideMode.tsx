@@ -305,11 +305,11 @@ const RideMode = () => {
   );
 
   return (
-    <div className="min-h-screen bg-background pb-[env(safe-area-inset-bottom)]">
+    <div className="ride-size min-h-screen bg-background pb-[env(safe-area-inset-bottom)]">
       <SEO title="Ride Mode — Ridgeloom" description="Next fuel, ATM and signal ahead while you ride, with SOS one tap away." />
 
       <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-border bg-background/95 px-4 py-3 backdrop-blur">
-        <Button asChild variant="ghost" size="sm" className="h-11 px-2">
+        <Button asChild variant="ghost" size="sm" className="h-12 px-2 sm:h-11">
           <Link to="/road">
             <ArrowLeft className="h-5 w-5" aria-hidden="true" />
             Exit

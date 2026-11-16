@@ -1,5 +1,5 @@
 import { Mountain } from "lucide-react";
-import { EmptyState, PlaceCard, Section } from "@/components/design";
+import { EmptyState, PlaceCard, ScrollItem, ScrollRow, Section } from "@/components/design";
 import { Skeleton } from "@/components/ui/skeleton";
 import { creditAt, realImages } from "@/data/placePhotos";
 import { useFeaturedPlaces, type FeaturedPlace } from "@/hooks/useHome";
@@ -25,6 +25,7 @@ const FeaturedPlaces = () => {
       title="Places worth the ride"
       description="Valleys, villages, lakes and living root bridges across the eight states."
       link={{ to: "/explore", label: "See all places" }}
+      compactHeader
     >
       {isLoading ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -40,8 +41,9 @@ const FeaturedPlaces = () => {
           action={{ label: "Browse places", to: "/explore" }}
         />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ScrollRow label="Featured places" className="sm:grid-cols-2 lg:grid-cols-3">
           {places.map((d) => (
+            <ScrollItem key={d.id}>
             <PlaceCard
               key={d.id}
               name={d.name}
@@ -52,8 +54,9 @@ const FeaturedPlaces = () => {
               image={placeImage(d)}
               to={placePath(d)}
             />
+            </ScrollItem>
           ))}
-        </div>
+        </ScrollRow>
       )}
     </Section>
   );

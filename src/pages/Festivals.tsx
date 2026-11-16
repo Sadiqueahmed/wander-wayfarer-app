@@ -74,7 +74,7 @@ const Festivals = () => {
                 <a
                   key={m.key}
                   href={`#month-${m.key}`}
-                  className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-xs font-medium text-foreground hover:border-foreground/30"
+                  className="inline-flex h-10 shrink-0 sm:h-8 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-xs font-medium text-foreground hover:border-foreground/30"
                 >
                   {m.label}
                   <span className="tabular-nums text-muted-foreground">{m.events.length}</span>

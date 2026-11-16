@@ -645,7 +645,7 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
                             variant="ghost"
                             size="sm"
                             onClick={() => openMapPicker(waypoint.id)}
-                            className="h-8 w-8 p-0 sm:w-auto sm:px-3 text-primary hover:text-primary/80 hover:bg-primary/10"
+                            className="h-10 w-10 p-0 sm:h-8 sm:w-auto sm:px-3 text-primary hover:text-primary/80 hover:bg-primary/10"
                             title="Pick location on map"
                             aria-label="Pick location on map"
                           >

@@ -378,6 +378,22 @@
       - **Waiting for the owner to apply it** (the auto-mode check blocked the production write).
     - Checked: the website `/stays` at 1280px (27 stays, Arunachal 27 · Homestay 22 · Guesthouse 5, Call and WhatsApp). App: reinstalled on the Galaxy A55 with the same code.
     - Still open in P5.7: Batch 1 (the owner is calling the places) and the government-lodge fallback note.
+  - **Sheet batch S1, live 2026-11-15:** the first 3 stays from the owner's sheet "Ridgeloom stay list": Cedar Homestay (Kigwema), Acheso Homestay (Acheso) and Namfang – Sangti Riverside Homestay (Sangti). 30 live stays now.
+    - **Importer:** `scripts/import-sheet-stays.mjs`, with its rules in `scripts/lib/sheetStays.mjs` (tested).
+      - It reads "lat, lng" or Google Maps links and keeps pins outside the Northeast off the map.
+      - Yes / No / Don't know becomes true / false / not reported.
+      - It needs a phone and "Called and OK = Yes".
+      - It upserts on a fixed id per name and never overwrites a listing a host has claimed. Rerun it as the sheet grows.
+    - **Namfang's pin was in Maharashtra** (20.69, 75.24), so it's listed without one until the owner re-copies it.
+    - **Fixed:** the listing header repeated the state when the address already named it ("…Nagaland 797006, Nagaland").
+  - **Sheet batch S2, live 2026-11-15:** importer rerun on the updated sheet (migration `20261125120000_stays_sheet_batch_s2.sql`, applied to production). 36 live stays now.
+    - New: Tsejor (Sangti), Zewa Cottage (Dirang), RI-CHEE and Lama's (Shergaon), The Wooden Haven and Dilang (Ziro). Namfang now has its corrected pin.
+    - **No pin yet:** Tsejor and Zewa. Their sheet location is 20.6901, 75.2397 (Maharashtra), the same wrong point Namfang had at first.
+    - **Not imported yet:** GTL Homestay (no phone; pin also wrong) and BIIRII ANE (no phone, not called).
+  - **Sheet batch S3, live 2026-11-15:** the owner corrected the pins (migration `20261127120000_stays_sheet_batch_s3.sql`, applied to production). 38 live stays now.
+    - Every stay from the sheet now has a Northeast pin, Tsejor and Zewa included. Only the 27 Tawang stays still have no pin.
+    - New: Red Berry Riverview Heritage Homestay and Lopon Homestay (Shergaon). Shergaon has 4 stays now.
+    - Still not imported: GTL Homestay (its pin is fixed, but there's no phone) and BIIRII ANE (no phone, not called).
 - [ ] **P5.8 Stays visual pass:** a photo-led look of its own instead of Explore's (large photo cards, rows such as "Bamboo huts" / "By the river", the map behind a floating Map button). Do it with the real seeded stays and photos from P5.7, not mock data.
   - **Part 1, layout: done 2026-11-15** (from the owner's phone screenshot). The first screen was all controls: a half-screen header, three mismatched top actions, four rows of chips (with "0" options) and a List/Map switch under the assistant bubble. Website and app share the code; desktop keeps its layout.
     - **Phones:**
@@ -392,6 +408,105 @@
     - **Found and fixed:** "Reconnecting… Restoring live updates" popped up over the header on every load, because the live-updates channel errors on its first connect. It now shows only when live updates that were working drop, at most once a minute. **Follow-up:** find out why the first connect errors (live updates may not start until the retry succeeds).
     - Checked: the website at 1280px and at a phone width (headless Chrome, real data), and the app on the Galaxy A55.
     - Part 2 (photos, rows like "Bamboo huts") still waits for real photos.
+  - **Rows per state: done 2026-11-15** (the owner's idea: the "All states" list would get very long as stays from every state come in).
+    - **What changed:** "All states" with no search or filters now shows one section per state, biggest first. Each has its count, a row of up to 6 stays that scrolls sideways, and "See all N", which opens that state's full list. Back returns to the rows.
+    - **Order:** stays with more details come first (photo, then pin, then price). The rest change order once a day, so every host gets a turn near the front and the page doesn't reshuffle on Back or refresh (`lib/listings/stayRows.ts`, tested).
+    - **The full list still shows** when a state, search, kind or "must have" is picked, and when someone pans or zooms the desktop map. "Show by state" goes back to the rows.
+    - **Cards drop the importer's default line**, "Details checked with the host by phone…"; the listing page keeps it. A test checks the importer still writes that same text.
+    - **Missing details (agreed):** a phone stays required. Price, facts and pins already fall back to "Ask host", "Not reported yet" and "not on the map yet".
+    - **Fixed on phones:** the page grid's one column grew to fit the row and pushed the page wider than the screen. It's pinned to the screen width now.
+    - Checked: the website at 1280 and 375 with the live data (Arunachal 35, Nagaland 1). See all, Back, search, dragging the map, Show by state; no sideways scroll, no page errors. The app wasn't reinstalled: the phone wasn't connected.
+  - **Save stays, and a map popup card: done 2026-11-15** (the owner's idea, from Google Maps' popup with Directions and Save).
+    - **Save:** a bookmark on every stay card (top-right of the photo; "Verified" moved beside the type), in the map popup, and on the listing page (stays only, not rentals).
+      - Signed in, the bookmark updates at once and rolls back if the server refuses. Signed out, it goes to sign-in and comes back.
+      - The person's saved stays are in `/me` → Saved ("Saved stays", the first 3) and in `/saved?tab=stays`. Plain `/saved` still opens posts.
+    - **Table `saved_items`** (migration `20261126120000_saved_items.sql`, applied to production). It has columns for user, kind (`stay` or `place`) and item id, with one row per item.
+      - Only the owner can read, add or remove a save. Signed-out users can't touch it; the live API answers "permission denied".
+      - Saves are removed when the account is deleted, and they're part of "Download my data".
+      - Tested on PGlite: 13 checks (own rows only, no saving as someone else, no duplicates, bad kind, anon, account deletion, safe to rerun).
+    - **Map popup** (`StayPopupCard`): photo band, type, name, place, price or "Ask host", Save, **Plan route** (the planner with the stay as destination, same link as the listing) and View. It's rendered by React into the Mapbox popup, so host-entered text is escaped.
+    - **Fixed:** the fixed header covered the `/saved` page title on phones.
+    - Checked in a browser with a mocked signed-in session: saving from a card (the card doesn't open), the popup and the listing; `/saved` tabs; `/me`; unsave; signed-out → sign-in; Plan route opens `/plan`; 375 px with no sideways scroll; no page errors.
+    - **App (Galaxy A55), 2026-11-15:** installed with #75–#77 and checked by driving the app's WebView.
+      - Correction: earlier notes said the phone wasn't connected. It was; plain `adb` isn't on the PATH (use `~/Library/Android/sdk/platform-tools/adb`).
+      - Works: the rows per state (a sideways swipe snaps one card and doesn't scroll the page); "See all" and then the Android back button returns to the rows; the map shows the new pins.
+      - **Found and fixed on the phone:** the pin popup opened off the map's left edge, and the floating List button covered "View". On phones and tablets, the stay's card now sits across the top of the map with a close button (as in map apps). A tap on empty map closes it. Desktop keeps the bubble beside the pin, now drawn before Mapbox places it so it picks the right side.
+      - **Found and fixed:** cards in a row stretched to the tallest one, so a long name (Zewa Cottage's) left a big gap in the others. Card titles are now at most 2 lines; the full name is on the listing.
+      - Plan route from the card opens the planner as "Trip to Shergaon…" with the stay as the end point.
+      - **Rechecked on the phone with the fixed build** (real taps):
+        - The top-of-map card fits, and nothing covers it.
+        - Plan route calculated "Trip to Kigwema, Nagaland" (355 km) from the phone's location.
+        - Android back returns to the Stays map.
+        - The gap in the rows is down to what 2-line names need.
+        - Save while signed out opens sign-in with the way back to /stays.
+      - Still not checked on the phone: saving while signed in (the app isn't signed in; it was checked on the website with a mocked session).
+      - **Seen, not fixed (separate tasks):**
+        - The planner showed two different times for the same route: "10h 16m" in the route toast and "15h 24m" in the trip summary.
+        - The sign-in screen still says "plan your perfect Indian adventure" under a globe icon.
+    - **Next (not started):** Save on Explore places and place pages (same table, `kind = 'place'`), and "your saved stays on this route" in the planner.
+
+- [ ] **P5.9 Phone sizing across the app** (the owner, 2026-11-16: "the cards look bigger… reconsider the sizes of every element… on all devices").
+  - **Rules:** `docs/sizing.md`.
+    - Devices: 320, 360, 384 (A55), 412, 430, 600, 768, 1024, 1280 and 1440 px.
+    - On phones: tappable things at least 40 px; text at least 11 px (inputs 16 px); card titles 17 px, at most 2 lines; sideways-row cards `min(15.5rem, 68vw)`.
+    - Desktop keeps its sizes.
+  - **Audit:** `scripts/audit-sizes.mjs` (Playwright). It covers 28 screens × 10 widths, signed out and with a mocked signed-in session. For each it records sideways scroll, small tap targets, tiny text, the space before the first card, card size and page errors, plus screenshots.
+  - [x] **Step 1, the kit and Stays: done 2026-11-16.**
+    - **Stay card on the A55:** 280×373 → 248×225 px.
+      - With no photo, a slim 48 px band holds the type, Verified and Save.
+      - Title 17 px. 2 feature chips, then "+N".
+      - The price and round 40 px Call/WhatsApp buttons share one row.
+    - **Explore card:** 352×411 → 352×377 px (a 2:1 photo on phones, tighter padding).
+    - **40 px on phones:** the website header (logo, SOS, Search, menu, bell), filter chips, the Stays/Bikes switch, the search clear button, Save, "See all", "Plan a trip", the footer links and the Saved tabs.
+    - **11 px minimum:** photo credits and card labels (were 10 px).
+    - Page titles 24 px and section titles 20 px on phones.
+    - **Whole audit, all phone widths:** small tap targets 2,760 → 981; text under 11 px 246 → 93; cards taller than half the screen 34 → 0. No sideways scroll and no page errors at any width. Desktop measurements are unchanged.
+    - **App on the Galaxy A55, 2026-11-16:** the stay card is 248×225; the price and the round Call/WhatsApp buttons share a row; both state rows show on the first screen. No page errors. The installed build also has the planner time fix (#78): "355 km · about 15h 11m riding" in the message and "15h 11m" in the summary.
+  - [x] **Step 2, Home: done 2026-11-16.**
+    - **Rows on phones:** new kit `ScrollRow` / `ScrollItem` (sideways rows on phones, the grid from `sm` up). Trip routes, places, festivals and stays use it.
+    - **Compact section headers:** `Section` `compactHeader` shows only the title and a 40 px "See all" link on phones; the eyebrow and description return from `sm`. Section spacing on phones went from 48 to 32 px.
+    - **Website hero:** a 36 px headline (was 48), less top space, a 16:9 photo, and "Browse places" / "Find a homestay" as 40 px buttons.
+    - **40 px:** empty-state buttons (kit-wide), panel links, "Plan a trip around this", the community buttons and the signed-in quick links. Greeting titles 24 px.
+    - **Festival cards:** the whole card opens the festival; "Plan a trip around this" sits above it.
+    - **Audit:** it now counts a link stretched over its card as the card's size.
+    - **Result at 320–600 px:** 0 small targets on Home (guest and signed-in), down from 5–8. The first card is about 400 px higher. Website Home is about 4,800 px tall (it was about 7,500). Tablet and desktop measurements are unchanged.
+  - [x] **Step 3, Plan: done 2026-11-16.** The planner on a 384 px phone is down from about 45 small targets (route loaded) to 0. Mapbox's attribution and logo don't count; they're its required credit.
+    - **App-wide, on phones:**
+      - The shared small `Button` (241 uses) and `Tabs` are 40 px; they stay 36 px from `sm`.
+      - Map zoom and compass buttons are 40 px on every map. That rule sits outside `@layer`, which drops classes only Mapbox renders, and it outranks Mapbox's later stylesheet.
+      - Switches keep their 24 px look with an invisible 40 px tap area.
+    - **Text under 11 px is gone everywhere:** 94 uses of 8–10 px went to 11 px, and so did the map popup text. The export preview keeps print scale.
+    - **Planner:**
+      - The sheet handle is a 40 px band, and the header icons are 40 px.
+      - Scenic-stop pins are a 22 px dot in a 40 px tap area.
+      - Pick-location, the day drag handle and edit/delete, Vehicle/GPX/Save offline, "Show all", and the Budget link are 40 px.
+      - **Found on the phone:** with 40 px chips and zoom buttons, the map's chip row ran under the zoom buttons. On phones it now stops short of them and scrolls sideways, the labels are "Stays" / "Scenic", and an active chip gets an outline. All three fit at 384 px.
+    - **Full audit, all phone widths:** small targets 981 → 527 (2,760 before step 1). Text under 11 px is 0 on every device. No sideways scroll and no errors at any width. Desktop layouts are unchanged.
+  - [x] **Step 4, Community: done 2026-11-16.** On a 384 px phone, Community (feed, clubs, stories), a post page, Festivals, Cultures and Guides went from 36 small targets to 0.
+    - **Composer:** Photo, Video, Poll, Location, Feeling, Trip and SOS are 40 px, as is "What's on your mind".
+    - **Posts:** the "…" menu (posts and comments, everywhere it's used) and Bookmark are 40 px. Bookmark has a label for screen readers now. Translate, "Show in Assamese", Follow and the author name have 40 px tap areas, and the layout doesn't change. The avatar is 40 px on phones so the name and Verified tick fit on one line.
+    - **Comments:** Reply is 40 px tall (12 px text), and the reply box is 40 px with 16 px text (iPhones don't zoom).
+    - **Feed switch** (Discover / Following), "Write a story", and the festival month chips are 40 px.
+    - **Back links** ("All places", "Community"; every `PageHeader` back link) have a 40 px tap area without moving the page.
+    - **Audit:** `--examples N` lists more than 6 small targets per screen.
+  - [x] **Step 5, Road, riding screens and the rest: done 2026-11-16.**
+    - **Riding screens at 48 px:** a `ride-size` wrapper class (`src/index.css`, phones only) makes every button, input, select and button-style link at least 48 px tall, and buttons 48 px wide. It's on Road and Ride mode. The "On this page" chips on Road are 48 px. Measured: 0 controls under 48 px in Road or Ride mode (the shared app bar and footer keep 40 px).
+    - **Permits:** state and traveller chips are 40 px, and the check-gate Directions buttons are 40 px (they were 24). "Apply for ILP" has a 40 px tap area.
+    - **Bikes & cars:** the filter chips, Details and Call Now buttons, and the agency names are 40 px.
+    - **Me:** the photo button is 40 px and labelled "Change profile photo". "Change Banner" only showed on mouse hover, so phones never saw it; it now sits in the banner's corner on phones.
+    - **Also 40 px:** the map's Map/Satellite switch (stay pages and every map that uses `MapStyleToggle`), the Messages search (16 px text), Offline's "Plan a trip", and the source links on state pages.
+    - **Full audit, all phone widths:** small targets 527 → 0 (2,760 before step 1). No tiny text, tall cards, sideways scroll or errors anywhere.
+    - **App on the A55:** Road, Ride mode and Permits measured clean, with no errors. Me needs sign-in on the phone, so it's checked in the audit with a mocked session.
+  - [x] **Step 6, forms: done 2026-11-16.** The audit now covers sign-up, reset password, welcome, Ride mode, Settings, add a place, add a help point and write a story (37 screens × 10 widths).
+    - **Already clean from earlier steps:** sign-in and sign-up (the Login/Sign Up tabs became 40 px with the shared `Tabs` in step 3).
+    - **Checkboxes** (`ui/checkbox`) keep their 16 px look with an invisible 40 px tap area, like switches.
+    - **40 px:** the story editor's category and state chips and Write/Preview, the Settings tabs (Profile, Interests, Friends, Blocked), the welcome page dots, and "What gets deleted".
+    - **16 px text in every text box on phones**, so iPhones don't zoom in: `ui/textarea` (all text areas), the shared search box (`FilterBar`: Stays, Explore, Stories), the footer's email box, and the story editor. The audit now checks this ("inputs < 16 px").
+    - **Audit:** it counts any `::before` tap area, and skips the hidden form copies Radix renders.
+    - **Full audit, all phone widths:** 0 small targets, 0 text boxes under 16 px, no tiny text, tall cards, sideways scroll or errors on any screen.
+    - **App on the A55:** sign-in measured clean (16 px fields, nothing under 40 px), no errors.
+    - **Noticed, not fixed here:** the sign-in screen still says "Sign in to plan your perfect Indian adventure" under a globe icon. It's off-brand; it needs its own small fix.
+  - Tablets (600–1024) still use desktop-size controls (36 px). Revisit after the phone steps.
 
 ## Phase 6 — Community
 - [x] **P6.1 Community tabs:** Feed · Rides & Trips · Clubs · Stories. Done 2026-11-09.
