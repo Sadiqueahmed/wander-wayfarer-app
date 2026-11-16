@@ -5,7 +5,7 @@ import { ArrowRight, Home, Route, Siren } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
-import { Section } from "@/components/design";
+import { ScrollItem, ScrollRow, Section } from "@/components/design";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/useAuth";
 import { useActiveTrip, useFirstName } from "@/hooks/useHome";
@@ -37,10 +37,10 @@ const SignedInHome = ({ user }: { user: User }) => {
   return (
     <>
       <div className="mx-auto w-full max-w-6xl px-4 pb-12 pt-24 sm:px-6 lg:pt-28">
-        <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="mb-6 flex flex-col gap-3 sm:mb-8 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
           <div>
             <p className="text-sm text-muted-foreground">{greeting()}</p>
-            <h1 className="font-display text-3xl leading-tight text-foreground sm:text-4xl">
+            <h1 className="font-display text-2xl leading-tight text-foreground sm:text-4xl">
               {firstName ? `Welcome back, ${firstName}` : "Welcome back"}
             </h1>
           </div>
@@ -49,7 +49,7 @@ const SignedInHome = ({ user }: { user: User }) => {
               <Link
                 key={to}
                 to={to}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+                className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted"
               >
                 <Icon className="h-4 w-4 text-primary" aria-hidden="true" />
                 {label}
@@ -58,12 +58,12 @@ const SignedInHome = ({ user }: { user: User }) => {
           </nav>
         </div>
 
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-          <div className="space-y-8">
+        <div className="grid grid-cols-1 gap-6 sm:gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <div className="space-y-6 sm:space-y-8">
             <ActiveTripPanel trip={trip} isLoading={tripLoading} />
             {tripLoading ? <Skeleton className="h-32 rounded-2xl" /> : <RoadAlertsPanel trip={trip} />}
           </div>
-          <div className="space-y-8">
+          <div className="space-y-6 sm:space-y-8">
             <NextFestivalPanel />
             <ClubActivityPanel userId={user.id} />
           </div>
@@ -85,27 +85,30 @@ const UpcomingFestivals = () => {
       title="Coming up in the Northeast"
       description="Plan the ride around a festival. Dates come from the organisers; we mark them when they aren't confirmed yet."
       link={{ to: "/festivals", label: "Full calendar" }}
+      compactHeader
     >
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <ScrollRow label="Upcoming festivals" className="sm:grid-cols-2">
         {festivals.map((f) => (
-          <FestivalRow key={f.id} festival={f} />
+          <ScrollItem key={f.id}>
+            <FestivalRow festival={f} />
+          </ScrollItem>
         ))}
-      </div>
+      </ScrollRow>
     </Section>
   );
 };
 
 /* In the app (P11.7), guests get a short intro instead of the website's marketing hero. */
 const AppGuestIntro = () => (
-  <div className="mx-auto w-full max-w-6xl px-4 pb-4 pt-20">
+  <div className="mx-auto w-full max-w-6xl px-4 pb-2 pt-[4.5rem]">
     <p className="text-sm text-muted-foreground">{greeting()}</p>
-    <h1 className="font-display text-3xl leading-tight text-foreground">Ride the Northeast</h1>
-    <nav aria-label="Quick links" className="mt-4 grid grid-cols-3 gap-2">
+    <h1 className="font-display text-2xl leading-tight text-foreground">Ride the Northeast</h1>
+    <nav aria-label="Quick links" className="mt-3 grid grid-cols-3 gap-2">
       {QUICK_LINKS.map(({ to, label, icon: Icon }) => (
         <Link
           key={to}
           to={to}
-          className="flex min-h-20 flex-col items-start justify-between rounded-2xl border border-border bg-card p-3 text-sm font-semibold text-foreground active:bg-muted"
+          className="flex min-h-[4.5rem] flex-col items-start justify-between gap-2 rounded-2xl border border-border bg-card p-3 text-sm font-semibold text-foreground active:bg-muted"
         >
           <Icon className="h-5 w-5 text-primary" aria-hidden="true" />
           {label}
@@ -114,7 +117,7 @@ const AppGuestIntro = () => (
     </nav>
     <Link
       to="/auth?redirect=%2F"
-      className="mt-4 flex items-center gap-3 rounded-2xl bg-secondary p-4 text-secondary-foreground active:opacity-90"
+      className="mt-3 flex items-center gap-3 rounded-2xl bg-secondary px-4 py-3 text-secondary-foreground active:opacity-90"
     >
       <span className="flex-1">
         <span className="block font-semibold">Sign in to ride together</span>

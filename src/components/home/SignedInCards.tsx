@@ -12,12 +12,12 @@ import { FestivalRow } from "./Festivals";
 
 /** Heading row for a signed-in home panel. */
 const PanelHeading = ({ id, title, link }: { id: string; title: string; link?: { to: string; label: string } }) => (
-  <div className="mb-3 flex items-baseline justify-between gap-3">
+  <div className="mb-2 flex items-center justify-between gap-3 sm:mb-3 sm:items-baseline">
     <h2 id={id} className="font-display text-xl text-foreground">
       {title}
     </h2>
     {link && (
-      <Link to={link.to} className="shrink-0 text-sm font-medium text-primary underline-offset-4 hover:underline">
+      <Link to={link.to} className="-mr-2 inline-flex h-10 shrink-0 items-center px-2 text-sm font-medium text-primary underline-offset-4 hover:underline sm:mr-0 sm:h-auto sm:px-0">
         {link.label}
       </Link>
     )}

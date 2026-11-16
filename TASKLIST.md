@@ -454,7 +454,14 @@
     - Page titles 24 px and section titles 20 px on phones.
     - **Whole audit, all phone widths:** small tap targets 2,760 → 981; text under 11 px 246 → 93; cards taller than half the screen 34 → 0. No sideways scroll and no page errors at any width. Desktop measurements are unchanged.
     - **App on the Galaxy A55, 2026-11-16:** the stay card is 248×225; the price and the round Call/WhatsApp buttons share a row; both state rows show on the first screen. No page errors. The installed build also has the planner time fix (#78): "355 km · about 15h 11m riding" in the message and "15h 11m" in the summary.
-  - [ ] **Step 2, Home:** the hero's text links ("Browse places", "Find a homestay", trip links) are 20–24 px tall, and the first card is about 1,200 px down.
+  - [x] **Step 2, Home: done 2026-11-16.**
+    - **Rows on phones:** new kit `ScrollRow` / `ScrollItem` (sideways rows on phones, the grid from `sm` up). Trip routes, places, festivals and stays use it.
+    - **Compact section headers:** `Section` `compactHeader` shows only the title and a 40 px "See all" link on phones; the eyebrow and description return from `sm`. Section spacing on phones went from 48 to 32 px.
+    - **Website hero:** a 36 px headline (was 48), less top space, a 16:9 photo, and "Browse places" / "Find a homestay" as 40 px buttons.
+    - **40 px:** empty-state buttons (kit-wide), panel links, "Plan a trip around this", the community buttons and the signed-in quick links. Greeting titles 24 px.
+    - **Festival cards:** the whole card opens the festival; "Plan a trip around this" sits above it.
+    - **Audit:** it now counts a link stretched over its card as the card's size.
+    - **Result at 320–600 px:** 0 small targets on Home (guest and signed-in), down from 5–8. The first card is about 400 px higher. Website Home is about 4,800 px tall (it was about 7,500). Tablet and desktop measurements are unchanged.
   - [ ] **Step 3, Plan:** 21 small targets (the sheet handle 44×24, "Add on Map" and "POIs" at 36 px), plus the map controls.
   - [ ] **Step 4, Community:** the composer's Photo/Video/Poll at 32 px, post links, festivals' month chips (32 px), cultures.
   - [ ] **Step 5, Road and riding screens (48 px or more there):** SOS 36 px, "Riders who need help" and "Report a problem" at 36 px; the Map zoom buttons (32 px) on stays, listings and the map. Then Me (Change Banner, 32 px icon buttons), Permits (state tabs 38 px), Bikes & cars (16 tiny-text items, filter chips), Messages search (36 px).

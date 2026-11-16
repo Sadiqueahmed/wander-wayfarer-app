@@ -34,7 +34,7 @@ const PUBLIC = [
   "/community?tab=clubs", "/community?tab=stories", "/community/post/b40b7792-0cc8-4b3d-bfbb-4774314a66c3",
   "/guides", "/festivals", "/cultures", "/permits", "/northeast", "/about", "/auth", "/privacy", "/offline",
 ];
-const SIGNED_IN = ["/me", "/me?tab=saved", "/saved?tab=stays", "/notifications", "/messages", "/host"];
+const SIGNED_IN = ["/#signed-in", "/me", "/me?tab=saved", "/saved?tab=stays", "/notifications", "/messages", "/host"];
 const ROUTES = arg("routes", null)?.split(",") ?? [...PUBLIC, ...SIGNED_IN];
 
 const HEIGHT = (w) => (w < 600 ? 800 : w < 1024 ? 1024 : 900);
@@ -56,8 +56,14 @@ function measure() {
   const tappables = [...document.querySelectorAll("a[href], button, [role=button], [role=tab], input:not([type=hidden]), select, textarea")]
     .filter(visible)
     .filter((el) => !(el.tagName === "A" && getComputedStyle(el).display === "inline" && el.closest("p, li")));
+  // A link stretched over its card (::after inset 0) is as big as the card.
+  const hitRect = (el) => {
+    const after = getComputedStyle(el, "::after");
+    const card = after.position === "absolute" && el.closest("article");
+    return (card || el).getBoundingClientRect();
+  };
   const small = tappables
-    .map((el) => ({ el, r: el.getBoundingClientRect() }))
+    .map((el) => ({ el, r: hitRect(el) }))
     .filter(({ r }) => r.height < 40 || r.width < 40)
     .map(({ el, r }) => `${label(el)} (${Math.round(r.width)}×${Math.round(r.height)})`);
 
