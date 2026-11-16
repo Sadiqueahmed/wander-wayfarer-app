@@ -1,4 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+// exportData loads the Supabase client, which needs localStorage; tests never call it.
+vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
+
 import { idsOf, isAlreadySaved, signInToSave, toggled, type SavedRow } from "@/lib/saved";
 import { EXPORT_SOURCES } from "@/lib/account/exportData";
 
