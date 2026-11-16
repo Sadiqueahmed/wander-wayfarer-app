@@ -223,6 +223,7 @@ const WebHeader = () => {
                   <DropdownMenuItem onClick={() => navigate('/me?tab=trips')}>My trips</DropdownMenuItem>
                   <DropdownMenuItem onClick={() => navigate('/saved')}>Saved</DropdownMenuItem>
                   <DropdownMenuItem onClick={() => navigate('/messages')}>Messages</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate('/me?tab=friends')}>Friends</DropdownMenuItem>
                   <DropdownMenuItem onClick={() => navigate('/host')}>Host dashboard</DropdownMenuItem>
                   {isAdmin && <DropdownMenuItem onClick={() => navigate('/admin')}>Review submissions</DropdownMenuItem>}
                   <DropdownMenuSeparator />
@@ -344,6 +345,12 @@ const WebHeader = () => {
                       )}
                       <Button variant="outline" className="w-full rounded-xl" onClick={() => { navigate('/me'); setIsMenuOpen(false); }}>
                         Profile
+                      </Button>
+                      <Button variant="outline" className="w-full rounded-xl" onClick={() => { navigate('/messages'); setIsMenuOpen(false); }}>
+                        Messages
+                      </Button>
+                      <Button variant="outline" className="w-full rounded-xl" onClick={() => { navigate('/me?tab=friends'); setIsMenuOpen(false); }}>
+                        Friends
                       </Button>
                       <Button variant="outline" className="w-full rounded-xl" onClick={() => { navigate('/host'); setIsMenuOpen(false); }}>
                         Host dashboard

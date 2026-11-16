@@ -1013,6 +1013,10 @@ The website is for planning, discovery, stays and community; the app is the ridi
     - The button is now a menu icon labelled "More"; the sheet is unchanged.
     - "Me" is the one profile entry. Signed in, it shows your photo or initial.
     - Both read one cached query (`useMyProfile`), and it refreshes when you change your photo or name.
+  - **Messages and Friends easy to reach, 2026-11-16** (the owner couldn't find them). Messages had no link in the app's navigation, and Friends sat under Me → Settings → Friends.
+    - The app's More sheet now has **Messages**, with an unread count, and **Friends** (`/me?tab=friends`). Both show only when signed in. The count loads only while the sheet is open, because it reads every message.
+    - The website's account dropdown and phone menu also list both.
+    - Checked headless at 375 px (app shell, signed in and out) and at desktop width.
 - [ ] **→ M3 Play Store**
 
 ## Phase 12 — Later
