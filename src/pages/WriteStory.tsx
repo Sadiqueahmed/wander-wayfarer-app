@@ -409,7 +409,7 @@ const WriteStory = () => {
                   maxLength={LIMITS.contentMax}
                   onChange={(e) => set("content", e.target.value)}
                   placeholder={"## Day 1 · Guwahati to Bhalukpong\n\nWe left at 5 am to beat the trucks...\n\n## What I'd tell you\n\n- Fill up at Tezpur\n- **Carry your ILP printout**"}
-                  className="font-mono text-sm leading-relaxed"
+                  className="font-mono text-base leading-relaxed sm:text-sm"
                 />
                 <p className="text-xs text-muted-foreground">
                   <span className="tabular-nums">{words}</span> words · about {readTime(draft.content)} min read. Use{" "}
