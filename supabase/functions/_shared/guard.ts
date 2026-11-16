@@ -23,6 +23,7 @@
 // Capacitor app. A custom domain goes in ALLOWED_ORIGINS (added to the defaults).
 
 import { createClient, type User } from "https://esm.sh/@supabase/supabase-js@2.56.0";
+import { captureEdgeError, reportInBackground } from "./sentry.ts";
 
 const DEFAULT_ORIGINS = [
   "https://ridgeloom.netlify.app", // production (Netlify site "ridgeloom")
@@ -200,11 +201,34 @@ export function guarded(
       );
     }
 
-    const res = await handler(forward, ctx);
+    let res: Response;
+    try {
+      res = await handler(forward, ctx);
+    } catch (e) {
+      // A handler that throws used to give the platform's bare 500. Report it and answer in JSON.
+      console.error(`[${opts.fn}] unhandled:`, (e as Error)?.message ?? e);
+      reportInBackground(captureEdgeError(e, { fn: opts.fn, status: 500 }));
+      return json(req, { error: "Something went wrong. Please try again." }, 500);
+    }
+    if (res.status >= 500) reportInBackground(reportServerError(opts.fn, res));
 
     // Replace whatever CORS headers the handler set (often "*") with ours.
     const headers = new Headers(res.headers);
     for (const [k, v] of Object.entries(corsFor(req))) headers.set(k, v);
     return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
   };
+}
+
+/** A handled 5xx: report it with the error text from its JSON body (read from a copy). */
+async function reportServerError(fn: string, res: Response): Promise<void> {
+  let message: string | undefined;
+  if ((res.headers.get("Content-Type") || "").includes("application/json")) {
+    try {
+      const body = await res.clone().json();
+      if (typeof body?.error === "string") message = body.error;
+    } catch {
+      /* not JSON after all */
+    }
+  }
+  await captureEdgeError(null, { fn, status: res.status, message });
 }
