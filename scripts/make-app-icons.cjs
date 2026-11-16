@@ -1,5 +1,7 @@
-// Draws the Android launcher icons, splash screens and Play Store graphics from
-// the brand mark: a cream DM Serif Display "T" on deep amber (the web app's icon).
+// Draws every icon from the brand mark, a cream DM Serif Display "R" on deep
+// amber: the Android launcher icons, splash screens, Play Store graphics, and the
+// website's favicon and home-screen icons (public/). The same "R" is drawn in CSS
+// in the header, footer and app bar. A placeholder until the real logo is chosen.
 // Usage: PW=<path to the playwright package> node scripts/make-app-icons.cjs
 // Re-run after changing the mark; it overwrites the files it makes.
 const { chromium } = require(process.env.PW || "playwright");
@@ -11,6 +13,8 @@ const PAPER = "#FAF7F2";
 const ROOT = path.resolve(__dirname, "..");
 const RES = path.join(ROOT, "android/app/src/main/res");
 const PLAY = path.join(ROOT, "docs/play");
+const WEB = path.join(ROOT, "public");
+const LETTER = "R";
 
 const FONT = `<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@500&display=block" rel="stylesheet">`;
 const page = (body, w, h) => `<!doctype html><html><head>${FONT}<style>
@@ -18,11 +22,11 @@ const page = (body, w, h) => `<!doctype html><html><head>${FONT}<style>
   .t{font-family:'DM Serif Display',serif;color:${PAPER};line-height:1}
 </style></head><body>${body}</body></html>`;
 
-// The "T" centred in a box. `glyph` is the font size as a share of the box.
+// The letter centred in a box. `glyph` is the font size as a share of the box.
 const mark = (size, glyph, bg, radius) => `
   <div style="width:${size}px;height:${size}px;background:${bg};border-radius:${radius};
        display:flex;align-items:center;justify-content:center">
-    <span class="t" style="font-size:${Math.round(size * glyph)}px;transform:translateY(-3%)">T</span>
+    <span class="t" style="font-size:${Math.round(size * glyph)}px;transform:translateY(-3%)">${LETTER}</span>
   </div>`;
 
 const DENSITIES = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
@@ -86,6 +90,22 @@ const DENSITIES = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
      </div>`,
     1024, 500, path.join(PLAY, "feature-graphic.png"), false,
   );
+  // Website: tab icon, home-screen icons and the maskable icon (mark inside the 80% safe zone).
+  await shot(mark(192, 0.6, AMBER, "22%"), 192, 192, path.join(WEB, "icons/icon-192.png"));
+  await shot(mark(512, 0.6, AMBER, "22%"), 512, 512, path.join(WEB, "icons/icon-512.png"));
+  await shot(mark(512, 0.42, AMBER, "0"), 512, 512, path.join(WEB, "icons/maskable-512.png"), false);
+  await shot(mark(180, 0.6, AMBER, "0"), 180, 180, path.join(WEB, "icons/apple-touch-icon.png"), false);
+  const fav = path.join(WEB, "favicon-32.tmp.png");
+  await shot(mark(32, 0.68, AMBER, "22%"), 32, 32, fav);
+  // favicon.ico holding one 32 px PNG (ICONDIR + ICONDIRENTRY + the PNG).
+  const png = fs.readFileSync(fav);
+  const head = Buffer.alloc(22);
+  head.writeUInt16LE(0, 0); head.writeUInt16LE(1, 2); head.writeUInt16LE(1, 4);
+  head.writeUInt8(32, 6); head.writeUInt8(32, 7); head.writeUInt8(0, 8); head.writeUInt8(0, 9);
+  head.writeUInt16LE(1, 10); head.writeUInt16LE(32, 12); head.writeUInt32LE(png.length, 14); head.writeUInt32LE(22, 18);
+  fs.writeFileSync(path.join(WEB, "favicon.ico"), Buffer.concat([head, png]));
+  fs.unlinkSync(fav);
+
   await browser.close();
   console.log("done");
 })();

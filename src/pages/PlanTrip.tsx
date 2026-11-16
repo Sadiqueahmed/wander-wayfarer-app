@@ -8,6 +8,7 @@
  * Phone: full-screen map under a draggable sheet.
  */
 import { useEffect, useRef, useState } from "react";
+import { hoursMinutes } from "@/lib/planner/ridingTime";
 import { Clock, Compass, Fuel, Loader2, Navigation, Route, Save, SlidersHorizontal, Sparkles } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -39,7 +40,6 @@ const SEO_PROPS = {
     "Trip planner for Northeast India road trips: routes, night halts, permits, weather, fuel and AI day-by-day itineraries.",
 };
 
-const hoursLabel = (min: number) => `${Math.floor(min / 60)}h ${Math.round(min % 60)}m`;
 
 const PlanTrip = () => {
   const tp = useTripPlanner();
@@ -145,7 +145,7 @@ const PlanTrip = () => {
   const startName = tp.waypoints.find((wp) => wp.type === "start")?.name;
   const fuelCost = tp.routeData.distance ? tp.calculateFuelCost() : 0;
   const routeSummary = tp.routeData.distance
-    ? `${tp.routeData.distance.toFixed(0)} km · ${tp.adjustedDuration ? hoursLabel(tp.adjustedDuration) : "—"} · ${stops.length} stops`
+    ? `${tp.routeData.distance.toFixed(0)} km · ${tp.adjustedDuration ? hoursMinutes(tp.adjustedDuration) : "—"} · ${stops.length} stops`
     : "Add a start and destination to plan your route";
 
   const renderMap = (variant: "card" | "fill") => (
@@ -276,7 +276,7 @@ const PlanTrip = () => {
             {[
               { icon: Navigation, value: String(stops.length), label: "Stops" },
               { icon: Route, value: tp.routeData.distance ? tp.routeData.distance.toFixed(0) : "—", label: "km total" },
-              { icon: Clock, value: tp.adjustedDuration ? `${Math.floor(tp.adjustedDuration / 60)}h` : "—", label: tp.isHillRoute ? "hours (hill buffer)" : "hours" },
+              { icon: Clock, value: tp.adjustedDuration ? `${Math.round(tp.adjustedDuration / 60)}h` : "—", label: tp.isHillRoute ? "hours (hill buffer)" : "hours" },
               {
                 icon: Fuel,
                 value: fuelCost ? (fuelCost >= 1000 ? `₹${(fuelCost / 1000).toFixed(1)}k` : `₹${fuelCost}`) : "—",

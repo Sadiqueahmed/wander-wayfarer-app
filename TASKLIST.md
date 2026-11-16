@@ -286,6 +286,14 @@
     2. Set `VITE_GOOGLE_CLIENT_ID` in Netlify.
     3. Set up branding (name, logo, privacy and terms from P10.1, the authorised domain verified in Search Console) and submit brand verification.
   - Native Google sign-in in the app can reuse it.
+- [x] **Planner: one riding time everywhere.** Done 2026-11-15 (the owner saw "10h 16m" in the route message and "15h 24m" in the trip summary for the same trip).
+  - **Cause:** the summary, overview, route options and stats added the 1.5× hill buffer to Mapbox's car time. The "Route calculated" message, the route card, the Days times and the export showed the raw time.
+  - **Fix:** one rule in `lib/planner/ridingTime.ts`: which routes are hill routes, the 1.5× factor, and the "Xh Ym" format. Every one of those places uses it.
+    - The message now reads "363 km · about 15h 47m riding (hill roads)".
+    - The format rounds to the minute (it could say "10h 60m" before).
+    - The Hours tile rounds to the nearest hour.
+  - The AI itinerary still gets Mapbox's time plus the hill flag, as before.
+  - Checked in a browser (Guwahati → Kigwema): the message, route card and summary all say 15h 47m, and the 2 days show 7h 54m each. Tested.
 - [ ] **→ M1 Honest Beta:** invite 20–50 real riders and hosts and collect feedback.
 
 ## Phase 5 — Stays & Local
@@ -386,6 +394,13 @@
     - Every stay from the sheet now has a Northeast pin, Tsejor and Zewa included. Only the 27 Tawang stays still have no pin.
     - New: Red Berry Riverview Heritage Homestay and Lopon Homestay (Shergaon). Shergaon has 4 stays now.
     - Still not imported: GTL Homestay (its pin is fixed, but there's no phone) and BIIRII ANE (no phone, not called).
+  - **Batch S4, 2026-11-16:** from the owner's sheet; applied with `20261128120000_stays_sheet_batch_s4.sql`. Live now: 41 verified stays (29 without a pin: the 27 in Tawang, plus Lanying and D Cloud Family).
+    - **New:** Kunphen Homestay (Morshing, with a pin), Lanying Riverview Homestay (Sangti) and D Cloud Family Homestay (Sohra, Meghalaya).
+    - **Pins:** all 11 earlier sheet stays got the owner's refined pins (moved 30–60 m).
+    - **Importer:** an empty location cell now keeps the live pin. Red Berry and Lopon were blank this time and kept theirs. Hotels and resorts are skipped with a reason: Koliabor Manor (resort) and Hotel Ningtop (Bhutan).
+    - **Still waiting on the owner:** a phone number and a call for GTL, BIIRII ANE, Khandak, Gongkhar la, La kora, East Haven, D Cloud Homestay and Chill Hillside Escape.
+    - **Photos:** the 2 in the Drive folder came from Google Maps (owner confirmed), so they aren't published. They were used only for a private preview on the owner's Desktop. Real photos need to be the owner's own or sent by the host, about 1,600 px.
+  - **Stay photos, batch 1, 2026-11-16:** Kunphen Homestay has 2 photos the host sent (night shots of the courtyard, 1280 px). They were re-encoded (EXIF stripped), uploaded to `listing-photos/<id>/`, and set with `20261128130000_stay_photos_kunphen.sql`. Its "3.jpg" is the old Google Maps image and was left out. The owner says every photo from now on is host-sent. **Process:** one Drive subfolder per stay in "Ridgeloom stay photos", linked in the sheet's photo column; I check each photo isn't a known Google Maps one before uploading.
 - [ ] **P5.8 Stays visual pass:** a photo-led look of its own instead of Explore's (large photo cards, rows such as "Bamboo huts" / "By the river", the map behind a floating Map button). Do it with the real seeded stays and photos from P5.7, not mock data.
   - **Part 1, layout: done 2026-11-15** (from the owner's phone screenshot). The first screen was all controls: a half-screen header, three mismatched top actions, four rows of chips (with "0" options) and a List/Map switch under the assistant bubble. Website and app share the code; desktop keeps its layout.
     - **Phones:**
@@ -985,6 +1000,15 @@ The website is for planning, discovery, stays and community; the app is the ridi
   - **Kept as is:** external links. The app already hands them to the system, which is what sends navigation to the Google Maps app.
   - Checked on the Galaxy A55 (debug build): welcome, app bar with back arrow and titles, the back button staying in the app, the Ride tab, and no footer. Not yet checked: the account sheet, exit on Home, and light mode.
   - **Found:** the website header logo still shows "T" from TripWeave (the app shows "R"). Left for the logo task.
+  - **Footer copy, 2026-11-16** (the owner asked for this fix).
+    - **Newsletter:** "Weekly travel tips & exclusive deals" promised a weekly email and deals that don't exist. It now says "New routes, stays and festival dates in the Northeast, now and then. No spam."
+    - **Brand line:** "…with AI-powered trip planning" is now "A riding companion for Northeast India: plan the route, find a homestay, and ride with your group."
+    - **Messages:** "You're on the list" / "You're already on the list" / "Couldn't add you".
+  - **"R" mark everywhere, 2026-11-16** (the owner asked for this fix). The website header, its menu and the footer drew a "T" from TripWeave. So did every icon: the browser tab, home-screen icons, Android launcher icons, splash screens and Play Store graphics. All of them now use the "R" the app bar already used. `scripts/make-app-icons.cjs` now also writes the website icons and `favicon.ico`. This is still a placeholder until the real logo is picked; then rerun that script.
+  - **Sign-in screen copy, 2026-11-16** (the owner asked for this fix).
+    - **Header:** "Sign in to plan your perfect Indian adventure" under a globe icon is now the "R" mark with "Welcome back. Sign in to save your trips, ride with your group and send SOS."
+    - **Website side panel:** it claimed "Permits handled: ILP applications processed the day you book", which isn't true; we point to the official portals. It also mentioned "AI-powered itineraries" and "local guides". It now lists what Ridgeloom does: plan the ride, know your permits, ride together.
+    - **Labels:** "Sign in" / "Sign up" in sentence case throughout, including the toasts. "Your name" replaces "Full Name", with a local example name.
   - **One profile icon, 2026-11-16** (the owner: "there are two profile icons"). The app bar's right-hand button opened the "more" sheet but showed a person icon, the same as the "Me" tab.
     - The button is now a menu icon labelled "More"; the sheet is unchanged.
     - "Me" is the one profile entry. Signed in, it shows your photo or initial.
