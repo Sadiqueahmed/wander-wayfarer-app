@@ -370,7 +370,7 @@ const OfflineTrips = () => {
               Plan a route, then tap <strong>Save offline</strong> in Route intelligence. The route, day plan, warnings and
               contacts will be here even with no signal.
             </p>
-            <Link to="/plan" className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium" style={{ background: INK, color: "hsl(var(--paper))" }}>
+            <Link to="/plan" className="inline-flex min-h-10 items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium" style={{ background: INK, color: "hsl(var(--paper))" }}>
               Plan a trip
             </Link>
           </div>

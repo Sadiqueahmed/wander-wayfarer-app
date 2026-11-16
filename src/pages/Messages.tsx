@@ -166,7 +166,7 @@ const Messages = () => {
                   placeholder="Search friends..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-9 pr-3 h-9 text-sm rounded-lg border-0"
+                  className="h-10 w-full rounded-lg border-0 pl-9 pr-3 text-base sm:h-9 sm:text-sm"
                   style={{
                     background: "hsl(var(--card))",
                     color: "hsl(var(--foreground))",

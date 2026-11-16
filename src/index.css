@@ -779,3 +779,15 @@
 @media (max-width: 639px) {
   .mapboxgl-ctrl.mapboxgl-ctrl-group button { width: 40px; height: 40px; }
 }
+
+/* Riding screens (Road, Ride mode): every control is at least 48 px on phones,
+   since they're used on a moving bike, often with gloves (docs/sizing.md).
+   Outside @layer so it isn't dropped; .ride-size + element outranks min-h-* classes. */
+@media (max-width: 639px) {
+  .ride-size :is(button, [role="button"], [role="combobox"], select, a.inline-flex, input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"])) {
+    min-height: 3rem;
+  }
+  .ride-size :is(button, [role="button"]) {
+    min-width: 3rem;
+  }
+}

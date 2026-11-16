@@ -25,7 +25,7 @@ const RentalAgencyCard = ({ agency }: Props) => {
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h4 className="font-semibold text-sm leading-tight text-foreground truncate">
-                <Link to={listingPath(agency)} className="hover:underline underline-offset-4">
+                <Link to={listingPath(agency)} className="-my-3 block py-3 hover:underline underline-offset-4 sm:my-0 sm:inline sm:py-0">
                   {agency.name}
                 </Link>
               </h4>
@@ -76,14 +76,14 @@ const RentalAgencyCard = ({ agency }: Props) => {
 
         {/* Actions */}
         <div className="flex gap-2 pt-1">
-          <Button asChild size="sm" variant="outline" className="flex-1 text-xs h-8">
+          <Button asChild size="sm" variant="outline" className="h-10 flex-1 text-xs sm:h-8">
             <Link to={listingPath(agency)}>Details</Link>
           </Button>
           {phone && (
             <Button
               asChild
               size="sm"
-              className="flex-1 bg-[hsl(142,71%,38%)] hover:bg-[hsl(142,71%,32%)] text-[hsl(var(--forest-foreground))] text-xs h-8"
+              className="flex-1 bg-[hsl(142,71%,38%)] hover:bg-[hsl(142,71%,32%)] text-[hsl(var(--forest-foreground))] h-10 text-xs sm:h-8"
             >
               <a href={`tel:+${phone}`} onClick={onCall}>
                 <Phone className="h-3 w-3 mr-1" />

@@ -166,7 +166,7 @@ const TransportRentals = () => {
                 size="sm"
                 variant={categoryFilter === cat ? "default" : "outline"}
                 onClick={() => setCategoryFilter(cat)}
-                className="text-xs h-9"
+                className="h-10 text-xs sm:h-9"
               >
                 {cat === "all" && "All"}
                 {cat === "car" && <><Car className="h-3.5 w-3.5 mr-1" /> Cars</>}
