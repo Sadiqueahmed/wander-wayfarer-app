@@ -299,7 +299,7 @@ const TransportRentals = () => {
                   Download enquiry summary ({lastBooking.bookingId})
                 </Button>
               )}
-              <p className="text-[10px] text-center text-muted-foreground">
+              <p className="text-[11px] text-center text-muted-foreground">
                 {!chosenAgency
                   ? "Pick an agency to message them."
                   : agencyWhatsApp

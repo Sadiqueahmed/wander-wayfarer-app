@@ -13,7 +13,7 @@ const W = 600;
 const H = 132;
 const PAD = { l: 0, r: 0, t: 22, b: 18 };
 
-const labelCls = "absolute text-[10px] font-mono tabular-nums leading-none whitespace-nowrap pointer-events-none";
+const labelCls = "absolute text-[11px] font-mono tabular-nums leading-none whitespace-nowrap pointer-events-none";
 
 function Dot({ leftPct, top, size }: { leftPct: number; top: number; size: number }) {
   return (

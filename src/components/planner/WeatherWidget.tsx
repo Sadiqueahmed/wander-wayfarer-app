@@ -235,7 +235,7 @@ const WeatherWidget = ({ lat, lng, locationName }: WeatherWidgetProps) => {
                 </div>
               );
             })()}
-            <p className="text-[10px] text-muted-foreground text-center pt-1">
+            <p className="text-[11px] text-muted-foreground text-center pt-1">
               Powered by Open-Meteo • No API key required
             </p>
           </div>

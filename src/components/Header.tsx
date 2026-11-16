@@ -192,7 +192,7 @@ const WebHeader = () => {
             >
               <Search className="h-4 w-4" aria-hidden="true" />
               <span>Search</span>
-              <kbd className="rounded border border-current/30 px-1 text-[10px]">{isMac ? '⌘K' : 'Ctrl K'}</kbd>
+              <kbd className="rounded border border-current/30 px-1 text-[11px]">{isMac ? '⌘K' : 'Ctrl K'}</kbd>
             </button>
             <ThemeMenu />
             {user && <NotificationsBell />}

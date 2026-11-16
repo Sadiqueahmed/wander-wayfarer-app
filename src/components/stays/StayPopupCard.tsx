@@ -50,7 +50,7 @@ const StayPopupCard = ({ stay, onOpen, onClose, className }: Props) => {
       <div className="space-y-2 p-3">
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-primary">{stayLabel(stay)}</p>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">{stayLabel(stay)}</p>
             <p className="font-display text-base font-semibold leading-snug">{stay.name}</p>
             <p className="truncate text-xs text-muted-foreground">{placeLine(stay)}</p>
           </div>

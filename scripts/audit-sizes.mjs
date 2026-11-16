@@ -55,12 +55,19 @@ function measure() {
   // Tappable things: links inside running text are exempt (they're sized by the text).
   const tappables = [...document.querySelectorAll("a[href], button, [role=button], [role=tab], input:not([type=hidden]), select, textarea")]
     .filter(visible)
-    .filter((el) => !(el.tagName === "A" && getComputedStyle(el).display === "inline" && el.closest("p, li")));
+    .filter((el) => !(el.tagName === "A" && getComputedStyle(el).display === "inline" && el.closest("p, li")))
+    // Mapbox's attribution and logo are its required credit, not controls we size.
+    .filter((el) => !el.matches(".mapboxgl-ctrl-attrib-button, .mapboxgl-ctrl-logo"));
   // A link stretched over its card (::after inset 0) is as big as the card.
   const hitRect = (el) => {
     const after = getComputedStyle(el, "::after");
     const card = after.position === "absolute" && el.closest("article");
-    return (card || el).getBoundingClientRect();
+    const r = (card || el).getBoundingClientRect();
+    // Switches draw 24 px but carry an invisible 40 px tap area (::before, ui/switch.tsx).
+    if (el.getAttribute("role") === "switch" && getComputedStyle(el, "::before").position === "absolute") {
+      return { width: r.width + 8, height: r.height + 20 };
+    }
+    return r;
   };
   const small = tappables
     .map((el) => ({ el, r: hitRect(el) }))
