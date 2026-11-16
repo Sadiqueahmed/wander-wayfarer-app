@@ -19,6 +19,7 @@ import PlacesAutocomplete from './PlacesAutocomplete';
 import { isValidCoordinate, isMapboxConfigured } from '@/config/mapbox';
 import { searchPlaces } from '@/lib/mapbox/geocoding';
 import { getRouteOptions } from '@/lib/mapbox/directions';
+import { hoursMinutes, isHillRoute, ridingMinutes } from '@/lib/planner/ridingTime';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import type { Waypoint, RouteData } from '@/types';
 
@@ -227,11 +228,13 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
       sentRef.current = waypoints;
       onRouteChange(waypoints, calculated, { options, selectedIndex: 0 });
 
+      // Same riding time as the trip summary: hill routes get the 1.5× buffer.
+      const hill = isHillRoute(validWaypoints);
       toast({
         title: 'Route Calculated',
-        description: `${calculated.distance!.toFixed(0)} km in ${Math.floor(
-          calculated.duration! / 60
-        )}h ${Math.floor(calculated.duration! % 60)}m${
+        description: `${calculated.distance!.toFixed(0)} km · about ${hoursMinutes(
+          ridingMinutes(calculated.duration!, hill)
+        )} riding${hill ? ' (hill roads)' : ''}${
           options.length > 1 ? ` · ${options.length - 1} alternative${options.length > 2 ? 's' : ''} to compare` : ''
         }`,
       });
@@ -489,7 +492,7 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
                   <span>{routeData.distance?.toFixed(0)} km</span>
                 </div>
                 <div className="flex items-center">
-                  <span>{Math.floor((routeData.duration || 0) / 60)}h {Math.floor((routeData.duration || 0) % 60)}m</span>
+                  <span>{hoursMinutes(ridingMinutes(routeData.duration || 0, isHillRoute(waypoints)))}</span>
                 </div>
               </div>
               <Badge variant="secondary">{waypoints.filter(wp => wp.type === 'waypoint').length} stops</Badge>

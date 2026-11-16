@@ -3,6 +3,7 @@
  * on-screen preview all read the same model.
  */
 import { PERMIT_DATA, detectPermitStates, type PermitInfo } from '@/data/permits';
+import { hoursMinutes, isHillRoute, ridingMinutes } from '@/lib/planner/ridingTime';
 import { getStaticMapUrl } from '@/lib/mapbox/staticMap';
 import { buildEmergencyContacts, type ContactGroup } from './exportData';
 import { buildUnifiedDays } from './tripDays';
@@ -58,9 +59,8 @@ export function buildExportModel(input: ExportInput, edits: { title: string; des
     validWps,
     mapUrl: getStaticMapUrl({ waypoints: validWps, width: 640, height: 320 }) || null,
     unifiedDays: buildUnifiedDays(dayPlans, aiItinerary, waypoints, routeData),
-    durationText: routeData.duration
-      ? `${Math.floor(routeData.duration / 60)}h ${Math.round(routeData.duration % 60)}m`
-      : null,
+    // Riding time, as the planner shows it (hill buffer included).
+    durationText: routeData.duration ? hoursMinutes(ridingMinutes(routeData.duration, isHillRoute(waypoints))) : null,
     aiBudget,
     fuelCost,
     permits: detectPermitStates(names).map((s) => PERMIT_DATA[s]),

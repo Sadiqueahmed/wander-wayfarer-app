@@ -3,6 +3,7 @@
  * Day-by-Day plan (or a rough drive-per-day outline when there is none).
  */
 import { estimateDayCost } from '@/lib/planner/estimateDayCost';
+import { hoursMinutes, isHillRoute, ridingMinutes } from '@/lib/planner/ridingTime';
 
 /* ══════════════════════════════════════════════════════
    Auto-generate day plans from route when none exist
@@ -18,7 +19,7 @@ function generateFallbackDays(waypoints: any[], routeData: any) {
 
   for (let i = 0; i < numDays; i++) {
     const dayDist = i === numDays - 1 ? totalDistance - i * avgDaily : avgDaily;
-    const dayDur = (dayDist / totalDistance) * (routeData.duration || 0);
+    const dayDur = (dayDist / totalDistance) * ridingMinutes(routeData.duration || 0, isHillRoute(waypoints));
     const from = i < validWps.length ? validWps[i] : validWps[validWps.length - 1];
     const to = i + 1 < validWps.length ? validWps[i + 1] : validWps[validWps.length - 1];
     const startDate = new Date(); startDate.setDate(startDate.getDate() + i);
@@ -33,7 +34,7 @@ function generateFallbackDays(waypoints: any[], routeData: any) {
 
     // Drive leg
     if (to && to.name !== from.name) {
-      items.push({ id: `leg-${i}`, type: 'leg', title: `${from.name || 'Start'} → ${to.name || 'Next'}`, details: `Drive ${dayDist.toFixed(0)} km through scenic route`, time: `${Math.floor(dayDur / 60)}h ${Math.round(dayDur % 60)}m`, distanceKm: dayDist, durationMin: dayDur });
+      items.push({ id: `leg-${i}`, type: 'leg', title: `${from.name || 'Start'} → ${to.name || 'Next'}`, details: `Drive ${dayDist.toFixed(0)} km through scenic route`, time: hoursMinutes(dayDur), distanceKm: dayDist, durationMin: dayDur });
     }
 
     // Food stop

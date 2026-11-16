@@ -1,4 +1,5 @@
 import RoutePlanner from "@/components/planner/RoutePlanner";
+import { timeFactor } from '@/lib/planner/ridingTime';
 import RouteEventBanner from "@/components/planner/RouteEventBanner";
 import RouteOptions from "@/components/planner/RouteOptions";
 import NightHaltDrawer from "@/components/planner/NightHaltDrawer";
@@ -21,7 +22,7 @@ const RouteTab = ({ tp }: { tp: Planner }) => (
         options={tp.routeOptions}
         selectedIndex={tp.selectedRouteIndex}
         onSelect={tp.setSelectedRouteIndex}
-        durationFactor={tp.isHillRoute ? 1.5 : 1}
+        durationFactor={timeFactor(tp.isHillRoute)}
         startDate={tp.tripData.startDate}
       />
     )}

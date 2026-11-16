@@ -2,6 +2,7 @@ import { useState, useCallback, useMemo } from 'react';
 import { detectPermitStates } from '@/data/permits';
 import type { Waypoint, RouteData, TripData, DayPlan, DEFAULT_TRIP_DATA } from '@/types';
 import { DEFAULT_TRIP_DATA as DEFAULTS } from '@/types';
+import { isHillRoute as hillRoute, ridingMinutes } from '@/lib/planner/ridingTime';
 
 /* ------------------------------------------------------------------ */
 /*  Core trip state + derived values                                   */
@@ -22,21 +23,12 @@ export function useTripState() {
     return detectPermitStates(names);
   }, [waypoints]);
 
-  const isHillRoute = useMemo(() => {
-    const hillKeywords = [
-      'pass', 'valley', 'tawang', 'sela', 'shillong', 'cherrapunji', 'ziro',
-      'kohima', 'aizawl', 'gangtok', 'darjeeling', 'sikkim', 'arunachal',
-      'nagaland', 'meghalaya', 'mizoram', 'manipur', 'tripura',
-    ];
-    const routeText = waypoints
-      .map(wp => wp.name.toLowerCase() + ' ' + (wp.address || '').toLowerCase())
-      .join(' ');
-    return hillKeywords.some(kw => routeText.includes(kw));
-  }, [waypoints]);
+  const isHillRoute = useMemo(() => hillRoute(waypoints), [waypoints]);
 
+  // The riding time every screen shows (lib/planner/ridingTime.ts).
   const adjustedDuration = useMemo(() => {
     if (!routeData.duration) return null;
-    return isHillRoute ? routeData.duration * 1.5 : routeData.duration;
+    return ridingMinutes(routeData.duration, isHillRoute);
   }, [routeData.duration, isHillRoute]);
 
   const calculateFuelCost = useCallback(() => {
