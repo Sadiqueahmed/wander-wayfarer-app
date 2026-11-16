@@ -40,6 +40,7 @@ import SearchDialog from "@/components/navigation/SearchDialog";
 import SosButton from "@/components/road/SosButton";
 import { ThemeSegmented } from "@/components/navigation/ThemeToggle";
 import { toast } from "sonner";
+import BrandMark from "@/components/brand/BrandMark";
 
 /** Follows document.title, which each page sets through <SEO>. */
 function useDocumentTitle(): string {
@@ -103,11 +104,9 @@ const AppTopBar = () => {
         {root ? (
           pathname === "/" ? (
             <span className="flex items-center gap-2 px-2" aria-label="Ridgeloom">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary font-display text-base text-primary-foreground" aria-hidden="true">
-                R
-              </span>
-              <span className="text-lg font-semibold tracking-tight text-foreground" aria-hidden="true">
-                Ridgeloom
+              <BrandMark className="h-8" />
+              <span className="font-brand text-xl text-foreground" aria-hidden="true">
+                ridgeloom
               </span>
             </span>
           ) : (

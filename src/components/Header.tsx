@@ -27,6 +27,7 @@ import { ThemeMenu, ThemeSegmented } from "@/components/navigation/ThemeToggle";
 import { Search } from "lucide-react";
 import AppTopBar from "@/components/navigation/AppTopBar";
 import { isNative } from "@/lib/native/platform";
+import BrandMark from "@/components/brand/BrandMark";
 
 // Hover prefetch — warms the lazy chunk so route transitions feel instant.
 const ROUTE_PREFETCH: Record<string, () => Promise<unknown>> = {
@@ -132,13 +133,11 @@ const WebHeader = () => {
 
           {/* Logo */}
           {/* With large system text on a narrow phone, the name wraps onto a hidden
-              second line so SOS and the menu always fit; the R mark stays. */}
+              second line so SOS and the menu always fit; the mark stays. */}
           <Link to="/" className="flex h-10 lg:h-9 min-w-0 flex-wrap content-start items-center gap-x-2.5 overflow-hidden group" aria-label="Ridgeloom home">
-            <span className="flex shrink-0 items-center justify-center w-9 h-9 rounded-xl bg-primary text-primary-foreground font-display text-lg shadow-sm transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:rotate-[-8deg]">
-              R
-            </span>
-            <span className="text-xl leading-9 font-semibold tracking-tight text-foreground transition-all duration-300 group-hover:text-primary">
-              Ridgeloom
+            <BrandMark className="h-9 transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:-translate-y-0.5" />
+            <span className="font-brand text-[1.4rem] leading-9 text-foreground transition-colors duration-300 group-hover:text-primary">
+              ridgeloom
             </span>
           </Link>
 
@@ -274,10 +273,8 @@ const WebHeader = () => {
             <SheetContent side="right" className="w-80 bg-background" id="mobile-menu" aria-label="Main navigation">
               <div className="flex flex-col space-y-6 pt-6">
                 <Link to="/" className="flex items-center gap-2.5" onClick={() => setIsMenuOpen(false)}>
-                  <span className="flex items-center justify-center w-8 h-8 rounded-xl bg-primary text-primary-foreground font-display text-base">
-                    R
-                  </span>
-                  <span className="text-lg font-semibold tracking-tight text-foreground">Ridgeloom</span>
+                  <BrandMark className="h-8" />
+                  <span className="font-brand text-xl text-foreground">ridgeloom</span>
                 </Link>
 
                 <nav className="flex flex-col space-y-1">

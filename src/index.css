@@ -227,6 +227,13 @@
   .font-display {
     font-feature-settings: 'liga' 1, 'kern' 1;
   }
+
+  /* The "ridgeloom" wordmark next to the logo (Merriweather Black, lowercase). */
+  .font-brand {
+    font-weight: 900;
+    letter-spacing: -0.015em;
+    line-height: 1;
+  }
 }
 
 /* ─── Component Utilities ─── */
