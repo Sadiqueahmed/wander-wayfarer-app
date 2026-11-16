@@ -1000,6 +1000,10 @@ The website is for planning, discovery, stays and community; the app is the ridi
   - **Kept as is:** external links. The app already hands them to the system, which is what sends navigation to the Google Maps app.
   - Checked on the Galaxy A55 (debug build): welcome, app bar with back arrow and titles, the back button staying in the app, the Ride tab, and no footer. Not yet checked: the account sheet, exit on Home, and light mode.
   - **Found:** the website header logo still shows "T" from TripWeave (the app shows "R"). Left for the logo task.
+  - **Footer copy, 2026-11-16** (the owner asked for this fix).
+    - **Newsletter:** "Weekly travel tips & exclusive deals" promised a weekly email and deals that don't exist. It now says "New routes, stays and festival dates in the Northeast, now and then. No spam."
+    - **Brand line:** "…with AI-powered trip planning" is now "A riding companion for Northeast India: plan the route, find a homestay, and ride with your group."
+    - **Messages:** "You're on the list" / "You're already on the list" / "Couldn't add you".
 - [ ] **→ M3 Play Store**
 
 ## Phase 12 — Later
