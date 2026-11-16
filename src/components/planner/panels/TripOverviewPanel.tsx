@@ -1,4 +1,5 @@
 import { Mountain, MapPin, Route, Clock, Fuel, Navigation } from "lucide-react";
+import { hoursMinutes } from '@/lib/planner/ridingTime';
 import type { Waypoint, RouteData } from "@/types";
 
 interface TripOverviewPanelProps {
@@ -98,7 +99,7 @@ export default function TripOverviewPanel({
               <div>
                 <div className="text-[11px] text-muted-foreground uppercase tracking-wider mb-0.5">Travel Time</div>
                 <div className="text-sm font-bold tabular-nums">
-                  {adjustedDuration ? `${Math.floor(adjustedDuration / 60)}h ${Math.floor(adjustedDuration % 60)}m` : '—'}
+                  {adjustedDuration ? hoursMinutes(adjustedDuration) : '—'}
                 </div>
               </div>
               {isHillRoute && adjustedDuration && (
