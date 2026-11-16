@@ -107,10 +107,10 @@ const PostCard = ({ post, defaultShowComments = false }: PostCardProps) => {
   return (
     <Card ref={cardRef} className={`overflow-hidden hover:shadow-lg transition-shadow ${isTripInvite ? "border-primary/20" : ""}`}>
       <CardHeader className="pb-3">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5 sm:gap-3">
           <Link to={`/user/${post.user_id}`} className="flex-shrink-0">
             <div className="relative">
-              <Avatar className="h-12 w-12 ring-2 ring-transparent hover:ring-primary/30 transition-all cursor-pointer">
+              <Avatar className="h-10 w-10 ring-2 sm:h-12 sm:w-12 ring-transparent hover:ring-primary/30 transition-all cursor-pointer">
                 <AvatarImage src={post.profiles?.avatar_url || getDefaultAvatar({ name: authorName })} />
                 <AvatarFallback className="bg-primary/10 text-primary">{initials}</AvatarFallback>
               </Avatar>
@@ -122,7 +122,7 @@ const PostCard = ({ post, defaultShowComments = false }: PostCardProps) => {
           </Link>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-1.5 flex-wrap">
-              <Link to={`/user/${post.user_id}`} className="font-semibold hover:text-primary transition-colors">
+              <Link to={`/user/${post.user_id}`} className="-my-2 inline-flex min-h-10 items-center font-semibold transition-colors hover:text-primary sm:my-0 sm:min-h-0">
                 {authorName}
               </Link>
               {isVerified && (
@@ -132,7 +132,7 @@ const PostCard = ({ post, defaultShowComments = false }: PostCardProps) => {
                 <Button
                   variant="ghost"
                   size="sm"
-                  className={`h-6 px-2 text-xs gap-1 ${following ? "text-muted-foreground" : "text-primary"}`}
+                  className={`-my-2 h-10 gap-1 px-2 text-xs sm:my-0 sm:h-6 ${following ? "text-muted-foreground" : "text-primary"}`}
                   onClick={() => {
                     toggleFollow.mutate({ targetUserId: post.user_id, isFollowing: following });
                     setFollowing(!following);
@@ -169,6 +169,9 @@ const PostCard = ({ post, defaultShowComments = false }: PostCardProps) => {
           <Button
             variant="ghost"
             size="sm"
+            className="w-10 px-0 sm:w-auto sm:px-3"
+            aria-label={post.user_has_bookmarked ? "Remove bookmark" : "Bookmark this post"}
+            aria-pressed={post.user_has_bookmarked}
             onClick={() => toggleBookmark.mutate({ postId: post.id, bookmarked: post.user_has_bookmarked })}
           >
             <Bookmark className={`h-4 w-4 ${post.user_has_bookmarked ? "fill-primary text-primary" : ""}`} />
@@ -183,7 +186,7 @@ const PostCard = ({ post, defaultShowComments = false }: PostCardProps) => {
           <Button
             variant="ghost"
             size="sm"
-            className="text-xs text-muted-foreground hover:text-primary gap-1 h-7 px-2"
+            className="text-xs text-muted-foreground hover:text-primary -ml-2 gap-1 px-2 sm:ml-0 sm:h-7"
             disabled={translating}
             onClick={async () => {
               if (translatedText) {
@@ -215,7 +218,7 @@ const PostCard = ({ post, defaultShowComments = false }: PostCardProps) => {
             <Button
               variant="ghost"
               size="sm"
-              className="text-[11px] h-6 px-1.5 text-muted-foreground"
+              className="px-1.5 text-[11px] text-muted-foreground sm:h-6"
               onClick={() => setTargetLang(targetLang === "en" ? "as" : "en")}
             >
               <Languages className="h-3 w-3 mr-1" aria-hidden="true" />{targetLang === "en" ? "Show in Assamese" : "Show in English"}
