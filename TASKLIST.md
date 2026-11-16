@@ -1009,6 +1009,10 @@ The website is for planning, discovery, stays and community; the app is the ridi
     - **Header:** "Sign in to plan your perfect Indian adventure" under a globe icon is now the "R" mark with "Welcome back. Sign in to save your trips, ride with your group and send SOS."
     - **Website side panel:** it claimed "Permits handled: ILP applications processed the day you book", which isn't true; we point to the official portals. It also mentioned "AI-powered itineraries" and "local guides". It now lists what Ridgeloom does: plan the ride, know your permits, ride together.
     - **Labels:** "Sign in" / "Sign up" in sentence case throughout, including the toasts. "Your name" replaces "Full Name", with a local example name.
+  - **One profile icon, 2026-11-16** (the owner: "there are two profile icons"). The app bar's right-hand button opened the "more" sheet but showed a person icon, the same as the "Me" tab.
+    - The button is now a menu icon labelled "More"; the sheet is unchanged.
+    - "Me" is the one profile entry. Signed in, it shows your photo or initial.
+    - Both read one cached query (`useMyProfile`), and it refreshes when you change your photo or name.
 - [ ] **→ M3 Play Store**
 
 ## Phase 12 — Later

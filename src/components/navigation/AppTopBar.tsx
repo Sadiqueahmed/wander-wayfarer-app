@@ -1,6 +1,7 @@
 /**
  * The Android app's top bar (P11.7), in place of the website header.
- * Tab screens: the title, then SOS, search, notifications and your account.
+ * Tab screens: the title, then SOS, search, notifications and More (a menu
+ * icon, not a profile: "Me" in the bottom tabs is the one profile entry).
  * Other screens: a back arrow and the title. No logo strip, hover effects or
  * hamburger; everything the website menu and footer held lives in the account sheet.
  */
@@ -17,18 +18,18 @@ import {
   Info,
   LayoutDashboard,
   LogOut,
+  Menu,
   Route,
   Search,
   ShieldCheck,
-  UserCircle,
   type LucideIcon,
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { supabase } from "@/integrations/supabase/client";
+import { useMyProfile } from "@/hooks/useMyProfile";
 import { forgetPush } from "@/lib/native/push";
-import { useAuth } from "@/hooks/useAuth";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { useNotificationsLive } from "@/hooks/useNotifications";
 import { appTitle, isAppTabRoot } from "@/config/navigation";
@@ -75,32 +76,15 @@ function Row({ to, label, icon: Icon, onGo }: { to: string; label: string; icon?
 const AppTopBar = () => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const { user } = useAuth();
+  const { user, profile, initial } = useMyProfile();
   const { isAdmin } = useIsAdmin();
   useNotificationsLive();
   const docTitle = useDocumentTitle();
   const [searchOpen, setSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [profile, setProfile] = useState<{ full_name?: string | null; avatar_url?: string | null } | null>(null);
 
   const root = isAppTabRoot(pathname);
   const title = appTitle(pathname, docTitle);
-
-  useEffect(() => {
-    if (!user) return setProfile(null);
-    let cancelled = false;
-    supabase
-      .from("profiles")
-      .select("full_name, avatar_url")
-      .eq("user_id", user.id)
-      .maybeSingle()
-      .then(({ data }) => {
-        if (!cancelled && data) setProfile(data);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [user]);
 
   const goBack = () => (historyIndex() > 0 ? navigate(-1) : navigate(parentOf(pathname), { replace: true }));
   const close = () => setMenuOpen(false);
@@ -112,8 +96,6 @@ const AppTopBar = () => {
     toast("Signed out");
     navigate("/", { replace: true });
   };
-
-  const initial = (profile?.full_name || user?.email || "?").charAt(0).toUpperCase();
 
   return (
     <header className="fixed inset-x-0 top-0 z-50 border-b border-border/60 bg-background">
@@ -163,17 +145,10 @@ const AppTopBar = () => {
               type="button"
               onClick={() => setMenuOpen(true)}
               className="flex h-11 w-11 items-center justify-center rounded-full active:bg-muted"
-              aria-label="Account and more"
+              aria-label="More"
               aria-expanded={menuOpen}
             >
-              {user ? (
-                <Avatar className="h-8 w-8 ring-2 ring-primary/20">
-                  <AvatarImage src={profile?.avatar_url ?? undefined} alt="" />
-                  <AvatarFallback className="bg-primary/15 text-xs font-semibold text-primary">{initial}</AvatarFallback>
-                </Avatar>
-              ) : (
-                <UserCircle className="h-6 w-6 text-foreground" aria-hidden="true" />
-              )}
+              <Menu className="h-6 w-6 text-foreground" aria-hidden="true" />
             </button>
           )}
         </div>
@@ -181,7 +156,7 @@ const AppTopBar = () => {
 
       <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
         <SheetContent side="right" className="flex w-[85vw] max-w-sm flex-col overflow-y-auto bg-background p-4 pt-8">
-          <SheetTitle className="sr-only">Account and more</SheetTitle>
+          <SheetTitle className="sr-only">More</SheetTitle>
           <SheetDescription className="sr-only">Your profile, more of Ridgeloom, theme, and legal pages</SheetDescription>
 
           {user ? (
