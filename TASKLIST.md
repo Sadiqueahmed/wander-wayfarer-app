@@ -300,7 +300,7 @@
   - **Honest heights:** every height comes from the route's terrain data, never from the gazetteer's rounded altitudes.
   - **Gates:** road gates only. Dimapur's railway station and airport counters are left out, gates within 5 km of each other count as one, and names are shortened ("Khatkhati Gate").
   - **Code:** `lib/route-intel/landmarks.ts` (14 tests) and `ElevationProfile.tsx` (a `marks` prop; without it the chart is unchanged).
-  - **Checked:** Guwahati → Tawang shows the Bhalukpong gate, Bomdila, Sela Pass and 84 km with no fuel from km 385. Dimapur → Kohima shows 3 gates. Guwahati → Shillong is unchanged. 384 and 1280 px, with no errors and no sideways scroll. The app is reinstalled on the A55, but it isn't checked on the phone yet (the phone was in use).
+  - **Checked:** Guwahati → Tawang shows the Bhalukpong gate, Bomdila, Sela Pass and 84 km with no fuel from km 385. Dimapur → Kohima shows 3 gates. Guwahati → Shillong is unchanged. 384 and 1280 px, with no errors and no sideways scroll. **App on the A55:** the same Tawang profile, with no errors. Found there: "max 3,823 m" ran over the "D3" day marker. A day marker under the peak label now drops to the bottom of the chart.
   - **Noticed, not fixed:** Mapbox's route may use the Sela Tunnel, while the terrain data reads the ground above it. So the highest point can sit near the pass rather than on the tunnel's real height. This is unchanged from before.
 - [ ] **→ M1 Honest Beta:** invite 20–50 real riders and hosts and collect feedback.
 

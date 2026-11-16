@@ -101,6 +101,18 @@ export default function ElevationProfile({ profile, days, marks }: Props) {
   const hoverGate = gates.find((g) => near(g.alongKm));
   const hoverDry = hp ? noFuel.find((b) => hp.alongKm >= b.fromKm && hp.alongKm <= b.toKm) : null;
   const shift = (p: number) => (p > 85 ? "translateX(calc(-100% + 4px))" : p < 12 ? "translateX(-4px)" : "translateX(-50%)");
+  // A day marker that would sit under the peak's "max …" label moves to the bottom of the chart.
+  const peakLabel = (() => {
+    const w = `max ${fmtM(peak.elevM)}`.length * 6.8;
+    const px = (peakPct / 100) * widthPx;
+    const [from, to] = peakPct > 80 ? [px - w - 6, px] : peakPct < 15 ? [px + 6, px + w + 6] : [px - w / 2, px + w / 2];
+    return { from, to, high: y(peak.elevM) - 16 < PAD.t + 14 };
+  })();
+  const dayLabelTop = (km: number) => {
+    const from = (pct(km) / 100) * widthPx + 3;
+    const clash = widthPx > 0 && peakLabel.high && from < peakLabel.to && from + 20 > peakLabel.from;
+    return clash ? y(0) - 14 : PAD.t + 2;
+  };
   const toneOf = (b: { tone: string }) => (b.tone === "serious" ? SERIOUS : WARNING);
   const band = (tone: string) => ({ background: `color-mix(in srgb, ${tone} 28%, transparent)`, borderLeft: `2px solid ${tone}` });
 
@@ -154,7 +166,7 @@ export default function ElevationProfile({ profile, days, marks }: Props) {
         {fmtM(yMax)}
       </span>
       {days.slice(0, -1).map((d) => (
-        <span key={d.index} className={labelCls} style={{ left: `calc(${pct(d.endKm)}% + 3px)`, top: PAD.t + 2, color: MUTED }}>
+        <span key={d.index} className={labelCls} style={{ left: `calc(${pct(d.endKm)}% + 3px)`, top: dayLabelTop(d.endKm), color: MUTED }}>
           D{d.index + 2}
         </span>
       ))}
