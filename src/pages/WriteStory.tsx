@@ -48,7 +48,7 @@ const MAX_DIARY_PHOTOS = 8;
 
 const chip = (on: boolean) =>
   cn(
-    "h-9 rounded-full border px-3.5 text-sm font-medium transition-colors",
+    "h-10 rounded-full border px-3.5 text-sm font-medium transition-colors sm:h-9",
     on ? "border-secondary bg-secondary text-secondary-foreground" : "border-border bg-card hover:border-foreground/30",
   );
 
@@ -383,7 +383,7 @@ const WriteStory = () => {
                     type="button"
                     aria-pressed={tab === t}
                     onClick={() => setTab(t)}
-                    className={cn("rounded-md px-3 py-1.5 text-sm font-medium capitalize", tab === t ? "bg-card text-foreground shadow-sm" : "text-muted-foreground")}
+                    className={cn("min-h-10 rounded-md px-3 py-1.5 text-sm font-medium capitalize sm:min-h-0", tab === t ? "bg-card text-foreground shadow-sm" : "text-muted-foreground")}
                   >
                     {t}
                   </button>

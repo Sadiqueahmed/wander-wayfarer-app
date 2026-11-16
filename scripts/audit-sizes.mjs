@@ -35,8 +35,13 @@ const PUBLIC = [
   "/stays/cedar-homestay-2e8cb29b-e893-5d01-9001-7a63a3aeef81", "/plan", "/road", "/community",
   "/community?tab=clubs", "/community?tab=stories", "/community/post/b40b7792-0cc8-4b3d-bfbb-4774314a66c3",
   "/guides", "/festivals", "/cultures", "/permits", "/northeast", "/about", "/auth", "/privacy", "/offline",
+  "/auth?mode=signup", "/reset-password", "/welcome", "/road/ride",
 ];
-const SIGNED_IN = ["/#signed-in", "/me", "/me?tab=saved", "/saved?tab=stays", "/notifications", "/messages", "/host"];
+const SIGNED_IN = [
+  "/#signed-in", "/me", "/me?tab=saved", "/me?tab=settings", "/saved?tab=stays", "/notifications", "/messages", "/host",
+  // Forms (P5.9 step 6)
+  "/explore/add", "/road/help/add", "/stories/write",
+];
 const ROUTES = arg("routes", null)?.split(",") ?? [...PUBLIC, ...SIGNED_IN];
 
 const HEIGHT = (w) => (w < 600 ? 800 : w < 1024 ? 1024 : 900);
@@ -59,15 +64,19 @@ function measure(EXAMPLES) {
     .filter(visible)
     .filter((el) => !(el.tagName === "A" && getComputedStyle(el).display === "inline" && el.closest("p, li")))
     // Mapbox's attribution and logo are its required credit, not controls we size.
-    .filter((el) => !el.matches(".mapboxgl-ctrl-attrib-button, .mapboxgl-ctrl-logo"));
+    .filter((el) => !el.matches(".mapboxgl-ctrl-attrib-button, .mapboxgl-ctrl-logo"))
+    // Hidden form mirrors (Radix renders a native select / input for forms); people tap the visible control.
+    .filter((el) => !el.closest("[aria-hidden=true]"));
   // A link stretched over its card (::after inset 0) is as big as the card.
   const hitRect = (el) => {
     const after = getComputedStyle(el, "::after");
     const card = after.position === "absolute" && el.closest("article");
     const r = (card || el).getBoundingClientRect();
-    // Switches draw 24 px but carry an invisible 40 px tap area (::before, ui/switch.tsx).
-    if (el.getAttribute("role") === "switch" && getComputedStyle(el, "::before").position === "absolute") {
-      return { width: r.width + 8, height: r.height + 20 };
+    // Switches and checkboxes draw small but carry an invisible tap area (::before with negative insets).
+    const before = getComputedStyle(el, "::before");
+    if (before.position === "absolute" && before.content !== "none") {
+      const out = (v) => Math.max(0, -parseFloat(v) || 0);
+      return { width: r.width + out(before.left) + out(before.right), height: r.height + out(before.top) + out(before.bottom) };
     }
     return r;
   };
@@ -85,6 +94,14 @@ function measure(EXAMPLES) {
     if (size < 11 && !el.closest(".mapboxgl-map, .sr-only")) tinyText.push(`${label(el)} (${size}px)`);
   }
 
+  // Text inputs under 16 px make iPhones zoom in on focus (docs/sizing.md).
+  const smallInputs = W < 640
+    ? [...document.querySelectorAll("input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]), textarea, select")]
+        .filter(visible)
+        .filter((el) => !el.closest("[aria-hidden=true]") && parseFloat(getComputedStyle(el).fontSize) < 16)
+        .map((el) => `${label(el)} (${getComputedStyle(el).fontSize})`)
+    : [];
+
   const header = document.querySelector("header");
   const headerBottom = header ? header.getBoundingClientRect().bottom + scrollY : 0;
   const firstCard = [...document.querySelectorAll("main article, article, [data-card]")].find(visible);
@@ -99,6 +116,8 @@ function measure(EXAMPLES) {
     smallExamples: [...new Set(small)].slice(0, EXAMPLES),
     tinyText: tinyText.length,
     tinyExamples: [...new Set(tinyText)].slice(0, 4),
+    smallInputs: smallInputs.length,
+    smallInputExamples: smallInputs.slice(0, 4),
     beforeContent,
     cards: cards.length,
     biggestCard: biggestCard ? `${Math.round(biggestCard.width)}×${Math.round(biggestCard.height)}` : null,
@@ -155,10 +174,10 @@ async function main() {
 
   writeFileSync(join(OUT, "report.json"), JSON.stringify(rows, null, 2));
   const md = [
-    "| route | width | sideways | small targets | tiny text | px before first card | biggest card | cards > ½ screen | errors |",
-    "|---|---|---|---|---|---|---|---|---|",
+    "| route | width | sideways | small targets | tiny text | inputs < 16 px | px before first card | biggest card | cards > ½ screen | errors |",
+    "|---|---|---|---|---|---|---|---|---|---|",
     ...rows.map((r) =>
-      `| ${r.route} | ${r.width} | ${r.sideways ? "YES" : ""} | ${r.smallTargets || ""} | ${r.tinyText || ""} | ${r.beforeContent ?? ""} | ${r.biggestCard ?? ""} | ${r.tallCards || ""} | ${r.errors?.length || ""} |`,
+      `| ${r.route} | ${r.width} | ${r.sideways ? "YES" : ""} | ${r.smallTargets || ""} | ${r.tinyText || ""} | ${r.smallInputs || ""} | ${r.beforeContent ?? ""} | ${r.biggestCard ?? ""} | ${r.tallCards || ""} | ${r.errors?.length || ""} |`,
     ),
   ].join("\n");
   writeFileSync(join(OUT, "report.md"), md + "\n");
