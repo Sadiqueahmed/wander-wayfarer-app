@@ -114,6 +114,13 @@ export function dialDigits(phone: string | null | undefined): string | null {
 export const placeLine = (s: Pick<Stay, "village" | "state">): string =>
   s.village && s.village !== s.state ? `${s.village}, ${s.state}` : s.state;
 
+/** The header's location line: the full address when there is one, with the state added only if it isn't in it. */
+export function addressLine(s: Pick<Stay, "address" | "village" | "state">): string {
+  const a = s.address?.trim();
+  if (!a || a === s.village) return placeLine(s);
+  return a.toLowerCase().includes(s.state.toLowerCase()) ? a : `${a}, ${s.state}`;
+}
+
 /** Only https links are shown (the DB enforces it too). */
 export function safeWebsite(url: string | null | undefined): string | null {
   if (!url) return null;
