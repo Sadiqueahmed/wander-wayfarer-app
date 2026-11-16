@@ -116,6 +116,10 @@ export function rowsToStays(values, villageFix = {}) {
     const state = STATES.find((s) => s.toLowerCase() === get(r, "state").toLowerCase());
     const tel = phone(get(r, "phone"));
     const ok = yesNo(get(r, "ok")) === true;
+    if (/hotel|resort/i.test(get(r, "type")) || /^hotel\b/i.test(name)) {
+      skipped.push({ name, why: "hotel/resort: Ridgeloom lists homestays, guesthouses and camps only" });
+      continue;
+    }
     const missing = [!type && "type", !state && "state", !tel && "phone", !ok && "Called and OK = Yes"].filter(Boolean);
     if (missing.length) {
       skipped.push({ name, why: `needs ${missing.join(", ")}` });
