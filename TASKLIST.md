@@ -870,6 +870,10 @@ The website is for planning, discovery, stays and community; the app is the ridi
   - **Kept as is:** external links. The app already hands them to the system, which is what sends navigation to the Google Maps app.
   - Checked on the Galaxy A55 (debug build): welcome, app bar with back arrow and titles, the back button staying in the app, the Ride tab, and no footer. Not yet checked: the account sheet, exit on Home, and light mode.
   - **Found:** the website header logo still shows "T" from TripWeave (the app shows "R"). Left for the logo task.
+  - **One profile icon, 2026-11-16** (the owner: "there are two profile icons"). The app bar's right-hand button opened the "more" sheet but showed a person icon, the same as the "Me" tab.
+    - The button is now a menu icon labelled "More"; the sheet is unchanged.
+    - "Me" is the one profile entry. Signed in, it shows your photo or initial.
+    - Both read one cached query (`useMyProfile`), and it refreshes when you change your photo or name.
 - [ ] **→ M3 Play Store**
 
 ## Phase 12 — Later

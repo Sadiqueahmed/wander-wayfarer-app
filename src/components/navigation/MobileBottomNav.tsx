@@ -8,6 +8,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { APP_TABS, MOBILE_TABS, isNavActive } from "@/config/navigation";
 import { isNative } from "@/lib/native/platform";
 import { cn } from "@/lib/utils";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useMyProfile } from "@/hooks/useMyProfile";
 
 const HIDDEN_ROUTES = ["/auth", "/reset-password", "/welcome"];
 const FULL_SCREEN_PREFIXES = ["/plan", "/road/ride", "/ride/join", "/watch/"];
@@ -24,6 +26,7 @@ export const MobileBottomNav = () => {
   const { pathname } = useLocation();
   const hidden = HIDDEN_ROUTES.includes(pathname) || FULL_SCREEN_PREFIXES.some((p) => pathname.startsWith(p));
   const activeKey = TABS.find((t) => isNavActive(t, pathname))?.href;
+  const { user, profile, initial } = useMyProfile();
 
   return (
     <>
@@ -61,7 +64,15 @@ export const MobileBottomNav = () => {
                           aria-hidden="true"
                         />
                       )}
-                      <Icon className="h-[22px] w-[22px]" strokeWidth={active ? 2.2 : 1.8} aria-hidden="true" />
+                      {tab.href === "/me" && user ? (
+                        // Signed in, "Me" shows your photo: the app's one profile entry.
+                        <Avatar className={cn("h-[22px] w-[22px] ring-2", active ? "ring-primary" : "ring-transparent")} aria-hidden="true">
+                          <AvatarImage src={profile?.avatar_url ?? undefined} alt="" />
+                          <AvatarFallback className="bg-primary/15 text-[11px] font-semibold text-primary">{initial}</AvatarFallback>
+                        </Avatar>
+                      ) : (
+                        <Icon className="h-[22px] w-[22px]" strokeWidth={active ? 2.2 : 1.8} aria-hidden="true" />
+                      )}
                       <span className="text-[11px] font-semibold leading-tight">{tab.label}</span>
                     </Link>
                   </li>

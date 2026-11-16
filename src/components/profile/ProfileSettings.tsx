@@ -100,6 +100,7 @@ const ProfileSettings = ({ user, profile, onProfileUpdate }: ProfileSettingsProp
       setAvatarPreview(null);
       onProfileUpdate();
       // Refresh any feed/list that embeds this user's name or avatar
+      queryClient.invalidateQueries({ queryKey: ["my-profile"] });
       queryClient.invalidateQueries({ queryKey: ["community-posts"] });
       queryClient.invalidateQueries({ queryKey: ["post-comments"] });
       queryClient.invalidateQueries({ queryKey: ["community-photos"] });

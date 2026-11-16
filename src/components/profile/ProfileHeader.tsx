@@ -96,6 +96,7 @@ const ProfileHeader = ({ user, profile, trips, diaryCount, onProfileUpdate }: Pr
       toast({ title: `${isAvatar ? "Avatar" : "Banner"} updated!` });
       onProfileUpdate?.();
       // Refresh feeds that embed this user's avatar/name
+      queryClient.invalidateQueries({ queryKey: ["my-profile"] });
       queryClient.invalidateQueries({ queryKey: ["community-posts"] });
       queryClient.invalidateQueries({ queryKey: ["post-comments"] });
       queryClient.invalidateQueries({ queryKey: ["community-photos"] });
