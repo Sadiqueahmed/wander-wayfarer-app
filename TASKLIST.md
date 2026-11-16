@@ -408,6 +408,34 @@
     - **Missing details (agreed):** a phone stays required. Price, facts and pins already fall back to "Ask host", "Not reported yet" and "not on the map yet".
     - **Fixed on phones:** the page grid's one column grew to fit the row and pushed the page wider than the screen. It's pinned to the screen width now.
     - Checked: the website at 1280 and 375 with the live data (Arunachal 35, Nagaland 1). See all, Back, search, dragging the map, Show by state; no sideways scroll, no page errors. The app wasn't reinstalled: the phone wasn't connected.
+  - **Save stays, and a map popup card: done 2026-11-15** (the owner's idea, from Google Maps' popup with Directions and Save).
+    - **Save:** a bookmark on every stay card (top-right of the photo; "Verified" moved beside the type), in the map popup, and on the listing page (stays only, not rentals).
+      - Signed in, the bookmark updates at once and rolls back if the server refuses. Signed out, it goes to sign-in and comes back.
+      - The person's saved stays are in `/me` → Saved ("Saved stays", the first 3) and in `/saved?tab=stays`. Plain `/saved` still opens posts.
+    - **Table `saved_items`** (migration `20261126120000_saved_items.sql`, applied to production). It has columns for user, kind (`stay` or `place`) and item id, with one row per item.
+      - Only the owner can read, add or remove a save. Signed-out users can't touch it; the live API answers "permission denied".
+      - Saves are removed when the account is deleted, and they're part of "Download my data".
+      - Tested on PGlite: 13 checks (own rows only, no saving as someone else, no duplicates, bad kind, anon, account deletion, safe to rerun).
+    - **Map popup** (`StayPopupCard`): photo band, type, name, place, price or "Ask host", Save, **Plan route** (the planner with the stay as destination, same link as the listing) and View. It's rendered by React into the Mapbox popup, so host-entered text is escaped.
+    - **Fixed:** the fixed header covered the `/saved` page title on phones.
+    - Checked in a browser with a mocked signed-in session: saving from a card (the card doesn't open), the popup and the listing; `/saved` tabs; `/me`; unsave; signed-out → sign-in; Plan route opens `/plan`; 375 px with no sideways scroll; no page errors.
+    - **App (Galaxy A55), 2026-11-15:** installed with #75–#77 and checked by driving the app's WebView.
+      - Correction: earlier notes said the phone wasn't connected. It was; plain `adb` isn't on the PATH (use `~/Library/Android/sdk/platform-tools/adb`).
+      - Works: the rows per state (a sideways swipe snaps one card and doesn't scroll the page); "See all" and then the Android back button returns to the rows; the map shows the new pins.
+      - **Found and fixed on the phone:** the pin popup opened off the map's left edge, and the floating List button covered "View". On phones and tablets, the stay's card now sits across the top of the map with a close button (as in map apps). A tap on empty map closes it. Desktop keeps the bubble beside the pin, now drawn before Mapbox places it so it picks the right side.
+      - **Found and fixed:** cards in a row stretched to the tallest one, so a long name (Zewa Cottage's) left a big gap in the others. Card titles are now at most 2 lines; the full name is on the listing.
+      - Plan route from the card opens the planner as "Trip to Shergaon…" with the stay as the end point.
+      - **Rechecked on the phone with the fixed build** (real taps):
+        - The top-of-map card fits, and nothing covers it.
+        - Plan route calculated "Trip to Kigwema, Nagaland" (355 km) from the phone's location.
+        - Android back returns to the Stays map.
+        - The gap in the rows is down to what 2-line names need.
+        - Save while signed out opens sign-in with the way back to /stays.
+      - Still not checked on the phone: saving while signed in (the app isn't signed in; it was checked on the website with a mocked session).
+      - **Seen, not fixed (separate tasks):**
+        - The planner showed two different times for the same route: "10h 16m" in the route toast and "15h 24m" in the trip summary.
+        - The sign-in screen still says "plan your perfect Indian adventure" under a globe icon.
+    - **Next (not started):** Save on Explore places and place pages (same table, `kind = 'place'`), and "your saved stays on this route" in the planner.
 
 ## Phase 6 — Community
 - [x] **P6.1 Community tabs:** Feed · Rides & Trips · Clubs · Stories. Done 2026-11-09.

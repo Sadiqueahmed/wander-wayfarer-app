@@ -567,6 +567,8 @@
     color: hsl(var(--card-foreground));
   }
   .mapboxgl-popup-close-button { color: hsl(var(--muted-foreground)); }
+  /* The stays card popup brings its own padding and photo edge. */
+  .stay-popup .mapboxgl-popup-content { padding: 0 !important; overflow: hidden; }
   .mapboxgl-popup-anchor-top .mapboxgl-popup-tip, .mapboxgl-popup-anchor-top-left .mapboxgl-popup-tip, .mapboxgl-popup-anchor-top-right .mapboxgl-popup-tip { border-bottom-color: hsl(var(--card)) !important; }
   .mapboxgl-popup-anchor-bottom .mapboxgl-popup-tip, .mapboxgl-popup-anchor-bottom-left .mapboxgl-popup-tip, .mapboxgl-popup-anchor-bottom-right .mapboxgl-popup-tip { border-top-color: hsl(var(--card)) !important; }
   .mapboxgl-popup-anchor-left .mapboxgl-popup-tip { border-right-color: hsl(var(--card)) !important; }

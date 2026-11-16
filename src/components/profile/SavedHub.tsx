@@ -1,13 +1,16 @@
 /**
- * The Saved section on /me (P8.1): a short look at saved posts and trips
- * saved to this device, each with a link to its full page (/saved, /offline).
+ * The Saved section on /me (P8.1): a short look at saved stays, saved posts
+ * and trips saved to this device, each with a link to its full page
+ * (/saved?tab=stays, /saved, /offline).
  */
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { Bookmark, ChevronRight, WifiOff } from "lucide-react";
+import { Bookmark, BookmarkCheck, ChevronRight, WifiOff } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Skeleton } from "@/components/ui/skeleton";
 import { listPacks } from "@/lib/offline/store";
+import { useSavedStays } from "@/hooks/useSaved";
+import { listingPath, placeLine } from "@/lib/listings/stays";
 
 const PREVIEW = 3;
 
@@ -73,9 +76,32 @@ function Empty({ children }: { children: React.ReactNode }) {
 const SavedHub = ({ userId }: { userId: string }) => {
   const posts = useQuery({ queryKey: ["me-saved-posts", userId], queryFn: () => fetchSavedPosts(userId) });
   const packs = useQuery({ queryKey: ["me-offline-packs"], networkMode: "always", queryFn: listPacks });
+  const saved = useSavedStays();
 
   return (
     <div className="space-y-8">
+      <Block title="Saved stays" icon={BookmarkCheck} seeAll="/saved?tab=stays" total={saved.stays.length}>
+        {saved.isLoading ? (
+          <Skeleton className="h-24 rounded-xl" />
+        ) : !saved.stays.length ? (
+          <Empty>Tap the bookmark on any stay to shortlist it for a ride.</Empty>
+        ) : (
+          <ul className="divide-y overflow-hidden rounded-xl border bg-card">
+            {saved.stays.slice(0, PREVIEW).map((s) => (
+              <li key={s.id}>
+                <Link to={listingPath(s)} className={rowClass}>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium text-foreground">{s.name}</span>
+                    <span className="block truncate text-xs text-muted-foreground">{placeLine(s)}</span>
+                  </span>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Block>
+
       <Block title="Saved posts" icon={Bookmark} seeAll="/saved" total={posts.data?.total}>
         {posts.isLoading ? (
           <Skeleton className="h-24 rounded-xl" />

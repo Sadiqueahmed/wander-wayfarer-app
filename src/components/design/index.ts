@@ -16,3 +16,4 @@ export { default as MapPanel, type MapPanelProps } from "./MapPanel";
 export { default as TrustBadge, type TrustStatus } from "./TrustBadge";
 export { default as CardMedia, type CardImage } from "./CardMedia";
 export { default as VerifiedHostBadge } from "./VerifiedHostBadge";
+export { default as SaveButton } from "./SaveButton";
