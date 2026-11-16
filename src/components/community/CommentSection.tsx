@@ -71,12 +71,12 @@ const CommentNode = ({
               targetId={node.id}
               ownerId={node.user_id}
               ownerName={node.profiles?.full_name}
-              className="h-7 w-7"
+              className="sm:h-7 sm:w-7"
             />
           </div>
           {depth < maxDepth && (
             <button
-              className="mt-1 text-[11px] text-muted-foreground hover:text-foreground inline-flex items-center gap-1"
+              className="-my-1.5 inline-flex min-h-10 items-center gap-1 pr-3 text-xs text-muted-foreground hover:text-foreground sm:my-0 sm:mt-1 sm:min-h-0 sm:text-[11px]"
               onClick={() => setReplyingTo(replyingTo === node.id ? null : node.id)}
             >
               <CornerDownRight className="h-3 w-3" /> Reply
@@ -94,7 +94,7 @@ const CommentNode = ({
                     setReply("");
                   }
                 }}
-                className="flex-1 h-8 text-sm"
+                className="h-10 flex-1 text-base sm:h-8 sm:text-sm"
               />
               <Button
                 size="sm"

@@ -7,12 +7,12 @@ const SourceList = ({ sources, checkedOn, className }: { sources: GuideSource[];
   sources.length === 0 ? null : (
     <div className={className ?? "mt-4 text-sm text-muted-foreground"}>
       <p className="mb-1">Sources, checked {formatCheckedOn(checkedOn)}:</p>
-      <ul className="space-y-1">
+      <ul className="sm:space-y-1">
         {sources.map((s) => (
           <li key={s.url}>
-            <a href={s.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-start gap-1 text-primary hover:underline">
+            <a href={s.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-1 text-primary hover:underline sm:min-h-0 sm:items-start">
               <span>{s.label}</span>
-              <ExternalLink className="mt-1 h-3 w-3 shrink-0" aria-hidden="true" />
+              <ExternalLink className="h-3 w-3 shrink-0 sm:mt-1" aria-hidden="true" />
               <span className="sr-only">(opens in a new tab)</span>
             </a>
           </li>

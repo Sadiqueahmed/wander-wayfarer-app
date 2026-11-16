@@ -147,7 +147,7 @@ const ProfileHeader = ({ user, profile, trips, diaryCount, onProfileUpdate }: Pr
           <Button
             size="sm"
             variant="secondary"
-            className="opacity-0 group-hover:opacity-100 transition-opacity backdrop-blur-sm"
+            className="absolute right-3 top-3 backdrop-blur-sm transition-opacity sm:static sm:opacity-0 sm:group-hover:opacity-100"
             onClick={() => bannerInputRef.current?.click()}
             disabled={uploadingBanner}
           >
@@ -176,7 +176,8 @@ const ProfileHeader = ({ user, profile, trips, diaryCount, onProfileUpdate }: Pr
           <Button
             size="icon"
             variant="secondary"
-            className="absolute bottom-1 right-1 h-8 w-8 rounded-full shadow-md"
+            className="absolute bottom-1 right-1 h-10 w-10 rounded-full shadow-md sm:h-8 sm:w-8"
+            aria-label="Change profile photo"
             onClick={() => avatarInputRef.current?.click()}
             disabled={uploadingAvatar}
           >

@@ -68,7 +68,7 @@ const SosChatThread = ({ sosId, requesterId }: SosChatThreadProps) => {
                     <AvatarImage
                       src={msg.profile?.avatar_url || "/placeholder.svg"}
                     />
-                    <AvatarFallback className="text-[10px]">
+                    <AvatarFallback className="text-[11px]">
                       {(msg.profile?.full_name || "?")[0]?.toUpperCase()}
                     </AvatarFallback>
                   </Avatar>
@@ -81,14 +81,14 @@ const SosChatThread = ({ sosId, requesterId }: SosChatThreadProps) => {
                         : "bg-muted"
                     }`}
                   >
-                    <p className="text-[10px] font-medium opacity-70">
+                    <p className="text-[11px] font-medium opacity-70">
                       {isMe
                         ? "You"
                         : msg.profile?.full_name || "Rider"}
                       {isRequester && !isMe && " (SOS)"}
                     </p>
                     <p className="text-xs">{msg.content}</p>
-                    <p className="text-[9px] opacity-50 mt-0.5">
+                    <p className="text-[11px] opacity-50 mt-0.5">
                       {formatDistanceToNow(new Date(msg.created_at), {
                         addSuffix: true,
                       })}

@@ -29,14 +29,14 @@ const NotificationsBell = ({ className }: { className?: string }) => {
         <button
           type="button"
           className={cn(
-            "relative flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+            "relative flex h-10 w-10 lg:h-9 lg:w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
             className,
           )}
           aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
         >
           <Bell className="h-[18px] w-[18px]" aria-hidden="true" />
           {unread > 0 && (
-            <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold tabular-nums text-primary-foreground">
+            <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-semibold tabular-nums text-primary-foreground">
               {unread > 9 ? "9+" : unread}
             </span>
           )}

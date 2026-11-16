@@ -161,7 +161,7 @@ const Explore = () => {
             actions={
               <Link
                 to={planLink({ to: p.name, lng: p.lngLat?.[0], lat: p.lngLat?.[1] })}
-                className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:border-foreground/30"
+                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-border px-3.5 text-sm font-medium text-foreground hover:border-foreground/30 sm:h-8 sm:px-3 sm:text-xs"
               >
                 <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
                 Plan a trip

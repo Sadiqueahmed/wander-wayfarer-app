@@ -214,7 +214,7 @@ const AssistantWidget: React.FC = () => {
                           <Badge
                             key={`${s.title}-${s.url}`}
                             variant="outline"
-                            className="text-[10px] font-normal cursor-pointer"
+                            className="text-[11px] font-normal cursor-pointer"
                             onClick={() => s.url && go(s.url)}
                           >
                             {s.title}
