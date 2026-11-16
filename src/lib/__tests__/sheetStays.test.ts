@@ -61,6 +61,13 @@ describe("sheet import: fields", () => {
 import { addressLine } from "@/lib/listings/stays";
 
 describe("listing address line", () => {
+  it("skips hotels and resorts, even when called and OK", () => {
+    const row = (name: string, type: string) => [name, type, "Kaliabor", "Assam", "", "8134905555", "", "Yes"];
+    const { stays, skipped } = rowsToStays([HEAD, row("Koliabor Manor", "Resort hotel"), row("Hotel Ningtop", "Homestay")], {});
+    expect(stays).toHaveLength(0);
+    expect(skipped.map((s: { why: string }) => s.why)).toEqual([expect.stringMatching(/hotel\/resort/), expect.stringMatching(/hotel\/resort/)]);
+  });
+
   it("adds the state only when the address doesn't already name it", () => {
     expect(addressLine({ address: "Kipfüzha, Kigwema, Zakhama, Nagaland 797006", village: "Kigwema", state: "Nagaland" })).toBe(
       "Kipfüzha, Kigwema, Zakhama, Nagaland 797006",
