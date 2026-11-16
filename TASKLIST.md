@@ -1005,6 +1005,10 @@ The website is for planning, discovery, stays and community; the app is the ridi
     - **Brand line:** "…with AI-powered trip planning" is now "A riding companion for Northeast India: plan the route, find a homestay, and ride with your group."
     - **Messages:** "You're on the list" / "You're already on the list" / "Couldn't add you".
   - **"R" mark everywhere, 2026-11-16** (the owner asked for this fix). The website header, its menu and the footer drew a "T" from TripWeave. So did every icon: the browser tab, home-screen icons, Android launcher icons, splash screens and Play Store graphics. All of them now use the "R" the app bar already used. `scripts/make-app-icons.cjs` now also writes the website icons and `favicon.ico`. This is still a placeholder until the real logo is picked; then rerun that script.
+  - **Sign-in screen copy, 2026-11-16** (the owner asked for this fix).
+    - **Header:** "Sign in to plan your perfect Indian adventure" under a globe icon is now the "R" mark with "Welcome back. Sign in to save your trips, ride with your group and send SOS."
+    - **Website side panel:** it claimed "Permits handled: ILP applications processed the day you book", which isn't true; we point to the official portals. It also mentioned "AI-powered itineraries" and "local guides". It now lists what Ridgeloom does: plan the ride, know your permits, ride together.
+    - **Labels:** "Sign in" / "Sign up" in sentence case throughout, including the toasts. "Your name" replaces "Full Name", with a local example name.
 - [ ] **→ M3 Play Store**
 
 ## Phase 12 — Later
