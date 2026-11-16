@@ -40,11 +40,11 @@ const WebFooter = () => {
     try {
       const { error } = await supabase.from("newsletter_subscribers" as any).insert({ email: email.trim().toLowerCase() } as any);
       if (error) {
-        if (error.code === "23505") toast({ title: "Already subscribed!" });
+        if (error.code === "23505") toast({ title: "You're already on the list" });
         else throw error;
-      } else toast({ title: "Subscribed!", description: "Welcome to the Ridgeloom newsletter." });
+      } else toast({ title: "You're on the list", description: "We'll email you when there's something worth riding for." });
       setEmail("");
-    } catch { toast({ title: "Something went wrong", variant: "destructive" }); }
+    } catch { toast({ title: "Couldn't add you", description: "Please try again.", variant: "destructive" }); }
     finally { setIsLoading(false); }
   };
 
@@ -70,7 +70,7 @@ const WebFooter = () => {
             </Link>
 
             <p className="text-white/70 text-sm leading-relaxed mb-7 max-w-xs">
-              Discover the incredible beauty of Northeast India with AI-powered trip planning.
+              A riding companion for Northeast India: plan the route, find a homestay, and ride with your group.
             </p>
 
             <div className="space-y-3 text-sm">
@@ -116,7 +116,7 @@ const WebFooter = () => {
             <h4 className="text-[11px] font-semibold tracking-[0.2em] uppercase text-white/60 mb-5">
               Newsletter
             </h4>
-            <p className="text-sm text-white/70 mb-4 leading-relaxed">Weekly travel tips & exclusive deals.</p>
+            <p className="text-sm text-white/70 mb-4 leading-relaxed">New routes, stays and festival dates in the Northeast, now and then. No spam.</p>
             <form onSubmit={handleNewsletterSubmit} className="space-y-2.5">
               <input
                 type="email"
