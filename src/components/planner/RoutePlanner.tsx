@@ -12,8 +12,11 @@ import {
   Navigation,
   Fuel,
   Utensils,
-  Filter
+  Filter,
+  LocateFixed,
+  Loader2
 } from 'lucide-react';
+import { locateErrorMessage, locateOrWhy } from '@/lib/planner/locate';
 import MapPickerModal from './MapPickerModal';
 import PlacesAutocomplete from './PlacesAutocomplete';
 import { isValidCoordinate, isMapboxConfigured } from '@/config/mapbox';
@@ -60,6 +63,7 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
         ]
   );
   const [showMapPicker, setShowMapPicker] = useState(false);
+  const [locatingStart, setLocatingStart] = useState(false);
   /** The stop whose search box is open; a placed stop otherwise shows its name as text. */
   const [editingWaypointId, setEditingWaypointId] = useState<string | null>(null);
   const [activeWaypoint, setActiveWaypoint] = useState<string | null>(null);
@@ -277,6 +281,20 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
   const openMapPicker = (waypointId: string) => {
     setActiveWaypoint(waypointId);
     setShowMapPicker(true);
+  };
+
+  /** Sets the start to where the rider is now. */
+  const useMyLocationAsStart = async () => {
+    setLocatingStart(true);
+    const r = await locateOrWhy();
+    setLocatingStart(false);
+    if ('reason' in r) {
+      toast({ title: "Couldn't find you", description: locateErrorMessage(r.reason), variant: 'destructive' });
+      return;
+    }
+    const { name, lat, lng, address } = r.here;
+    setWaypoints(prev => prev.map(wp => (wp.type === 'start' ? { ...wp, name, address, lat, lng, placeId: undefined } : wp)));
+    setEditingWaypointId(id => (waypoints.find(wp => wp.type === 'start')?.id === id ? null : id));
   };
 
   const handleMapPickerSelect = (lat: number, lng: number, address: string) => {
@@ -641,6 +659,19 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
                           
                           {/* Stacked on phones, so the name keeps the width. */}
                           <div className="flex shrink-0 flex-col items-center gap-1 sm:flex-row">
+                          {waypoint.type === 'start' && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={useMyLocationAsStart}
+                              disabled={locatingStart}
+                              className="h-10 w-10 p-0 sm:h-8 sm:w-8 text-primary hover:text-primary/80 hover:bg-primary/10"
+                              title="Start from my current location"
+                              aria-label="Start from my current location"
+                            >
+                              {locatingStart ? <Loader2 className="h-4 w-4 animate-spin" /> : <LocateFixed className="h-4 w-4" />}
+                            </Button>
+                          )}
                           <Button
                             variant="ghost"
                             size="sm"
@@ -738,6 +769,11 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
             open={showMapPicker}
             onClose={() => setShowMapPicker(false)}
             onSelect={handleMapPickerSelect}
+            target={waypoints.find(wp => wp.id === activeWaypoint)?.type}
+            initialCenter={(() => {
+              const wp = waypoints.find(w => w.id === activeWaypoint);
+              return wp && hasValidCoordinates(wp) ? { lat: wp.lat, lng: wp.lng } : undefined;
+            })()}
         />
       )}
     </div>
