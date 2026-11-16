@@ -9,6 +9,7 @@ import { ListingCard } from "@/components/design";
 import { stayLabel, type Stay } from "@/types/stay";
 import { contactClass, stayFeatures, stayIcon } from "./stayDisplay";
 import { listingPath, placeLine, trustOf } from "@/lib/listings/stays";
+import { cardDescription } from "@/lib/listings/stayRows";
 import { useContactHost } from "@/hooks/useEnquiries";
 
 const StayCard = ({ stay }: { stay: Stay }) => {
@@ -32,7 +33,7 @@ const StayCard = ({ stay }: { stay: Stay }) => {
             ? { name: "ID checked", verified: true }
             : undefined
       }
-      description={stay.description ?? undefined}
+      description={cardDescription(stay.description)}
       to={listingPath(stay)}
       actions={
         phone || whatsapp ? (

@@ -5,8 +5,10 @@
  * ?q=&state=&kind=homestay|camp|guesthouse&has=bike,hotwater,fire,signal&view=map
  * On phones (P5.8): a compact header, one chip row with a Filters sheet, and a floating Map button.
  * Each card opens the listing page (/stays/<name>-<id>).
+ * "All states" with no filters shows a short row per state (StateRows); a state,
+ * search or filter, or moving the desktop map, shows the full list instead.
  */
-import { lazy, Suspense, useCallback, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowRight, Bike, Car, Flame, Home, Info, Plus, SearchX, ShowerHead, SlidersHorizontal, Signal, Tent, X } from "lucide-react";
 import Header from "@/components/Header";
@@ -15,6 +17,7 @@ import SEO from "@/components/SEO";
 import { EmptyState, FilterBar, MapListPill, MapPanel, PageHeader, type FilterOption } from "@/components/design";
 import { Skeleton } from "@/components/ui/skeleton";
 import StayCard from "@/components/stays/StayCard";
+import StateRows from "@/components/stays/StateRows";
 import AddHomestayModal from "@/components/stays/AddHomestayModal";
 import StaysFilterSheet from "@/components/stays/StaysFilterSheet";
 import { chipClass } from "@/components/stays/stayDisplay";
@@ -54,6 +57,8 @@ const Stays = () => {
   const [addOpen, setAddOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [visibleIds, setVisibleIds] = useState<Set<string> | null>(null);
+  // Set when the person pans or zooms the desktop map: the list then follows the map.
+  const [mapMoved, setMapMoved] = useState(false);
 
   const q = params.get("q") ?? "";
   const stateParam = params.get("state");
@@ -114,6 +119,19 @@ const Stays = () => {
   );
 
   const filtersOn = q !== "" || state != null || kind != null || amenities.length > 0;
+  // Rows per state for looking around; the full list once someone is searching or using the map.
+  const grouped = !filtersOn && !(desktop && mapMoved);
+  const filterKey = `${q}|${state}|${kind}|${amenities.join(",")}`;
+  useEffect(() => setMapMoved(false), [filterKey]);
+  const seeAllOf = (s: string) => {
+    // A new history entry, so Back returns to the rows.
+    setParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.set("state", s);
+      return next;
+    });
+    document.getElementById("stays-results")?.scrollIntoView({ block: "start" });
+  };
   // Kind and amenities live in the Filters sheet on phones; this is its badge.
   const sheetFilters = (kind ? 1 : 0) + amenities.length;
   const kindCounts = useMemo(
@@ -171,6 +189,8 @@ const Stays = () => {
         description="We only list stays someone has checked, so this starts empty. Know a family homestay or a campsite on your route? Add it and we'll verify it."
         action={{ label: "Add a homestay", onClick: () => setAddOpen(true) }}
       />
+    ) : grouped && filtered.length > 0 ? (
+      <StateRows stays={filtered} onSeeAll={seeAllOf} />
     ) : shown.length === 0 ? (
       <EmptyState
         icon={SearchX}
@@ -370,14 +390,20 @@ const Stays = () => {
         )}
 
         {show === "stays" ? (
-          <div className="mx-auto grid w-full max-w-6xl gap-6 px-4 pb-24 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:pb-10">
+          <div className="mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)] gap-6 px-4 pb-24 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:pb-10">
             <section aria-labelledby="stays-results" className={cn(view === "map" && "hidden lg:block")}>
               <h2 id="stays-results" className="mb-4 text-sm text-muted-foreground" aria-live="polite">
                 {isLoading && stays.length === 0
                   ? "Loading stays…"
                   : `${filtered.length} ${filtered.length === 1 ? "stay" : "stays"}`}
-                {mappedOutOfView > 0 && ` · ${mappedOutOfView} outside the map view`}
+                {grouped && stateCount > 1 && ` in ${stateCount} states`}
+                {!grouped && mappedOutOfView > 0 && ` · ${mappedOutOfView} outside the map view`}
                 {unmapped > 0 && ` · ${unmapped} not on the map yet`}
+                {!filtersOn && !grouped && (
+                  <button type="button" onClick={() => setMapMoved(false)} className="ml-2 font-semibold text-primary hover:underline">
+                    Show by state
+                  </button>
+                )}
               </h2>
               {list}
               {stays.length > 0 && forHosts}
@@ -387,12 +413,12 @@ const Stays = () => {
               <div className="lg:sticky lg:top-[5.5rem]">
                 {mapShown && (
                   <MapPanel heightClassName="h-[70vh] lg:h-[calc(100vh-7.5rem)]">
-                    <StaysMap stays={filtered} onVisibleChange={setVisibleIds} onOpen={openStay} />
+                    <StaysMap stays={filtered} onVisibleChange={setVisibleIds} onUserMove={() => setMapMoved(true)} onOpen={openStay} />
                   </MapPanel>
                 )}
                 {unmapped > 0 && (
                   <p className="mt-2 text-xs text-muted-foreground">
-                    {unmapped} {unmapped === 1 ? "stay doesn't" : "stays don't"} have a map location yet. {desktop ? "They're at the end of the list." : "They're in the list."}
+                    {unmapped} {unmapped === 1 ? "stay doesn't" : "stays don't"} have a map location yet. {desktop && !grouped ? "They're at the end of the list." : "They're in the list."}
                   </p>
                 )}
               </div>

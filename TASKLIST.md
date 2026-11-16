@@ -400,6 +400,14 @@
     - **Found and fixed:** "Reconnecting… Restoring live updates" popped up over the header on every load, because the live-updates channel errors on its first connect. It now shows only when live updates that were working drop, at most once a minute. **Follow-up:** find out why the first connect errors (live updates may not start until the retry succeeds).
     - Checked: the website at 1280px and at a phone width (headless Chrome, real data), and the app on the Galaxy A55.
     - Part 2 (photos, rows like "Bamboo huts") still waits for real photos.
+  - **Rows per state: done 2026-11-15** (the owner's idea: the "All states" list would get very long as stays from every state come in).
+    - **What changed:** "All states" with no search or filters now shows one section per state, biggest first. Each has its count, a row of up to 6 stays that scrolls sideways, and "See all N", which opens that state's full list. Back returns to the rows.
+    - **Order:** stays with more details come first (photo, then pin, then price). The rest change order once a day, so every host gets a turn near the front and the page doesn't reshuffle on Back or refresh (`lib/listings/stayRows.ts`, tested).
+    - **The full list still shows** when a state, search, kind or "must have" is picked, and when someone pans or zooms the desktop map. "Show by state" goes back to the rows.
+    - **Cards drop the importer's default line**, "Details checked with the host by phone…"; the listing page keeps it. A test checks the importer still writes that same text.
+    - **Missing details (agreed):** a phone stays required. Price, facts and pins already fall back to "Ask host", "Not reported yet" and "not on the map yet".
+    - **Fixed on phones:** the page grid's one column grew to fit the row and pushed the page wider than the screen. It's pinned to the screen width now.
+    - Checked: the website at 1280 and 375 with the live data (Arunachal 35, Nagaland 1). See all, Back, search, dragging the map, Show by state; no sideways scroll, no page errors. The app wasn't reinstalled: the phone wasn't connected.
 
 ## Phase 6 — Community
 - [x] **P6.1 Community tabs:** Feed · Rides & Trips · Clubs · Stories. Done 2026-11-09.

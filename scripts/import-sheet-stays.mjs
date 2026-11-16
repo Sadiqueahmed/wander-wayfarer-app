@@ -30,6 +30,7 @@ const VILLAGE_FIX = {
   "Lopon Homestay Shergaon": "Shergaon",
 };
 
+// Same text as DEFAULT_SHEET_DESCRIPTION in src/lib/listings/stayRows.ts (cards hide it; a test checks they match).
 const DEFAULT_DESCRIPTION = "Details checked with the host by phone (November 2026).";
 
 const [, , input, output, label = "sheet batch"] = process.argv;

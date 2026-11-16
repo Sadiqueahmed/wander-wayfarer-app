@@ -63,11 +63,13 @@ function popupNode(p: StayProps, onOpen: (id: string) => void): HTMLElement {
 interface Props {
   stays: Stay[];
   onVisibleChange: (ids: Set<string>) => void;
+  /** Called when the person pans or zooms the map themselves (not on load or fit). */
+  onUserMove?: () => void;
   /** Called with the stay id when "View stay" is pressed in a popup. */
   onOpen: (id: string) => void;
 }
 
-const StaysMap = ({ stays, onVisibleChange, onOpen }: Props) => {
+const StaysMap = ({ stays, onVisibleChange, onUserMove, onOpen }: Props) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -76,6 +78,8 @@ const StaysMap = ({ stays, onVisibleChange, onOpen }: Props) => {
   onVisibleRef.current = onVisibleChange;
   const onOpenRef = useRef(onOpen);
   onOpenRef.current = onOpen;
+  const onUserMoveRef = useRef(onUserMove);
+  onUserMoveRef.current = onUserMove;
 
   // Init once.
   useEffect(() => {
@@ -203,10 +207,16 @@ const StaysMap = ({ stays, onVisibleChange, onOpen }: Props) => {
       );
       onVisibleRef.current(ids);
     };
+    // Only moves the person made carry an originalEvent (drag, scroll, the +/- buttons).
+    const userMove = (e: { originalEvent?: unknown }) => {
+      if (e.originalEvent) onUserMoveRef.current?.();
+    };
     report();
     map.on("moveend", report);
+    map.on("moveend", userMove);
     return () => {
       map.off("moveend", report);
+      map.off("moveend", userMove);
     };
   }, [stays, loaded]);
 
