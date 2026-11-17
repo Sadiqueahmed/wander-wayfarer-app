@@ -81,6 +81,7 @@ const APP_TITLES: Record<string, string> = {
   "/host": "Host dashboard",
   "/admin": "Review submissions",
   "/about": "About",
+  "/feedback": "Send feedback",
   "/privacy": "Privacy",
   "/terms": "Terms",
   "/guidelines": "Community guidelines",

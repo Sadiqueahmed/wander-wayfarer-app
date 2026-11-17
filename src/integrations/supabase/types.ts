@@ -641,6 +641,34 @@ export type Database = {
           },
         ]
       }
+      feedback: {
+        Row: {
+          app_release: string | null
+          created_at: string
+          handled_at: string | null
+          handled_by: string | null
+          id: string
+          kind: string
+          message: string
+          page: string | null
+          platform: string | null
+          screen_width: number | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          app_release?: string | null
+          kind: string
+          message: string
+          page?: string | null
+          platform?: string | null
+          screen_width?: number | null
+        }
+        Update: {
+          status?: string
+        }
+        Relationships: []
+      }
       friend_requests: {
         Row: {
           created_at: string

@@ -6,6 +6,7 @@
  *  - Pins (pit_stops): mark verified, or delete spam / wrong pins.
  *  - Road reports: hide / show, or delete.
  *  - Reports (P6.5): what people reported; remove, dismiss or suspend.
+ *  - Feedback (M1 beta): what riders sent from /feedback; mark handled.
  * Access is enforced in the database (RLS + has_role 'admin'); this page is
  * only reachable through <AdminRoute>.
  */
@@ -28,6 +29,7 @@ import {
   ShieldOff,
   Construction,
   Flag,
+  MessageSquareText,
   Mountain,
   Trash2,
   Wrench,
@@ -58,13 +60,15 @@ import { LISTING_TYPES, NETWORK_LABELS, STAY_TYPES, type ListingType, type Netwo
 import { CONFIRMATIONS_TO_VERIFY, parsePoint, placePath, placeTypeLabel } from "@/lib/places";
 import { HELP_CONFIRMATIONS_TO_VERIFY, helpKind, servesLabel, telHref } from "@/lib/helpPoints";
 import { cn } from "@/lib/utils";
+import { kindLabel } from "@/lib/feedback";
 import ModerationQueue, { useOpenReportCount } from "@/components/admin/ModerationQueue";
 
 type StayRow = Tables<"stays">;
 type PinRow = Tables<"pit_stops">;
 type ReportRow = Tables<"road_reports">;
 type StayStatus = "pending" | "verified" | "rejected";
-type Section = "flags" | "stays" | "places" | "help" | "pins" | "reports";
+type Section = "flags" | "feedback" | "stays" | "places" | "help" | "pins" | "reports";
+type FeedbackRow = Tables<"feedback">;
 type PlaceRow = Tables<"destinations">;
 type HelpRow = Tables<"help_points">;
 type HelpPhoneRow = Tables<"help_point_phones">;
@@ -89,7 +93,24 @@ const adminKeys = {
   reports: ["admin", "reports"] as const,
   help: ["admin", "help-points"] as const,
   pendingHelpPhones: ["admin", "help-points", "pending-phones"] as const,
+  feedback: ["admin", "feedback"] as const,
 };
+
+function useFeedback() {
+  return useQuery({
+    queryKey: adminKeys.feedback,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("feedback")
+        .select("*")
+        .order("status", { ascending: false }) // "open" before "handled"
+        .order("created_at", { ascending: false })
+        .limit(300);
+      if (error) throw error;
+      return data as FeedbackRow[];
+    },
+  });
+}
 
 function useAdminStays(status: StayStatus) {
   return useQuery({
@@ -1066,10 +1087,88 @@ function ReportsSection() {
   );
 }
 
+function FeedbackSection() {
+  const { data, isLoading, error } = useFeedback();
+  const moderate = useModerate();
+  const senderIds = [...new Set((data ?? []).map((f) => f.user_id))];
+  const { data: names = {} } = useQuery({
+    queryKey: ["admin", "feedback", "senders", senderIds],
+    enabled: senderIds.length > 0,
+    queryFn: async () => {
+      const { data: rows, error: err } = await supabase.from("profiles").select("user_id, full_name").in("user_id", senderIds);
+      if (err) throw err;
+      return Object.fromEntries((rows ?? []).map((r) => [r.user_id, r.full_name ?? ""])) as Record<string, string>;
+    },
+  });
+
+  if (isLoading) return <Loading />;
+  if (error) return <LoadError error={error} />;
+  if (!data?.length) return <Empty>No feedback yet. Riders send it from "Send feedback" in the menu.</Empty>;
+
+  return (
+    <div className="space-y-4">
+      {data.map((f) => {
+        const handled = f.status === "handled";
+        return (
+          <Card key={f.id} dim={handled}>
+            <div className="min-w-0">
+              <h3 className="text-base font-semibold" style={{ color: INK }}>
+                {kindLabel(f.kind)}
+              </h3>
+              <Meta>
+                <Link to={`/user/${f.user_id}`} className="underline">
+                  {names[f.user_id] || "A rider"}
+                </Link>
+                ·<span>{ago(f.created_at)}</span>
+                ·<span>{f.platform === "android" ? "App" : "Website"}</span>
+                {f.screen_width && <>·<span className="font-mono tabular-nums">{f.screen_width}px</span></>}
+                {f.app_release && <>·<span className="font-mono">{f.app_release.slice(0, 7)}</span></>}
+                {handled && <>·<span>Handled</span></>}
+              </Meta>
+            </div>
+            <p className="whitespace-pre-wrap break-words text-sm leading-relaxed" style={{ color: "hsl(var(--foreground) / 0.85)" }}>
+              {f.message}
+            </p>
+            {f.page && (
+              <Meta>
+                <span>
+                  From{" "}
+                  <Link to={f.page} className="font-mono underline">
+                    {f.page}
+                  </Link>
+                </span>
+              </Meta>
+            )}
+            <div className="flex flex-wrap gap-2 pt-1">
+              <Button
+                size="sm"
+                variant={handled ? "outline" : "default"}
+                disabled={moderate.isPending}
+                onClick={() =>
+                  moderate.mutate(
+                    () => supabase.from("feedback").update({ status: handled ? "open" : "handled" }, { count: "exact" }).eq("id", f.id),
+                    { onSuccess: () => toast.success(handled ? "Reopened" : "Marked handled") },
+                  )
+                }
+              >
+                {handled ? <RotateCcw className="h-4 w-4" /> : <Check className="h-4 w-4" />} {handled ? "Reopen" : "Mark handled"}
+              </Button>
+              <Button size="sm" variant="ghost" asChild>
+                <Link to={`/messages?with=${f.user_id}`}>Message rider</Link>
+              </Button>
+            </div>
+          </Card>
+        );
+      })}
+    </div>
+  );
+}
+
 /* ─── page ─── */
 
 const SECTIONS: Array<{ key: Section; label: string; icon: React.ElementType }> = [
   { key: "flags", label: "Reports", icon: Flag },
+  { key: "feedback", label: "Feedback", icon: MessageSquareText },
   { key: "stays", label: "Stays", icon: Home },
   { key: "places", label: "Places", icon: Mountain },
   { key: "help", label: "Help points", icon: Wrench },
@@ -1087,6 +1186,8 @@ const Admin = () => {
   const { data: unverifiedPlaces } = useUnverifiedPlaceCount();
   const { data: openReports } = useOpenReportCount();
   const { data: pendingHelpPhones } = usePendingHelpPhoneCount();
+  const { data: feedback } = useFeedback();
+  const openFeedback = feedback?.filter((f) => f.status === "open").length ?? 0;
 
   return (
     <div className="min-h-screen" style={{ background: "hsl(var(--background))" }}>
@@ -1123,6 +1224,11 @@ const Admin = () => {
                   {openReports}
                 </span>
               )}
+              {key === "feedback" && !!openFeedback && (
+                <span className="ml-1 rounded-full px-1.5 text-[11px] font-mono tabular-nums text-white" style={{ background: "hsl(var(--brand))" }}>
+                  {openFeedback}
+                </span>
+              )}
               {key === "places" && !!unverifiedPlaces && (
                 <span className="ml-1 rounded-full px-1.5 text-[11px] font-mono tabular-nums text-white" style={{ background: "hsl(var(--brand))" }}>
                   {unverifiedPlaces}
@@ -1143,6 +1249,7 @@ const Admin = () => {
         </div>
 
         {section === "flags" && <ModerationQueue />}
+        {section === "feedback" && <FeedbackSection />}
         {section === "stays" && <StaysSection />}
         {section === "places" && <PlacesSection />}
         {section === "help" && <HelpPointsSection />}
