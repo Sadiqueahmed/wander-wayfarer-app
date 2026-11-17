@@ -376,10 +376,33 @@
     - **Blocking** now also hides trip-chat messages both ways. Sending isn't refused, because a trip chat is a group.
     - Migration `20261201120000_moderation_gaps.sql`: 3 new report types, `content_reports.media_url`, the `moderation_holds` table with restrictive read rules on 5 tables, and the hold trigger. It was tested on a local Postgres with stub tables, 45 checks: snapshots, outsiders can't report a chat, own-content refused, hidden at 3 and not at 2, the author and admins still see it, signed-out readers don't, holds unreadable and unwritable by others, block in trip chat, remove/dismiss for every new type, reporters told, own-comment delete with replies. **Not applied to production yet:** apply it with `db query`.
     - Tests: the TS report types and auto-hide list match the migration; labels; the moment photo in the queue grouping. Checked in a browser at 1280 and 384 with mocked sessions: deleting your own comment, reporting a moment (still open after 6 s), SOS chat offering Report and no Block, the admin queue's hidden notice and photo. No page errors, no sideways scroll; all 30 e2e checks pass.
+  - [ ] **Ride to the festival: convoys** (added 2026-11-17; the owner's core idea). Riders from different states meet, ride together to a festival, camp and share it. This joins pieces we already have: club events, festival pages, Ride Together and stories. Clubs can run a convoy, and any signed-in rider can start an open one without a club. **No group chat:** WhatsApp stays the chat, and we give what it can't (the plan, finding rides and the live map). Hornbill (1–10 Dec) is the first target. For Sangai, use today's club events. Each step is its own PR.
+    - [ ] **Step 1: Convoys tied to festivals, and open convoys.**
+      - An event can link to a festival (`festival_id` → `northeast_events`) and has a new kind, "convoy".
+      - `community_events.community_id` becomes optional: an open convoy has no club. That needs its own visibility, RSVP and edit rules (today they all go through the club).
+      - Open convoys are public. The creator and admins manage them; they are rate-limited (e.g. 3 a day) and can be reported like club events.
+      - Festival page: "Riding to Hornbill: N convoys", with Going / Interested and **Start a convoy** (signed out → sign-in and back).
+      - Community → Rides & Trips lists upcoming convoys. A club's private convoys stay members-only.
+    - [ ] **Step 2: The convoy plan.**
+      - Departure time and return date, and a meeting point with a map pin.
+      - Optional route copied from one of your saved trips (a snapshot; the trip stays private).
+      - Night stop / camp, vehicles (bike / car / pillion seats) and spots.
+      - Optional WhatsApp group link (`https://chat.whatsapp.com/` only, shown to Going riders).
+      - Going riders are told about changes and cancellations (folds in the P6.2–P6.3 follow-up).
+    - [ ] **Step 3: On the day, the convoy goes live.**
+      - The creator taps "Start the ride", which starts a Ride Together ride from the convoy's route. `start_live_ride` takes a trip today, so it needs a way in from the convoy's route snapshot.
+      - Going riders get a notification and join with one tap (no code).
+      - Sweep rider and regroup points work as today; position privacy is unchanged.
+    - [ ] **Step 4: After the ride.**
+      - Moments and photos from riders show on the convoy page ("From the ride").
+      - "Write the story" starts a story from the convoy, like `?fromTrip=`.
+      - The festival page shows stories from past convoys.
+      - Explorer Match suggests convoys that match your travel window (folds in the P6.4 follow-up).
+    - **Owner, now (no code):** start one real club and a Sangai ride with today's club events, and invite riding friends and real RE and other clubs. A community needs its first people more than more features.
   - **Still-open follow-ups from finished tasks** (gathered from the notes above; the source line says more):
     - Community: likes on private-club posts are countable by anyone; the author of auto-hidden content isn't told it's hidden; link the report dialog to the community guidelines (P6.5).
-    - Community: club cover photo upload; club declines, event changes and cancellations aren't announced; @mention by full name can ping the wrong person (P6.2–P6.3).
-    - Community: suggest matching club rides and events; notify when a new travel window matches yours (P6.4).
+    - Community: club cover photo upload; club declines aren't announced; event changes and cancellations → Ride to the festival, step 2; @mention by full name can ping the wrong person (P6.2–P6.3).
+    - Community: notify when a new travel window matches yours; suggesting matching rides and events → Ride to the festival, step 4 (P6.4).
     - Stories: comments on stories; replace or credit the 6 seeded stories' stock photos (P6.6).
     - Stays and hosts: hosts can't mark an enquiry replied or booked; travellers don't see an enquiry's status; a "replies within a day" line once there's data (P5.4–P5.5).
     - Stays: reporting a review; photos in reviews (P5.6). Old submissions with no pin need one set at review; admin has no pin editor (P5.2).
