@@ -1,0 +1,43 @@
+import { test, expect, toast, signIn, RIDER } from "./fixtures";
+
+const TRIP_ID = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+
+// Desktop shows a "Save" text button; phones an icon button labelled "Save trip".
+const saveButton = (page: import("@playwright/test").Page) =>
+  page.getByRole("button", { name: /^(save|save trip)$/i }).filter({ visible: true }).first();
+
+test.describe("Plan and save a trip", () => {
+  test("a signed-in rider saves a trip from a template", async ({ page, context, api }) => {
+    await signIn(context, api);
+    let saved: Record<string, unknown> | null = null;
+    api.rest("GET", "trips", () => (saved ? [saved] : []));
+    api.rest("POST", "trips", ({ body }) => {
+      saved = { ...(body as object), id: TRIP_ID, user_id: RIDER.id, created_at: "2026-11-17T00:00:00Z", updated_at: "2026-11-17T00:00:00Z" };
+      return { status: 201, json: saved };
+    });
+    api.rest("PATCH", "trips", ({ body }) => ({ json: { ...saved, ...(body as object) } }));
+
+    await page.goto("/plan?template=tawang-sela");
+    const save = saveButton(page);
+    await expect(save).toBeEnabled();
+    await save.click();
+
+    await expect(toast(page, "Trip Saved!")).toBeVisible();
+    const [insert] = api.sent("POST", "/rest/v1/trips");
+    expect(insert.body).toMatchObject({ title: "Over Sela Pass to Tawang", status: "draft", is_public: false });
+    const stops = (insert.body as { trip_data: { waypoints: { name: string }[] } }).trip_data.waypoints.map((w) => w.name);
+    expect(stops).toEqual(["Guwahati", "Bhalukpong", "Dirang", "Tawang", "Bomdila", "Guwahati"]);
+    // Saved trips update in place from now on.
+    await expect(page.getByRole("button", { name: /^(update|update trip)$/i }).filter({ visible: true }).first()).toBeVisible();
+  });
+
+  test("a signed-out rider is sent to sign in, then back to the planner", async ({ page, api }) => {
+    await page.goto("/plan?template=tawang-sela");
+    const save = page.getByRole("button", { name: "Sign in to save" }).filter({ visible: true }).first();
+    await expect(save).toBeEnabled();
+    await save.click();
+
+    await expect(page).toHaveURL(/\/auth\?redirect=%2Fplan/);
+    expect(api.sent("POST", "/rest/v1/trips")).toHaveLength(0);
+  });
+});

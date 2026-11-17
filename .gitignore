@@ -39,3 +39,9 @@ supabase/.temp/
 # Deno (edge function checks)
 deno.lock
 audit-out/
+
+# Playwright smoke tests (P10.4)
+.e2e-dist/
+test-results/
+playwright-report/
+blob-report/
