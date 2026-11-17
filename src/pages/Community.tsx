@@ -1,8 +1,9 @@
 /**
  * /community: one community home, feed first (redesign 2026-11-17, slice a).
  * Tabs: Feed · Rides · Clubs, kept in `?tab=` (feed has none) so each can be linked.
- * Phone: a compact title, the tabs, then the panel. Desktop: three columns, with
- * the tabs, Stories, Saved and your clubs on the left, and Riding soon and
+ * Phone: a compact title, the tabs, then the panel; the feed carries a Riding
+ * soon strip under the composer (slice b). Desktop: three columns, with the
+ * tabs, Stories, Saved and your clubs on the left, and Riding soon and
  * festivals coming up on the right.
  * Old links: `?tab=match` opens Rides at Explorer Match, `?tab=stories` goes to /stories.
  */
@@ -18,7 +19,8 @@ import HearthRidesHub from "@/components/hearth/HearthRidesHub";
 import CommunityClubs from "@/components/hearth/CommunityClubs";
 import ExplorerMatch from "@/components/hearth/ExplorerMatch";
 import HearthScoutModal from "@/components/hearth/HearthScoutModal";
-import { FestivalsSoonCard, RidingSoonCard, YourClubsCard } from "@/components/community/home/SideCards";
+import { FestivalsSoonCard, YourClubsCard } from "@/components/community/home/SideCards";
+import { RidingSoonSide, RidingSoonStrip } from "@/components/community/home/RidingSoon";
 import { useAuth } from "@/hooks/useAuth";
 import { useUpcomingConvoys } from "@/hooks/useConvoys";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
@@ -174,7 +176,13 @@ const Community = () => {
       transition={{ duration: 0.3, ease: EASE }}
       className="min-w-0"
     >
-      {tab === "feed" ? <HearthExpeditionFeed /> : tab === "rides" ? <RidesPanel toMatch={isLegacyMatchTab(rawTab)} /> : <CommunityClubs />}
+      {tab === "feed" ? (
+        <HearthExpeditionFeed afterComposer={desktop ? undefined : <RidingSoonStrip />} />
+      ) : tab === "rides" ? (
+        <RidesPanel toMatch={isLegacyMatchTab(rawTab)} />
+      ) : (
+        <CommunityClubs />
+      )}
     </motion.div>
   );
 
@@ -208,7 +216,7 @@ const Community = () => {
             </aside>
             {panel}
             <aside aria-label="Riding soon and festivals" className="space-y-5">
-              <RidingSoonCard />
+              <RidingSoonSide />
               <FestivalsSoonCard />
             </aside>
           </div>

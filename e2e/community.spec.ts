@@ -1,6 +1,6 @@
-import { test, expect, signIn, RIDER } from "./fixtures";
+import { test, expect, toast, signIn, RIDER } from "./fixtures";
 
-/** Community redesign, slice a: Feed · Rides · Clubs, old tab links, and the desktop side columns. */
+/** Community redesign: Feed · Rides · Clubs, old tab links, the desktop side columns (slice a) and Riding soon (slice b). */
 
 const day = (n: number) => new Date(Date.now() + n * 86_400_000);
 const isoDate = (d: Date) => d.toISOString().slice(0, 10);
@@ -86,7 +86,7 @@ test.describe("Community home", () => {
     await expect(page.getByRole("heading", { name: "Find people heading your way" })).toBeInViewport();
   });
 
-  test("desktop shows your clubs, Riding soon and festivals beside the feed", async ({ page, context, api }, info) => {
+  test("desktop shows your clubs, Riding soon and festivals beside the feed; phones get the strip", async ({ page, context, api }, info) => {
     await signIn(context, api);
     api.rest("GET", "community_members", ({ url }) => {
       if (url.searchParams.get("user_id") !== `eq.${RIDER.id}`) return [];
@@ -99,15 +99,15 @@ test.describe("Community home", () => {
     const clubs = page.getByRole("region", { name: "Your clubs" });
 
     if (info.project.name === "phone") {
-      // Phones keep one column; the Riding soon strip comes in the next slice.
-      await expect(page.getByRole("tab", { name: "Feed" })).toBeVisible();
-      await expect(riding).toHaveCount(0);
+      // Phones keep one column: Riding soon is a strip in the feed, and there are no side cards.
+      await expect(riding.getByRole("link", { name: "Guwahati to Kohima" })).toBeVisible();
+      await expect(festivals).toHaveCount(0);
       await expect(clubs).toHaveCount(0);
       return;
     }
 
-    await expect(riding.getByRole("link", { name: /Guwahati to Kohima/ })).toHaveAttribute("href", `/convoys/${CONVOY.id}`);
-    await expect(riding).toContainText("Hornbill Festival · 2 going");
+    await expect(riding.getByRole("link", { name: "Guwahati to Kohima" })).toHaveAttribute("href", `/convoys/${CONVOY.id}`);
+    await expect(riding).toContainText("2 going");
     await expect(festivals.getByRole("link", { name: /Hornbill Festival/ })).toContainText("1 convoy");
     await expect(clubs.getByRole("link", { name: /Brahmaputra Riders/ })).toHaveAttribute("href", "/community/d0000000-0000-4000-8000-000000000001");
     await expect(page.getByRole("link", { name: "Saved" })).toBeVisible();
@@ -117,5 +117,38 @@ test.describe("Community home", () => {
     await page.keyboard.press("ArrowDown");
     await expect(page.getByRole("tab", { name: /^Rides/ })).toBeFocused();
     await expect(page).toHaveURL(/\?tab=rides$/);
+  });
+
+  test("I'm in from Riding soon says you're going to the convoy", async ({ page, context, api }) => {
+    await signIn(context, api);
+    api.rest("POST", "event_rsvps", () => ({ status: 201, json: null }));
+    await page.goto("/community");
+    await page.getByRole("region", { name: "Riding soon" }).getByRole("button", { name: "I'm in: Guwahati to Kohima" }).click();
+    await expect(toast(page, "You're going. The plan is on the convoy page.")).toBeVisible();
+    const [rsvp] = api.sent("POST", "/rest/v1/event_rsvps");
+    expect(rsvp.body).toMatchObject({ event_id: CONVOY.id, status: "going" });
+  });
+
+  test("a rider already going sees it, and signed out I'm in goes to sign-in", async ({ page, context, api }) => {
+    await page.goto("/community");
+    await page.getByRole("region", { name: "Riding soon" }).getByRole("button", { name: "I'm in: Guwahati to Kohima" }).click();
+    await expect(page).toHaveURL(/\/auth\?redirect=%2Fcommunity$/);
+
+    await signIn(context, api);
+    api.rest("GET", "community_events", () => [{ ...CONVOY, rsvps: [...CONVOY.rsvps, { user_id: RIDER.id, status: "going" }] }]);
+    await page.goto("/community");
+    const riding = page.getByRole("region", { name: "Riding soon" });
+    await expect(riding.getByRole("link", { name: "You're going" })).toHaveAttribute("href", `/convoys/${CONVOY.id}`);
+    await expect(riding.getByRole("button", { name: /I'm in/ })).toHaveCount(0);
+  });
+
+  test("with no convoys planned, Riding soon invites a convoy to the next festival", async ({ page, api }) => {
+    api.rest("GET", "community_events", () => []);
+    await page.goto("/community");
+    const riding = page.getByRole("region", { name: "Riding soon" });
+    await expect(riding.getByRole("heading", { name: "No convoys to Hornbill Festival yet" })).toBeVisible();
+    await riding.getByRole("button", { name: "Start a convoy" }).click();
+    // Signed out: sign in first, then the festival page opens the convoy form.
+    await expect(page).toHaveURL(/\/auth\?redirect=%2Ffestivals%2Fhornbill-festival-2026%3Fconvoy%3Dstart$/);
   });
 });
