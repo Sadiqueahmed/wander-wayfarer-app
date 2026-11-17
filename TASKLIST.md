@@ -361,15 +361,37 @@
     - The real guard under Deno, against a fake database and Sentry: with a cap of 5, calls 1–5 pass and 6–7 get 429 `global_cap`. Exactly one warning at 4 and one at 5. A cap of 0 refuses without counting, and SOS isn't counted.
     - The Usage tab in a browser at 384 and 1280 px, with mocked data: no errors, no sideways scroll.
   - **Not checked:** against the live database (the migration needs applying before the functions deploy), or a real Sentry email.
+- [ ] **Website finishing pass (before M1).** Added 2026-11-17: the owner wants the website finished first, so riders can really use it. This is the fixed list, so "finish the website" has an end. Pick one item at a time.
+  - **The owner's own list** (fill in after walking the website). Each one becomes a task here:
+    - Community: …
+    - Profile (`/me`): …
+    - Stories: …
+    - Cultures / tribes: …
+    - Permits: …
+    - Anything else: …
+  - **Still-open follow-ups from finished tasks** (gathered from the notes above; the source line says more):
+    - Community: owners can't delete their own comments; reporting trip-invite chats, SOS chat and 24-hour stories; auto-hide after several reports; likes on private-club posts are countable by anyone (P6.5).
+    - Community: club cover photo upload; club declines, event changes and cancellations aren't announced; @mention by full name can ping the wrong person (P6.2–P6.3).
+    - Community: suggest matching club rides and events; notify when a new travel window matches yours (P6.4).
+    - Stories: comments on stories; replace or credit the 6 seeded stories' stock photos (P6.6).
+    - Stays and hosts: hosts can't mark an enquiry replied or booked; travellers don't see an enquiry's status; a "replies within a day" line once there's data (P5.4–P5.5).
+    - Stays: reporting a review; photos in reviews (P5.6). Old submissions with no pin need one set at review; admin has no pin editor (P5.2).
+    - Guides and experiences have no data and no add flow (P5.1).
+    - Cultures: the next communities (Ao, Monpa, Mishing), written with a community reviewer (P3.6).
+    - Road: help points on the planner map and in the survival PDF; "still here?" and corrections (P7.3). Rider reports from Ride Mode ("Had fuel", signal); nearest hospital and mechanic ahead (P7.5).
+    - Road: move Overpass (fuel, ATMs, help points) behind a cached edge function before launch (P7.4).
+    - Live updates: find out why the first realtime connect errors (noted under P5.8).
+    - Tidy: drop the unused `border_checkpoints` table (P4.3); the unused `?festival=` branch in `useTripPrefill` (P3.6).
 - [ ] **→ M1 Honest Beta:** invite 20–50 real riders and hosts and collect feedback.
   - **Order to get there (decided 2026-11-17):**
     1. Merge the open PRs (#90–#97).
     2. Seed the real stays (P5.7).
     3. Finish Google sign-in (#59, the owner's console steps).
     4. ~~Spend caps and usage alerts on Mapbox, the AI itinerary and Supabase, so growth can't bring a surprise bill.~~ Done in code 2026-11-17; the owner's provider steps are in `docs/spend-caps.md`.
-    5. The closed beta itself, on the web and on the Play closed testing track (invite-only, no public launch).
-    6. Fix what the beta riders and hosts tell us.
-    7. M2 Public Launch, then Phase 9 only once its success numbers are met.
+    5. **The website finishing pass** (above, added 2026-11-17): most of it done, not all; the beta finds the rest.
+    6. The closed beta itself, on the web and on the Play closed testing track (invite-only, no public launch). The Play track gets the current app; its own app-style screens (P11.8) come before M3, not before the beta.
+    7. Fix what the beta riders and hosts tell us.
+    8. M2 Public Launch, then Phase 9 only once its success numbers are met.
 
 ## Phase 5 — Stays & Local
 - [x] **P5.1 Listing types on `stays`:** homestay, camp, guesthouse, bike rental, car/taxi, guide, experience. Migrate the rental and pilot data. Done 2026-11-08.
@@ -1143,6 +1165,11 @@ The website is for planning, discovery, stays and community; the app is the ridi
     - The app's More sheet now has **Messages**, with an unread count, and **Friends** (`/me?tab=friends`). Both show only when signed in. The count loads only while the sheet is open, because it reads every message.
     - The website's account dropdown and phone menu also list both.
     - Checked headless at 375 px (app shell, signed in and out) and at desktop width.
+- [ ] **P11.8 App-native screens.** Added 2026-11-17; **parked** until the website finishing pass is mostly done, and must be done before M3.
+  - **Why:** P11.7 made the frame native (app bar, tabs, back button, no footer). The screens inside are still the website's pages: headings with intro paragraphs, grids, long text, dialogs. The owner: it feels like "a website moulded into an app". Apps such as Airbnb and Swiggy have their own app layouts.
+  - **How:** one codebase. Each screen gets an app layout behind `isNative()` / `html.native`; the data, hooks and features are shared and the website is unchanged. Mockup first, approved by the owner, then one screen per PR.
+  - **Order:** Home (greeting, next ride or trip, swipeable photo rows) → Place and Stay detail (a full-width photo that shrinks into the app bar, fact chips, "Read more", a bottom bar with Call / WhatsApp, Navigate, Save) → Explore and Stays lists (photo cards, filter chips, the map behind a floating button; overlaps P5.8) → Community (a feed with a floating compose button) → Me (a profile header and a settings list).
+  - **Throughout:** bottom sheets instead of centred dialogs, pull to refresh, short copy, 48 px touch targets, and Android (Material) conventions.
 - [ ] **→ M3 Play Store**
 
 ## Phase 12 — Later
