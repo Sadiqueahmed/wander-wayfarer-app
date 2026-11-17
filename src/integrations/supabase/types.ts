@@ -1358,6 +1358,7 @@ export type Database = {
       live_rides: {
         Row: {
           ended_at: string | null
+          event_id: string | null
           id: string
           join_code: string
           last_activity_at: string
@@ -1373,6 +1374,7 @@ export type Database = {
         }
         Insert: {
           ended_at?: string | null
+          event_id?: string | null
           id?: string
           join_code: string
           last_activity_at?: string
@@ -1388,6 +1390,7 @@ export type Database = {
         }
         Update: {
           ended_at?: string | null
+          event_id?: string | null
           id?: string
           join_code?: string
           last_activity_at?: string
@@ -1402,6 +1405,13 @@ export type Database = {
           trip_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "live_rides_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "community_events"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "live_rides_owner_id_fkey"
             columns: ["owner_id"]
@@ -3638,6 +3648,9 @@ export type Database = {
         Args: { p_event_id: string; p_trip_id: string | null }
         Returns: undefined
       }
+      start_convoy_ride: { Args: { p_event_id: string }; Returns: Json }
+      join_convoy_ride: { Args: { p_event_id: string }; Returns: string }
+      convoy_live_ride: { Args: { p_event_id: string }; Returns: Json }
       can_rsvp_event: {
         Args: { _event_id: string }
         Returns: boolean

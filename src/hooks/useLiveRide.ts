@@ -21,6 +21,8 @@ export interface LiveRide {
   ownerId: string;
   title: string;
   joinCode: string;
+  /** The convoy this ride belongs to (Ride to the festival, step 3), if any. */
+  eventId: string | null;
   route: LatLng[];
   stops: LiveStop[];
   regroupStops: number[];
@@ -69,7 +71,7 @@ export function useLiveRide(id: string | null) {
     queryFn: async (): Promise<LiveRide | null> => {
       const { data, error } = await supabase
         .from("live_rides")
-        .select("id, owner_id, title, join_code, route, stops, regroup_stops, sweep_user_id, started_at, status")
+        .select("id, owner_id, title, join_code, event_id, route, stops, regroup_stops, sweep_user_id, started_at, status")
         .eq("id", id!)
         .maybeSingle();
       if (error) throw error;
@@ -79,6 +81,7 @@ export function useLiveRide(id: string | null) {
         ownerId: data.owner_id,
         title: data.title,
         joinCode: data.join_code,
+        eventId: data.event_id ?? null,
         route: asPoints(data.route),
         stops: asStops(data.stops),
         regroupStops: data.regroup_stops ?? [],
