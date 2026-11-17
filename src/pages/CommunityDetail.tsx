@@ -52,7 +52,7 @@ import {
   type ClubMember,
 } from "@/hooks/useClub";
 import { convoyExtras, useConvoyLink } from "@/hooks/useConvoys";
-import type { CommunityPost } from "@/hooks/useCommunityPosts";
+import { savedPostIds, type CommunityPost } from "@/hooks/useCommunityPosts";
 import {
   clubDraftToRow,
   clubKindLabel,
@@ -91,6 +91,7 @@ function useClubPosts(id: string | undefined, enabled: boolean) {
         ? await supabase.from("profiles").select("user_id, full_name, avatar_url").in("user_id", userIds)
         : { data: [] };
       const byId = new Map((profiles ?? []).map((p) => [p.user_id, p]));
+      const saved = user ? await savedPostIds(user.id, (data ?? []).map((p) => p.id)) : new Set<string>();
       return (data ?? []).map((post) => ({
         ...post,
         tags: post.tags || [],
@@ -99,7 +100,7 @@ function useClubPosts(id: string | undefined, enabled: boolean) {
         likes_count: post.post_likes?.length || 0,
         comments_count: post.post_comments?.length || 0,
         user_has_liked: user ? post.post_likes?.some((l) => l.user_id === user.id) : false,
-        user_has_bookmarked: false,
+        user_has_bookmarked: saved.has(post.id),
       })) as unknown as CommunityPost[];
     },
   });

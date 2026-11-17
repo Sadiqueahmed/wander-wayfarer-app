@@ -454,7 +454,31 @@
         - **No convoys yet** (the cold start): the card says "No convoys to <next festival> yet", with its dates and "in N days", "Also: <the one after>", and **Start a convoy**. That opens the festival page's convoy form (`?convoy=start`), through sign-in when signed out. Bundled seed festivals are skipped, because they can't take a convoy.
         - New: `RidingSoon.tsx` (`ConvoySoonCard`, `RidingSoonStrip`, `RidingSoonSide`). `inDays`, `festivalRange` and `myRsvp` are added to `lib/community/home.ts`. `HearthExpeditionFeed` takes an `afterComposer` slot.
         - Tests: unit tests for the new helpers. 3 new e2e flows × phone/desktop: I'm in (the RSVP sent), already going and signed out, and the no-convoys card. The side-column flow now also checks the phone strip. Checked at 384 and 1280 px: no sideways scroll.
-    - [ ] **(c) Post cards and the Road update type:** photo first, ride-context chips, one action row; Road update with a freshness badge and "Still true / Changed" (needs a DB addition). The 24-hour ring is called "Moments" everywhere.
+    - [x] **(c) Post cards and the Road update type:** photo first, ride-context chips, one action row; Road update with a freshness badge and "Still true / Changed" (needs a DB addition). The 24-hour ring is called "Moments" everywhere.
+      - **Done 2026-11-17.**
+        - **Post card:**
+          - The header shows the name, a verified tick and Follow, then the place and a short age ("5h", "3d", "12 Nov").
+          - The text has a small Translate link under it.
+          - Photos run edge to edge: one big, two side by side, or one big with a row under it.
+          - Chips for the club ("With Brahmaputra Riders", linked), trip invites, cost sharing and tags.
+          - One action row: react, comments, Share and Save.
+          - Share now links to the post's own page (`/community/post/<id>`), not `/community#feed`. Signed out, Save goes to sign-in.
+          - The "Reach" label is gone.
+        - **Save actually shows saved now.** The feed and club pages always said "not saved" (`user_has_bookmarked` was hard-coded `false`). They now ask `post_bookmarks` for the rider's own saves (`savedPostIds()`).
+        - **Road update:** a "Road update" button leads the composer row. The form asks for the road or pass, Open / Open, take care / Closed, up to 6 conditions (black ice, snow, landslide, carry chains, slow traffic, roadwork, river crossing, no signal, no fuel, fuel available), a line for riders behind you, and up to 4 photos.
+          - The card has a green-tinted head: "Road update", a freshness pill, the place as the title, and chips for the conditions and the status.
+          - Freshness counts from the newer of the post and its latest "Still true": under 6 h, then under a day, then "may have changed". It reads "Riders say it changed" when a newer "Changed" came in.
+          - The footer says "Lobsang · 3 riders confirmed it since" and has **Still true / Changed** for other riders (tap again to take it back; signed out → sign-in). The author gets no vote buttons.
+          - Votes load only for road update cards, so plain posts never ask for them.
+        - **Composer row:** Road update, Photo, Poll, Trip invite, Convoy (to the festival calendar). The prompt is now "How's the road, <name>?". Video, Location and Feeling stay inside the composer itself, and SOS is in the header.
+        - The 24-hour ring already says "Moments" everywhere, so nothing to rename.
+        - Migration `20261205120000_road_updates.sql`:
+          - `community_posts.road_place`, `road_status` and `road_flags`, with a check that keeps them on road updates only, from fixed lists.
+          - `road_update_votes`: one vote per rider, not on your own update, readable wherever the post is. The voter and time are set by the server and can't be backdated. Votes are deleted with the post or the account.
+          - Tested on a local Postgres 18 with stubs, 30 checks: every rule above, column permissions, hidden posts hiding their votes, both cascades, and old posts untouched.
+          - **Applied to production** 2026-11-17. Checked through the public API: the road columns answer, votes are readable, and signed-out votes are refused.
+        - Tests: 10 unit tests (draft rules, the flag list matches the DB, freshness and "changed", own vote, labels, short ages). 4 new e2e flows × phone/desktop: posting a road update (with the empty-form message), Still true, a newer Changed and the author's view, and a plain post's club chip and saved state with no votes query. The post test now uses the new prompt. All 638 unit tests and 64 e2e runs pass. Checked at 384 and 1280 px, light and dark: no sideways scroll.
+        - **Not done here:** road updates aren't pinned to the top of the feed, and the "Following / Near me" feed filters from the mockup aren't built.
     - [ ] **(d) Fold the old pieces:** retire Pack Rides (`ride_plans`), and make Explorer Match a compact "Riders on your route" card in the right column and in Rides.
   - **Still-open follow-ups from finished tasks** (gathered from the notes above; the source line says more):
     - Community: likes on private-club posts are countable by anyone; the author of auto-hidden content isn't told it's hidden; link the report dialog to the community guidelines (P6.5).
