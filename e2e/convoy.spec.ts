@@ -232,3 +232,81 @@ test.describe("Convoy page", () => {
     await expect(page.getByText("We couldn't find that convoy")).toBeVisible();
   });
 });
+
+/** Step 3: on the day, the convoy goes live. */
+const soon = () => new Date(Date.now() + 2 * 3_600_000).toISOString();
+const RIDE_ID = "r0000000-0000-4000-8000-000000000001";
+
+test.describe("Convoy ride day", () => {
+  test("the organiser starts the ride and going riders are told", async ({ page, context, api }) => {
+    await signIn(context, api);
+    api.rest("GET", "community_events", () => [
+      planned({
+        creator_id: RIDER.id,
+        event_date: soon(),
+        rsvps: [
+          { user_id: RIDER.id, status: "going", profile: null },
+          { user_id: OTHER, status: "going", profile: { full_name: "Other Rider", avatar_url: null } },
+        ],
+      }),
+    ]);
+    api.rest("GET", "convoy_links", () => []);
+    api.rpc("convoy_live_ride", () => ({ json: null }));
+    api.rpc("start_convoy_ride", () => ({ id: RIDE_ID, join_code: "ABC234", started: true }));
+    api.fn("send-ride-alert", () => ({ sent: 1 }));
+
+    await page.goto(`/convoys/${convoy().id}`);
+    await expect(page.getByText("Ride day")).toBeVisible();
+    await page.getByRole("button", { name: "Start the ride" }).click();
+    const confirm = page.getByRole("alertdialog", { name: "Start the ride now?" });
+    await expect(confirm.getByText("1 going rider gets a notification to join.", { exact: false })).toBeVisible();
+    await confirm.getByRole("button", { name: "Start the ride" }).click();
+
+    await toast(page, /The ride is on/);
+    await expect(page).toHaveURL(/\/road\/ride$/);
+    const [rpc] = api.sent("POST", "/rest/v1/rpc/start_convoy_ride");
+    expect(rpc.body).toEqual({ p_event_id: convoy().id });
+    await expect.poll(() => api.sent("POST", "/functions/v1/send-ride-alert").length).toBe(1);
+    const [push] = api.sent("POST", "/functions/v1/send-ride-alert");
+    expect(push.body).toEqual({ ride_id: RIDE_ID, kind: "convoy_start", subject: convoy().id });
+  });
+
+  test("a going rider joins the live convoy with one tap", async ({ page, context, api }) => {
+    await signIn(context, api);
+    api.rest("GET", "community_events", () => [
+      planned({ event_date: soon(), rsvps: [{ user_id: OTHER, status: "going", profile: null }, { user_id: RIDER.id, status: "going", profile: null }] }),
+    ]);
+    api.rest("GET", "convoy_links", () => []);
+    api.rpc("convoy_live_ride", () => ({ id: RIDE_ID, started_at: new Date().toISOString(), riders: 3, joined: false }));
+    api.rpc("join_convoy_ride", () => RIDE_ID);
+
+    await page.goto(`/convoys/${convoy().id}`);
+    await expect(page.getByText("On the road now")).toBeVisible();
+    await expect(page.getByText("3 riders on the map", { exact: false })).toBeVisible();
+    await page.getByRole("button", { name: "Join the ride" }).click();
+
+    await toast(page, /You've joined the ride/);
+    await expect(page).toHaveURL(/\/road\/ride$/);
+    const [rpc] = api.sent("POST", "/rest/v1/rpc/join_convoy_ride");
+    expect(rpc.body).toEqual({ p_event_id: convoy().id });
+  });
+
+  test("before the day the organiser is told when it opens; riders not going see nothing", async ({ page, context, api }) => {
+    await signIn(context, api);
+    let creator = RIDER.id;
+    api.rest("GET", "community_events", () => [planned({ creator_id: creator, rsvps: [{ user_id: OTHER, status: "going", profile: null }] })]);
+    api.rest("GET", "convoy_links", () => []);
+    api.rpc("convoy_live_ride", () => ({ json: null }));
+
+    await page.goto(`/convoys/${convoy().id}`);
+    await expect(page.getByText(/It opens 6 hours before departure/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Start the ride" })).toHaveCount(0);
+
+    creator = OTHER;
+    api.calls.length = 0;
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 1, name: "Guwahati to Kohima" })).toBeVisible();
+    await expect(page.getByText("Ride day")).toHaveCount(0);
+    expect(api.sent("POST", "/rest/v1/rpc/convoy_live_ride")).toHaveLength(0);
+  });
+});

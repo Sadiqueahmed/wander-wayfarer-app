@@ -9,6 +9,8 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { ROUTE_KEEP, ROUTE_NONE, clubErrorMessage, isEventOver, type EventDraft, type RsvpStatus } from "@/lib/community/clubs";
 import type { ClubEvent } from "@/hooks/useClub";
+import { readConvoyLive, type ConvoyLive } from "@/lib/community/convoys";
+import { track } from "@/lib/telemetry/analytics";
 
 export type Convoy = ClubEvent & {
   club: { id: string; name: string } | null;
@@ -25,6 +27,7 @@ export const convoyKeys = {
   link: (id: string, userId: string) => ["convoys", "link", id, userId] as const,
   festival: (festivalId: string) => ["convoys", "festival", festivalId] as const,
   upcoming: ["convoys", "upcoming"] as const,
+  live: (id: string, userId: string) => ["convoys", "live", id, userId] as const,
 };
 
 /** Bundled seed festivals have ids like "seed-hornbill-…"; no convoy can point at those. */
@@ -239,5 +242,68 @@ export function useSetConvoyRsvp() {
       if (error) throw new Error(clubErrorMessage(error, "Couldn't save your RSVP. Please try again."));
     },
     onSettled: (_d, _e, v) => invalidate(v.convoy.community_id),
+  });
+}
+
+/**
+ * Step 3: the convoy's Ride Together ride, if one is on. Only organisers and
+ * going riders get an answer (convoy_live_ride); everyone else gets null.
+ * Polls while the page is open, so "On the road now" appears without a reload.
+ */
+export function useConvoyLive(id: string | undefined, userId: string | null | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: convoyKeys.live(id ?? "", userId ?? ""),
+    enabled: !!id && !!userId && enabled,
+    queryFn: async (): Promise<ConvoyLive | null> => {
+      const { data, error } = await supabase.rpc("convoy_live_ride", { p_event_id: id! });
+      if (error) throw error;
+      return readConvoyLive(data);
+    },
+    refetchInterval: 60_000,
+    staleTime: 20_000,
+  });
+}
+
+function useRefreshConvoyRide() {
+  const qc = useQueryClient();
+  return () => {
+    void qc.invalidateQueries({ queryKey: ["convoys", "live"] });
+    void qc.invalidateQueries({ queryKey: ["live-ride"] });
+    void qc.invalidateQueries({ queryKey: ["live-ride-positions"] });
+  };
+}
+
+/** An organiser starts the convoy's ride; going riders are told (in the app, and by push on phones). */
+export function useStartConvoyRide() {
+  const refresh = useRefreshConvoyRide();
+  return useMutation({
+    mutationFn: async (convoyId: string) => {
+      const { data, error } = await supabase.rpc("start_convoy_ride", { p_event_id: convoyId });
+      if (error) throw error;
+      const r = data as { id: string; join_code: string; started: boolean };
+      track("ride_started", { role: "leader" });
+      if (r.started) {
+        // Fire and forget: the in-app notice is already written; the push is extra.
+        void supabase.functions
+          .invoke("send-ride-alert", { body: { ride_id: r.id, kind: "convoy_start", subject: convoyId } })
+          .catch(() => {});
+      }
+      return r;
+    },
+    onSuccess: refresh,
+  });
+}
+
+/** A going rider joins the convoy's ride with one tap (no code). */
+export function useJoinConvoyRide() {
+  const refresh = useRefreshConvoyRide();
+  return useMutation({
+    mutationFn: async (convoyId: string) => {
+      const { data, error } = await supabase.rpc("join_convoy_ride", { p_event_id: convoyId });
+      if (error) throw error;
+      track("ride_started", { role: "member" });
+      return data as string;
+    },
+    onSuccess: refresh,
   });
 }

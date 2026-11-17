@@ -128,3 +128,40 @@ describe("convoy plan (step 2)", () => {
     expect(notificationKind("event-cancelled")).toBe("event");
   });
 });
+
+import { RIDE_OPENS_HOURS, readConvoyLive, rideOpensAt, rideWindow } from "@/lib/community/convoys";
+
+describe("convoy ride day (step 3)", () => {
+  const depart = "2026-12-01T06:00:00+05:30";
+
+  it("opens 6 hours before departure, like start_convoy_ride", () => {
+    expect(RIDE_OPENS_HOURS).toBe(6);
+    expect(rideWindow({ event_date: depart, end_date: null }, new Date("2026-11-30T23:59:00+05:30"))).toBe("early");
+    expect(rideWindow({ event_date: depart, end_date: null }, new Date("2026-12-01T00:00:00+05:30"))).toBe("open");
+    expect(rideOpensAt(depart).toISOString()).toBe(new Date("2026-12-01T00:00:00+05:30").toISOString());
+  });
+
+  it("closes at back-by, or a day after departure without one", () => {
+    const back = "2026-12-03T18:00:00+05:30";
+    expect(rideWindow({ event_date: depart, end_date: back }, new Date("2026-12-03T17:00:00+05:30"))).toBe("open");
+    expect(rideWindow({ event_date: depart, end_date: back }, new Date("2026-12-03T18:01:00+05:30"))).toBe("over");
+    expect(rideWindow({ event_date: depart, end_date: null }, new Date("2026-12-02T05:59:00+05:30"))).toBe("open");
+    expect(rideWindow({ event_date: depart, end_date: null }, new Date("2026-12-02T06:01:00+05:30"))).toBe("over");
+  });
+
+  it("reads the live status, and nothing when no ride is on", () => {
+    expect(readConvoyLive(null)).toBeNull();
+    expect(readConvoyLive({})).toBeNull();
+    expect(readConvoyLive({ id: "r1", started_at: "2026-12-01T06:10:00Z", riders: 4, joined: true })).toEqual({
+      id: "r1",
+      startedAt: "2026-12-01T06:10:00Z",
+      riders: 4,
+      joined: true,
+    });
+    expect(readConvoyLive({ id: "r1" })).toEqual({ id: "r1", startedAt: "", riders: 0, joined: false });
+  });
+
+  it("files the convoy-live notice under events", () => {
+    expect(notificationKind("convoy-live")).toBe("event");
+  });
+});

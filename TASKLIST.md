@@ -415,10 +415,20 @@
           - **Applied to production** (confirmed 2026-11-17 in `schema_migrations`).
         - Tests: 6 new unit tests (plan fields, link and seat rules, reading a plan back, route parsing, the Google Maps links, the new notification kinds). 4 new e2e flows × phone/desktop: a going rider's view, a rider who isn't going, the creator editing (route copied and link added), and a missing convoy. All 38 e2e tests pass. Checked at 384 and 1280 px: no sideways scroll.
         - **Not done here:** no map of the route line on the page; the stops list plus the Google Maps hand-off cover it for now. Adding a group link doesn't send its own notice.
-    - [ ] **Step 3: On the day, the convoy goes live.**
+    - [x] **Step 3: On the day, the convoy goes live.**
       - The creator taps "Start the ride", which starts a Ride Together ride from the convoy's route. `start_live_ride` takes a trip today, so it needs a way in from the convoy's route snapshot.
       - Going riders get a notification and join with one tap (no code).
       - Sweep rider and regroup points work as today; position privacy is unchanged.
+      - **Done 2026-11-17.**
+        - **Ride day card** at the top of the convoy page (first on phones too, so a rider opening the notification lands on it). Only the organisers and going riders see it:
+          - Organiser: "Start the ride" with a confirm ("N going riders get a notification"). It opens 6 hours before departure and closes at "Back by" (or a day after departure without one). Before that the card says when it opens. Without a route it says to add one from Edit.
+          - Going rider: "Join the ride" with one tap while it's on, or "Open Ride Mode" once in. Before that: "the organiser starts the ride here".
+          - Both go straight to Ride Mode. Ride Mode shows a "Convoy plan" link back to the convoy page.
+        - **Server:** `start_convoy_ride()` builds the ride from the convoy's route snapshot (no trip needed) and links it (`live_rides.event_id`). One live ride per convoy: a second organiser tapping Start joins the running ride. A ride gone quiet for 12 h is ended when the next one starts, so a multi-day convoy can go live each morning. `join_convoy_ride()` lets going riders and organisers in without a code; the code still works as before. `convoy_live_ride()` only answers organisers and going riders, so nobody else learns a group is on the road. Cancelling the convoy leaves a running ride going, unlinked.
+        - **Telling riders:** an in-app notice ("On the road: …", opens the convoy page) to going riders, and an app push through `send-ride-alert` (new kind `convoy_start`): only the ride's owner can send it, only to going riders who haven't joined, once a day.
+        - Migration `20261204120000_convoy_live.sql` needs Step 2's `20261203120000_convoy_plan.sql` first. Tested on a local Postgres with the real live-ride, tell-home and push migrations plus stubs, 32 checks: no route, too early, over, a going rider can't start, the ride uses the convoy's route and stops, only going riders are told, starting twice returns the same ride, interested riders and outsiders get no status and can't join, one-tap join, a rider in another ride must leave first, a site admin on an open convoy, signed out refused, the stale-ride restart deletes old positions, the new alert kind, and a cancelled convoy. Step 1's 31 and Step 2's 27 checks still pass. **Not applied to production yet.** `send-ride-alert` needs redeploying.
+        - Tests: 4 new unit tests (the ride window, reading the status, the notice kind). 3 new e2e flows × phone/desktop: the organiser starts (the RPC and the push call checked), a going rider joins with one tap, and before the day (organiser told when it opens; a rider who isn't going sees no card and nothing is asked). All 44 e2e runs and 618 unit tests pass. Checked at 384 and 1280 px: no sideways scroll.
+        - **Not done here:** interested riders aren't told (only going riders); the ride is capped at 30 riders, as Ride Together is today.
     - [ ] **Step 4: After the ride.**
       - Moments and photos from riders show on the convoy page ("From the ride").
       - "Write the story" starts a story from the convoy, like `?fromTrip=`.

@@ -84,3 +84,45 @@ export function vehiclesLabel(vehicles: readonly string[]): string {
   const car = vehicles.includes("car");
   return bike && car ? "Bikes and cars" : bike ? "Bikes" : car ? "Cars" : "";
 }
+
+/** Step 3: an organiser can start the convoy's ride from this long before departure (same as start_convoy_ride). */
+export const RIDE_OPENS_HOURS = 6;
+
+export type RideWindow = "early" | "open" | "over";
+
+/**
+ * Whether the convoy's ride can start now. Matches start_convoy_ride: from 6 h
+ * before departure until "back by", or a day after departure when there's none.
+ */
+export function rideWindow(e: { event_date: string; end_date: string | null }, now: Date = new Date()): RideWindow {
+  const depart = new Date(e.event_date).getTime();
+  const closes = e.end_date ? new Date(e.end_date).getTime() : depart + 86_400_000;
+  const t = now.getTime();
+  if (t < depart - RIDE_OPENS_HOURS * 3_600_000) return "early";
+  return t > closes ? "over" : "open";
+}
+
+/** When an organiser can first start the ride. */
+export function rideOpensAt(eventDate: string): Date {
+  return new Date(new Date(eventDate).getTime() - RIDE_OPENS_HOURS * 3_600_000);
+}
+
+export interface ConvoyLive {
+  id: string;
+  startedAt: string;
+  riders: number;
+  joined: boolean;
+}
+
+/** convoy_live_ride()'s answer; null when no ride is on (or you're not going). */
+export function readConvoyLive(raw: unknown): ConvoyLive | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  if (typeof r.id !== "string") return null;
+  return {
+    id: r.id,
+    startedAt: typeof r.started_at === "string" ? r.started_at : "",
+    riders: typeof r.riders === "number" ? r.riders : 0,
+    joined: r.joined === true,
+  };
+}

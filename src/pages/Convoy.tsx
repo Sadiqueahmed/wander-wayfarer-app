@@ -2,7 +2,9 @@
  * /convoys/:id (Ride to the festival, step 2): one convoy's plan. When and
  * where to meet, the route (a snapshot of the creator's saved trip, handed off
  * to Google Maps), the night stop, vehicles and seats, who's going, and the
- * WhatsApp group link for riders who are going.
+ * WhatsApp group link for riders who are going. On the day (step 3), the
+ * "Ride day" card starts the convoy's Ride Together ride and lets going riders
+ * join it with one tap.
  */
 import { lazy, Suspense, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
@@ -41,6 +43,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import ClubEventDialog from "@/components/community/ClubEventDialog";
+import ConvoyRideCard from "@/components/community/ConvoyRideCard";
 import ModerationMenu from "@/components/moderation/ModerationMenu";
 import { useAuth } from "@/hooks/useAuth";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
@@ -269,6 +272,17 @@ function ConvoyView({ convoy: c }: { convoy: ConvoyDetail }) {
 
       <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 pb-16 pt-2 sm:px-6 lg:grid-cols-5">
         <div className="min-w-0 space-y-8 lg:col-span-3">
+          {/* First on phones too: on the day, a rider opening the notification lands on it. */}
+          {userId && (
+            <ConvoyRideCard
+              convoy={c}
+              userId={userId}
+              canManage={canManage}
+              going={mine === "going"}
+              hasRoute={!!route}
+              othersGoing={going.filter((r) => r.user_id !== userId).length}
+            />
+          )}
           <section aria-labelledby="plan-title" className="rounded-2xl border border-border bg-card p-5">
             <h2 id="plan-title" className="mb-3 font-display text-2xl text-foreground">
               The plan
