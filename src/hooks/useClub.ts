@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { clubErrorMessage, type RsvpStatus } from "@/lib/community/clubs";
+import { saveConvoyExtras, type ConvoyExtras } from "@/hooks/useConvoys";
 
 type Person = { full_name: string | null; avatar_url: string | null } | null;
 
@@ -198,20 +199,40 @@ export function useUpdateMembership(id: string) {
 
 type EventFields = Pick<
   Tables<"community_events">,
-  "title" | "event_type" | "event_date" | "end_date" | "location" | "description" | "max_attendees" | "festival_id"
+  | "title"
+  | "event_type"
+  | "event_date"
+  | "end_date"
+  | "location"
+  | "description"
+  | "max_attendees"
+  | "festival_id"
+  | "meeting_lat"
+  | "meeting_lng"
+  | "night_stop"
+  | "vehicles"
+  | "pillion_seats"
 >;
 
 export function useSaveClubEvent(clubId: string) {
   const invalidate = useInvalidateClub(clubId);
   return useMutation({
-    mutationFn: async ({ eventId, fields }: { eventId?: string; fields: EventFields }) => {
-      if (eventId) {
-        const { error, count } = await supabase.from("community_events").update(fields, { count: "exact" }).eq("id", eventId);
+    mutationFn: async ({ eventId, fields, extras }: { eventId?: string; fields: EventFields; extras?: ConvoyExtras }) => {
+      let id = eventId;
+      if (id) {
+        const { error, count } = await supabase.from("community_events").update(fields, { count: "exact" }).eq("id", id);
         if (error || count === 0) throw new Error(clubErrorMessage(error, "Couldn't save the event."));
       } else {
-        const { error } = await supabase.from("community_events").insert({ ...fields, community_id: clubId });
+        const { data, error } = await supabase
+          .from("community_events")
+          .insert({ ...fields, community_id: clubId })
+          .select("id")
+          .single();
         if (error) throw new Error(clubErrorMessage(error, "Couldn't create the event. Please try again."));
+        id = data.id;
       }
+      // A club convoy carries the same plan extras as an open one.
+      if (extras && fields.event_type === "convoy") await saveConvoyExtras(id, extras);
     },
     onSuccess: invalidate,
   });

@@ -13,7 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import ClubEventDialog from "@/components/community/ClubEventDialog";
 import ConvoyList from "@/components/community/ConvoyList";
 import { useAuth } from "@/hooks/useAuth";
-import { isRealFestivalId, useFestivalConvoys, useSaveConvoy } from "@/hooks/useConvoys";
+import { convoyExtras, isRealFestivalId, useFestivalConvoys, useSaveConvoy } from "@/hooks/useConvoys";
 import { eventDraftToRow, splitEvents, type EventDraft } from "@/lib/community/clubs";
 import { convoyCountLabel } from "@/lib/community/convoys";
 import type { NortheastEvent } from "@/types/event";
@@ -54,7 +54,7 @@ const FestivalConvoys = ({ festival, ended }: Props) => {
 
   const onSubmit = (draft: EventDraft) =>
     save.mutate(
-      { fields: eventDraftToRow(draft) },
+      { fields: eventDraftToRow(draft), extras: convoyExtras(draft) },
       {
         onSuccess: () => {
           toast.success("Convoy started. You're going.");

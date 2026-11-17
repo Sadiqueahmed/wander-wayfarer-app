@@ -155,6 +155,32 @@ export type Database = {
         }
         Relationships: []
       }
+      convoy_links: {
+        Row: {
+          event_id: string
+          updated_at: string
+          whatsapp_url: string
+        }
+        Insert: {
+          event_id: string
+          updated_at?: string
+          whatsapp_url: string
+        }
+        Update: {
+          event_id?: string
+          updated_at?: string
+          whatsapp_url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "convoy_links_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: true
+            referencedRelation: "community_events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       content_reports: {
         Row: {
           action: string | null
@@ -267,8 +293,14 @@ export type Database = {
           id: string
           location: string | null
           max_attendees: number | null
+          meeting_lat: number | null
+          meeting_lng: number | null
+          night_stop: string | null
+          pillion_seats: number | null
+          route: Json | null
           title: string
           updated_at: string
+          vehicles: string[]
         }
         Insert: {
           community_id?: string | null
@@ -283,8 +315,14 @@ export type Database = {
           id?: string
           location?: string | null
           max_attendees?: number | null
+          meeting_lat?: number | null
+          meeting_lng?: number | null
+          night_stop?: string | null
+          pillion_seats?: number | null
+          route?: Json | null
           title: string
           updated_at?: string
+          vehicles?: string[]
         }
         Update: {
           community_id?: string | null
@@ -299,8 +337,14 @@ export type Database = {
           id?: string
           location?: string | null
           max_attendees?: number | null
+          meeting_lat?: number | null
+          meeting_lng?: number | null
+          night_stop?: string | null
+          pillion_seats?: number | null
+          route?: Json | null
           title?: string
           updated_at?: string
+          vehicles?: string[]
         }
         Relationships: [
           {
@@ -1314,6 +1358,7 @@ export type Database = {
       live_rides: {
         Row: {
           ended_at: string | null
+          event_id: string | null
           id: string
           join_code: string
           last_activity_at: string
@@ -1329,6 +1374,7 @@ export type Database = {
         }
         Insert: {
           ended_at?: string | null
+          event_id?: string | null
           id?: string
           join_code: string
           last_activity_at?: string
@@ -1344,6 +1390,7 @@ export type Database = {
         }
         Update: {
           ended_at?: string | null
+          event_id?: string | null
           id?: string
           join_code?: string
           last_activity_at?: string
@@ -1358,6 +1405,13 @@ export type Database = {
           trip_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "live_rides_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "community_events"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "live_rides_owner_id_fkey"
             columns: ["owner_id"]
@@ -3582,10 +3636,21 @@ export type Database = {
         Args: { _community_id: string }
         Returns: boolean
       }
+      can_manage_event: {
+        Args: { _event_id: string }
+        Returns: boolean
+      }
       can_see_event: {
         Args: { _event_id: string }
         Returns: boolean
       }
+      set_convoy_route: {
+        Args: { p_event_id: string; p_trip_id: string | null }
+        Returns: undefined
+      }
+      start_convoy_ride: { Args: { p_event_id: string }; Returns: Json }
+      join_convoy_ride: { Args: { p_event_id: string }; Returns: string }
+      convoy_live_ride: { Args: { p_event_id: string }; Returns: Json }
       can_rsvp_event: {
         Args: { _event_id: string }
         Returns: boolean

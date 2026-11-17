@@ -51,6 +51,7 @@ import {
   type ClubEvent,
   type ClubMember,
 } from "@/hooks/useClub";
+import { convoyExtras, useConvoyLink } from "@/hooks/useConvoys";
 import type { CommunityPost } from "@/hooks/useCommunityPosts";
 import {
   clubDraftToRow,
@@ -146,6 +147,11 @@ const CommunityDetail = () => {
 
   const [editOpen, setEditOpen] = useState(false);
   const [eventDialog, setEventDialog] = useState<{ open: boolean; event?: ClubEvent }>({ open: false });
+  // A convoy's group link isn't on the row; fetch it so Edit shows it.
+  const editLink = useConvoyLink(
+    eventDialog.open && eventDialog.event?.event_type === "convoy" ? eventDialog.event.id : undefined,
+    userId,
+  );
   const [confirm, setConfirm] = useState<Confirm | null>(null);
 
   const approved = useMemo(() => members.filter((m) => m.status === "approved"), [members]);
@@ -207,7 +213,11 @@ const CommunityDetail = () => {
 
   const onSaveEvent = (draft: EventDraft) =>
     saveEvent.mutate(
-      { eventId: eventDialog.event?.id, fields: eventDraftToRow(draft) },
+      {
+        eventId: eventDialog.event?.id,
+        fields: eventDraftToRow(draft),
+        extras: convoyExtras(draft, eventDialog.event ? { route: eventDialog.event.route, whatsapp: editLink.data } : undefined),
+      },
       {
         onSuccess: () => {
           toast.success(eventDialog.event ? "Event saved" : "Event created. You're going.");
@@ -576,11 +586,11 @@ const CommunityDetail = () => {
       />
 
       <ClubEventDialog
-        open={eventDialog.open}
+        open={eventDialog.open && !editLink.isLoading}
         onOpenChange={(open) => setEventDialog((s) => ({ ...s, open }))}
         saving={saveEvent.isPending}
         onSubmit={onSaveEvent}
-        initial={eventDialog.event ? eventToDraft(eventDialog.event) : undefined}
+        initial={eventDialog.event ? eventToDraft(eventDialog.event, editLink.data ?? "") : undefined}
       />
 
       <AlertDialog open={!!confirm} onOpenChange={(open) => !open && setConfirm(null)}>

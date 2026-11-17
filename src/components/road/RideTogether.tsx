@@ -273,6 +273,14 @@ const InRide = ({ rideId, userId, fix, online, tracking }: { rideId: string; use
           <p className="text-sm text-muted-foreground">
             Code <span className="font-mono text-base font-semibold tracking-widest text-foreground">{r.joinCode}</span> ·{" "}
             {states.length} rider{states.length === 1 ? "" : "s"}
+            {r.eventId && (
+              <>
+                {" · "}
+                <Link to={`/convoys/${r.eventId}`} className="font-medium text-primary hover:underline">
+                  Convoy plan
+                </Link>
+              </>
+            )}
           </p>
         </div>
         <div className="flex gap-2">

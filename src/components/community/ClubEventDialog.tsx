@@ -14,8 +14,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useNortheastEvents } from "@/hooks/useNortheastEvents";
 import { isRealFestivalId } from "@/hooks/useConvoys";
 import { activeEvents, formatEventDates } from "@/lib/events/lifecycle";
-import { EMPTY_EVENT, EVENT_TYPES, LIMITS, eventDraftError, toLocalInput, type EventDraft, type EventType } from "@/lib/community/clubs";
+import { EMPTY_EVENT, EVENT_TYPES, LIMITS, ROUTE_KEEP, eventDraftError, toLocalInput, type EventDraft, type EventType } from "@/lib/community/clubs";
 import { cn } from "@/lib/utils";
+import ConvoyPlanFields from "@/components/community/ConvoyPlanFields";
 
 interface Props {
   open: boolean;
@@ -26,6 +27,8 @@ interface Props {
   /** Open convoy mode: the festival it rides to. */
   fixedFestival?: { id: string; name: string };
 }
+
+const isConvoy = (d: EventDraft) => d.event_type === "convoy";
 
 const ClubEventDialog = ({ open, onOpenChange, initial, saving, onSubmit, fixedFestival }: Props) => {
   const editing = !!initial;
@@ -71,9 +74,11 @@ const ClubEventDialog = ({ open, onOpenChange, initial, saving, onSubmit, fixedF
                 : "New club event"}
           </DialogTitle>
           <DialogDescription>
-            {fixedFestival
-              ? "Any rider can see it and say they're going or interested. You're marked as going."
-              : "Members can say they're going or interested. You're marked as going."}
+            {editing
+              ? "Riders who are going are told when the time, meeting point, night stop, route or name changes."
+              : fixedFestival
+                ? "Any rider can see it and say they're going or interested. You're marked as going."
+                : "Members can say they're going or interested. You're marked as going."}
           </DialogDescription>
         </DialogHeader>
 
@@ -139,7 +144,7 @@ const ClubEventDialog = ({ open, onOpenChange, initial, saving, onSubmit, fixedF
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="min-w-0 space-y-1.5">
-              <Label htmlFor="event-starts">Starts</Label>
+              <Label htmlFor="event-starts">{isConvoy(draft) ? "Departure" : "Starts"}</Label>
               <Input
                 id="event-starts"
                 type="datetime-local"
@@ -150,7 +155,7 @@ const ClubEventDialog = ({ open, onOpenChange, initial, saving, onSubmit, fixedF
               />
             </div>
             <div className="min-w-0 space-y-1.5">
-              <Label htmlFor="event-ends">Ends (optional)</Label>
+              <Label htmlFor="event-ends">{isConvoy(draft) ? "Back by (optional)" : "Ends (optional)"}</Label>
               <Input
                 id="event-ends"
                 type="datetime-local"
@@ -198,6 +203,10 @@ const ClubEventDialog = ({ open, onOpenChange, initial, saving, onSubmit, fixedF
               className="sm:w-40"
             />
           </div>
+
+          {isConvoy(draft) && (
+            <ConvoyPlanFields draft={draft} set={set} hasRoute={initial?.route_trip === ROUTE_KEEP} />
+          )}
 
           {error && (
             <p role="alert" className="text-sm text-destructive">
