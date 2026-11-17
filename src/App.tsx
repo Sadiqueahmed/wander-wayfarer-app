@@ -28,6 +28,7 @@ const CommunityDetail = lazy(() => import("./pages/CommunityDetail"));
 const CommunityPost = lazy(() => import("./pages/CommunityPost"));
 const Notifications = lazy(() => import("./pages/Notifications"));
 const About = lazy(() => import("./pages/About"));
+const Feedback = lazy(() => import("./pages/Feedback"));
 const Privacy = lazy(() => import("./pages/Privacy"));
 const Terms = lazy(() => import("./pages/Terms"));
 const Guidelines = lazy(() => import("./pages/Guidelines"));
@@ -139,6 +140,7 @@ const App = () => {
               {/* Retired pages: keep old links working. */}
               <Route path="/ai-planner" element={<AIPlannerRedirect />} />
               <Route path="/about" element={<About />} />
+              <Route path="/feedback" element={<Feedback />} />
               <Route path="/welcome" element={<Welcome />} />
               <Route path="/privacy" element={<Privacy />} />
               <Route path="/terms" element={<Terms />} />

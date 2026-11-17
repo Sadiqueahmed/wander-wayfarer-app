@@ -333,6 +333,19 @@
   - **Code:** `lib/route-intel/landmarks.ts` (14 tests) and `ElevationProfile.tsx` (a `marks` prop; without it the chart is unchanged).
   - **Checked:** Guwahati → Tawang shows the Bhalukpong gate, Bomdila, Sela Pass and 84 km with no fuel from km 385. Dimapur → Kohima shows 3 gates. Guwahati → Shillong is unchanged. 384 and 1280 px, with no errors and no sideways scroll. **App on the A55:** the same Tawang profile, with no errors. Found there: "max 3,823 m" ran over the "D3" day marker. A day marker under the peak label now drops to the bottom of the chart.
   - **Noticed, not fixed:** Mapbox's route may use the Sela Tunnel, while the terrain data reads the ground above it. So the highest point can sit near the pass rather than on the tunnel's real height. This is unchanged from before.
+- [x] **Beta feedback button (M1 prep).** Done 2026-11-17. Before this, beta riders had no way to tell us anything from inside the website or app.
+  - **Where:** "Send feedback" in the app's More sheet, the website's phone menu and the footer. It opens `/feedback?from=<the page you were on>`.
+  - **The form:** what it's about (something's broken, an idea, wrong info, something else) and a message (up to 2,000 characters).
+  - **Sent along automatically:** the page (path only, never the query string), website or app, the build and the screen width. Never location.
+  - **Signed in:** saved to the new `feedback` table (`20261129120000_feedback.sql`, applied). Only the sender and admins can read it; 20 a day each at most.
+  - **Signed out:** the same message, with the same details, opens as an email to the contact address, so strangers can't fill the table.
+  - **Admin:** a Feedback tab in `/admin` with a count of open ones, the sender, a link to the page, "Mark handled" or "Reopen", and "Message rider".
+  - **Checked:**
+    - Typecheck, lint (0 errors), 583 tests (8 new in `feedback.test.ts`).
+    - Signed out, the table refuses reading and writing.
+    - Browser at 384 and 1280 px: signed out shows "Open as email"; signed in, an empty message is stopped, and the right row is sent, then "Thank you" shows. The admin tab lists it with the badge. No errors, no sideways scroll.
+    - App on the A55: More sheet → Send feedback opens the page with "from" set.
+  - **Not checked:** a real signed-in send to the live table (it would post under the owner's account), and the email hand-off inside the app.
 - [x] **Spend caps and usage alerts (M1 prep, step 4).** Done 2026-11-17. Before this, each rider had a daily limit, but nothing limited the total: more riders, or faked guest IPs, meant a bigger bill.
   - **Site-wide daily cap** for each paid function, checked in `_shared/guard.ts` after the rider's own limit. The caps live in `_shared/spendCaps.ts`:
     - Mapbox: geocoding 2,500; suggestions 600; nearby 200; routes 1,500; traffic 1,000. Over 30 days, these stay under the free tiers.

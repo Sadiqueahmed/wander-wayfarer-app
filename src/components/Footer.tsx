@@ -1,15 +1,17 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { Mail, MapPin, Loader2, ArrowUpRight, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { LEGAL_LINKS } from "@/lib/legal";
 import { isNative } from "@/lib/native/platform";
 import BrandMark from "@/components/brand/BrandMark";
+import { feedbackHref } from "@/lib/feedback";
 
 const WebFooter = () => {
   const [email, setEmail] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const { pathname } = useLocation();
 
   const quickLinks = [
     { name: "Explore", href: "/explore" },
@@ -30,6 +32,7 @@ const WebFooter = () => {
 
   const company = [
     { name: "About us", href: "/about" },
+    { name: "Send feedback", href: feedbackHref(pathname) },
     { name: "For hosts", href: "/host" },
     { name: "Profile", href: "/me" },
   ];
