@@ -13,7 +13,7 @@ import { convoyCount, convoysByFestival, dateTile } from "@/lib/community/home";
 import { festivalPath } from "@/lib/events/calendar";
 import { Skeleton } from "@/components/ui/skeleton";
 
-const SideCard = ({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) => (
+export const SideCard = ({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) => (
   <section aria-label={title} className="rounded-2xl border border-border bg-card p-5">
     <div className="mb-3 flex items-baseline justify-between gap-2">
       <h2 className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">{title}</h2>

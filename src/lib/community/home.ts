@@ -53,3 +53,12 @@ export function myRsvp(rsvps: readonly { user_id: string; status: string }[] | n
   const s = rsvps?.find((r) => r.user_id === userId)?.status;
   return s === "going" || s === "interested" ? s : null;
 }
+
+/** Convoys I started, or said going or interested to, for "Your convoys" on the profile. */
+export function myConvoys<T extends { creator_id: string; rsvps?: readonly { user_id: string; status: string }[] | null }>(
+  convoys: readonly T[],
+  userId: string | null | undefined,
+): T[] {
+  if (!userId) return [];
+  return convoys.filter((c) => c.creator_id === userId || myRsvp(c.rsvps, userId) !== null);
+}

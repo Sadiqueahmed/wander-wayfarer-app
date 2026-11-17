@@ -15,7 +15,7 @@ import TripTabs from "@/components/profile/TripTabs";
 import DocumentVault from "@/components/profile/DocumentVault";
 import PermitTracker from "@/components/permits/PermitTracker";
 import MyGarage from "@/components/profile/MyGarage";
-import MyRides from "@/components/profile/MyRides";
+import MyConvoys from "@/components/profile/MyConvoys";
 import FriendRequests from "@/components/profile/FriendRequests";
 import InterestTagsEditor from "@/components/profile/InterestTagsEditor";
 import ExplorerPassport from "@/components/profile/ExplorerPassport";
@@ -183,7 +183,7 @@ const Profile = () => {
                     fetchDiaryCount(user!.id);
                   }}
                 />
-                <MyRides userId={user!.id} />
+                <MyConvoys userId={user!.id} />
                 <ExplorerPassport trips={trips} />
                 <ContributorCredit userId={user!.id} own />
               </>

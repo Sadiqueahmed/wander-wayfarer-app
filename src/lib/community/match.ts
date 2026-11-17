@@ -140,3 +140,10 @@ export function windowErrorMessage(err: unknown): string {
   if (/dates_check/.test(msg)) return "Check the dates: the end can't be before the start, and 60 days at most.";
   return "Couldn't save. Please try again.";
 }
+
+/** The one line on the "Riders on your route" card, e.g. "3 riders on your dates". */
+export function ridersOnRouteLine(count: number): string {
+  const n = Math.max(0, Math.floor(count || 0));
+  if (n === 0) return "No one on your dates yet";
+  return `${n} ${n === 1 ? "rider" : "riders"} on your dates`;
+}
