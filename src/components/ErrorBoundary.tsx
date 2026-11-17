@@ -1,6 +1,7 @@
 import { Component, ErrorInfo, ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle, RotateCcw, Home } from "lucide-react";
+import { reportError } from "@/lib/telemetry/sentry";
 
 interface Props {
   children: ReactNode;
@@ -24,8 +25,9 @@ class ErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error("[ErrorBoundary]", error, info.componentStack);
+    reportError(error, { componentStack: info.componentStack });
     try {
-      // Lightweight client-side log; backend hookup can replace this later.
+      // Local copy for the diagnostics panel; Sentry gets it above.
       const payload = {
         message: error.message,
         stack: error.stack,

@@ -6,6 +6,7 @@ import { useAuth } from '@/hooks/useAuth';
 import type { TripState } from '@/hooks/useTripState';
 import { DEFAULT_TRIP_DATA } from '@/types';
 import type { Trip } from '@/types';
+import { track } from "@/lib/telemetry/analytics";
 
 /* ------------------------------------------------------------------ */
 /*  Trip persistence: save / load / delete / export +                 */
@@ -168,6 +169,7 @@ export function useTripPersistence(state: TripState) {
       } else {
         // New trips start private; sharing is turned on from the Share dialog (P4.5).
         savedTrip = await createTrip({ ...tripToSave, status: 'draft', is_public: false });
+        track('trip_saved');
         savedKeyRef.current = keyAtSave;
         setCurrentTripId(savedTrip.id);
         setHasUnsavedChanges(contentKeyRef.current !== keyAtSave);

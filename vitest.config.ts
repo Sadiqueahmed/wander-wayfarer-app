@@ -3,6 +3,7 @@ import path from "path";
 
 // Separate from vite.config.ts so tests don't load the PWA/React plugins.
 export default defineConfig({
+  define: { __APP_RELEASE__: '"test"', __BUILD_CONTEXT__: '"test"' },
   resolve: {
     alias: { "@": path.resolve(__dirname, "./src") },
   },
