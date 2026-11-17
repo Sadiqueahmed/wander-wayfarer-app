@@ -48,7 +48,7 @@ const MAX_DIARY_PHOTOS = 8;
 
 const chip = (on: boolean) =>
   cn(
-    "h-10 rounded-full border px-3.5 text-sm font-medium transition-colors sm:h-9",
+    "h-10 rounded-full border px-3.5 text-sm font-medium transition-colors desk:h-9",
     on ? "border-secondary bg-secondary text-secondary-foreground" : "border-border bg-card hover:border-foreground/30",
   );
 
@@ -383,7 +383,7 @@ const WriteStory = () => {
                     type="button"
                     aria-pressed={tab === t}
                     onClick={() => setTab(t)}
-                    className={cn("min-h-10 rounded-md px-3 py-1.5 text-sm font-medium capitalize sm:min-h-0", tab === t ? "bg-card text-foreground shadow-sm" : "text-muted-foreground")}
+                    className={cn("min-h-10 rounded-md px-3 py-1.5 text-sm font-medium capitalize desk:min-h-0", tab === t ? "bg-card text-foreground shadow-sm" : "text-muted-foreground")}
                   >
                     {t}
                   </button>
@@ -409,7 +409,7 @@ const WriteStory = () => {
                   maxLength={LIMITS.contentMax}
                   onChange={(e) => set("content", e.target.value)}
                   placeholder={"## Day 1 · Guwahati to Bhalukpong\n\nWe left at 5 am to beat the trucks...\n\n## What I'd tell you\n\n- Fill up at Tezpur\n- **Carry your ILP printout**"}
-                  className="font-mono text-base leading-relaxed sm:text-sm"
+                  className="font-mono text-base leading-relaxed desk:text-sm"
                 />
                 <p className="text-xs text-muted-foreground">
                   <span className="tabular-nums">{words}</span> words · about {readTime(draft.content)} min read. Use{" "}

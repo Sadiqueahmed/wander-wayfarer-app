@@ -228,7 +228,7 @@ const Stays = () => {
           aria-selected={show === id}
           onClick={() => setShow(id)}
           className={cn(
-            "inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors sm:h-9 sm:flex-none",
+            "inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors desk:h-9 sm:flex-none",
             show === id ? "bg-secondary text-secondary-foreground" : "text-muted-foreground hover:text-foreground",
           )}
         >
@@ -346,14 +346,14 @@ const Stays = () => {
             <>
               <Link
                 to="/host"
-                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-card px-4 text-sm font-medium text-foreground hover:border-foreground/30"
+                className="inline-flex h-10 desk:h-9 items-center gap-1.5 rounded-full border border-border bg-card px-4 text-sm font-medium text-foreground hover:border-foreground/30"
               >
                 For hosts
               </Link>
               <button
                 type="button"
                 onClick={() => setAddOpen(true)}
-                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-card px-4 text-sm font-medium text-foreground hover:border-foreground/30"
+                className="inline-flex h-10 desk:h-9 items-center gap-1.5 rounded-full border border-border bg-card px-4 text-sm font-medium text-foreground hover:border-foreground/30"
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
                 Add a homestay

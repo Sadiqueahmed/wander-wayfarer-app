@@ -232,7 +232,7 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Select value={vehicle} onValueChange={(v) => setTripData((p) => ({ ...p, vehicleType: v }))}>
-            <SelectTrigger className="h-10 w-auto gap-2 rounded-lg text-xs bg-card sm:h-9" aria-label="Vehicle">
+            <SelectTrigger className="h-10 w-auto gap-2 rounded-lg text-xs bg-card desk:h-9" aria-label="Vehicle">
               <VehicleIcon className="h-3.5 w-3.5" />
               <SelectValue />
             </SelectTrigger>
@@ -246,7 +246,7 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
           </Select>
           <button
             onClick={exportGpx}
-            className="inline-flex items-center gap-1.5 h-10 px-3 rounded-lg text-xs font-medium bg-card sm:h-9"
+            className="inline-flex items-center gap-1.5 h-10 px-3 rounded-lg text-xs font-medium bg-card desk:h-9"
             style={{ color: INK, border: `1px solid ${FAINT}` }}
           >
             <Download className="h-3.5 w-3.5" /> GPX
@@ -254,7 +254,7 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
           <button
             onClick={saveOffline}
             disabled={savingOffline}
-            className="inline-flex items-center gap-1.5 h-10 px-3 rounded-lg text-xs font-medium disabled:opacity-60 sm:h-9"
+            className="inline-flex items-center gap-1.5 h-10 px-3 rounded-lg text-xs font-medium disabled:opacity-60 desk:h-9"
             style={{ background: INK, color: "hsl(var(--paper))" }}
             title="Save route, day plan, warnings and contacts to this device"
           >

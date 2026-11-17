@@ -460,7 +460,7 @@
         - The sign-in screen still says "plan your perfect Indian adventure" under a globe icon.
     - **Next (not started):** Save on Explore places and place pages (same table, `kind = 'place'`), and "your saved stays on this route" in the planner.
 
-- [ ] **P5.9 Phone sizing across the app** (the owner, 2026-11-16: "the cards look bigger… reconsider the sizes of every element… on all devices").
+- [x] **P5.9 Phone sizing across the app. Done 2026-11-16.** (the owner, 2026-11-16: "the cards look bigger… reconsider the sizes of every element… on all devices").
   - **Rules:** `docs/sizing.md`.
     - Devices: 320, 360, 384 (A55), 412, 430, 600, 768, 1024, 1280 and 1440 px.
     - On phones: tappable things at least 40 px; text at least 11 px (inputs 16 px); card titles 17 px, at most 2 lines; sideways-row cards `min(15.5rem, 68vw)`.
@@ -521,7 +521,13 @@
     - **Full audit, all phone widths:** 0 small targets, 0 text boxes under 16 px, no tiny text, tall cards, sideways scroll or errors on any screen.
     - **App on the A55:** sign-in measured clean (16 px fields, nothing under 40 px), no errors.
     - **Noticed, not fixed here:** the sign-in screen still says "Sign in to plan your perfect Indian adventure" under a globe icon. It's off-brand; it needs its own small fix.
-  - Tablets (600–1024) still use desktop-size controls (36 px). Revisit after the phone steps.
+  - [x] **Step 7, touch tablets: done 2026-11-16.** Touch follows the finger, not the width: tablets (iPad, Android tablets, open foldables) now get the phone touch sizes.
+    - **How:** a new `desk:` variant (`tailwind.config.ts`) means from 640 px up and with a mouse or trackpad. The phone steps' size reverts (`sm:h-9`, `sm:min-h-0`, `lg:h-9` and so on, in about 45 files) became `desk:`, so a control only shrinks to its desktop size where there's a mouse. Map zoom buttons are 40 px on any touch screen.
+    - **Also 40 px on touch:** the desktop header (nav links, SOS, Search, Theme, Sign in, Get started), the page-header pills (Festivals, Add a place, For hosts, Add a homestay), the Explore filters, Translate and "Show in Assamese", the comment "…" menu, the rental agency names and "Go to Stories". The ⌘K hint in Search hides on touch screens, since there's no keyboard. "Sign in" no longer wraps onto two lines at 1024 px (it did on desktop too).
+    - **Text boxes stay 16 px on touch tablets** (`input`, `textarea`, the footer email, the story editor and the comment box): iPads zoom in on smaller text too.
+    - **Audit:** 1024 px now runs as a touch screen (a tablet in landscape). Mapbox's attribution links are exempt like its logo.
+    - **Small targets:** 768 px went from 786 to 0; 1024 px from 1,194 to 0; 600 px from 1 to 0. Phones are still 0. At 1280 and 1440 with a mouse, the numbers match `main`. No sideways scroll or errors anywhere.
+    - **Owner check:** open the PR's deploy preview on the iPad in portrait and landscape.
 
 ## Phase 6 — Community
 - [x] **P6.1 Community tabs:** Feed · Rides & Trips · Clubs · Stories. Done 2026-11-09.

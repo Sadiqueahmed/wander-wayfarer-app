@@ -161,7 +161,7 @@ const Explore = () => {
             actions={
               <Link
                 to={planLink({ to: p.name, lng: p.lngLat?.[0], lat: p.lngLat?.[1] })}
-                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-border px-3.5 text-sm font-medium text-foreground hover:border-foreground/30 sm:h-8 sm:px-3 sm:text-xs"
+                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-border px-3.5 text-sm font-medium text-foreground hover:border-foreground/30 desk:h-8 desk:px-3 sm:text-xs"
               >
                 <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
                 Plan a trip
@@ -200,14 +200,14 @@ const Explore = () => {
             <>
               <Link
                 to="/festivals"
-                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-card px-4 text-sm font-medium text-foreground hover:border-foreground/30"
+                className="inline-flex h-10 desk:h-9 items-center gap-1.5 rounded-full border border-border bg-card px-4 text-sm font-medium text-foreground hover:border-foreground/30"
               >
                 <CalendarDays className="h-4 w-4" aria-hidden="true" />
                 Festivals
               </Link>
               <Link
                 to="/explore/add"
-                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-card px-4 text-sm font-medium text-foreground hover:border-foreground/30"
+                className="inline-flex h-10 desk:h-9 items-center gap-1.5 rounded-full border border-border bg-card px-4 text-sm font-medium text-foreground hover:border-foreground/30"
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
                 Add a place
@@ -243,7 +243,7 @@ const Explore = () => {
             {/* Desktop: the selects fit inline. Phones use the Filters sheet. */}
             <div className="hidden flex-wrap items-center gap-2 lg:flex">
               <Select value={type} onValueChange={(v) => setParam("type", v)}>
-                <SelectTrigger className="h-9 w-auto min-w-[9.5rem] rounded-full bg-card" aria-label="Place type">
+                <SelectTrigger className="h-10 desk:h-9 w-auto min-w-[9.5rem] rounded-full bg-card" aria-label="Place type">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -256,7 +256,7 @@ const Explore = () => {
                 </SelectContent>
               </Select>
               <Select value={month == null ? ANY : String(month + 1)} onValueChange={(v) => setParam("month", v)}>
-                <SelectTrigger className="h-9 w-auto min-w-[9.5rem] rounded-full bg-card" aria-label="Good to visit in">
+                <SelectTrigger className="h-10 desk:h-9 w-auto min-w-[9.5rem] rounded-full bg-card" aria-label="Good to visit in">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

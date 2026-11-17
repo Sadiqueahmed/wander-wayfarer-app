@@ -60,7 +60,7 @@ const CommunityStories = () => {
             ))}
           </div>
           <div className="text-center">
-            <Link to="/stories" className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline">
+            <Link to="/stories" className="inline-flex min-h-10 desk:min-h-0 items-center gap-1.5 text-sm font-medium text-primary hover:underline">
               {stories.length > SHOWN ? `See all ${stories.length} stories` : "Go to Stories"} <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>

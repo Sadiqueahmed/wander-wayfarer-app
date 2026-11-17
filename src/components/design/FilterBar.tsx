@@ -63,7 +63,7 @@ const FilterBar = (props: FilterBarProps) => {
             onChange={(e) => search.onChange(e.target.value)}
             placeholder={search.placeholder ?? "Search"}
             aria-label={search.placeholder ?? "Search"}
-            className="h-10 w-full rounded-full border border-input bg-card pl-9 pr-9 text-base text-foreground sm:text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-search-cancel-button]:hidden"
+            className="h-10 w-full rounded-full border border-input bg-card pl-9 pr-9 text-base text-foreground desk:text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-search-cancel-button]:hidden"
           />
           {search.value && (
             <button
@@ -88,7 +88,7 @@ const FilterBar = (props: FilterBarProps) => {
               aria-pressed={active}
               onClick={() => toggle(value)}
               className={cn(
-                "inline-flex h-10 sm:h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors",
+                "inline-flex h-10 desk:h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors",
                 active
                   ? "border-secondary bg-secondary text-secondary-foreground"
                   : "border-border bg-card text-foreground hover:border-foreground/30",

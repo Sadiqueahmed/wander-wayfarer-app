@@ -87,7 +87,7 @@ const Section = ({
                   <Link
                     to={link.to}
                     className={cn(
-                      "-mr-2 inline-flex h-10 items-center gap-1 px-2 text-sm font-medium hover:underline underline-offset-4 sm:mr-0 sm:h-auto sm:px-0",
+                      "-mr-2 inline-flex h-10 items-center gap-1 px-2 text-sm font-medium hover:underline underline-offset-4 desk:mr-0 desk:h-auto desk:px-0",
                       inverse ? "text-primary" : "text-primary",
                     )}
                   >
