@@ -24,7 +24,7 @@ Two services, both free at our size, both off until their keys are set:
   - `trip_saved` (a new trip, not updates)
   - `trip_shared` (the share link turned on)
   - `stay_contact` with `channel` `call` or `whatsapp`
-  - `post_published` with `club` true or false
+  - `post_published` with `club` and `road` (a road update) true or false
   - `ride_started` with `role` `leader` or `member`
 - In the Android app, page views have the hostname `android-app` and Sentry's environment is `android`, so the app and the website can be told apart.
 - `supabase/functions/_shared/sentry.ts`: a small fetch to Sentry, no SDK. `guarded()` reports any error a function throws (the caller now gets a JSON 500 instead of the platform's bare one) and any 5xx it returns, tagged with the function's name. The report is sent after the response.

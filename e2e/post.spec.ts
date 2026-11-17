@@ -22,7 +22,7 @@ test.describe("Publish a post", () => {
     });
 
     await page.goto("/community");
-    await page.getByRole("button", { name: /^What's on your mind, Test\?$/ }).click();
+    await page.getByRole("button", { name: /^How's the road, Test\?$/ }).click();
     const dialog = page.getByRole("dialog", { name: "Create post" });
     await expect(dialog).toBeVisible();
     const text = "Sela Pass is clear this morning. Black ice after Jang, ride slow.";

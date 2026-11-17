@@ -420,6 +420,9 @@ export type Database = {
           id: string
           location: string | null
           post_type: string
+          road_flags: string[]
+          road_place: string | null
+          road_status: string | null
           share_count: number
           tags: string[] | null
           updated_at: string
@@ -432,6 +435,9 @@ export type Database = {
           id?: string
           location?: string | null
           post_type?: string
+          road_flags?: string[]
+          road_place?: string | null
+          road_status?: string | null
           share_count?: number
           tags?: string[] | null
           updated_at?: string
@@ -444,6 +450,9 @@ export type Database = {
           id?: string
           location?: string | null
           post_type?: string
+          road_flags?: string[]
+          road_place?: string | null
+          road_status?: string | null
           share_count?: number
           tags?: string[] | null
           updated_at?: string
@@ -2593,6 +2602,35 @@ export type Database = {
           refreshing_at?: string | null
         }
         Relationships: []
+      }
+      road_update_votes: {
+        Row: {
+          created_at: string
+          post_id: string
+          user_id: string
+          vote: string
+        }
+        Insert: {
+          created_at?: string
+          post_id: string
+          user_id?: string
+          vote: string
+        }
+        Update: {
+          created_at?: string
+          post_id?: string
+          user_id?: string
+          vote?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "road_update_votes_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "community_posts"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       saved_items: {
         Row: {

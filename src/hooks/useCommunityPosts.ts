@@ -28,6 +28,21 @@ export interface CommunityPost {
   user_has_bookmarked: boolean;
   user_is_following?: boolean;
   mutual_communities?: string[];
+  /** The club it was posted in (the main feed loads the name for the card's chip). */
+  community_id?: string | null;
+  community?: { id: string; name: string } | null;
+  /** Road updates (slice c): post_type "road_update" with these filled. */
+  post_type?: string;
+  road_place?: string | null;
+  road_status?: string | null;
+  road_flags?: string[];
+}
+
+/** Which of these posts the rider has saved. */
+export async function savedPostIds(userId: string, postIds: string[]): Promise<Set<string>> {
+  if (!postIds.length) return new Set();
+  const { data } = await supabase.from("post_bookmarks").select("post_id").eq("user_id", userId).in("post_id", postIds);
+  return new Set((data ?? []).map((b) => b.post_id));
 }
 
 const PAGE_SIZE = 10;
@@ -62,6 +77,7 @@ export function useCommunityPosts(
         .from("community_posts")
         .select(`
           *,
+          community:communities(id, name),
           post_images(id, image_url, display_order),
           post_likes(user_id),
           post_comments(id)
@@ -84,6 +100,7 @@ export function useCommunityPosts(
 
       // Fetch follow status and mutual communities for current user
       let followingSet = new Set<string>();
+      const saved = user ? await savedPostIds(user.id, (posts || []).map((p: any) => p.id)) : new Set<string>();
       let myCommIds = new Set<string>();
       const authorCommMap = new Map<string, string[]>();
 
@@ -113,7 +130,7 @@ export function useCommunityPosts(
         likes_count: post.post_likes?.length || 0,
         comments_count: post.post_comments?.length || 0,
         user_has_liked: user ? post.post_likes?.some((l: any) => l.user_id === user.id) : false,
-        user_has_bookmarked: false,
+        user_has_bookmarked: saved.has(post.id),
         user_is_following: followingSet.has(post.user_id),
         mutual_communities: authorCommMap.get(post.user_id) || [],
       }));
@@ -125,24 +142,33 @@ export function useCommunityPosts(
   });
 
   const createPost = useMutation({
-    mutationFn: async ({ content, location, tags, imageFiles, communityId }: {
+    mutationFn: async ({ content, location, tags, imageFiles, communityId, road }: {
       content: string;
       location?: string;
       tags?: string[];
       imageFiles?: File[];
       communityId?: string;
+      /** A road update: the place, status and conditions (the content is the note). */
+      road?: { place: string; status: string; flags: string[] };
     }) => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
 
       const { data: post, error } = await (supabase as any)
         .from("community_posts")
-        .insert({ user_id: user.id, content, location: location || null, tags: tags || [], community_id: communityId || null })
+        .insert({
+          user_id: user.id,
+          content,
+          location: location || null,
+          tags: tags || [],
+          community_id: communityId || null,
+          ...(road ? { post_type: "road_update", road_place: road.place, road_status: road.status, road_flags: road.flags } : {}),
+        })
         .select()
         .single();
 
       if (error) throw error;
-      track("post_published", { club: !!communityId });
+      track("post_published", { club: !!communityId, road: !!road });
 
       // Upload images
       if (imageFiles?.length) {
@@ -169,9 +195,10 @@ export function useCommunityPosts(
 
       return post;
     },
-    onSuccess: () => {
+    onSuccess: (_post, vars) => {
       queryClient.invalidateQueries({ queryKey: ["community-posts"] });
-      toast({ title: "Post created!", description: "Your travel experience has been shared." });
+      if (vars.road) toast({ title: "Road update posted", description: "Riders behind you can see it now." });
+      else toast({ title: "Post created!", description: "Your travel experience has been shared." });
     },
     onError: (err: any) => {
       toast({ title: "Error", description: err.message, variant: "destructive" });

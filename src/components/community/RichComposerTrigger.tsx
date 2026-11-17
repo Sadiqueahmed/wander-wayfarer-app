@@ -2,12 +2,14 @@ import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Image as ImageIcon, BarChart3, MapPin, Smile, Route, ShieldAlert, Video } from "lucide-react";
+import { Image as ImageIcon, BarChart3, Flag, Route, Signpost } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import PostComposer, { type ComposerMode } from "./PostComposer";
 import TripInviteComposer from "./TripInviteComposer";
+import RoadUpdateComposer from "./RoadUpdateComposer";
 import { getDefaultAvatar } from "@/utils/defaultAvatar";
 import { Link } from "react-router-dom";
+import { cn } from "@/lib/utils";
 
 interface Props {
   composerInitialText?: string;
@@ -17,6 +19,7 @@ interface Props {
 const RichComposerTrigger = ({ composerInitialText, onComposerClear }: Props) => {
   const [open, setOpen] = useState(false);
   const [tripOpen, setTripOpen] = useState(false);
+  const [roadOpen, setRoadOpen] = useState(false);
   const [mode, setMode] = useState<ComposerMode | undefined>(undefined);
   const [me, setMe] = useState<{ name: string; avatar: string | null }>({ name: "You", avatar: null });
 
@@ -62,7 +65,7 @@ const RichComposerTrigger = ({ composerInitialText, onComposerClear }: Props) =>
                 onClick={() => setMode(undefined)}
                 className="flex-1 text-left min-h-10 rounded-full bg-muted hover:bg-muted/80 transition px-4 py-2.5 text-sm text-muted-foreground"
               >
-                What's on your mind, {me.name.split(" ")[0]}?
+                How's the road, {me.name === "You" ? "rider" : me.name.split(" ")[0]}?
               </button>
             </DialogTrigger>
             <DialogContent className="max-w-2xl">
@@ -78,18 +81,26 @@ const RichComposerTrigger = ({ composerInitialText, onComposerClear }: Props) =>
           </Dialog>
         </div>
 
-        <div className="scroll-x no-scrollbar mt-3 flex gap-1 border-t pt-2 lg:grid lg:grid-cols-7">
-          <QuickAction icon={<ImageIcon className="h-4 w-4 text-safe" />} label="Photo" onClick={() => openWith("photo")} />
-          <QuickAction icon={<Video className="h-4 w-4 text-river" />} label="Video" onClick={() => openWith("video")} />
-          <QuickAction icon={<BarChart3 className="h-4 w-4 text-primary" />} label="Poll" onClick={() => openWith("poll")} />
-          <QuickAction icon={<MapPin className="h-4 w-4 text-clay" />} label="Location" onClick={() => openWith("location")} />
-          <QuickAction icon={<Smile className="h-4 w-4 text-primary" />} label="Feeling" onClick={() => openWith("feeling")} />
-          <QuickAction icon={<Route className="h-4 w-4 text-primary" />} label="Trip" onClick={() => setTripOpen(true)} />
-          <Link to="/road#sos" className="contents">
-            <QuickAction icon={<ShieldAlert className="h-4 w-4 text-destructive" />} label="SOS" />
+        <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto pt-1">
+          <QuickAction road icon={<Signpost className="h-4 w-4" aria-hidden="true" />} label="Road update" onClick={() => setRoadOpen(true)} />
+          <QuickAction icon={<ImageIcon className="h-4 w-4 text-safe" aria-hidden="true" />} label="Photo" onClick={() => openWith("photo")} />
+          <QuickAction icon={<BarChart3 className="h-4 w-4 text-primary" aria-hidden="true" />} label="Poll" onClick={() => openWith("poll")} />
+          <QuickAction icon={<Route className="h-4 w-4 text-primary" aria-hidden="true" />} label="Trip invite" onClick={() => setTripOpen(true)} />
+          <Link to="/festivals" className={chipClass(false)}>
+            <Flag className="h-4 w-4 text-primary" aria-hidden="true" />
+            <span>Convoy</span>
           </Link>
         </div>
       </Card>
+
+      <Dialog open={roadOpen} onOpenChange={setRoadOpen}>
+        <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Road update</DialogTitle>
+          </DialogHeader>
+          {roadOpen && <RoadUpdateComposer onDone={() => setRoadOpen(false)} />}
+        </DialogContent>
+      </Dialog>
 
       {tripOpen && (
         <div className="mt-3">
@@ -100,12 +111,14 @@ const RichComposerTrigger = ({ composerInitialText, onComposerClear }: Props) =>
   );
 };
 
-const QuickAction = ({ icon, label, onClick }: { icon: React.ReactNode; label: string; onClick?: () => void }) => (
-  <button
-    onClick={onClick}
-    className="flex flex-1 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap min-h-10 rounded-md px-2.5 py-2 text-xs font-medium desk:min-h-9 text-muted-foreground transition hover:bg-muted hover:text-foreground sm:text-sm"
-    type="button"
-  >
+const chipClass = (road: boolean) =>
+  cn(
+    "inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-sm font-medium transition-colors desk:min-h-9",
+    road ? "border-accent/30 bg-accent/10 text-accent hover:bg-accent/15" : "border-border text-foreground hover:bg-muted",
+  );
+
+const QuickAction = ({ icon, label, onClick, road = false }: { icon: React.ReactNode; label: string; onClick?: () => void; road?: boolean }) => (
+  <button onClick={onClick} className={chipClass(road)} type="button">
     {icon}
     <span>{label}</span>
   </button>
