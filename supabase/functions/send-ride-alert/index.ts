@@ -13,6 +13,10 @@
  *
  * Body: { ride_id, kind: "gap" | "stopped" | "no_signal", subject: <user id>, km? }
  *    or { ride_id, kind: "regroup", subject: <stop index> }
+ *    or { ride_id, kind: "convoy_start", subject: <convoy event id> }: the
+ *       convoy's ride is on (step 3 of Ride to the festival). Only the ride's
+ *       owner reports it; it goes to the convoy's going riders who haven't
+ *       joined yet, once a day.
  */
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { guarded } from "../_shared/guard.ts";
@@ -40,10 +44,11 @@ const COOLDOWN: Record<Kind, string> = {
   stopped: "45 minutes",
   no_signal: "60 minutes",
   regroup: "24 hours",
+  convoy_start: "24 hours",
 };
 
-type Kind = "gap" | "stopped" | "no_signal" | "regroup";
-const KINDS = new Set<Kind>(["gap", "stopped", "no_signal", "regroup"]);
+type Kind = "gap" | "stopped" | "no_signal" | "regroup" | "convoy_start";
+const KINDS = new Set<Kind>(["gap", "stopped", "no_signal", "regroup", "convoy_start"]);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function json(body: unknown, status = 200) {
@@ -95,7 +100,7 @@ Deno.serve(guarded({ fn: "send-ride-alert", auth: "public" }, async (req) => {
     const since = new Date(Date.now() - IDLE_RIDE_H * 3600_000).toISOString();
     const { data: ride, error: rideError } = await supabase
       .from("live_rides")
-      .select("id, title, stops, regroup_stops, sweep_user_id")
+      .select("id, owner_id, event_id, title, stops, regroup_stops, sweep_user_id")
       .eq("id", rideId)
       .eq("status", "active")
       .gt("last_activity_at", since)
@@ -120,7 +125,21 @@ Deno.serve(guarded({ fn: "send-ride-alert", auth: "public" }, async (req) => {
     let title = "";
     let text = "";
     let recipients: string[];
-    if (kind === "regroup") {
+    let url = "/road/ride";
+    if (kind === "convoy_start") {
+      if (ride.owner_id !== user.id || ride.event_id !== subject) return json({ error: "Not this convoy's ride" }, 409);
+      const { data: going, error: goingError } = await supabase
+        .from("event_rsvps")
+        .select("user_id")
+        .eq("event_id", subject)
+        .eq("status", "going");
+      if (goingError) throw goingError;
+      const { data: me } = await supabase.from("profiles").select("full_name").eq("user_id", user.id).maybeSingle();
+      title = `On the road: ${String(ride.title).slice(0, 60)}`;
+      text = `${firstName(me?.full_name)} started the ride. Tap to join and see each other on the route.`;
+      recipients = (going || []).map((g: { user_id: string }) => g.user_id).filter((id: string) => !memberIds.includes(id));
+      url = `/convoys/${subject}`;
+    } else if (kind === "regroup") {
       const idx = Number(subject);
       const stop = Array.isArray(ride.stops) ? ride.stops[idx] : null;
       const mine = posOf.get(user.id);
@@ -195,7 +214,7 @@ Deno.serve(guarded({ fn: "send-ride-alert", auth: "public" }, async (req) => {
       body: text,
       channel: "ride_alerts",
       tag: `${kind}:${subject}`,
-      url: "/road/ride",
+      url,
       data: { type: "ride_alert", kind, ride_id: rideId },
     });
     return json({ sent });

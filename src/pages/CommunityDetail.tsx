@@ -5,6 +5,7 @@
  */
 import { useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { festivalPath } from "@/lib/events/calendar";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { CalendarPlus, CheckCircle2, Clock, Crown, Lock, Pencil, Shield, Trash2, UserMinus, Users } from "lucide-react";
@@ -50,6 +51,7 @@ import {
   type ClubEvent,
   type ClubMember,
 } from "@/hooks/useClub";
+import { convoyExtras, useConvoyLink } from "@/hooks/useConvoys";
 import type { CommunityPost } from "@/hooks/useCommunityPosts";
 import {
   clubDraftToRow,
@@ -57,7 +59,7 @@ import {
   eventDraftToRow,
   readClubTab,
   splitEvents,
-  toLocalInput,
+  eventToDraft,
   type ClubDraft,
   type EventDraft,
   type RsvpStatus,
@@ -145,6 +147,11 @@ const CommunityDetail = () => {
 
   const [editOpen, setEditOpen] = useState(false);
   const [eventDialog, setEventDialog] = useState<{ open: boolean; event?: ClubEvent }>({ open: false });
+  // A convoy's group link isn't on the row; fetch it so Edit shows it.
+  const editLink = useConvoyLink(
+    eventDialog.open && eventDialog.event?.event_type === "convoy" ? eventDialog.event.id : undefined,
+    userId,
+  );
   const [confirm, setConfirm] = useState<Confirm | null>(null);
 
   const approved = useMemo(() => members.filter((m) => m.status === "approved"), [members]);
@@ -206,7 +213,11 @@ const CommunityDetail = () => {
 
   const onSaveEvent = (draft: EventDraft) =>
     saveEvent.mutate(
-      { eventId: eventDialog.event?.id, fields: eventDraftToRow(draft) },
+      {
+        eventId: eventDialog.event?.id,
+        fields: eventDraftToRow(draft),
+        extras: convoyExtras(draft, eventDialog.event ? { route: eventDialog.event.route, whatsapp: editLink.data } : undefined),
+      },
       {
         onSuccess: () => {
           toast.success(eventDialog.event ? "Event saved" : "Event created. You're going.");
@@ -286,6 +297,16 @@ const CommunityDetail = () => {
       onRsvp={(current, next) => onRsvp(ev.id, current, next)}
       onEdit={() => setEventDialog({ open: true, event: ev })}
       onDelete={() => setConfirm({ kind: "event", event: ev })}
+      context={
+        ev.festival && (
+          <>
+            To{" "}
+            <Link to={festivalPath(ev.festival)} className="font-medium text-primary hover:underline">
+              {ev.festival.name}
+            </Link>
+          </>
+        )
+      }
     />
   );
 
@@ -565,23 +586,11 @@ const CommunityDetail = () => {
       />
 
       <ClubEventDialog
-        open={eventDialog.open}
+        open={eventDialog.open && !editLink.isLoading}
         onOpenChange={(open) => setEventDialog((s) => ({ ...s, open }))}
         saving={saveEvent.isPending}
         onSubmit={onSaveEvent}
-        initial={
-          eventDialog.event
-            ? {
-                title: eventDialog.event.title,
-                event_type: eventDialog.event.event_type as EventDraft["event_type"],
-                starts: toLocalInput(eventDialog.event.event_date),
-                ends: toLocalInput(eventDialog.event.end_date),
-                location: eventDialog.event.location ?? "",
-                description: eventDialog.event.description ?? "",
-                max_attendees: eventDialog.event.max_attendees ? String(eventDialog.event.max_attendees) : "",
-              }
-            : undefined
-        }
+        initial={eventDialog.event ? eventToDraft(eventDialog.event, editLink.data ?? "") : undefined}
       />
 
       <AlertDialog open={!!confirm} onOpenChange={(open) => !open && setConfirm(null)}>
