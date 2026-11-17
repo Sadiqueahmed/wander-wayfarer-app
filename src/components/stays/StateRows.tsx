@@ -38,7 +38,7 @@ const StateRows = ({ stays, onSeeAll }: Props) => {
                 <button
                   type="button"
                   onClick={() => onSeeAll(row.state!)}
-                  className="-mr-2 inline-flex h-10 shrink-0 items-center gap-1 px-2 text-sm font-semibold text-primary hover:underline sm:mr-0 sm:h-auto sm:px-0"
+                  className="-mr-2 inline-flex h-10 shrink-0 items-center gap-1 px-2 text-sm font-semibold text-primary hover:underline desk:mr-0 desk:h-auto desk:px-0"
                 >
                   See all {row.total}
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

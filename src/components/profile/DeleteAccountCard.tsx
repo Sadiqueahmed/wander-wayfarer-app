@@ -69,7 +69,7 @@ const DeleteAccountCard = ({ userId, email }: { userId: string; email?: string |
           <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" />
           Delete my account
         </Button>
-        <Link to="/privacy#delete" className="-my-2.5 inline-flex min-h-10 items-center text-sm text-muted-foreground underline sm:my-0 sm:min-h-0 underline-offset-2 hover:text-foreground">
+        <Link to="/privacy#delete" className="-my-2.5 inline-flex min-h-10 items-center text-sm text-muted-foreground underline desk:my-0 desk:min-h-0 underline-offset-2 hover:text-foreground">
           What gets deleted
         </Link>
       </CardContent>

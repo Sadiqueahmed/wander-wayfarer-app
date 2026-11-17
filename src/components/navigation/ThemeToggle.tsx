@@ -27,7 +27,7 @@ export const ThemeMenu = ({ className }: { className?: string }) => {
         <button
           type="button"
           className={cn(
-            "flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+            "flex h-10 w-10 shrink-0 items-center justify-center rounded-full desk:h-9 desk:w-9 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
             className,
           )}
           aria-label="Theme"

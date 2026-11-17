@@ -14,6 +14,7 @@ import { ProtectedRoute } from "./components/auth/ProtectedRoute";
 import { AdminRoute } from "./components/auth/AdminRoute";
 import { AnimatedRoutes, HashScroller } from "./components/layout/PageTransition";
 import RouteProgress from "./components/layout/RouteProgress";
+import RouteAnalytics from "./components/telemetry/RouteAnalytics";
 import OfflineBanner from "./components/OfflineBanner";
 import NativePushBridge from "./components/NativePushBridge";
 import { isNative } from "./lib/native/platform";
@@ -118,6 +119,7 @@ const App = () => {
           <BrowserRouter>
             <a href="#main-content" className="skip-link">Skip to main content</a>
             <RouteProgress />
+            <RouteAnalytics />
             <NativePushBridge />
             {NativeAppShell && (
               <Suspense fallback={null}>

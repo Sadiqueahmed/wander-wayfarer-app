@@ -27,7 +27,7 @@ const buttonVariants = cva(
       size: {
         default: "h-10 px-4 py-2",
         // 40 px on phones (docs/sizing.md), 36 px from sm up.
-        sm: "h-10 rounded-lg px-3 sm:h-9",
+        sm: "h-10 rounded-lg px-3 desk:h-9",
         lg: "h-11 rounded-xl px-8 text-[0.95rem]",
         xl: "h-14 rounded-2xl px-10 text-base",
         icon: "h-10 w-10",

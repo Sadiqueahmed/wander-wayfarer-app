@@ -75,8 +75,8 @@ const Road = () => (
                   href={`#${id}`}
                   className={
                     id === "sos"
-                      ? "inline-flex min-h-12 items-center rounded-full bg-danger sm:min-h-9 px-3.5 text-sm font-semibold text-danger-foreground"
-                      : "inline-flex min-h-12 items-center whitespace-nowrap rounded-full sm:min-h-9 border border-border bg-card px-3.5 text-sm text-foreground hover:border-primary/40"
+                      ? "inline-flex min-h-12 items-center rounded-full bg-danger desk:min-h-9 px-3.5 text-sm font-semibold text-danger-foreground"
+                      : "inline-flex min-h-12 items-center whitespace-nowrap rounded-full desk:min-h-9 border border-border bg-card px-3.5 text-sm text-foreground hover:border-primary/40"
                   }
                 >
                   {label}

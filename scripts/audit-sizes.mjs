@@ -64,7 +64,7 @@ function measure(EXAMPLES) {
     .filter(visible)
     .filter((el) => !(el.tagName === "A" && getComputedStyle(el).display === "inline" && el.closest("p, li")))
     // Mapbox's attribution and logo are its required credit, not controls we size.
-    .filter((el) => !el.matches(".mapboxgl-ctrl-attrib-button, .mapboxgl-ctrl-logo"))
+    .filter((el) => !el.matches(".mapboxgl-ctrl-attrib-button, .mapboxgl-ctrl-logo, .mapboxgl-ctrl-attrib a"))
     // Hidden form mirrors (Radix renders a native select / input for forms); people tap the visible control.
     .filter((el) => !el.closest("[aria-hidden=true]"));
   // A link stretched over its card (::after inset 0) is as big as the card.
@@ -139,7 +139,7 @@ async function main() {
     const routes = ROUTES.filter((r) => SIGNED_IN.includes(r) === signedIn);
     if (!routes.length) continue;
     for (const w of WIDTHS) {
-      const ctx = await browser.newContext({ viewport: { width: w, height: HEIGHT(w) }, isMobile: w < 600, hasTouch: w < 1024 });
+      const ctx = await browser.newContext({ viewport: { width: w, height: HEIGHT(w) }, isMobile: w < 600, hasTouch: w <= 1024 });
       if (signedIn && anon && ref) {
         const uid = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
         const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");

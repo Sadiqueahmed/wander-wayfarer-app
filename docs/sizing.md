@@ -15,7 +15,9 @@ Ridgeloom runs as a website and as an Android app (the same code in a WebView). 
 | 1024 | Tablet, landscape, and small laptops |
 | 1280 / 1440 | Desktop |
 
-Breakpoints are Tailwind's: phones are under `sm` (640). `md` is 768 and `lg` is 1024. The rules below are for phones. From `sm` up, the kit keeps its roomier website sizes.
+Breakpoints are Tailwind's: phones are under `sm` (640). `md` is 768 and `lg` is 1024. The text and density rules below are for phones. From `sm` up, layouts get roomier.
+
+**Touch follows the finger, not the width.** Tablets (an iPad, an Android tablet, an open foldable) are touch screens, so the touch rules apply to them too. A control is sized for touch first, then shrinks to its desktop size with the `desk:` variant (`tailwind.config.ts`): from 640 px up, and only with a mouse or trackpad (`hover: hover` and `pointer: fine`). For example, `h-10 desk:h-9`. Don't shrink a control with `sm:` or `lg:`: that shrinks it on tablets too.
 
 ## Text (phones)
 | Use | Size |
@@ -28,8 +30,9 @@ Breakpoints are Tailwind's: phones are under `sm` (640). `md` is 768 and `lg` is
 | Smallest label (tags, chips, captions) | 11 px. Nothing smaller. |
 | Text inputs | 16 px. Smaller makes iPhones zoom in on focus. |
 
-## Touch (phones)
-- Anything you tap is at least **40 px** tall and wide. Chips, pills and icon buttons included.
+## Touch (phones and touch tablets)
+- Anything you tap is at least **40 px** tall and wide. Chips, pills and icon buttons included. Use `desk:` for the smaller desktop size.
+- Text boxes stay 16 px on touch screens (`text-base desk:text-sm`): iPads zoom in on smaller text too.
 - Leave at least **8 px** between two things you can tap.
 - Riding screens (Ride mode, SOS, Road) go bigger: 48 px or more. They're used on a moving bike. Put `ride-size` on the screen's wrapper (not the header or footer): `src/index.css` makes every button, input and button-styled link inside it at least 48 px on phones.
 - Links inside running text are exempt. They're sized by the text around them.
@@ -58,5 +61,7 @@ node scripts/audit-sizes.mjs --widths 384 --routes /stays  # one screen
 - px of controls before the first card;
 - the biggest card;
 - page errors.
+
+The audit runs 1024 px and narrower as a touch screen (a tablet in landscape), and 1280 and 1440 with a mouse. Mapbox's attribution links are exempt: they're its required credit.
 
 Screenshots are in `audit-out/<width>/`. Check the real app on a phone as well: the WebView can differ from desktop Chrome.

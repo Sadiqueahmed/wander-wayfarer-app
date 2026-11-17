@@ -103,7 +103,7 @@ const RichComposerTrigger = ({ composerInitialText, onComposerClear }: Props) =>
 const QuickAction = ({ icon, label, onClick }: { icon: React.ReactNode; label: string; onClick?: () => void }) => (
   <button
     onClick={onClick}
-    className="flex flex-1 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap min-h-10 rounded-md px-2.5 py-2 text-xs font-medium sm:min-h-9 text-muted-foreground transition hover:bg-muted hover:text-foreground sm:text-sm"
+    className="flex flex-1 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap min-h-10 rounded-md px-2.5 py-2 text-xs font-medium desk:min-h-9 text-muted-foreground transition hover:bg-muted hover:text-foreground sm:text-sm"
     type="button"
   >
     {icon}

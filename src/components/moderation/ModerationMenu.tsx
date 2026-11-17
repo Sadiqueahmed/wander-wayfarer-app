@@ -115,7 +115,7 @@ const ModerationMenu = ({
           <Button
             variant="ghost"
             size="sm"
-            className={cn("h-10 w-10 shrink-0 p-0 sm:h-8 sm:w-8 text-muted-foreground hover:text-foreground", className)}
+            className={cn("h-10 w-10 shrink-0 p-0 desk:h-8 desk:w-8 text-muted-foreground hover:text-foreground", className)}
             aria-label={label ?? `More options for this ${TARGET_LABELS[targetType]}`}
           >
             <MoreHorizontal className="h-4 w-4" />

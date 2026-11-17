@@ -97,7 +97,7 @@ const Welcome = () => {
               aria-selected={i === index}
               aria-label={`Page ${i + 1}`}
               onClick={() => goTo(i)}
-              className="flex h-10 min-w-10 items-center justify-center sm:h-6 sm:min-w-0"
+              className="flex h-10 min-w-10 items-center justify-center desk:h-6 desk:min-w-0"
             >
               <span className={cn("h-2 rounded-full transition-all", i === index ? "w-6 bg-primary" : "w-2 bg-border")} />
             </button>

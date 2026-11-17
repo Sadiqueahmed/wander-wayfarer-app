@@ -9,7 +9,7 @@
  *  - 1-click GPX export
  * Alerts only appear when triggered (Contextual Disclosure).
  */
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   Mountain,
   Sunset,
@@ -38,6 +38,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import type { RouteData, TripData, Waypoint } from "@/types";
 import { useRouteIntel, useRouteScarcity, useScenicSpots } from "@/hooks/useRouteIntel";
 import { describeGap } from "@/lib/route-intel/scarcity";
+import { rideLandmarks } from "@/lib/route-intel/landmarks";
 import { isNightHalt } from "@/lib/geo/nightHalt";
 import type { HaltSuggestion } from "@/lib/route-intel/ams";
 import { formatClock } from "@/lib/route-intel/daylight";
@@ -91,6 +92,16 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
   const vehicle = asVehicleKind(tripData.vehicleType);
   const VehicleIcon = VEHICLE_ICONS[vehicle];
   const stops = waypoints.filter((w) => w.type === "waypoint" && w.name.trim() && !(w.lat === 0 && w.lng === 0));
+  const scarcityGaps = scarcity.result?.gaps;
+  const marks = useMemo(
+    () =>
+      profile && routeData.coordinates
+        ? rideLandmarks({ profile, line: routeData.coordinates, stops, gaps: scarcityGaps })
+        : undefined,
+    // `stops` is rebuilt every render; its names and positions are what matter.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [profile, routeData.coordinates, scarcityGaps, stops.map((w) => `${w.name}@${w.lat},${w.lng}`).join("|")],
+  );
 
   const toggleOvernight = (id: string) =>
     setOvernightIds((prev) => {
@@ -232,7 +243,7 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Select value={vehicle} onValueChange={(v) => setTripData((p) => ({ ...p, vehicleType: v }))}>
-            <SelectTrigger className="h-10 w-auto gap-2 rounded-lg text-xs bg-card sm:h-9" aria-label="Vehicle">
+            <SelectTrigger className="h-10 w-auto gap-2 rounded-lg text-xs bg-card desk:h-9" aria-label="Vehicle">
               <VehicleIcon className="h-3.5 w-3.5" />
               <SelectValue />
             </SelectTrigger>
@@ -246,7 +257,7 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
           </Select>
           <button
             onClick={exportGpx}
-            className="inline-flex items-center gap-1.5 h-10 px-3 rounded-lg text-xs font-medium bg-card sm:h-9"
+            className="inline-flex items-center gap-1.5 h-10 px-3 rounded-lg text-xs font-medium bg-card desk:h-9"
             style={{ color: INK, border: `1px solid ${FAINT}` }}
           >
             <Download className="h-3.5 w-3.5" /> GPX
@@ -254,7 +265,7 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
           <button
             onClick={saveOffline}
             disabled={savingOffline}
-            className="inline-flex items-center gap-1.5 h-10 px-3 rounded-lg text-xs font-medium disabled:opacity-60 sm:h-9"
+            className="inline-flex items-center gap-1.5 h-10 px-3 rounded-lg text-xs font-medium disabled:opacity-60 desk:h-9"
             style={{ background: INK, color: "hsl(var(--paper))" }}
             title="Save route, day plan, warnings and contacts to this device"
           >
@@ -279,7 +290,7 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
 
       {profile && result && (
         <>
-          <ElevationProfile profile={profile} days={result.days} />
+          <ElevationProfile profile={profile} days={result.days} marks={marks} />
 
           {/* Overnight stops */}
           {stops.length > 0 && (

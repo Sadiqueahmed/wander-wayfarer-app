@@ -173,7 +173,20 @@ const sections: LegalSection[] = [
         <h3>Technical data</h3>
         <p>
           Like any website, our hosting and database providers keep short-term logs (IP address, browser, the page
-          requested) to run and protect the service. We don't use analytics or advertising trackers.
+          requested) to run and protect the service. We don't use advertising trackers.
+        </p>
+        <p>
+          <strong>Crash reports.</strong> When something breaks, the website, the app and our servers send an error
+          report to Sentry: what went wrong, the page (with share links, ids and anything after a "?" removed), your
+          browser or phone model, and the app version. It doesn't include your name, email, IP address, location or
+          what you typed.
+        </p>
+        <p>
+          <strong>Visit counts.</strong> We count page visits and a few actions (such as saving a trip, sharing one,
+          contacting a host, posting, starting a group ride or signing up) with Umami, to learn which parts of
+          Ridgeloom people use. It sets no cookies, doesn't store your IP address, and can't tell who you are or follow
+          you to other sites. Page addresses are cleaned the same way as crash reports. If your browser sends "Do Not
+          Track", nothing is counted.
         </p>
       </>
     ),
@@ -235,6 +248,12 @@ const sections: LegalSection[] = [
           <li>
             <strong>Google Maps:</strong> when you tap Navigate, the route opens in Google Maps under Google's own
             policy.
+          </li>
+          <li>
+            <strong>Sentry:</strong> receives crash reports (see "Technical data" above).
+          </li>
+          <li>
+            <strong>Umami:</strong> counts visits without cookies (see "Technical data" above).
           </li>
           <li>
             <strong>Open-Meteo:</strong> weather and elevation for points on your route. It gets map coordinates, not
