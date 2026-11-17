@@ -1,72 +1,184 @@
 /**
- * /community (P6.1): Feed · Rides & Trips · Explorer Match (P6.4) · Clubs · Stories.
- * The tab lives in `?tab=` (feed has none) so each tab can be linked and survives a refresh.
+ * /community: one community home, feed first (redesign 2026-11-17, slice a).
+ * Tabs: Feed · Rides · Clubs, kept in `?tab=` (feed has none) so each can be linked.
+ * Phone: a compact title, the tabs, then the panel. Desktop: three columns, with
+ * the tabs, Stories, Saved and your clubs on the left, and Riding soon and
+ * festivals coming up on the right.
+ * Old links: `?tab=match` opens Rides at Explorer Match, `?tab=stories` goes to /stories.
  */
-import { useRef, useState, type KeyboardEvent } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useEffect, useRef, useState, type KeyboardEvent, type MutableRefObject } from "react";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
-import { BookOpen, Bike, Compass, Plus, Sparkles, Users } from "lucide-react";
+import { Bookmark, BookOpen, Flag, Newspaper, Plus, Users } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
-import { PageHeader } from "@/components/design";
 import HearthExpeditionFeed from "@/components/hearth/HearthExpeditionFeed";
 import HearthRidesHub from "@/components/hearth/HearthRidesHub";
 import CommunityClubs from "@/components/hearth/CommunityClubs";
-import CommunityStories from "@/components/hearth/CommunityStories";
 import ExplorerMatch from "@/components/hearth/ExplorerMatch";
 import HearthScoutModal from "@/components/hearth/HearthScoutModal";
-import { COMMUNITY_TABS, communityTabSearch, readCommunityTab, type CommunityTab } from "@/lib/community/tabs";
+import { FestivalsSoonCard, RidingSoonCard, YourClubsCard } from "@/components/community/home/SideCards";
+import { useAuth } from "@/hooks/useAuth";
+import { useUpcomingConvoys } from "@/hooks/useConvoys";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
+import {
+  COMMUNITY_TABS,
+  communityTabSearch,
+  isLegacyMatchTab,
+  legacyCommunityRedirect,
+  readCommunityTab,
+  type CommunityTab,
+} from "@/lib/community/tabs";
 import { cn } from "@/lib/utils";
 
 const EASE: [number, number, number, number] = [0.25, 0.46, 0.45, 0.94];
 
-const ICONS: Record<CommunityTab, typeof Compass> = {
-  feed: Compass,
-  rides: Bike,
-  match: Sparkles,
+const ICONS: Record<CommunityTab, typeof Flag> = {
+  feed: Newspaper,
+  rides: Flag,
   clubs: Users,
-  stories: BookOpen,
 };
 
-/** Hello in the region's languages: the warmth of the old Hearth banner, kept as one line. */
-const GREETINGS = ["নমস্কাৰ", "Khublei", "ꯈꯨꯔꯨꯃꯖꯔꯤ", "བཀྲ་ཤིས་བདེ་ལེགས", "Kene ase", "Chibai"];
+/** Hello in a few of the region's languages: the warmth of the old Hearth banner, kept as one line. */
+const GREETINGS = ["নমস্কাৰ", "Khublei", "Kene ase", "Chibai"];
 
-const PANELS: Record<CommunityTab, () => JSX.Element> = {
-  feed: HearthExpeditionFeed,
-  rides: HearthRidesHub,
-  match: ExplorerMatch,
-  clubs: CommunityClubs,
-  stories: CommunityStories,
+/** Rides: convoys and group trips, then Explorer Match (riders heading your way). */
+const RidesPanel = ({ toMatch }: { toMatch: boolean }) => {
+  const matchRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (toMatch) matchRef.current?.scrollIntoView({ block: "start" });
+  }, [toMatch]);
+  return (
+    <div className="space-y-10">
+      <HearthRidesHub />
+      <section ref={matchRef} id="explorer-match" aria-label="Explorer Match" className="scroll-mt-32 border-t border-border pt-8">
+        <ExplorerMatch />
+      </section>
+    </div>
+  );
+};
+
+interface TabsProps {
+  tab: CommunityTab;
+  vertical: boolean;
+  ridesSoon: number;
+  onSelect: (tab: CommunityTab, focus?: boolean) => void;
+  refs: MutableRefObject<Record<string, HTMLButtonElement | null>>;
+}
+
+/** WAI-ARIA tabs: a row on phones, a list in the left column on desktop. */
+const CommunityTabs = ({ tab, vertical, ridesSoon, onSelect, refs }: TabsProps) => {
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const i = COMMUNITY_TABS.findIndex((t) => t.key === tab);
+    const last = COMMUNITY_TABS.length - 1;
+    const to =
+      e.key === (vertical ? "ArrowDown" : "ArrowRight") ? (i === last ? 0 : i + 1)
+      : e.key === (vertical ? "ArrowUp" : "ArrowLeft") ? (i === 0 ? last : i - 1)
+      : e.key === "Home" ? 0
+      : e.key === "End" ? last
+      : null;
+    if (to === null) return;
+    e.preventDefault();
+    onSelect(COMMUNITY_TABS[to].key, true);
+  };
+
+  return (
+    <div
+      role="tablist"
+      aria-label="Community sections"
+      aria-orientation={vertical ? "vertical" : "horizontal"}
+      onKeyDown={onKeyDown}
+      className={vertical ? "flex flex-col gap-1" : "flex gap-6"}
+    >
+      {COMMUNITY_TABS.map(({ key, label }) => {
+        const Icon = ICONS[key];
+        const active = key === tab;
+        const badge = key === "rides" && ridesSoon > 0 ? ridesSoon : null;
+        return (
+          <button
+            key={key}
+            ref={(el) => (refs.current[key] = el)}
+            id={`community-tab-${key}`}
+            role="tab"
+            type="button"
+            aria-selected={active}
+            aria-controls="community-panel"
+            tabIndex={active ? 0 : -1}
+            onClick={() => onSelect(key)}
+            className={cn(
+              "inline-flex items-center gap-2 text-base font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              vertical
+                ? cn("min-h-10 w-full rounded-lg px-3 py-2", active ? "bg-muted text-foreground" : "text-foreground/80 hover:bg-muted/70")
+                : cn(
+                    "-mb-px min-h-11 border-b-2 py-3",
+                    active ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
+                  ),
+            )}
+          >
+            {vertical && <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />}
+            <span className={vertical ? "flex-1 text-left" : undefined}>{label}</span>
+            {badge !== null &&
+              (vertical ? (
+                <span className="text-sm font-normal text-muted-foreground">{badge} soon</span>
+              ) : (
+                <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
+                  {badge}
+                  <span className="sr-only"> riding soon</span>
+                </span>
+              ))}
+          </button>
+        );
+      })}
+    </div>
+  );
 };
 
 const Community = () => {
   const [params, setParams] = useSearchParams();
-  const tab = readCommunityTab(params.get("tab"));
+  const rawTab = params.get("tab");
+  const tab = readCommunityTab(rawTab);
+  const desktop = useMediaQuery("(min-width: 1024px)");
+  const { user } = useAuth();
+  const { data: convoys = [] } = useUpcomingConvoys();
   const [scoutOpen, setScoutOpen] = useState(false);
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+
+  const legacy = legacyCommunityRedirect(rawTab);
+  if (legacy) return <Navigate to={legacy} replace />;
 
   const select = (next: CommunityTab, focus = false) => {
     setParams(communityTabSearch(next, params), { replace: true, preventScrollReset: true });
     if (focus) tabRefs.current[next]?.focus();
   };
 
-  // Arrow keys move between tabs (WAI-ARIA tabs pattern).
-  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    const i = COMMUNITY_TABS.findIndex((t) => t.key === tab);
-    const last = COMMUNITY_TABS.length - 1;
-    const to =
-      e.key === "ArrowRight" ? (i === last ? 0 : i + 1)
-      : e.key === "ArrowLeft" ? (i === 0 ? last : i - 1)
-      : e.key === "Home" ? 0
-      : e.key === "End" ? last
-      : null;
-    if (to === null) return;
-    e.preventDefault();
-    select(COMMUNITY_TABS[to].key, true);
-  };
+  const tabs = <CommunityTabs tab={tab} vertical={desktop} ridesSoon={convoys.length} onSelect={select} refs={tabRefs} />;
 
-  const Panel = PANELS[tab];
+  const title = (
+    <div>
+      <h1 className="font-display text-3xl leading-tight text-foreground lg:text-4xl">Community</h1>
+      <p className="mt-1 text-sm text-primary" aria-label="Hello in the languages of the Northeast">
+        {GREETINGS.join(" · ")}
+      </p>
+    </div>
+  );
+
+  const panel = (
+    <motion.div
+      key={tab}
+      id="community-panel"
+      role="tabpanel"
+      aria-labelledby={`community-tab-${tab}`}
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3, ease: EASE }}
+      className="min-w-0"
+    >
+      {tab === "feed" ? <HearthExpeditionFeed /> : tab === "rides" ? <RidesPanel toMatch={isLegacyMatchTab(rawTab)} /> : <CommunityClubs />}
+    </motion.div>
+  );
+
+  const navLink = "flex min-h-10 items-center gap-2 rounded-lg px-3 py-2 text-base font-medium text-foreground/80 hover:bg-muted/70";
 
   return (
     <div className="min-h-screen bg-background">
@@ -76,68 +188,40 @@ const Community = () => {
       />
       <Header />
 
-      <div className="pt-16 lg:pt-[4.5rem]">
-        <PageHeader
-          eyebrow="Community"
-          title="You're never a stranger in the Northeast"
-          description="Share road notes, ride together, find a club and read stories from the people who travel these roads."
-          className="max-w-5xl"
-        >
-          <p className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-primary" aria-label="Hello in the languages of the Northeast">
-            {GREETINGS.map((g) => (
-              <span key={g}>{g}</span>
-            ))}
-          </p>
-        </PageHeader>
-
-        <div className="mx-auto w-full max-w-5xl space-y-6 px-4 pb-16 sm:px-6">
-          <div
-            role="tablist"
-            aria-label="Community sections"
-            onKeyDown={onKeyDown}
-            className="sticky top-16 z-20 -mx-4 flex gap-1 overflow-x-auto border-b border-border bg-background/95 px-4 backdrop-blur scrollbar-hide sm:mx-0 sm:px-0 lg:top-[4.5rem]"
-          >
-            {COMMUNITY_TABS.map(({ key, label }) => {
-              const Icon = ICONS[key];
-              const active = key === tab;
-              return (
-                <button
-                  key={key}
-                  ref={(el) => (tabRefs.current[key] = el)}
-                  id={`community-tab-${key}`}
-                  role="tab"
-                  type="button"
-                  aria-selected={active}
-                  aria-controls="community-panel"
-                  tabIndex={active ? 0 : -1}
-                  onClick={() => select(key)}
-                  className={cn(
-                    "-mb-px inline-flex shrink-0 items-center gap-1.5 border-b-2 px-2.5 py-3 text-sm font-medium transition-colors sm:px-4",
-                    active
-                      ? "border-primary text-foreground"
-                      : "border-transparent text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  <Icon className="hidden h-4 w-4 sm:block" aria-hidden="true" />
-                  {label}
-                </button>
-              );
-            })}
+      <main className="pt-16 lg:pt-[4.5rem]">
+        {desktop ? (
+          <div className="mx-auto grid w-full max-w-7xl grid-cols-[15rem_minmax(0,1fr)_18rem] gap-8 px-6 pb-16 pt-8 xl:grid-cols-[16rem_minmax(0,1fr)_20rem]">
+            <aside aria-label="Community menu and your clubs" className="sticky top-[6.5rem] space-y-5 self-start">
+              {title}
+              <nav aria-label="Community" className="space-y-1 rounded-2xl border border-border bg-card p-2">
+                {tabs}
+                <Link to="/stories" className={navLink}>
+                  <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" /> Stories
+                </Link>
+                {user && (
+                  <Link to="/saved" className={navLink}>
+                    <Bookmark className="h-4 w-4 shrink-0" aria-hidden="true" /> Saved
+                  </Link>
+                )}
+              </nav>
+              <YourClubsCard />
+            </aside>
+            {panel}
+            <aside aria-label="Riding soon and festivals" className="space-y-5">
+              <RidingSoonCard />
+              <FestivalsSoonCard />
+            </aside>
           </div>
-
-          <motion.div
-            key={tab}
-            id="community-panel"
-            role="tabpanel"
-            aria-labelledby={`community-tab-${tab}`}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3, ease: EASE }}
-          >
-            <Panel />
-          </motion.div>
-        </div>
-      </div>
+        ) : (
+          <div className="mx-auto w-full max-w-3xl px-4 pb-16 sm:px-6">
+            <div className="pb-2 pt-5 sm:pt-8">{title}</div>
+            <div className="sticky top-16 z-20 -mx-4 mb-5 border-b border-border bg-background/95 px-4 backdrop-blur sm:-mx-6 sm:px-6">
+              {tabs}
+            </div>
+            {panel}
+          </div>
+        )}
+      </main>
 
       {/* Share a tip about a place (Northeast Scout). */}
       <motion.button
