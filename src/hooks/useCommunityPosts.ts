@@ -262,7 +262,21 @@ export function usePostInteractions() {
     },
   });
 
-  return { toggleLike, toggleBookmark, addComment };
+  // Your own comment; replies to it go with it (ON DELETE CASCADE). RLS only
+  // lets the author delete, so a zero-row delete means it wasn't yours or is gone.
+  const deleteComment = useMutation({
+    mutationFn: async (commentId: string) => {
+      const { data, error } = await (supabase as any).from("post_comments").delete().eq("id", commentId).select("id");
+      if (error) throw error;
+      if (!data?.length) throw new Error("not-deleted");
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["community-posts"] });
+      queryClient.invalidateQueries({ queryKey: ["post-comments"] });
+    },
+  });
+
+  return { toggleLike, toggleBookmark, addComment, deleteComment };
 }
 
 export function usePostComments(postId: string) {

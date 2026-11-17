@@ -1,5 +1,10 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  AUTO_HIDE_TARGETS,
+  PRIVATE_TARGETS,
+  REPORT_TARGETS,
+  TARGET_LABELS,
   REASON_LABELS,
   REPORT_REASONS,
   blockErrorMessage,
@@ -119,5 +124,37 @@ describe("labels", () => {
     const now = new Date("2026-11-09T00:00:00Z");
     expect(suspendedUntilLabel("2126-11-09T00:00:00Z", now)).toBe("permanently");
     expect(suspendedUntilLabel("2026-11-16T12:00:00Z", now)).toMatch(/^until 16 Nov 2026$/);
+  });
+});
+
+describe("moderation gaps (20261201120000)", () => {
+  const sql = readFileSync("supabase/migrations/20261201120000_moderation_gaps.sql", "utf8");
+  const listIn = (re: RegExp) =>
+    [...(sql.match(re)?.[1] ?? "").matchAll(/'([a-z_]+)'/g)].map((m) => m[1]).sort();
+
+  it("the report targets match the database check", () => {
+    expect(listIn(/content_reports_target_type_check\s+CHECK \(target_type IN \(([^)]*)\)/)).toEqual([...REPORT_TARGETS].sort());
+  });
+  it("auto-hide covers exactly what the holds table allows", () => {
+    expect(listIn(/moderation_holds \([\s\S]*?target_type IN \(([^)]*)\)/)).toEqual([...AUTO_HIDE_TARGETS].sort());
+    for (const t of AUTO_HIDE_TARGETS) expect(REPORT_TARGETS).toContain(t);
+  });
+  it("chats and people are never auto-hidden", () => {
+    for (const t of [...PRIVATE_TARGETS, "user", "club", "event", "place"] as const) expect(AUTO_HIDE_TARGETS).not.toContain(t);
+  });
+  it("every target has a label", () => {
+    for (const t of REPORT_TARGETS) expect(TARGET_LABELS[t]).toBeTruthy();
+    expect(TARGET_LABELS.moment).toBe("moment");
+    expect(TARGET_LABELS.trip_message).toBe("message");
+  });
+  it("a moment's saved photo carries into its card, newest first", () => {
+    const [g] = groupReports([
+      row({ target_type: "moment", target_id: "m1", media_url: null, created_at: "2026-11-09T09:00:00Z" }),
+      row({ target_type: "moment", target_id: "m1", media_url: "https://x/m.jpg", created_at: "2026-11-09T10:00:00Z" }),
+    ]);
+    expect(g.targetType).toBe("moment");
+    expect(g.media).toBe("https://x/m.jpg");
+    const [p] = groupReports([row({})]);
+    expect(p.media).toBeNull();
   });
 });

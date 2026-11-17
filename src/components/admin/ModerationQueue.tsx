@@ -26,6 +26,8 @@ import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import {
+  AUTO_HIDE_AFTER,
+  PRIVATE_TARGETS,
   REASON_LABELS,
   SUSPEND_OPTIONS,
   TARGET_LABELS,
@@ -77,7 +79,12 @@ function useReports(view: View) {
         ? await supabase.from("profiles").select("user_id, full_name").in("user_id", ids)
         : { data: [] as { user_id: string; full_name: string | null }[] };
       const names = new Map((people ?? []).map((p) => [p.user_id, p.full_name?.trim() || "Traveller"]));
-      return { groups: groupReports(rows), names };
+      // Hidden after several reports, waiting for a decision.
+      const { data: holds } = view === "open"
+        ? await supabase.from("moderation_holds").select("target_type, target_id")
+        : { data: [] as { target_type: string; target_id: string }[] };
+      const held = new Set((holds ?? []).map((h) => `${h.target_type}:${h.target_id}`));
+      return { groups: groupReports(rows), names, held };
     },
   });
 }
@@ -103,7 +110,7 @@ function useModerationAction() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin", "moderation"] });
       // Removed content disappears from public lists too.
-      for (const key of ["community-posts", "post-comments", "club", "clubs", "listing-reviews", "explore", "place", "stories"]) {
+      for (const key of ["community-posts", "post-comments", "club", "clubs", "listing-reviews", "explore", "place", "stories", "trip-invite-messages", "sos-chat"]) {
         qc.invalidateQueries({ queryKey: [key] });
       }
     },
@@ -176,7 +183,17 @@ type Pending =
   | { kind: "suspend"; days: Exclude<SuspendDays, 0>; label: string }
   | null;
 
-function GroupCard({ g, names, handled }: { g: ReportGroup<ReportRow>; names: Map<string, string>; handled: boolean }) {
+function GroupCard({
+  g,
+  names,
+  handled,
+  held = false,
+}: {
+  g: ReportGroup<ReportRow>;
+  names: Map<string, string>;
+  handled: boolean;
+  held?: boolean;
+}) {
   const act = useModerationAction();
   const [note, setNote] = useState("");
   const [showReports, setShowReports] = useState(false);
@@ -230,6 +247,23 @@ function GroupCard({ g, names, handled }: { g: ReportGroup<ReportRow>; names: Ma
         </p>
       </div>
 
+      {held && !handled && (
+        <p
+          className="rounded-xl px-3 py-2 text-xs font-medium"
+          style={{ background: "hsl(var(--travel-warning) / 0.12)", color: INK }}
+        >
+          Hidden for everyone (except its author) after {AUTO_HIDE_AFTER}+ reports. Remove it, or Dismiss to show it again.
+        </p>
+      )}
+      {g.media && (
+        /\.(mp4|mov|webm)(\?|$)/i.test(g.media) ? (
+          <video src={g.media} controls muted playsInline className="max-h-72 rounded-xl bg-black" />
+        ) : (
+          <a href={g.media} target="_blank" rel="noreferrer noopener" className="block w-fit">
+            <img src={g.media} alt={`The reported ${what}`} className="max-h-72 rounded-xl object-contain" loading="lazy" />
+          </a>
+        )
+      )}
       {g.excerpt && (
         <blockquote
           className="whitespace-pre-line break-words rounded-xl px-4 py-3 text-sm leading-relaxed"
@@ -250,7 +284,13 @@ function GroupCard({ g, names, handled }: { g: ReportGroup<ReportRow>; names: Ma
             <ExternalLink className="h-3 w-3" /> Open where it is
           </Link>
         )}
-        {g.targetType === "message" && <span>Private message: only the copy above is shown.</span>}
+        {PRIVATE_TARGETS.includes(g.targetType) && (
+          <span>
+            {g.targetType === "sos_message" ? "SOS chat" : g.targetType === "trip_message" ? "Trip chat" : "Private message"}: only the copy
+            above is shown.
+          </span>
+        )}
+        {g.targetType === "moment" && !g.media && <span>24-hour moment: no photo was saved.</span>}
         <button type="button" className="inline-flex items-center gap-1 underline" onClick={() => setShowReports((v) => !v)} aria-expanded={showReports}>
           <ChevronDown className={cn("h-3 w-3 transition-transform", showReports && "rotate-180")} /> Who reported and why
         </button>
@@ -417,7 +457,7 @@ const ModerationQueue = () => {
       ) : (
         <div className="space-y-4">
           {data.groups.map((g) => (
-            <GroupCard key={g.key} g={g} names={data.names} handled={view === "handled"} />
+            <GroupCard key={g.key} g={g} names={data.names} handled={view === "handled"} held={data.held?.has(g.key)} />
           ))}
         </div>
       )}

@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Send, MessageCircle } from "lucide-react";
+import ModerationMenu from "@/components/moderation/ModerationMenu";
 import { formatDistanceToNow } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
@@ -87,13 +88,23 @@ const SosChatThread = ({ sosId, requesterId }: SosChatThreadProps) => {
                         : msg.profile?.full_name || "Rider"}
                       {isRequester && !isMe && " (SOS)"}
                     </p>
-                    <p className="text-xs">{msg.content}</p>
+                    <p className="text-xs break-words">{msg.content}</p>
                     <p className="text-[11px] opacity-50 mt-0.5">
                       {formatDistanceToNow(new Date(msg.created_at), {
                         addSuffix: true,
                       })}
                     </p>
                   </div>
+                  {/* Report only: during an SOS nobody is blocked out of the chat. */}
+                  <ModerationMenu
+                    targetType="sos_message"
+                    targetId={msg.id}
+                    ownerId={msg.user_id}
+                    ownerName={msg.profile?.full_name}
+                    allowBlock={false}
+                    className="h-8 w-8 desk:h-7 desk:w-7"
+                    label="More options for this message"
+                  />
                 </div>
               );
             })

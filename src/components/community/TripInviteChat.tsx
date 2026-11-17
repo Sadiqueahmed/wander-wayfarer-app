@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Send, MessageCircle } from "lucide-react";
+import ModerationMenu from "@/components/moderation/ModerationMenu";
 
 interface TripInviteChatProps {
   tripInviteId: string;
@@ -79,15 +80,25 @@ const TripInviteChat = ({ tripInviteId, organizerName }: TripInviteChatProps) =>
                   {(msg.sender?.full_name || "?").substring(0, 2).toUpperCase()}
                 </AvatarFallback>
               </Avatar>
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <div className="flex items-baseline gap-2">
                   <span className="text-xs font-medium">{msg.sender?.full_name || "Anonymous"}</span>
                   <span className="text-[11px] text-muted-foreground">
                     {new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                   </span>
                 </div>
-                <div className="bg-background border rounded-lg px-3 py-2 text-sm mt-0.5 max-w-[320px]">
-                  {msg.content}
+                <div className="mt-0.5 flex items-start gap-1">
+                  <div className="bg-background border rounded-lg px-3 py-2 text-sm max-w-[320px] break-words">
+                    {msg.content}
+                  </div>
+                  <ModerationMenu
+                    targetType="trip_message"
+                    targetId={msg.id}
+                    ownerId={msg.sender_id}
+                    ownerName={msg.sender?.full_name}
+                    className="desk:h-7 desk:w-7"
+                    label="More options for this message"
+                  />
                 </div>
               </div>
             </div>

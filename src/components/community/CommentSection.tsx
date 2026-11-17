@@ -2,7 +2,19 @@ import { useMemo, useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Send, CornerDownRight } from "lucide-react";
+import { Send, CornerDownRight, MoreHorizontal, Trash2 } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { useAuth } from "@/hooks/useAuth";
 import { usePostComments, usePostInteractions } from "@/hooks/useCommunityPosts";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getDefaultAvatar } from "@/utils/defaultAvatar";
@@ -41,6 +53,55 @@ function buildTree(flat: any[]): ThreadedComment[] {
   return roots;
 }
 
+/** "···" on your own comment: Delete, after a confirm. */
+const OwnCommentMenu = ({ commentId, hasReplies }: { commentId: string; hasReplies: boolean }) => {
+  const [confirm, setConfirm] = useState(false);
+  const { deleteComment } = usePostInteractions();
+  const remove = () =>
+    deleteComment.mutate(commentId, {
+      onSuccess: () => toast.success("Comment deleted."),
+      onError: () => toast.error("Couldn't delete the comment. Please try again."),
+    });
+  return (
+    <>
+      <DropdownMenu modal={false}>
+        <DropdownMenuTrigger asChild>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-10 w-10 shrink-0 p-0 text-muted-foreground hover:text-foreground desk:h-7 desk:w-7"
+            aria-label="More options for your comment"
+            disabled={deleteComment.isPending}
+          >
+            <MoreHorizontal className="h-4 w-4" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="min-w-[10rem]">
+          <DropdownMenuItem onSelect={() => setConfirm(true)} className="text-destructive focus:text-destructive">
+            <Trash2 className="mr-2 h-4 w-4" /> Delete comment
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <AlertDialog open={confirm} onOpenChange={setConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete your comment?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {hasReplies ? "The replies to it are deleted too. " : ""}This can't be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={remove} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+};
+
 const CommentNode = ({
   node, postId, depth, onReply, replyingTo, setReplyingTo,
 }: {
@@ -52,6 +113,7 @@ const CommentNode = ({
   setReplyingTo: (id: string | null) => void;
 }) => {
   const [reply, setReply] = useState("");
+  const { user } = useAuth();
   const maxDepth = 3;
   return (
     <div className={depth > 0 ? "ml-6 mt-2 border-l pl-3" : ""}>
@@ -66,13 +128,17 @@ const CommentNode = ({
               <p className="text-xs font-medium">{node.profiles?.full_name || "Anonymous"}</p>
               <p className="text-sm break-words">{node.content}</p>
             </div>
-            <ModerationMenu
-              targetType="comment"
-              targetId={node.id}
-              ownerId={node.user_id}
-              ownerName={node.profiles?.full_name}
-              className="desk:h-7 desk:w-7"
-            />
+            {user?.id === node.user_id ? (
+              <OwnCommentMenu commentId={node.id} hasReplies={node.replies.length > 0} />
+            ) : (
+              <ModerationMenu
+                targetType="comment"
+                targetId={node.id}
+                ownerId={node.user_id}
+                ownerName={node.profiles?.full_name}
+                className="desk:h-7 desk:w-7"
+              />
+            )}
           </div>
           {depth < maxDepth && (
             <button

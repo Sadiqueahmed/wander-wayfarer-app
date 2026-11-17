@@ -162,6 +162,7 @@ export type Database = {
           details: string | null
           excerpt: string | null
           id: string
+          media_url: string | null
           reason: string
           reporter_id: string
           resolution_note: string | null
@@ -1536,6 +1537,20 @@ export type Database = {
             referencedColumns: ["user_id"]
           },
         ]
+      }
+      moderation_holds: {
+        Row: {
+          held_at: string
+          target_id: string
+          target_type: string
+        }
+        Insert: {
+          [_ in never]: never
+        }
+        Update: {
+          [_ in never]: never
+        }
+        Relationships: []
       }
       network_reports: {
         Row: {

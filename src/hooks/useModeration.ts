@@ -48,7 +48,7 @@ export function useIsBlocked(userId: string | undefined | null) {
 
 /** Everything a block can hide or end: feeds, comments, stories, friends, follows, messages. */
 function refreshAfterBlock(qc: ReturnType<typeof useQueryClient>) {
-  for (const key of ["blocks", "community-posts", "post-comments", "stories", "friend-requests-incoming", "friends", "friendship-status", "mutual-friends", "conversations", "direct-messages", "club", "notifications"]) {
+  for (const key of ["blocks", "community-posts", "post-comments", "stories", "friend-requests-incoming", "friends", "friendship-status", "mutual-friends", "conversations", "direct-messages", "trip-invite-messages", "club", "notifications"]) {
     qc.invalidateQueries({ queryKey: [key] });
   }
 }

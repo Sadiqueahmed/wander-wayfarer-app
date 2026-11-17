@@ -369,8 +369,15 @@
     - Cultures / tribes: …
     - Permits: …
     - Anything else: …
+  - [x] **Community moderation gaps** (first item picked, 2026-11-17). Done 2026-11-17.
+    - **Delete your own comment:** a "···" → Delete comment, with a confirm that says replies go too. The database already allowed it; only the button was missing.
+    - **More things can be reported:** trip-invite chat messages, SOS chat messages (Report only: nobody is blocked out of an SOS chat) and 24-hour moments. A moment's photo is saved with the report, so the admin can still see it after it expires. The moment viewer's timer pauses while the menu or report dialog is open.
+    - **Auto-hide:** once 3 different people have open reports on the same post, comment, stay review, story or moment, it's hidden from everyone except its author and admins, until an admin removes it or dismisses the reports (which shows it again). People, clubs, events, places and private chats are never auto-hidden. The admin queue marks hidden things and shows the moment's photo.
+    - **Blocking** now also hides trip-chat messages both ways. Sending isn't refused, because a trip chat is a group.
+    - Migration `20261201120000_moderation_gaps.sql`: 3 new report types, `content_reports.media_url`, the `moderation_holds` table with restrictive read rules on 5 tables, and the hold trigger. It was tested on a local Postgres with stub tables, 45 checks: snapshots, outsiders can't report a chat, own-content refused, hidden at 3 and not at 2, the author and admins still see it, signed-out readers don't, holds unreadable and unwritable by others, block in trip chat, remove/dismiss for every new type, reporters told, own-comment delete with replies. **Not applied to production yet:** apply it with `db query`.
+    - Tests: the TS report types and auto-hide list match the migration; labels; the moment photo in the queue grouping. Checked in a browser at 1280 and 384 with mocked sessions: deleting your own comment, reporting a moment (still open after 6 s), SOS chat offering Report and no Block, the admin queue's hidden notice and photo. No page errors, no sideways scroll; all 30 e2e checks pass.
   - **Still-open follow-ups from finished tasks** (gathered from the notes above; the source line says more):
-    - Community: owners can't delete their own comments; reporting trip-invite chats, SOS chat and 24-hour stories; auto-hide after several reports; likes on private-club posts are countable by anyone (P6.5).
+    - Community: likes on private-club posts are countable by anyone; the author of auto-hidden content isn't told it's hidden; link the report dialog to the community guidelines (P6.5).
     - Community: club cover photo upload; club declines, event changes and cancellations aren't announced; @mention by full name can ping the wrong person (P6.2–P6.3).
     - Community: suggest matching club rides and events; notify when a new travel window matches yours (P6.4).
     - Stories: comments on stories; replace or credit the 6 seeded stories' stock photos (P6.6).

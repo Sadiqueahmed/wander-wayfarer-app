@@ -4,7 +4,20 @@
  * this file holds the labels, the error wording and the queue grouping.
  */
 
-export const REPORT_TARGETS = ["post", "comment", "user", "club", "event", "review", "place", "message", "story"] as const;
+export const REPORT_TARGETS = [
+  "post",
+  "comment",
+  "user",
+  "club",
+  "event",
+  "review",
+  "place",
+  "message",
+  "story",
+  "trip_message",
+  "sos_message",
+  "moment",
+] as const;
 export type ReportTarget = (typeof REPORT_TARGETS)[number];
 
 export const REPORT_REASONS = ["spam", "harassment", "hate", "sexual", "violence", "scam", "false_info", "other"] as const;
@@ -32,7 +45,21 @@ export const TARGET_LABELS: Record<ReportTarget, string> = {
   place: "place",
   message: "message",
   story: "story",
+  trip_message: "message",
+  sos_message: "message",
+  moment: "moment",
 };
+
+/**
+ * What the database hides once this many different people have open reports
+ * on it, until an admin decides (20261201120000_moderation_gaps.sql). Only
+ * public content; people, clubs, events, places and chats wait for an admin.
+ */
+export const AUTO_HIDE_AFTER = 3;
+export const AUTO_HIDE_TARGETS: readonly ReportTarget[] = ["post", "comment", "review", "story", "moment"];
+
+/** Reported things only the people in the conversation could see. */
+export const PRIVATE_TARGETS: readonly ReportTarget[] = ["message", "trip_message", "sos_message"];
 
 export const DETAILS_MAX = 1000;
 
@@ -83,6 +110,8 @@ export interface ReportRowLike {
   details: string | null;
   excerpt: string | null;
   target_link: string | null;
+  /** A moment's photo or video, saved with the report. */
+  media_url?: string | null;
   status: string;
   action: string | null;
   resolution_note: string | null;
@@ -97,6 +126,7 @@ export interface ReportGroup<R extends ReportRowLike = ReportRowLike> {
   ownerId: string | null;
   excerpt: string | null;
   link: string | null;
+  media: string | null;
   /** Reasons, most reported first. */
   reasons: Array<{ reason: ReportReason; count: number }>;
   reports: R[];
@@ -129,6 +159,7 @@ export function groupReports<R extends ReportRowLike>(rows: R[]): ReportGroup<R>
         ownerId: r.target_user_id,
         excerpt: r.excerpt,
         link: r.target_link,
+        media: r.media_url ?? null,
         reasons: [],
         reports: [],
         firstAt: r.created_at,
@@ -142,6 +173,7 @@ export function groupReports<R extends ReportRowLike>(rows: R[]): ReportGroup<R>
       g.lastAt = r.created_at;
       g.excerpt = r.excerpt ?? g.excerpt;
       g.link = r.target_link ?? g.link;
+      g.media = r.media_url ?? g.media;
       g.ownerId = r.target_user_id ?? g.ownerId;
     }
   }
