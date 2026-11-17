@@ -446,7 +446,14 @@
         - **Tabs cut from 5 to 3.** Explorer Match now sits under Rides. Long-form stories live at `/stories`. Old links still land: `?tab=match` opens Rides and scrolls to Explorer Match, and `?tab=stories` goes to `/stories`. The old Stories panel (`CommunityStories`) is deleted.
         - New: `useMyClubs()`, `useMediaQuery()`, and `lib/community/home.ts` (date tiles, convoys per festival).
         - Tests: unit tests for the tabs, old links, date tiles and convoy counts. 3 new e2e flows × phone/desktop: the tabs and the link, old links, and the desktop side columns (with phones checked to stay one column). Fixed a race in Step 3's "before the day" e2e test. All unit tests pass, and all e2e tests pass on rerun (`plan-save` failed once on a phone run, then passed 16 of 16). Checked at 384 and 1280 px, light and dark: no sideways scroll.
-    - [ ] **(b) Riding soon strip** in the feed on phones (swipe cards with "I'm in"), and the richer top card on desktop.
+    - [x] **(b) Riding soon strip** in the feed on phones (swipe cards with "I'm in"), and the richer top card on desktop.
+      - **Done 2026-11-17.**
+        - **Phone and tablet:** a "Riding soon" strip under the composer. It shows up to 6 convoy cards that swipe sideways (a grid from `sm` up). Each card shows the festival, "in N days", the title (linking to the convoy page), the date and time, the meeting point, and how many are going.
+        - **"I'm in"** says Going in one tap. Signed out, it goes to sign-in and comes back. A rider already going sees "You're going", which links to the convoy page.
+        - **Desktop:** the right column's top card is the next convoy in full, with "I'm in". The next 3 follow as date rows.
+        - **No convoys yet** (the cold start): the card says "No convoys to <next festival> yet", with its dates and "in N days", "Also: <the one after>", and **Start a convoy**. That opens the festival page's convoy form (`?convoy=start`), through sign-in when signed out. Bundled seed festivals are skipped, because they can't take a convoy.
+        - New: `RidingSoon.tsx` (`ConvoySoonCard`, `RidingSoonStrip`, `RidingSoonSide`). `inDays`, `festivalRange` and `myRsvp` are added to `lib/community/home.ts`. `HearthExpeditionFeed` takes an `afterComposer` slot.
+        - Tests: unit tests for the new helpers. 3 new e2e flows × phone/desktop: I'm in (the RSVP sent), already going and signed out, and the no-convoys card. The side-column flow now also checks the phone strip. Checked at 384 and 1280 px: no sideways scroll.
     - [ ] **(c) Post cards and the Road update type:** photo first, ride-context chips, one action row; Road update with a freshness badge and "Still true / Changed" (needs a DB addition). The 24-hour ring is called "Moments" everywhere.
     - [ ] **(d) Fold the old pieces:** retire Pack Rides (`ride_plans`), and make Explorer Match a compact "Riders on your route" card in the right column and in Rides.
   - **Still-open follow-ups from finished tasks** (gathered from the notes above; the source line says more):

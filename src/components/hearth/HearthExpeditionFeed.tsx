@@ -2,7 +2,7 @@
  * HearthExpeditionFeed — Pillar 1: Expedition Feed
  * Real community posts from Supabase, with an honest empty state when there are none.
  */
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Compass, ChevronDown, Sparkles, UserCheck } from "lucide-react";
 import { useCommunityPosts } from "@/hooks/useCommunityPosts";
 import PostCard from "@/components/community/PostCard";
@@ -13,7 +13,8 @@ import { useNewPostsListener } from "@/hooks/useNewPostsListener";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/design";
 
-const HearthExpeditionFeed = () => {
+/** `afterComposer`: shown between the composer and the posts (the Riding soon strip on phones). */
+const HearthExpeditionFeed = ({ afterComposer }: { afterComposer?: ReactNode }) => {
   const [feedType, setFeedType] = useState<"discover" | "following">("discover");
   const [composerText, setComposerText] = useState("");
   const { postsQuery } = useCommunityPosts(feedType, null);
@@ -37,6 +38,8 @@ const HearthExpeditionFeed = () => {
         composerInitialText={composerText}
         onComposerClear={() => setComposerText("")}
       />
+
+      {afterComposer}
 
       {/* Discover / Following Switcher */}
       <div

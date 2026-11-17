@@ -1,7 +1,6 @@
 /**
- * The Community home's side cards (redesign slice a): your clubs on the left,
- * Riding soon and festivals coming up on the right. Desktop only; on phones
- * the Riding soon strip sits in the feed instead (slice b).
+ * The Community home's desktop side cards (redesign slice a): your clubs on the
+ * left, festivals coming up on the right. Riding soon lives in RidingSoon.tsx.
  */
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
@@ -24,7 +23,7 @@ const SideCard = ({ title, action, children }: { title: string; action?: ReactNo
   </section>
 );
 
-const DateTile = ({ value }: { value: string }) => {
+export const DateTile = ({ value }: { value: string }) => {
   const { month, day } = dateTile(value);
   return (
     <span aria-hidden="true" className="flex h-14 w-12 shrink-0 flex-col items-center justify-center rounded-lg bg-primary/10 leading-none">
@@ -81,48 +80,6 @@ export const YourClubsCard = () => {
                 </span>
               </Link>
             </li>
-          ))}
-        </ul>
-      )}
-    </SideCard>
-  );
-};
-
-const RIDING_SOON = 4;
-
-export const RidingSoonCard = () => {
-  const { data: convoys = [], isLoading } = useUpcomingConvoys();
-  const shown = convoys.slice(0, RIDING_SOON);
-
-  return (
-    <SideCard
-      title="Riding soon"
-      action={
-        <Link to="/community?tab=rides" className="text-sm font-medium text-primary hover:underline">
-          All rides
-        </Link>
-      }
-    >
-      {isLoading ? (
-        <Skeleton className="h-28 w-full rounded-lg" />
-      ) : shown.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          No convoys planned yet. Start one from a{" "}
-          <Link to="/festivals" className="font-medium text-primary hover:underline">
-            festival's page
-          </Link>
-          .
-        </p>
-      ) : (
-        <ul className="divide-y divide-border">
-          {shown.map((c) => (
-            <DatedRow
-              key={c.id}
-              to={`/convoys/${c.id}`}
-              date={c.event_date}
-              title={c.title}
-              meta={[c.festival?.name, `${countRsvps(c.rsvps ?? []).going} going`].filter(Boolean).join(" · ")}
-            />
           ))}
         </ul>
       )}
