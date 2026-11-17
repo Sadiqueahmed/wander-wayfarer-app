@@ -28,6 +28,7 @@ import {
   ShieldOff,
   Construction,
   Flag,
+  Gauge,
   Mountain,
   Trash2,
   Wrench,
@@ -58,13 +59,14 @@ import { LISTING_TYPES, NETWORK_LABELS, STAY_TYPES, type ListingType, type Netwo
 import { CONFIRMATIONS_TO_VERIFY, parsePoint, placePath, placeTypeLabel } from "@/lib/places";
 import { HELP_CONFIRMATIONS_TO_VERIFY, helpKind, servesLabel, telHref } from "@/lib/helpPoints";
 import { cn } from "@/lib/utils";
+import UsageSection from "@/components/admin/UsageSection";
 import ModerationQueue, { useOpenReportCount } from "@/components/admin/ModerationQueue";
 
 type StayRow = Tables<"stays">;
 type PinRow = Tables<"pit_stops">;
 type ReportRow = Tables<"road_reports">;
 type StayStatus = "pending" | "verified" | "rejected";
-type Section = "flags" | "stays" | "places" | "help" | "pins" | "reports";
+type Section = "flags" | "stays" | "places" | "help" | "pins" | "reports" | "usage";
 type PlaceRow = Tables<"destinations">;
 type HelpRow = Tables<"help_points">;
 type HelpPhoneRow = Tables<"help_point_phones">;
@@ -1075,6 +1077,7 @@ const SECTIONS: Array<{ key: Section; label: string; icon: React.ElementType }> 
   { key: "help", label: "Help points", icon: Wrench },
   { key: "pins", label: "Pins", icon: MapPin },
   { key: "reports", label: "Road", icon: Construction },
+  { key: "usage", label: "Usage", icon: Gauge },
 ];
 
 const Admin = () => {
@@ -1148,6 +1151,7 @@ const Admin = () => {
         {section === "help" && <HelpPointsSection />}
         {section === "pins" && <PinsSection />}
         {section === "reports" && <ReportsSection />}
+        {section === "usage" && <UsageSection />}
       </div>
       <Footer />
     </div>

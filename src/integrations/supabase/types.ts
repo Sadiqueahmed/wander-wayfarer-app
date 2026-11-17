@@ -14,6 +14,24 @@ export type Database = {
   }
   public: {
     Tables: {
+      api_global_usage: {
+        Row: {
+          count: number
+          day: string
+          fn: string
+        }
+        Insert: {
+          count?: number
+          day?: string
+          fn: string
+        }
+        Update: {
+          count?: number
+          day?: string
+          fn?: string
+        }
+        Relationships: []
+      }
       api_guest_usage: {
         Row: {
           count: number
@@ -3374,6 +3392,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_api_usage: {
+        Args: { p_days?: number }
+        Returns: { count: number; day: string; fn: string }[]
+      }
       admin_suspended_users: {
         Args: never
         Returns: {
@@ -3395,6 +3417,7 @@ export type Database = {
         Args: { p_fn: string; p_limit: number; p_user_id: string }
         Returns: boolean
       }
+      consume_global_quota: { Args: { p_fn: string }; Returns: number }
       consume_guest_quota: {
         Args: { p_fn: string; p_key: string; p_limit: number }
         Returns: boolean

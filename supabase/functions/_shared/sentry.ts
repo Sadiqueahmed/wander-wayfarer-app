@@ -29,6 +29,29 @@ function dsn(): Dsn | null {
   return parsed;
 }
 
+/** Posts one event envelope. Never throws, and gives up after 2 seconds. */
+async function postEvent(d: Dsn, id: string, event: Record<string, unknown>): Promise<void> {
+  const body =
+    JSON.stringify({ event_id: id, sent_at: new Date().toISOString(), dsn: d.raw }) +
+    "\n" +
+    JSON.stringify({ type: "event" }) +
+    "\n" +
+    JSON.stringify(event);
+  try {
+    await fetch(d.url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-sentry-envelope",
+        "X-Sentry-Auth": `Sentry sentry_version=7, sentry_client=ridgeloom-edge/1.0, sentry_key=${d.key}`,
+      },
+      body,
+      signal: AbortSignal.timeout(2000),
+    });
+  } catch (e) {
+    console.error("[sentry] send failed:", (e as Error).message);
+  }
+}
+
 function eventId(): string {
   return crypto.randomUUID().replace(/-/g, "");
 }
@@ -63,25 +86,7 @@ export async function captureEdgeError(error: unknown, info: EdgeErrorInfo): Pro
     // Group by function and error, not by the (changing) message details.
     fingerprint: [info.fn, type, err ? "{{ default }}" : String(info.status)],
   };
-  const body =
-    JSON.stringify({ event_id: id, sent_at: new Date().toISOString(), dsn: d.raw }) +
-    "\n" +
-    JSON.stringify({ type: "event" }) +
-    "\n" +
-    JSON.stringify(event);
-  try {
-    await fetch(d.url, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/x-sentry-envelope",
-        "X-Sentry-Auth": `Sentry sentry_version=7, sentry_client=ridgeloom-edge/1.0, sentry_key=${d.key}`,
-      },
-      body,
-      signal: AbortSignal.timeout(2000),
-    });
-  } catch (e) {
-    console.error("[sentry] send failed:", (e as Error).message);
-  }
+  await postEvent(d, id, event);
 }
 
 /** Runs the report after the response is sent when the runtime allows it. */
@@ -90,4 +95,42 @@ export function reportInBackground(p: Promise<void>): void {
   const rt = (globalThis as any).EdgeRuntime;
   if (rt?.waitUntil) rt.waitUntil(p);
   else p.catch(() => {});
+}
+
+export interface UsageAlertInfo {
+  fn: string;
+  /** "warn" at 80% of the day's cap, "reached" at 100%. */
+  kind: "warn" | "reached";
+  count: number;
+  cap: number;
+}
+
+/**
+ * Sends one warning when a paid function nears or hits its site-wide daily cap
+ * (spendCaps.ts). The fingerprint includes the day, so each day's crossing is a
+ * new Sentry issue and triggers the "new issue" email. Never throws.
+ */
+export async function captureUsageAlert(info: UsageAlertInfo): Promise<void> {
+  const d = dsn();
+  if (!d) return;
+  const day = new Date().toISOString().slice(0, 10);
+  const message =
+    info.kind === "reached"
+      ? `${info.fn} hit its daily cap (${info.cap}). It answers "busy" until 05:30 IST.`
+      : `${info.fn} is at 80% of its daily cap (${info.count} of ${info.cap}).`;
+  const id = eventId();
+  const event = {
+    event_id: id,
+    timestamp: Date.now() / 1000,
+    platform: "javascript",
+    level: info.kind === "reached" ? "error" : "warning",
+    logger: "spend-caps",
+    server_name: info.fn,
+    environment: Deno.env.get("SENTRY_ENVIRONMENT") || "production",
+    tags: { fn: info.fn, runtime: "supabase-edge", alert: `usage-${info.kind}` },
+    message: { formatted: message },
+    extra: { count: info.count, cap: info.cap, day },
+    fingerprint: ["usage", info.fn, info.kind, day],
+  };
+  await postEvent(d, id, event);
 }
