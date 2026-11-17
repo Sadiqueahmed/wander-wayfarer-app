@@ -20,6 +20,7 @@ import {
   type Tone,
 } from "@/lib/community/roadUpdates";
 import { cn } from "@/lib/utils";
+import MomentRing from "@/components/community/moments/MomentRing";
 
 const TONE: Record<Tone, string> = {
   good: "bg-safe/10 text-safe",
@@ -131,10 +132,12 @@ export const RoadUpdateFooter = ({ postId, authorId, authorName, authorAvatar, u
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <span className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
-        <Avatar className="h-7 w-7">
-          {authorAvatar && <AvatarImage src={authorAvatar} alt="" />}
-          <AvatarFallback className="bg-accent/15 text-xs font-semibold text-accent">{authorName.charAt(0).toUpperCase()}</AvatarFallback>
-        </Avatar>
+        <MomentRing userId={authorId} name={authorName}>
+          <Avatar className="h-7 w-7">
+            {authorAvatar && <AvatarImage src={authorAvatar} alt="" />}
+            <AvatarFallback className="bg-accent/15 text-xs font-semibold text-accent">{authorName.charAt(0).toUpperCase()}</AvatarFallback>
+          </Avatar>
+        </MomentRing>
         <span className="min-w-0">{line}</span>
       </span>
       {!own && (

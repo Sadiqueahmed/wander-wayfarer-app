@@ -26,6 +26,7 @@ import PresenceDot from "./PresenceDot";
 import { RoadUpdateFooter, RoadUpdateHead } from "./RoadUpdateParts";
 import ModerationMenu from "@/components/moderation/ModerationMenu";
 import { getDefaultAvatar } from "@/utils/defaultAvatar";
+import MomentRing from "@/components/community/moments/MomentRing";
 import { useToast } from "@/hooks/use-toast";
 import { invokeUserFunction } from "@/lib/aiAuth";
 import { roadState, shortAge } from "@/lib/community/roadUpdates";
@@ -199,14 +200,24 @@ const PostCard = ({ post, defaultShowComments = false }: PostCardProps) => {
 
   const header = (
     <div className="flex items-center gap-3">
-      <Link to={`/user/${post.user_id}`} className="relative shrink-0" aria-label={authorName}>
-        <Avatar className="h-11 w-11">
-          <AvatarImage src={avatar} alt="" />
-          <AvatarFallback className="bg-primary/10 text-primary">{initials}</AvatarFallback>
-        </Avatar>
+      <div className="relative shrink-0">
+        <MomentRing
+          userId={post.user_id}
+          name={authorName}
+          otherwise={(face) => (
+            <Link to={`/user/${post.user_id}`} className="block" aria-label={authorName}>
+              {face}
+            </Link>
+          )}
+        >
+          <Avatar className="h-11 w-11">
+            <AvatarImage src={avatar} alt="" />
+            <AvatarFallback className="bg-primary/10 text-primary">{initials}</AvatarFallback>
+          </Avatar>
+        </MomentRing>
         {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
         <PresenceDot lastSeenAt={(post.profiles as any)?.last_seen_at} className="absolute bottom-0 right-0" />
-      </Link>
+      </div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-1.5">
           <Link to={`/user/${post.user_id}`} className="-my-2 inline-flex min-h-10 items-center font-semibold text-foreground hover:underline desk:my-0 desk:min-h-0">

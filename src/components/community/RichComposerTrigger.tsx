@@ -10,6 +10,7 @@ import RoadUpdateComposer from "./RoadUpdateComposer";
 import { getDefaultAvatar } from "@/utils/defaultAvatar";
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
+import MomentRing from "@/components/community/moments/MomentRing";
 
 interface Props {
   composerInitialText?: string;
@@ -21,7 +22,7 @@ const RichComposerTrigger = ({ composerInitialText, onComposerClear }: Props) =>
   const [tripOpen, setTripOpen] = useState(false);
   const [roadOpen, setRoadOpen] = useState(false);
   const [mode, setMode] = useState<ComposerMode | undefined>(undefined);
-  const [me, setMe] = useState<{ name: string; avatar: string | null }>({ name: "You", avatar: null });
+  const [me, setMe] = useState<{ id: string | null; name: string; avatar: string | null }>({ id: null, name: "You", avatar: null });
 
   useEffect(() => {
     (async () => {
@@ -33,6 +34,7 @@ const RichComposerTrigger = ({ composerInitialText, onComposerClear }: Props) =>
         .eq("user_id", user.id)
         .maybeSingle();
       setMe({
+        id: user.id,
         name: profile?.full_name || user.email?.split("@")[0] || "You",
         avatar: profile?.avatar_url || null,
       });
@@ -53,12 +55,14 @@ const RichComposerTrigger = ({ composerInitialText, onComposerClear }: Props) =>
     <>
       <Card className="p-3 sm:p-4">
         <div className="flex items-center gap-3">
-          <Avatar className="h-10 w-10">
-            <AvatarImage src={me.avatar || getDefaultAvatar({ name: me.name })} />
-            <AvatarFallback className="bg-primary/10 text-primary">
-              {me.name.substring(0, 2).toUpperCase()}
-            </AvatarFallback>
-          </Avatar>
+          <MomentRing userId={me.id} name="You" label="View your moment">
+            <Avatar className="h-10 w-10">
+              <AvatarImage src={me.avatar || getDefaultAvatar({ name: me.name })} />
+              <AvatarFallback className="bg-primary/10 text-primary">
+                {me.name.substring(0, 2).toUpperCase()}
+              </AvatarFallback>
+            </Avatar>
+          </MomentRing>
           <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) { setMode(undefined); onComposerClear?.(); } }}>
             <DialogTrigger asChild>
               <button
