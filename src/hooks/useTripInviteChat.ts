@@ -44,6 +44,12 @@ export function useTripInviteChat(tripInviteId: string | null) {
     enabled: !!tripInviteId,
   });
 
+  // A refetch (e.g. after a block or a removal) already holds every message
+  // the reader may see, so drop the live copies rather than keep stale ones.
+  useEffect(() => {
+    setRealtimeMessages([]);
+  }, [messagesQuery.dataUpdatedAt]);
+
   // Subscribe to realtime inserts
   useEffect(() => {
     if (!tripInviteId) return;

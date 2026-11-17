@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -6,6 +6,7 @@ import { Plus, X, Upload } from "lucide-react";
 import { useStories, Story } from "@/hooks/useStories";
 import { getDefaultAvatar } from "@/utils/defaultAvatar";
 import { supabase } from "@/integrations/supabase/client";
+import ModerationMenu from "@/components/moderation/ModerationMenu";
 
 const StoriesRing = () => {
   const { storiesQuery, createStory, markViewed } = useStories();
@@ -172,22 +173,31 @@ const StoryViewer = ({
 }) => {
   const story = stories[index];
   const [progress, setProgress] = useState(0);
+  // Paused while the Report / Block menu or its dialogs are open.
+  const [paused, setPaused] = useState(false);
+  const onMenuActive = useCallback((active: boolean) => setPaused(active), []);
+  const elapsedRef = useRef(0);
 
   useEffect(() => {
+    elapsedRef.current = 0;
     setProgress(0);
-    const start = Date.now();
+  }, [index]);
+
+  useEffect(() => {
+    if (paused) return;
     const duration = 5000;
+    const start = Date.now() - elapsedRef.current;
     const interval = setInterval(() => {
       const elapsed = Date.now() - start;
-      const pct = Math.min(100, (elapsed / duration) * 100);
-      setProgress(pct);
+      elapsedRef.current = elapsed;
+      setProgress(Math.min(100, (elapsed / duration) * 100));
       if (elapsed >= duration) {
         clearInterval(interval);
         onAdvance(index + 1);
       }
     }, 50);
     return () => clearInterval(interval);
-  }, [index]);
+  }, [index, paused]);
 
   return (
     <div className="relative aspect-[9/16] bg-espresso flex items-center justify-center">
@@ -211,7 +221,17 @@ const StoryViewer = ({
         <span className="text-white text-sm font-medium flex-1 truncate">
           {story.profile?.full_name || "Traveller"}
         </span>
-        <button onClick={onClose} className="text-white p-1">
+        <ModerationMenu
+          targetType="moment"
+          targetId={story.id}
+          ownerId={story.user_id}
+          ownerName={story.profile?.full_name}
+          onBlocked={onClose}
+          onActiveChange={onMenuActive}
+          className="text-white hover:bg-white/10 hover:text-white"
+          label="More options for this moment"
+        />
+        <button onClick={onClose} className="text-white p-1" aria-label="Close">
           <X className="h-5 w-5" />
         </button>
       </div>

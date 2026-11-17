@@ -2,7 +2,7 @@
  * The "…" menu on anything people post (P6.5): Report, and Block / Unblock
  * the person behind it. Hidden on your own things. Signed out → sign in.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Ban, Flag, MoreHorizontal, ShieldCheck } from "lucide-react";
@@ -37,6 +37,8 @@ export interface ModerationMenuProps {
   className?: string;
   /** Accessible name for the trigger. */
   label?: string;
+  /** True while the menu or one of its dialogs is open, e.g. to pause a moment's timer. */
+  onActiveChange?: (active: boolean) => void;
 }
 
 export function BlockConfirm({
@@ -80,12 +82,18 @@ const ModerationMenu = ({
   onBlocked,
   className,
   label,
+  onActiveChange,
 }: ModerationMenuProps) => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [reporting, setReporting] = useState(false);
   const [confirmBlock, setConfirmBlock] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const active = menuOpen || reporting || confirmBlock;
+  useEffect(() => {
+    onActiveChange?.(active);
+  }, [active, onActiveChange]);
   const blocked = useIsBlocked(ownerId);
   const block = useBlockUser();
 
@@ -110,7 +118,7 @@ const ModerationMenu = ({
 
   return (
     <>
-      <DropdownMenu modal={false}>
+      <DropdownMenu modal={false} open={menuOpen} onOpenChange={setMenuOpen}>
         <DropdownMenuTrigger asChild>
           <Button
             variant="ghost"
