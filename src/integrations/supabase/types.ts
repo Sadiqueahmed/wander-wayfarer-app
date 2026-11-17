@@ -255,7 +255,7 @@ export type Database = {
       }
       community_events: {
         Row: {
-          community_id: string
+          community_id: string | null
           cover_image_url: string | null
           created_at: string
           creator_id: string
@@ -263,6 +263,7 @@ export type Database = {
           end_date: string | null
           event_date: string
           event_type: string
+          festival_id: string | null
           id: string
           location: string | null
           max_attendees: number | null
@@ -270,7 +271,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
-          community_id: string
+          community_id?: string | null
           cover_image_url?: string | null
           created_at?: string
           creator_id?: string
@@ -278,6 +279,7 @@ export type Database = {
           end_date?: string | null
           event_date: string
           event_type?: string
+          festival_id?: string | null
           id?: string
           location?: string | null
           max_attendees?: number | null
@@ -285,7 +287,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
-          community_id?: string
+          community_id?: string | null
           cover_image_url?: string | null
           created_at?: string
           creator_id?: string
@@ -293,6 +295,7 @@ export type Database = {
           end_date?: string | null
           event_date?: string
           event_type?: string
+          festival_id?: string | null
           id?: string
           location?: string | null
           max_attendees?: number | null
@@ -313,6 +316,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "community_events_festival_id_fkey"
+            columns: ["festival_id"]
+            isOneToOne: false
+            referencedRelation: "northeast_events"
+            referencedColumns: ["id"]
           },
         ]
       }

@@ -1,6 +1,9 @@
 /**
- * A club event with its RSVP controls (P6.2): Going / Interested, with spots.
+ * A club event or festival convoy with its RSVP controls (P6.2): Going /
+ * Interested, with spots. `context` adds a line under the title (the festival
+ * and the club, for convoys listed outside their club).
  */
+import type { ReactNode } from "react";
 import { Bike, CalendarDays, Check, MapPin, Pencil, Star, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ModerationMenu from "@/components/moderation/ModerationMenu";
@@ -26,9 +29,10 @@ interface Props {
   onRsvp: (current: RsvpStatus | null, next: RsvpStatus | null) => void;
   onEdit: () => void;
   onDelete: () => void;
+  context?: ReactNode;
 }
 
-const ClubEventCard = ({ event, userId, onSignIn, canManage, busy, onRsvp, onEdit, onDelete }: Props) => {
+const ClubEventCard = ({ event, userId, onSignIn, canManage, busy, onRsvp, onEdit, onDelete, context }: Props) => {
   const start = new Date(event.event_date);
   const over = isEventOver(event);
   const counts = countRsvps(event.rsvps);
@@ -56,7 +60,7 @@ const ClubEventCard = ({ event, userId, onSignIn, canManage, busy, onRsvp, onEdi
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
           <p className="mb-1 inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
-            {event.event_type === "ride" && <Bike className="h-3 w-3" aria-hidden="true" />}
+            {(event.event_type === "ride" || event.event_type === "convoy") && <Bike className="h-3 w-3" aria-hidden="true" />}
             {eventTypeLabel(event.event_type)}
             {over && <span className="text-muted-foreground"> · Over</span>}
           </p>
@@ -69,6 +73,7 @@ const ClubEventCard = ({ event, userId, onSignIn, canManage, busy, onRsvp, onEdi
             />
           </div>
           <h3 className="font-display text-xl leading-snug text-foreground">{event.title}</h3>
+          {context && <div className="mt-1 text-sm text-muted-foreground">{context}</div>}
           <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
             <li className="flex items-start gap-1.5">
               <CalendarDays className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />

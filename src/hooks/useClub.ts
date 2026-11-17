@@ -19,6 +19,8 @@ export type ClubMember = Pick<Tables<"community_members">, "id" | "user_id" | "r
 export type ClubEvent = Tables<"community_events"> & {
   creator: Person;
   rsvps: { user_id: string; status: string }[];
+  /** For convoys: the festival it rides to (not always fetched). */
+  festival?: { slug: string; name: string } | null;
 };
 
 export const clubKeys = {
@@ -88,7 +90,9 @@ export function useClubEvents(id: string | undefined, enabled = true) {
     queryFn: async (): Promise<ClubEvent[]> => {
       const { data, error } = await supabase
         .from("community_events")
-        .select("*, creator:profiles!community_events_creator_id_fkey(full_name, avatar_url), rsvps:event_rsvps(user_id, status)")
+        .select(
+          "*, creator:profiles!community_events_creator_id_fkey(full_name, avatar_url), rsvps:event_rsvps(user_id, status), festival:northeast_events!community_events_festival_id_fkey(slug, name)",
+        )
         .eq("community_id", id!)
         .order("event_date", { ascending: true })
         .limit(200);
@@ -105,6 +109,8 @@ function useInvalidateClub(id: string) {
     qc.invalidateQueries({ queryKey: ["club", id] });
     qc.invalidateQueries({ queryKey: clubKeys.list });
     qc.invalidateQueries({ queryKey: ["home", "club-activity"] });
+    // A club convoy also shows on its festival page and in Community → Rides & Trips.
+    qc.invalidateQueries({ queryKey: ["convoys"] });
   };
 }
 
@@ -192,7 +198,7 @@ export function useUpdateMembership(id: string) {
 
 type EventFields = Pick<
   Tables<"community_events">,
-  "title" | "event_type" | "event_date" | "end_date" | "location" | "description" | "max_attendees"
+  "title" | "event_type" | "event_date" | "end_date" | "location" | "description" | "max_attendees" | "festival_id"
 >;
 
 export function useSaveClubEvent(clubId: string) {

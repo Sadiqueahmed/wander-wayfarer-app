@@ -1,7 +1,8 @@
 /**
  * /festivals/:slug (P3.4): one festival edition. Honest dates (with how sure
  * we are), where it is, travel notes, "Plan a trip around this", a calendar
- * file, places nearby and what else is coming up.
+ * file, convoys riding there (Ride to the festival), places nearby and what
+ * else is coming up.
  */
 import { publicOrigin } from "@/lib/native/platform";
 import { lazy, useMemo } from "react";
@@ -24,6 +25,7 @@ import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
 import { EmptyState, MapPanel, PageHeader, PlaceCard, Section, StatPill } from "@/components/design";
 import { FestivalRow } from "@/components/home/Festivals";
+import FestivalConvoys from "@/components/community/FestivalConvoys";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { creditAt, realImages } from "@/data/placePhotos";
@@ -335,6 +337,8 @@ function FestivalView({ festival: e, events }: { festival: NortheastEvent; event
           </div>
         </aside>
       </div>
+
+      <FestivalConvoys festival={e} ended={ended} />
 
       {around && around.places.length > 0 && (
         <Section

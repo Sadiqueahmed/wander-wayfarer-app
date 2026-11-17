@@ -2,20 +2,24 @@
  * HearthRidesHub — Pillar 2: Rides & Group Trips
  * Unified pack-riding hub merging Bikerhood + Group Trips.
  * Real ride plans and group trips from Supabase; honest empty states when there are none.
+ * Festival convoys (Ride to the festival) come first: rides to a festival, open or run by a club.
  */
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Bike, Calendar, Users, Mountain } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Bike, Calendar, Users, Mountain, Flag } from "lucide-react";
 import { useRidePlans } from "@/hooks/useRidePlans";
 import { useGroupTrips } from "@/hooks/useCommunityPosts";
 import RideCard from "@/components/community/bikerhood/RideCard";
 import CreateRideForm from "@/components/community/bikerhood/CreateRideForm";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/design";
+import ConvoyList from "@/components/community/ConvoyList";
+import { useUpcomingConvoys } from "@/hooks/useConvoys";
 
 const EASE: [number, number, number, number] = [0.25, 0.46, 0.45, 0.94];
 
-type SubTab = "rides" | "group-trips";
+type SubTab = "convoys" | "rides" | "group-trips";
 
 const DIFFICULTY_STYLES: Record<string, { bg: string; text: string }> = {
   Easy: { bg: "hsl(var(--safe) / 0.1)", text: "hsl(var(--safe))" },
@@ -24,7 +28,8 @@ const DIFFICULTY_STYLES: Record<string, { bg: string; text: string }> = {
 };
 
 const HearthRidesHub = () => {
-  const [subTab, setSubTab] = useState<SubTab>("rides");
+  const [subTab, setSubTab] = useState<SubTab>("convoys");
+  const convoysQuery = useUpcomingConvoys();
   const { ridesQuery, joinRide, leaveRide } = useRidePlans();
   const { tripsQuery, joinTrip } = useGroupTrips();
 
@@ -35,17 +40,18 @@ const HearthRidesHub = () => {
     <div className="space-y-5">
       {/* Sub-tab Switcher: Rides | Group Trips */}
       <div
-        className="inline-flex items-center rounded-xl p-1 gap-1"
+        className="inline-flex max-w-full items-center rounded-xl p-1 gap-1 overflow-x-auto"
         style={{ background: "hsl(var(--foreground) / 0.06)" }}
       >
         {([
+          { key: "convoys" as SubTab, icon: Flag, label: "Convoys" },
           { key: "rides" as SubTab, icon: Bike, label: "Pack Rides" },
           { key: "group-trips" as SubTab, icon: Users, label: "Group Trips" },
         ]).map(({ key, icon: Icon, label }) => (
           <button
             key={key}
             onClick={() => setSubTab(key)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap px-3 sm:px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200"
             style={{
               background: subTab === key ? "hsl(var(--card))" : "transparent",
               color: subTab === key ? "hsl(var(--foreground))" : "hsl(var(--muted-foreground))",
@@ -60,6 +66,33 @@ const HearthRidesHub = () => {
           </button>
         ))}
       </div>
+
+      {subTab === "convoys" && (
+        <div className="space-y-4">
+          <p className="max-w-2xl text-sm text-muted-foreground">
+            Riders from different states meeting up and riding in to a festival together. Start one from a{" "}
+            <Link to="/festivals" className="font-medium text-primary hover:underline">
+              festival's page
+            </Link>
+            .
+          </p>
+          {convoysQuery.isLoading ? (
+            <div className="grid gap-4 md:grid-cols-2" aria-busy="true" aria-label="Loading convoys">
+              <Skeleton className="h-44 w-full rounded-2xl" />
+              <Skeleton className="h-44 w-full rounded-2xl" />
+            </div>
+          ) : (convoysQuery.data ?? []).length > 0 ? (
+            <ConvoyList convoys={convoysQuery.data ?? []} showFestival />
+          ) : (
+            <EmptyState
+              icon={Flag}
+              title="No convoys yet"
+              description="Heading to Hornbill or another festival? Start a convoy from its page and riders on your way can join."
+              action={{ label: "Festival calendar", to: "/festivals" }}
+            />
+          )}
+        </div>
+      )}
 
       {subTab === "rides" && (
         <div className="space-y-4">

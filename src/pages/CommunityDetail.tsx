@@ -5,6 +5,7 @@
  */
 import { useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { festivalPath } from "@/lib/events/calendar";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { CalendarPlus, CheckCircle2, Clock, Crown, Lock, Pencil, Shield, Trash2, UserMinus, Users } from "lucide-react";
@@ -57,7 +58,7 @@ import {
   eventDraftToRow,
   readClubTab,
   splitEvents,
-  toLocalInput,
+  eventToDraft,
   type ClubDraft,
   type EventDraft,
   type RsvpStatus,
@@ -286,6 +287,16 @@ const CommunityDetail = () => {
       onRsvp={(current, next) => onRsvp(ev.id, current, next)}
       onEdit={() => setEventDialog({ open: true, event: ev })}
       onDelete={() => setConfirm({ kind: "event", event: ev })}
+      context={
+        ev.festival && (
+          <>
+            To{" "}
+            <Link to={festivalPath(ev.festival)} className="font-medium text-primary hover:underline">
+              {ev.festival.name}
+            </Link>
+          </>
+        )
+      }
     />
   );
 
@@ -569,19 +580,7 @@ const CommunityDetail = () => {
         onOpenChange={(open) => setEventDialog((s) => ({ ...s, open }))}
         saving={saveEvent.isPending}
         onSubmit={onSaveEvent}
-        initial={
-          eventDialog.event
-            ? {
-                title: eventDialog.event.title,
-                event_type: eventDialog.event.event_type as EventDraft["event_type"],
-                starts: toLocalInput(eventDialog.event.event_date),
-                ends: toLocalInput(eventDialog.event.end_date),
-                location: eventDialog.event.location ?? "",
-                description: eventDialog.event.description ?? "",
-                max_attendees: eventDialog.event.max_attendees ? String(eventDialog.event.max_attendees) : "",
-              }
-            : undefined
-        }
+        initial={eventDialog.event ? eventToDraft(eventDialog.event) : undefined}
       />
 
       <AlertDialog open={!!confirm} onOpenChange={(open) => !open && setConfirm(null)}>

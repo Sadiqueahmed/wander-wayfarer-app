@@ -1,12 +1,19 @@
 /**
- * Create or edit a club event: a ride, meetup, trek or clean-up. P6.2.
+ * Create or edit a club event: a ride, meetup, trek, clean-up or a convoy to a
+ * festival (P6.2; convoys from Ride to the festival, step 1). With
+ * `fixedFestival` it starts or edits an open convoy to that festival: the kind
+ * and festival are set and not shown.
  */
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useNortheastEvents } from "@/hooks/useNortheastEvents";
+import { isRealFestivalId } from "@/hooks/useConvoys";
+import { activeEvents, formatEventDates } from "@/lib/events/lifecycle";
 import { EMPTY_EVENT, EVENT_TYPES, LIMITS, eventDraftError, toLocalInput, type EventDraft, type EventType } from "@/lib/community/clubs";
 import { cn } from "@/lib/utils";
 
@@ -16,16 +23,25 @@ interface Props {
   initial?: Partial<EventDraft>;
   saving: boolean;
   onSubmit: (draft: EventDraft) => void;
+  /** Open convoy mode: the festival it rides to. */
+  fixedFestival?: { id: string; name: string };
 }
 
-const ClubEventDialog = ({ open, onOpenChange, initial, saving, onSubmit }: Props) => {
+const ClubEventDialog = ({ open, onOpenChange, initial, saving, onSubmit, fixedFestival }: Props) => {
   const editing = !!initial;
+  const festivals = useNortheastEvents();
+  // Convoys can only ride to festivals that are still on and come from the database.
+  const festivalOptions = useMemo(() => activeEvents(festivals).filter((f) => isRealFestivalId(f.id)), [festivals]);
   const [draft, setDraft] = useState<EventDraft>(EMPTY_EVENT);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (open) {
-      setDraft({ ...EMPTY_EVENT, ...initial });
+      setDraft({
+        ...EMPTY_EVENT,
+        ...initial,
+        ...(fixedFestival ? { event_type: "convoy" as const, festival_id: fixedFestival.id } : {}),
+      });
       setError(null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -45,8 +61,20 @@ const ClubEventDialog = ({ open, onOpenChange, initial, saving, onSubmit }: Prop
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle className="font-display text-2xl">{editing ? "Edit event" : "New club event"}</DialogTitle>
-          <DialogDescription>Members can say they're going or interested. You're marked as going.</DialogDescription>
+          <DialogTitle className="font-display text-2xl">
+            {fixedFestival
+              ? editing
+                ? "Edit convoy"
+                : `Start a convoy to ${fixedFestival.name}`
+              : editing
+                ? "Edit event"
+                : "New club event"}
+          </DialogTitle>
+          <DialogDescription>
+            {fixedFestival
+              ? "Any rider can see it and say they're going or interested. You're marked as going."
+              : "Members can say they're going or interested. You're marked as going."}
+          </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={submit} className="space-y-4" noValidate>
@@ -57,11 +85,12 @@ const ClubEventDialog = ({ open, onOpenChange, initial, saving, onSubmit }: Prop
               value={draft.title}
               maxLength={LIMITS.eventTitle[1]}
               onChange={(e) => set("title", e.target.value)}
-              placeholder="e.g. Sunday ride to Umiam Lake"
+              placeholder={fixedFestival ? `e.g. Guwahati to ${fixedFestival.name}` : "e.g. Sunday ride to Umiam Lake"}
               required
             />
           </div>
 
+          {!fixedFestival && (
           <fieldset className="space-y-1.5">
             <legend className="text-sm font-medium">Kind</legend>
             <div className="flex flex-wrap gap-2">
@@ -83,6 +112,30 @@ const ClubEventDialog = ({ open, onOpenChange, initial, saving, onSubmit }: Prop
               ))}
             </div>
           </fieldset>
+          )}
+
+          {!fixedFestival && draft.event_type === "convoy" && (
+            <div className="space-y-1.5">
+              <Label htmlFor="event-festival">Riding to</Label>
+              {festivalOptions.length > 0 ? (
+                <Select value={draft.festival_id} onValueChange={(v) => set("festival_id", v)}>
+                  <SelectTrigger id="event-festival">
+                    <SelectValue placeholder="Pick a festival" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {festivalOptions.map((f) => (
+                      <SelectItem key={f.id} value={f.id}>
+                        {f.name} · {formatEventDates(f)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              ) : (
+                <p className="text-sm text-muted-foreground">No festivals are coming up right now.</p>
+              )}
+              <p className="text-xs text-muted-foreground">It shows on the festival's page. If the club is private, only members see it.</p>
+            </div>
+          )}
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="min-w-0 space-y-1.5">
@@ -157,7 +210,7 @@ const ClubEventDialog = ({ open, onOpenChange, initial, saving, onSubmit }: Prop
               Cancel
             </Button>
             <Button type="submit" disabled={saving}>
-              {saving ? "Saving…" : editing ? "Save event" : "Create event"}
+              {saving ? "Saving…" : editing ? (fixedFestival ? "Save convoy" : "Save event") : fixedFestival ? "Start convoy" : "Create event"}
             </Button>
           </div>
         </form>

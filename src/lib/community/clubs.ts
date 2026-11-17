@@ -1,7 +1,8 @@
 /**
  * Clubs and club events (P6.2): kinds, form checks, filters and labels.
- * The database enforces the same limits (20261110120000_clubs_and_events.sql);
- * these checks only give a friendly message before the request.
+ * The database enforces the same limits (20261110120000_clubs_and_events.sql,
+ * 20261202120000_festival_convoys.sql); these checks only give a friendly
+ * message before the request.
  */
 
 export const CLUB_KINDS = [
@@ -21,6 +22,8 @@ export const EVENT_TYPES = [
   { value: "trek", label: "Trek" },
   { value: "cleanup", label: "Clean-up" },
   { value: "other", label: "Other" },
+  // A ride to a festival. Always linked to one festival; the only kind that can be open (no club).
+  { value: "convoy", label: "Convoy" },
 ] as const;
 
 export type EventType = (typeof EVENT_TYPES)[number]["value"];
@@ -104,6 +107,8 @@ export interface EventDraft {
   description: string;
   /** Empty = no limit. */
   max_attendees: string;
+  /** The festival a convoy rides to (`northeast_events.id`); empty for other kinds. */
+  festival_id: string;
 }
 
 export const EMPTY_EVENT: EventDraft = {
@@ -114,7 +119,31 @@ export const EMPTY_EVENT: EventDraft = {
   location: "",
   description: "",
   max_attendees: "",
+  festival_id: "",
 };
+
+/** An existing event as form values, for editing. */
+export function eventToDraft(e: {
+  title: string;
+  event_type: string;
+  event_date: string;
+  end_date: string | null;
+  location: string | null;
+  description: string | null;
+  max_attendees: number | null;
+  festival_id?: string | null;
+}): EventDraft {
+  return {
+    title: e.title,
+    event_type: e.event_type as EventType,
+    starts: toLocalInput(e.event_date),
+    ends: toLocalInput(e.end_date),
+    location: e.location ?? "",
+    description: e.description ?? "",
+    max_attendees: e.max_attendees ? String(e.max_attendees) : "",
+    festival_id: e.festival_id ?? "",
+  };
+}
 
 /** The first problem with an event form, or null. `now` is injectable for tests. */
 export function eventDraftError(d: EventDraft, now: Date = new Date()): string | null {
@@ -122,6 +151,7 @@ export function eventDraftError(d: EventDraft, now: Date = new Date()): string |
   if (title.length < LIMITS.eventTitle[0]) return "Give the event a title (at least 3 characters).";
   if (title.length > LIMITS.eventTitle[1]) return "Keep the title under 120 characters.";
   if (!EVENT_TYPES.some((t) => t.value === d.event_type)) return "Pick what kind of event it is.";
+  if (d.event_type === "convoy" && !d.festival_id) return "Pick the festival this convoy rides to.";
   const starts = d.starts ? new Date(d.starts) : null;
   if (!starts || Number.isNaN(starts.getTime())) return "Add a start date and time.";
   if (starts.getTime() <= now.getTime()) return "The start has to be in the future.";
@@ -148,6 +178,7 @@ export function eventDraftToRow(d: EventDraft) {
     location: d.location.trim() || null,
     description: d.description.trim() || null,
     max_attendees: d.max_attendees.trim() ? Number(d.max_attendees) : null,
+    festival_id: d.event_type === "convoy" ? d.festival_id || null : null,
   };
 }
 
@@ -253,6 +284,8 @@ export function clubErrorMessage(error: { code?: string; message?: string } | nu
   const msg = error?.message ?? "";
   if (msg.includes("club_limit")) return "You can start up to 3 clubs a day. Try again tomorrow.";
   if (msg.includes("event_full")) return "Sorry, this event just filled up.";
+  if (msg.includes("convoy_limit")) return "You can start up to 3 open convoys a day. Try again tomorrow.";
+  if (msg.includes("festival_over")) return "That festival is over or no longer listed. Pick one that's still coming up.";
   if (error?.code === "23505") return "That's already done.";
   if (error?.code === "42501") return "You don't have permission to do that here.";
   if (error?.code === "23514") return "Something in the form is too long or not allowed. Check it and try again.";
