@@ -412,7 +412,7 @@
         - Migration `20261203120000_convoy_plan.sql` needs Step 1's `20261202120000_festival_convoys.sql` first. It was tested on a local Postgres with stubs:
           - 27 new checks: plan fields, half a pin and a far-away pin refused, unknown vehicles, `route` not writable directly, the route snapshot thinned with blank stops dropped, someone else's trip or a trip without a route refused, link visibility for going, interested and signed-out riders and outsiders, the link's format, which edits notify and who is told, the report link, cancel notices, and quiet past events.
           - Step 1's 31 checks still pass; the report-link check was updated to the convoy page.
-          - **Not applied to production yet.**
+          - **Applied to production** (confirmed 2026-11-17 in `schema_migrations`).
         - Tests: 6 new unit tests (plan fields, link and seat rules, reading a plan back, route parsing, the Google Maps links, the new notification kinds). 4 new e2e flows × phone/desktop: a going rider's view, a rider who isn't going, the creator editing (route copied and link added), and a missing convoy. All 38 e2e tests pass. Checked at 384 and 1280 px: no sideways scroll.
         - **Not done here:** no map of the route line on the page; the stops list plus the Google Maps hand-off cover it for now. Adding a group link doesn't send its own notice.
     - [ ] **Step 3: On the day, the convoy goes live.**
