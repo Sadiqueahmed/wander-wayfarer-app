@@ -89,6 +89,14 @@ describe("contactPatch", () => {
     expect(hasPendingContact({ pending_host_phone: "", pending_host_whatsapp: null })).toBe(true);
     expect(hasPendingContact({ pending_host_phone: null, pending_host_whatsapp: null })).toBe(false);
   });
+  it("applies an admin's change to a live listing at once and clears any waiting one", () => {
+    expect(contactPatch(live, { phone: "98620 11111", whatsapp: "" }, true)).toEqual({
+      host_phone: "98620 11111",
+      host_whatsapp: null,
+      pending_host_phone: null,
+      pending_host_whatsapp: null,
+    });
+  });
 });
 
 const stay = {
@@ -134,6 +142,12 @@ describe("listingPatch", () => {
       latitude: 25.18,
       longitude: 92.02,
     });
+  });
+  it("marks an admin's save so the sheet importer leaves the stay alone; a host's save doesn't", () => {
+    const asAdmin = listingPatch(stay, formFromListing(stay), true);
+    expect("patch" in asAdmin && typeof asAdmin.patch.admin_edited_at).toBe("string");
+    const asHost = listingPatch(stay, formFromListing(stay));
+    expect("patch" in asHost && "admin_edited_at" in asHost.patch).toBe(false);
   });
   it("shows a waiting number in the form", () => {
     expect(formFromListing({ ...stay, pending_host_phone: "90000 00000" }).phone).toBe("90000 00000");

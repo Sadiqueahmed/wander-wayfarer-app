@@ -2641,6 +2641,7 @@ export type Database = {
       }
       stays: {
         Row: {
+          admin_edited_at: string | null
           rating: number | null
           review_count: number
           host_checks: string[]
@@ -2681,6 +2682,7 @@ export type Database = {
           village: string
         }
         Insert: {
+          admin_edited_at?: string | null
           rating?: number | null
           review_count?: number
           host_checks?: string[]
@@ -2721,6 +2723,7 @@ export type Database = {
           village: string
         }
         Update: {
+          admin_edited_at?: string | null
           rating?: number | null
           review_count?: number
           host_checks?: string[]

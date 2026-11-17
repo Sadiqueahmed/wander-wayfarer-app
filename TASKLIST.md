@@ -426,6 +426,14 @@
   - Tests: review window (IST day boundaries, month ends), who sees what. Checked in a browser at 1280 and 375: traveller who can review (post, edit), dates not reached, no enquiry, host reply and remove, ratings on cards and dashboard.
   - Follow-ups: reporting a review goes with P6.5 (moderation queue); photos in reviews later.
 - [ ] **P5.7 Seed the real stays list** (you provide it) as verified.
+  - **Template (2026-11-09):** only name, type, place and a phone number are needed, plus one call to the number ("still open, OK to be listed free?"). Host name and price are optional; the listing says "Ask the host" without a price.
+  - **Admin editing:** admins open any listing from the admin page (Edit) in the same editor hosts use, so missing details (host name, price, photos, pin) can be added later. Admin changes, numbers included, go live on save. Migration `20261109220000_admin_listing_photos.sql` lets admins upload and remove listing photos. Applied to production 2026-11-09.
+    - **Finished 2026-11-17 (PR #39, brought up to date with `main`):**
+      - An admin save marks the stay (`stays.admin_edited_at`), and the sheet importer skips marked stays, as it skips host-claimed ones, so a fix made in `/admin` isn't undone by the next import. The editor says so.
+      - Storage gets a read rule for listing photos (the listing's host and admins). Without it, removing a photo left the file in the bucket, for hosts too.
+      - The admin photo rules are recreated safely, in case the first migration never ran. Migration `20261130130000_admin_listing_edits.sql`.
+      - Checked: typecheck, lint, 597 tests. In a browser at 384 and 1280 px with mocked data: Admin → Stays → Edit opens the admin editor. Changing the phone sends it live at once (nothing left waiting) and sets the mark. Enquiries and reviews are hidden. No errors, no sideways scroll.
+      - Not checked: a real admin save or photo upload on the live site.
   - **Batch T, Tawang's official list** (agreed 2026-11-10; source: [tawang.nic.in/tourism/accommodation](https://tawang.nic.in/tourism/accommodation/), updated 08.10.2026).
     - **What we take:** the **23 registered homestays and 5 guest houses** only. The 51 hotels stay out (homestays, guesthouses and camps only). The 8 government lodges become a short "cheap fallback" note for riders (booked through offices), not listings.
     - **How:** copied once into a review sheet with the source credited; no crawler. The user approves the sheet before any write. Then one data migration + PR, as for other batches.

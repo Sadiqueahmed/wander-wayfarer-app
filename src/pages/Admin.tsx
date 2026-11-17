@@ -1,6 +1,7 @@
 /**
  * /admin — review community submissions.
- *  - Stays: approve / reject / unpublish (only verified stays are public).
+ *  - Stays: approve / reject / unpublish (only verified stays are public), and
+ *    Edit opens the listing editor (/host/listings/:id) in admin mode.
  *  - Hosts (P5.4): claims on listings, and new contact numbers on live listings.
  *  - Verified host (P5.5): approve with the checks done, reject with a reason, or revoke.
  *  - Pins (pit_stops): mark verified, or delete spam / wrong pins.
@@ -23,6 +24,7 @@ import {
   EyeOff,
   Home,
   MapPin,
+  Pencil,
   Phone,
   RotateCcw,
   ShieldCheck,
@@ -731,6 +733,11 @@ function StaysSection() {
             </Meta>
 
             <div className="flex flex-wrap gap-2 pt-1">
+              <Button asChild size="sm" variant="outline">
+                <Link to={`/host/listings/${s.id}`}>
+                  <Pencil className="h-4 w-4" /> Edit
+                </Link>
+              </Button>
               {status !== "verified" && (
                 <Button size="sm" disabled={moderate.isPending} onClick={() => setStayStatus(s, "verified", `${s.name} is now live`)}>
                   <Check className="h-4 w-4" /> Approve
