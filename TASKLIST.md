@@ -369,6 +369,10 @@
     - Cultures / tribes: …
     - Permits: …
     - Anything else: …
+  - [x] **Floating buttons and a live dot** (the owner's picks from the live Community page, 2026-11-18). Done 2026-11-18.
+    - **Share a tip / Ask the guide:** on desktop the two pills covered the right column. They now show their labels at the top of the page, so riders learn what they are, and shrink to round icons once you scroll past 120 px. Hover or keyboard focus shows the label again, and both keep their names for screen readers. Phones were already icon-only and are unchanged. This uses a shared `FabLabel` and `useScrolledPast()`. The Road page's report button was already icon-only.
+    - **Fresh road updates breathe:** the green dot on a road update under 6 hours old has a soft ring that pulses out every 2.4 s, so a current report feels live. Recent, stale and "changed" dots stay still, so the pulse never claims an old report is live. With reduced motion it's still.
+    - Tests: e2e × phone/desktop for labels at the top, tucked after scrolling, back on hover, and icon-only on phones; the live dot on a fresh update and not on a changed one. All 638 unit tests and 66 e2e runs pass. Checked at 384 and 1280 px, light and dark: no sideways scroll.
   - [x] **Community moderation gaps** (first item picked, 2026-11-17). Done 2026-11-17.
     - **Delete your own comment:** a "···" → Delete comment, with a confirm that says replies go too. The database already allowed it; only the button was missing.
     - **More things can be reported:** trip-invite chat messages, SOS chat messages (Report only: nobody is blocked out of an SOS chat) and 24-hour moments. A moment's photo is saved with the report, so the admin can still see it after it expires. The moment viewer's timer pauses while the menu or report dialog is open.

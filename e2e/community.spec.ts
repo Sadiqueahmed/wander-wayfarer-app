@@ -151,4 +151,31 @@ test.describe("Community home", () => {
     // Signed out: sign in first, then the festival page opens the convoy form.
     await expect(page).toHaveURL(/\/auth\?redirect=%2Ffestivals%2Fhornbill-festival-2026%3Fconvoy%3Dstart$/);
   });
+
+  test("floating buttons show their labels at the top and tuck them away on scroll", async ({ page }, info) => {
+    await page.goto("/community");
+    const tip = page.getByRole("button", { name: "Share a tip" });
+    const guide = page.getByRole("button", { name: "Open the Ridgeloom guide" });
+    await expect(tip).toBeVisible();
+    await expect(guide).toBeVisible();
+    const tipLabel = tip.getByText("Share a tip");
+    const width = async () => (await tipLabel.locator("..").boundingBox())?.width ?? 0; // the clipping box, not the text
+
+    if (info.project.name === "phone") {
+      // Phones are always icon-only.
+      await expect(tipLabel).toBeHidden();
+      return;
+    }
+
+    await expect.poll(width).toBeGreaterThan(40);
+    await page.mouse.move(10, 400); // keep the pointer off the buttons
+    await page.evaluate(() => window.scrollTo(0, 600));
+    await expect(tip.locator("[data-tucked]")).toHaveCount(1);
+    await expect(guide.locator("[data-tucked]")).toHaveCount(1);
+    await expect.poll(width).toBeLessThan(2);
+    // Still named for screen readers, and hover brings the label back.
+    await expect(tip).toHaveAccessibleName("Share a tip");
+    await tip.hover();
+    await expect.poll(width).toBeGreaterThan(40);
+  });
 });

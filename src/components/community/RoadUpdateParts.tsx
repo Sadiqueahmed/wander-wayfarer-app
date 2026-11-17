@@ -42,7 +42,11 @@ export const FreshnessPill = ({ state }: { state: RoadState }) => {
   const f = FRESH[state.freshness];
   return (
     <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-medium text-foreground">
-      <span className={cn("h-2 w-2 rounded-full", f.dot)} aria-hidden="true" />
+      <span className="relative flex h-2 w-2" aria-hidden="true" data-live={state.freshness === "fresh" || undefined}>
+        {/* Fresh (under 6 h) breathes, so a current report feels live; older ones stay still. */}
+        {state.freshness === "fresh" && <span className={cn("live-ping absolute inset-0 rounded-full", f.dot)} />}
+        <span className={cn("relative h-2 w-2 rounded-full", f.dot)} />
+      </span>
       {f.text(shortAge(state.confirmedAt))}
     </span>
   );

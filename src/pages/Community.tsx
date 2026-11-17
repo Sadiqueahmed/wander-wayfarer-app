@@ -14,6 +14,7 @@ import { Bookmark, BookOpen, Flag, Newspaper, Plus, Users } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
+import FabLabel from "@/components/FabLabel";
 import HearthExpeditionFeed from "@/components/hearth/HearthExpeditionFeed";
 import HearthRidesHub from "@/components/hearth/HearthRidesHub";
 import CommunityClubs from "@/components/hearth/CommunityClubs";
@@ -236,15 +237,15 @@ const Community = () => {
         type="button"
         onClick={() => setScoutOpen(true)}
         aria-label="Share a tip"
-        className="fixed fab-offset-2 right-4 z-40 flex h-12 items-center gap-2 rounded-full bg-primary px-4 text-primary-foreground shadow-lg transition-shadow hover:shadow-xl sm:px-5 md:right-6"
+        className="group fixed fab-offset-2 right-4 z-40 flex h-12 min-w-12 items-center justify-center rounded-full bg-primary px-4 text-primary-foreground shadow-lg transition-shadow hover:shadow-xl md:right-6"
         initial={{ opacity: 0, scale: 0.8, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ delay: 0.6, duration: 0.5, ease: EASE }}
         whileHover={{ scale: 1.04 }}
         whileTap={{ scale: 0.96 }}
       >
-        <Plus className="h-4 w-4" aria-hidden="true" />
-        <span className="hidden text-sm font-medium sm:inline">Share a tip</span>
+        <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <FabLabel className="pl-2 pr-1">Share a tip</FabLabel>
       </motion.button>
 
       <HearthScoutModal isOpen={scoutOpen} onClose={() => setScoutOpen(false)} />
