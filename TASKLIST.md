@@ -303,6 +303,28 @@
     - The Hours tile rounds to the nearest hour.
   - The AI itinerary still gets Mapbox's time plus the hill flag, as before.
   - Checked in a browser (Guwahati → Kigwema): the message, route card and summary all say 15h 47m, and the 2 days show 7h 54m each. Tested.
+- [x] **Planner: "Pick on map" works, and "My location" for the start.** Done 2026-11-16 (the owner: the map picker "till today don't work properly"; and asked for starting from the rider's current location).
+  - **Why the picker's map was blank (two causes):**
+    - It built the map the moment the dialog opened, before the dialog had added the map's box to the page. It now waits for the box (`MapPickerModal.tsx`, a callback ref).
+    - The box had no height. Mapbox's stylesheet forces `.mapboxgl-map { position: relative }`, which beat our classes. An inline style now keeps it filling the area.
+  - **"My location":**
+    - A crosshair button on the start row.
+    - A "My location" button in the picker.
+    - Both use the existing `locate()`, through the phone's own GPS in the app and the browser on the website.
+    - When it fails, the message says why and what to do: location blocked (allow it in settings), the phone's location off, or no GPS fix in time (`locateOrWhy`, `locateErrorMessage`, tested).
+  - **Also in the picker:**
+    - The title names what you're picking ("Pick your start / destination / a stop"), and it opens on that stop's current place.
+    - "Go" on typed coordinates now drops a pin. It used to only move the map.
+    - "Finding the place…" shows while the tap is named.
+    - "Selected Destination" now reads "Selected".
+    - On phones the coordinate boxes are 40 px with 16 px text.
+    - The "My location" button sits clear of the Mapbox logo.
+    - On touch screens the picker no longer opens with the keyboard up over the map.
+  - **Checked:**
+    - Browser at 384 and 1280 px: the map draws, and a tap names the place.
+    - Both "My location" buttons set the start (mocked to Guwahati).
+    - With location blocked, the message shows.
+    - App on the A55: the map draws (real screen capture), a tap names the place, the keyboard stays down, and there are no errors. "My location" wasn't pressed on the owner's phone.
 - [x] **Planner: a ride profile, not just a height line** (step 1 of the visuals the owner asked for on 2026-11-16; step 2 is the Tawang helicopter picture). Done 2026-11-16.
   - **On the curve:** named passes, towns and your own stops (Sela Pass, Bomdila, Dirang…), with dots. Passes get labels first, then your stops, then towns. A label is dropped only when it would overlap another at the same height. A pass next to the highest point sits above "max 3,823 m", so the height isn't read as the pass's own.
   - **Lane under the chart:** ILP check gates as "ILP" tags, and stretches with no fuel as a shaded band (the same gaps the Fuel & cash check finds), with a line in words below for phones, where there's no hover. Hovering also names the landmark, gate or dry stretch.
