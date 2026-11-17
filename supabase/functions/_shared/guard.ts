@@ -17,13 +17,19 @@
 //     consume_guest_quota()). The IP is stored only as a SHA-256 hash. Per-IP
 //     limits are best effort (shared IPs, spoofed headers); the hard ceiling is
 //     the provider account's own quota.
+//  5. Site-wide daily cap (spendCaps.ts) for paid functions: every caller's
+//     calls count against one total per day (public.api_global_usage,
+//     consume_global_quota()). Checked after the caller's own quota, so a
+//     rider over their own limit doesn't use up everyone's. Sends a Sentry
+//     warning at 80% and when the cap is hit.
 //
 // Allowed origins come from the ALLOWED_ORIGINS secret (comma-separated). The
 // defaults cover production (Netlify), deploy previews, local dev and the
 // Capacitor app. A custom domain goes in ALLOWED_ORIGINS (added to the defaults).
 
 import { createClient, type User } from "https://esm.sh/@supabase/supabase-js@2.56.0";
-import { captureEdgeError, reportInBackground } from "./sentry.ts";
+import { captureEdgeError, captureUsageAlert, reportInBackground } from "./sentry.ts";
+import { capAlert, globalCapFor } from "./spendCaps.ts";
 
 const DEFAULT_ORIGINS = [
   "https://ridgeloom.netlify.app", // production (Netlify site "ridgeloom")
@@ -146,6 +152,24 @@ export async function consumeGuestQuota(key: string, fn: string, limit: number):
   return data === true;
 }
 
+/**
+ * Counts one call against the site-wide daily cap for `fn`. True while within
+ * the cap (or when `fn` has none). Fails closed, like the per-user quota.
+ */
+export async function consumeGlobalQuota(fn: string): Promise<boolean> {
+  const cap = globalCapFor(fn, Deno.env.get("GLOBAL_DAILY_CAPS"));
+  if (cap === null) return true;
+  if (cap === 0) return false; // switched off: don't even count
+  const { data, error } = await serviceClient().rpc("consume_global_quota", { p_fn: fn });
+  if (error || typeof data !== "number") {
+    console.error(`consume_global_quota failed for ${fn}:`, error?.message ?? "no count");
+    return false;
+  }
+  const alert = capAlert(data, cap);
+  if (alert) reportInBackground(captureUsageAlert({ fn, kind: alert, count: data, cap }));
+  return data <= cap;
+}
+
 export function guarded(
   opts: GuardOptions,
   handler: (req: Request, ctx: GuardContext) => Response | Promise<Response>,
@@ -197,6 +221,16 @@ export function guarded(
       return json(
         req,
         { error: "Daily limit reached for this feature. It resets at 05:30 IST.", code: "quota_exceeded" },
+        429,
+      );
+    }
+    if (!(await consumeGlobalQuota(opts.fn))) {
+      return json(
+        req,
+        {
+          error: "So many riders used this today that it's paused until 05:30 IST. Please try again then.",
+          code: "global_cap",
+        },
         429,
       );
     }

@@ -346,12 +346,27 @@
     - Browser at 384 and 1280 px: signed out shows "Open as email"; signed in, an empty message is stopped, and the right row is sent, then "Thank you" shows. The admin tab lists it with the badge. No errors, no sideways scroll.
     - App on the A55: More sheet → Send feedback opens the page with "from" set.
   - **Not checked:** a real signed-in send to the live table (it would post under the owner's account), and the email hand-off inside the app.
+- [x] **Spend caps and usage alerts (M1 prep, step 4).** Done 2026-11-17. Before this, each rider had a daily limit, but nothing limited the total: more riders, or faked guest IPs, meant a bigger bill.
+  - **Site-wide daily cap** for each paid function, checked in `_shared/guard.ts` after the rider's own limit. The caps live in `_shared/spendCaps.ts`:
+    - Mapbox: geocoding 2,500; suggestions 600; nearby 200; routes 1,500; traffic 1,000. Over 30 days, these stay under the free tiers.
+    - Gemini: itinerary 150; copilot and chat 300 each; budget and suggestions 100 each; translate 300.
+    - At the cap, the function answers "paused until 05:30 IST". SOS and the other free functions have no cap.
+    - Counted in `api_global_usage` (`20261130120000_api_global_caps.sql`). If the count can't be read, the call is refused.
+  - **Changing a cap:** the `GLOBAL_DAILY_CAPS` secret (JSON) changes caps without a deploy. `0` is an emergency off switch.
+  - **Alerts:** one Sentry event at 80% and one at the cap, as a new issue each day, so Sentry emails the owner.
+  - **Admin:** a **Usage** tab shows today against each cap and the last 7 days (`admin_api_usage()`, admins only).
+  - **Owner's steps at Google, Mapbox and Supabase:** `docs/spend-caps.md`. These cover a Gemini budget and a daily quota, Mapbox token URL restrictions, and the Supabase spend cap.
+  - **Checked:**
+    - Typecheck, lint, 587 tests (12 new).
+    - The real guard under Deno, against a fake database and Sentry: with a cap of 5, calls 1–5 pass and 6–7 get 429 `global_cap`. Exactly one warning at 4 and one at 5. A cap of 0 refuses without counting, and SOS isn't counted.
+    - The Usage tab in a browser at 384 and 1280 px, with mocked data: no errors, no sideways scroll.
+  - **Not checked:** against the live database (the migration needs applying before the functions deploy), or a real Sentry email.
 - [ ] **→ M1 Honest Beta:** invite 20–50 real riders and hosts and collect feedback.
   - **Order to get there (decided 2026-11-17):**
     1. Merge the open PRs (#90–#97).
     2. Seed the real stays (P5.7).
     3. Finish Google sign-in (#59, the owner's console steps).
-    4. Spend caps and usage alerts on Mapbox, the AI itinerary and Supabase, so growth can't bring a surprise bill.
+    4. ~~Spend caps and usage alerts on Mapbox, the AI itinerary and Supabase, so growth can't bring a surprise bill.~~ Done in code 2026-11-17; the owner's provider steps are in `docs/spend-caps.md`.
     5. The closed beta itself, on the web and on the Play closed testing track (invite-only, no public launch).
     6. Fix what the beta riders and hosts tell us.
     7. M2 Public Launch, then Phase 9 only once its success numbers are met.
