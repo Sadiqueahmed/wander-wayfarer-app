@@ -4,6 +4,7 @@
  * budget and travellers are never part of it (get_shared_trip leaves them out).
  * Link previews (WhatsApp etc.) come from netlify/edge-functions/trip-share.ts.
  */
+import { publicOrigin } from "@/lib/native/platform";
 import { lazy } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
@@ -89,7 +90,7 @@ const SharedTrip = () => {
   } else if (!trip) {
     content = (
       <div className="mx-auto max-w-xl px-4 py-16">
-        <SEO title="Trip not shared — TripWeave" description="This trip isn't shared." />
+        <SEO title="Trip not shared — Ridgeloom" description="This trip isn't shared." />
         <h1 className="sr-only">{isError ? "Couldn't load this trip" : "This trip isn't shared"}</h1>
         <EmptyState
           icon={Link2Off}
@@ -119,7 +120,7 @@ const SharedTrip = () => {
 function TripView({ trip }: { trip: Shared }) {
   const { user } = useAuth();
   const mine = user?.id === trip.author?.id;
-  const origin = window.location.origin;
+  const origin = publicOrigin();
   const image = trip.share_image ? publicImageUrl(import.meta.env.VITE_SUPABASE_URL, trip.share_image) : null;
   const meta = shareMeta(trip, origin, image);
   const names = stopNames(trip.stops);
@@ -185,7 +186,7 @@ function TripView({ trip }: { trip: Shared }) {
             <span>
               Shared by{" "}
               <Link to={`/user/${trip.author.id}`} className="font-medium text-foreground hover:underline">
-                {mine ? "you" : trip.author.name || "a TripWeave rider"}
+                {mine ? "you" : trip.author.name || "a Ridgeloom rider"}
               </Link>
             </span>
           </p>

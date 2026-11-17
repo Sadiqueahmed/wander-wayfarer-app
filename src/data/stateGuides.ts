@@ -23,7 +23,7 @@ export type MonthRating = "best" | "ok" | "rough";
 
 export interface MustSee {
   name: string;
-  /** destinations.slug when the place is on TripWeave. */
+  /** destinations.slug when the place is on Ridgeloom. */
   slug?: string;
   note: string;
 }

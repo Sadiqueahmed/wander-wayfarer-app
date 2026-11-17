@@ -5,6 +5,7 @@
  * Contact (call, WhatsApp) goes straight to the host and only opens once the
  * listing is verified. Pending listings are visible only to whoever added them.
  */
+import { publicOrigin } from "@/lib/native/platform";
 import { lazy, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { AlertTriangle, BadgeCheck, History, Home, Info, MapPin, MapPinOff, MessageCircle, Navigation, Pencil, Phone, Share2, ShieldCheck, Star } from "lucide-react";
@@ -24,13 +25,14 @@ import { useAuth } from "@/hooks/useAuth";
 import { listingPhotos, verifiedHostLine } from "@/lib/listings/host";
 import ListingReviews from "@/components/stays/ListingReviews";
 import { formatEnquiryDate } from "@/lib/listings/enquiry";
-import { stayFeatures } from "@/components/stays/stayDisplay";
+import { stayFeatures, unreportedAmenities } from "@/components/stays/stayDisplay";
 import { useStay, useStays } from "@/hooks/useStays";
 import { formatPriceRange } from "@/lib/format";
 import { planLink } from "@/lib/planner/prefill";
+import SaveButton from "@/components/design/SaveButton";
 import { guideForState, stateGuidePath } from "@/data/stateGuides";
 import { DRIVE_MODE_LABELS, vehiclesLabel, type DriveMode, type RentalVehicle } from "@/lib/listings/rentals";
-import { canContact, listingIdFromParam, listingPath, placeLine, safeWebsite, trustOf, websiteLabel } from "@/lib/listings/stays";
+import { addressLine, canContact, listingIdFromParam, listingPath, placeLine, safeWebsite, trustOf, websiteLabel } from "@/lib/listings/stays";
 import { isStayListing, stayLabel, type Stay } from "@/types/stay";
 import { cn } from "@/lib/utils";
 
@@ -74,7 +76,7 @@ const StayListing = () => {
   } else if (!stay) {
     content = (
       <div className="mx-auto max-w-xl px-4 py-16">
-        <SEO title="Listing not found — TripWeave" description="We couldn't find that stay or rental." />
+        <SEO title="Listing not found — Ridgeloom" description="We couldn't find that stay or rental." />
         <h1 className="sr-only">Listing not found</h1>
         <EmptyState
           icon={MapPinOff}
@@ -119,7 +121,7 @@ function ListingView({ stay }: { stay: Stay }) {
   const lngLat: [number, number] | null =
     stay.latitude != null && stay.longitude != null ? [stay.longitude, stay.latitude] : null;
   const price = formatPriceRange(stay.price_min, stay.price_max);
-  const canonical = `${window.location.origin}${listingPath(stay)}`;
+  const canonical = `${publicOrigin()}${listingPath(stay)}`;
   const guide = guideForState(stay.state);
 
   const { stays } = useStays();
@@ -167,7 +169,7 @@ function ListingView({ stay }: { stay: Stay }) {
     <>
       <SEO
         title={`${stay.name}, ${where} — ${kind}`}
-        description={stay.description || `${kind} in ${where}. Contact the host directly on TripWeave, with no booking platform and no commission.`}
+        description={stay.description || `${kind} in ${where}. Contact the host directly on Ridgeloom, with no booking platform and no commission.`}
         canonical={canonical}
         image={stay.image_url ?? undefined}
         type="article"
@@ -201,7 +203,7 @@ function ListingView({ stay }: { stay: Stay }) {
       />
 
       <PageHeader
-        back={{ to: isRental ? "/stays#transport" : "/stays", label: isRental ? "All rentals" : "All stays" }}
+        back={{ to: isRental ? "/stays?show=rentals" : "/stays", label: isRental ? "All rentals" : "All stays" }}
         eyebrow={
           <>
             {kind} ·{" "}
@@ -218,7 +220,7 @@ function ListingView({ stay }: { stay: Stay }) {
         description={
           <span className="inline-flex items-center gap-1.5">
             <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
-            {stay.address && stay.address !== stay.village ? `${stay.address}, ${stay.state}` : where}
+            {addressLine(stay)}
           </span>
         }
         actions={
@@ -251,6 +253,7 @@ function ListingView({ stay }: { stay: Stay }) {
                 Plan a route
               </Link>
             </Button>
+            {!isRental && <SaveButton kind="stay" id={stay.id} name={stay.name} variant="pill" />}
             <Button variant="outline" size="icon" onClick={share} aria-label={`Share ${stay.name}`}>
               <Share2 className="h-4 w-4" aria-hidden="true" />
             </Button>
@@ -320,7 +323,7 @@ function ListingView({ stay }: { stay: Stay }) {
               <h2 id="truth-title" className="mb-1 font-display text-2xl text-foreground">
                 Biker truth
               </h2>
-              <p className="mb-4 text-sm text-muted-foreground">What a rider needs to know before arriving at dusk. Crossed out means it isn't there.</p>
+              <p className="mb-4 text-sm text-muted-foreground">What a rider needs to know before arriving at dusk. Crossed out means it isn't there; anything not reported yet, ask the host when you call.</p>
               <ul className="grid gap-2.5 sm:grid-cols-2">
                 {stayFeatures(stay).map(({ icon: FIcon, label, available = true }) => (
                   <li
@@ -334,6 +337,12 @@ function ListingView({ stay }: { stay: Stay }) {
                     {available ? label : <><span className="sr-only">No </span>{label}</>}
                   </li>
                 ))}
+                {unreportedAmenities(stay).length > 0 && (
+                  <li className="flex items-center gap-3 rounded-xl border border-dashed border-border px-4 py-3 text-sm text-muted-foreground sm:col-span-2">
+                    <Info className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    Not reported yet: {unreportedAmenities(stay).join(", ").toLowerCase()}. Ask the host.
+                  </li>
+                )}
                 {stay.network_reliability === "unknown" && (
                   <li className="flex items-center gap-3 rounded-xl border border-dashed border-border px-4 py-3 text-sm text-muted-foreground">
                     <Info className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -414,7 +423,7 @@ function ListingView({ stay }: { stay: Stay }) {
           {trust === "verified" && (
             <p className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
               <BadgeCheck className="mt-px h-3.5 w-3.5 shrink-0 text-forest" aria-hidden="true" />
-              Verified means the TripWeave team reviewed this listing. Prices, {isRental ? "vehicles" : "rooms"} and hours change, so confirm when you get in touch.
+              Verified means the Ridgeloom team reviewed this listing. Prices, {isRental ? "vehicles" : "rooms"} and hours change, so confirm when you get in touch.
             </p>
           )}
         </aside>

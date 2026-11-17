@@ -150,7 +150,7 @@ describe("hasPhoneNumber", () => {
 describe("addPlaceErrorMessage", () => {
   it("points to the existing place on a duplicate", () => {
     expect(addPlaceErrorMessage({ code: "23505", message: "x", hint: "ziro-valley" })).toEqual({
-      message: "This place is already on TripWeave.",
+      message: "This place is already on Ridgeloom.",
       existingSlug: "ziro-valley",
     });
   });

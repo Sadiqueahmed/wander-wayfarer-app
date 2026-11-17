@@ -1,6 +1,6 @@
 /**
  * Reviews on a listing page (P5.6). Only travellers who got in touch through
- * TripWeave can review, once their stay date has come; "Stay confirmed by
+ * Ridgeloom can review, once their stay date has come; "Stay confirmed by
  * host" marks reviews whose enquiry the host marked Booked. The host can
  * reply once per review, in public.
  */
@@ -26,6 +26,7 @@ import {
 } from "@/hooks/useListingReviews";
 import { ratingSummary } from "@/lib/places";
 import { reviewAccess, shortDay } from "@/lib/listings/reviews";
+import ModerationMenu from "@/components/moderation/ModerationMenu";
 
 const fmt = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
@@ -78,7 +79,7 @@ const ListingReviews = ({ listing, kind, myEnquiries }: Props) => {
         <EmptyState
           icon={MessageSquareText}
           title="No reviews yet"
-          description={`Reviews here come only from travellers who contacted this ${kind} through TripWeave.`}
+          description={`Reviews here come only from travellers who contacted this ${kind} through Ridgeloom.`}
         />
       ) : (
         <ul className="space-y-4">
@@ -108,7 +109,7 @@ function Gate({ access, kind }: { access: ReturnType<typeof reviewAccess>; kind:
         <Link to="/auth" className="font-medium text-primary hover:underline">
           Sign in
         </Link>{" "}
-        to review it. Reviews come from travellers who got in touch through TripWeave.
+        to review it. Reviews come from travellers who got in touch through Ridgeloom.
       </p>
     );
   if (access.kind === "not_yet")
@@ -119,7 +120,7 @@ function Gate({ access, kind }: { access: ReturnType<typeof reviewAccess>; kind:
     );
   return (
     <p className={box}>
-      Only travellers who called or messaged this {kind} through TripWeave can review it. That keeps reviews from real guests.
+      Only travellers who called or messaged this {kind} through Ridgeloom can review it. That keeps reviews from real guests.
     </p>
   );
 }
@@ -193,7 +194,7 @@ function ReviewItem({
   onEdit?: () => void;
   onDelete?: () => void;
 }) {
-  const name = r.author?.full_name?.trim() || "TripWeave traveller";
+  const name = r.author?.full_name?.trim() || "Ridgeloom traveller";
   const [replying, setReplying] = useState(false);
   return (
     <li className="rounded-xl border border-border bg-card p-5">
@@ -218,6 +219,15 @@ function ReviewItem({
           </p>
         </div>
         <Stars value={r.rating} className="shrink-0 pt-1" />
+        {!own && (
+          <ModerationMenu
+            targetType="review"
+            targetId={r.id}
+            ownerId={r.user_id}
+            ownerName={r.author?.full_name}
+            className="-mr-2 -mt-1"
+          />
+        )}
       </div>
       {r.body && <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-foreground/90">{r.body}</p>}
 

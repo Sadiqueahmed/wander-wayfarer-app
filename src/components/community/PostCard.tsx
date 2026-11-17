@@ -1,3 +1,4 @@
+import { publicOrigin } from "@/lib/native/platform";
 import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -16,16 +17,19 @@ import CompatibilityBadge from "./CompatibilityBadge";
 import ReactionBar from "./ReactionBar";
 import PollBlock from "./PollBlock";
 import PresenceDot from "./PresenceDot";
+import ModerationMenu from "@/components/moderation/ModerationMenu";
 import { getDefaultAvatar } from "@/utils/defaultAvatar";
 import { useToast } from "@/hooks/use-toast";
 import { invokeUserFunction } from "@/lib/aiAuth";
 
 interface PostCardProps {
   post: CommunityPost;
+  /** Open the comments straight away (the single-post page). */
+  defaultShowComments?: boolean;
 }
 
-const PostCard = ({ post }: PostCardProps) => {
-  const [showComments, setShowComments] = useState(false);
+const PostCard = ({ post, defaultShowComments = false }: PostCardProps) => {
+  const [showComments, setShowComments] = useState(defaultShowComments);
   const [showChat, setShowChat] = useState(false);
   const [tripInviteId, setTripInviteId] = useState<string | null>(null);
   const [joining, setJoining] = useState(false);
@@ -103,10 +107,10 @@ const PostCard = ({ post }: PostCardProps) => {
   return (
     <Card ref={cardRef} className={`overflow-hidden hover:shadow-lg transition-shadow ${isTripInvite ? "border-primary/20" : ""}`}>
       <CardHeader className="pb-3">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5 sm:gap-3">
           <Link to={`/user/${post.user_id}`} className="flex-shrink-0">
             <div className="relative">
-              <Avatar className="h-12 w-12 ring-2 ring-transparent hover:ring-primary/30 transition-all cursor-pointer">
+              <Avatar className="h-10 w-10 ring-2 sm:h-12 sm:w-12 ring-transparent hover:ring-primary/30 transition-all cursor-pointer">
                 <AvatarImage src={post.profiles?.avatar_url || getDefaultAvatar({ name: authorName })} />
                 <AvatarFallback className="bg-primary/10 text-primary">{initials}</AvatarFallback>
               </Avatar>
@@ -118,7 +122,7 @@ const PostCard = ({ post }: PostCardProps) => {
           </Link>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-1.5 flex-wrap">
-              <Link to={`/user/${post.user_id}`} className="font-semibold hover:text-primary transition-colors">
+              <Link to={`/user/${post.user_id}`} className="-my-2 inline-flex min-h-10 items-center font-semibold transition-colors hover:text-primary desk:my-0 desk:min-h-0">
                 {authorName}
               </Link>
               {isVerified && (
@@ -128,7 +132,7 @@ const PostCard = ({ post }: PostCardProps) => {
                 <Button
                   variant="ghost"
                   size="sm"
-                  className={`h-6 px-2 text-xs gap-1 ${following ? "text-muted-foreground" : "text-primary"}`}
+                  className={`-my-2 h-10 gap-1 px-2 text-xs desk:my-0 desk:h-6 ${following ? "text-muted-foreground" : "text-primary"}`}
                   onClick={() => {
                     toggleFollow.mutate({ targetUserId: post.user_id, isFollowing: following });
                     setFollowing(!following);
@@ -141,7 +145,7 @@ const PostCard = ({ post }: PostCardProps) => {
             </div>
             <div className="flex items-center gap-2 text-sm text-muted-foreground flex-wrap">
               {isTripInvite && (
-                <Badge variant="outline" className="text-[10px] gap-0.5 border-primary/30 text-primary mr-1">
+                <Badge variant="outline" className="text-[11px] gap-0.5 border-primary/30 text-primary mr-1">
                   <Route className="h-2.5 w-2.5" /> Trip Invite
                 </Badge>
               )}
@@ -165,10 +169,14 @@ const PostCard = ({ post }: PostCardProps) => {
           <Button
             variant="ghost"
             size="sm"
+            className="w-10 px-0 desk:w-auto desk:px-3"
+            aria-label={post.user_has_bookmarked ? "Remove bookmark" : "Bookmark this post"}
+            aria-pressed={post.user_has_bookmarked}
             onClick={() => toggleBookmark.mutate({ postId: post.id, bookmarked: post.user_has_bookmarked })}
           >
             <Bookmark className={`h-4 w-4 ${post.user_has_bookmarked ? "fill-primary text-primary" : ""}`} />
           </Button>
+          <ModerationMenu targetType="post" targetId={post.id} ownerId={post.user_id} ownerName={authorName} />
         </div>
       </CardHeader>
 
@@ -178,7 +186,7 @@ const PostCard = ({ post }: PostCardProps) => {
           <Button
             variant="ghost"
             size="sm"
-            className="text-xs text-muted-foreground hover:text-primary gap-1 h-7 px-2"
+            className="text-xs text-muted-foreground hover:text-primary -ml-2 gap-1 px-2 desk:ml-0 desk:h-7"
             disabled={translating}
             onClick={async () => {
               if (translatedText) {
@@ -210,7 +218,7 @@ const PostCard = ({ post }: PostCardProps) => {
             <Button
               variant="ghost"
               size="sm"
-              className="text-[10px] h-6 px-1.5 text-muted-foreground"
+              className="px-1.5 text-[11px] text-muted-foreground desk:h-6"
               onClick={() => setTargetLang(targetLang === "en" ? "as" : "en")}
             >
               <Languages className="h-3 w-3 mr-1" aria-hidden="true" />{targetLang === "en" ? "Show in Assamese" : "Show in English"}
@@ -314,10 +322,10 @@ const PostCard = ({ post }: PostCardProps) => {
               size="sm"
               className="text-muted-foreground hover:text-primary"
               onClick={async () => {
-                const url = `${window.location.origin}/community#feed`;
+                const url = `${publicOrigin()}/community#feed`;
                 try {
                   if (navigator.share) {
-                    await navigator.share({ title: authorName + " on TripWeave", text: post.content.slice(0, 80), url });
+                    await navigator.share({ title: authorName + " on Ridgeloom", text: post.content.slice(0, 80), url });
                   } else {
                     await navigator.clipboard.writeText(url);
                     toast({ title: "Link copied", description: "Share it anywhere." });

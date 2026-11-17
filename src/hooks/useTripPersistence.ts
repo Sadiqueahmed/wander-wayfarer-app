@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useRef } from 'react';
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useTrips } from '@/hooks/useTrips';
 import { useItineraryStore } from '@/store/itineraryStore';
@@ -6,6 +6,7 @@ import { useAuth } from '@/hooks/useAuth';
 import type { TripState } from '@/hooks/useTripState';
 import { DEFAULT_TRIP_DATA } from '@/types';
 import type { Trip } from '@/types';
+import { track } from "@/lib/telemetry/analytics";
 
 /* ------------------------------------------------------------------ */
 /*  Trip persistence: save / load / delete / export +                 */
@@ -49,28 +50,44 @@ export function useTripPersistence(state: TripState) {
   }, [state.tripData, state.waypoints]);
 
   /* ---- auto-save ------------------------------------------------ */
-  const triggerAutoSave = useCallback(() => {
-    if (!autoSaveEnabled || !user || !currentTripId || saving) return;
+  // Auto-save compares content, not renders: it saves only when the trip
+  // differs from what was last saved or loaded, 3 s after the last edit. (It
+  // used to mark the trip changed whenever a save finished, so an idle screen
+  // saved, and toasted, every few seconds.)
+  const contentKey = useMemo(
+    () =>
+      JSON.stringify([state.tripData, state.waypoints, state.routeData, state.dayPlans]),
+    [state.tripData, state.waypoints, state.routeData, state.dayPlans],
+  );
+  const contentKeyRef = useRef(contentKey);
+  contentKeyRef.current = contentKey;
+  /** The content as last saved or loaded. */
+  const savedKeyRef = useRef<string | null>(null);
+  /** Set by loadTrip: the next content is the loaded trip, not an edit. */
+  const justLoadedRef = useRef(false);
+  const savingRef = useRef(false);
+  const saveRef = useRef<(silent: boolean) => Promise<void>>(async () => {});
 
-    if (autoSaveTimerRef.current) {
-      clearTimeout(autoSaveTimerRef.current);
-    }
-
+  const scheduleAutoSave = useCallback(() => {
+    if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
     autoSaveTimerRef.current = setTimeout(() => {
-      if (hasUnsavedChanges && state.waypoints.length >= 2) {
-        // We call saveTrip with silent=true below; the function is declared later
-        // but referenced via the stable ref pattern used by the orchestrator.
-        saveTripInternal(true);
-      }
+      autoSaveTimerRef.current = null;
+      // A save in flight reschedules itself when it finishes, if needed.
+      if (savingRef.current || contentKeyRef.current === savedKeyRef.current) return;
+      void saveRef.current(true);
     }, 3000);
-  }, [autoSaveEnabled, user, currentTripId, saving, hasUnsavedChanges, state.waypoints.length]);
+  }, []);
 
   useEffect(() => {
-    if (currentTripId) {
-      setHasUnsavedChanges(true);
-      triggerAutoSave();
+    if (!currentTripId) return;
+    if (justLoadedRef.current) {
+      justLoadedRef.current = false;
+      savedKeyRef.current = contentKey;
     }
-  }, [state.tripData, state.waypoints, state.routeData, state.dayPlans, currentTripId, triggerAutoSave]);
+    const changed = contentKey !== savedKeyRef.current;
+    setHasUnsavedChanges(changed);
+    if (changed && autoSaveEnabled && user) scheduleAutoSave();
+  }, [contentKey, currentTripId, autoSaveEnabled, user, scheduleAutoSave]);
 
   useEffect(() => {
     return () => {
@@ -107,6 +124,8 @@ export function useTripPersistence(state: TripState) {
     if (validationErrors.length > 0 && silent) return;
 
     setSaving(true);
+    savingRef.current = true;
+    const keyAtSave = contentKeyRef.current;
     try {
       const tripToSave = {
         title: state.tripData.title.trim(),
@@ -127,7 +146,7 @@ export function useTripPersistence(state: TripState) {
         fuel_price: state.tripData.fuelPrice || 110,
         total_distance: state.routeData.distance || 0,
         estimated_fuel_cost: state.calculateFuelCost(),
-        status: 'draft',
+        // No status here: saving must not undo "We made it" (P8.2). New trips start as drafts below.
         trip_data: {
           waypoints: state.waypoints.filter(
             wp => wp.lat !== 0 && wp.lng !== 0,
@@ -140,7 +159,8 @@ export function useTripPersistence(state: TripState) {
       let savedTrip;
       if (currentTripId) {
         savedTrip = await updateTrip(currentTripId, tripToSave);
-        setHasUnsavedChanges(false);
+        savedKeyRef.current = keyAtSave;
+        setHasUnsavedChanges(contentKeyRef.current !== keyAtSave);
         if (!silent)
           toast({
             title: 'Trip Updated!',
@@ -148,9 +168,11 @@ export function useTripPersistence(state: TripState) {
           });
       } else {
         // New trips start private; sharing is turned on from the Share dialog (P4.5).
-        savedTrip = await createTrip({ ...tripToSave, is_public: false });
+        savedTrip = await createTrip({ ...tripToSave, status: 'draft', is_public: false });
+        track('trip_saved');
+        savedKeyRef.current = keyAtSave;
         setCurrentTripId(savedTrip.id);
-        setHasUnsavedChanges(false);
+        setHasUnsavedChanges(contentKeyRef.current !== keyAtSave);
         if (!silent)
           toast({
             title: 'Trip Saved!',
@@ -193,8 +215,14 @@ export function useTripPersistence(state: TripState) {
       }
     } finally {
       setSaving(false);
+      savingRef.current = false;
+      // Edited while saving: save those edits too.
+      if (autoSaveEnabled && savedKeyRef.current !== null && contentKeyRef.current !== savedKeyRef.current) {
+        scheduleAutoSave();
+      }
     }
   };
+  saveRef.current = saveTripInternal;
 
   const saveTrip = (silent = false) => saveTripInternal(silent);
 
@@ -221,6 +249,7 @@ export function useTripPersistence(state: TripState) {
         if (trip.trip_data.dayPlans) state.setDayPlans(trip.trip_data.dayPlans);
       }
 
+      justLoadedRef.current = true;
       setCurrentTripId(trip.id);
       setShowLoadDialog(false);
       toast({
@@ -244,6 +273,7 @@ export function useTripPersistence(state: TripState) {
     state.setRouteData({});
     state.setDayPlans([]);
     setCurrentTripId(null);
+    savedKeyRef.current = null;
     setHasUnsavedChanges(false);
     toast({
       title: 'New Trip Started',

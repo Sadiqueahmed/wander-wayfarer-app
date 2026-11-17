@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Burnt orange (#A8441C) from the logo, behind the cream R and mountains. -->
+    <color name="ic_launcher_background">#A8441C</color>
+    <!-- Paper, the app's page colour: the splash background. -->
+    <color name="splash_background">#FAF7F2</color>
+</resources>

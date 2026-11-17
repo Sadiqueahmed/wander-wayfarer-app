@@ -7,10 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
-import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import {
   AlertCircle,
@@ -48,6 +45,7 @@ import { searchPlaces } from '@/lib/mapbox/geocoding';
 import { useSosRequests, SosRequest } from '@/hooks/useSosRequests';
 import { formatDistanceToNow } from 'date-fns';
 import SosChatThread from '@/components/SosChatThread';
+import { sosTypeLabel } from '@/lib/sos';
 import { supabase } from '@/integrations/supabase/client';
 
 interface InteractiveMapProps {
@@ -125,13 +123,6 @@ const pitStopIcons: Record<string, LucideIcon> = {
   'waterfall': Droplets,
 };
 
-const sosTypeLabels: Record<string, string> = {
-  breakdown: 'Mechanical Breakdown',
-  medical: 'Medical Emergency',
-  fuel: 'Out of Fuel',
-  accident: 'Road Accident',
-  other: 'Other Emergency',
-};
 
 const ROUTE_SOURCE_ID = 'interactive-route-source';
 const ROUTE_LAYER_ID = 'interactive-route-line';
@@ -163,20 +154,10 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   const sosMarkers = useRef<mapboxgl.Marker[]>([]);
   const pitStopMarkersRef = useRef<mapboxgl.Marker[]>([]);
 
-  // SOS state
-  const [sosDropMode, setSosDropMode] = useState(false);
-  const [sosPendingLatLng, setSosPendingLatLng] = useState<{ lat: number; lng: number } | null>(null);
-  const [sosType, setSosType] = useState('breakdown');
-  const [sosMessage, setSosMessage] = useState('');
+  // Active SOS alerts shown in Bikerhood Mode. Sending an SOS is the header's SOS button (P7.1), which uses GPS.
   const [selectedSos, setSelectedSos] = useState<SosRequest | null>(null);
 
-  // Latest values for the map click handler, which is registered once on init.
-  const sosDropModeRef = useRef(sosDropMode);
-  const bikerModeRef = useRef(bikerMode);
-  sosDropModeRef.current = sosDropMode;
-  bikerModeRef.current = bikerMode;
-
-  const { sosQuery, createSos } = useSosRequests();
+  const { sosQuery } = useSosRequests();
   const activeSos = sosQuery.data || [];
 
   // Fetch pit stops from Supabase
@@ -221,13 +202,6 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       map.current = mapInstance;
     });
 
-    mapInstance.on('click', (e) => {
-      if (sosDropModeRef.current && bikerModeRef.current) {
-        setSosPendingLatLng({ lat: e.lngLat.lat, lng: e.lngLat.lng });
-        setSosDropMode(false);
-      }
-    });
-
     return () => {
       setIsMapLoaded(false);
       mapInstance.remove();
@@ -235,11 +209,6 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
     };
   }, []);
 
-  // Update cursor when SOS drop mode is active
-  useEffect(() => {
-    if (!map.current) return;
-    map.current.getCanvas().style.cursor = sosDropMode ? 'crosshair' : '';
-  }, [sosDropMode]);
 
   // General POIs
   useEffect(() => {
@@ -262,7 +231,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           : EARTH.river;
 
       const popup = new mapboxgl.Popup({ offset: 10 }).setHTML(
-        `<div class="p-2"><h4 class="font-bold text-xs">${escapeHtml(poi.name)}</h4><p class="text-[10px] text-muted-foreground capitalize">${escapeHtml(poi.type.replace('-', ' '))}</p></div>`
+        `<div class="p-2"><h4 class="font-bold text-xs">${escapeHtml(poi.name)}</h4><p class="text-[11px] text-muted-foreground capitalize">${escapeHtml(poi.type.replace('-', ' '))}</p></div>`
       );
 
       const marker = new mapboxgl.Marker({ element: el })
@@ -300,7 +269,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           `<div class="p-2.5 max-w-[200px]">
             <h4 class="font-bold text-xs">${escapeHtml(poi.name)}</h4>
             <p class="text-[11px] font-semibold mt-0.5" style="color:${escapeHtml(bikerPinColor[poi.type])}">${escapeHtml(typeLabel)}</p>
-            <p class="text-[10px] text-muted-foreground mt-1">${escapeHtml(poi.description)}</p>
+            <p class="text-[11px] text-muted-foreground mt-1">${escapeHtml(poi.description)}</p>
           </div>`
         );
 
@@ -344,9 +313,9 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         const popup = new mapboxgl.Popup({ offset: 12 }).setHTML(
           `<div class="p-2 max-w-[220px]">
             <div class="text-xs font-bold">${escapeHtml(stop.name)}</div>
-            <div class="text-[10px] text-muted-foreground capitalize mt-0.5">${escapeHtml(String(stop.category).replace('-', ' '))}</div>
-            ${stop.must_try ? `<div class="text-[10px] text-primary mt-1 font-medium">Must try: ${escapeHtml(stop.must_try)}</div>` : ''}
-            ${crowdBadge ? `<div class="text-[10px] text-muted-foreground mt-0.5">${crowdBadge}</div>` : ''}
+            <div class="text-[11px] text-muted-foreground capitalize mt-0.5">${escapeHtml(String(stop.category).replace('-', ' '))}</div>
+            ${stop.must_try ? `<div class="text-[11px] text-primary mt-1 font-medium">Must try: ${escapeHtml(stop.must_try)}</div>` : ''}
+            ${crowdBadge ? `<div class="text-[11px] text-muted-foreground mt-0.5">${crowdBadge}</div>` : ''}
           </div>`
         );
 
@@ -468,25 +437,6 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
     }
   };
 
-  const handleSubmitSos = () => {
-    if (!sosPendingLatLng) return;
-    createSos.mutate(
-      {
-        lat: sosPendingLatLng.lat,
-        lng: sosPendingLatLng.lng,
-        sos_type: sosType,
-        message: sosMessage.trim() || undefined,
-      },
-      {
-        onSuccess: () => {
-          setSosPendingLatLng(null);
-          setSosMessage('');
-          setSosType('breakdown');
-        },
-      }
-    );
-  };
-
   return (
     <div className={`relative min-h-[500px] w-full rounded-2xl overflow-hidden border ${className}`}>
       {/* Search Bar */}
@@ -524,67 +474,10 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           <Switch checked={showPitStops} onCheckedChange={setShowPitStops} />
         </div>
 
-        {bikerMode && (
-          <Button
-            size="sm"
-            variant={sosDropMode ? 'destructive' : 'outline'}
-            className="w-full h-7 text-xs mt-1"
-            onClick={() => setSosDropMode(!sosDropMode)}
-          >
-            <AlertTriangle className="h-3.5 w-3.5 mr-1 text-danger" />
-            {sosDropMode ? 'Cancel SOS Pin' : 'Drop SOS Beacon'}
-          </Button>
-        )}
       </Card>
 
       {/* Map container */}
       <div ref={mapContainer} className="w-full h-full min-h-[500px]" />
-
-      {/* SOS confirmation dialog */}
-      <Dialog open={Boolean(sosPendingLatLng)} onOpenChange={(open) => !open && setSosPendingLatLng(null)}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-destructive">
-              <AlertTriangle className="h-5 w-5" />
-              Broadcast Emergency SOS
-            </DialogTitle>
-          </DialogHeader>
-          <div className="space-y-3 pt-2">
-            <div>
-              <Label className="text-xs">Emergency Type</Label>
-              <Select value={sosType} onValueChange={setSosType}>
-                <SelectTrigger className="mt-1">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="breakdown">Mechanical breakdown</SelectItem>
-                  <SelectItem value="medical">Medical emergency</SelectItem>
-                  <SelectItem value="fuel">Out of fuel</SelectItem>
-                  <SelectItem value="accident">Road accident</SelectItem>
-                  <SelectItem value="other">Other</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label className="text-xs">Details (optional)</Label>
-              <Textarea
-                placeholder="Describe your situation and what help is needed..."
-                value={sosMessage}
-                onChange={(e) => setSosMessage(e.target.value)}
-                className="mt-1 text-xs"
-              />
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <Button variant="outline" size="sm" onClick={() => setSosPendingLatLng(null)}>
-                Cancel
-              </Button>
-              <Button variant="destructive" size="sm" onClick={handleSubmitSos}>
-                Broadcast Beacon
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
 
       {/* SOS chat thread modal */}
       {selectedSos && (
@@ -593,7 +486,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
             <DialogHeader>
               <DialogTitle className="text-sm font-semibold flex items-center gap-2 text-destructive">
                 <AlertTriangle className="h-4 w-4" />
-                SOS Emergency: {sosTypeLabels[selectedSos.sos_type] || selectedSos.sos_type}
+                SOS: {sosTypeLabel(selectedSos.sos_type)}
               </DialogTitle>
             </DialogHeader>
             {selectedSos.message && (

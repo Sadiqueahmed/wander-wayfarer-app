@@ -1,0 +1,522 @@
+/**
+ * /road/ride: Ride Mode (P7.5). A big-button screen for the handlebar mount.
+ *
+ * While it's open it follows the rider (GPS + screen wake lock) and shows the
+ * next fuel, the next ATM and the signal ahead: along a saved trip's route if
+ * one is chosen and the rider is on it, otherwise in the direction of travel.
+ * "Save for this trip" stores what's along the route on the device first, so
+ * it all still works with no signal. SOS and 112 are always one tap away.
+ * "Ride together" (P7.6a) shows the group on a shared route; "Tell home" (P7.6b)
+ * shares it with family and sends check-ins.
+ *
+ * Privacy as on /road: only a snapped ~5 km grid point goes to OpenStreetMap,
+ * and the rider's movement is never stored.
+ */
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { formatDistanceToNow } from "date-fns";
+import {
+  ArrowLeft,
+  Banknote,
+  CloudDownload,
+  CloudOff,
+  Fuel,
+  Loader2,
+  LocateFixed,
+  MonitorSmartphone,
+  Share2,
+  Navigation,
+  Phone,
+  Signal,
+  Siren,
+} from "lucide-react";
+import SEO from "@/components/SEO";
+import { Sheet, TrustBadge } from "@/components/design";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import OsmBadge from "@/components/road/OsmBadge";
+import { useHelpPoints } from "@/hooks/useHelpPoints";
+import { useOsmPlaces, useSupplyReports } from "@/hooks/useFuelCashSignal";
+import { useOnline } from "@/hooks/useOnline";
+import SaveMapButton from "@/components/road/SaveMapButton";
+import { buzz } from "@/lib/native/haptics";
+import { isNative } from "@/lib/native/platform";
+import { useRideData, useRideNetworkReports, useSaveRideData, useSavedTrips, useTripLine, type SaveProgress } from "@/hooks/useRideData";
+import { useRideTracking } from "@/hooks/useRideTracking";
+import { useAuth } from "@/hooks/useAuth";
+import { useCurrentLiveRideId, useLiveRide } from "@/hooks/useLiveRide";
+import {
+  STATUS_TEXT,
+  byKmThenTrust,
+  latestReports,
+  mergeSupplies,
+  reportKey,
+  type LatestReport,
+  type RadarPoint,
+  type SupplyKind,
+} from "@/lib/fuelCash";
+import { signalLabel, summarizeCoverage } from "@/lib/network";
+import { timeAgo } from "@/lib/roadReports";
+import { AHEAD_MAX_KM, ahead, aheadWord, makeFrame, signalAhead, unionBy, type Frame } from "@/lib/ride";
+import { mapsLink } from "@/lib/sos";
+import { cn } from "@/lib/utils";
+
+const SosPanel = lazy(() => import("@/components/road/SosPanel"));
+const RideTogether = lazy(() => import("@/components/road/RideTogether"));
+const TellHome = lazy(() => import("@/components/road/TellHome"));
+
+const TRIP_KEY = "tw-ride-trip";
+const NO_TRIP = "";
+
+const readTrip = () => {
+  try {
+    return localStorage.getItem(TRIP_KEY) ?? NO_TRIP;
+  } catch {
+    return NO_TRIP;
+  }
+};
+const writeTrip = (id: string) => {
+  try {
+    if (id) localStorage.setItem(TRIP_KEY, id);
+    else localStorage.removeItem(TRIP_KEY);
+  } catch {
+    /* private mode: the choice just isn't remembered */
+  }
+};
+
+const kmText = (km: number) => (km < 1 ? `${Math.max(10, Math.round(km * 100) * 10)} m` : km < 10 ? `${km.toFixed(1)} km` : `${Math.round(km)} km`);
+
+/* ------------------------------------------------------------------ */
+
+interface Hit extends RadarPoint {
+  km: number;
+  latest: LatestReport | null;
+}
+
+interface SupplyTileProps {
+  kind: SupplyKind;
+  hits: Hit[];
+  frame: Frame | null;
+  ready: boolean;
+  /** OpenStreetMap hasn't answered yet / didn't answer, and there's no saved data. */
+  osm: "ok" | "pending" | "failed" | "offline";
+}
+
+const SupplyTile = ({ kind, hits, frame, ready, osm }: SupplyTileProps) => {
+  const Icon = kind === "fuel" ? Fuel : Banknote;
+  const title = kind === "fuel" ? "Next fuel" : "Next ATM";
+  const [first, ...rest] = hits;
+  return (
+    <section aria-label={title} className="rounded-3xl border border-border bg-card p-4 sm:p-5">
+      <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+        <Icon className="h-4 w-4" aria-hidden="true" />
+        {title}
+      </h2>
+      {!ready || !frame ? (
+        <Skeleton className="mt-3 h-20 w-full rounded-2xl" />
+      ) : !first && osm === "pending" ? (
+        <p className="mt-3 flex items-center gap-2 text-base text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          Nothing from riders yet. Checking OpenStreetMap…
+        </p>
+      ) : !first ? (
+        <p className="mt-3 text-base text-foreground">
+          {osm === "failed"
+            ? `Nothing from riders within ${AHEAD_MAX_KM} km, and OpenStreetMap isn't answering right now. `
+            : osm === "offline"
+              ? "Nothing saved on this phone for here, and with no signal OpenStreetMap can't be checked. "
+              : `Nothing known within ${AHEAD_MAX_KM} km ${frame.mode === "nearby" ? "of you" : "ahead"}. `}
+          {kind === "fuel" ? "Fill up when you can." : "Carry cash."}
+        </p>
+      ) : (
+        <>
+          <p className="mt-2 font-display text-4xl font-semibold tabular-nums text-foreground">{kmText(first.km)}</p>
+          <p className="text-sm text-muted-foreground">{aheadWord(frame.mode)}</p>
+          <p className="mt-2 text-lg font-semibold leading-snug text-foreground">{first.name}</p>
+          {first.area && <p className="text-sm text-muted-foreground">{first.area}</p>}
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            {first.source === "osm" ? <OsmBadge /> : <TrustBadge status={first.source} />}
+            {first.open24h && <span className="text-xs text-muted-foreground">Open 24 hours</span>}
+          </div>
+          {first.latest && (
+            <p className={cn("mt-2 text-sm font-medium", first.latest.status === "out" ? "text-danger" : "text-forest")}>
+              {STATUS_TEXT[kind][first.latest.status].said} · {timeAgo(first.latest.at)}
+            </p>
+          )}
+          <Button asChild size="lg" variant="outline" className="mt-3 h-14 w-full text-base">
+            <a href={mapsLink(first.lat, first.lng)} target="_blank" rel="noreferrer">
+              <Navigation className="h-5 w-5" aria-hidden="true" />
+              Directions
+            </a>
+          </Button>
+          {rest.length > 0 && (
+            <ul className="mt-3 space-y-1 border-t border-border pt-3 text-sm">
+              {rest.map((h) => (
+                <li key={h.key} className="flex justify-between gap-3">
+                  <span className="min-w-0 truncate text-foreground">
+                    {h.name}
+                    {h.latest?.status === "out" && <span className="text-danger"> · {STATUS_TEXT[kind].out.said.toLowerCase()}</span>}
+                  </span>
+                  <span className="shrink-0 tabular-nums text-muted-foreground">{kmText(h.km)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+    </section>
+  );
+};
+
+const SIGNAL_TONE: Record<string, string> = { data: "text-forest", calls: "text-travel-warning", none: "text-danger" };
+
+const SignalTile = ({ frame, reports, ready }: { frame: Frame | null; reports: Parameters<typeof signalAhead>[1]; ready: boolean }) => {
+  const here = useMemo(() => (frame ? summarizeCoverage(reports, frame.here).filter((c) => c.latest) : []), [frame, reports]);
+  const spots = useMemo(() => (frame && frame.mode !== "nearby" ? signalAhead(frame, reports) : []), [frame, reports]);
+  return (
+    <section aria-label="Signal" className="rounded-3xl border border-border bg-card p-4 sm:p-5">
+      <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+        <Signal className="h-4 w-4" aria-hidden="true" />
+        Signal ahead
+      </h2>
+      {!ready || !frame ? (
+        <Skeleton className="mt-3 h-16 w-full rounded-2xl" />
+      ) : (
+        <div className="mt-2 space-y-3">
+          <div>
+            <p className="text-sm font-medium text-foreground">Here</p>
+            {here.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No reports within 5 km.</p>
+            ) : (
+              <ul className="text-sm">
+                {here.map((c) => (
+                  <li key={c.carrier}>
+                    {c.label}: <span className={SIGNAL_TONE[c.latest!.signal]}>{signalLabel(c.latest!.signal).toLowerCase()}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          {frame.mode === "nearby" ? (
+            <p className="text-sm text-muted-foreground">Start moving, or pick your trip, to see what's ahead.</p>
+          ) : spots.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No signal reports ahead within {AHEAD_MAX_KM} km.</p>
+          ) : (
+            <ul className="space-y-2">
+              {spots.map((s) => (
+                <li key={s.km} className={cn("rounded-2xl p-3", s.dead ? "bg-danger/10" : "bg-muted")}>
+                  <p className={cn("font-semibold", s.dead ? "text-danger" : "text-foreground")}>
+                    {s.dead ? "No signal reported" : "Signal reported"} {kmText(s.km)} {aheadWord(frame.mode)}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {s.carriers.map((c) => `${c.label} ${signalLabel(c.signal).toLowerCase()}`).join(" · ")}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </section>
+  );
+};
+
+/* ------------------------------------------------------------------ */
+
+const RideMode = () => {
+  const online = useOnline();
+  // Riding together: the group ride's route counts as "your route" unless you picked an offline trip.
+  const { user } = useAuth();
+  const liveId = useCurrentLiveRideId(user?.id);
+  const live = useLiveRide(liveId.data ?? null);
+  const inGroup = Boolean(live.data);
+  // In the app, a live ride keeps sharing with the screen off (P11.2).
+  const { status, fix, anchor, wake, background, resumeBackground } = useRideTracking({ background: inGroup });
+  const [sosOpen, setSosOpen] = useState(false);
+
+  // Trip
+  const trips = useSavedTrips();
+  const [tripId, setTripId] = useState<string>(readTrip);
+  useEffect(() => {
+    // Forget a trip that has since been deleted from /offline.
+    if (tripId && trips.data && !trips.data.some((t) => t.id === tripId)) setTripId(NO_TRIP);
+  }, [tripId, trips.data]);
+  useEffect(() => writeTrip(tripId), [tripId]);
+  const line = useTripLine(tripId || null);
+  const saved = useRideData(tripId || null);
+  const [progress, setProgress] = useState<SaveProgress | null>(null);
+  const save = useSaveRideData(setProgress);
+
+  // Live data (whatever is cached or reachable), then the trip's saved data underneath.
+  const osmLive = useOsmPlaces(anchor?.here ?? null);
+  const helpLive = useHelpPoints();
+  const supplyLive = useSupplyReports();
+  const netLive = useRideNetworkReports(anchor?.here ?? null);
+  const s = saved.data ?? null;
+
+  const routeLine = line.data ?? (live.data && live.data.route.length >= 2 ? live.data.route : null);
+
+  const frame = useMemo(
+    () => (anchor ? makeFrame(anchor.here, anchor.heading, routeLine) : null),
+    [anchor, routeLine],
+  );
+
+  const { fuel, atm } = useMemo(() => {
+    if (!frame) return { fuel: [], atm: [] };
+    const osm = unionBy(osmLive.data, s?.osm, (p) => p.ref);
+    const help = unionBy(helpLive.data, s?.helpPoints, (p) => p.id);
+    const supply = unionBy(supplyLive.data, s?.supply, (r) => `${reportKey(r)}|${r.observed_at}`);
+    const points = mergeSupplies(help, osm);
+    const latest = latestReports(supply);
+    const pick = (kind: SupplyKind): Hit[] =>
+      ahead(frame, points.filter((p) => p.kind === kind))
+        .map((p) => ({ ...p, latest: latest.get(p.key) ?? null }))
+        .sort(byKmThenTrust)
+        .slice(0, 3);
+    return { fuel: pick("fuel"), atm: pick("atm") };
+  }, [frame, osmLive.data, helpLive.data, supplyLive.data, s]);
+
+  const network = useMemo(() => unionBy(netLive.data, s?.network, (r) => r.id), [netLive.data, s]);
+
+  // "Ready" once something has answered: live data, or a saved trip, or we're offline with nothing more coming.
+  const settled = (q: { isLoading: boolean }) => !q.isLoading;
+  // Don't wait on OpenStreetMap (it can take a while): show riders' places, and OSM joins when it answers.
+  const supplyReady = Boolean(s) || !online || settled(helpLive);
+  const osmState: SupplyTileProps["osm"] =
+    s || osmLive.data
+      ? "ok"
+      : !online
+        ? "offline"
+        : osmLive.isLoading
+          ? "pending"
+          : osmLive.isError
+            ? "failed"
+            : "ok";
+  const signalReady = Boolean(s) || !online || settled(netLive);
+  const usingSaved = Boolean(s) && (!online || osmLive.isError);
+
+  const trip = trips.data?.find((t) => t.id === tripId) ?? null;
+
+  const together = (
+    <Suspense fallback={<Skeleton className="h-40 w-full rounded-3xl" />}>
+      <RideTogether fix={fix} online={online} tracking={status === "tracking"} />
+      <TellHome fix={fix} />
+    </Suspense>
+  );
+
+  return (
+    <div className="ride-size min-h-screen bg-background pb-[env(safe-area-inset-bottom)]">
+      <SEO title="Ride Mode — Ridgeloom" description="Next fuel, ATM and signal ahead while you ride, with SOS one tap away." />
+
+      <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-border bg-background/95 px-4 py-3 backdrop-blur">
+        <Button asChild variant="ghost" size="sm" className="h-12 px-2 desk:h-11">
+          <Link to="/road">
+            <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+            Exit
+          </Link>
+        </Button>
+        <h1 className="font-display text-xl font-semibold text-foreground">Ride Mode</h1>
+        <span className="w-[72px]" aria-hidden="true" />
+      </header>
+
+      <div className="mx-auto max-w-xl space-y-4 px-4 py-4">
+        {/* Status */}
+        <div className="flex flex-wrap gap-2 text-xs" role="status">
+          <span
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1",
+              status === "tracking" ? "bg-forest/10 text-forest" : status === "starting" ? "bg-muted text-muted-foreground" : "bg-danger/10 text-danger",
+            )}
+          >
+            <LocateFixed className="h-3.5 w-3.5" aria-hidden="true" />
+            {status === "tracking"
+              ? `Following you${fix ? ` (±${Math.round(fix.accuracy)} m)` : ""}`
+              : status === "starting"
+                ? "Finding you…"
+                : status === "denied"
+                  ? "Location is blocked"
+                  : status === "off"
+                    ? "Location is off"
+                    : "Location isn't available"}
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-muted-foreground">
+            <MonitorSmartphone className="h-3.5 w-3.5" aria-hidden="true" />
+            {wake === "on" ? "Screen stays on" : "Screen may turn off"}
+          </span>
+          {(background === "on" || background === "starting") && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-forest/10 px-2.5 py-1 text-forest">
+              <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+              {background === "on" ? "Sharing with the screen off" : "Starting sharing…"}
+            </span>
+          )}
+          {!online && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-travel-warning/10 px-2.5 py-1 text-travel-warning">
+              <CloudOff className="h-3.5 w-3.5" aria-hidden="true" />
+              {s ? "Offline: using saved trip data" : "Offline"}
+            </span>
+          )}
+          {online && usingSaved && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-muted-foreground">Using saved trip data</span>
+          )}
+        </div>
+
+        {(status === "denied" || status === "off" || status === "unavailable") && (
+          <p className="rounded-2xl border border-danger/30 bg-danger/5 p-3 text-sm text-foreground">
+            {status === "denied"
+              ? isNative()
+                ? "Ride Mode needs your location to know what's ahead. Allow location for Ridgeloom in your phone's settings, then reopen Ride Mode."
+                : "Ride Mode needs your location to know what's ahead. Allow location for this site in your browser settings, then reopen Ride Mode."
+              : status === "off"
+                ? "Location is turned off on your phone. Turn it on, then reopen Ride Mode. SOS and 112 still work."
+                : "Your phone isn't giving a location right now. Check that location is on. SOS and 112 still work."}
+          </p>
+        )}
+
+        {(background === "stopped" || background === "failed") && (
+          <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-travel-warning/30 bg-travel-warning/5 p-3 text-sm text-foreground">
+            <p className="min-w-0 flex-1">
+              {background === "stopped"
+                ? "You stopped sharing from the notification. Your group and family see you only while Ride Mode is open."
+                : "Your phone wouldn't keep sharing with the screen off. Your group and family see you only while Ride Mode is open."}
+            </p>
+            <Button type="button" size="sm" variant="outline" onClick={resumeBackground}>
+              {background === "stopped" ? "Share with the screen off" : "Try again"}
+            </Button>
+          </div>
+        )}
+
+        {/* Emergency */}
+        <div className="grid grid-cols-2 gap-3">
+          <Button
+            type="button"
+            onClick={() => {
+              buzz("tap");
+              setSosOpen(true);
+            }}
+            className="h-20 rounded-3xl bg-danger text-xl font-bold text-danger-foreground hover:bg-danger/90"
+          >
+            <Siren className="h-7 w-7" aria-hidden="true" />
+            SOS
+          </Button>
+          <Button asChild variant="outline" className="h-20 rounded-3xl border-2 border-danger/40 text-xl font-bold text-danger hover:bg-danger/10">
+            <a href="tel:112">
+              <Phone className="h-6 w-6" aria-hidden="true" />
+              Call 112
+            </a>
+          </Button>
+        </div>
+
+        {inGroup && together}
+
+        {osmState === "pending" && supplyReady && (fuel.length > 0 || atm.length > 0) && (
+          <p className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            Checking OpenStreetMap for more fuel and ATMs…
+          </p>
+        )}
+        {osmState === "failed" && (fuel.length > 0 || atm.length > 0) && (
+          <p className="text-sm text-muted-foreground">OpenStreetMap isn't answering right now, so only places riders added are shown.</p>
+        )}
+        <SupplyTile kind="fuel" hits={fuel} frame={frame} ready={supplyReady} osm={osmState} />
+        <SupplyTile kind="atm" hits={atm} frame={frame} ready={supplyReady} osm={osmState} />
+        <SignalTile frame={frame} reports={network} ready={signalReady} />
+
+        {!inGroup && together}
+
+        {/* Trip */}
+        <section aria-label="Your trip" className="space-y-3 rounded-3xl border border-border bg-card p-4 sm:p-5">
+          <label htmlFor="ride-trip" className="block text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+            Your trip
+          </label>
+          {trips.data && trips.data.length > 0 ? (
+            <>
+              <select
+                id="ride-trip"
+                value={tripId}
+                onChange={(e) => {
+                  setTripId(e.target.value);
+                  save.reset();
+                }}
+                className="h-12 w-full rounded-xl border border-input bg-background px-3 text-base text-foreground"
+              >
+                <option value={NO_TRIP}>{inGroup ? "No offline trip: use the group's route" : "No trip: use my direction"}</option>
+                {trips.data.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.title} ({t.from} → {t.to})
+                  </option>
+                ))}
+              </select>
+              {trip && frame?.mode === "heading" && line.data && (
+                <p className="text-sm text-muted-foreground">You're more than 5 km from this trip's route, so "ahead" follows your direction.</p>
+              )}
+              {trip && (
+                <div className="space-y-2">
+                  <p className="text-sm text-muted-foreground">
+                    {s
+                      ? `Saved for offline ${formatDistanceToNow(new Date(s.savedAt), { addSuffix: true })}: ${s.osm.filter((p) => p.kind === "fuel").length + s.helpPoints.filter((p) => p.kind === "fuel").length} fuel stops, ${s.osm.filter((p) => p.kind === "atm").length + s.helpPoints.filter((p) => p.kind === "atm").length} ATMs and ${s.network.length} signal reports along the route.`
+                      : "Not saved for offline yet. Save before you lose signal."}
+                    {s?.truncated && " Only the first ~750 km is saved."}
+                    {s && s.missedCells > 0 && ` OpenStreetMap missed ${s.missedCells} stretch${s.missedCells === 1 ? "" : "es"}; save again on good signal.`}
+                  </p>
+                  <Button
+                    type="button"
+                    variant={s ? "outline" : "default"}
+                    className="h-12 w-full text-base"
+                    disabled={!online || save.isPending}
+                    onClick={() => save.mutate(tripId)}
+                  >
+                    {save.isPending ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <CloudDownload className="h-5 w-5" aria-hidden="true" />}
+                    {save.isPending
+                      ? `Saving… ${progress ? `${progress.done} of ${progress.total}` : ""}`
+                      : s
+                        ? "Update saved data"
+                        : "Save for this trip"}
+                  </Button>
+                  {!online && !s && <p className="text-sm text-muted-foreground">You need signal to save. Live data shows when you're back online.</p>}
+                  {save.isError && (
+                    <p className="text-sm text-danger" role="alert">
+                      {(save.error as Error).message || "Couldn't save. Try again on good signal."}
+                    </p>
+                  )}
+                  <SaveMapButton owner={tripId} line={line.data} />
+                </div>
+              )}
+            </>
+          ) : trips.isLoading ? (
+            <Skeleton className="h-12 w-full rounded-xl" />
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              No trips saved for offline. Plan a trip and tap "Save offline" in its trip tools so Ride Mode can follow your route and work
+              with no signal.{" "}
+              <Link to="/plan" className="font-medium text-primary underline underline-offset-2">
+                Plan a trip
+              </Link>
+            </p>
+          )}
+        </section>
+
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          Ride Mode follows you only while this screen is open; it stops when you leave or lock your phone. Your movement isn't
+          saved. Only an approximate area (about 5 km) is sent to OpenStreetMap, whose places are{" "}
+          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="underline underline-offset-2">
+            © OpenStreetMap contributors
+          </a>{" "}
+          and unchecked. Distances on a route are along the road; otherwise they're straight-line.
+        </p>
+      </div>
+
+      <Sheet
+        open={sosOpen}
+        onOpenChange={setSosOpen}
+        title="Get help now"
+        description="Alert riders nearby with your location, call emergency services, or text someone where you are."
+      >
+        <Suspense fallback={<Skeleton className="h-64 w-full rounded-2xl" />}>
+          <SosPanel active={sosOpen} />
+        </Suspense>
+      </Sheet>
+    </div>
+  );
+};
+
+export default RideMode;

@@ -170,10 +170,10 @@ export interface ShareMeta {
 export function shareMeta(t: SharedTrip, origin: string, imageUrl: string | null): ShareMeta {
   const stats = shareStats(t);
   const line = routeLine(t.stops);
-  const by = t.author?.name ? ` Shared by ${t.author.name} on TripWeave.` : " Shared on TripWeave.";
+  const by = t.author?.name ? ` Shared by ${t.author.name} on Ridgeloom.` : " Shared on Ridgeloom.";
   const lead = [stats, line].filter(Boolean).join(": ");
   return {
-    title: `${t.title} · TripWeave`,
+    title: `${t.title} · Ridgeloom`,
     description: `${lead ? `${lead}.` : "A Northeast India road trip."}${by}`,
     url: `${origin}${sharePath(t.slug)}`,
     image: imageUrl,

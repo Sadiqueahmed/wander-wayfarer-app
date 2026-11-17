@@ -73,7 +73,7 @@ const StoriesRing = () => {
                 <Plus className="h-3 w-3" />
               </div>
             </div>
-            <span className="text-[10px] text-muted-foreground truncate w-full text-center">Your story</span>
+            <span className="text-[11px] text-muted-foreground truncate w-full text-center">Your moment</span>
           </button>
         )}
         {authors.map(([userId, list]) => {
@@ -98,12 +98,12 @@ const StoriesRing = () => {
                   <AvatarFallback>{name.substring(0, 2).toUpperCase()}</AvatarFallback>
                 </Avatar>
               </div>
-              <span className="text-[10px] truncate w-full text-center">{name.split(" ")[0]}</span>
+              <span className="text-[11px] truncate w-full text-center">{name.split(" ")[0]}</span>
             </button>
           );
         })}
         {authors.length === 0 && !me && (
-          <p className="text-sm text-muted-foreground py-3">Sign in to see stories</p>
+          <p className="text-sm text-muted-foreground py-3">Sign in to see moments</p>
         )}
       </div>
 
@@ -111,7 +111,7 @@ const StoriesRing = () => {
       <Dialog open={uploadOpen} onOpenChange={setUploadOpen}>
         <DialogContent className="max-w-md">
           <div className="space-y-4 py-2">
-            <h3 className="font-semibold text-lg">Share a 24h story</h3>
+            <h3 className="font-semibold text-lg">Share a 24-hour moment</h3>
             <p className="text-sm text-muted-foreground">
               Post a photo or video — it disappears after 24 hours.
             </p>

@@ -8,6 +8,7 @@ import { EARTH } from "@/lib/palette";
 import type { FeatureCollection, Point } from "geojson";
 import { NETWORK_LABELS, stayLabel, type Stay, type NetworkReliability } from "@/types/stay";
 
+// Map ids keep the old name (TripWeave); they are internal and never shown.
 export const STAY_SOURCE_ID = "tripweave-stays";
 const CLUSTER_LAYER = "tripweave-stay-clusters";
 const COUNT_LAYER = "tripweave-stay-cluster-count";
@@ -63,7 +64,7 @@ function popupNode(stay: Stay, handlers: StayLayerHandlers, close: () => void): 
   const typeLabel = stayLabel(stay);
   const tag = stay.status === "pending" ? " · Pending review" : "";
   root.append(
-    el("div", "font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:hsl(var(--primary));", typeLabel + tag),
+    el("div", "font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:hsl(var(--primary));", typeLabel + tag),
     el("div", "font-size:13px;font-weight:600;margin-top:2px;", stay.name),
     el("div", "font-size:11px;color:hsl(var(--foreground) / .55);margin-top:1px;", `${stay.village}, ${stay.state}`),
   );
@@ -77,18 +78,21 @@ function popupNode(stay: Stay, handlers: StayLayerHandlers, close: () => void): 
   }
 
   const network = (stay.network_reliability in NETWORK_LABELS ? stay.network_reliability : "unknown") as NetworkReliability;
-  const badges: [string, boolean][] = [
-    ["Bike parking", stay.has_bike_parking],
-    ["Hot water", stay.has_hot_water],
-    ["Fireplace", stay.has_fireplace],
-    [NETWORK_LABELS[network], network === "good" || network === "patchy"],
-  ];
+  // Amenities nobody reported (null) are left out rather than shown as missing.
+  const badges = (
+    [
+      ["Bike parking", stay.has_bike_parking],
+      ["Hot water", stay.has_hot_water],
+      ["Fireplace", stay.has_fireplace],
+      [NETWORK_LABELS[network], network === "good" || network === "patchy"],
+    ] as [string, boolean | null][]
+  ).filter((b): b is [string, boolean] => b[1] != null);
   const badgeRow = el("div", "display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;");
   for (const [label, on] of badges) {
     badgeRow.append(
       el(
         "span",
-        `font-size:10px;padding:2px 6px;border-radius:5px;${
+        `font-size:11px;padding:2px 6px;border-radius:5px;${
           on ? "background:hsl(var(--brand) / .1);color:hsl(var(--primary));" : "background:hsl(var(--foreground) / .04);color:hsl(var(--foreground) / .35);text-decoration:line-through;"
         }`,
         label,
@@ -137,7 +141,7 @@ function popupNode(stay: Stay, handlers: StayLayerHandlers, close: () => void): 
     root.append(
       el(
         "div",
-        "font-size:10px;color:hsl(var(--foreground) / .45);margin-top:6px;",
+        "font-size:11px;color:hsl(var(--foreground) / .45);margin-top:6px;",
         "Contact shown once an admin verifies this stay.",
       ),
     );

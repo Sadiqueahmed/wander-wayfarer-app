@@ -1,4 +1,4 @@
-// Rebuilds the TripWeave help knowledge base: collects app-help articles,
+// Rebuilds the Ridgeloom help knowledge base: collects app-help articles,
 // destinations, published guides and ILP permit data, chunks them, embeds each
 // chunk through the AI embeddings endpoint and upserts them into kb_documents /
 // kb_chunks. Idempotent — unchanged documents are skipped.
@@ -174,7 +174,7 @@ serve(guarded({ fn: 'kb-ingest', auth: 'public' }, async (req) => {
         source_kind: 'guide',
         source_id: g.id,
         title: g.title,
-        url: `/guides/${g.slug}`,
+        url: `/stories/${g.slug}`,
         content: `${header}\n\n${(g.content || '').replace(/[#*_>`]/g, '').slice(0, 12000)}`,
         metadata: { state: g.state, category: g.category },
       });

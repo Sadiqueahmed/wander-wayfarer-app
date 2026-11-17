@@ -18,7 +18,6 @@ import {
   AlertTriangle,
   MessageCircle,
   FileDown,
-  Loader2,
   Bike,
   Search,
   UserCheck,
@@ -34,6 +33,7 @@ import RentalAgencyCard from "./RentalAgencyCard";
 import { useRentals } from "@/hooks/useStays";
 import { filterRentals, type VehicleFilter } from "@/lib/listings/rentals";
 import { NE_STATES } from "@/types/stay";
+import { SectionLoader } from "@/components/ui/spinner";
 
 const TAXI_UNION_STATES = ["meghalaya", "arunachal pradesh", "arunachal"];
 
@@ -166,7 +166,7 @@ const TransportRentals = () => {
                 size="sm"
                 variant={categoryFilter === cat ? "default" : "outline"}
                 onClick={() => setCategoryFilter(cat)}
-                className="text-xs h-9"
+                className="h-10 min-w-10 text-xs desk:h-9"
               >
                 {cat === "all" && "All"}
                 {cat === "car" && <><Car className="h-3.5 w-3.5 mr-1" /> Cars</>}
@@ -198,9 +198,7 @@ const TransportRentals = () => {
       </div>
 
       {isLoading && (
-        <div className="flex justify-center py-12">
-          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" aria-label="Loading agencies" />
-        </div>
+        <SectionLoader label="Loading rental agencies…" className="py-12" />
       )}
 
       {error && !isLoading && (
@@ -301,11 +299,11 @@ const TransportRentals = () => {
                   Download enquiry summary ({lastBooking.bookingId})
                 </Button>
               )}
-              <p className="text-[10px] text-center text-muted-foreground">
+              <p className="text-[11px] text-center text-muted-foreground">
                 {!chosenAgency
                   ? "Pick an agency to message them."
                   : agencyWhatsApp
-                  ? "You'll chat with the agency directly. TripWeave takes no commission."
+                  ? "You'll chat with the agency directly. Ridgeloom takes no commission."
                   : "This agency has no WhatsApp number listed. Call them from their card instead."}
               </p>
             </div>

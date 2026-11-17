@@ -1,8 +1,12 @@
 import type { Config } from "tailwindcss";
 import animate from "tailwindcss-animate";
+import plugin from "tailwindcss/plugin";
 
 export default {
 	darkMode: ["class"],
+	// Hover styles only on devices that really hover, so a tap on a phone
+	// doesn't leave a button stuck in its hover look (P11.7).
+	future: { hoverOnlyWhenSupported: true },
 	content: [
 		"./pages/**/*.{ts,tsx}",
 		"./components/**/*.{ts,tsx}",
@@ -22,6 +26,8 @@ export default {
 			fontFamily: {
 				sans: ['Inter', 'system-ui', 'sans-serif'],
 				display: ['"DM Serif Display"', 'Georgia', 'serif'],
+				// The wordmark only ("ridgeloom", lowercase), as in the logo design.
+				brand: ['Merriweather', 'Georgia', 'serif'],
 			},
 			colors: {
 				border: 'hsl(var(--border))',
@@ -157,5 +163,13 @@ export default {
 			}
 		}
 	},
-	plugins: [animate],
+	plugins: [
+		animate,
+		// `desk:` = from `sm` up with a mouse (docs/sizing.md). Touch controls are
+		// 40 px on phones and touch tablets; `desk:` shrinks them back to the
+		// desktop size only where there's a precise pointer.
+		plugin(({ addVariant }) => {
+			addVariant("desk", "@media (min-width: 640px) and (hover: hover) and (pointer: fine)");
+		}),
+	],
 } satisfies Config;

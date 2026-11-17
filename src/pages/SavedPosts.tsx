@@ -6,7 +6,10 @@ import PostCard from "@/components/community/PostCard";
 import SEO from "@/components/SEO";
 import { Bookmark, LogIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import StayCard from "@/components/stays/StayCard";
+import { useSavedStays } from "@/hooks/useSaved";
+import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { CommunityPost } from "@/hooks/useCommunityPosts";
 
@@ -58,34 +61,96 @@ async function fetchSavedPosts(): Promise<{ authed: boolean; posts: CommunityPos
   return { authed: true, posts: merged };
 }
 
+/** /saved?tab=stays: stays saved from cards, the map or a listing (P5.8 follow-up). */
+const SavedStaysList = () => {
+  const { stays, isLoading } = useSavedStays();
+  if (isLoading) {
+    return (
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Skeleton className="h-72 rounded-2xl" />
+        <Skeleton className="h-72 rounded-2xl" />
+      </div>
+    );
+  }
+  if (!stays.length) {
+    return (
+      <div className="text-center py-16 border rounded-lg">
+        <Bookmark className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
+        <p className="text-muted-foreground">No saved stays yet. Tap the bookmark on any stay to shortlist it for a ride.</p>
+        <Button asChild variant="outline" className="mt-4">
+          <Link to="/stays">Browse stays</Link>
+        </Button>
+      </div>
+    );
+  }
+  return (
+    <ul className="grid gap-4 sm:grid-cols-2">
+      {stays.map((stay) => (
+        <li key={stay.id} className="flex">
+          <StayCard stay={stay} />
+        </li>
+      ))}
+    </ul>
+  );
+};
+
+const TABS = [
+  ["stays", "Stays"],
+  ["posts", "Posts"],
+] as const;
+
 const SavedPosts = () => {
-  const { data, isLoading } = useQuery({
+  const [params, setParams] = useSearchParams();
+  // No tab = posts, so old /saved links still open saved posts.
+  const tab = params.get("tab") === "stays" ? "stays" : "posts";
+  const { data, isLoading: postsLoading } = useQuery({
     queryKey: ["saved-posts"],
     queryFn: fetchSavedPosts,
+    enabled: tab === "posts",
   });
+  const isLoading = tab === "posts" && postsLoading;
 
   return (
     <div className="min-h-screen bg-background">
       <SEO
-        title="Saved Posts — TripWeave"
-        description="Your bookmarked community posts on TripWeave."
+        title="Saved — Ridgeloom"
+        description="Stays and community posts you saved on Ridgeloom."
         canonical="/saved"
       />
       <Header />
-      <div className="container mx-auto px-4 py-8 max-w-2xl">
-        <div className="flex items-center gap-2 mb-6">
+      <div className={cn("container mx-auto px-4 pb-8 pt-24 lg:pt-28", tab === "stays" ? "max-w-4xl" : "max-w-2xl")}>
+        <div className="flex items-center gap-2 mb-4">
           <Bookmark className="h-5 w-5 text-primary" />
-          <h1 className="text-2xl font-bold">Saved Posts</h1>
+          <h1 className="text-2xl font-bold">Saved</h1>
+        </div>
+        <div role="tablist" aria-label="Saved" className="mb-6 flex gap-1 border-b border-border">
+          {TABS.map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={tab === id}
+              onClick={() => setParams(id === "posts" ? {} : { tab: id }, { replace: true })}
+              className={cn(
+                "-mb-px h-11 border-b-2 px-4 text-sm font-semibold transition-colors",
+                tab === id ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {label}
+            </button>
+          ))}
         </div>
 
-        {isLoading && (
+        {tab === "stays" && <SavedStaysList />}
+
+        {tab === "posts" && isLoading && (
           <div className="space-y-4">
             <Skeleton className="h-40 w-full" />
             <Skeleton className="h-40 w-full" />
           </div>
         )}
 
-        {!isLoading && data && !data.authed && (
+        {tab === "posts" && !isLoading && data && !data.authed && (
           <div className="text-center py-16 border rounded-lg">
             <p className="text-muted-foreground mb-4">Sign in to view your saved posts.</p>
             <Button asChild>
@@ -94,7 +159,7 @@ const SavedPosts = () => {
           </div>
         )}
 
-        {!isLoading && data?.authed && data.posts.length === 0 && (
+        {tab === "posts" && !isLoading && data?.authed && data.posts.length === 0 && (
           <div className="text-center py-16 border rounded-lg">
             <Bookmark className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
             <p className="text-muted-foreground">No saved posts yet. Tap the bookmark icon on any post to save it.</p>
@@ -104,7 +169,7 @@ const SavedPosts = () => {
           </div>
         )}
 
-        {!isLoading && data?.posts && data.posts.length > 0 && (
+        {tab === "posts" && !isLoading && data?.posts && data.posts.length > 0 && (
           <div className="space-y-4">
             {data.posts.map((p) => <PostCard key={p.id} post={p} />)}
           </div>

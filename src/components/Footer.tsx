@@ -1,12 +1,17 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { Mail, MapPin, Loader2, ArrowUpRight, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
+import { LEGAL_LINKS } from "@/lib/legal";
+import { isNative } from "@/lib/native/platform";
+import BrandMark from "@/components/brand/BrandMark";
+import { feedbackHref } from "@/lib/feedback";
 
-const Footer = () => {
+const WebFooter = () => {
   const [email, setEmail] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const { pathname } = useLocation();
 
   const quickLinks = [
     { name: "Explore", href: "/explore" },
@@ -20,13 +25,14 @@ const Footer = () => {
     { name: "Festival calendar", href: "/festivals" },
     { name: "Tribes & cultures", href: "/cultures" },
     { name: "Permits by state", href: "/permits#by-state" },
-    { name: "Guides", href: "/guides" },
-    { name: "Write a guide", href: "/guides/write" },
+    { name: "Stories", href: "/stories" },
+    { name: "Write a story", href: "/stories/write" },
     { name: "Offline trips", href: "/offline" },
   ];
 
   const company = [
     { name: "About us", href: "/about" },
+    { name: "Send feedback", href: feedbackHref(pathname) },
     { name: "For hosts", href: "/host" },
     { name: "Profile", href: "/me" },
   ];
@@ -38,11 +44,11 @@ const Footer = () => {
     try {
       const { error } = await supabase.from("newsletter_subscribers" as any).insert({ email: email.trim().toLowerCase() } as any);
       if (error) {
-        if (error.code === "23505") toast({ title: "Already subscribed!" });
+        if (error.code === "23505") toast({ title: "You're already on the list" });
         else throw error;
-      } else toast({ title: "Subscribed!", description: "Welcome to the TripWeave newsletter." });
+      } else toast({ title: "You're on the list", description: "We'll email you when there's something worth riding for." });
       setEmail("");
-    } catch { toast({ title: "Something went wrong", variant: "destructive" }); }
+    } catch { toast({ title: "Couldn't add you", description: "Please try again.", variant: "destructive" }); }
     finally { setIsLoading(false); }
   };
 
@@ -58,21 +64,19 @@ const Footer = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-8 mb-14">
           {/* Brand */}
           <div className="lg:col-span-4">
-            <Link to="/" className="inline-flex items-center gap-2.5 mb-6 group">
-              <span className="flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-br from-primary to-primary/80 text-primary-foreground font-display text-lg shadow-glow transition-shadow duration-300 group-hover:shadow-glow-lg">
-                T
-              </span>
-              <span className="text-xl font-semibold tracking-tight text-white group-hover:text-primary transition-colors duration-300">
-                TripWeave
+            <Link to="/" className="inline-flex min-h-10 items-center gap-2.5 mb-6 group">
+              <BrandMark className="h-10" />
+              <span className="font-brand text-[1.4rem] text-white group-hover:text-primary transition-colors duration-300">
+                ridgeloom
               </span>
             </Link>
 
             <p className="text-white/70 text-sm leading-relaxed mb-7 max-w-xs">
-              Discover the incredible beauty of Northeast India with AI-powered trip planning.
+              A riding companion for Northeast India: plan the route, find a homestay, and ride with your group.
             </p>
 
             <div className="space-y-3 text-sm">
-              <a href="mailto:sadiqueahmed40@gmail.com" className="flex items-center gap-3 text-white/70 hover:text-primary transition-colors duration-300">
+              <a href="mailto:sadiqueahmed40@gmail.com" className="flex min-h-10 items-center gap-3 text-white/70 hover:text-primary transition-colors duration-300">
                 <div className="w-8 h-8 rounded-lg bg-white/[0.05] flex items-center justify-center"><Mail className="h-3.5 w-3.5 text-primary/70" /></div>
                 sadiqueahmed40@gmail.com
               </a>
@@ -93,12 +97,12 @@ const Footer = () => {
               <h4 className="text-[11px] font-semibold tracking-[0.2em] uppercase text-white/60 mb-5">
                 {section.title}
               </h4>
-              <ul className="space-y-3">
+              <ul className="space-y-0 desk:space-y-3">
                 {section.items.map((link) => (
                   <li key={link.name}>
                     <Link
                       to={link.href}
-                      className="text-sm text-white/70 hover:text-white transition-colors duration-300 inline-flex items-center gap-1 group"
+                      className="text-sm text-white/70 hover:text-white transition-colors duration-300 inline-flex min-h-10 items-center gap-1 group desk:min-h-0"
                     >
                       {link.name}
                       <ArrowUpRight className="h-3 w-3 opacity-0 -translate-y-0.5 group-hover:opacity-50 group-hover:translate-y-0 transition-all duration-300" />
@@ -114,7 +118,7 @@ const Footer = () => {
             <h4 className="text-[11px] font-semibold tracking-[0.2em] uppercase text-white/60 mb-5">
               Newsletter
             </h4>
-            <p className="text-sm text-white/70 mb-4 leading-relaxed">Weekly travel tips & exclusive deals.</p>
+            <p className="text-sm text-white/70 mb-4 leading-relaxed">New routes, stays and festival dates in the Northeast, now and then. No spam.</p>
             <form onSubmit={handleNewsletterSubmit} className="space-y-2.5">
               <input
                 type="email"
@@ -122,7 +126,7 @@ const Footer = () => {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.06] text-white text-sm placeholder-white/20 focus:outline-none focus:ring-1 focus:ring-primary/40 focus:border-primary/25 transition-all duration-300"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.06] text-white text-base desk:text-sm placeholder-white/20 focus:outline-none focus:ring-1 focus:ring-primary/40 focus:border-primary/25 transition-all duration-300"
               />
               <button
                 type="submit"
@@ -140,10 +144,17 @@ const Footer = () => {
         <div className="pt-8 border-t border-white/[0.04]">
           <div className="flex flex-col md:flex-row items-center justify-between gap-5">
             <p className="text-xs text-white/60 text-center md:text-left flex items-center gap-1.5">
-              © {new Date().getFullYear()} TripWeave. All rights reserved.
+              © {new Date().getFullYear()} Ridgeloom. All rights reserved.
               <Sparkles className="h-3 w-3 text-primary/50" />
               Made for Indian travellers.
             </p>
+            <nav aria-label="Legal" className="flex flex-wrap justify-center gap-x-5 gap-y-0 text-xs desk:gap-y-2">
+              {LEGAL_LINKS.map((l) => (
+                <Link key={l.href} to={l.href} className="inline-flex min-h-10 min-w-10 items-center justify-center text-white/60 hover:text-white transition-colors desk:min-h-0 desk:min-w-0">
+                  {l.name}
+                </Link>
+              ))}
+            </nav>
 
           </div>
         </div>
@@ -151,5 +162,11 @@ const Footer = () => {
     </footer>
   );
 };
+
+/**
+ * The website footer. The Android app has none (P11.7): its links and the
+ * legal pages live in the account sheet of the app bar.
+ */
+const Footer = () => (isNative() ? null : <WebFooter />);
 
 export default Footer;

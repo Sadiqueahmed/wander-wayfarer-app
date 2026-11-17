@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import { Loader2 } from 'lucide-react';
+import { PageLoader } from '@/components/ui/spinner';
 import { useAuth } from '@/hooks/useAuth';
 
 interface ProtectedRouteProps {
@@ -19,11 +19,7 @@ export function ProtectedRoute({ children, redirectTo = '/auth' }: ProtectedRout
   const location = useLocation();
 
   if (loading) {
-    return (
-      <div className="flex min-h-[60vh] w-full items-center justify-center" aria-busy="true">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" aria-label="Checking your session" />
-      </div>
-    );
+    return <PageLoader label="Checking your session…" />;
   }
 
   if (!isAuthenticated) {

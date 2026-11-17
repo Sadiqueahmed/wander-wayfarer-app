@@ -9,7 +9,7 @@
  *  - 1-click GPX export
  * Alerts only appear when triggered (Contextual Disclosure).
  */
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   Mountain,
   Sunset,
@@ -38,6 +38,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import type { RouteData, TripData, Waypoint } from "@/types";
 import { useRouteIntel, useRouteScarcity, useScenicSpots } from "@/hooks/useRouteIntel";
 import { describeGap } from "@/lib/route-intel/scarcity";
+import { rideLandmarks } from "@/lib/route-intel/landmarks";
 import { isNightHalt } from "@/lib/geo/nightHalt";
 import type { HaltSuggestion } from "@/lib/route-intel/ams";
 import { formatClock } from "@/lib/route-intel/daylight";
@@ -91,6 +92,16 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
   const vehicle = asVehicleKind(tripData.vehicleType);
   const VehicleIcon = VEHICLE_ICONS[vehicle];
   const stops = waypoints.filter((w) => w.type === "waypoint" && w.name.trim() && !(w.lat === 0 && w.lng === 0));
+  const scarcityGaps = scarcity.result?.gaps;
+  const marks = useMemo(
+    () =>
+      profile && routeData.coordinates
+        ? rideLandmarks({ profile, line: routeData.coordinates, stops, gaps: scarcityGaps })
+        : undefined,
+    // `stops` is rebuilt every render; its names and positions are what matter.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [profile, routeData.coordinates, scarcityGaps, stops.map((w) => `${w.name}@${w.lat},${w.lng}`).join("|")],
+  );
 
   const toggleOvernight = (id: string) =>
     setOvernightIds((prev) => {
@@ -232,7 +243,7 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Select value={vehicle} onValueChange={(v) => setTripData((p) => ({ ...p, vehicleType: v }))}>
-            <SelectTrigger className="h-9 w-auto gap-2 rounded-lg text-xs bg-card" aria-label="Vehicle">
+            <SelectTrigger className="h-10 w-auto gap-2 rounded-lg text-xs bg-card desk:h-9" aria-label="Vehicle">
               <VehicleIcon className="h-3.5 w-3.5" />
               <SelectValue />
             </SelectTrigger>
@@ -246,7 +257,7 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
           </Select>
           <button
             onClick={exportGpx}
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-xs font-medium bg-card"
+            className="inline-flex items-center gap-1.5 h-10 px-3 rounded-lg text-xs font-medium bg-card desk:h-9"
             style={{ color: INK, border: `1px solid ${FAINT}` }}
           >
             <Download className="h-3.5 w-3.5" /> GPX
@@ -254,7 +265,7 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
           <button
             onClick={saveOffline}
             disabled={savingOffline}
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-xs font-medium disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 h-10 px-3 rounded-lg text-xs font-medium disabled:opacity-60 desk:h-9"
             style={{ background: INK, color: "hsl(var(--paper))" }}
             title="Save route, day plan, warnings and contacts to this device"
           >
@@ -279,7 +290,7 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
 
       {profile && result && (
         <>
-          <ElevationProfile profile={profile} days={result.days} />
+          <ElevationProfile profile={profile} days={result.days} marks={marks} />
 
           {/* Overnight stops */}
           {stops.length > 0 && (
@@ -317,7 +328,7 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
             <table className="w-full text-xs">
               <caption className="sr-only">Driving day plan</caption>
               <thead>
-                <tr style={{ color: MUTED }} className="text-[10px] uppercase tracking-wider">
+                <tr style={{ color: MUTED }} className="text-[11px] uppercase tracking-wider">
                   <th className="text-left font-medium px-3 py-2">Day</th>
                   <th className="text-right font-medium px-2 py-2">Drive</th>
                   <th className="text-right font-medium px-2 py-2 hidden sm:table-cell">Sleep at</th>
@@ -333,7 +344,7 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
                       <td className="px-3 py-2 font-sans" style={{ color: INK }}>
                         <span className="font-semibold">Day {d.index + 1}</span>
                         {dl && <span style={{ color: MUTED }}> · {fmtDate(dl.date)}</span>}
-                        <div className="text-[10px] font-mono" style={{ color: MUTED }}>
+                        <div className="text-[11px] font-mono" style={{ color: MUTED }}>
                           km {Math.round(d.startKm)}–{Math.round(d.endKm)}
                           {!d.endsAtChosenHalt && d.index < result.days.length - 1 && " · suggested split"}
                         </div>
@@ -343,7 +354,7 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
                       <td className="text-right px-3 py-2" style={{ color: flagged ? SERIOUS : INK }}>
                         {dl ? formatClock(dl.leaveByMin) : "—"}
                         {dl && (
-                          <div className="text-[10px]" style={{ color: MUTED }}>
+                          <div className="text-[11px]" style={{ color: MUTED }}>
                             arrive {formatClock(dl.arriveByMin)}
                           </div>
                         )}
@@ -421,7 +432,7 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
             </div>
           )}
 
-          <p className="text-[10px] leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>
+          <p className="text-[11px] leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>
             Elevation from Open-Meteo (~90 m terrain model), so peaks can read slightly low. Days assume your marked overnight
             stops, otherwise about 8 h of driving a day.
             {result.dateAssumed && " No start date set, so dates and sunset times assume today."} Altitude guidance follows

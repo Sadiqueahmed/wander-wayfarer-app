@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 // Note: These tables were created via migration. The generated types may not include them yet.
 // We use type assertions where needed to work with the new tables.
 import { useToast } from "@/hooks/use-toast";
+import { track } from "@/lib/telemetry/analytics";
 
 export interface CommunityPost {
   id: string;
@@ -89,7 +90,7 @@ export function useCommunityPosts(
       if (user && userIds.length) {
         const [followsRes, myCommsRes, authorCommsRes] = await Promise.all([
           supabase.from("user_follows").select("following_id").eq("follower_id", user.id).in("following_id", userIds as string[]),
-          supabase.from("community_members").select("community_id").eq("user_id", user.id),
+          supabase.from("community_members").select("community_id").eq("user_id", user.id).eq("status", "approved"),
           supabase.from("community_members").select("user_id, community_id").in("user_id", userIds as string[]),
         ]);
         followingSet = new Set((followsRes.data || []).map((f) => f.following_id));
@@ -141,6 +142,7 @@ export function useCommunityPosts(
         .single();
 
       if (error) throw error;
+      track("post_published", { club: !!communityId });
 
       // Upload images
       if (imageFiles?.length) {

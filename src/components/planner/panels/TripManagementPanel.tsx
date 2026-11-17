@@ -4,7 +4,8 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { FolderOpen, Plus, Loader2, Sparkles, ChevronRight } from "lucide-react";
+import { FolderOpen, Plus, Sparkles, ChevronRight } from "lucide-react";
+import { SectionLoader } from "@/components/ui/spinner";
 
 interface TripManagementPanelProps {
   user: any;
@@ -44,7 +45,7 @@ export default function TripManagementPanel({
             <span className="font-semibold text-sm">Trip Manager</span>
           </div>
           {hasUnsavedChanges && currentTripId && (
-            <Badge variant="secondary" className="text-[10px] animate-pulse-glow bg-brand/10 text-primary border-brand/20">
+            <Badge variant="secondary" className="text-[11px] animate-pulse-glow bg-brand/10 text-primary border-brand/20">
               Unsaved
             </Badge>
           )}
@@ -90,9 +91,7 @@ export default function TripManagementPanel({
             </DialogHeader>
             <div className="space-y-3 max-h-96 overflow-y-auto pr-1">
               {tripsLoading ? (
-                <div className="flex items-center justify-center py-8">
-                  <Loader2 className="h-6 w-6 animate-spin text-primary" />
-                </div>
+                <SectionLoader label="Loading your trips…" className="py-8" />
               ) : trips.length === 0 ? (
                 <div className="text-center py-8">
                   <FolderOpen className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
@@ -113,13 +112,13 @@ export default function TripManagementPanel({
                         <p className="text-xs text-muted-foreground flex items-center gap-1">
                           {trip.start_location} <ChevronRight className="h-3 w-3" /> {trip.end_location}
                         </p>
-                        <p className="text-[10px] text-muted-foreground">
+                        <p className="text-[11px] text-muted-foreground">
                           {new Date(trip.created_at).toLocaleDateString()}
                         </p>
                       </div>
                       <Badge
                         variant={trip.status === 'completed' ? 'default' : 'secondary'}
-                        className="text-[10px]"
+                        className="text-[11px]"
                       >
                         {trip.status}
                       </Badge>
@@ -132,7 +131,7 @@ export default function TripManagementPanel({
         </Dialog>
 
         {currentTripId && (
-          <div className="text-[10px] text-center text-muted-foreground font-mono">
+          <div className="text-[11px] text-center text-muted-foreground font-mono">
             {currentTripId.slice(0, 8)}…
           </div>
         )}

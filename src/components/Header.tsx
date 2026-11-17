@@ -13,15 +13,22 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { supabase } from "@/integrations/supabase/client";
+import { forgetPush } from "@/lib/native/push";
 import { useToast } from "@/hooks/use-toast";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
 import { PRIMARY_NAV, isNavActive } from "@/config/navigation";
 import NotificationsBell from "@/components/navigation/NotificationsBell";
+import { useNotificationsLive } from "@/hooks/useNotifications";
 import SearchDialog from "@/components/navigation/SearchDialog";
+import SosButton from "@/components/road/SosButton";
 import { ThemeMenu, ThemeSegmented } from "@/components/navigation/ThemeToggle";
 import { Search } from "lucide-react";
+import AppTopBar from "@/components/navigation/AppTopBar";
+import { isNative } from "@/lib/native/platform";
+import BrandMark from "@/components/brand/BrandMark";
+import { feedbackHref } from "@/lib/feedback";
 
 // Hover prefetch — warms the lazy chunk so route transitions feel instant.
 const ROUTE_PREFETCH: Record<string, () => Promise<unknown>> = {
@@ -40,11 +47,12 @@ const prefetchRoute = (href: string) => {
   fn().catch(() => prefetched.delete(href));
 };
 
-const Header = () => {
+const WebHeader = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const { user } = useAuth();
+  useNotificationsLive();
   const { isAdmin } = useIsAdmin();
   const [profile, setProfile] = useState<{ full_name?: string | null; avatar_url?: string | null } | null>(null);
   const navigate = useNavigate();
@@ -97,6 +105,7 @@ const Header = () => {
   };
 
   const handleLogout = async () => {
+    await forgetPush().catch(() => undefined);
     await supabase.auth.signOut();
     toast({ title: "Signed out", description: "You've been signed out successfully." });
     navigate('/');
@@ -104,8 +113,9 @@ const Header = () => {
 
   const navigation = PRIMARY_NAV.map((n) => ({ name: n.label, href: n.href, icon: n.icon }));
   const moreLinks = [
-    { name: "Guides", href: "/guides" },
+    { name: "Stories", href: "/stories" },
     { name: "About", href: "/about" },
+    { name: "Send feedback", href: feedbackHref(pathname) },
   ];
 
   return (
@@ -118,18 +128,18 @@ const Header = () => {
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div
           className={cn(
-            'flex items-center justify-between transition-[height] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]',
+            'flex items-center justify-between gap-2 transition-[height] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]',
             scrolled ? 'h-14 lg:h-16' : 'h-16 lg:h-[4.5rem]'
           )}
         >
 
           {/* Logo */}
-          <Link to="/" className="flex items-center gap-2.5 group" aria-label="TripWeave home">
-            <span className="flex items-center justify-center w-9 h-9 rounded-xl bg-primary text-primary-foreground font-display text-lg shadow-sm transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:rotate-[-8deg]">
-              T
-            </span>
-            <span className="text-xl font-semibold tracking-tight text-foreground transition-all duration-300 group-hover:text-primary">
-              TripWeave
+          {/* With large system text on a narrow phone, the name wraps onto a hidden
+              second line so SOS and the menu always fit; the mark stays. */}
+          <Link to="/" className="flex h-10 desk:h-9 min-w-0 flex-wrap content-start items-center gap-x-2.5 overflow-hidden group" aria-label="Ridgeloom home">
+            <BrandMark className="h-9 transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:-translate-y-0.5" />
+            <span className="font-brand text-[1.4rem] leading-9 text-foreground transition-colors duration-300 group-hover:text-primary">
+              ridgeloom
             </span>
           </Link>
 
@@ -146,7 +156,7 @@ const Header = () => {
                 onMouseEnter={() => prefetchRoute(item.href)}
                 onFocus={() => prefetchRoute(item.href)}
                 className={cn(
-                  'group relative px-4 py-2 text-sm font-medium rounded-full transition-colors duration-300',
+                  'group relative inline-flex min-h-10 items-center px-4 py-2 text-sm font-medium rounded-full transition-colors duration-300 desk:min-h-0',
                   active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
                 )}
               >
@@ -170,11 +180,12 @@ const Header = () => {
 
           {/* Desktop Actions */}
           <div className="hidden lg:flex items-center gap-2">
+            <SosButton />
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
               className={cn(
-                "flex h-9 items-center gap-2 rounded-full border px-3 text-sm transition-colors",
+                "flex h-10 shrink-0 items-center gap-2 rounded-full border px-3 text-sm transition-colors desk:h-9",
                 "border-border bg-card/60 text-muted-foreground hover:text-foreground"
               )}
               aria-label="Search"
@@ -182,7 +193,7 @@ const Header = () => {
             >
               <Search className="h-4 w-4" aria-hidden="true" />
               <span>Search</span>
-              <kbd className="rounded border border-current/30 px-1 text-[10px]">{isMac ? '⌘K' : 'Ctrl K'}</kbd>
+              <kbd className="hidden rounded border border-current/30 px-1 text-[11px] desk:inline">{isMac ? '⌘K' : 'Ctrl K'}</kbd>
             </button>
             <ThemeMenu />
             {user && <NotificationsBell />}
@@ -213,6 +224,7 @@ const Header = () => {
                   <DropdownMenuItem onClick={() => navigate('/me?tab=trips')}>My trips</DropdownMenuItem>
                   <DropdownMenuItem onClick={() => navigate('/saved')}>Saved</DropdownMenuItem>
                   <DropdownMenuItem onClick={() => navigate('/messages')}>Messages</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate('/me?tab=friends')}>Friends</DropdownMenuItem>
                   <DropdownMenuItem onClick={() => navigate('/host')}>Host dashboard</DropdownMenuItem>
                   {isAdmin && <DropdownMenuItem onClick={() => navigate('/admin')}>Review submissions</DropdownMenuItem>}
                   <DropdownMenuSeparator />
@@ -223,11 +235,11 @@ const Header = () => {
               <>
                 <Link
                   to={`/auth?redirect=${encodeURIComponent(pathname)}`}
-                  className="text-sm font-medium transition-colors duration-200 px-3 py-2 text-muted-foreground hover:text-foreground"
+                  className="inline-flex min-h-10 shrink-0 items-center whitespace-nowrap text-sm font-medium transition-colors duration-200 px-3 py-2 text-muted-foreground hover:text-foreground desk:min-h-0"
                 >
                   Sign in
                 </Link>
-                <Button size="sm" className="rounded-full px-6 h-9 font-medium" asChild>
+                <Button size="sm" className="rounded-full px-6 font-medium" asChild>
                   <Link to={`/auth?redirect=${encodeURIComponent(pathname)}`}>Get started</Link>
                 </Button>
               </>
@@ -235,11 +247,12 @@ const Header = () => {
           </div>
 
           {/* Mobile: search, notifications, menu */}
-          <div className="flex items-center gap-1 lg:hidden">
+          <div className="flex shrink-0 items-center gap-1 lg:hidden">
+          <SosButton className="mr-0.5 px-2.5" />
           <button
             type="button"
             onClick={() => setSearchOpen(true)}
-            className="flex h-9 w-9 items-center justify-center rounded-full transition-colors text-foreground hover:bg-muted"
+            className="flex h-10 w-10 items-center justify-center rounded-full transition-colors text-foreground hover:bg-muted"
             aria-label="Search"
           >
             <Search className="h-[18px] w-[18px]" aria-hidden="true" />
@@ -248,7 +261,7 @@ const Header = () => {
           <Sheet open={isMenuOpen} onOpenChange={setIsMenuOpen}>
             <SheetTrigger asChild className="lg:hidden">
               <button
-                className="flex items-center gap-2 px-3 py-2 rounded-xl border transition-all duration-300 border-border/60 hover:bg-primary/[0.04] hover:border-primary/20"
+                className="flex h-10 min-w-10 items-center justify-center gap-2 px-3 rounded-xl border transition-all duration-300 border-border/60 hover:bg-primary/[0.04] hover:border-primary/20"
                 aria-label="Open menu"
                 aria-expanded={isMenuOpen}
               >
@@ -263,10 +276,8 @@ const Header = () => {
             <SheetContent side="right" className="w-80 bg-background" id="mobile-menu" aria-label="Main navigation">
               <div className="flex flex-col space-y-6 pt-6">
                 <Link to="/" className="flex items-center gap-2.5" onClick={() => setIsMenuOpen(false)}>
-                  <span className="flex items-center justify-center w-8 h-8 rounded-xl bg-primary text-primary-foreground font-display text-base">
-                    T
-                  </span>
-                  <span className="text-lg font-semibold tracking-tight text-foreground">TripWeave</span>
+                  <BrandMark className="h-8" />
+                  <span className="font-brand text-xl text-foreground">ridgeloom</span>
                 </Link>
 
                 <nav className="flex flex-col space-y-1">
@@ -334,6 +345,12 @@ const Header = () => {
                       <Button variant="outline" className="w-full rounded-xl" onClick={() => { navigate('/me'); setIsMenuOpen(false); }}>
                         Profile
                       </Button>
+                      <Button variant="outline" className="w-full rounded-xl" onClick={() => { navigate('/messages'); setIsMenuOpen(false); }}>
+                        Messages
+                      </Button>
+                      <Button variant="outline" className="w-full rounded-xl" onClick={() => { navigate('/me?tab=friends'); setIsMenuOpen(false); }}>
+                        Friends
+                      </Button>
                       <Button variant="outline" className="w-full rounded-xl" onClick={() => { navigate('/host'); setIsMenuOpen(false); }}>
                         Host dashboard
                       </Button>
@@ -362,5 +379,8 @@ const Header = () => {
     </header>
   );
 };
+
+/** The website header, or the app bar inside the Android app (P11.7). */
+const Header = () => (isNative() ? <AppTopBar /> : <WebHeader />);
 
 export default Header;

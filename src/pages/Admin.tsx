@@ -6,6 +6,8 @@
  *  - Verified host (P5.5): approve with the checks done, reject with a reason, or revoke.
  *  - Pins (pit_stops): mark verified, or delete spam / wrong pins.
  *  - Road reports: hide / show, or delete.
+ *  - Reports (P6.5): what people reported; remove, dismiss or suspend.
+ *  - Feedback (M1 beta): what riders sent from /feedback; mark handled.
  * Access is enforced in the database (RLS + has_role 'admin'); this page is
  * only reachable through <AdminRoute>.
  */
@@ -14,13 +16,13 @@ import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
 import { toast } from "sonner";
+import { SectionLoader } from "@/components/ui/spinner";
 import {
   BadgeCheck,
   Check,
   Eye,
   EyeOff,
   Home,
-  Loader2,
   MapPin,
   Pencil,
   Phone,
@@ -28,8 +30,12 @@ import {
   ShieldCheck,
   ShieldOff,
   Construction,
+  Flag,
+  MessageSquareText,
+  Gauge,
   Mountain,
   Trash2,
+  Wrench,
   X,
 } from "lucide-react";
 import Header from "@/components/Header";
@@ -55,14 +61,21 @@ import { stayKeys } from "@/hooks/useStays";
 import { CLAIM_RELATIONS, HOST_CHECKS, HOST_CHECK_ORDER, verifiedHostLine, type ClaimRelation, type HostCheck } from "@/lib/listings/host";
 import { LISTING_TYPES, NETWORK_LABELS, STAY_TYPES, type ListingType, type NetworkReliability, type StayType } from "@/types/stay";
 import { CONFIRMATIONS_TO_VERIFY, parsePoint, placePath, placeTypeLabel } from "@/lib/places";
+import { HELP_CONFIRMATIONS_TO_VERIFY, helpKind, servesLabel, telHref } from "@/lib/helpPoints";
 import { cn } from "@/lib/utils";
+import { kindLabel } from "@/lib/feedback";
+import UsageSection from "@/components/admin/UsageSection";
+import ModerationQueue, { useOpenReportCount } from "@/components/admin/ModerationQueue";
 
 type StayRow = Tables<"stays">;
 type PinRow = Tables<"pit_stops">;
 type ReportRow = Tables<"road_reports">;
 type StayStatus = "pending" | "verified" | "rejected";
-type Section = "stays" | "places" | "pins" | "reports";
+type Section = "flags" | "feedback" | "stays" | "places" | "help" | "pins" | "reports" | "usage";
+type FeedbackRow = Tables<"feedback">;
 type PlaceRow = Tables<"destinations">;
+type HelpRow = Tables<"help_points">;
+type HelpPhoneRow = Tables<"help_point_phones">;
 
 const INK = "hsl(var(--foreground))";
 const MUTED = "hsl(var(--muted-foreground))";
@@ -82,7 +95,26 @@ const adminKeys = {
   places: ["admin", "places"] as const,
   unverifiedPlaces: ["admin", "places", "unverified-count"] as const,
   reports: ["admin", "reports"] as const,
+  help: ["admin", "help-points"] as const,
+  pendingHelpPhones: ["admin", "help-points", "pending-phones"] as const,
+  feedback: ["admin", "feedback"] as const,
 };
+
+function useFeedback() {
+  return useQuery({
+    queryKey: adminKeys.feedback,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("feedback")
+        .select("*")
+        .order("status", { ascending: false }) // "open" before "handled"
+        .order("created_at", { ascending: false })
+        .limit(300);
+      if (error) throw error;
+      return data as FeedbackRow[];
+    },
+  });
+}
 
 function useAdminStays(status: StayStatus) {
   return useQuery({
@@ -193,6 +225,36 @@ function useUnverifiedPlaceCount() {
   });
 }
 
+/** Help points (P7.3), unverified first, with every phone number (admins can read them all). */
+function useAdminHelpPoints() {
+  return useQuery({
+    queryKey: adminKeys.help,
+    queryFn: async (): Promise<{ points: HelpRow[]; phones: Record<string, HelpPhoneRow> }> => {
+      const [points, phones] = await Promise.all([
+        supabase.from("help_points").select("*").order("verification", { ascending: true }).order("created_at", { ascending: false }).limit(300),
+        supabase.from("help_point_phones").select("*"),
+      ]);
+      if (points.error) throw points.error;
+      if (phones.error) throw phones.error;
+      return { points: points.data ?? [], phones: Object.fromEntries((phones.data ?? []).map((r) => [r.help_point_id, r])) };
+    },
+  });
+}
+
+function usePendingHelpPhoneCount() {
+  return useQuery({
+    queryKey: adminKeys.pendingHelpPhones,
+    queryFn: async () => {
+      const { count, error } = await supabase
+        .from("help_point_phones")
+        .select("help_point_id", { count: "exact", head: true })
+        .eq("status", "pending");
+      if (error) throw error;
+      return count ?? 0;
+    },
+  });
+}
+
 function usePins() {
   return useQuery({
     queryKey: adminKeys.pins,
@@ -230,6 +292,7 @@ function useModerate() {
       qc.invalidateQueries({ queryKey: stayKeys.all });
       qc.invalidateQueries({ queryKey: ["pit-stops"] });
       qc.invalidateQueries({ queryKey: ["road-reports"] });
+      qc.invalidateQueries({ queryKey: ["help-points"] });
       qc.invalidateQueries({ queryKey: ["explore", "places"] });
       qc.invalidateQueries({ queryKey: ["place"] });
     },
@@ -268,9 +331,7 @@ function Empty({ children }: { children: React.ReactNode }) {
 
 function Loading() {
   return (
-    <p className="flex items-center justify-center gap-2 py-12 text-sm" style={{ color: MUTED }}>
-      <Loader2 className="h-4 w-4 animate-spin" /> Loading…
-    </p>
+    <SectionLoader className="py-12" />
   );
 }
 
@@ -796,6 +857,124 @@ function PlacesSection() {
   );
 }
 
+function HelpPointsSection() {
+  const { data, isLoading, error } = useAdminHelpPoints();
+  const moderate = useModerate();
+  const contributorIds = [...new Set((data?.points ?? []).map((p) => p.added_by).filter((id): id is string => !!id))].sort();
+  const { data: names = {} } = useQuery({
+    queryKey: ["admin", "help-points", "contributors", contributorIds],
+    enabled: contributorIds.length > 0,
+    queryFn: async (): Promise<Record<string, string | null>> => {
+      const { data: rows, error: err } = await supabase.from("profiles").select("user_id, full_name").in("user_id", contributorIds);
+      if (err) throw err;
+      return Object.fromEntries((rows ?? []).map((r) => [r.user_id, r.full_name]));
+    },
+  });
+
+  if (isLoading) return <Loading />;
+  if (error) return <LoadError error={error} />;
+  if (!data?.points.length) return <Empty>No help points yet.</Empty>;
+
+  // Points with a number waiting for review come first.
+  const points = [...data.points].sort(
+    (a, b) => Number(data.phones[b.id]?.status === "pending") - Number(data.phones[a.id]?.status === "pending"),
+  );
+
+  const setPhoneStatus = (id: string, status: "approved" | "rejected" | "pending", done: string) =>
+    moderate.mutate(
+      () => supabase.from("help_point_phones").update({ status }, { count: "exact" }).eq("help_point_id", id),
+      { onSuccess: () => toast.success(done) },
+    );
+
+  return (
+    <div className="space-y-4">
+      {points.map((p) => {
+        const unverified = p.verification === "community";
+        const phone = data.phones[p.id];
+        const serves = p.kind === "mechanic" ? servesLabel(p.serves) : null;
+        return (
+          <Card key={p.id}>
+            <div className="min-w-0">
+              <h3 className="flex items-center gap-1.5 text-base font-semibold" style={{ color: INK }}>
+                {p.name}
+                {!unverified && <BadgeCheck className="h-4 w-4 text-safe" aria-label="Verified" />}
+              </h3>
+              <Meta>
+                <span>{helpKind(p.kind).label}</span>
+                {serves && <>·<span>{serves}</span></>}
+                {p.open_24h && <>·<span>24 hours</span></>}
+                ·<span>{[p.area, p.state].filter(Boolean).join(", ")}</span>
+                ·<span>added {ago(p.created_at)}{p.added_by && names[p.added_by] ? ` by ${names[p.added_by]}` : ""}</span>
+                ·
+                <span className="font-mono tabular-nums">
+                  {unverified ? `${p.confirmations}/${HELP_CONFIRMATIONS_TO_VERIFY} confirmations` : "verified"}
+                </span>
+              </Meta>
+            </div>
+            {p.notes && <p className="text-sm leading-relaxed" style={{ color: "hsl(var(--foreground) / 0.8)" }}>{p.notes}</p>}
+            <Meta>
+              <a href={mapLink(p.lat, p.lng)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline">
+                <MapPin className="h-3 w-3" /> Check location
+              </a>
+            </Meta>
+            {phone && (
+              <div className="flex flex-wrap items-center gap-2 rounded-lg p-2.5" style={{ background: "hsl(var(--foreground) / 0.04)" }}>
+                <Phone className="h-4 w-4" style={{ color: MUTED }} aria-hidden="true" />
+                <a href={telHref(phone.phone)} className="font-mono text-sm tabular-nums underline" style={{ color: INK }}>
+                  {phone.phone}
+                </a>
+                <span className="text-xs capitalize" style={{ color: MUTED }}>
+                  {phone.status === "pending" ? "waiting for review" : phone.status}
+                </span>
+                <span className="ml-auto flex flex-wrap gap-2">
+                  {phone.status !== "approved" && (
+                    <Button size="sm" disabled={moderate.isPending} onClick={() => setPhoneStatus(p.id, "approved", "Number approved")}>
+                      <Check className="h-4 w-4" /> Approve number
+                    </Button>
+                  )}
+                  {phone.status !== "rejected" && (
+                    <Button size="sm" variant="outline" disabled={moderate.isPending} onClick={() => setPhoneStatus(p.id, "rejected", "Number rejected")}>
+                      <X className="h-4 w-4" /> Reject
+                    </Button>
+                  )}
+                </span>
+              </div>
+            )}
+            <div className="flex flex-wrap gap-2 pt-1">
+              <Button
+                size="sm"
+                variant={unverified ? "default" : "outline"}
+                disabled={moderate.isPending}
+                onClick={() =>
+                  moderate.mutate(
+                    () =>
+                      supabase
+                        .from("help_points")
+                        .update({ verification: unverified ? "verified" : "community" }, { count: "exact" })
+                        .eq("id", p.id),
+                    { onSuccess: () => toast.success(unverified ? "Marked verified" : "Back to unverified") },
+                  )
+                }
+              >
+                <BadgeCheck className="h-4 w-4" /> {unverified ? "Mark verified" : "Unverify"}
+              </Button>
+              <ConfirmDelete
+                what={`"${p.name}"`}
+                disabled={moderate.isPending}
+                onConfirm={() =>
+                  moderate.mutate(() => supabase.from("help_points").delete({ count: "exact" }).eq("id", p.id), {
+                    onSuccess: () => toast.success("Help point removed"),
+                  })
+                }
+              />
+            </div>
+          </Card>
+        );
+      })}
+    </div>
+  );
+}
+
 function PinsSection() {
   const { data, isLoading, error } = usePins();
   const moderate = useModerate();
@@ -917,13 +1096,94 @@ function ReportsSection() {
   );
 }
 
+function FeedbackSection() {
+  const { data, isLoading, error } = useFeedback();
+  const moderate = useModerate();
+  const senderIds = [...new Set((data ?? []).map((f) => f.user_id))];
+  const { data: names = {} } = useQuery({
+    queryKey: ["admin", "feedback", "senders", senderIds],
+    enabled: senderIds.length > 0,
+    queryFn: async () => {
+      const { data: rows, error: err } = await supabase.from("profiles").select("user_id, full_name").in("user_id", senderIds);
+      if (err) throw err;
+      return Object.fromEntries((rows ?? []).map((r) => [r.user_id, r.full_name ?? ""])) as Record<string, string>;
+    },
+  });
+
+  if (isLoading) return <Loading />;
+  if (error) return <LoadError error={error} />;
+  if (!data?.length) return <Empty>No feedback yet. Riders send it from "Send feedback" in the menu.</Empty>;
+
+  return (
+    <div className="space-y-4">
+      {data.map((f) => {
+        const handled = f.status === "handled";
+        return (
+          <Card key={f.id} dim={handled}>
+            <div className="min-w-0">
+              <h3 className="text-base font-semibold" style={{ color: INK }}>
+                {kindLabel(f.kind)}
+              </h3>
+              <Meta>
+                <Link to={`/user/${f.user_id}`} className="underline">
+                  {names[f.user_id] || "A rider"}
+                </Link>
+                ·<span>{ago(f.created_at)}</span>
+                ·<span>{f.platform === "android" ? "App" : "Website"}</span>
+                {f.screen_width && <>·<span className="font-mono tabular-nums">{f.screen_width}px</span></>}
+                {f.app_release && <>·<span className="font-mono">{f.app_release.slice(0, 7)}</span></>}
+                {handled && <>·<span>Handled</span></>}
+              </Meta>
+            </div>
+            <p className="whitespace-pre-wrap break-words text-sm leading-relaxed" style={{ color: "hsl(var(--foreground) / 0.85)" }}>
+              {f.message}
+            </p>
+            {f.page && (
+              <Meta>
+                <span>
+                  From{" "}
+                  <Link to={f.page} className="font-mono underline">
+                    {f.page}
+                  </Link>
+                </span>
+              </Meta>
+            )}
+            <div className="flex flex-wrap gap-2 pt-1">
+              <Button
+                size="sm"
+                variant={handled ? "outline" : "default"}
+                disabled={moderate.isPending}
+                onClick={() =>
+                  moderate.mutate(
+                    () => supabase.from("feedback").update({ status: handled ? "open" : "handled" }, { count: "exact" }).eq("id", f.id),
+                    { onSuccess: () => toast.success(handled ? "Reopened" : "Marked handled") },
+                  )
+                }
+              >
+                {handled ? <RotateCcw className="h-4 w-4" /> : <Check className="h-4 w-4" />} {handled ? "Reopen" : "Mark handled"}
+              </Button>
+              <Button size="sm" variant="ghost" asChild>
+                <Link to={`/messages?with=${f.user_id}`}>Message rider</Link>
+              </Button>
+            </div>
+          </Card>
+        );
+      })}
+    </div>
+  );
+}
+
 /* ─── page ─── */
 
 const SECTIONS: Array<{ key: Section; label: string; icon: React.ElementType }> = [
+  { key: "flags", label: "Reports", icon: Flag },
+  { key: "feedback", label: "Feedback", icon: MessageSquareText },
   { key: "stays", label: "Stays", icon: Home },
   { key: "places", label: "Places", icon: Mountain },
+  { key: "help", label: "Help points", icon: Wrench },
   { key: "pins", label: "Pins", icon: MapPin },
-  { key: "reports", label: "Road reports", icon: Construction },
+  { key: "reports", label: "Road", icon: Construction },
+  { key: "usage", label: "Usage", icon: Gauge },
 ];
 
 const Admin = () => {
@@ -934,10 +1194,14 @@ const Admin = () => {
   const { data: verification = [] } = useVerificationRequests();
   const pending = pendingStays + claims.length + changes.length + verification.length;
   const { data: unverifiedPlaces } = useUnverifiedPlaceCount();
+  const { data: openReports } = useOpenReportCount();
+  const { data: pendingHelpPhones } = usePendingHelpPhoneCount();
+  const { data: feedback } = useFeedback();
+  const openFeedback = feedback?.filter((f) => f.status === "open").length ?? 0;
 
   return (
     <div className="min-h-screen" style={{ background: "hsl(var(--background))" }}>
-      <SEO title="Review submissions — TripWeave" description="Admin review of community submissions." />
+      <SEO title="Review submissions — Ridgeloom" description="Admin review of community submissions." />
       <Header />
       <div className="container mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 pt-24 lg:pt-28 pb-16 space-y-6">
         <div>
@@ -945,8 +1209,8 @@ const Admin = () => {
             Review submissions
           </h1>
           <p className="mt-1 text-sm" style={{ color: MUTED }}>
-            Stays go live only after you approve them. Places, pins and road reports are public as soon as they're added;
-            remove anything wrong. A rider-added place is verified when you mark it or {CONFIRMATIONS_TO_VERIFY} other riders confirm it.
+            Reports are what people flagged as abusive, spam or wrong. Stays go live only after you approve them. Places,
+            help points, pins and road reports are public as soon as they're added; remove anything wrong. A help point's phone number shows only after you approve it. A rider-added place is verified when you mark it or {CONFIRMATIONS_TO_VERIFY} other riders confirm it.
           </p>
         </div>
 
@@ -965,9 +1229,24 @@ const Admin = () => {
               }}
             >
               <Icon className="h-4 w-4" /> {label}
+              {key === "flags" && !!openReports && (
+                <span className="ml-1 rounded-full px-1.5 text-[11px] font-mono tabular-nums text-white" style={{ background: "hsl(var(--danger))" }}>
+                  {openReports}
+                </span>
+              )}
+              {key === "feedback" && !!openFeedback && (
+                <span className="ml-1 rounded-full px-1.5 text-[11px] font-mono tabular-nums text-white" style={{ background: "hsl(var(--brand))" }}>
+                  {openFeedback}
+                </span>
+              )}
               {key === "places" && !!unverifiedPlaces && (
                 <span className="ml-1 rounded-full px-1.5 text-[11px] font-mono tabular-nums text-white" style={{ background: "hsl(var(--brand))" }}>
                   {unverifiedPlaces}
+                </span>
+              )}
+              {key === "help" && !!pendingHelpPhones && (
+                <span className="ml-1 rounded-full px-1.5 text-[11px] font-mono tabular-nums text-white" style={{ background: "hsl(var(--brand))" }}>
+                  {pendingHelpPhones}
                 </span>
               )}
               {key === "stays" && !!pending && (
@@ -979,10 +1258,14 @@ const Admin = () => {
           ))}
         </div>
 
+        {section === "flags" && <ModerationQueue />}
+        {section === "feedback" && <FeedbackSection />}
         {section === "stays" && <StaysSection />}
         {section === "places" && <PlacesSection />}
+        {section === "help" && <HelpPointsSection />}
         {section === "pins" && <PinsSection />}
         {section === "reports" && <ReportsSection />}
+        {section === "usage" && <UsageSection />}
       </div>
       <Footer />
     </div>

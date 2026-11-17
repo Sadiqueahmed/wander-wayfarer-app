@@ -96,6 +96,7 @@ const ProfileHeader = ({ user, profile, trips, diaryCount, onProfileUpdate }: Pr
       toast({ title: `${isAvatar ? "Avatar" : "Banner"} updated!` });
       onProfileUpdate?.();
       // Refresh feeds that embed this user's avatar/name
+      queryClient.invalidateQueries({ queryKey: ["my-profile"] });
       queryClient.invalidateQueries({ queryKey: ["community-posts"] });
       queryClient.invalidateQueries({ queryKey: ["post-comments"] });
       queryClient.invalidateQueries({ queryKey: ["community-photos"] });
@@ -146,7 +147,7 @@ const ProfileHeader = ({ user, profile, trips, diaryCount, onProfileUpdate }: Pr
           <Button
             size="sm"
             variant="secondary"
-            className="opacity-0 group-hover:opacity-100 transition-opacity backdrop-blur-sm"
+            className="absolute right-3 top-3 backdrop-blur-sm transition-opacity sm:static sm:opacity-0 sm:group-hover:opacity-100"
             onClick={() => bannerInputRef.current?.click()}
             disabled={uploadingBanner}
           >
@@ -167,7 +168,7 @@ const ProfileHeader = ({ user, profile, trips, diaryCount, onProfileUpdate }: Pr
       <div className="flex flex-col sm:flex-row items-start sm:items-end gap-4 -mt-14 sm:-mt-16 px-4 sm:px-6">
         <div className="relative flex-shrink-0 group/avatar">
           <Avatar className="h-28 w-28 sm:h-32 sm:w-32 border-4 border-background shadow-xl">
-            <AvatarImage src={profile?.avatar_url || getDefaultAvatar({ email: user.email, name: profile?.full_name })} alt={profile?.full_name || user.email} />
+            <AvatarImage src={profile?.avatar_url || getDefaultAvatar({ name: profile?.full_name })} alt={profile?.full_name || user.email} />
             <AvatarFallback className="text-3xl font-bold bg-primary text-primary-foreground">
               {profile?.full_name?.charAt(0) || user.email?.charAt(0)?.toUpperCase()}
             </AvatarFallback>
@@ -175,7 +176,8 @@ const ProfileHeader = ({ user, profile, trips, diaryCount, onProfileUpdate }: Pr
           <Button
             size="icon"
             variant="secondary"
-            className="absolute bottom-1 right-1 h-8 w-8 rounded-full shadow-md"
+            className="absolute bottom-1 right-1 h-10 w-10 rounded-full shadow-md desk:h-8 desk:w-8"
+            aria-label="Change profile photo"
             onClick={() => avatarInputRef.current?.click()}
             disabled={uploadingAvatar}
           >

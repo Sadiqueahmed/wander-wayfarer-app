@@ -31,7 +31,7 @@ const STARTERS = [
   'How do I export my itinerary?',
 ];
 
-const HIDDEN_PATHS = ['/auth', '/reset-password'];
+const HIDDEN_PATHS = ['/auth', '/reset-password', '/welcome', '/road/ride', '/watch/'];
 
 const AssistantWidget: React.FC = () => {
   const location = useLocation();
@@ -125,7 +125,7 @@ const AssistantWidget: React.FC = () => {
       {!open && !hideLauncher && (
         <button
           onClick={() => setOpen(true)}
-          aria-label="Open the TripWeave guide"
+          aria-label="Open the Ridgeloom guide"
           className="fixed fab-offset right-4 md:right-6 z-40 flex items-center gap-2 rounded-full bg-primary text-primary-foreground shadow-lg pl-2 pr-4 py-2 hover:opacity-90 transition-opacity tap-target"
         >
           <img src={guideMark} alt="" width={512} height={512} loading="lazy" className="h-8 w-8 rounded-full bg-background/90 p-0.5" />
@@ -139,7 +139,7 @@ const AssistantWidget: React.FC = () => {
             <div className="flex items-center gap-2 px-4 py-3 border-b border-border bg-muted/40">
               <img src={guideMark} alt="" width={512} height={512} loading="lazy" className="h-7 w-7" />
               <div className="min-w-0">
-                <p className="text-sm font-semibold leading-tight">TripWeave Guide</p>
+                <p className="text-sm font-semibold leading-tight">Ridgeloom Guide</p>
                 <p className="text-xs text-muted-foreground leading-tight truncate">
                   Knows this app and the Northeast
                 </p>
@@ -214,7 +214,7 @@ const AssistantWidget: React.FC = () => {
                           <Badge
                             key={`${s.title}-${s.url}`}
                             variant="outline"
-                            className="text-[10px] font-normal cursor-pointer"
+                            className="text-[11px] font-normal cursor-pointer"
                             onClick={() => s.url && go(s.url)}
                           >
                             {s.title}

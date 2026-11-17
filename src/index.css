@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 /* ═══════════════════════════════════════════
-   TRIPWEAVE — warm editorial design system
+   RIDGELOOM — warm editorial design system
    ═══════════════════════════════════════════ */
 
 /* Accessibility */
@@ -226,6 +226,13 @@
   /* Premium display headings */
   .font-display {
     font-feature-settings: 'liga' 1, 'kern' 1;
+  }
+
+  /* The "ridgeloom" wordmark next to the logo (Merriweather Black, lowercase). */
+  .font-brand {
+    font-weight: 900;
+    letter-spacing: -0.015em;
+    line-height: 1;
   }
 }
 
@@ -523,7 +530,8 @@
   .skeleton-shimmer {
     position: relative;
     overflow: hidden;
-    background: hsl(var(--muted));
+    /* A touch stronger than --muted so the shape reads on paper and on espresso. */
+    background: hsl(var(--muted-foreground) / 0.13);
   }
   .skeleton-shimmer::after {
     content: '';
@@ -566,6 +574,8 @@
     color: hsl(var(--card-foreground));
   }
   .mapboxgl-popup-close-button { color: hsl(var(--muted-foreground)); }
+  /* The stays card popup brings its own padding and photo edge. */
+  .stay-popup .mapboxgl-popup-content { padding: 0 !important; overflow: hidden; }
   .mapboxgl-popup-anchor-top .mapboxgl-popup-tip, .mapboxgl-popup-anchor-top-left .mapboxgl-popup-tip, .mapboxgl-popup-anchor-top-right .mapboxgl-popup-tip { border-bottom-color: hsl(var(--card)) !important; }
   .mapboxgl-popup-anchor-bottom .mapboxgl-popup-tip, .mapboxgl-popup-anchor-bottom-left .mapboxgl-popup-tip, .mapboxgl-popup-anchor-bottom-right .mapboxgl-popup-tip { border-top-color: hsl(var(--card)) !important; }
   .mapboxgl-popup-anchor-left .mapboxgl-popup-tip { border-right-color: hsl(var(--card)) !important; }
@@ -729,3 +739,62 @@
   }
 }
 
+
+/* ═══ Touch screens: no backdrop blur ═══
+   Blur re-samples everything behind an element on every frame, and phones
+   paint it on scroll: with outline buttons, badges, the header and glass cards
+   all blurring, scrolling the planner on a mid-range Android phone fell to
+   about 30 fps with blank tiles. On touch screens, draw them on a near-solid
+   background instead. Unlayered and !important so it beats Tailwind's
+   backdrop-blur utilities. */
+@media (hover: none) and (pointer: coarse) {
+  *,
+  *::before,
+  *::after {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .glass,
+  .glass-subtle,
+  .glass-card {
+    background: hsl(var(--card) / 0.97);
+  }
+}
+
+/* ─── Android app (P11.7): touch like an app, not a web page ───
+   `html.native` is set in main.tsx only inside the app. */
+@layer base {
+  html.native {
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
+  }
+  /* Buttons, tabs and bars don't select or pop the long-press menu.
+     Text people read (posts, stories, place pages) stays selectable. */
+  html.native :is(header, nav, button, [role="tab"], [role="button"], label) {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  html.native img {
+    -webkit-touch-callout: none;
+    -webkit-user-drag: none;
+  }
+}
+
+/* Map zoom and compass buttons: 40 px on phones and touch tablets (docs/sizing.md).
+   Outside any @layer: Tailwind drops layered rules whose classes only Mapbox renders. */
+@media (max-width: 639px), (pointer: coarse) {
+  .mapboxgl-ctrl.mapboxgl-ctrl-group button { width: 40px; height: 40px; }
+}
+
+/* Riding screens (Road, Ride mode): every control is at least 48 px on phones,
+   since they're used on a moving bike, often with gloves (docs/sizing.md).
+   Outside @layer so it isn't dropped; .ride-size + element outranks min-h-* classes. */
+@media (max-width: 639px) {
+  .ride-size :is(button, [role="button"], [role="combobox"], select, a.inline-flex, input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"])) {
+    min-height: 3rem;
+  }
+  .ride-size :is(button, [role="button"]) {
+    min-width: 3rem;
+  }
+}

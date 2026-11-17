@@ -17,6 +17,7 @@ import {
   type EnquiryChannel,
   type EnquiryDetails,
 } from "@/lib/listings/enquiry";
+import { track } from "@/lib/telemetry/analytics";
 
 export interface MyEnquiry {
   id: string;
@@ -57,6 +58,7 @@ export function useContactHost(listing: ContactableListing | null) {
       if (!whatsapp || !listing) return null;
       const reference = user ? newReference() : null;
       window.open(whatsappUrl(whatsapp, enquiryMessage(listing, details, reference)), "_blank", "noopener,noreferrer");
+      track("stay_contact", { channel: "whatsapp" });
       if (reference) log("whatsapp", details, reference);
       return reference;
     },
@@ -65,6 +67,7 @@ export function useContactHost(listing: ContactableListing | null) {
 
   /** For a tel: link's onClick: logs the call and lets the link dial. */
   const onCall = useCallback(() => {
+    if (phone) track("stay_contact", { channel: "call" });
     if (phone && user) log("call", {}, newReference());
   }, [phone, user, log]);
 

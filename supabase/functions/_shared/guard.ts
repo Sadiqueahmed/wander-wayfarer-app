@@ -17,15 +17,23 @@
 //     consume_guest_quota()). The IP is stored only as a SHA-256 hash. Per-IP
 //     limits are best effort (shared IPs, spoofed headers); the hard ceiling is
 //     the provider account's own quota.
+//  5. Site-wide daily cap (spendCaps.ts) for paid functions: every caller's
+//     calls count against one total per day (public.api_global_usage,
+//     consume_global_quota()). Checked after the caller's own quota, so a
+//     rider over their own limit doesn't use up everyone's. Sends a Sentry
+//     warning at 80% and when the cap is hit.
 //
 // Allowed origins come from the ALLOWED_ORIGINS secret (comma-separated). The
 // defaults cover production (Netlify), deploy previews, local dev and the
 // Capacitor app. A custom domain goes in ALLOWED_ORIGINS (added to the defaults).
 
 import { createClient, type User } from "https://esm.sh/@supabase/supabase-js@2.56.0";
+import { captureEdgeError, captureUsageAlert, reportInBackground } from "./sentry.ts";
+import { capAlert, globalCapFor } from "./spendCaps.ts";
 
 const DEFAULT_ORIGINS = [
-  "https://tripweave.netlify.app", // production (Netlify site "tripweave")
+  "https://ridgeloom.netlify.app", // production (Netlify site "ridgeloom")
+  "https://tripweave.netlify.app", // old address; now a redirect site, kept while links move
   "https://wander-wayfarer-app.vercel.app",
   "http://localhost:8080",
   "http://localhost:5173",
@@ -33,10 +41,10 @@ const DEFAULT_ORIGINS = [
   "https://localhost", // Android app
   "http://localhost", // Android app (older Capacitor)
 ];
-// Netlify deploy previews / branch deploys ("deploy-preview-2--tripweave.netlify.app")
+// Netlify deploy previews / branch deploys ("deploy-preview-2--ridgeloom.netlify.app")
 // and Vercel previews of this project.
 const PREVIEW_ORIGIN =
-  /^https:\/\/([a-z0-9-]+--tripweave\.netlify\.app|wander-wayfarer-app-[a-z0-9-]+\.vercel\.app)$/;
+  /^https:\/\/([a-z0-9-]+--(?:ridgeloom|tripweave)\.netlify\.app|wander-wayfarer-app-[a-z0-9-]+\.vercel\.app)$/;
 
 const ALLOW_HEADERS = "authorization, x-client-info, apikey, content-type";
 
@@ -144,6 +152,24 @@ export async function consumeGuestQuota(key: string, fn: string, limit: number):
   return data === true;
 }
 
+/**
+ * Counts one call against the site-wide daily cap for `fn`. True while within
+ * the cap (or when `fn` has none). Fails closed, like the per-user quota.
+ */
+export async function consumeGlobalQuota(fn: string): Promise<boolean> {
+  const cap = globalCapFor(fn, Deno.env.get("GLOBAL_DAILY_CAPS"));
+  if (cap === null) return true;
+  if (cap === 0) return false; // switched off: don't even count
+  const { data, error } = await serviceClient().rpc("consume_global_quota", { p_fn: fn });
+  if (error || typeof data !== "number") {
+    console.error(`consume_global_quota failed for ${fn}:`, error?.message ?? "no count");
+    return false;
+  }
+  const alert = capAlert(data, cap);
+  if (alert) reportInBackground(captureUsageAlert({ fn, kind: alert, count: data, cap }));
+  return data <= cap;
+}
+
 export function guarded(
   opts: GuardOptions,
   handler: (req: Request, ctx: GuardContext) => Response | Promise<Response>,
@@ -198,12 +224,45 @@ export function guarded(
         429,
       );
     }
+    if (!(await consumeGlobalQuota(opts.fn))) {
+      return json(
+        req,
+        {
+          error: "So many riders used this today that it's paused until 05:30 IST. Please try again then.",
+          code: "global_cap",
+        },
+        429,
+      );
+    }
 
-    const res = await handler(forward, ctx);
+    let res: Response;
+    try {
+      res = await handler(forward, ctx);
+    } catch (e) {
+      // A handler that throws used to give the platform's bare 500. Report it and answer in JSON.
+      console.error(`[${opts.fn}] unhandled:`, (e as Error)?.message ?? e);
+      reportInBackground(captureEdgeError(e, { fn: opts.fn, status: 500 }));
+      return json(req, { error: "Something went wrong. Please try again." }, 500);
+    }
+    if (res.status >= 500) reportInBackground(reportServerError(opts.fn, res));
 
     // Replace whatever CORS headers the handler set (often "*") with ours.
     const headers = new Headers(res.headers);
     for (const [k, v] of Object.entries(corsFor(req))) headers.set(k, v);
     return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
   };
+}
+
+/** A handled 5xx: report it with the error text from its JSON body (read from a copy). */
+async function reportServerError(fn: string, res: Response): Promise<void> {
+  let message: string | undefined;
+  if ((res.headers.get("Content-Type") || "").includes("application/json")) {
+    try {
+      const body = await res.clone().json();
+      if (typeof body?.error === "string") message = body.error;
+    } catch {
+      /* not JSON after all */
+    }
+  }
+  await captureEdgeError(null, { fn, status: res.status, message });
 }

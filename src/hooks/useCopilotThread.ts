@@ -148,7 +148,11 @@ export function useCopilotThread(tp: Planner) {
     push({ id: nextId("u"), kind: "user", text: ACTION_LABELS.days });
     const placed = plan.waypoints.filter((w) => w.lat !== 0 && w.lng !== 0);
     if (placed.length < 2) return note("Add a start and a destination in Route first, then I can draft the days.");
-    if (!plan.tripData.startDate || !plan.tripData.endDate) return note("Set your trip dates in Trip tools first, so I know how many days to plan.");
+    // Only the start date is needed: without an end date the AI sizes the trip
+    // from the route and its daily driving caps.
+    const { startDate, endDate } = plan.tripData;
+    if (!startDate) return note("Set your start date in Trip tools first (the end date is optional), so I can date the days.");
+    if (endDate && endDate < startDate) return note("Your end date is before your start date. Fix it in Trip tools, then ask again.");
 
     const id = nextId("d");
     push({ id, kind: "days", status: "running", itinerary: null });

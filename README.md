@@ -2,25 +2,25 @@
 
 
 
-# TripWeave
+# Ridgeloom
 
 **AI-Powered Travel & Community Platform**
 
 *Intelligent itinerary planning, peer communities, and dedicated expedition tools for Northeast India.*
 
 > [!WARNING]
-> 🚧 **Work in Progress:** *TripWeave is currently in active development and testing. This is not the final version, and features are subject to rapid iteration and improvement.*
+> 🚧 **Work in Progress:** *Ridgeloom is currently in active development and testing. This is not the final version, and features are subject to rapid iteration and improvement.*
 
 ---
 
 ### ✈️ Live Application Preview
 
-<a href="https://tripweave.netlify.app/">
-  <img src="https://api.microlink.io?url=https%3A%2F%2Ftripweave.netlify.app&screenshot=true&meta=false&embed=screenshot.url" alt="TripWeave live preview" width="100%" style="border-radius: 12px; border: 1px solid #eaeaea;" />
+<a href="https://ridgeloom.netlify.app/">
+  <img src="https://api.microlink.io?url=https%3A%2F%2Fridgeloom.netlify.app&screenshot=true&meta=false&embed=screenshot.url" alt="Ridgeloom live preview" width="100%" style="border-radius: 12px; border: 1px solid #eaeaea;" />
 </a>
 
 > [!TIP]
-> **Ready for an adventure?** [Open TripWeave](https://tripweave.netlify.app/) 🌍
+> **Ready for an adventure?** [Open Ridgeloom](https://ridgeloom.netlify.app/) 🌍
 
 ---
 
@@ -62,7 +62,7 @@ Planning a comprehensive trip, especially in geographically diverse and logistic
 
 ## 💡 Solution Overview
 
-**TripWeave** is a full-stack, AI-augmented travel community platform that centralizes exploration.
+**Ridgeloom** is a full-stack, AI-augmented travel community platform that centralizes exploration.
 
 ### Core Philosophy
 

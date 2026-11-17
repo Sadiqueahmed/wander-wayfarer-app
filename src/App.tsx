@@ -14,7 +14,10 @@ import { ProtectedRoute } from "./components/auth/ProtectedRoute";
 import { AdminRoute } from "./components/auth/AdminRoute";
 import { AnimatedRoutes, HashScroller } from "./components/layout/PageTransition";
 import RouteProgress from "./components/layout/RouteProgress";
+import RouteAnalytics from "./components/telemetry/RouteAnalytics";
 import OfflineBanner from "./components/OfflineBanner";
+import NativePushBridge from "./components/NativePushBridge";
+import { isNative } from "./lib/native/platform";
 import AIPlannerRedirect from "./components/routing/AIPlannerRedirect";
 import Redirect from "./components/routing/Redirect";
 import NortheastRedirect from "./components/routing/NortheastRedirect";
@@ -22,10 +25,20 @@ import NortheastRedirect from "./components/routing/NortheastRedirect";
 const PlanTrip = lazy(() => import("./pages/PlanTrip"));
 const SharedTrip = lazy(() => import("./pages/SharedTrip"));
 const CommunityDetail = lazy(() => import("./pages/CommunityDetail"));
+const CommunityPost = lazy(() => import("./pages/CommunityPost"));
+const Notifications = lazy(() => import("./pages/Notifications"));
 const About = lazy(() => import("./pages/About"));
+const Feedback = lazy(() => import("./pages/Feedback"));
+const Privacy = lazy(() => import("./pages/Privacy"));
+const Terms = lazy(() => import("./pages/Terms"));
+const Guidelines = lazy(() => import("./pages/Guidelines"));
 const Explore = lazy(() => import("./pages/Explore"));
 const Place = lazy(() => import("./pages/Place"));
 const AddPlace = lazy(() => import("./pages/AddPlace"));
+const RideMode = lazy(() => import("./pages/RideMode"));
+const JoinRide = lazy(() => import("./pages/JoinRide"));
+const WatchRide = lazy(() => import("./pages/WatchRide"));
+const AddHelpPoint = lazy(() => import("./pages/AddHelpPoint"));
 const Stays = lazy(() => import("./pages/Stays"));
 const Host = lazy(() => import("./pages/Host"));
 const HostListingEdit = lazy(() => import("./pages/HostListingEdit"));
@@ -38,9 +51,9 @@ const CulturePage = lazy(() => import("./pages/CulturePage"));
 const Festivals = lazy(() => import("./pages/Festivals"));
 const Festival = lazy(() => import("./pages/Festival"));
 const StateGuide = lazy(() => import("./pages/StateGuide"));
-const Guides = lazy(() => import("./pages/Guides"));
-const GuideDetail = lazy(() => import("./pages/GuideDetail"));
-const WriteGuide = lazy(() => import("./pages/WriteGuide"));
+const Stories = lazy(() => import("./pages/Stories"));
+const Story = lazy(() => import("./pages/Story"));
+const WriteStory = lazy(() => import("./pages/WriteStory"));
 const Community = lazy(() => import("./pages/Community"));
 const AuthPage = lazy(() => import("./pages/AuthPage"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
@@ -55,6 +68,10 @@ const DiagnosticsPanel = import.meta.env.DEV ? lazy(() => import("./components/D
 const DesignKit = import.meta.env.DEV ? lazy(() => import("./pages/dev/DesignKit")) : null;
 const AssistantWidget = lazy(() => import("./components/assistant/AssistantWidget"));
 const MobileBottomNav = lazy(() => import("./components/navigation/MobileBottomNav"));
+// App-only (P11.7): the back button, system bars and the first-launch welcome.
+// Loaded only inside the Android app, so the website never downloads it.
+const NativeAppShell = isNative() ? lazy(() => import("./components/navigation/NativeAppShell")) : null;
+const Welcome = lazy(() => import("./pages/Welcome"));
 
 
 function createQueryClient() {
@@ -103,6 +120,13 @@ const App = () => {
           <BrowserRouter>
             <a href="#main-content" className="skip-link">Skip to main content</a>
             <RouteProgress />
+            <RouteAnalytics />
+            <NativePushBridge />
+            {NativeAppShell && (
+              <Suspense fallback={null}>
+                <NativeAppShell />
+              </Suspense>
+            )}
             <OfflineBanner />
             <HashScroller />
             <ErrorBoundary>
@@ -116,6 +140,12 @@ const App = () => {
               {/* Retired pages: keep old links working. */}
               <Route path="/ai-planner" element={<AIPlannerRedirect />} />
               <Route path="/about" element={<About />} />
+              <Route path="/feedback" element={<Feedback />} />
+              <Route path="/welcome" element={<Welcome />} />
+              <Route path="/privacy" element={<Privacy />} />
+              <Route path="/terms" element={<Terms />} />
+              <Route path="/guidelines" element={<Guidelines />} />
+              <Route path="/cookies" element={<Navigate to="/privacy#cookies" replace />} />
               <Route path="/explore" element={<Explore />} />
               <Route path="/explore/add" element={<ProtectedRoute><AddPlace /></ProtectedRoute>} />
               <Route path="/explore/state/:slug" element={<StateGuide />} />
@@ -123,6 +153,10 @@ const App = () => {
               <Route path="/destinations" element={<Redirect to="/explore" />} />
               <Route path="/destinations/:id" element={<Redirect to="/explore/:id" />} />
               <Route path="/road" element={<Road />} />
+              <Route path="/road/help/add" element={<ProtectedRoute><AddHelpPoint /></ProtectedRoute>} />
+              <Route path="/road/ride" element={<RideMode />} />
+              <Route path="/ride/join/:code" element={<ProtectedRoute><JoinRide /></ProtectedRoute>} />
+              <Route path="/watch/:token" element={<WatchRide />} />
               <Route path="/campendium" element={<Navigate to="/stays" replace />} />
               <Route path="/stays" element={<Stays />} />
               <Route path="/stays/:slug" element={<StayListing />} />
@@ -133,10 +167,14 @@ const App = () => {
               <Route path="/cultures/:slug" element={<CulturePage />} />
               <Route path="/festivals" element={<Festivals />} />
               <Route path="/festivals/:slug" element={<Festival />} />
-              <Route path="/guides" element={<Guides />} />
-              <Route path="/guides/write" element={<ProtectedRoute><WriteGuide /></ProtectedRoute>} />
-              <Route path="/guides/:slug" element={<GuideDetail />} />
+              <Route path="/stories" element={<Stories />} />
+              <Route path="/stories/write" element={<ProtectedRoute><WriteStory /></ProtectedRoute>} />
+              <Route path="/stories/:slug" element={<Story />} />
+              <Route path="/guides" element={<Redirect to="/stories" />} />
+              <Route path="/guides/write" element={<Redirect to="/stories/write" />} />
+              <Route path="/guides/:slug" element={<Redirect to="/stories/:slug" />} />
               <Route path="/community" element={<Community />} />
+              <Route path="/community/post/:id" element={<CommunityPost />} />
               <Route path="/community/:id" element={<CommunityDetail />} />
               <Route path="/auth" element={<AuthPage />} />
               <Route path="/reset-password" element={<ResetPassword />} />
@@ -149,6 +187,7 @@ const App = () => {
               {/* The vendor dashboard was retired in P5.3; hosts use /host (P5.4). */}
               <Route path="/vendor-dashboard" element={<Navigate to="/host" replace />} />
               <Route path="/reputation" element={<Navigate to="/community" replace />} />
+              <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
               <Route path="/saved" element={<ProtectedRoute><SavedPosts /></ProtectedRoute>} />
               <Route path="/admin" element={<AdminRoute><Admin /></AdminRoute>} />
               

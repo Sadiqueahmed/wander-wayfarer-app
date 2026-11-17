@@ -3,6 +3,7 @@
  * date we last checked), best season by month, road notes, must-sees linked
  * to their place pages, and the state's upcoming festivals.
  */
+import { publicOrigin } from "@/lib/native/platform";
 import { useMemo } from "react";
 import { Link, useParams } from "react-router-dom";
 import { AlertTriangle, ArrowRight, CalendarRange, ExternalLink, FileCheck2, MapPin, Navigation, Route } from "lucide-react";
@@ -12,6 +13,8 @@ import SEO from "@/components/SEO";
 import { EmptyState, PageHeader, Section, StatPill } from "@/components/design";
 import MustSeeGrid from "@/components/guides/MustSeeGrid";
 import SourceList from "@/components/guides/SourceList";
+import HelicopterCard from "@/components/guides/HelicopterCard";
+import { TAWANG_HELICOPTER } from "@/data/airServices";
 import { FestivalRow } from "@/components/home/Festivals";
 import { Button } from "@/components/ui/button";
 import { communitiesInState, communityPath } from "@/data/communities";
@@ -90,7 +93,7 @@ const StateGuidePage = () => {
           <GuideView guide={guide} />
         ) : (
           <div className="mx-auto max-w-xl px-4 py-16">
-            <SEO title="State guide not found — TripWeave" description="We couldn't find that state guide." />
+            <SEO title="State guide not found — Ridgeloom" description="We couldn't find that state guide." />
             <h1 className="sr-only">State guide not found</h1>
             <EmptyState
               icon={MapPin}
@@ -128,11 +131,12 @@ function GuideView({ guide: g }: { guide: Guide }) {
   const bySlug = useMemo(() => new Map(places.map((p) => [p.slug, p])), [places]);
   const inState = places.filter((p) => p.state === g.state);
   const festivals = useMemo(() => activeEvents(events).filter((e) => e.state === g.state).slice(0, 4), [events, g.state]);
-  const canonical = `${window.location.origin}${stateGuidePath(g)}`;
+  const canonical = `${publicOrigin()}${stateGuidePath(g)}`;
   const bestMonths = bestMonthsLabel(g.season.months);
   const exploreHref = `/explore?state=${encodeURIComponent(g.state)}`;
   const hasGates = g.state === "Arunachal Pradesh" || g.state === "Nagaland";
   const communities = communitiesInState(g.state);
+  const helicopter = g.state === TAWANG_HELICOPTER.state;
 
   return (
     <>
@@ -275,6 +279,10 @@ function GuideView({ guide: g }: { guide: Guide }) {
             </p>
             <SourceList sources={g.road.sources ?? []} checkedOn={g.checkedOn} />
           </section>
+
+          {helicopter && (
+            <HelicopterCard intro="For when Sela is snowed in, or you can't spend two days on the road. You can also ride in and fly out." />
+          )}
         </div>
 
         <aside className="hidden space-y-6 lg:block" aria-label="On this page">
@@ -285,6 +293,7 @@ function GuideView({ guide: g }: { guide: Guide }) {
                 ["#permits", "Permits"],
                 ["#season", "When to go"],
                 ["#roads", "Road notes"],
+                ...(helicopter ? [[`#${TAWANG_HELICOPTER.id}`, "Helicopter to Tawang"]] : []),
                 ["#must-see", "Must-sees"],
                 ...(festivals.length > 0 ? [["#festivals", "Festivals"]] : []),
               ].map(([href, label]) => (

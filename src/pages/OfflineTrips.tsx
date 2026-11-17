@@ -3,7 +3,7 @@
  * Reads only from IndexedDB, and the page is precached by the service worker,
  * so it works with zero signal.
  */
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -25,9 +25,14 @@ import {
 } from "lucide-react";
 import Header from "@/components/Header";
 import SEO from "@/components/SEO";
+import { useOnline } from "@/hooks/useOnline";
 import { deletePack, getPack, listPacks } from "@/lib/offline/store";
+import { useQueryClient } from "@tanstack/react-query";
+import SaveMapButton from "@/components/road/SaveMapButton";
+import { mbText, offlineMapKeys, useDeleteMap, useSavedMaps } from "@/hooks/useOfflineMap";
 import type { OfflinePack, OfflinePackSummary, PackAlert, PackStop } from "@/lib/offline/pack";
 import { downloadGpx, gpxFilename } from "@/lib/route-intel/gpx";
+import { SectionLoader } from "@/components/ui/spinner";
 
 const INK = "hsl(var(--foreground))";
 const MUTED = "hsl(var(--muted-foreground))";
@@ -39,17 +44,6 @@ const fmtKm = (km: number) => `${Math.round(km).toLocaleString("en-IN")} km`;
 const fmtSaved = (iso: string) =>
   new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 const telDigits = (p: string) => p.replace(/[^0-9+]/g, "");
-
-/* ─── Online status ─── */
-const subscribeOnline = (cb: () => void) => {
-  window.addEventListener("online", cb);
-  window.addEventListener("offline", cb);
-  return () => {
-    window.removeEventListener("online", cb);
-    window.removeEventListener("offline", cb);
-  };
-};
-const useOnline = () => useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true);
 
 /* ─── Route sketch (drawn from the saved geometry; no map tiles needed) ─── */
 function RouteSketch({ sketch, stops }: { sketch: OfflinePack["sketch"]; stops: PackStop[] }) {
@@ -138,14 +132,15 @@ function PackView({ pack, onDelete }: { pack: OfflinePack; onDelete: () => void 
       </div>
 
       <RouteSketch sketch={pack.sketch} stops={pack.stops} />
+      <SaveMapButton owner={pack.id} line={pack.sketch} />
 
       <Section title="Stops" icon={Navigation}>
         <ol className="rounded-xl bg-card text-sm" style={{ border: `1px solid ${FAINT}` }}>
           {pack.stops.map((s, i) => (
             <li key={i} className="flex items-center gap-2 px-3 py-2" style={{ borderTop: i ? `1px solid ${FAINT}` : undefined }}>
-              {s.kind === "night_halt" ? <Moon className="h-3.5 w-3.5 shrink-0" style={{ color: AMBER }} /> : <span className="w-3.5 text-center text-[10px] font-mono" style={{ color: MUTED }}>{i + 1}</span>}
+              {s.kind === "night_halt" ? <Moon className="h-3.5 w-3.5 shrink-0" style={{ color: AMBER }} /> : <span className="w-3.5 text-center text-[11px] font-mono" style={{ color: MUTED }}>{i + 1}</span>}
               <span style={{ color: INK }}>{s.name}</span>
-              <span className="ml-auto text-[10px] font-mono tabular-nums" style={{ color: MUTED }}>
+              <span className="ml-auto text-[11px] font-mono tabular-nums" style={{ color: MUTED }}>
                 {s.lat.toFixed(4)}, {s.lng.toFixed(4)}
               </span>
             </li>
@@ -175,7 +170,7 @@ function PackView({ pack, onDelete }: { pack: OfflinePack; onDelete: () => void 
         <Section title="Day plan" icon={Sunset}>
           <table className="w-full text-xs bg-card rounded-xl overflow-hidden" style={{ border: `1px solid ${FAINT}` }}>
             <thead>
-              <tr className="text-[10px] uppercase tracking-wider" style={{ color: MUTED }}>
+              <tr className="text-[11px] uppercase tracking-wider" style={{ color: MUTED }}>
                 <th className="text-left font-medium px-3 py-2">Day</th>
                 <th className="text-right font-medium px-2 py-2">Drive</th>
                 <th className="text-right font-medium px-2 py-2">Sleep at</th>
@@ -187,7 +182,7 @@ function PackView({ pack, onDelete }: { pack: OfflinePack; onDelete: () => void 
                 <tr key={d.day} style={{ borderTop: `1px solid ${FAINT}`, color: d.flagged ? "hsl(var(--danger))" : INK }}>
                   <td className="px-3 py-2">
                     Day {d.day}
-                    <div className="text-[10px]" style={{ color: MUTED }}>km {d.fromKm}–{d.toKm}</div>
+                    <div className="text-[11px]" style={{ color: MUTED }}>km {d.fromKm}–{d.toKm}</div>
                   </td>
                   <td className="text-right px-2 py-2">{fmtDur(d.driveMin)}</td>
                   <td className="text-right px-2 py-2">{d.sleepElevM.toLocaleString("en-IN")} m</td>
@@ -273,7 +268,36 @@ function PackView({ pack, onDelete }: { pack: OfflinePack; onDelete: () => void 
   );
 }
 
+/** Maps saved for group rides (P11.4) aren't tied to a trip here, so they get one line to clear them. */
+function RideMaps() {
+  const maps = useSavedMaps();
+  const del = useDeleteMap();
+  const rides = (maps.data ?? []).filter((m) => m.id.startsWith("ride:"));
+  if (rides.length === 0) return null;
+  const bytes = rides.reduce((a, m) => a + m.bytes, 0);
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-xl bg-card p-4 text-sm" style={{ border: `1px solid ${FAINT}` }}>
+      <p style={{ color: MUTED }}>
+        Maps saved for {rides.length} group ride{rides.length === 1 ? "" : "s"} ({mbText(bytes)})
+      </p>
+      <button
+        type="button"
+        disabled={del.isPending}
+        onClick={async () => {
+          if (!window.confirm("Remove the maps saved for group rides from this device?")) return;
+          for (const m of rides) await del.mutateAsync(m.id);
+        }}
+        className="shrink-0 inline-flex items-center gap-1.5 text-sm font-medium min-h-11 px-2"
+        style={{ color: "hsl(var(--danger))" }}
+      >
+        {del.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />} Remove
+      </button>
+    </div>
+  );
+}
+
 const OfflineTrips = () => {
+  const qc = useQueryClient();
   const online = useOnline();
   const [params, setParams] = useSearchParams();
   const openId = params.get("pack");
@@ -300,13 +324,14 @@ const OfflineTrips = () => {
   const remove = async (id: string) => {
     if (!window.confirm("Remove this trip from this device?")) return;
     await deletePack(id);
+    void qc.invalidateQueries({ queryKey: offlineMapKeys.all });
     setParams({});
     refresh();
   };
 
   return (
     <div className="min-h-screen" style={{ background: "hsl(var(--background))" }}>
-      <SEO title="Offline trips — TripWeave" description="Trips saved to this device for use without signal." />
+      <SEO title="Offline trips — Ridgeloom" description="Trips saved to this device for use without signal." />
       <Header />
       <div className="mx-auto max-w-2xl px-4 pt-24 pb-10 space-y-5">
         <div className="flex items-center justify-between gap-3">
@@ -331,12 +356,12 @@ const OfflineTrips = () => {
           pack ? (
             <PackView pack={pack} onDelete={() => remove(pack.id)} />
           ) : packs === null ? (
-            <Loader2 className="h-5 w-5 animate-spin mx-auto" style={{ color: MUTED }} />
+            <SectionLoader label="Loading saved trips…" />
           ) : (
             <p className="text-sm" style={{ color: MUTED }}>This trip isn't saved on this device.</p>
           )
         ) : packs === null ? (
-          <Loader2 className="h-5 w-5 animate-spin mx-auto" style={{ color: MUTED }} />
+          <SectionLoader label="Loading saved trips…" />
         ) : packs.length === 0 ? (
           <div className="text-center py-14 space-y-3">
             <WifiOff className="h-8 w-8 mx-auto" style={{ color: "hsl(var(--muted-foreground))" }} />
@@ -345,7 +370,7 @@ const OfflineTrips = () => {
               Plan a route, then tap <strong>Save offline</strong> in Route intelligence. The route, day plan, warnings and
               contacts will be here even with no signal.
             </p>
-            <Link to="/plan" className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium" style={{ background: INK, color: "hsl(var(--paper))" }}>
+            <Link to="/plan" className="inline-flex min-h-10 items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium" style={{ background: INK, color: "hsl(var(--paper))" }}>
               Plan a trip
             </Link>
           </div>
@@ -368,6 +393,7 @@ const OfflineTrips = () => {
             ))}
           </ul>
         )}
+        {!openId && <RideMaps />}
       </div>
     </div>
   );

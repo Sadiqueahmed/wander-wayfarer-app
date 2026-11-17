@@ -1,4 +1,4 @@
-# TripWeave — Task List
+# Ridgeloom — Task List
 
 > Ordered tasks for the [Master Plan](docs/MASTERPLAN.md). **One task at a time:** branch → PR → CI green → report → stop.
 > Each task ends with `npm run typecheck && npm run lint && npm test && npm run build`, a check of the affected pages at desktop width and 375px, and no fake data anywhere.
@@ -8,7 +8,9 @@
 **Milestones:**
 - **M1 Honest Beta:** after Phase 4
 - **M2 Public Launch:** after Phases 8 + 10
-- **M3 Play Store:** after Phase 11
+- **M3 Play Store:** after Phase 11, plus P10.1 (Play needs the privacy policy)
+
+**Order (changed 2026-11-09):** Phase 7 → **Phase 11 (Android riding app)** → Phases 8, 9, 10. Phase 11 keeps its IDs (code comments refer to P11.2) but is built straight after Phase 7, because the riding features only work properly in the app.
 
 ---
 
@@ -77,7 +79,7 @@
   - ⌘K / Ctrl+K search finds real places (destinations table) and sections. The notifications bell reads the existing `notifications` table live; the full centre and deep links are P6.3.
   - Footer contrast fixed (axe-clean on `/road`). Assistant help content updated to the new routes (re-run `kb-ingest`).
 - [x] **P2.4 Consistency pass.** Done 2026-11-07 (one PR, four commits).
-  - **A, brand & structure:** TripWeave app icons (192, 512, maskable, Apple, favicon), absolute OG/Twitter image URLs, paper/espresso theme colours, README rebranded (and its broken links fixed). Splash loader removed. Pages no longer nest a second `<main>`.
+  - **A, brand & structure:** Ridgeloom app icons (192, 512, maskable, Apple, favicon), absolute OG/Twitter image URLs, paper/espresso theme colours, README rebranded (and its broken links fixed). Splash loader removed. Pages no longer nest a second `<main>`.
   - **B, icons & words:** on-screen emoji → Lucide (map markers via `src/lib/map/markerIcon.ts`, reactions, feelings, tags, weather, pit stops, export preview, toasts). Jargon → plain labels (My trips, Documents & permits, Trip planner, Feed, Share a tip, Verified local guide). The ILP draft prints `[x]` (the PDF filter had blanked its check marks). Road Watch credits Mapbox (the P7.2 label fix).
   - **C, colours:** a codemod moved ~1,300 hardcoded colours (hex/rgb/hsl classes and inline styles) onto tokens. New `brand` token and an earth-tone categorical palette (`src/lib/palette.ts`) for map paint, pins, state colours, presence and stamps. Mapbox popups follow the theme. PDF/Word exports keep fixed print colours.
   - **D, dark mode on:** `DARK_MODE_ENABLED`, Light/Dark/Match-device menu in the header and the mobile menu, no-flash script in `index.html`. The footer stays espresso, and solid fills use `*-foreground` text.
@@ -151,7 +153,7 @@
   - `/explore/state/:slug` (for example `/explore/state/arunachal-pradesh`), one page per state:
     - permits for Indian and foreign visitors, the official "apply" link, sources and the date we last checked them;
     - a month-by-month season strip (best / possible / hard going, with this month marked), road notes and the way in;
-    - must-sees linked to their place pages (ones not on TripWeave yet offer "Add it"), the state's upcoming festivals and links to the other states;
+    - must-sees linked to their place pages (ones not on Ridgeloom yet offer "Add it"), the state's upcoming festivals and links to the other states;
     - Manipur shows the UK Foreign Office advisory at the top.
   - Content lives in `src/data/stateGuides.ts`. It's written from official portals where they exist (Arunachal eILP, Nagaland ILP fees, Manipur ILP, Mizoram district pages, e-FRRO), with news sources only where no official page says it (PAP reimposed Dec 2024, Meghalaya's 2025 guest registration and self-drive ban, Sikkim's permit changes). Where official pages disagree or give no figure (Manipur and Mizoram fees), the guide says so rather than pick one. No migration.
   - Links in: Explore (choosing a state shows its guide card), the state name on every place page, Permits ("Permits by state"), festival pages ("permits" now goes to that state's guide), the footer ("Permits by state") and ⌘K search (state names).
@@ -169,6 +171,32 @@
   - Assistant help has a "Tribes and cultures" article (redeploy and re-run `kb-ingest`).
   - Tests: community data (sourced, valid states, phrases carry a source) and the lookups.
   - Follow-ups: community-run homestays and experiences on each page arrive with P5; next communities (the masterplan lists Ao, Monpa, Mishing) are best written with a community reviewer. `useTripPrefill`'s `?festival=` branch has no caller now that the map is gone; tidy it in P4.5.
+
+- [x] **P3.7 Getting there by air: the Tawang helicopter.** Agreed 2026-11-10.
+  - **What it is:** information only; we don't sell or book. Helicopter Guwahati (LGBI) ↔ Tawang (55–60 min) and Naharlagun ↔ Tawang, from the Tawang district's official page ([tawang.nic.in/tourism/how-to-reach](https://tawang.nic.in/tourism/how-to-reach/), updated 27.08.2026).
+  - **What to show:** the booking desks, Guwahati +91 9085738939 and Tawang +91 9402217755 (Naharlagun: the counter at the helipad, no number), with the source link and "checked" date. Also the official caveats: it runs on designated days only and strictly in clear weather.
+  - **No fares, days, operator or baggage rules** until someone confirms them by phone. They aren't on the official page. Any extra number needs a source and a checked date.
+  - **Where:**
+    - the Tawang place page;
+    - the Arunachal state guide;
+    - the planner, when a trip includes Tawang ("Short on time, or Sela closed? There's a helicopter").
+  - **Data:** one module (`src/data/airServices.ts`) with the source URL and checked date.
+  - **Why:** for riders and families when Sela is snowed in or blocked, for anyone who can't do 12–16 h of road, and for flying out after riding in.
+  - **Done 2026-11-16.**
+    - **Data:** `src/data/airServices.ts`. The routes, the two desk numbers, the Naharlagun counter and the caveats were re-read from the official page that day (still "Last Updated 27.08.2026"). It has no fares, days or operator, and a test fails if a ₹ price is added.
+    - **One card everywhere:** `HelicopterCard` shows the routes, tap-to-call desks, the caveats, "Ridgeloom doesn't book flights" and the source with both dates.
+    - **Where it shows:**
+      - Place pages in Tawang district: Tawang Monastery, Jung Falls and Zemithang (the place's location says Tawang).
+      - The Arunachal guide, after Road notes, with a link under "On this page".
+      - The planner's Route tab when any stop is within 22 km of Tawang town. That includes Zemithang but not Sela Pass (26 km), which riders cross anyway.
+    - **Checked:** 384 and 1280 px. On phones every link is 40 px, there's no sideways scroll and no errors. The card isn't shown for Guwahati → Shillong or on Dirang. The app on the A55 shows it on the place page and the guide, with no errors.
+    - **Copy:** the place page says the road from Guwahati is "two riding days for most people". The "12–16 h" figure above has no source, so it isn't used.
+
+- [x] **Explore layout pass (phones, website and app).** Done 2026-11-15, the same treatment as Stays (P5.8 part 1).
+  - Compact header with a one-line summary.
+  - One chip row: a **Filters** sheet (type of place, a month grid with this month marked, rider-friendly roads, "Show N places") followed by the state chips, with zero counts hidden.
+  - A floating **Map/List** button (`MapListPill`, now shared with Stays).
+  - "Add a place" and "Festival calendar" moved to a card after the list. On desktop they're two matching buttons, and the selects stay inline.
 
 ## Phase 4 — Plan
 - [x] **P4.1 `/plan` with 3 tabs** (Route · Days · Budget) and the side panels moved into one "Trip tools" sheet. Split `PlanTrip.tsx`, `ExportDialog.tsx` and `RouteIntelPanel.tsx`. Done 2026-11-08.
@@ -259,7 +287,89 @@
   - Tests: slugs match the DB check, parsing, summary text, fingerprint, copy link and waypoints, meta injection against the real index.html (escaping, one tag each, site image kept when none), route projection. Edge function: Deno type-check, plus a run with a mocked context (real slug rewritten; unknown, bad and empty slugs untouched).
   - Checked in a browser at 1280 and 375 with a test session and mocked Supabase: share on (one upload, link), reopen (no re-upload unless the trip changed), owner and stranger views, no dates, budget or costs on the page, copy (stops, 4 days, no ₹0), share off ("isn't shared"), bad copy link (toast). No page errors, no sideways scroll.
   - **Follow-ups:** the "Trips with published diary entries are viewable" policy still exposes whole trip rows (fix with P6.6 Stories). Seen live 2026-11-08: the WhatsApp card shows the trip's route image (needed an owner SELECT policy on `trip-share`, PR #31).
+- [ ] **Google sign-in should name Ridgeloom, not the Supabase project.** Parked 2026-11-10; code is ready in PR #59 (draft).
+  - **The problem:** Google's consent screen says "Sign in to kdzydvomvwttkegnpyhb.supabase.co", which looks like phishing to new riders. It isn't a leak: the project address and anon key are public by design, and RLS guards the data.
+  - **The fix in #59:** Google's own sign-in button plus `signInWithIdToken`, falling back to the redirect flow.
+  - **To finish:**
+    1. Add the JavaScript origins to the web OAuth client.
+    2. Set `VITE_GOOGLE_CLIENT_ID` in Netlify.
+    3. Set up branding (name, logo, privacy and terms from P10.1, the authorised domain verified in Search Console) and submit brand verification.
+  - Native Google sign-in in the app can reuse it.
+- [x] **Planner: one riding time everywhere.** Done 2026-11-15 (the owner saw "10h 16m" in the route message and "15h 24m" in the trip summary for the same trip).
+  - **Cause:** the summary, overview, route options and stats added the 1.5× hill buffer to Mapbox's car time. The "Route calculated" message, the route card, the Days times and the export showed the raw time.
+  - **Fix:** one rule in `lib/planner/ridingTime.ts`: which routes are hill routes, the 1.5× factor, and the "Xh Ym" format. Every one of those places uses it.
+    - The message now reads "363 km · about 15h 47m riding (hill roads)".
+    - The format rounds to the minute (it could say "10h 60m" before).
+    - The Hours tile rounds to the nearest hour.
+  - The AI itinerary still gets Mapbox's time plus the hill flag, as before.
+  - Checked in a browser (Guwahati → Kigwema): the message, route card and summary all say 15h 47m, and the 2 days show 7h 54m each. Tested.
+- [x] **Planner: "Pick on map" works, and "My location" for the start.** Done 2026-11-16 (the owner: the map picker "till today don't work properly"; and asked for starting from the rider's current location).
+  - **Why the picker's map was blank (two causes):**
+    - It built the map the moment the dialog opened, before the dialog had added the map's box to the page. It now waits for the box (`MapPickerModal.tsx`, a callback ref).
+    - The box had no height. Mapbox's stylesheet forces `.mapboxgl-map { position: relative }`, which beat our classes. An inline style now keeps it filling the area.
+  - **"My location":**
+    - A crosshair button on the start row.
+    - A "My location" button in the picker.
+    - Both use the existing `locate()`, through the phone's own GPS in the app and the browser on the website.
+    - When it fails, the message says why and what to do: location blocked (allow it in settings), the phone's location off, or no GPS fix in time (`locateOrWhy`, `locateErrorMessage`, tested).
+  - **Also in the picker:**
+    - The title names what you're picking ("Pick your start / destination / a stop"), and it opens on that stop's current place.
+    - "Go" on typed coordinates now drops a pin. It used to only move the map.
+    - "Finding the place…" shows while the tap is named.
+    - "Selected Destination" now reads "Selected".
+    - On phones the coordinate boxes are 40 px with 16 px text.
+    - The "My location" button sits clear of the Mapbox logo.
+    - On touch screens the picker no longer opens with the keyboard up over the map.
+  - **Checked:**
+    - Browser at 384 and 1280 px: the map draws, and a tap names the place.
+    - Both "My location" buttons set the start (mocked to Guwahati).
+    - With location blocked, the message shows.
+    - App on the A55: the map draws (real screen capture), a tap names the place, the keyboard stays down, and there are no errors. "My location" wasn't pressed on the owner's phone.
+- [x] **Planner: a ride profile, not just a height line** (step 1 of the visuals the owner asked for on 2026-11-16; step 2 is the Tawang helicopter picture). Done 2026-11-16.
+  - **On the curve:** named passes, towns and your own stops (Sela Pass, Bomdila, Dirang…), with dots. Passes get labels first, then your stops, then towns. A label is dropped only when it would overlap another at the same height. A pass next to the highest point sits above "max 3,823 m", so the height isn't read as the pass's own.
+  - **Lane under the chart:** ILP check gates as "ILP" tags, and stretches with no fuel as a shaded band (the same gaps the Fuel & cash check finds), with a line in words below for phones, where there's no hover. Hovering also names the landmark, gate or dry stretch.
+  - **Honest heights:** every height comes from the route's terrain data, never from the gazetteer's rounded altitudes.
+  - **Gates:** road gates only. Dimapur's railway station and airport counters are left out, gates within 5 km of each other count as one, and names are shortened ("Khatkhati Gate").
+  - **Code:** `lib/route-intel/landmarks.ts` (14 tests) and `ElevationProfile.tsx` (a `marks` prop; without it the chart is unchanged).
+  - **Checked:** Guwahati → Tawang shows the Bhalukpong gate, Bomdila, Sela Pass and 84 km with no fuel from km 385. Dimapur → Kohima shows 3 gates. Guwahati → Shillong is unchanged. 384 and 1280 px, with no errors and no sideways scroll. **App on the A55:** the same Tawang profile, with no errors. Found there: "max 3,823 m" ran over the "D3" day marker. A day marker under the peak label now drops to the bottom of the chart.
+  - **Noticed, not fixed:** Mapbox's route may use the Sela Tunnel, while the terrain data reads the ground above it. So the highest point can sit near the pass rather than on the tunnel's real height. This is unchanged from before.
+- [x] **Beta feedback button (M1 prep).** Done 2026-11-17. Before this, beta riders had no way to tell us anything from inside the website or app.
+  - **Where:** "Send feedback" in the app's More sheet, the website's phone menu and the footer. It opens `/feedback?from=<the page you were on>`.
+  - **The form:** what it's about (something's broken, an idea, wrong info, something else) and a message (up to 2,000 characters).
+  - **Sent along automatically:** the page (path only, never the query string), website or app, the build and the screen width. Never location.
+  - **Signed in:** saved to the new `feedback` table (`20261129120000_feedback.sql`, applied). Only the sender and admins can read it; 20 a day each at most.
+  - **Signed out:** the same message, with the same details, opens as an email to the contact address, so strangers can't fill the table.
+  - **Admin:** a Feedback tab in `/admin` with a count of open ones, the sender, a link to the page, "Mark handled" or "Reopen", and "Message rider".
+  - **Checked:**
+    - Typecheck, lint (0 errors), 583 tests (8 new in `feedback.test.ts`).
+    - Signed out, the table refuses reading and writing.
+    - Browser at 384 and 1280 px: signed out shows "Open as email"; signed in, an empty message is stopped, and the right row is sent, then "Thank you" shows. The admin tab lists it with the badge. No errors, no sideways scroll.
+    - App on the A55: More sheet → Send feedback opens the page with "from" set.
+  - **Not checked:** a real signed-in send to the live table (it would post under the owner's account), and the email hand-off inside the app.
+- [x] **Spend caps and usage alerts (M1 prep, step 4).** Done 2026-11-17. Before this, each rider had a daily limit, but nothing limited the total: more riders, or faked guest IPs, meant a bigger bill.
+  - **Site-wide daily cap** for each paid function, checked in `_shared/guard.ts` after the rider's own limit. The caps live in `_shared/spendCaps.ts`:
+    - Mapbox: geocoding 2,500; suggestions 600; nearby 200; routes 1,500; traffic 1,000. Over 30 days, these stay under the free tiers.
+    - Gemini: itinerary 150; copilot and chat 300 each; budget and suggestions 100 each; translate 300.
+    - At the cap, the function answers "paused until 05:30 IST". SOS and the other free functions have no cap.
+    - Counted in `api_global_usage` (`20261130120000_api_global_caps.sql`). If the count can't be read, the call is refused.
+  - **Changing a cap:** the `GLOBAL_DAILY_CAPS` secret (JSON) changes caps without a deploy. `0` is an emergency off switch.
+  - **Alerts:** one Sentry event at 80% and one at the cap, as a new issue each day, so Sentry emails the owner.
+  - **Admin:** a **Usage** tab shows today against each cap and the last 7 days (`admin_api_usage()`, admins only).
+  - **Owner's steps at Google, Mapbox and Supabase:** `docs/spend-caps.md`. These cover a Gemini budget and a daily quota, Mapbox token URL restrictions, and the Supabase spend cap.
+  - **Checked:**
+    - Typecheck, lint, 587 tests (12 new).
+    - The real guard under Deno, against a fake database and Sentry: with a cap of 5, calls 1–5 pass and 6–7 get 429 `global_cap`. Exactly one warning at 4 and one at 5. A cap of 0 refuses without counting, and SOS isn't counted.
+    - The Usage tab in a browser at 384 and 1280 px, with mocked data: no errors, no sideways scroll.
+  - **Not checked:** against the live database (the migration needs applying before the functions deploy), or a real Sentry email.
 - [ ] **→ M1 Honest Beta:** invite 20–50 real riders and hosts and collect feedback.
+  - **Order to get there (decided 2026-11-17):**
+    1. Merge the open PRs (#90–#97).
+    2. Seed the real stays (P5.7).
+    3. Finish Google sign-in (#59, the owner's console steps).
+    4. ~~Spend caps and usage alerts on Mapbox, the AI itinerary and Supabase, so growth can't bring a surprise bill.~~ Done in code 2026-11-17; the owner's provider steps are in `docs/spend-caps.md`.
+    5. The closed beta itself, on the web and on the Play closed testing track (invite-only, no public launch).
+    6. Fix what the beta riders and hosts tell us.
+    7. M2 Public Launch, then Phase 9 only once its success numbers are met.
 
 ## Phase 5 — Stays & Local
 - [x] **P5.1 Listing types on `stays`:** homestay, camp, guesthouse, bike rental, car/taxi, guide, experience. Migrate the rental and pilot data. Done 2026-11-08.
@@ -299,7 +409,7 @@
   - Tests: photo URLs and cover, resize maths, reorder, stats, contact-change rules, form validation and the update for stays and rentals. Checked in a browser at 1280 and 375 (new host, host with a listing, admin): claim search and dialog, `?claim=` link, list-your-place form, dashboard stats, edit and save (live listing's new number held for review), photo upload, enquiries, the public page as host and as a stranger, a non-owner opening the edit page, admin approving a claim and a number.
   - Follow-ups: hosts can't yet mark an enquiry as replied/booked; views aren't bot-filtered (one per browser session); old `image_url`-only listings keep that photo until the host adds their own.
 - [x] **P5.5 Verified Host flow** and badge. Done 2026-11-09.
-  - **What the badge means:** the listing's "Verified" means the team reviewed the listing; "Verified host" means the team checked who runs it. Every host already passed the P5.4 phone check; for the badge an admin video-calls the listing's number and sees a government photo ID (required), plus a homestay/business registration or an in-person visit where there is one. **No documents are stored** (no ID scans to leak; DPDP); only which checks were done and when (`stays.host_verified_at`, `stays.host_checks`). Shown to travellers as "ID and registration checked by TripWeave, Nov 2026".
+  - **What the badge means:** the listing's "Verified" means the team reviewed the listing; "Verified host" means the team checked who runs it. Every host already passed the P5.4 phone check; for the badge an admin video-calls the listing's number and sees a government photo ID (required), plus a homestay/business registration or an in-person visit where there is one. **No documents are stored** (no ID scans to leak; DPDP); only which checks were done and when (`stays.host_verified_at`, `stays.host_checks`). Shown to travellers as "ID and registration checked by Ridgeloom, Nov 2026".
   - **Flow:** the host asks from `/host` ("Get verified" on a live listing, with a best-time-to-call note) → `host_verification_requests` → admin approves with the checks (`review_host_verification`; ID required, requester must still own the listing) or rejects with a reason the host sees → the host is notified and can ask again. Admin can **revoke** from the Live list with a reason (`revoke_host_verification`); the request log keeps who decided and why (the admin's id never sits on the public listing). A new owner, or the owner's account being deleted, clears the badge (trigger). Hosts can't set the badge themselves (guard trigger and insert policy).
   - **Where it shows:** listing page header plus a "Verified host." line by the facts, the host block on stay cards, the host dashboard and edit page. Dashboard cards show where each listing stands: eligible, requested, verified, or rejected/revoked with the reason.
   - **Enquiry status (P5.4 follow-up):** hosts mark each enquiry New / Replied / Booked / Didn't work out on the edit page (`set_enquiry_status`, own listings only; `enquiries.status` now has a check constraint). The header counts the ones still new.
@@ -318,49 +428,707 @@
 - [ ] **P5.7 Seed the real stays list** (you provide it) as verified.
   - **Template (2026-11-09):** only name, type, place and a phone number are needed, plus one call to the number ("still open, OK to be listed free?"). Host name and price are optional; the listing says "Ask the host" without a price.
   - **Admin editing:** admins open any listing from the admin page (Edit) in the same editor hosts use, so missing details (host name, price, photos, pin) can be added later. Admin changes, numbers included, go live on save. Migration `20261109220000_admin_listing_photos.sql` lets admins upload and remove listing photos. Applied to production 2026-11-09.
+    - **Finished 2026-11-17 (PR #39, brought up to date with `main`):**
+      - An admin save marks the stay (`stays.admin_edited_at`), and the sheet importer skips marked stays, as it skips host-claimed ones, so a fix made in `/admin` isn't undone by the next import. The editor says so.
+      - Storage gets a read rule for listing photos (the listing's host and admins). Without it, removing a photo left the file in the bucket, for hosts too.
+      - The admin photo rules are recreated safely, in case the first migration never ran. Migration `20261130130000_admin_listing_edits.sql`.
+      - Checked: typecheck, lint, 597 tests. In a browser at 384 and 1280 px with mocked data: Admin → Stays → Edit opens the admin editor. Changing the phone sends it live at once (nothing left waiting) and sets the mark. Enquiries and reviews are hidden. No errors, no sideways scroll.
+      - Not checked: a real admin save or photo upload on the live site.
+  - **Batch T, Tawang's official list** (agreed 2026-11-10; source: [tawang.nic.in/tourism/accommodation](https://tawang.nic.in/tourism/accommodation/), updated 08.10.2026).
+    - **What we take:** the **23 registered homestays and 5 guest houses** only. The 51 hotels stay out (homestays, guesthouses and camps only). The 8 government lodges become a short "cheap fallback" note for riders (booked through offices), not listings.
+    - **How:** copied once into a review sheet with the source credited; no crawler. The user approves the sheet before any write. Then one data migration + PR, as for other batches.
+    - **Flags for the sheet:**
+      - shared numbers (9402661290 for three homestays, and 8258965594 for both Kitpi and Earth Link);
+      - near-duplicates (Ana Sonam Tsomu / Sonam Tsomu, same number);
+      - village-only locations, so pins are approximate and labelled so (Shyo, Lebrang, Mandrelling, Zemithang villages);
+      - overlap with Batch 1's Arunachal rows.
+    - **Rule change (agreed):** being on the district's **official registered list** counts in place of "Called and OK? = Yes". Each listing says "From Tawang district's official list (updated 08.10.2026)". Hosts can claim it or ask for removal (`/host?claim=`), and an admin can still call later.
+  - **Batch T is live** (done 2026-11-15, approved by the owner the same day). Until then `/stays` was empty on the website and in the app: the live table held only the 19 Guwahati rentals.
+    - **What went live:** 27 listings, 22 homestays and 5 guest houses in Tawang district.
+      - Left out: T-15, which duplicates T-22.
+      - Kept as on the official list: shared and landline numbers.
+      - Source line on each listing: "on Tawang district's official accommodation list (tawang.nic.in, updated 08.10.2026)".
+      - All are `verified`, with no owner, so hosts can claim them.
+      - No map pins, photos or prices yet. Cards show "Ask host", and the listings show as "not on the map yet".
+    - **Contact:** WhatsApp on the 24 that have a mobile number. T-07, T-09 and T-13 are landline-only, and their description says the number may be out of date.
+    - **Migration** `20261122120000_stays_batch_t_tawang.sql` was generated from the approved sheet (fixed ids, safe to rerun) and applied to production. The public API returns 27 verified stays. A test checks the file: 27 unique ids, no T-15, no hotels, valid numbers, WhatsApp only on mobiles.
+    - **Found: facts nobody reported showed as "no".** `has_bike_parking`, `has_hot_water` and `has_fireplace` defaulted to false, so every Tawang stay showed those three crossed out.
+      - Migration `20261122130000_stays_amenities_unknown.sql` lets them be NULL, meaning not reported, and sets that on Batch T.
+      - Cards, Home's featured stays and the map popup now show only reported facts.
+      - The listing page adds "Not reported yet: … Ask the host."
+      - The amenity filters never match an unreported fact. The host form treats unreported as unticked.
+      - Tested.
+      - **Waiting for the owner to apply it** (the auto-mode check blocked the production write).
+    - Checked: the website `/stays` at 1280px (27 stays, Arunachal 27 · Homestay 22 · Guesthouse 5, Call and WhatsApp). App: reinstalled on the Galaxy A55 with the same code.
+    - Still open in P5.7: Batch 1 (the owner is calling the places) and the government-lodge fallback note.
+  - **Sheet batch S1, live 2026-11-15:** the first 3 stays from the owner's sheet "Ridgeloom stay list": Cedar Homestay (Kigwema), Acheso Homestay (Acheso) and Namfang – Sangti Riverside Homestay (Sangti). 30 live stays now.
+    - **Importer:** `scripts/import-sheet-stays.mjs`, with its rules in `scripts/lib/sheetStays.mjs` (tested).
+      - It reads "lat, lng" or Google Maps links and keeps pins outside the Northeast off the map.
+      - Yes / No / Don't know becomes true / false / not reported.
+      - It needs a phone and "Called and OK = Yes".
+      - It upserts on a fixed id per name and never overwrites a listing a host has claimed. Rerun it as the sheet grows.
+    - **Namfang's pin was in Maharashtra** (20.69, 75.24), so it's listed without one until the owner re-copies it.
+    - **Fixed:** the listing header repeated the state when the address already named it ("…Nagaland 797006, Nagaland").
+  - **Sheet batch S2, live 2026-11-15:** importer rerun on the updated sheet (migration `20261125120000_stays_sheet_batch_s2.sql`, applied to production). 36 live stays now.
+    - New: Tsejor (Sangti), Zewa Cottage (Dirang), RI-CHEE and Lama's (Shergaon), The Wooden Haven and Dilang (Ziro). Namfang now has its corrected pin.
+    - **No pin yet:** Tsejor and Zewa. Their sheet location is 20.6901, 75.2397 (Maharashtra), the same wrong point Namfang had at first.
+    - **Not imported yet:** GTL Homestay (no phone; pin also wrong) and BIIRII ANE (no phone, not called).
+  - **Sheet batch S3, live 2026-11-15:** the owner corrected the pins (migration `20261127120000_stays_sheet_batch_s3.sql`, applied to production). 38 live stays now.
+    - Every stay from the sheet now has a Northeast pin, Tsejor and Zewa included. Only the 27 Tawang stays still have no pin.
+    - New: Red Berry Riverview Heritage Homestay and Lopon Homestay (Shergaon). Shergaon has 4 stays now.
+    - Still not imported: GTL Homestay (its pin is fixed, but there's no phone) and BIIRII ANE (no phone, not called).
+  - **Batch S4, 2026-11-16:** from the owner's sheet; applied with `20261128120000_stays_sheet_batch_s4.sql`. Live now: 41 verified stays (29 without a pin: the 27 in Tawang, plus Lanying and D Cloud Family).
+    - **New:** Kunphen Homestay (Morshing, with a pin), Lanying Riverview Homestay (Sangti) and D Cloud Family Homestay (Sohra, Meghalaya).
+    - **Pins:** all 11 earlier sheet stays got the owner's refined pins (moved 30–60 m).
+    - **Importer:** an empty location cell now keeps the live pin. Red Berry and Lopon were blank this time and kept theirs. Hotels and resorts are skipped with a reason: Koliabor Manor (resort) and Hotel Ningtop (Bhutan).
+    - **Still waiting on the owner:** a phone number and a call for GTL, BIIRII ANE, Khandak, Gongkhar la, La kora, East Haven, D Cloud Homestay and Chill Hillside Escape.
+    - **Photos:** the 2 in the Drive folder came from Google Maps (owner confirmed), so they aren't published. They were used only for a private preview on the owner's Desktop. Real photos need to be the owner's own or sent by the host, about 1,600 px.
+  - **Stay photos, batch 1, 2026-11-16:** Kunphen Homestay has 2 photos the host sent (night shots of the courtyard, 1280 px). They were re-encoded (EXIF stripped), uploaded to `listing-photos/<id>/`, and set with `20261128130000_stay_photos_kunphen.sql`. Its "3.jpg" is the old Google Maps image and was left out. The owner says every photo from now on is host-sent. **Process:** one Drive subfolder per stay in "Ridgeloom stay photos", linked in the sheet's photo column; I check each photo isn't a known Google Maps one before uploading.
 - [ ] **P5.8 Stays visual pass:** a photo-led look of its own instead of Explore's (large photo cards, rows such as "Bamboo huts" / "By the river", the map behind a floating Map button). Do it with the real seeded stays and photos from P5.7, not mock data.
+  - **Part 1, layout: done 2026-11-15** (from the owner's phone screenshot). The first screen was all controls: a half-screen header, three mismatched top actions, four rows of chips (with "0" options) and a List/Map switch under the assistant bubble. Website and app share the code; desktop keeps its layout.
+    - **Phones:**
+      - A compact header (`PageHeader` `compact`): a one-line summary; in the app the title is only in the app bar.
+      - A **Stays | Bikes & cars** switch: `?show=rentals`, and old `#transport` links still work. Rentals are their own view now, instead of a section further down.
+      - The search box, then **one chip row**: a **Filters** button (a bottom sheet with Kind and "Must have", and "Show N stays") followed by the state chips.
+      - A floating **Map/List** button.
+    - **Everywhere:**
+      - No chip leads to an empty list: zero-count states and kinds are hidden (`hideEmpty` in `FilterBar`, `nonEmptyOptions`, tested).
+      - The host actions moved to a "For hosts" card at the end of the list ("Run a homestay?", "Know one we're missing?"). On desktop they're two matching buttons.
+      - No-photo cards are a short 3:1 band in the page's own colours instead of a tall black tile (`CardMedia`). Explore and other cards get this too.
+    - **Found and fixed:** "Reconnecting… Restoring live updates" popped up over the header on every load, because the live-updates channel errors on its first connect. It now shows only when live updates that were working drop, at most once a minute. **Follow-up:** find out why the first connect errors (live updates may not start until the retry succeeds).
+    - Checked: the website at 1280px and at a phone width (headless Chrome, real data), and the app on the Galaxy A55.
+    - Part 2 (photos, rows like "Bamboo huts") still waits for real photos.
+  - **Rows per state: done 2026-11-15** (the owner's idea: the "All states" list would get very long as stays from every state come in).
+    - **What changed:** "All states" with no search or filters now shows one section per state, biggest first. Each has its count, a row of up to 6 stays that scrolls sideways, and "See all N", which opens that state's full list. Back returns to the rows.
+    - **Order:** stays with more details come first (photo, then pin, then price). The rest change order once a day, so every host gets a turn near the front and the page doesn't reshuffle on Back or refresh (`lib/listings/stayRows.ts`, tested).
+    - **The full list still shows** when a state, search, kind or "must have" is picked, and when someone pans or zooms the desktop map. "Show by state" goes back to the rows.
+    - **Cards drop the importer's default line**, "Details checked with the host by phone…"; the listing page keeps it. A test checks the importer still writes that same text.
+    - **Missing details (agreed):** a phone stays required. Price, facts and pins already fall back to "Ask host", "Not reported yet" and "not on the map yet".
+    - **Fixed on phones:** the page grid's one column grew to fit the row and pushed the page wider than the screen. It's pinned to the screen width now.
+    - Checked: the website at 1280 and 375 with the live data (Arunachal 35, Nagaland 1). See all, Back, search, dragging the map, Show by state; no sideways scroll, no page errors. The app wasn't reinstalled: the phone wasn't connected.
+  - **Save stays, and a map popup card: done 2026-11-15** (the owner's idea, from Google Maps' popup with Directions and Save).
+    - **Save:** a bookmark on every stay card (top-right of the photo; "Verified" moved beside the type), in the map popup, and on the listing page (stays only, not rentals).
+      - Signed in, the bookmark updates at once and rolls back if the server refuses. Signed out, it goes to sign-in and comes back.
+      - The person's saved stays are in `/me` → Saved ("Saved stays", the first 3) and in `/saved?tab=stays`. Plain `/saved` still opens posts.
+    - **Table `saved_items`** (migration `20261126120000_saved_items.sql`, applied to production). It has columns for user, kind (`stay` or `place`) and item id, with one row per item.
+      - Only the owner can read, add or remove a save. Signed-out users can't touch it; the live API answers "permission denied".
+      - Saves are removed when the account is deleted, and they're part of "Download my data".
+      - Tested on PGlite: 13 checks (own rows only, no saving as someone else, no duplicates, bad kind, anon, account deletion, safe to rerun).
+    - **Map popup** (`StayPopupCard`): photo band, type, name, place, price or "Ask host", Save, **Plan route** (the planner with the stay as destination, same link as the listing) and View. It's rendered by React into the Mapbox popup, so host-entered text is escaped.
+    - **Fixed:** the fixed header covered the `/saved` page title on phones.
+    - Checked in a browser with a mocked signed-in session: saving from a card (the card doesn't open), the popup and the listing; `/saved` tabs; `/me`; unsave; signed-out → sign-in; Plan route opens `/plan`; 375 px with no sideways scroll; no page errors.
+    - **App (Galaxy A55), 2026-11-15:** installed with #75–#77 and checked by driving the app's WebView.
+      - Correction: earlier notes said the phone wasn't connected. It was; plain `adb` isn't on the PATH (use `~/Library/Android/sdk/platform-tools/adb`).
+      - Works: the rows per state (a sideways swipe snaps one card and doesn't scroll the page); "See all" and then the Android back button returns to the rows; the map shows the new pins.
+      - **Found and fixed on the phone:** the pin popup opened off the map's left edge, and the floating List button covered "View". On phones and tablets, the stay's card now sits across the top of the map with a close button (as in map apps). A tap on empty map closes it. Desktop keeps the bubble beside the pin, now drawn before Mapbox places it so it picks the right side.
+      - **Found and fixed:** cards in a row stretched to the tallest one, so a long name (Zewa Cottage's) left a big gap in the others. Card titles are now at most 2 lines; the full name is on the listing.
+      - Plan route from the card opens the planner as "Trip to Shergaon…" with the stay as the end point.
+      - **Rechecked on the phone with the fixed build** (real taps):
+        - The top-of-map card fits, and nothing covers it.
+        - Plan route calculated "Trip to Kigwema, Nagaland" (355 km) from the phone's location.
+        - Android back returns to the Stays map.
+        - The gap in the rows is down to what 2-line names need.
+        - Save while signed out opens sign-in with the way back to /stays.
+      - Still not checked on the phone: saving while signed in (the app isn't signed in; it was checked on the website with a mocked session).
+      - **Seen, not fixed (separate tasks):**
+        - The planner showed two different times for the same route: "10h 16m" in the route toast and "15h 24m" in the trip summary.
+        - The sign-in screen still says "plan your perfect Indian adventure" under a globe icon.
+    - **Next (not started):** Save on Explore places and place pages (same table, `kind = 'place'`), and "your saved stays on this route" in the planner.
+
+- [x] **P5.9 Phone sizing across the app. Done 2026-11-16.** (the owner, 2026-11-16: "the cards look bigger… reconsider the sizes of every element… on all devices").
+  - **Rules:** `docs/sizing.md`.
+    - Devices: 320, 360, 384 (A55), 412, 430, 600, 768, 1024, 1280 and 1440 px.
+    - On phones: tappable things at least 40 px; text at least 11 px (inputs 16 px); card titles 17 px, at most 2 lines; sideways-row cards `min(15.5rem, 68vw)`.
+    - Desktop keeps its sizes.
+  - **Audit:** `scripts/audit-sizes.mjs` (Playwright). It covers 28 screens × 10 widths, signed out and with a mocked signed-in session. For each it records sideways scroll, small tap targets, tiny text, the space before the first card, card size and page errors, plus screenshots.
+  - [x] **Step 1, the kit and Stays: done 2026-11-16.**
+    - **Stay card on the A55:** 280×373 → 248×225 px.
+      - With no photo, a slim 48 px band holds the type, Verified and Save.
+      - Title 17 px. 2 feature chips, then "+N".
+      - The price and round 40 px Call/WhatsApp buttons share one row.
+    - **Explore card:** 352×411 → 352×377 px (a 2:1 photo on phones, tighter padding).
+    - **40 px on phones:** the website header (logo, SOS, Search, menu, bell), filter chips, the Stays/Bikes switch, the search clear button, Save, "See all", "Plan a trip", the footer links and the Saved tabs.
+    - **11 px minimum:** photo credits and card labels (were 10 px).
+    - Page titles 24 px and section titles 20 px on phones.
+    - **Whole audit, all phone widths:** small tap targets 2,760 → 981; text under 11 px 246 → 93; cards taller than half the screen 34 → 0. No sideways scroll and no page errors at any width. Desktop measurements are unchanged.
+    - **App on the Galaxy A55, 2026-11-16:** the stay card is 248×225; the price and the round Call/WhatsApp buttons share a row; both state rows show on the first screen. No page errors. The installed build also has the planner time fix (#78): "355 km · about 15h 11m riding" in the message and "15h 11m" in the summary.
+  - [x] **Step 2, Home: done 2026-11-16.**
+    - **Rows on phones:** new kit `ScrollRow` / `ScrollItem` (sideways rows on phones, the grid from `sm` up). Trip routes, places, festivals and stays use it.
+    - **Compact section headers:** `Section` `compactHeader` shows only the title and a 40 px "See all" link on phones; the eyebrow and description return from `sm`. Section spacing on phones went from 48 to 32 px.
+    - **Website hero:** a 36 px headline (was 48), less top space, a 16:9 photo, and "Browse places" / "Find a homestay" as 40 px buttons.
+    - **40 px:** empty-state buttons (kit-wide), panel links, "Plan a trip around this", the community buttons and the signed-in quick links. Greeting titles 24 px.
+    - **Festival cards:** the whole card opens the festival; "Plan a trip around this" sits above it.
+    - **Audit:** it now counts a link stretched over its card as the card's size.
+    - **Result at 320–600 px:** 0 small targets on Home (guest and signed-in), down from 5–8. The first card is about 400 px higher. Website Home is about 4,800 px tall (it was about 7,500). Tablet and desktop measurements are unchanged.
+  - [x] **Step 3, Plan: done 2026-11-16.** The planner on a 384 px phone is down from about 45 small targets (route loaded) to 0. Mapbox's attribution and logo don't count; they're its required credit.
+    - **App-wide, on phones:**
+      - The shared small `Button` (241 uses) and `Tabs` are 40 px; they stay 36 px from `sm`.
+      - Map zoom and compass buttons are 40 px on every map. That rule sits outside `@layer`, which drops classes only Mapbox renders, and it outranks Mapbox's later stylesheet.
+      - Switches keep their 24 px look with an invisible 40 px tap area.
+    - **Text under 11 px is gone everywhere:** 94 uses of 8–10 px went to 11 px, and so did the map popup text. The export preview keeps print scale.
+    - **Planner:**
+      - The sheet handle is a 40 px band, and the header icons are 40 px.
+      - Scenic-stop pins are a 22 px dot in a 40 px tap area.
+      - Pick-location, the day drag handle and edit/delete, Vehicle/GPX/Save offline, "Show all", and the Budget link are 40 px.
+      - **Found on the phone:** with 40 px chips and zoom buttons, the map's chip row ran under the zoom buttons. On phones it now stops short of them and scrolls sideways, the labels are "Stays" / "Scenic", and an active chip gets an outline. All three fit at 384 px.
+    - **Full audit, all phone widths:** small targets 981 → 527 (2,760 before step 1). Text under 11 px is 0 on every device. No sideways scroll and no errors at any width. Desktop layouts are unchanged.
+  - [x] **Step 4, Community: done 2026-11-16.** On a 384 px phone, Community (feed, clubs, stories), a post page, Festivals, Cultures and Guides went from 36 small targets to 0.
+    - **Composer:** Photo, Video, Poll, Location, Feeling, Trip and SOS are 40 px, as is "What's on your mind".
+    - **Posts:** the "…" menu (posts and comments, everywhere it's used) and Bookmark are 40 px. Bookmark has a label for screen readers now. Translate, "Show in Assamese", Follow and the author name have 40 px tap areas, and the layout doesn't change. The avatar is 40 px on phones so the name and Verified tick fit on one line.
+    - **Comments:** Reply is 40 px tall (12 px text), and the reply box is 40 px with 16 px text (iPhones don't zoom).
+    - **Feed switch** (Discover / Following), "Write a story", and the festival month chips are 40 px.
+    - **Back links** ("All places", "Community"; every `PageHeader` back link) have a 40 px tap area without moving the page.
+    - **Audit:** `--examples N` lists more than 6 small targets per screen.
+  - [x] **Step 5, Road, riding screens and the rest: done 2026-11-16.**
+    - **Riding screens at 48 px:** a `ride-size` wrapper class (`src/index.css`, phones only) makes every button, input, select and button-style link at least 48 px tall, and buttons 48 px wide. It's on Road and Ride mode. The "On this page" chips on Road are 48 px. Measured: 0 controls under 48 px in Road or Ride mode (the shared app bar and footer keep 40 px).
+    - **Permits:** state and traveller chips are 40 px, and the check-gate Directions buttons are 40 px (they were 24). "Apply for ILP" has a 40 px tap area.
+    - **Bikes & cars:** the filter chips, Details and Call Now buttons, and the agency names are 40 px.
+    - **Me:** the photo button is 40 px and labelled "Change profile photo". "Change Banner" only showed on mouse hover, so phones never saw it; it now sits in the banner's corner on phones.
+    - **Also 40 px:** the map's Map/Satellite switch (stay pages and every map that uses `MapStyleToggle`), the Messages search (16 px text), Offline's "Plan a trip", and the source links on state pages.
+    - **Full audit, all phone widths:** small targets 527 → 0 (2,760 before step 1). No tiny text, tall cards, sideways scroll or errors anywhere.
+    - **App on the A55:** Road, Ride mode and Permits measured clean, with no errors. Me needs sign-in on the phone, so it's checked in the audit with a mocked session.
+  - [x] **Step 6, forms: done 2026-11-16.** The audit now covers sign-up, reset password, welcome, Ride mode, Settings, add a place, add a help point and write a story (37 screens × 10 widths).
+    - **Already clean from earlier steps:** sign-in and sign-up (the Login/Sign Up tabs became 40 px with the shared `Tabs` in step 3).
+    - **Checkboxes** (`ui/checkbox`) keep their 16 px look with an invisible 40 px tap area, like switches.
+    - **40 px:** the story editor's category and state chips and Write/Preview, the Settings tabs (Profile, Interests, Friends, Blocked), the welcome page dots, and "What gets deleted".
+    - **16 px text in every text box on phones**, so iPhones don't zoom in: `ui/textarea` (all text areas), the shared search box (`FilterBar`: Stays, Explore, Stories), the footer's email box, and the story editor. The audit now checks this ("inputs < 16 px").
+    - **Audit:** it counts any `::before` tap area, and skips the hidden form copies Radix renders.
+    - **Full audit, all phone widths:** 0 small targets, 0 text boxes under 16 px, no tiny text, tall cards, sideways scroll or errors on any screen.
+    - **App on the A55:** sign-in measured clean (16 px fields, nothing under 40 px), no errors.
+    - **Noticed, not fixed here:** the sign-in screen still says "Sign in to plan your perfect Indian adventure" under a globe icon. It's off-brand; it needs its own small fix.
+  - [x] **Step 7, touch tablets: done 2026-11-16.** Touch follows the finger, not the width: tablets (iPad, Android tablets, open foldables) now get the phone touch sizes.
+    - **How:** a new `desk:` variant (`tailwind.config.ts`) means from 640 px up and with a mouse or trackpad. The phone steps' size reverts (`sm:h-9`, `sm:min-h-0`, `lg:h-9` and so on, in about 45 files) became `desk:`, so a control only shrinks to its desktop size where there's a mouse. Map zoom buttons are 40 px on any touch screen.
+    - **Also 40 px on touch:** the desktop header (nav links, SOS, Search, Theme, Sign in, Get started), the page-header pills (Festivals, Add a place, For hosts, Add a homestay), the Explore filters, Translate and "Show in Assamese", the comment "…" menu, the rental agency names and "Go to Stories". The ⌘K hint in Search hides on touch screens, since there's no keyboard. "Sign in" no longer wraps onto two lines at 1024 px (it did on desktop too).
+    - **Text boxes stay 16 px on touch tablets** (`input`, `textarea`, the footer email, the story editor and the comment box): iPads zoom in on smaller text too.
+    - **Audit:** 1024 px now runs as a touch screen (a tablet in landscape). Mapbox's attribution links are exempt like its logo.
+    - **Small targets:** 768 px went from 786 to 0; 1024 px from 1,194 to 0; 600 px from 1 to 0. Phones are still 0. At 1280 and 1440 with a mouse, the numbers match `main`. No sideways scroll or errors anywhere.
+    - **Owner check:** open the PR's deploy preview on the iPad in portrait and landscape.
 
 ## Phase 6 — Community
-- [ ] **P6.1 Community tabs:** Feed · Rides & Trips · Clubs · Stories.
-- [ ] **P6.2 Clubs directory**, creating a club, and community events with RSVPs (`event_rsvps`).
-- [ ] **P6.3 Notifications centre** (the table and triggers already exist).
-- [ ] **P6.4 Real Explorer Match:** opt-in; matches on interests + overlapping dates + region.
-- [ ] **P6.5 Report, block and a moderation queue.**
-- [ ] **P6.6 Guides become Stories**, and trip diary entries can be published there.
+- [x] **P6.1 Community tabs:** Feed · Rides & Trips · Clubs · Stories. Done 2026-11-09.
+  - **`/community`** now uses the design kit: a `PageHeader` ("You're never a stranger in the Northeast") with the greetings line kept from the old Hearth banner (removed), and an underline tab bar (WAI-ARIA tabs, arrow/Home/End keys, sticky under the header). The tab lives in `?tab=rides|clubs|stories` (none = feed), so tabs can be linked and survive refresh/back; unknown values fall back to the feed (`lib/community/tabs.ts`).
+  - **Clubs:** real `communities` rows (`useClubs`, biggest first) as cards linking to `/community/:id`: name, kind and city, description, members, a Private tag. Live today: 0 clubs, so an honest empty state; starting a club comes with P6.2.
+  - **Stories:** the 6 published guides as cards (state, title, excerpt, author, read time) with "Write a story" and "See all" to `/guides`. P6.6 finishes Guides → Stories.
+  - Feed and Rides & Trips unchanged inside.
+  - Tests: tab parsing and URL, member and meta labels. Checked in a browser at 1280 and 375 (and 320): every tab live, clubs with mocked rows, bad `?tab`, keyboard, story link and back. No page errors, no sideways scroll.
+  - **Found:** the "ILP & Permit Guide" uses a Taj Mahal photo (wrong place). The feed's 24-hour photo ring is also called "stories" ("Sign in to see stories"), which now clashes with the Stories tab; rename it with P6.6.
+- [x] **P6.2 Clubs directory**, creating a club, and community events with RSVPs (`event_rsvps`). Done 2026-11-09.
+  - **Security fix first:** anyone signed in could add themselves to any club as `role = 'admin'`, which made them a moderator (edit the club, delete its posts) and skipped private-club approval; `anon` also held write grants on all four tables. Role and status now come from a trigger, never from the person joining; column grants limit what each table accepts. Live had 0 clubs, so nothing was exposed.
+  - **Directory (Clubs tab):** search (name, city, summary), kind chips with counts (only kinds that exist), "Start a club" (signed out → sign-in and back). Kinds: biker club, travel group, trekking, photography, culture, other.
+  - **Start / edit a club:** name, kind, city, summary, about, rules, private switch. The founder becomes admin (trigger); at most 3 new clubs per person per day. `member_count` = approved members, kept by a trigger.
+  - **Club page (`/community/:id`)** rebuilt on the design kit: Events · Posts · Members · About. Public clubs: join or leave. Private clubs: ask to join → pending → an admin approves or declines; posts, events, RSVPs and members are members-only (the club's name and summary stay listed). Admins: join requests, make/remove admin, remove members, edit the club. The founder can't be demoted, removed or leave; they can delete the club. Only members post in a club.
+  - **Events:** approved members create rides, meetups, treks and clean-ups (future start, optional end, meeting point, details, optional spots). The creator is marked going. Going / Interested toggles; "going" respects the spots limit (the event row is locked so two last-seat RSVPs can't both get in); no RSVP changes after an event ends. The creator or a club admin edits or deletes. Upcoming soonest first, then past events.
+  - Migration `20261110120000_clubs_and_events.sql` (applied to production 2026-11-09 and checked: history row, 4 policies per club table + 5 on posts, 8 new triggers, 5 helper functions, no anon writes, column grants, constraints, API embeds of profiles; anon join refused), tested on a local Postgres copy of the live schema (37 scenarios): the old self-admin hole, forged role/status/member_count/creator, club rate limit, public join vs private request, who sees private posts/events/members/requests, approve/promote/remove, founder protections, event rules (members only, future only, type check, edit by creator or admin), RSVP capacity on insert and on switching to going, cascade on club delete.
+  - Tests: club and event form checks, row conversion, directory filter and counts, upcoming/past split, RSVP counts and labels, error messages. Checked in a browser at 1280 and 375 with a signed-in mocked session: directory filters and search, start a club (validation → new club page), join, Interested → Going on a full-at-2 event, leave, private club ask → pending, admin approve, new event (past-date error, then create), edit prefill, founder delete, signed-out join → sign-in, missing club. No page errors, no sideways scroll.
+  - Follow-ups: club cover photo upload (needs a storage bucket); notifications for join requests, approvals and new events go with P6.3; reporting clubs/events with P6.5.
+- [x] **P6.3 Notifications centre** (the table and triggers already exist). Done 2026-11-09.
+  - **`/notifications`** (signed in): All / Unread (`?show=unread`), grouped Today · Yesterday · This week · Earlier, 20 at a time with "Show older", mark all read, delete one. Tapping a notification opens what it's about and marks it read.
+  - **Bell:** rows are now links, "See all notifications", and the unread badge counts every unread notification (it used to count only the latest 10). One realtime channel in the header instead of one per bell (desktop and mobile both mounted it).
+  - **Where each one opens:** a new `link` column (in-app paths only, enforced in the database and again in the app); older rows get one from their type: posts → the new **`/community/post/:id`** page (comments open; private-club posts show "not found" to non-members), friend request → `/me?tab=friends`, accepted → the friend's profile, host/enquiry/review → `/host`. The club page's tabs now follow `?tab=` so links can open Members or Events.
+  - **New notifications (P6.2 follow-ups):** a private-club join request tells the club's admins; an approval tells the member; a new event tells the club's members (not its creator), with date and meeting point. A host's reply to a review links to the listing.
+  - **Fixed:** a comment on a cost-sharing post sent its author two notifications (old trigger dropped). `anon` had every privilege on the table; signed-in people can now only read, delete and mark read their own rows (no editing the text or the link, no inserts). Added indexes for the list and the unread count.
+  - Migration `20261111120000_notifications_centre.sql`, tested on a local Postgres (15 scenarios: who gets each club notification, role change sends nothing, one notification per cost-sharing comment, review-reply link, outside links refused, own rows only, no edits to text/link/owner, no inserts, anon refused, trigger functions not callable, club delete cascade). Applied to production 2026-11-09 and checked: history row, `link` column and check, 2 new indexes, grants (authenticated: read, delete, update `is_read` only; anon none), the 2 club triggers, old cost-sharing trigger and function gone, the 6 existing rows kept.
+  - Tests: links for every type, unsafe links ignored, kinds, time labels, day grouping by calendar day, club tab parsing. Checked in a browser at 1280 and 375 with a mocked session: page groups, unread filter, comment → post page with the thread open, missing post, bell → club Members tab, delete, mark all read, unread badge, signed out → sign-in. No page errors, no sideways scroll.
+  - Live today: 6 notifications (friend requests only).
+  - Follow-ups: push for these (P11.2); club declines, event changes and cancellations aren't announced yet; the old @mention matching by full name can ping the wrong person (look at it with P6.5).
+- [x] **P6.4 Real Explorer Match:** opt-in; matches on interests + overlapping dates + region. Done 2026-11-09.
+  - **Community → Explorer Match** (`/community?tab=match`, between Rides & Trips and Clubs). You post a **travel window**: 1–3 Northeast states, dates (up to 60 days, within the next year), how you're travelling (motorbike, car, bus / shared taxi, open) and an optional one-line note. Up to 3 upcoming windows; edit or remove any time. Dates can be copied from one of your own upcoming trips.
+  - **Privacy:** trips stay private and are never read for matching. Only you can read your windows. Other people see one only through `explorer_matches()`, and only while they have an upcoming window of their own that overlaps yours in dates and states. No window = you're invisible and see nobody. Blocked people (either way) and suspended accounts never appear.
+  - **Matches:** one card per person (their best-fitting window), best first: days together, states shared, interests shared (`profiles.interest_tags`, edited in Settings → Explorer Match Tags). Each card says why: "Both in Meghalaya", "4 days together · 12–15 Dec", "Both into Camping, Photography", "Both on a motorbike". Actions: **Say hi** sends a friend request with a prefilled note (messages need a friendship), or Message / Request sent / "They want to connect" if you're already linked; View profile; Report / Block. A nudge to add interests when you have none. Honest empty states: no window yet, and no matches yet.
+  - Migration `20261113120000_explorer_match.sql`: `travel_windows` (owner-only RLS; signed-in people write only states, dates, mode, note; a trigger sets the owner, trims the note, sorts and dedupes states, refuses past dates, more than 3 upcoming windows, or more than 10 new a day) and `explorer_matches()`. Tested on a local Postgres (38 checks: every window rule, someone else's windows unreadable and uneditable, no window → no matches, signed-out refused, date and state overlap, overlap days and range, shared interests, friendship status, one row per person, blocks both ways, suspended hidden until it ends, past windows ignored, trigger not callable). Applied to production 2026-11-09 and checked: history row, RLS on with the 4 owner-only policies, the guard trigger, 4 indexes, grants (anon nothing; signed-in people can't set or change the owner), `explorer_matches()` callable only when signed in, guard function not callable. 0 windows so far.
+  - Tests: window checks (mirroring the database), date ranges, state and mode labels, match reasons, say-hi note, error wording, the new tab. Checked in a browser at 1280 and 375 with a mocked session: empty state, form errors, dates from a trip, post → matches, reasons, say hi, edit, the 3-window limit, remove, signed out → sign-in. No page errors, no sideways scroll.
+  - Live today: 1 of 11 profiles has interest tags, and nobody has a window, so it starts empty.
+  - Follow-ups: notify people when a new window matches theirs (with push, P11.2); suggest matching club rides and events; the old `CompatibilityBadge` on trip-invite posts still scores interests on its own.
+- [x] **P6.5 Report, block and a moderation queue.** Done 2026-11-09 (done before P6.4 so Explorer Match can leave blocked people out from the start).
+  - **Report:** a "···" menu on posts, comments, profiles, messages (received ones), clubs, events, stay reviews and places. Pick a reason (spam, harassment, hate, sexual, violence, scam, false info, something else), add details, and optionally block the person too. One report per person per thing, 20 a day. The owner, a short copy of the content and its link are saved with the report, so it can still be reviewed after an edit or delete. You can't report your own things, or things you can't see.
+  - **Block:** from the same menu, a profile or a chat, after a confirm. Between two people where either blocked the other, the database hides posts, comments and stories, refuses friend requests, follows, new chats, messages, comments and replies, and drops notifications. Blocking also ends the friendship, pending requests and follows. The blocked person isn't told and can't see the block. **Settings → Blocked** (`/me?tab=blocked`) lists them with Unblock. Profiles and chats show "You blocked X" with Unblock.
+  - **Admin → Reports** (new first tab; the old road-reports tab is now "Road"): Open / Handled, one card per reported thing, reasons tallied, the saved copy, who reported and why, a note for the record. Actions: **Remove** (deletes it; every open report on it closes; reporters get a "We took down something you reported" notification), **Dismiss**, **Suspend** the author or account for 7 days, 30 days or permanently (signs them out everywhere; a token already issued lasts up to an hour), and a **Suspended accounts** list with Lift. Admins can't suspend themselves or other admins.
+  - **Fixed on the way:** comments and photos on private-club posts were readable by anyone (only the post was hidden), and anyone could comment on a private-club post by its id. A private-club post sent its text to non-member friends in "new post" and mention notifications. "@Name" pinged up to 5 people sharing a name; it now pings only an exact, unique match, at most 10 per post. Comment and message failures used to fail silently; they now say why.
+  - Migration `20261112120000_report_block_moderation.sql`, tested on a local Postgres copy of the live rules (90 checks: private-club leaks, mention matching, every block effect in both directions, reply-to-blocker, report snapshot/duplicate/own/invisible/rate limit/column grants, admin-only actions, remove for each type with cascades, dismiss, suspend/ban/lift and sign-out, admin protections, helpers not callable). Applied to production 2026-11-09 and checked: history row, both tables with RLS and their policies, the 9 replaced rules, 3 new triggers, function access (trigger helpers not callable; admin actions signed-in only and admin-checked inside), grants (anon nothing; signed-in people insert only `blocked_id` / `target_type, target_id, reason, details`, no report edits or deletes). Existing posts, comments, notifications and friend requests untouched.
+  - Tests: reasons and draft checks, error wording, queue grouping and ordering, labels, the new notification kind. Checked in a browser at 1280 and 375 with mocked sessions: report with and without a reason, report + block, the post disappearing, duplicate report, profile block/unblock, Settings → Blocked, chat block and refused send, admin remove / suspend / lift / dismiss, signed-out report → sign-in. No page errors, no sideways scroll.
+  - Follow-ups: auto-hide content after several reports (one admin for now); reporting trip-invite chats, SOS chat and 24-hour stories; owners can't delete their own comments from the UI; likes and reactions on private-club posts are still countable by anyone (ids only); link the report dialog to the community guidelines once P10.1 (PR #40) is merged.
+- [x] **P6.6 Guides become Stories**, and trip diary entries can be published there. Done 2026-11-09.
+  - **`/stories`** replaces `/guides`, rebuilt on the design kit. Old `/guides`, `/guides/write` and `/guides/:slug` links redirect. The header "More" menu, footer, Community nav highlight and the Community Stories tab all point to Stories.
+    - List: filters by kind and state, search, featured first, and your drafts shown on top.
+    - Story page:
+      - Serif title, author, date, read time and views.
+      - Like (signed out → sign-in), share, and Report from the ··· menu.
+      - The author gets Edit and Delete; admins get Feature/Unfeature and Delete.
+      - A "Plan this trip" button when there's a destination, plus related stories.
+    - Drafts are visible only to their author.
+    - Story text is a safe markdown subset (`lib/stories.ts`): `##` headings, lists, **bold**, quotes, rules and https-only photos. No HTML is ever injected.
+  - **Write / edit (`/stories/write`, `?edit=<slug>`):**
+    - Title, summary, a cover photo you upload (no more pasted image links), kind, state, body with Write/Preview and "Add a photo", tags, and a destination for "Plan this trip".
+    - Save draft, Publish, or Update / Move to drafts.
+    - Photos go to `community-images/<you>/stories/`.
+  - **From a trip diary:**
+    - "Start from a trip diary" on the write page, or **"Write a story from this trip"** in a past trip's diary on `/me` (`?fromTrip=`).
+    - It turns your day notes into "## Day N · date" sections and copies the diary photos you pick (up to 8; the first becomes the cover) from your private diary into the story. You edit it before publishing.
+    - The old per-day "Publish" switch is gone.
+  - **Security and privacy fixes:**
+    - Publishing one diary entry made the **whole trip row** (budget, places, full plan), its diary entries and photo files readable by anyone, with nowhere to show them. Diaries and diary photos are private again, and existing entries were unpublished.
+    - Authors could set their own featured flag, views, likes, rating and badge. Now column grants plus a trigger set the author, slug (once), read time and timestamps; only admins feature.
+    - `anon` had write grants on stories, likes and diaries; removed.
+  - **Also fixed:**
+    - Views never counted (the app called a function that didn't exist). Now `count_story_view()`, once per story per browser session.
+    - Likes only on published stories.
+    - Stories by people you've blocked are hidden, and stories can be reported and removed from the admin queue.
+    - 5 new stories a day per person.
+    - The "ILP & Permit Guide" lost its Taj Mahal cover.
+    - The feed's 24-hour photo ring is now **"Moments"** ("Your moment", "Share a 24-hour moment"), so it no longer clashes with Stories.
+  - Migration `20261114120000_stories.sql`, tested on a local Postgres copy of the live rules (48 checks: writing and limits, author/slug/featured/counters protected, drafts private, others can't edit or delete, admin feature/unpublish, likes and views counted and not on drafts, blocks, reporting and removal, diaries/trip/photo files private, own-diary source only, rate limit), plus the P6.5 suite again (88, all passing). Applied to production 2026-11-09 and checked: history row, the 6 new story policies and the like policy, all 7 old policies gone (including the trip and diary-photo leaks), diary images owner-only, the guard trigger, 5 checks, unique slug, `story` reportable, grants (anon read-only; signed-in people can't set the author or counters; `featured` only sticks for admins via the trigger), view counter callable, guard not callable. 6 stories kept; the ILP cover cleared; 0 published diary entries.
+  - Tests: draft checks, word count and read time, tags, error wording, diary → story, state detection, the markdown parser (including unsafe image links). Checked in a browser at 1280 and 375 with mocked sessions:
+    - Redirects, filters, and the story page (body, like, report).
+    - Writing from a diary with a photo: preview, tag, publish, then delete.
+    - Editing your own draft; editing someone else's story is refused.
+    - Missing story, the Community tab, admin unfeature, signed-out write and like.
+    - No page errors, no sideways scroll.
+  - Assistant: the knowledge-base text now describes Stories. Re-run `kb-ingest` to update its answers; until then it may still mention `/guides`, which redirects.
+  - Follow-ups:
+    - The 6 seeded stories are editorial guides with stock photos; replace or credit them with the curated-content work.
+    - Comments on stories.
+    - Prerender stories for SEO (P10.3).
 
 ## Phase 7 — Road & safety (always free)
-- [ ] **P7.1 `/road` hub**, with SOS reachable in 2 taps from anywhere.
-- [ ] **P7.2 Live road conditions** (`road_reports` + road-scrape), replacing TelemetryHub. Fix the "Google Maps" label in Road Watch.
-- [ ] **P7.3 Help points** (mechanics, puncture shops, fuel, ATM, hospital), crowd-added and verified. Replaces `emergencyMechanics.ts`.
-- [ ] **P7.4 Fuel & Cash radar** and network coverage reports.
-- [ ] **P7.5 Ride Mode:** a big-button, offline-first screen.
-- [ ] **P7.6 "Tell home"** live trip sharing for family.
+- [x] **P7.1 `/road` hub**, with SOS reachable in 2 taps from anywhere. Done 2026-11-09.
+  - **SOS in 2 taps:** a red **SOS** button sits in the header on every page, at every width. Tap 1 opens the SOS panel; tap 2 is **Send SOS**. The panel's code loads only when it's first used.
+  - **SOS panel** (`components/road/SosPanel.tsx`), the same in the header sheet and at the top of `/road`:
+    - Signed in: an optional "What happened?" choice (defaults to "Need help", so no extra tap), an optional note, then Send SOS. It finds your location (GPS, 15 s), saves the `sos_requests` row and pushes to riders nearby.
+    - Live SOS: shows the time, the location sent, and who's responding. Once someone responds, you can chat with them. "I'm safe now" closes the SOS.
+    - Signed out: the emergency numbers and a sign-in link. Alerts need an account; calls don't.
+    - Always shown: tap-to-call 112 / 108 / 1091 / 1033, and **Text my location**, which opens an SMS with a Maps link and needs no data. When you're offline it says so plainly and points to 112 and SMS.
+    - If location fails (blocked, timeout or unavailable), it shows a plain reason and tells you to call 112.
+  - **`/road` hub:** shortcut chips at the top, then: SOS → **Riders who need help** → Report a problem → Road conditions → Mechanics → Pit stops → Before you ride.
+    - **Riders who need help** (`HelpNearby`) is new. Live SOS alerts were only visible on the planner map in biker mode. Signed-in riders now see each alert's type, name, time, note and distance (only if location was already allowed; otherwise "Show distances from me"), plus Directions, "I can help", and a chat once they respond. Signed out, it explains that alerts include exact locations.
+  - **Pushes:** an SOS push now opens `/road#help-nearby` instead of `/plan`. An already-open tab is taken there, not just focused (`public/sw-push.js`). The push titles now cover "medical" and use plain labels. `send-sos-push` deployed 2026-11-09.
+  - Shared helpers in `lib/sos.ts` (types, numbers, Maps/SMS links, distance, locate) with tests. The planner map's SOS dialog now uses the same labels.
+  - Checked: typecheck, lint, 322 tests (5 new) and the build all pass; `/road` and the SOS sheet look right signed out at 1366px and 375px (no sideways scroll, no console errors). The signed-in send, respond and chat flows weren't clicked through in a browser (no test account). They use the same tables and RLS as the planner map's SOS.
+  - Found: `useSosRequests` opens its own realtime channel even though `RealtimeProvider` already patches `sos-requests`. Harmless now; tidy it up with P7.5 Ride Mode. The planner map still has its "Drop SOS Beacon" flow; P7.5 decides whether it stays.
+- [x] **P7.2 Live road conditions** (`road_reports` + road-scrape), replacing TelemetryHub. Done 2026-11-09.
+  - Scope check: TelemetryHub was already deleted in P2.5, and the "Google Maps" label was fixed in P1. What was left was the old five-tab Road Watch board. Its Highways tab showed made-up Clear/Caution verdicts, and its Live tab showed Mapbox traffic, which has little data for the Northeast (two of its routes even used the same coordinates).
+  - **One "Road conditions" board** (`components/road/RoadConditions.tsx`) on `/road` and in the planner's trip tools, replacing `RoadWatchDashboard`. Most trustworthy first:
+    - **Reported by riders:** live `road_reports`. Road-blocking reports come first, then newest. Each shows type, place, age, note, a map link if it has a location, and "Confirmed by N riders, last …".
+    - **Official notices:** road-scrape (BRO/NHAI, summarised by AI, cached 3 h on the server), each with its source link and when it was checked. If the scrape fails, the board says notices aren't available right now.
+    - **Typical conditions:** the six highways, rewritten as what they're usually like, with no status badges. "Check drive times now" fetches Mapbox drive times on request (it used to fetch on every load), with a note that Mapbox doesn't know about landslides. The month-by-month outlook sits below, labelled "not a forecast".
+  - **Riders confirm or clear reports:** "Still there" keeps a report up for another full period. Two "Cleared" votes that outnumber "Still there" take it down; the reporter's own "Cleared" takes it down at once. One vote per rider; tapping the same vote again takes it back.
+  - **Expiry by type, set by the server:** fog 6 h, "clear" 12 h, other hazards 24 h, landslides and closures 2 days, road work 7 days. Before this, no report had an expiry, so the home page showed them forever while Road Watch hid them after 24 h. `/road`, the trip tools and the home alerts now share one rule (`lib/roadReports.ts`, with tests).
+  - **Report form:** "Add my location (optional)" stores GPS, so reports get a map link. The false "Other travellers on this route have been notified" is gone (nothing was sent); it now says where the report shows and for how long.
+  - **Migration `20261115120000_road_report_votes.sql`** adds `road_report_votes`, the counts on `road_reports`, the expiry rules and the backfill. Riders can't change counts or expiry directly; the moderation trigger blocks it.
+  - Checked: typecheck, lint, 328 tests (6 new) and the build all pass. `/road` was checked at 1366px and 375px with mocked data (no sideways scroll, no console errors), and so were voting and taking a vote back while signed in.
+  - Not checked against the real database: the migration and the vote triggers.
+  - Follow-ups: matching reports to a trip by route geometry needs trips to store routes, so home still matches by place name. Push alerts for new reports wait for P7.5 Ride Mode. `road-traffic` still computes the six old "Live" routes when asked; nothing asks now.
+- [x] **P7.3 Help points** (mechanics, puncture shops, fuel, ATM, hospital), crowd-added and verified. Replaces `emergencyMechanics.ts`. Done 2026-11-09.
+  - **On `/road`** ("Mechanics, fuel, ATMs and hospitals") and the profile's glovebox "recovery" tab, replacing `MechanicDirectory` (it only showed 112 and an empty state):
+    - "Call 112" on top.
+    - Kind chips with counts: mechanic, puncture repair, towing, fuel, ATM, hospital or clinic.
+    - "Sort by distance from me" (automatic if location is already allowed).
+    - Cards with the trust badge and "n of 3 rider confirmations". Call appears only for approved numbers; Directions always.
+    - "I've been here, it's real" for other riders. Honest empty state per kind. The first 10, then "Show all".
+  - **Add at `/road/help/add`** (sign-in required): a pin (search, tap the map or "I'm here now"), kind, name, state and area suggested from the pin, what a mechanic works on, open 24 hours, notes, and an optional phone number. It warns when the same kind is already listed within 500 m.
+  - **Trust model** as for community places (2026-11-05): a point is public at once as "Community-added, unverified", 3 other riders verify it, and admins can verify, unverify or delete. **Phone numbers** live in `help_point_phones` and are public only once an admin approves them; until then only the rider who gave the number sees it ("shows once our team has checked it"). Only the rider who added a point can give its number.
+  - **Admin:** a new "Help points" tab on `/admin`. Points with a number waiting come first, with a count badge. Approve or reject the number, verify or unverify the point, delete it.
+  - **Migration `20261116120000_help_points.sql`:** `help_points`, `help_point_phones` and `help_point_confirmations`. The `guard_help_point()` trigger:
+    - Riders' points are always community-added and credited to them.
+    - It checks name and notes length, refuses phone numbers outside the phone field, requires a Northeast state and a pin inside the Northeast box, allows 10 per rider per day, and refuses duplicates (same kind and name within ~2 km, or same kind within ~30 m).
+    - Phone format: 10 to 13 digits.
+    - Confirmations: no self-confirming, unverified points only.
+  - **Unchecked numbers removed:** the survival PDF and the trip export listed state police, hospital and tourism numbers that nobody had checked; the two copies disagreed (two different "BRO helplines", two Arunachal police numbers). Both now print only the national numbers (`PRINTED_EMERGENCY_NUMBERS` in `lib/sos.ts`: 112, 108, 1091, 1033, 100, 101, 1363), and the PDF points to help points on `/road`.
+  - `useQuietLocation` is now a shared hook (help points and "Riders who need help").
+  - Checked: typecheck, lint, 334 tests (6 new) and the build all pass. Browser, with mocked data: `/road` help points signed out and signed in (an approved number, your own pending number, the confirm button) and the add page, at 1366px and 375px, with no sideways scroll and no console errors. The add form was submitted end to end with the inserts intercepted.
+  - Not checked against the real database: the migration's triggers and policies.
+  - Follow-ups: help points on the planner map and in the survival PDF along the route; "still here?" and corrections; reporting a bad point goes through admin removal until P6.5. P7.4 (Fuel & Cash radar) builds on this data; decide there whether to also show OpenStreetMap fuel, ATMs and hospitals, credited and live (not copied in).
+- [x] **P7.4 Fuel & Cash radar** and network coverage reports. Done 2026-11-09.
+  - **"Fuel, cash and signal" on `/road`** (`components/road/FuelCashSignal.tsx`, new jump chip), between Road conditions and help points. It works around "you" (automatic if location is already allowed, otherwise "Use my location") or a town searched with the planner's place search ("Check another town").
+  - **Fuel and Cash (ATMs)** (`FuelCashRadar.tsx`): the nearest 3 of each within 60 km, with distance, trust badge, the latest rider report from the last 24 h ("Had fuel · 2 h ago", "Out of cash or not working · 30 min ago"), Directions, and for signed-in riders "Had fuel / No fuel" or "Gave cash / No cash". If nothing is known within 60 km, it says so and tells riders to fill up or carry cash.
+  - **OpenStreetMap, decided here:** fuel stations and ATMs (including banks tagged with an ATM) come live from the Overpass API and are never stored. They're credited on the page and badged "OpenStreetMap, unverified". The query point is snapped to a ~5 km grid and cached for 6 h, so Overpass only ever sees that grid point. The fallback mirror is `maps.mail.ru`, because kumi.systems and private.coffee timed out. An OSM point within 150 m of a rider-added point of the same kind is treated as a duplicate and hidden. Sorting is by whole km, then trust (verified, community, OSM). If Overpass fails, only rider points show, with a note. Live check: Tezpur has 17 fuel stations and 10 ATMs in OSM, Tawang has 1 and 3, so rider data matters most in the hills.
+  - **Phone signal within 5 km** (`SignalReports.tsx`): per carrier (Jio, Airtel, BSNL, Vi), the newest report from the last 180 days, its age, and how many reports agree. "Report signal where you are now" (carrier, then calls and data / calls only / no signal) always uses GPS, not the town searched.
+  - **Works offline:** both kinds of report go to `offlineQueue` when there's no connection and send on reconnect, since "no signal" is exactly when riders report. The report mutations use `networkMode: "always"`, because React Query had been pausing them offline.
+  - **Offline queue fix:** a queued insert the server refuses (22xxx, 23xxx, 54xxx, P0001) is now dropped and logged instead of being retried forever.
+  - **Migration `20261117120000_fuel_cash_signal.sql`:** `supply_reports` (a help point **or** an OSM ref, fuel/atm, available/out) and `network_reports` (carrier, signal, lat/lng).
+    - Both are public to read without the reporter's id (column grants). Only signed-in riders insert, and only admins delete.
+    - The triggers set the reporter, clamp `observed_at` to the last 2 days (for queued reports), allow 30 of each per rider per day, and replace the rider's own recent report on the same place (6 h). They also check that a help point's kind matches.
+    - Signal pins are rounded to ~100 m and must be inside the Northeast.
+  - Checked: typecheck, lint (0 errors) and the build pass, and 342 tests pass (8 new). In the browser, with mocked Supabase and Overpass, at 1366px and 375px: signed out, signed in, OSM down, no location then town search, the report posts, and the offline queue. No sideways scroll, no console errors besides the mocked 504s.
+  - Migration applied 2026-11-09. Checked live: both tables are readable without signing in, `user_id` is hidden (permission denied), and inserts without signing in are refused. Not tried live: a signed-in insert through the triggers (no test account).
+  - Follow-ups: fuel along a planned route needs stored route geometry (as with P7.2). Show fuel and cash on the planner map and in Ride Mode (P7.5). If traffic grows, move Overpass behind a cached edge function to stay inside its fair-use limits.
+- [x] **P7.4b OpenStreetMap help points:** hospitals, clinics, mechanics and tyre shops from OSM in help points, plus a "Who fixed it?" prompt. Done 2026-11-09.
+  - **Same query, no extra requests:** `amenity=hospital|clinic` and `shop=motorcycle_repair|car_repair|tyres` (nodes and ways) joined the P7.4 grid-cell Overpass query. `lib/osm.ts` now returns `OsmPlace` (kind, plus `detail` such as "Clinic", "Bike mechanic", "Tyre shop", and the `emergency` tag); tyre shops count as puncture repair. `useOsmSupplies` is now `useOsmPlaces`, and the radar keeps only fuel and ATMs.
+  - **In help points** (`HelpPoints.tsx`, `helpList` in `lib/helpPoints.ts`): once the rider's location is known, OSM places join the list with an "OpenStreetMap, unverified" badge (now shared as `OsmBadge.tsx`), "Emergency care" or "No emergency department" when tagged, Directions, and "Been here? Add it" (prefilled kind and pin). An OSM place within 150 m of a rider point of the same kind is hidden, everything sorts by distance, and the filter counts include OSM. "Find help near me" now shows even when riders have added nothing nearby. OSM is credited under the list, and a note shows if Overpass isn't answering.
+  - **No phone numbers from OSM:** the parser never reads `phone` (tested). 112 and 108 are both buttons at the top.
+  - **Only places in India** (`lib/geo/india.ts`): a point-in-polygon check against OSM's India boundary (relation 304716, simplified to ~400 m, `src/data/indiaBorder.ts`). It loads as its own chunk (23 KB gzipped) alongside the Overpass request and applies to fuel and ATMs too. Overpass's own country filter worked but took ~60 s a query, and Natural Earth's border wrongly dropped Jaigaon and Moreh. Tested on border towns: Jaigaon, Moreh, Dawki and Agartala stay in; Bhutan, Tamabil, Tamu, Akhaura and Birgunj drop out. Within ~500 m of the border a place can go either way.
+  - **"Who fixed it?"** (`SosPanel.tsx`): after the rider closes a Breakdown SOS it offers "Add them" to `/road/help/add?kind=mechanic`, and after a Flat tyre SOS `kind=puncture`, with the pin at the SOS location. The SOS sheet now closes when a link inside it changes the page (this also fixes "Sign in" leaving it open).
+  - Checked: typecheck, lint (no issues in changed files) and the build pass, and 367 tests pass (25 new). In the browser against live Overpass at 390px: near Tawang only the District Hospital shows (the 22 Bhutan hospitals are gone); Shillong shows Civil Hospital with "Emergency care", clinics and fuel, with no console errors. One Shillong load came back empty first time (Overpass busy), as noted in P7.4. Not checked in a browser: the "Who fixed it?" card (it needs a real SOS from a signed-in account); it is covered by unit tests.
+  - Follow-ups: OSM has few mechanics (Tawang none), so seeding mechanics from the user's list is still a separate data task. The P7.4 edge-function note now matters more, since help points also call Overpass.
+- [x] **P7.5 Ride Mode:** a big-button, offline-first screen. Done 2026-11-09.
+  - **`/road/ride`** (`pages/RideMode.tsx`), linked as "Start Ride Mode" at the top of `/road`. Full screen: no bottom tabs, assistant button or "No signal" banner (it shows its own offline state). Large SOS (opens the same SOS panel) and Call 112 buttons, then three tiles: **Next fuel**, **Next ATM** (distance, name, trust badge, latest rider report, a big Directions button, the next two below) and **Signal ahead** (per carrier here, then the next stretches ahead where riders reported signal, no-signal ones in red).
+  - **Follows the rider while open** (`hooks/useRideTracking.ts`): `watchPosition` plus a screen wake lock, taken again when the tab comes back. Fixes stay in memory; nothing is stored or sent. No background tracking (P11.2).
+  - **What "ahead" means** (`lib/ride.ts`, tested):
+    - With a saved trip and the rider within 5 km of its route: further along the route, within 3 km of it, with distance along the road.
+    - Otherwise: a ±50° cone around the direction from the last 3 minutes of fixes (once the rider has moved 200 m), plus anything within 500 m.
+    - Not moving yet: everything nearby.
+    - It looks up to 60 km ahead, and recomputes after ~1 km, on a new OSM grid cell, or when a direction first appears, not on every fix.
+  - **"Save for this trip"** (`hooks/useRideData.ts`): pick one of the trips saved for offline (the planner's "Save offline"; its route line is already in the pack). It asks OpenStreetMap every ~30 km along the route, one grid cell at a time (at most 25, ~750 km), and keeps places within 5 km of the route. It also keeps help points, signal reports and today's fuel/cash reports along it. Stored in IndexedDB next to the pack (`ride` store, DB version 2) and deleted with it. Offline, Ride Mode uses the saved data; online, live data and saved data are combined. Partial saves say so ("OpenStreetMap missed 1 stretch").
+  - **Honest when data is missing:** tiles say "Checking OpenStreetMap…", "OpenStreetMap isn't answering", or "nothing saved on this phone, and no signal" instead of "nothing known". Riders' own places show without waiting for OSM.
+  - **Overpass time limit:** each Overpass request now gives up after 35 s and tries the next server (`OSM_TIMEOUT_MS`). In testing today Overpass returned many 502/504s, and one request hung for minutes.
+  - **P7.1 follow-ups done:**
+    - `useSosRequests` no longer opens its own realtime channel. `RealtimeProvider` now refetches SOS lists, since the raw row lacks the rider's profile. The unused send/close mutations are gone.
+    - **"Drop SOS Beacon" removed from the planner map.** It sent an SOS at any spot tapped on the map, not the rider's GPS position, so a stray tap could send responders to the wrong place. It also duplicated the header SOS. Active SOS markers still show in Bikerhood Mode.
+  - `useOnline` is a shared hook now, and `byKmThenTrust` (the radar's sort) is exported for Ride Mode.
+  - Checked: typecheck, lint (0 errors) and the build pass, and 382 tests pass (15 new). In the browser at 390px against live Overpass and Supabase:
+    - Tracking while still and while moving north from Tezpur (faked GPS).
+    - A saved Tezpur → Bhalukpong trip: save, route mode ("ATM 18 km ahead on your route"), then offline using the saved data.
+    - The Start Ride Mode link, the SOS sheet, no bottom tabs, no sideways scroll, and no console errors besides Overpass's 502/504s.
+    - OSM has no fuel between Tezpur and Bhalukpong, so "no fuel ahead" was the correct answer there.
+  - Not checked: a real phone on a real road (wake lock and GPS heading in the field); headless Chrome has no wake lock.
+  - Follow-ups: rider reports from Ride Mode ("Had fuel", signal) with big buttons; the nearest hospital and mechanic ahead; fuel along trips that aren't saved for offline (needs trips to store routes). Overpass reliability matters more now: moving it behind a cached edge function (P7.4 note) is worth doing before launch.
+- [x] **P7.6a Live ride (web): "Ride together".** Done 2026-11-09. Part of the live-location engine agreed 2026-11-09; tracking only while Ride Mode is open (background tracking is P11.2).
+  - **In Ride Mode** (`components/road/RideTogether.tsx`):
+    - **Start or join:** start a ride from a saved trip that has a route, or join with a 6-character code (no look-alike characters) or the invite link `/ride/join/<code>` (`pages/JoinRide.tsx`, sign-in first). "Invite" uses the phone's share sheet or copies the link.
+    - **The group view:** a map of the route with each rider (`GroupMap.tsx`; green riding, amber stopped, faded no signal, "S" for the sweep rider), and a rider list with "In front" / "8.8 km behind" / "Off route" and "Last seen 6 min ago".
+    - **Alerts:** gap alerts ("Bikram Rai is 9 km behind", 5 km or more, the phone buzzes), "stopped 15 min ago" and "no signal for 20 min". The sweep rider is left out of gap alerts.
+    - **Owner settings:** "Next regroup: Balipara, 5.5 km ahead", plus the sweep rider and regroup points (picked from the trip's stops; saved at once, rolled back if the server refuses). "End ride" (ends it for everyone) or "Leave ride", with a second tap to confirm.
+    - **Placement:** while you're in a group ride it sits right under SOS, and its route drives Ride Mode's "next fuel / ATM / signal ahead" unless you picked an offline trip.
+  - **Group logic** (`lib/liveRide.ts`, tested): position along the route, the leader (positions over 30 min old can't lead), gaps, stopped (no 150 m move for 10 min), no signal (5 min), off route (over 5 km), next regroup point.
+  - **Sending** (`useLivePublisher` in `hooks/useLiveRide.ts`): every 30 s or 200 m, and the newest fix at once when signal returns (never a backlog). A 30 s heartbeat re-sends the last fix while the GPS is working. Found in testing: phones stop reporting when you stand still, so a rider at a dhaba would have shown "no signal". GPS time-outs within 2 minutes of a fix no longer flip Ride Mode to "location unavailable".
+  - **Live updates:** `RealtimeProvider` patches positions in place and refreshes members and rides (one app-wide channel). Polling (45 s for positions, 2 min for members) covers a dropped channel, and a position from an unknown rider refreshes the member list.
+  - **Migration `20261118120000_live_rides.sql`:**
+    - **Tables:** `live_rides` (route ≤ 400 points and stops copied from the trip, join code, sweep rider, regroup stops), `live_ride_members` (up to 30) and `live_positions`.
+    - **Positions:** one row per rider, overwritten, with only "when they last moved 150 m" kept for "stopped". No trail. Stale or older fixes are ignored, at most one write per 10 s.
+    - **Access:** members only, by RLS; positions are never public. All writes go through `start_live_ride`, `join_live_ride`, `leave_live_ride`, `end_live_ride` and `update_live_position`. The owner can set only the sweep rider (who must be a member) and regroup stops (which must be real stops).
+    - **Ending:** ending the ride, or the owner leaving, deletes every position. Rides idle 12 h read as ended, and rides idle 24 h are ended and cleaned up whenever anyone starts a ride (no cron).
+    - **Realtime:** the three tables are in the publication.
+  - Checked: typecheck, lint (0 errors) and the build pass, and 393 tests pass (11 new).
+    - **The migration, in an in-memory Postgres (PGlite)** with Supabase's roles stubbed: route simplification, every RLS and grant rule (anon and non-members see nothing, no writing others' positions, no direct writes), moved/stopped tracking, the 10 s rule, sweep and regroup checks, end/leave clean-up, stale and idle rides, and the publication.
+    - **In the browser**, two riders in two browsers at 390px with an in-memory stand-in for Supabase: start, join by link, the 9 km gap alert on the leader's screen, the offline note, sweep and regroup settings, end ride (positions deleted), a bad code, and the heartbeat. No console errors and no sideways scroll.
+  - **Migration applied to production 2026-11-10** (with its history row, in one transaction). Checked live through the public API: the three tables exist and refuse signed-out visitors (permission denied, while an unknown table gives "not found"), and every live-ride function refuses signed-out callers.
+  - Not checked yet: signed-in calls on the real database (no test account), realtime between two real accounts, and a real ride on real phones.
+- [x] **P7.6b "Tell home" + SOS to the group.** Same engine as P7.6a. Done 2026-11-10.
+  - **Family links** ("Tell home" in Ride Mode, `components/road/TellHome.tsx`):
+    - **Making them:** the rider makes a private link per person ("Mum", up to 5), sends it with the share sheet, and can stop it at any time.
+    - **One link for every ride:** a link belongs to the rider, not to one ride. Between rides it says "Asha isn't on a live ride right now".
+    - **What family see:** only that rider (never the group), only during a live ride.
+  - **Check-ins:** one tap ("Reached Bomdila" when within 1.5 km of a trip stop, "All good, riding on", "Stopped for food", "Stopping for the night") or a short note. The group sees them in Ride Mode and family see them on the watch page. They're deleted with the ride, like positions.
+  - **"Text home my location":** opens the phone's messages with a map link and the time in IST. SMS often gets through where data doesn't.
+  - **Watch page `/watch/<token>`** (`pages/WatchRide.tsx`, no sign-in):
+    - The rider's last position on the ride's route map, "Open this spot in Google Maps", check-ins, and a refresh every 30 s.
+    - **Silence is explained before it alarms** (`watchStatus` in `lib/tellHome.ts`, tested):
+      - under 15 min: "was here 6 min ago";
+      - up to 3 h: "many roads here have no signal";
+      - from 3 h: "common in the hills… try calling them";
+      - from 8 h: "may simply have no signal… if you can't reach them and you're worried, call 112", with a Call 112 button.
+    - **Kept private:** marked no-index (new `noindex` option on `SEO`, which also keeps the token out of canonical/og:url), and `/watch/` and `/ride/join/` are disallowed in robots.txt.
+  - **SOS to the group first:**
+    - In the app, a ride member's open SOS turns their marker red, adds an "SOS" badge, and puts "Bikram Rai sent an SOS" above every other alert.
+    - `send-sos-push` now pushes the sender's active ride group first ("SOS from your group: Asha", opens Ride Mode), wherever they are. Then it pushes riders within 50 km who aren't in the group, so nobody gets two alerts.
+  - **Migration `20261119120000_tell_home.sql`:**
+    - **Tables:** `live_watch_links` (40-hex token from two v4 UUIDs, label, revoked_at; the rider sees only their own) and `live_checkins` (members only, by RLS; in the realtime publication).
+    - **Functions:** `create_watch_link`, `revoke_watch_link`, `add_live_checkin` (30 a day), and `get_live_watch` (anon; returns only name, label, riding, ride title/route, own position, own last 20 check-ins; NULL for unknown or stopped links).
+    - **Clean-up:** `end_live_ride`, `leave_live_ride` and `end_idle_live_rides` now also delete check-ins.
+  - Checked: typecheck, lint (0 errors) and the build pass, and 400 tests pass (7 new).
+    - **Both migrations, in PGlite:**
+      - links (anon refused, empty label, the 6th refused, riders can't see or stop others' links, stopping works at once);
+      - check-ins (non-members refused, empty refused, cleared on leave, end and idle clean-up);
+      - the watch data (not riding / riding / stopped / unknown token / no-name rider "Your rider", and nothing about other members);
+      - the publication.
+    - **In the browser**, with two riders and a signed-out family member, and an in-memory stand-in for Supabase:
+      - making a link and checking in;
+      - the family page fresh and after 9 h of silence;
+      - a group member's SOS;
+      - stopping the link ("This link has been stopped");
+      - no-index and canonical;
+      - no console errors.
+    - Found and fixed: the watch page nested a second `<main>`, and its map would have been rebuilt on every 30 s refresh.
+  - **Migration applied to production 2026-11-10** (with its history row). Checked live through the public API: both tables refuse signed-out visitors; `get_live_watch` is open but returns `null` for unknown or malformed tokens; `create_watch_link`, `add_live_checkin` and `revoke_watch_link` refuse signed-out callers.
+  - Not yet: the `send-sos-push` deploy (the user runs it after merge), and a real ride with family watching and real push alerts.
 
 ## Phase 8 — Profile (`/me`)
-- [ ] **P8.1 `/me` restructure:** trips, documents and permits, garage, saved, settings.
-- [ ] **P8.2 Real Passport:** stamps earned from completed trips and check-ins.
-- [ ] **P8.3 Contributor credit:** places added and confirmed.
-- [ ] **P8.4 Account deletion and data export.**
+- [x] **P8.1 `/me` restructure:** trips, documents and permits, garage, saved, settings. Done 2026-11-11.
+  - **Five sections:** Trips, Documents, Garage, Saved and Settings, as one row of tabs that scrolls sideways on phones.
+    - **Trips:** your trips, then group rides (moved from Garage), then the Passport (unchanged until P8.2).
+    - **Documents:** permits, then the document vault, with no sub-tabs. Help points are no longer shown here; they stay on Road.
+    - **Garage:** vehicles only.
+    - **Saved (new):** the 3 latest saved posts and offline trips, with "See all" links to `/saved` and `/offline`.
+    - **Settings:** Profile (with Delete account), Interests, Friends and Blocked.
+  - **Links:** `?tab=` maps old values (`expeditions`, `permits`, `rides`, `match`, `friends` …) onto the new sections (`src/lib/meTabs.ts`, tested). Settings panes are written to the URL, so links to them can be shared.
+  - **Fixed:** the composer's SOS button pointed to `/me?tab=safety`, which doesn't exist. It now goes to `/road#sos`.
+  - **Not included:** saved places and stays, because there's no table for them yet.
+- [x] **P8.2 Real Passport:** stamps earned from completed trips and check-ins. Done 2026-11-12 (trips only; see below).
+  - **How stamps are earned:** tap **We made it** on a past or active trip (`TripCard`). The trip becomes `completed`, and every Northeast state its stops are in gets a stamp dated from the trip's end date. **Not done** undoes it.
+  - **Place stamps:** any known place within 1 km of a stop gets a stamp, listed under its state with a link to the place.
+  - **State lookup:** the 8 OSM state boundaries (`src/data/neStates.ts`, rebuilt by `scripts/build-ne-states.cjs`, ODbL), checked with a point-in-polygon test on the device. They load as their own chunk (49 KB gzipped), only on the Passport.
+  - **Logic:** `src/lib/passport.ts`, tested: all 8 capitals land in the right state, Siliguri and Thimphu in none, plus the date and 1 km rules.
+  - **Nothing stored and no migration:** stamps are worked out on the device.
+  - **Removed:** the made-up checkpoints, stories and native-script seals.
+  - **Fixed:** saving a trip in the planner wrote `status: 'draft'` every time. It now sets draft only when the trip is created, so a completed trip stays completed (`useTripPersistence.ts`).
+  - **Not yet: GPS check-in stamps.** `live_checkins` locations are deleted when a ride ends, as the privacy page promises. Revisit with Ride Mode in the app, storing only the state and date, never coordinates.
+  - Not yet checked in a browser while signed in.
+- [x] **P8.3 Contributor credit:** places added and confirmed. Done 2026-11-15.
+  - **Where:** a Contributor credit panel on `/me` → Trips (under the Passport), and a smaller one on public profiles (`/user/:userId`).
+  - **Counts:** Added, Verified (added and since verified by riders or an admin) and Confirmed (given to other riders). Help points count as well as places, since they work the same way.
+  - **On /me:** "You added" (verified, or "n of 3 confirmations") and "You confirmed" ("Verified now" or "Waiting"), 5 of each with "Show all". Places open their page; help points open `/road#help`. With nothing yet, it links to Add a place and Add a help point.
+  - **On public profiles:** the counts and what they added, never the list of what they confirmed. Hidden when there's nothing to credit.
+  - **Nothing stored and no migration:** read from `destinations`, `help_points` and both confirmation tables, which are already public (`src/lib/contributions.ts`, tested).
+  - Live queries checked against the database (no rows yet). Not yet checked in a browser while signed in.
+- [x] **P8.4 Account deletion and data export.** Done 2026-11-15 (code; goes live once the migration is applied and the function is deployed).
+  - **Found by an audit of the live database:** `profiles.user_id` and 43 other person columns had **no foreign key**. Deleting a login left the profile, trips, posts, comments, messages, SOS requests, permit documents, stories, follows and notifications behind. Post reactions and polls weren't tied to their post either.
+  - **Migration `20261123120000_account_deletion_links.sql`** links them all to `auth.users`:
+    - **Deleted with the person:** personal data.
+    - **Kept without the name:** road reports, enquiries (hosts keep their history), moderation records and the SOS responder.
+    - **Already in place:** places, help points and stays a host owns were already kept without the name, so stays become claimable again.
+    - **Also adds** post-part links and an `account_deletions` log (date and file count only).
+    - Dry-run in PGlite: after deleting a user nothing points at them, shared rows are kept without the name, and others' data is untouched.
+  - **Edge function `delete-account`:**
+    - signed-in only, 5 a day, needs "DELETE";
+    - removes the person's files from profile-images, community-images, permit-documents, trip-diary and trip-share (stops if that fails);
+    - then deletes the login, so the links do the rest.
+  - **Settings → Profile:**
+    - **Your data:** "Download my data" makes one JSON file of your rows from 41 tables, plus your trips' stops (`src/lib/account/exportData.ts`, tested). It's a download on the website and the share sheet in the app (`@capacitor/filesystem`, `@capacitor/share`).
+    - **Delete your account:** a dialog saying what's deleted and what's kept, then "type DELETE". It signs you out and goes Home. Email stays as a fallback.
+  - **Privacy page:** explains the button and the download; dated 15 November 2026.
+  - **Owner steps:** apply the migration, then `npx supabase functions deploy delete-account`.
+  - **Not yet checked:** a real end-to-end delete with a throwaway account (after deploy), and the app's share sheet on the phone (it was locked).
 
 ## Phase 9 — Monetisation
+**Parked (2026-11-17).** The owner decided: grow with real riders first and charge later. Start Phase 9 only when the beta and launch show it's working, roughly:
+- about 300 riders active each month;
+- about 30% of them coming back a month later;
+- hosts getting real enquiries every week.
+
+The owner can adjust these numbers. By then, riders will have shown which features are worth paying for, so check the Pro list in `docs/MASTERPLAN.md` against what they actually use. Until then, public copy promises "free forever" only for safety and for hosts.
+
 - [ ] **P9.1 `subscriptions` and `entitlements` tables**, a Razorpay Subscriptions webhook, and an entitlement check in `guard.ts` and the UI.
 - [ ] **P9.2 Pricing page and Pro paywall touchpoints.** SOS and safety are never gated.
 - [ ] **P9.3 Featured Host listings.**
 
 ## Phase 10 — Production launch
-- [ ] **P10.1 Legal pages:** privacy, terms, community guidelines, cookie notice.
-- [ ] **P10.2 Sentry** (frontend and edge functions) and privacy-friendly analytics.
+- [x] **Rename TripWeave → Ridgeloom.** Done 2026-11-12. Another platform already uses "TripWeave".
+  - **The name:** ridge for the hills and roads, loom for the handloom craft all eight states share.
+  - **SEO:** keywords go around the name. Play title: "Ridgeloom: Northeast Road Trips". Tagline: "Northeast India, by road".
+  - **The code:** every user-facing "TripWeave" is now "Ridgeloom": the app, SEO, legal pages, emails and push, AI assistant prompts, docs and the Play listing.
+  - **Android:** the app id is now `com.ridgeloom.app` (the Java package moved too). Nothing had been uploaded to Play yet, so this was the last free chance to change it.
+  - **Database:** migration `20261121120000_rename_ridgeloom` renames the editorial team's profile, the "thanks for reporting" notification and the duplicate-place error.
+  - **Kept on purpose** (hidden, and renaming them would hurt users): the offline database `tripweave-offline` (renaming it would wipe saved trips), map layer ids, calendar event UIDs, and the old site URL (`tripweave.netlify.app`, the default for `VITE_PUBLIC_SITE_URL` until the new domain is live).
+  - **Owner to-dos:**
+    - Register `ridgeloom.in` (main) and `ridgeloom.app`. `ridgeloom.com` belongs to an unrelated shop.
+    - File the IP India trademark in classes 9, 39 and 42, and claim the Instagram handle.
+    - Apply the migration.
+    - Firebase: add the Android app `com.ridgeloom.app` and replace `google-services.json` (see `docs/mobile-capacitor.md`).
+    - Attach the domain in Netlify and set `VITE_PUBLIC_SITE_URL`.
+    - Supabase: update the auth email templates and site name, and the Google OAuth consent screen name.
+    - Redeploy the edge functions.
+  - **The logo** (parked) will be made for the new name.
+  - **Site address, 2026-11-12:** the Netlify site is renamed to `ridgeloom.netlify.app`.
+    - Edge functions allow the new origin (and its previews), and keep the old one.
+    - `PUBLIC_SITE_URL`, the OG tags, the README, the Play docs and the tests use the new address.
+    - `tools/tripweave-redirect/` is a tiny Netlify site, deployed as `tripweave`, that forwards every old link (`/t/...`, ride joins, watch links) to the same path on the new address.
+    - Owner: deploy the redirect site; set the Supabase Auth Site URL and Redirect URLs; add the new origin to the R2 CORS rule; redeploy the edge functions; rebuild the app.
+- [x] **Brand logo.** Done 2026-11-17. The owner designed it (Gemini): a burnt-orange R with a mountain range breaking through its foot, worn texture, and a bold serif "ridgeloom". It replaces the placeholder "R" everywhere.
+  - **Made from the owner's file, not redrawn:** the mark was traced from the original image into a vector, so the R, the peaks and the texture are exact and sharp at any size, with no Gemini watermark. Files: `src/assets/brand/mark.svg` (orange #A8441C), `mark-cream.svg`, `mark-mono.svg`. (Three hand-drawn attempts came first; the owner wanted it exactly as designed.)
+  - **Website and app:** `components/brand/BrandMark` (the SVG as an image: 27 kB gzipped, cached, not in the JS bundle) plus the wordmark "ridgeloom" in Merriweather Black (`font-brand`; only those 9 letters are downloaded). In the header and its menu, the footer, the app bar, sign-in and the boot screen.
+  - **Icons:** `scripts/make-app-icons.cjs` draws the cream mark on burnt orange for the Android launcher icons (kept inside the round safe zone), splash screens, Play icon and feature graphic, favicon, and home-screen and maskable icons. The launcher background colour is #A8441C.
+  - **Checked:** typecheck, lint (0 errors), 540 tests, build. The built site at 1280 and 384 px, light and dark: the logo and font load, no page errors. Installed on the Galaxy A55: the app bar shows the new logo.
+  - **Not changed:** the app's theme colour stays the current amber; the notification icon (`ic_stat_ride`) stays.
+  - **Owner to-dos:** trademark search (IP India, classes 9/39/42) before filing; a designer can later make a textured version for merch from `mark.svg`. Upload the new `docs/play/icon-512.png` and `feature-graphic.png` to Play Console.
+- [x] **P10.1 Legal pages:** privacy, terms, community guidelines, cookie notice. Done 2026-11-09 (done early: hosts and beta users need them before P5.7 and M1).
+  - **`/privacy`, `/terms`, `/guidelines`** on one shared layout (`components/legal/LegalPage`, "On this page" list, numbered sections, links to the other two). Contact, date and request window live in `lib/legal.ts`. `/cookies` goes to `/privacy#cookies`.
+  - **Privacy is written from what the app actually does** (checked in code and RLS): public profiles and posts, private trips and share-link fields, permit vault, enquiry logging and who sees it, host numbers, no ID copies for Verified host, per-day view counts, location (pin picker in the browser; with notifications on, last location stored and refreshed every 15 min for SOS alerts within 50 km; an active SOS is visible to signed-in users), AI tools sending text to Gemini (plus up to 8 saved trips for the signed-in assistant), the services used (Supabase, Netlify, Mapbox, Google, Facebook, Open-Meteo), no analytics or ad trackers, DPDP rights, 18+. No cookie banner: nothing non-essential is stored, and the page lists what is.
+  - **Terms:** not a travel agent, bookings are between traveller and host, what "Verified" means, SOS is not an emergency service (call 112), content licence, host rules, suspension, liability, Indian law with Guwahati courts, complaints acknowledged in 24 hours and resolved in 15 days.
+  - Links: footer bottom bar, and the sign-in/sign-up line now links all three.
+  - Checked in a browser at 1280 and 375: all pages, `/cookies` scrolls to the section, footer links, the auth line. No page errors, no sideways scroll.
+  - **Updated 2026-11-11** for what shipped since (P6.3–P6.5, P7.3–P7.6, P11.1–P11.4), checked against the migrations:
+    - **Location:** Ride Mode (on the phone only); Ride together (latest point only, members only, deleted when the ride ends or after 24 h idle); Tell home watch links (what family see, up to 5, revocable); sharing with the screen off through the app's notification, without "all the time" location; the app's rough (~1 km) SOS location; SOS reaching the group first; fuel, cash and signal reports anonymous, with signal rounded to ~100 m.
+    - **Community:** clubs and private clubs, Explorer Match (only people with an overlapping window), stored notifications, reports (with a saved copy; the reporter isn't shown) and blocks (only the blocker sees them).
+    - **App:** the Firebase push token (up to 5 phones, removed on sign-out); camera only on demand; offline trips and maps on the phone.
+    - **Services added:** Firebase, Cloudflare (map file), OpenStreetMap Overpass, UI Avatars, and the Google Maps hand-off.
+    - **Retention and deletion:** what's kept for less than the life of the account. A **"Delete your account"** section (`/privacy#delete`) to use as Play's account-deletion link until P8.4 adds the button.
+    - **Terms:** a "Live ride and Tell home" section (aids, not guarantees; signal and battery; consent before adding people or sharing links; don't use a phone while riding), and SOS reaches the group first.
+    - **Guidelines:** the Report button and blocking (P6.5); don't pass on join codes or watch links.
+    - **Gravatar dropped:** with no profile photo, your own profile sent an MD5 hash of your email to Gravatar. That hash can often be reversed, and it wasn't disclosed. The default avatar now uses the name only (`utils/defaultAvatar.ts`; the unused `md5.ts` is gone).
+    - Checked: typecheck, lint (0 errors) and tests pass. The three pages have no overflow at 360, 390, 768 and 1280 px.
+  - **Owner to-dos:** account deletion is by email until P8.4, so requests must be handled within 30 days by hand. The IT Rules expect a named grievance officer: add a name to `lib/legal.ts` when ready. Keep the privacy page in step with new data features (e.g. Sentry and analytics in P10.2).
+- [x] **Live updates wait for the session** (found 2026-11-15).
+  - **Symptom:** "Reconnecting… Restoring live updates" sometimes popped up on first load.
+  - **Ruled out:** every one of the 20 subscribed tables joins fine, and so does the full channel (about 1 s, public key).
+  - **Likely cause:** `RealtimeProvider` joined before the session was restored. With an expired token the server refused the join, and the client retried after the refresh.
+  - **Fix:** it now joins once auth has loaded, and re-joins when the signed-in user changes.
+  - Can't be reproduced on demand (it needs an expired token). Watch for it after reopening the app the next day.
+- [x] **P10.2 Sentry** (frontend and edge functions) and privacy-friendly analytics. Done 2026-11-17 (moved ahead of Phase 9: crash reports should be on before M1 beta testers arrive). Setup and rules: `docs/observability.md`.
+  - **Both are off until their keys are set** (`VITE_SENTRY_DSN`, `VITE_UMAMI_WEBSITE_ID`, edge secret `SENTRY_DSN`). Free plans: Sentry Developer (5,000 errors a month), Umami Cloud Hobby (100,000 events a month).
+  - **Website and app:** `@sentry/react` loads after the page has loaded, so the main bundle didn't grow (+0.05 kB gzipped). The error boundary reports what it catches, and errors from before Sentry loads wait in a short queue. Releases are named after the git commit. The app reports as environment `android`. Source maps are uploaded from Netlify builds when `SENTRY_AUTH_TOKEN`/`SENTRY_ORG`/`SENTRY_PROJECT` are set, then deleted from the output.
+  - **Edge functions:** `guarded()` now reports anything a function throws (the caller gets a JSON 500 instead of the platform's bare one) and every 5xx it returns, tagged with the function name. One small fetch, no SDK, sent after the response.
+  - **Analytics:** Umami, with no cookies and no IP addresses, and it respects Do Not Track. Page views on each route change, with no titles. The app counts as hostname `android-app`. Events: `signup`, `trip_saved` (new trips), `trip_shared`, `stay_contact` (call/whatsapp, signed out too), `post_published`, `ride_started` (leader/member).
+  - **Privacy:** every URL goes through `lib/telemetry/scrub.ts`. It drops query strings and hashes, and replaces share links, watch links, join codes, profile/post/club ids, UUIDs, long tokens, coordinates and map tile numbers with placeholders. Sentry sends no user fields, cookies, headers, bodies, local variables or console breadcrumbs. The privacy page ("Technical data", "Who else sees your data") describes both; date 17 November 2026.
+  - **Checked:** a build with test keys in a headless browser. Sentry got the thrown error with the page `/explore/ziro-valley` (no query), the navigation `from /t/[trip]`, and Mapbox URLs without the token or tile numbers. Umami got `/t/[trip]` and `/explore/ziro-valley` with empty title and referrer. Typecheck, lint (0 errors) and 546 tests pass. The edge code wasn't run locally (no Deno here).
+  - **Found:** map tile URLs (zoom/x/y) in breadcrumbs showed roughly where someone was looking; they're scrubbed now.
+  - **Not done:** the app wasn't reinstalled (the phone wasn't connected). It changes nothing in the app until keys are set.
+  - **Owner to-dos:** create the Sentry and Umami accounts, then set the Netlify variables, the `SENTRY_DSN` Supabase secret and the local `.env` for app builds; redeploy the edge functions; add a Sentry alert. Steps are in `docs/observability.md`.
 - [ ] **P10.3 Prerender public content pages**, plus a sitemap and canonical URLs.
 - [ ] **P10.4 Playwright smoke tests:** sign up, plan and save, enquire, post, SOS.
 - [ ] **P10.5 Accessibility (axe, WCAG AA) and performance audit.**
+  - **Screen-size sweep, part 1** (2026-11-11, pulled forward after the phone check of P11.4):
+    - A Playwright script visited 20 public pages at 360, 390, 768 and 1280 px. At the phone widths it also ran with text at 130% and 150%, like a phone with large system text (the Galaxy A55 is 384 px wide). It reported page overflow, anything off the screen, and text squeezed into a column narrower than 110 px.
+    - **Fixed:**
+      - the header with large text: the logo pushed SOS and the menu button off the screen. The name now hides when it doesn't fit and the T mark stays (`Header.tsx`);
+      - the planner tabs ran past the edge (`PlannerTabs.tsx`);
+      - the Quick Start note was squeezed beside Find POIs (`RoutePlanner.tsx`);
+      - the /road season cards were squeezed by their badge (`SeasonalOutlookTab.tsx`).
+    - Now clean: every page at all four widths, and at 130% and 150% text.
+    - Not covered yet: the pages behind sign-in (`/me`, `/messages`, `/host`, `/notifications`, `/saved`, `/admin`), and states that only appear with data (a planned trip, a live ride, open dialogs and sheets). These need a signed-in test account in the sweep, which fits P10.4's Playwright tests.
+    - Also in this PR: the co-pilot's "Draft my days" needed both dates, so a one-day trip with only a start date was refused. It now needs only the start date; without an end date, `ai-itinerary` sizes the trip from the route. The function was deployed and checked on the phone on 2026-11-11.
+    - Also: the planner's stop rows left the name about 20 px on a phone, between the drag handle, letter, search icon, status dot, pin and delete. A placed stop now shows its full name (and address) as wrapping text, and tapping it opens the search box. Pin and delete stack on phones (`RoutePlanner.tsx`). Typing over a stop with no saved address (template stops) used to keep the old coordinates; it now clears them.
+    - **Scroll lag on phones:** outline buttons, outline badges, the header and the glass cards all used backdrop blur, and phones re-paint blur on every scroll frame. On touch screens the blur is now off, and those elements get a near-solid background (`index.css`). Measured on the Galaxy A55 with adb swipes over the planner's Days tab (`dumpsys gfxinfo`): typical frame 22 ms → 13 ms, slow frames 23% → 1.5%, worst 1% 31 ms → 17 ms. Desktop keeps the blur.
+  - **Loading states** (2026-11-11, asked for before the friends test):
+    - **Boot screen:** the page used to stay blank until the JavaScript loaded. `index.html` now shows "Ridgeloom" with a small amber line running under it, in light or dark to match the saved theme, and a still line with reduced motion. React replaces it when it starts. It's a placeholder until the new logo is chosen.
+    - **Page-shaped skeletons:** while a page's code downloads, the skeleton now matches the page (`components/layout/RouteSkeletons.tsx`):
+      - a grid for lists;
+      - an image with text lines for a place, stay or story;
+      - a map with a sheet for the planner;
+      - fields for forms.
+      `/me` and other people's profiles show a profile skeleton instead of a bare spinner. Skeleton blocks are a little darker so they show on paper.
+    - **One spinner** (`components/ui/spinner.tsx`: `Spinner`, `PageLoader`, `SectionLoader`), with a label for screen readers, used for:
+      - the sign-in and admin checks;
+      - admin lists, rental agencies, "My trips", the trip diary and saved offline trips;
+      - the profile photo upload.
+      Buttons keep their small inline spinners.
+    - Checked: typecheck, lint (0 errors), 471 tests (17 new for the skeleton choice) and the build pass. Screenshots of the boot screen and each skeleton at 360 and 1280 px, light and dark.
 - [ ] **P10.6 Staging Supabase project**, the custom domain, and branch protection on `main`.
 - [ ] **→ M2 Public Launch**
 
-## Phase 11 — Android app
-- [ ] **P11.1 Capacitor Android build** with the Geolocation, Camera, Network and Haptics plugins wired.
-- [ ] **P11.2 FCM push** and background location for "Tell home".
-- [ ] **P11.3 Play Billing**, writing to the shared entitlements.
-- [ ] **P11.4 Store listing**, the data-safety form and the closed testing track.
+## Phase 11 — Android riding app (built right after Phase 7)
+The website is for planning, discovery, stays and community; the app is the riding companion. Same codebase (Capacitor), with native plugins only where the web can't reach. Navigation stays a hand-off to Google Maps: the app shows what Google doesn't (your group, hazards, fuel, signal, ILP gates). Not planned: voice or walkie-talkie, Bluetooth or mesh between phones, and crash detection (false alarms; maybe later, carefully). Agreed 2026-11-09.
+- [x] **P11.1 Capacitor Android build** with the Geolocation, Camera, Network and Haptics plugins wired. Done 2026-11-10.
+  - **Android project** (`android/`, `@capacitor/android` 8.6, target SDK 36, min SDK 24): permissions for fine and coarse location, camera, network state and vibrate. No `READ_MEDIA_IMAGES` (Play restricts it; the photo picker needs none) and no background location (P11.2).
+  - **One native layer, `src/lib/native/`** (tested): `geo.ts` (`getPosition`, `watchPosition`, `locationAllowed`; plugin error codes mapped to `denied`/`off`/`timeout`/`unavailable`), `network.ts` (`isOnline`, `onNetworkChange`), `haptics.ts` (`buzz`) and `platform.ts` (`isNative`, `publicOrigin`). In the app they use the plugins; on the website, the browser APIs as before.
+  - **Moved onto it:** Ride Mode tracking, SOS and every "use my location" (planner, location picker, help points, signal and incident reports); the offline banner, the offline trips page, the offline queue, `RealtimeProvider` and Ride Mode's offline state; the gap-alert buzz. New: a buzz when an SOS goes out and on Ride Mode's SOS button, and a "location is off" state in Ride Mode and SOS.
+  - **Found and fixed for the app:**
+    - Links that leave the phone used the page's origin, which in the app is `https://localhost`: Tell home links, Ride together invites, trip shares, the PDF's QR code, post and story shares and the sign-up email would all have been dead. They now use `publicOrigin()` (the public site, or `VITE_PUBLIC_SITE_URL`).
+    - The Android WebView has no screen Wake Lock, so Ride Mode keeps the screen on with `@capacitor-community/keep-awake`.
+    - No service worker in the app (its files ship inside it; a cached copy could outlive an app update).
+    - Google and Facebook sign-in are hidden in the app: Google refuses sign-in inside a WebView, and OAuth needs deep links to come back to the app. Email sign-in works.
+    - Found on the phone: the header sat under the status bar (the app runs edge to edge with `viewport-fit=cover`). In the app, a tiny script in `index.html` drops `cover`, so Capacitor pads the page below the status bar and above the gesture bar natively. That fixes every page at once. The website keeps `cover`.
+  - **Building:** needs Java 21 exactly (the plugins ask for a Java 21 toolchain); see `docs/mobile-capacitor.md`.
+  - Checked: typecheck, lint (0 errors) and the build pass, 416 tests pass (16 new), and `cap add android` / sync find all five plugins.
+  - **Checked on a real phone** (Samsung, Android 16, debug build): email sign-in; the location permission prompt; Ride Mode "Following you (±15 m)" from the native plugin; the screen stays on; turning location off brings up Google's "turn on location" dialog; airplane mode shows offline and back online; the SOS button buzzes; a Ride together invite links to `https://tripweave.netlify.app/ride/join/…`; the header and bottom nav clear the system bars.
+  - Not checked: photo upload through the camera, and the realtime channel (it logged `CHANNEL_ERROR` while signed out).
+  - Follow-ups: native Google sign-in and deep links (App Links) for opening `/watch/…` and `/ride/join/…` in the app (riders who signed up with Google can't sign in to the app yet); the app icon and splash screen (P11.6); the Android back button closing open sheets before leaving a page.
+  - Found while testing, not app-specific (next task): the planner's auto-save saves again every ~3 s and shows "Trip updated successfully" each time; Export is hidden in the Trip tools sheet on phones; the Days tab's cards wrap one word per line under the time badge.
+- [x] **P11.2 Background location** (a foreground service with its ongoing notification) for Live ride and "Tell home", with battery-aware intervals. Done 2026-11-10.
+  - **The app's own plugin**, `RideLocation` (`android/app/src/main/java/com/ridgeloom/app/ridelocation/`). The community background-geolocation plugin asks for a high-accuracy fix every second with no way to change it, so it wasn't used.
+    - `RideLocationService` is a foreground service of type `location` (not exported). It uses Google's fused location provider, always at high accuracy, and the web app sets the interval.
+    - **The notification** is silent: "Sharing your location with your group". Tapping it opens the app, and it has a **Stop sharing** button.
+  - **No background location permission:** the service only starts while Ride Mode is on screen, so Android keeps "while in use" location with the screen off or Google Maps in front. The merged manifest has `FOREGROUND_SERVICE_LOCATION` and `POST_NOTIFICATIONS`, and no `ACCESS_BACKGROUND_LOCATION`. Play then needs only the foreground-service declaration with a video (P11.6), not the background-location review.
+  - **When it runs:** in the app, while Ride Mode is open during a live ride (which also feeds Tell home). It stops when the ride ends or the rider leaves, when Ride Mode closes, and when the app is swiped away. Outside a ride, and on the website, tracking works as before.
+  - **Battery-aware** (`trackingPlan` in `src/lib/native/rideLocation.ts`, tested):
+    - **Moving:** 5 s with the screen on and 10 s with it off; 15 s at 30 % battery or below; 30 s at 15 % or below.
+    - **Stopped** (under 100 m in 2 minutes): 30 s, or 60 s on a critical battery.
+    - The group still gets a position every 30 s or 200 m (`useLivePublisher`), unchanged.
+  - **In Ride Mode** (`useRideTracking({ background })`):
+    - **Status chip:** "Sharing with the screen off".
+    - **After Stop sharing,** or if Android refuses to start it, a note says the group and family see you only while Ride Mode is open, with "Share with the screen off" / "Try again".
+    - **No GPS for 2 minutes** in the background (a tunnel, a deep valley) shows "Location isn't available", and the group heartbeat stops so ages stay honest.
+  - Also: ESLint now skips `android/` (Gradle's build output has copies of the web build).
+  - Checked: typecheck, lint (0 errors) and the build pass, and 432 tests pass (16 new). The Java compiles, a debug APK builds, and the merged manifest's permissions are as above.
+  - **Checked on a real phone** (Samsung, Android 16, debug build), 2026-11-10:
+    - a group ride kept updating with the screen off and with Google Maps in front, watched from a second account and a Tell home link;
+    - the notification;
+    - Stop sharing, then "Share with the screen off";
+    - swiping the app away removes the notification.
+  - Not checked yet: battery over a long real ride.
+- [x] **P11.3 FCM push:** group alerts (gaps, stops, regroup) and SOS to the group first. Done 2026-11-10.
+  - **Sending** (`supabase/functions/_shared/fcm.ts`): FCM HTTP v1 with a service-account key (`FCM_SERVICE_ACCOUNT`), signed with WebCrypto, no SDK. Without the secret nothing is sent and the website works as before. Tokens Google reports as gone are deleted.
+  - **SOS** (`send-sos-push`): the sender's live-ride group first (app and website), then app phones within 50 km, then website subscriptions as before. Its own loud "SOS" channel. The function no longer fails when only FCM is set up.
+  - **Ride together alerts** (new `send-ride-alert`): gap (5 km), stopped (15 min), no signal (20 min) and "reached a regroup point". Every phone in the group works them out (`pushAlerts` in `lib/liveRide.ts`, tested) and reports each once (`useRideAlertReporter`). The server checks the caller is in the ride and the alert against the positions in the database, writes the text itself, and sends it once per cooldown (`claim_ride_alert`), to the rest of the group, never to the rider it's about.
+    - **Kept quiet:** "stopped" isn't pushed at one of the trip's stops or when the whole group is stopped together (within 2 km); the start isn't a regroup point reached; the sweep rider's gap isn't pushed.
+  - **In the app** (`lib/native/push.ts`, `components/NativePushBridge.tsx`): channels "SOS" and "Ride together"; Ride Mode asks for the notification permission when you're in a group ride, and signing in registers silently after that. Tapping opens Ride Mode. With the app open, it buzzes and shows a toast instead (in Ride Mode only for SOS, since the alerts are already on screen). Signing out removes the phone.
+  - **A build without Firebase doesn't crash:** the push plugin's `register()` kills the app when Firebase isn't set up, so the app's own `PushSetup` plugin says whether `google-services.json` was built in, and push stays off when it wasn't.
+  - **Migration `20261120120000_push_devices.sql`:** `push_devices` (token, user, platform, location rounded to ~1 km for "SOS nearby"; at most 5 phones per account; deleted with the account) written only through `register_push_device` / `unregister_push_device`; a phone that changes hands moves to the new account. `ride_alert_log` and `claim_ride_alert` (service role only), deleted with the ride.
+  - Checked: typecheck, lint (0 errors) and the build pass, and 437 tests pass (5 new). The edge functions type-check under Deno. The FCM sender against a stubbed Google (the signed token verifies with the key, message shape and channels, gone tokens deleted, the access token reused). The migration in PGlite (20 checks: no direct reads or writes, rounding, a phone changing hands, only the owner removes it, 5-phone cap, account deletion, the cooldown, ride deletion). A debug APK builds without `google-services.json`; the merged manifest adds FCM's receive permission and still has no background location.
+  - **Live 2026-11-10:** Firebase project `tripweave-d5de6` (its `google-services.json` built into the debug APK), the `FCM_SERVICE_ACCOUNT` secret set, the migration applied to production with its history row, and `send-ride-alert` / `send-sos-push` deployed. Checked through the public API: both new tables and all three functions exist and refuse signed-out callers, and both edge functions answer.
+  - Not checked yet: a real push on a phone (needs Firebase), and alerts in a real group ride.
+  - Follow-ups: push for club and DM notifications and "a new window matches yours" (Phase 6 notes), as small tasks of their own; App Links so a tapped notification for `/watch/…` or `/ride/join/…` opens the app.
+- [x] **P11.4 Offline map tiles** for trips saved for offline, so the group map and Ride Mode have a map with no signal. Done 2026-11-10 (code; goes live once the map file is hosted).
+  - **Our own tiles, not Mapbox's:** Mapbox only allows offline maps through its native phone SDKs, and ours are web maps. So the group map uses an OpenStreetMap extract of the Northeast (Protomaps build, ODbL) in one PMTiles file that we host (357 MB), drawn with MapLibre. Every other map stays on Mapbox. Setup and hosting (Cloudflare R2 recommended): `docs/offline-maps.md` and `scripts/build-map-tiles.sh`.
+  - **Switch:** `VITE_MAP_TILES_URL`. Without it the group map is Mapbox as before and no "Save map" button shows (`lib/map/engine.ts`).
+  - **Tiles** go through a `tw://` protocol (`lib/map/ownTiles.ts`): saved on the phone first, then the hosted file by range request, else blank. With no signal there are no requests at all.
+  - **Save map for offline** (`SaveMapButton`):
+    - where: in Ride Mode under "Save for this trip", under the group map (for the ride's route), and on each trip in `/offline`;
+    - what it saves: z5–8 over the route's box, z9–11 within 10 km of the road, z12–14 within 3 km, at most 8,000 tiles per save (a longer route drops the deepest zoom first and says so);
+    - size: about 2 MB for 90 km of road;
+    - re-saves: tiles already on the phone aren't downloaded again; a failed tile is tried twice, then counted ("save again on good signal").
+  - **Storage:** IndexedDB version 3 adds `tiles` (shared between saved maps, each listing its owners) and `maps` (one record per trip or `ride:<id>`). Deleting a trip deletes its map. A re-save lets go of the old route's tiles. `/offline` has one line to clear the maps saved for group rides.
+  - **Offline pieces:**
+    - map fonts (Noto Sans Latin plus Devanagari) and icons are in `public/map/`, with licences;
+    - the service worker caches them when a map is saved, and precaches MapLibre's worker (`setWorkerUrl`, which Vite needs).
+  - **Look:** warm sand land, river-blue water, amber highways; the map credits OpenStreetMap and Protomaps.
+  - **Bundle:** MapLibre has its own chunk, loaded only when the group map opens or a map is saved. fflate has its own chunk too, so making a PDF doesn't load the map.
+  - Checked: typecheck, lint (0 errors) and the build pass, and 452 tests pass (15 new): tile maths, the route strip, the zoom cap, shared tiles and deletes, pruning, and the downloader against a stubbed archive (skips saved tiles, retries, counts failures, "server not answering").
+  - **Checked in the browser** with a real Tezpur–Tawang extract, in dev and in a production build, at 420px:
+    - the map draws;
+    - Save map stores 311 tiles (1.8 MB);
+    - with the tile file blocked, the map redraws from the phone and zooms to village streets, with no requests to the file and no console errors;
+    - the button turns off when offline;
+    - with no tiles URL set, it falls back to Mapbox with no Save map button.
+  - **Your setup:** build the file, upload it to R2 with the CORS policy, then set `VITE_MAP_TILES_URL` in Netlify and in `.env` before the next APK build (`docs/offline-maps.md`).
+  - **Checked on a real phone** (Galaxy A55, debug APK, 2026-11-11), with the file on R2 (241 MB after cutting around Bangladesh):
+    - the group map draws our tiles, and Save map stored the ride's route (3 MB);
+    - in airplane mode the map still draws from the phone;
+    - `/offline` lists the map, and deleting the trip removes it;
+    - the logs had no tile or map errors; realtime retried with back-off while offline; 6% of frames were janky (p50 13 ms, p95 24 ms).
+  - **Fixed while checking:**
+    - the Android location watch stopped for good after one timeout, because the plugin drops it on any error. It now restarts after 3 s (`lib/native/geo.ts`). Ride Mode's screen-off service wasn't affected.
+    - The day-by-day itinerary squeezed stop names into a thin column on phones: the time badge sat over the title, and the hidden hover-only edit, delete and drag buttons still took up room. It now wraps, and the buttons show on touch screens (`DayByDay.tsx`).
+    - The planner's auto-save looped on an idle screen: each finished save marked the trip changed again, so it re-uploaded the whole trip every few seconds and showed "Trip updated successfully" each time. It now saves only when the content differs from what was last saved or loaded (`useTripPersistence.ts`). The shared create and update calls no longer show their own toasts, so auto-save is silent and a manual save shows one toast, not two (`useTrips.ts`).
+  - Not checked yet: the website fully offline through the service worker; storage on a phone that's nearly full.
+- [ ] **P11.5 Play Billing**, writing to the shared entitlements.
+- [ ] **P11.6 Store listing**, the data-safety form (including location shared with the screen off) and the closed testing track. Declare the location foreground service in Play Console with a short video (start a group ride, screen off, the notification and Stop sharing); see `docs/mobile-capacitor.md`. The app doesn't ask for background location (P11.2).
+  - **Repo side done 2026-11-11** (owner steps are in `docs/play-store.md`):
+    - **Icon and splash:** the cream "T" on amber, as an adaptive icon with a monochrome layer for Android 13 themed icons, plus round and legacy icons. Android 12+ splash: the icon on paper (`values-v31`); older versions use `splash.png`. Play's 512 px icon and the 1024×500 feature graphic are in `docs/play/`. All drawn by `scripts/make-app-icons.cjs`.
+    - **Signed release:** `npm run android:bundle` makes the AAB. The signing settings come from the git-ignored `android/keystore.properties`; without it the build stops with a message instead of making an unsigned bundle. Checked with a throwaway key (16.7 MB AAB, signature verified, key deleted). `*.jks` and `*.keystore` are git-ignored. versionName 1.0.0.
+    - **Account deletion in the app** (a Play requirement): Me → Settings → Profile → "Delete your account" opens an email with the account id filled in, and links to `/privacy#delete`.
+    - **`docs/play-store.md`:**
+      - listing text, within limits: name 25/30, short 79/80, full 1,367/4,000;
+      - graphics and the screenshots to take;
+      - App content answers and the data-safety table, matched to `/privacy`;
+      - the foreground-service description and a video script;
+      - closed-test steps.
+  - **Owner to-dos:**
+    - create the Play account (a personal account needs 12 testers for 14 days);
+    - make the upload key and `keystore.properties`;
+    - take the screenshots and record the video;
+    - fill in Play Console;
+    - recruit testers.
+    - Testers who signed up with Google can't sign in to the app yet (PR #59 is parked).
+- [x] **P11.7 App shell: the Android app looks and works like an app, not the website.** Added and done 2026-11-15, after the owner saw the website footer in the installed app.
+  - **One switch, same pages:** `isNative()` picks the app pieces; the website is unchanged. `html.native` lets CSS tell them apart.
+  - **No footer** in the app. Its links and the legal pages (Privacy, Terms, Guidelines, About) live in the account sheet.
+  - **App bar** (`AppTopBar`) instead of the website header:
+    - Tab screens: the title, then SOS, search, notifications and an account button that opens a sheet with Plan, Stays, Festivals, Permits, Stories, Offline trips, Host dashboard, Theme, About and legal, and Sign out.
+    - Other screens: a back arrow and a short title (`appTitle` in `src/config/navigation.ts`, tested).
+  - **Tabs:** Home · Explore · Ride · Community · Me (`APP_TABS`). Ride is `/road`; Plan is on Home's quick links and in the account sheet. The tabs show on tablets too.
+  - **Android back button** (`@capacitor/app`, `src/lib/native/backButton.ts`, tested): closes an open sheet or dialog, goes back, goes up to the screen's tab, then Home; on Home, press twice to exit.
+  - **Status bar icons** follow light and dark (Capacitor's built-in `SystemBars`).
+  - **First launch while signed out:** a welcome screen (`/welcome`, three swipe cards, then Sign in or Continue as guest), shown once. In the app, a signed-out Home shows a short intro and a sign-in card instead of the website hero.
+  - **Touch:** no tap flash, no text selection or long-press menu on buttons and bars, no overscroll bounce. Hover styles now apply only on devices that really hover (`hoverOnlyWhenSupported`, the website on phones too).
+  - **Kept as is:** external links. The app already hands them to the system, which is what sends navigation to the Google Maps app.
+  - Checked on the Galaxy A55 (debug build): welcome, app bar with back arrow and titles, the back button staying in the app, the Ride tab, and no footer. Not yet checked: the account sheet, exit on Home, and light mode.
+  - **Found:** the website header logo still shows "T" from TripWeave (the app shows "R"). Left for the logo task.
+  - **Footer copy, 2026-11-16** (the owner asked for this fix).
+    - **Newsletter:** "Weekly travel tips & exclusive deals" promised a weekly email and deals that don't exist. It now says "New routes, stays and festival dates in the Northeast, now and then. No spam."
+    - **Brand line:** "…with AI-powered trip planning" is now "A riding companion for Northeast India: plan the route, find a homestay, and ride with your group."
+    - **Messages:** "You're on the list" / "You're already on the list" / "Couldn't add you".
+  - **"R" mark everywhere, 2026-11-16** (the owner asked for this fix). The website header, its menu and the footer drew a "T" from TripWeave. So did every icon: the browser tab, home-screen icons, Android launcher icons, splash screens and Play Store graphics. All of them now use the "R" the app bar already used. `scripts/make-app-icons.cjs` now also writes the website icons and `favicon.ico`. This is still a placeholder until the real logo is picked; then rerun that script.
+  - **Sign-in screen copy, 2026-11-16** (the owner asked for this fix).
+    - **Header:** "Sign in to plan your perfect Indian adventure" under a globe icon is now the "R" mark with "Welcome back. Sign in to save your trips, ride with your group and send SOS."
+    - **Website side panel:** it claimed "Permits handled: ILP applications processed the day you book", which isn't true; we point to the official portals. It also mentioned "AI-powered itineraries" and "local guides". It now lists what Ridgeloom does: plan the ride, know your permits, ride together.
+    - **Labels:** "Sign in" / "Sign up" in sentence case throughout, including the toasts. "Your name" replaces "Full Name", with a local example name.
+  - **One profile icon, 2026-11-16** (the owner: "there are two profile icons"). The app bar's right-hand button opened the "more" sheet but showed a person icon, the same as the "Me" tab.
+    - The button is now a menu icon labelled "More"; the sheet is unchanged.
+    - "Me" is the one profile entry. Signed in, it shows your photo or initial.
+    - Both read one cached query (`useMyProfile`), and it refreshes when you change your photo or name.
+  - **Messages and Friends easy to reach, 2026-11-16** (the owner couldn't find them). Messages had no link in the app's navigation, and Friends sat under Me → Settings → Friends.
+    - The app's More sheet now has **Messages**, with an unread count, and **Friends** (`/me?tab=friends`). Both show only when signed in. The count loads only while the sheet is open, because it reads every message.
+    - The website's account dropdown and phone menu also list both.
+    - Checked headless at 375 px (app shell, signed in and out) and at desktop width.
 - [ ] **→ M3 Play Store**
 
 ## Phase 12 — Later

@@ -2,6 +2,7 @@ import { Suspense, useEffect, useLayoutEffect, type ReactNode } from 'react';
 import { useLocation, useNavigationType } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion, type Variants } from 'framer-motion';
 import { useAutoReveal } from '@/hooks/useAutoReveal';
+import { RouteSkeleton, routeSkeletonVariant } from './RouteSkeletons';
 
 /** Expo-out easing — fast start, long graceful settle. */
 export const EASE_OUT_EXPO = [0.16, 1, 0.3, 1] as const;
@@ -27,22 +28,11 @@ const reducedVariants: Variants = {
 };
 
 /** Routes that host full-bleed interactive maps/chat — skip scroll reveal there. */
-const NO_REVEAL_PREFIXES = ['/plan', '/messages'];
+const NO_REVEAL_PREFIXES = ['/plan', '/messages', '/road/ride'];
 
-/** Branded skeleton shown while a lazily-loaded route chunk downloads. */
-export const RouteFallback = () => (
-  <div className="min-h-screen w-full bg-background" aria-busy="true" aria-label="Loading page">
-    <div className="h-16 lg:h-[4.5rem]" />
-    <div className="container mx-auto px-4 sm:px-6 lg:px-8 pt-10 space-y-6">
-      <div className="skeleton-shimmer h-10 w-2/3 max-w-xl rounded-2xl" />
-      <div className="skeleton-shimmer h-5 w-1/2 max-w-md rounded-xl" />
-      <div className="grid gap-6 pt-6 sm:grid-cols-2 lg:grid-cols-3">
-        {Array.from({ length: 6 }).map((_, i) => (
-          <div key={i} className="skeleton-shimmer h-56 rounded-3xl" style={{ animationDelay: `${i * 80}ms` }} />
-        ))}
-      </div>
-    </div>
-  </div>
+/** Skeleton shown while a lazily-loaded route chunk downloads, shaped like that page. */
+export const RouteFallback = ({ pathname }: { pathname: string }) => (
+  <RouteSkeleton variant={routeSkeletonVariant(pathname)} />
 );
 
 interface PageProps {
@@ -69,7 +59,7 @@ function Page({ children, pathname }: PageProps) {
         if (ref.current) ref.current.style.transform = '';
       }}
     >
-      <Suspense fallback={<RouteFallback />}>{children}</Suspense>
+      <Suspense fallback={<RouteFallback pathname={pathname} />}>{children}</Suspense>
     </motion.div>
   );
 }

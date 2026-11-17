@@ -3,6 +3,7 @@
  * nearby places, real reviews and "Plan a trip here". Old /explore/<id>
  * links resolve and move to the slug URL.
  */
+import { publicOrigin } from "@/lib/native/platform";
 import { lazy, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
@@ -26,6 +27,7 @@ import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
 import PhotoCredit from "@/components/PhotoCredit";
 import { EmptyState, MapPanel, PageHeader, PlaceCard, Section, StatPill } from "@/components/design";
+import ModerationMenu from "@/components/moderation/ModerationMenu";
 import GoogleMapsButton from "@/components/maps/GoogleMapsButton";
 import CommunityStatus from "@/components/place/CommunityStatus";
 import PlaceReviews from "@/components/place/PlaceReviews";
@@ -38,6 +40,8 @@ import { isUuid, placePath, placeTypeLabel } from "@/lib/places";
 import { communitiesForPlace, communityPath } from "@/data/communities";
 import { planLink } from "@/lib/planner/prefill";
 import { guideForState, stateGuidePath } from "@/data/stateGuides";
+import { isTawangPlace } from "@/data/airServices";
+import HelicopterCard from "@/components/guides/HelicopterCard";
 
 const PlaceMap = lazy(() => import("@/components/place/PlaceMap"));
 
@@ -84,7 +88,7 @@ const Place = () => {
 
   const share = async () => {
     if (!place) return;
-    const url = `${window.location.origin}${placePath(place)}`;
+    const url = `${publicOrigin()}${placePath(place)}`;
     try {
       if (navigator.share) {
         await navigator.share({ title: place.name, text: place.description ?? undefined, url });
@@ -115,7 +119,7 @@ const Place = () => {
   } else if (!place) {
     content = (
       <div className="mx-auto max-w-xl px-4 py-16">
-        <SEO title="Place not found — TripWeave" description="We couldn't find that place." />
+        <SEO title="Place not found — Ridgeloom" description="We couldn't find that place." />
         <h1 className="sr-only">Place not found</h1>
         <EmptyState
           icon={MapPinOff}
@@ -184,7 +188,7 @@ function PlaceView({ place, photos, onOpenPhoto, onShare, around }: ViewProps) {
   const hasRating = place.rating != null && (place.review_count ?? 0) > 0;
   const closed = place.discovery_status === "temporarily-closed";
   const hero = photos[0];
-  const canonical = `${window.location.origin}${placePath(place)}`;
+  const canonical = `${publicOrigin()}${placePath(place)}`;
   const people = communitiesForPlace(place.slug);
 
   return (
@@ -193,7 +197,7 @@ function PlaceView({ place, photos, onOpenPhoto, onShare, around }: ViewProps) {
         title={`${place.name}, ${place.state ?? "Northeast India"} — ${kind} guide`}
         description={
           place.description ||
-          `${kind} in ${region}. Best time: ${place.best_time ?? "year-round"}. Reviews and trip planning on TripWeave.`
+          `${kind} in ${region}. Best time: ${place.best_time ?? "year-round"}. Reviews and trip planning on Ridgeloom.`
         }
         canonical={canonical}
         image={hero?.src}
@@ -242,6 +246,14 @@ function PlaceView({ place, photos, onOpenPhoto, onShare, around }: ViewProps) {
             <Button variant="outline" size="icon" onClick={onShare} aria-label={`Share ${place.name}`}>
               <Share2 className="h-4 w-4" aria-hidden="true" />
             </Button>
+            <ModerationMenu
+              targetType="place"
+              targetId={place.id}
+              ownerId={place.added_by}
+              allowBlock={false}
+              className="h-10 w-10 border border-input"
+              label={`Report ${place.name}`}
+            />
           </div>
         }
       >
@@ -318,6 +330,13 @@ function PlaceView({ place, photos, onOpenPhoto, onShare, around }: ViewProps) {
               <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             </Link>
           ))}
+
+          {isTawangPlace(place) && (
+            <HelicopterCard
+              title="Getting here by helicopter"
+              intro="From Guwahati the road over Sela is two riding days for most people. When it's snowed in, or you're short on time, there's a helicopter."
+            />
+          )}
 
           {place.highlights && place.highlights.length > 0 && (
             <section aria-labelledby="highlights-title">

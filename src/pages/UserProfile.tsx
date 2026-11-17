@@ -3,6 +3,7 @@ import { EARTH } from "@/lib/palette";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import { ProfileSkeleton } from "@/components/layout/RouteSkeletons";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
@@ -17,6 +18,10 @@ import {
   Heart, MessageSquare, ImageIcon, UserMinus, Clock, Send
 } from "lucide-react";
 import { useFriendRequests } from "@/hooks/useFriendRequests";
+import { toast } from "sonner";
+import ModerationMenu from "@/components/moderation/ModerationMenu";
+import ContributorCredit from "@/components/profile/ContributorCredit";
+import { useBlockUser, useIsBlocked } from "@/hooks/useModeration";
 
 interface PublicProfile {
   user_id: string;
@@ -63,6 +68,8 @@ const UserProfile = () => {
   const mutualFriendsQuery = friendHook.useMutualFriends(userId);
   const friendshipStatus = friendshipQuery.data;
   const mutualFriends = mutualFriendsQuery.data || [];
+  const iBlocked = useIsBlocked(userId);
+  const unblock = useBlockUser();
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setCurrentUserId(data.session?.user?.id ?? null));
@@ -71,7 +78,7 @@ const UserProfile = () => {
   useEffect(() => {
     if (!userId) return;
     fetchAll();
-  }, [userId, currentUserId]);
+  }, [userId, currentUserId, iBlocked]);
 
   const fetchAll = async () => {
     setLoading(true);
@@ -149,9 +156,7 @@ const UserProfile = () => {
     return (
       <div className="min-h-screen bg-background">
         <Header />
-        <div className="flex items-center justify-center h-96">
-          <div className="h-8 w-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-        </div>
+        <ProfileSkeleton />
       </div>
     );
   }
@@ -261,15 +266,30 @@ const UserProfile = () => {
               </div>
 
               {/* Action Buttons */}
-              <div className="flex gap-2 mt-2 sm:mt-0 flex-wrap">
-                {!isOwnProfile && currentUserId && (
+              <div className="flex gap-2 mt-2 sm:mt-0 flex-wrap items-center">
+                {iBlocked && !isOwnProfile && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={unblock.isPending}
+                    onClick={() =>
+                      unblock.mutate(
+                        { userId: userId!, block: false },
+                        { onSuccess: () => toast.success(`${displayName} is unblocked.`) },
+                      )
+                    }
+                  >
+                    Unblock
+                  </Button>
+                )}
+                {!iBlocked && !isOwnProfile && currentUserId && (
                   <Button variant={isFollowing ? "outline" : "default"} size="sm" className="gap-1.5" onClick={handleFollow}>
                     {isFollowing ? <UserCheck className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
                     {isFollowing ? "Following" : "Follow"}
                   </Button>
                 )}
-                <FriendButton />
-                {!isOwnProfile && currentUserId && friendshipStatus?.status === "friends" && (
+                {!iBlocked && <FriendButton />}
+                {!iBlocked && !isOwnProfile && currentUserId && friendshipStatus?.status === "friends" && (
                   <Button variant="outline" size="sm" className="gap-1.5"
                     onClick={() => navigate(`/messages?with=${userId}`)}>
                     <MessageSquare className="h-4 w-4" />Message
@@ -280,8 +300,24 @@ const UserProfile = () => {
                     <Link to="/me">Edit Profile</Link>
                   </Button>
                 )}
+                {!isOwnProfile && (
+                  <ModerationMenu
+                    targetType="user"
+                    targetId={userId!}
+                    ownerId={userId}
+                    ownerName={displayName}
+                    label={`More options for ${displayName}`}
+                  />
+                )}
               </div>
             </div>
+
+            {iBlocked && !isOwnProfile && (
+              <p className="mt-4 rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
+                You blocked {displayName}. You won't see each other's posts, comments or stories, and they can't message,
+                follow or friend you.
+              </p>
+            )}
 
             {/* Mutual Friends */}
             {mutualFriends.length > 0 && (
@@ -295,7 +331,7 @@ const UserProfile = () => {
                       <Link key={f.user_id} to={`/user/${f.user_id}`}>
                         <Avatar className="h-7 w-7 border-2 border-background">
                           <AvatarImage src={f.avatar_url || undefined} />
-                          <AvatarFallback className="text-[10px] bg-muted">{(f.full_name || "U")[0]}</AvatarFallback>
+                          <AvatarFallback className="text-[11px] bg-muted">{(f.full_name || "U")[0]}</AvatarFallback>
                         </Avatar>
                       </Link>
                     ))}
@@ -353,6 +389,10 @@ const UserProfile = () => {
             </p>
           </CardContent>
         </Card>
+
+        <div className="mt-6">
+          <ContributorCredit userId={profile.user_id} own={profile.user_id === currentUserId} />
+        </div>
 
         {/* Tabs: Posts */}
         <Tabs defaultValue="posts" className="mt-6">

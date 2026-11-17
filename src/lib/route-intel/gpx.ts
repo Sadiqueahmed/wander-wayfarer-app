@@ -26,7 +26,7 @@ export interface GpxInput {
 }
 
 export function buildGpx({ name, stops, track, trackElevM, createdAt = new Date() }: GpxInput): string {
-  const title = escapeXml(name.trim() || "TripWeave route");
+  const title = escapeXml(name.trim() || "Ridgeloom route");
   const valid = stops.filter((s) => Number.isFinite(s.lat) && Number.isFinite(s.lng) && !(s.lat === 0 && s.lng === 0));
   const stopName = (s: Waypoint, i: number) => escapeXml(s.name.trim() || `Stop ${i + 1}`);
   const stopType = (s: Waypoint) => (s.type === "start" ? "Start" : s.type === "end" ? "Destination" : "Stop");
@@ -53,7 +53,7 @@ export function buildGpx({ name, stops, track, trackElevM, createdAt = new Date(
 
   return [
     `<?xml version="1.0" encoding="UTF-8"?>`,
-    `<gpx version="1.1" creator="TripWeave" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">`,
+    `<gpx version="1.1" creator="Ridgeloom" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">`,
     `  <metadata>\n    <name>${title}</name>\n    <time>${createdAt.toISOString()}</time>\n  </metadata>`,
     wpts,
     valid.length >= 2 ? `  <rte>\n    <name>${title}</name>\n${rtepts}\n  </rte>` : "",
@@ -74,7 +74,7 @@ export function gpxFilename(title: string): string {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 60);
-  return `${slug || "tripweave-route"}.gpx`;
+  return `${slug || "ridgeloom-route"}.gpx`;
 }
 
 export function downloadGpx(gpx: string, filename: string): void {

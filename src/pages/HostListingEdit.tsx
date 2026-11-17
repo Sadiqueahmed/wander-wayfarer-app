@@ -87,7 +87,7 @@ const HostListingEdit = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <SEO title={`${stay?.name ?? "Listing"} — Host dashboard — TripWeave`} description="Edit your listing on TripWeave." />
+      <SEO title={`${stay?.name ?? "Listing"} — Host dashboard — Ridgeloom`} description="Edit your listing on Ridgeloom." />
       <Header />
       <div className="pt-16 lg:pt-[4.5rem]">{content}</div>
       <Footer />
@@ -174,6 +174,7 @@ function Editor({ stay, asAdmin }: { stay: Stay; asAdmin: boolean }) {
           <p className="mt-2 text-sm text-muted-foreground">
             Editing as admin. Everything except name and village is optional; changes, numbers included, go live as soon as you save.
             {!live && " Not live yet: approve it from the admin page."}
+            {" Once you save here, sheet imports leave this stay alone, so make later changes here too."}
           </p>
         ) : (
           !live && <p className="mt-2 text-sm text-muted-foreground">Not live yet. We'll call you to confirm, then travellers can see it.</p>
@@ -444,7 +445,7 @@ function Editor({ stay, asAdmin }: { stay: Stay; asAdmin: boolean }) {
                 Reviews
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                From travellers who contacted you through TripWeave. You can reply once to each, in public. Marking an enquiry Booked
+                From travellers who contacted you through Ridgeloom. You can reply once to each, in public. Marking an enquiry Booked
                 adds "Stay confirmed by host" to that traveller's review.
               </p>
             </div>

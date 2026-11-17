@@ -165,7 +165,7 @@ export async function drawShareImage(input: ShareImageInput): Promise<Blob> {
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = EARTH.amber;
   ctx.font = `700 20px ${SANS}`;
-  ctx.fillText("TRIPWEAVE  ·  ROAD TRIP", left, 104);
+  ctx.fillText("RIDGELOOM  ·  ROAD TRIP", left, 104);
 
   ctx.fillStyle = INK;
   ctx.font = `64px ${SERIF}`;

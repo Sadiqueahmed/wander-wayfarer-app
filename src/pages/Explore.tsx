@@ -2,14 +2,18 @@
  * /explore (P3.1) — every place in one map + list, replacing /destinations
  * and /northeast. Filters live in the URL so a filtered view can be shared:
  * ?q=&state=&type=&month=1-12&rider=1&view=map
+ * On phones: a compact header, one chip row with a Filters sheet, and a floating Map button.
  */
-import { lazy, useCallback, useMemo } from "react";
+import { lazy, useCallback, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowRight, Bike, List, Map as MapIcon, MapPin, Mountain, Navigation, Plus, X } from "lucide-react";
+import { ArrowRight, Bike, CalendarDays, MapPin, Mountain, Navigation, Plus, SlidersHorizontal, X } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
-import { EmptyState, FilterBar, MapPanel, PageHeader, PlaceCard, type FilterOption } from "@/components/design";
+import { EmptyState, FilterBar, MapListPill, MapPanel, PageHeader, PlaceCard, type FilterOption } from "@/components/design";
+import ExploreFilterSheet from "@/components/explore/ExploreFilterSheet";
+import { chipClass } from "@/components/stays/stayDisplay";
+import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { creditAt, realImages } from "@/data/placePhotos";
@@ -30,16 +34,12 @@ const placeImage = (p: ExplorePlace) => {
   return { src: images[0], alt: p.name, credit: creditAt(p.image_credits, idx) };
 };
 
-const chipClass = (active: boolean) =>
-  cn(
-    "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors",
-    active ? "border-secondary bg-secondary text-secondary-foreground" : "border-border bg-card text-foreground hover:border-foreground/30",
-  );
-
 const Explore = () => {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const { data: places = [], isLoading, isError, refetch } = useExplorePlaces();
+  const desktop = useBreakpoint() === "desktop";
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const q = params.get("q") ?? "";
   const state = params.get("state") ?? ANY;
@@ -97,6 +97,17 @@ const Explore = () => {
   }, [places, type]);
 
   const filtersOn = q !== "" || state !== ANY || type !== ANY || month != null || rider;
+  // Type, month and rider live in the Filters sheet on phones; this is its badge.
+  const sheetFilters = (type !== ANY ? 1 : 0) + (month != null ? 1 : 0) + (rider ? 1 : 0);
+  const clearSheet = () =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        for (const k of ["type", "month", "rider"]) next.delete(k);
+        return next;
+      },
+      { replace: true },
+    );
   const clearAll = () => setParams((prev) => (prev.get("view") ? new URLSearchParams({ view: prev.get("view")! }) : new URLSearchParams()), { replace: true });
 
   const stateCount = new Set(places.map((p) => p.state).filter(Boolean)).size;
@@ -120,7 +131,7 @@ const Explore = () => {
     q.trim() ? (
       <EmptyState
         icon={MapPin}
-        title={`"${q.trim()}" isn't on TripWeave yet`}
+        title={`"${q.trim()}" isn't on Ridgeloom yet`}
         description="If you know where it is, add it for the next rider. Or clear the filters to see every place."
         action={{ label: `Add "${q.trim()}"`, to: `/explore/add?name=${encodeURIComponent(q.trim())}` }}
       />
@@ -150,7 +161,7 @@ const Explore = () => {
             actions={
               <Link
                 to={planLink({ to: p.name, lng: p.lngLat?.[0], lat: p.lngLat?.[1] })}
-                className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:border-foreground/30"
+                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-border px-3.5 text-sm font-medium text-foreground hover:border-foreground/30 desk:h-8 desk:px-3 sm:text-xs"
               >
                 <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
                 Plan a trip
@@ -166,31 +177,42 @@ const Explore = () => {
     <div className="min-h-screen bg-background">
       <SEO
         title="Explore Northeast India — valleys, passes, villages and waterfalls"
-        description="Every place on TripWeave across Assam, Meghalaya, Arunachal Pradesh, Nagaland, Manipur, Mizoram, Tripura and Sikkim, on one map. Filter by state, type, season and rider-friendly roads."
+        description="Every place on Ridgeloom across Assam, Meghalaya, Arunachal Pradesh, Nagaland, Manipur, Mizoram, Tripura and Sikkim, on one map. Filter by state, type, season and rider-friendly roads."
       />
       <Header />
       <div className="pt-16 lg:pt-[4.5rem]">
         <PageHeader
           eyebrow="Explore"
           title="Places across the Northeast"
+          compact={{
+            title: "Explore",
+            summary:
+              places.length > 0
+                ? `${places.length} places · Filter by month and how you ride.`
+                : "Places across the eight states.",
+          }}
           description={
             places.length > 0
               ? `${places.length} places across ${stateCount} states, from living root bridges to high passes. Filter by when you're going and how you travel.`
               : "Living root bridges, high passes, river islands and villages across the eight states."
           }
           actions={
-            <div className="flex items-center gap-4">
-              <Link to="/festivals" className="text-sm font-medium text-primary hover:underline">
-                Festival calendar →
+            <>
+              <Link
+                to="/festivals"
+                className="inline-flex h-10 desk:h-9 items-center gap-1.5 rounded-full border border-border bg-card px-4 text-sm font-medium text-foreground hover:border-foreground/30"
+              >
+                <CalendarDays className="h-4 w-4" aria-hidden="true" />
+                Festivals
               </Link>
               <Link
                 to="/explore/add"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-secondary px-4 py-2 text-sm font-medium text-secondary-foreground hover:opacity-90"
+                className="inline-flex h-10 desk:h-9 items-center gap-1.5 rounded-full border border-border bg-card px-4 text-sm font-medium text-foreground hover:border-foreground/30"
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
                 Add a place
               </Link>
-            </div>
+            </>
           }
         >
           <div className="flex flex-col gap-3">
@@ -199,11 +221,29 @@ const Explore = () => {
               options={stateOptions}
               value={state}
               onChange={(v) => setParam("state", v)}
+              hideEmpty
+              leading={
+                <button
+                  type="button"
+                  onClick={() => setFiltersOpen(true)}
+                  aria-label={sheetFilters ? `Filters, ${sheetFilters} on` : "Filters"}
+                  className={cn(chipClass(sheetFilters > 0), "lg:hidden")}
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+                  Filters
+                  {sheetFilters > 0 && (
+                    <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold text-primary-foreground">
+                      {sheetFilters}
+                    </span>
+                  )}
+                </button>
+              }
               search={{ value: q, onChange: (v) => setParam("q", v), placeholder: "Search places" }}
             />
-            <div className="flex flex-wrap items-center gap-2">
+            {/* Desktop: the selects fit inline. Phones use the Filters sheet. */}
+            <div className="hidden flex-wrap items-center gap-2 lg:flex">
               <Select value={type} onValueChange={(v) => setParam("type", v)}>
-                <SelectTrigger className="h-9 w-auto min-w-[9.5rem] rounded-full bg-card" aria-label="Place type">
+                <SelectTrigger className="h-10 desk:h-9 w-auto min-w-[9.5rem] rounded-full bg-card" aria-label="Place type">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -216,7 +256,7 @@ const Explore = () => {
                 </SelectContent>
               </Select>
               <Select value={month == null ? ANY : String(month + 1)} onValueChange={(v) => setParam("month", v)}>
-                <SelectTrigger className="h-9 w-auto min-w-[9.5rem] rounded-full bg-card" aria-label="Good to visit in">
+                <SelectTrigger className="h-10 desk:h-9 w-auto min-w-[9.5rem] rounded-full bg-card" aria-label="Good to visit in">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -242,31 +282,11 @@ const Explore = () => {
                   Clear
                 </button>
               )}
-              <div role="group" aria-label="View" className="ml-auto flex rounded-full border border-border bg-card p-0.5 lg:hidden">
-                {(["list", "map"] as const).map((v) => {
-                  const Icon = v === "list" ? List : MapIcon;
-                  return (
-                    <button
-                      key={v}
-                      type="button"
-                      aria-pressed={view === v}
-                      onClick={() => setParam("view", v === "list" ? null : "map")}
-                      className={cn(
-                        "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-medium capitalize",
-                        view === v ? "bg-secondary text-secondary-foreground" : "text-muted-foreground",
-                      )}
-                    >
-                      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                      {v}
-                    </button>
-                  );
-                })}
-              </div>
             </div>
           </div>
         </PageHeader>
 
-        <div className="mx-auto grid w-full max-w-6xl gap-6 px-4 pb-16 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
+        <div className="mx-auto grid w-full max-w-6xl gap-6 px-4 pb-24 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:pb-16">
           <section aria-labelledby="explore-results" className={cn(view === "map" && "hidden lg:block")}>
             <h2 id="explore-results" className="mb-4 text-sm text-muted-foreground" aria-live="polite">
               {isLoading ? "Loading places…" : `${filtered.length} ${filtered.length === 1 ? "place" : "places"}`}
@@ -287,6 +307,30 @@ const Explore = () => {
               </Link>
             )}
             {list}
+            {!isLoading && places.length > 0 && (
+              <aside aria-label="More" className="mt-6 grid gap-3 rounded-2xl border border-dashed border-border p-4 sm:grid-cols-2">
+                <Link to="/explore/add" className="flex items-center gap-3 rounded-xl p-2 hover:bg-muted">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                    <Plus className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold text-foreground">Know a place riders should see?</span>
+                    <span className="block text-xs text-muted-foreground">Add it. Riders confirm it, then it's verified.</span>
+                  </span>
+                  <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                </Link>
+                <Link to="/festivals" className="flex items-center gap-3 rounded-xl p-2 hover:bg-muted">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                    <CalendarDays className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold text-foreground">Festival calendar</span>
+                    <span className="block text-xs text-muted-foreground">Plan the ride around a festival.</span>
+                  </span>
+                  <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                </Link>
+              </aside>
+            )}
           </section>
 
           <aside aria-label="Map" className={cn("lg:block", view === "list" && "hidden")}>
@@ -298,7 +342,7 @@ const Explore = () => {
                 <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                   <span className="inline-flex items-center gap-1.5">
                     <span className="h-2.5 w-2.5 rounded-full bg-brand ring-2 ring-paper" aria-hidden="true" />
-                    Listed by TripWeave or confirmed by riders
+                    Listed by Ridgeloom or confirmed by riders
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <span className="h-2.5 w-2.5 rounded-full bg-river ring-2 ring-paper" aria-hidden="true" />
@@ -315,6 +359,23 @@ const Explore = () => {
           </aside>
         </div>
       </div>
+      {!desktop && places.length > 0 && (
+        <MapListPill view={view} onToggle={() => setParam("view", view === "map" ? null : "map")} />
+      )}
+      <ExploreFilterSheet
+        open={filtersOpen}
+        onOpenChange={setFiltersOpen}
+        types={typeOptions}
+        type={type === ANY ? null : type}
+        onType={(t) => setParam("type", t)}
+        month={month}
+        thisMonth={thisMonth}
+        onMonth={(m) => setParam("month", m == null ? null : String(m + 1))}
+        rider={rider}
+        onRider={(on) => setParam("rider", on ? "1" : null)}
+        resultCount={filtered.length}
+        onClear={clearSheet}
+      />
       <Footer />
     </div>
   );

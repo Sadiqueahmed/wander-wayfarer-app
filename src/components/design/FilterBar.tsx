@@ -1,6 +1,7 @@
 import type { ElementType, ReactNode } from "react";
 import { Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { nonEmptyOptions } from "@/lib/filterOptions";
 
 export interface FilterOption {
   value: string;
@@ -16,6 +17,10 @@ interface BaseProps {
   search?: { value: string; onChange: (value: string) => void; placeholder?: string };
   /** Right-hand slot, e.g. a sort select or a map/list toggle. */
   trailing?: ReactNode;
+  /** Left of the chips, e.g. a "Filters" button (P5.8). */
+  leading?: ReactNode;
+  /** Hide options with a count of 0 (kept when selected), so no chip leads to an empty list. */
+  hideEmpty?: boolean;
   className?: string;
 }
 
@@ -35,7 +40,7 @@ export type FilterBarProps = SingleProps | MultiProps;
 
 /** A search box plus a row of filter chips that scrolls sideways on phones instead of wrapping. */
 const FilterBar = (props: FilterBarProps) => {
-  const { label, options, search, trailing, className } = props;
+  const { label, search, trailing, leading, hideEmpty, className } = props;
   const isActive = (v: string) => (props.multiple ? props.value.includes(v) : props.value === v);
   const toggle = (v: string) => {
     if (props.multiple) {
@@ -45,8 +50,10 @@ const FilterBar = (props: FilterBarProps) => {
     }
   };
 
+  const options = hideEmpty ? nonEmptyOptions(props.options, isActive) : props.options;
+
   return (
-    <div className={cn("flex flex-col gap-3 sm:flex-row sm:items-center", className)}>
+    <div className={cn("flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3", className)}>
       {search && (
         <div className="relative sm:w-64 sm:shrink-0">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
@@ -56,13 +63,13 @@ const FilterBar = (props: FilterBarProps) => {
             onChange={(e) => search.onChange(e.target.value)}
             placeholder={search.placeholder ?? "Search"}
             aria-label={search.placeholder ?? "Search"}
-            className="h-10 w-full rounded-full border border-input bg-card pl-9 pr-9 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-search-cancel-button]:hidden"
+            className="h-10 w-full rounded-full border border-input bg-card pl-9 pr-9 text-base text-foreground desk:text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-search-cancel-button]:hidden"
           />
           {search.value && (
             <button
               type="button"
               onClick={() => search.onChange("")}
-              className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+              className="absolute right-0 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:text-foreground"
               aria-label="Clear search"
             >
               <X className="h-3.5 w-3.5" />
@@ -71,6 +78,7 @@ const FilterBar = (props: FilterBarProps) => {
         </div>
       )}
       <div role="group" aria-label={label} className="scroll-x no-scrollbar -mx-4 flex min-w-0 flex-1 gap-2 px-4 sm:mx-0 sm:px-0">
+        {leading}
         {options.map(({ value, label: text, icon: Icon, count }) => {
           const active = isActive(value);
           return (
@@ -80,7 +88,7 @@ const FilterBar = (props: FilterBarProps) => {
               aria-pressed={active}
               onClick={() => toggle(value)}
               className={cn(
-                "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors",
+                "inline-flex h-10 desk:h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors",
                 active
                   ? "border-secondary bg-secondary text-secondary-foreground"
                   : "border-border bg-card text-foreground hover:border-foreground/30",

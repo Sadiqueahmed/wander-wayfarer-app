@@ -32,7 +32,7 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
 .footer{color:#aaa;font-size:9pt;text-align:center;margin-top:30px;border-top:1px solid #eee;padding-top:8px}
 </style></head><body>
 <h1>${e(title)}</h1>
-<p class="muted">Generated on ${new Date().toLocaleDateString('en-IN', { dateStyle: 'long' })} • TripWeave</p>`;
+<p class="muted">Generated on ${new Date().toLocaleDateString('en-IN', { dateStyle: 'long' })} • Ridgeloom</p>`;
 
   if (mapUrl) h += `<div style="margin:14px 0"><img src="${e(mapUrl)}" alt="Route Map" style="width:100%;max-width:640px;border-radius:6px;border:1px solid #ddd"/></div>`;
 
@@ -133,7 +133,7 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
     h += `</table>`;
   });
 
-  h += `<p class="footer">TripWeave — Your Northeast India Travel Companion</p></body></html>`;
+  h += `<p class="footer">Ridgeloom — Your Northeast India Travel Companion</p></body></html>`;
 
   const blob = new Blob(['\ufeff', h], { type: 'application/msword' });
   const url = URL.createObjectURL(blob);

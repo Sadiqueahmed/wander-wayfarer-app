@@ -1,19 +1,26 @@
 /**
- * /stays (P5.2) — homestays, campsites and guesthouses on one list + map,
- * with bike and car rentals below. Filters live in the URL so a filtered view
- * can be shared: ?q=&state=&kind=homestay|camp|guesthouse&has=bike,hotwater,fire,signal&view=map
+ * /stays (P5.2) — homestays, campsites and guesthouses on one list + map;
+ * bike and car rentals behind the Stays | Bikes & cars switch (P5.8, ?show=rentals).
+ * Filters live in the URL so a filtered view can be shared:
+ * ?q=&state=&kind=homestay|camp|guesthouse&has=bike,hotwater,fire,signal&view=map
+ * On phones (P5.8): a compact header, one chip row with a Filters sheet, and a floating Map button.
  * Each card opens the listing page (/stays/<name>-<id>).
+ * "All states" with no filters shows a short row per state (StateRows); a state,
+ * search or filter, or moving the desktop map, shows the full list instead.
  */
-import { lazy, Suspense, useCallback, useMemo, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Bike, Car, Flame, Home, Info, List, Map as MapIcon, Plus, SearchX, ShowerHead, Signal, Tent, X } from "lucide-react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { ArrowRight, Bike, Car, Flame, Home, Info, Plus, SearchX, ShowerHead, SlidersHorizontal, Signal, Tent, X } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
-import { EmptyState, FilterBar, MapPanel, PageHeader, type FilterOption } from "@/components/design";
+import { EmptyState, FilterBar, MapListPill, MapPanel, PageHeader, type FilterOption } from "@/components/design";
 import { Skeleton } from "@/components/ui/skeleton";
 import StayCard from "@/components/stays/StayCard";
+import StateRows from "@/components/stays/StateRows";
 import AddHomestayModal from "@/components/stays/AddHomestayModal";
+import StaysFilterSheet from "@/components/stays/StaysFilterSheet";
+import { chipClass } from "@/components/stays/stayDisplay";
 import { useStays } from "@/hooks/useStays";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { NE_STATES } from "@/lib/places";
@@ -26,7 +33,9 @@ import {
   isStayKind,
   listingPath,
   parseAmenities,
+  staysView,
   type Amenity,
+  type StayKind,
 } from "@/lib/listings/stays";
 import { cn } from "@/lib/utils";
 
@@ -37,21 +46,19 @@ const TransportRentals = lazy(() => import("@/components/planner/TransportRental
 const ANY = "all";
 
 const AMENITY_ICONS: Record<Amenity, React.ElementType> = { bike: Bike, hotwater: ShowerHead, fire: Flame, signal: Signal };
-const KIND_ICONS = { homestay: Home, camp: Tent, guesthouse: Home } as const;
-
-const chipClass = (active: boolean) =>
-  cn(
-    "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors",
-    active ? "border-secondary bg-secondary text-secondary-foreground" : "border-border bg-card text-foreground hover:border-foreground/30",
-  );
+const KIND_ICONS: Record<StayKind, React.ElementType> = { homestay: Home, camp: Tent, guesthouse: Home };
 
 const Stays = () => {
   const navigate = useNavigate();
   const desktop = useBreakpoint() === "desktop";
   const [params, setParams] = useSearchParams();
   const { stays, tableReady, isLoading, error } = useStays();
+  const { hash } = useLocation();
   const [addOpen, setAddOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [visibleIds, setVisibleIds] = useState<Set<string> | null>(null);
+  // Set when the person pans or zooms the desktop map: the list then follows the map.
+  const [mapMoved, setMapMoved] = useState(false);
 
   const q = params.get("q") ?? "";
   const stateParam = params.get("state");
@@ -60,6 +67,7 @@ const Stays = () => {
   const kind = isStayKind(kindParam) ? kindParam : null;
   const amenities = parseAmenities(params.get("has"));
   const view = params.get("view") === "map" ? "map" : "list";
+  const show = staysView(params.get("show"), hash);
 
   const setParam = useCallback(
     (key: string, value: string | null) => {
@@ -111,8 +119,49 @@ const Stays = () => {
   );
 
   const filtersOn = q !== "" || state != null || kind != null || amenities.length > 0;
+  // Rows per state for looking around; the full list once someone is searching or using the map.
+  const grouped = !filtersOn && !(desktop && mapMoved);
+  const filterKey = `${q}|${state}|${kind}|${amenities.join(",")}`;
+  useEffect(() => setMapMoved(false), [filterKey]);
+  const seeAllOf = (s: string) => {
+    // A new history entry, so Back returns to the rows.
+    setParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.set("state", s);
+      return next;
+    });
+    document.getElementById("stays-results")?.scrollIntoView({ block: "start" });
+  };
+  // Kind and amenities live in the Filters sheet on phones; this is its badge.
+  const sheetFilters = (kind ? 1 : 0) + amenities.length;
+  const kindCounts = useMemo(
+    () => Object.fromEntries(STAY_LISTING_TYPES.map((k) => [k, forKinds.filter((s) => s.listing_type === k).length])) as Record<StayKind, number>,
+    [forKinds],
+  );
   const clearAll = () =>
-    setParams((prev) => (prev.get("view") ? new URLSearchParams({ view: prev.get("view")! }) : new URLSearchParams()), { replace: true });
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams();
+        for (const k of ["view", "show"]) if (prev.get(k)) next.set(k, prev.get(k)!);
+        return next;
+      },
+      { replace: true },
+    );
+  const clearSheet = () =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete("kind");
+        next.delete("has");
+        return next;
+      },
+      { replace: true },
+    );
+  const setShow = (next: "stays" | "rentals") => {
+    // Old #transport links: drop the hash once the switch is used.
+    if (hash) window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+    setParam("show", next === "rentals" ? "rentals" : null);
+  };
 
   const stateCount = new Set(stays.map((s) => s.state)).size;
   const openStay = useCallback(
@@ -140,6 +189,8 @@ const Stays = () => {
         description="We only list stays someone has checked, so this starts empty. Know a family homestay or a campsite on your route? Add it and we'll verify it."
         action={{ label: "Add a homestay", onClick: () => setAddOpen(true) }}
       />
+    ) : grouped && filtered.length > 0 ? (
+      <StateRows stays={filtered} onSeeAll={seeAllOf} />
     ) : shown.length === 0 ? (
       <EmptyState
         icon={SearchX}
@@ -157,10 +208,127 @@ const Stays = () => {
       </ul>
     );
 
+  const summary =
+    stays.length > 0
+      ? `${stays.length} ${stays.length === 1 ? "stay" : "stays"} · Call or WhatsApp the host. No commission.`
+      : "Call or WhatsApp the host directly. No commission.";
+
+  const switcher = (
+    <div role="tablist" aria-label="Show" className="flex w-full rounded-full border border-border bg-card p-0.5 sm:w-auto sm:self-start sm:p-1">
+      {(
+        [
+          ["stays", "Stays", Home],
+          ["rentals", "Bikes & cars", Car],
+        ] as const
+      ).map(([id, label, Icon]) => (
+        <button
+          key={id}
+          type="button"
+          role="tab"
+          aria-selected={show === id}
+          onClick={() => setShow(id)}
+          className={cn(
+            "inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors desk:h-9 sm:flex-none",
+            show === id ? "bg-secondary text-secondary-foreground" : "text-muted-foreground hover:text-foreground",
+          )}
+        >
+          <Icon className="h-4 w-4" aria-hidden="true" />
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+
+  const filtersButton = (
+    <button
+      type="button"
+      onClick={() => setFiltersOpen(true)}
+      aria-label={sheetFilters ? `Filters, ${sheetFilters} on` : "Filters"}
+      className={cn(chipClass(sheetFilters > 0), "lg:hidden")}
+    >
+      <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+      Filters
+      {sheetFilters > 0 && (
+        <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold text-primary-foreground">
+          {sheetFilters}
+        </span>
+      )}
+    </button>
+  );
+
+  /* Kind and amenity chips inline on desktop, where they fit on one line. */
+  const desktopChips = (
+    <div className="hidden flex-wrap items-center gap-2 lg:flex">
+      {STAY_LISTING_TYPES.filter((k) => kindCounts[k] > 0 || kind === k).map((k) => {
+        const Icon = KIND_ICONS[k];
+        return (
+          <button
+            key={k}
+            type="button"
+            aria-pressed={kind === k}
+            onClick={() => setParam("kind", kind === k ? null : k)}
+            className={chipClass(kind === k)}
+          >
+            <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+            {STAY_KIND_LABELS[k]}
+            <span className={cn("tabular-nums text-xs", kind === k ? "text-secondary-foreground/70" : "text-muted-foreground")}>{kindCounts[k]}</span>
+          </button>
+        );
+      })}
+      <span className="mx-1 h-5 w-px bg-border" aria-hidden="true" />
+      {AMENITIES.map((a) => {
+        const Icon = AMENITY_ICONS[a];
+        const on = amenities.includes(a);
+        return (
+          <button key={a} type="button" aria-pressed={on} onClick={() => toggleAmenity(a)} className={chipClass(on)}>
+            <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+            {AMENITY_LABELS[a]}
+          </button>
+        );
+      })}
+      {filtersOn && (
+        <button
+          type="button"
+          onClick={clearAll}
+          className="inline-flex h-9 items-center gap-1 rounded-full px-3 text-sm font-medium text-muted-foreground hover:text-foreground"
+        >
+          <X className="h-3.5 w-3.5" aria-hidden="true" />
+          Clear
+        </button>
+      )}
+    </div>
+  );
+
+  /* The two host actions, at the end of the list rather than above it. */
+  const forHosts = (
+    <aside aria-label="For hosts" className="mt-6 grid gap-3 rounded-2xl border border-dashed border-border p-4 sm:grid-cols-2">
+      <Link to="/host" className="group flex items-center gap-3 rounded-xl p-2 hover:bg-muted">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+          <Home className="h-5 w-5" aria-hidden="true" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold text-foreground">Run a homestay?</span>
+          <span className="block text-xs text-muted-foreground">List it free and talk to riders directly.</span>
+        </span>
+        <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+      </Link>
+      <button type="button" onClick={() => setAddOpen(true)} className="group flex items-center gap-3 rounded-xl p-2 text-left hover:bg-muted">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+          <Plus className="h-5 w-5" aria-hidden="true" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold text-foreground">Know one we're missing?</span>
+          <span className="block text-xs text-muted-foreground">Add a homestay and we'll check it.</span>
+        </span>
+        <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+      </button>
+    </aside>
+  );
+
   return (
     <div className="min-h-screen bg-background">
       <SEO
-        title="Northeast homestays, campsites and bike rentals — TripWeave"
+        title="Northeast homestays, campsites and bike rentals — Ridgeloom"
         description="Family homestays, bamboo huts, campsites and guesthouses across Northeast India, plus bike and car rentals. Contact hosts directly, with no booking platform and no commission."
       />
       <Header />
@@ -168,103 +336,47 @@ const Stays = () => {
         <PageHeader
           eyebrow="Stays"
           title="Sleep where the road runs out"
+          compact={{ title: "Stays", summary }}
           description={
             stays.length > 0
               ? `${stays.length} ${stays.length === 1 ? "stay" : "stays"} across ${stateCount} ${stateCount === 1 ? "state" : "states"}. Call or WhatsApp the host directly: no booking platform, no commission.`
               : "Family homestays, bamboo huts and campsites across the eight states. Contact the host directly: no booking platform, no commission."
           }
           actions={
-            <div className="flex items-center gap-4">
-              <a href="#transport" className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline">
-                <Car className="h-4 w-4" aria-hidden="true" />
-                Bikes & cars ↓
-              </a>
-              <Link to="/host" className="text-sm font-medium text-primary hover:underline">
-                Run a homestay?
+            <>
+              <Link
+                to="/host"
+                className="inline-flex h-10 desk:h-9 items-center gap-1.5 rounded-full border border-border bg-card px-4 text-sm font-medium text-foreground hover:border-foreground/30"
+              >
+                For hosts
               </Link>
               <button
                 type="button"
                 onClick={() => setAddOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-secondary px-4 py-2 text-sm font-medium text-secondary-foreground hover:opacity-90"
+                className="inline-flex h-10 desk:h-9 items-center gap-1.5 rounded-full border border-border bg-card px-4 text-sm font-medium text-foreground hover:border-foreground/30"
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
                 Add a homestay
               </button>
-            </div>
+            </>
           }
         >
-          <div className="flex flex-col gap-3">
-            <FilterBar
-              label="Filter by state"
-              options={stateOptions}
-              value={state ?? ANY}
-              onChange={(v) => setParam("state", v)}
-              search={{ value: q, onChange: (v) => setParam("q", v), placeholder: "Search stays, villages, hosts" }}
-            />
-            <div className="flex flex-wrap items-center gap-2">
-              <div role="group" aria-label="Kind of stay" className="flex flex-wrap gap-2">
-                {STAY_LISTING_TYPES.map((k) => {
-                  const Icon = KIND_ICONS[k];
-                  const n = forKinds.filter((s) => s.listing_type === k).length;
-                  return (
-                    <button
-                      key={k}
-                      type="button"
-                      aria-pressed={kind === k}
-                      onClick={() => setParam("kind", kind === k ? null : k)}
-                      className={chipClass(kind === k)}
-                    >
-                      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                      {STAY_KIND_LABELS[k]}
-                      <span className={cn("tabular-nums text-xs", kind === k ? "text-secondary-foreground/70" : "text-muted-foreground")}>{n}</span>
-                    </button>
-                  );
-                })}
-              </div>
-              <span className="mx-1 hidden h-5 w-px bg-border sm:block" aria-hidden="true" />
-              <div role="group" aria-label="Amenities" className="flex flex-wrap gap-2">
-                {AMENITIES.map((a) => {
-                  const Icon = AMENITY_ICONS[a];
-                  const on = amenities.includes(a);
-                  return (
-                    <button key={a} type="button" aria-pressed={on} onClick={() => toggleAmenity(a)} className={chipClass(on)}>
-                      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                      {AMENITY_LABELS[a]}
-                    </button>
-                  );
-                })}
-              </div>
-              {filtersOn && (
-                <button
-                  type="button"
-                  onClick={clearAll}
-                  className="inline-flex h-9 items-center gap-1 rounded-full px-3 text-sm font-medium text-muted-foreground hover:text-foreground"
-                >
-                  <X className="h-3.5 w-3.5" aria-hidden="true" />
-                  Clear
-                </button>
-              )}
-              <div role="group" aria-label="View" className="ml-auto flex rounded-full border border-border bg-card p-0.5 lg:hidden">
-                {(["list", "map"] as const).map((v) => {
-                  const Icon = v === "list" ? List : MapIcon;
-                  return (
-                    <button
-                      key={v}
-                      type="button"
-                      aria-pressed={view === v}
-                      onClick={() => setParam("view", v === "list" ? null : "map")}
-                      className={cn(
-                        "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-medium capitalize",
-                        view === v ? "bg-secondary text-secondary-foreground" : "text-muted-foreground",
-                      )}
-                    >
-                      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                      {v}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+          <div className="flex flex-col gap-2 sm:gap-3">
+            {switcher}
+            {show === "stays" && (
+              <>
+                <FilterBar
+                  label="Filter by state"
+                  options={stateOptions}
+                  value={state ?? ANY}
+                  onChange={(v) => setParam("state", v)}
+                  hideEmpty
+                  leading={filtersButton}
+                  search={{ value: q, onChange: (v) => setParam("q", v), placeholder: "Search stays, villages, hosts" }}
+                />
+                {desktopChips}
+              </>
+            )}
           </div>
         </PageHeader>
 
@@ -277,42 +389,69 @@ const Stays = () => {
           </div>
         )}
 
-        <div className="mx-auto grid w-full max-w-6xl gap-6 px-4 pb-10 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
-          <section aria-labelledby="stays-results" className={cn(view === "map" && "hidden lg:block")}>
-            <h2 id="stays-results" className="mb-4 text-sm text-muted-foreground" aria-live="polite">
-              {isLoading && stays.length === 0
-                ? "Loading stays…"
-                : `${filtered.length} ${filtered.length === 1 ? "stay" : "stays"}`}
-              {mappedOutOfView > 0 && ` · ${mappedOutOfView} outside the map view`}
-              {unmapped > 0 && ` · ${unmapped} not on the map yet`}
-            </h2>
-            {list}
+        {show === "stays" ? (
+          <div className="mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)] gap-6 px-4 pb-24 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:pb-10">
+            <section aria-labelledby="stays-results" className={cn(view === "map" && "hidden lg:block")}>
+              <h2 id="stays-results" className="mb-3 text-sm text-muted-foreground sm:mb-4" aria-live="polite">
+                {isLoading && stays.length === 0
+                  ? "Loading stays…"
+                  : `${filtered.length} ${filtered.length === 1 ? "stay" : "stays"}`}
+                {grouped && stateCount > 1 && ` in ${stateCount} states`}
+                {!grouped && mappedOutOfView > 0 && ` · ${mappedOutOfView} outside the map view`}
+                {unmapped > 0 && ` · ${unmapped} not on the map yet`}
+                {!filtersOn && !grouped && (
+                  <button type="button" onClick={() => setMapMoved(false)} className="ml-2 font-semibold text-primary hover:underline">
+                    Show by state
+                  </button>
+                )}
+              </h2>
+              {list}
+              {stays.length > 0 && forHosts}
+            </section>
+
+            <aside aria-label="Map" className={cn("lg:block", view === "list" && "hidden")}>
+              <div className="lg:sticky lg:top-[5.5rem]">
+                {mapShown && (
+                  <MapPanel heightClassName="h-[70vh] lg:h-[calc(100vh-7.5rem)]">
+                    <StaysMap stays={filtered} onVisibleChange={setVisibleIds} onUserMove={() => setMapMoved(true)} onOpen={openStay} />
+                  </MapPanel>
+                )}
+                {unmapped > 0 && (
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    {unmapped} {unmapped === 1 ? "stay doesn't" : "stays don't"} have a map location yet. {desktop && !grouped ? "They're at the end of the list." : "They're in the list."}
+                  </p>
+                )}
+              </div>
+            </aside>
+          </div>
+        ) : (
+          /* Bikes, cars and drivers: vehicle_rental listings since P5.1. */
+          <section id="transport" aria-label="Bike and car rentals" className="mx-auto w-full max-w-6xl px-4 pb-16 sm:px-6">
+            <Suspense fallback={<Skeleton className="h-64 rounded-2xl" />}>
+              <TransportRentals />
+            </Suspense>
           </section>
-
-          <aside aria-label="Map" className={cn("lg:block", view === "list" && "hidden")}>
-            <div className="lg:sticky lg:top-[5.5rem]">
-              {mapShown && (
-                <MapPanel heightClassName="h-[70vh] lg:h-[calc(100vh-7.5rem)]">
-                  <StaysMap stays={filtered} onVisibleChange={setVisibleIds} onOpen={openStay} />
-                </MapPanel>
-              )}
-              {unmapped > 0 && (
-                <p className="mt-2 text-xs text-muted-foreground">
-                  {unmapped} {unmapped === 1 ? "stay doesn't" : "stays don't"} have a map location yet. {desktop ? "They're at the end of the list." : "They're in the list."}
-                </p>
-              )}
-            </div>
-          </aside>
-        </div>
-
-        {/* Bikes, cars and drivers: vehicle_rental listings since P5.1. */}
-        <section id="transport" aria-label="Bike and car rentals" className="mx-auto w-full max-w-6xl scroll-mt-24 px-4 pb-16 sm:px-6">
-          <Suspense fallback={<Skeleton className="h-64 rounded-2xl" />}>
-            <TransportRentals />
-          </Suspense>
-        </section>
+        )}
       </div>
 
+      {/* Phones: one floating button flips between the list and the map. */}
+      {show === "stays" && stays.length > 0 && !desktop && (
+        <MapListPill view={view} onToggle={() => setParam("view", view === "map" ? null : "map")} />
+      )}
+
+      <StaysFilterSheet
+        open={filtersOpen}
+        onOpenChange={setFiltersOpen}
+        kind={kind}
+        kindCounts={kindCounts}
+        kindIcons={KIND_ICONS}
+        onKind={(k) => setParam("kind", k)}
+        amenities={amenities}
+        amenityIcons={AMENITY_ICONS}
+        onToggleAmenity={toggleAmenity}
+        resultCount={filtered.length}
+        onClear={clearSheet}
+      />
       <AddHomestayModal open={addOpen} onOpenChange={setAddOpen} />
       <Footer />
     </div>

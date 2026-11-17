@@ -1,5 +1,6 @@
+import { isNative, publicOrigin } from "@/lib/native/platform";
 import { useState, useEffect } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -16,11 +17,12 @@ import {
   User, 
   Mail, 
   Lock, 
-  Globe,
   Chrome,
   Facebook,
   Loader2
 } from "lucide-react";
+import BrandMark from "@/components/brand/BrandMark";
+import { track } from "@/lib/telemetry/analytics";
 
 // Validation schemas
 const emailSchema = z.string().email("Please enter a valid email address").max(255);
@@ -97,7 +99,7 @@ const AuthPage = () => {
       if (error) {
         toast({
           variant: "destructive",
-          title: "Login Failed",
+          title: "Sign-in failed",
           description: error.message || "Invalid email or password. Please try again.",
         });
         return;
@@ -105,13 +107,13 @@ const AuthPage = () => {
 
       toast({
         title: "Welcome back!",
-        description: "You've been logged in successfully.",
+        description: "You're signed in.",
       });
       // Navigation handled by the auth redirect effect above.
     } catch (error: any) {
       toast({
         variant: "destructive",
-        title: "Login failed",
+        title: "Sign-in failed",
         description: error.message || "An unexpected error occurred.",
       });
     } finally {
@@ -160,7 +162,7 @@ const AuthPage = () => {
         email: signupForm.email.trim(),
         password: signupForm.password,
         options: {
-          emailRedirectTo: `${window.location.origin}/`,
+          emailRedirectTo: `${publicOrigin()}/`,
           data: {
             full_name: signupForm.name.trim(),
           }
@@ -170,11 +172,13 @@ const AuthPage = () => {
       if (error) {
         toast({
           variant: "destructive",
-          title: "Signup Failed",
+          title: "Sign-up failed",
           description: error.message || "Could not create account. Please try again.",
         });
         return;
       }
+
+      track("signup");
 
       // Auto-create profile row if user was created successfully
       if (data.user) {
@@ -186,13 +190,13 @@ const AuthPage = () => {
           }, { onConflict: 'user_id' });
 
         if (profileError) {
-          console.warn('[TripWeave] Could not auto-create profile:', profileError.message);
+          console.warn('[Ridgeloom] Could not auto-create profile:', profileError.message);
         }
       }
 
       toast({
-        title: "Account Created!",
-        description: "Please check your email to confirm your account, then you can log in.",
+        title: "Account created",
+        description: "Please check your email to confirm your account, then sign in here.",
       });
       
       // Clear form and switch to login tab
@@ -204,7 +208,7 @@ const AuthPage = () => {
     } catch (error: any) {
       toast({
         variant: "destructive",
-        title: "Signup failed",
+        title: "Sign-up failed",
         description: error.message || "Could not create account. Please try again.",
       });
     } finally {
@@ -218,7 +222,7 @@ const AuthPage = () => {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${window.location.origin}${redirectPath}`,
+          redirectTo: `${publicOrigin()}${redirectPath}`,
         }
       });
 
@@ -238,7 +242,7 @@ const AuthPage = () => {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'facebook',
         options: {
-          redirectTo: `${window.location.origin}${redirectPath}`,
+          redirectTo: `${publicOrigin()}${redirectPath}`,
         }
       });
 
@@ -270,7 +274,7 @@ const AuthPage = () => {
               <div className="space-y-4">
                 <div className="flex items-center gap-2">
                   <span className="h-px w-12 bg-primary/50" />
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-primary">Northeast India</span>
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-primary">Northeast India</span>
                 </div>
                 <h1 className="text-4xl xl:text-5xl font-display font-bold tracking-tight text-foreground leading-[1.15]">
                   Eight states most people
@@ -278,16 +282,16 @@ const AuthPage = () => {
                   never <em className="text-primary font-display italic">think</em> to visit.
                 </h1>
                 <p className="text-lg text-muted-foreground max-w-md leading-relaxed">
-                  Plan bespoke itineraries, get Inner Line Permits handled, and explore the untouched corners of India's northeast.
+                  A riding companion for the Northeast: plan the route, find a homestay, check your permits, and ride with your group.
                 </p>
               </div>
 
               {/* Feature highlights */}
               <div className="space-y-4">
                 {[
-                  { num: '01', title: 'AI-Powered Itineraries', desc: 'Smart route planning with local insights and real-time weather.' },
-                  { num: '02', title: 'Permits Handled', desc: 'ILP applications processed the day you book.' },
-                  { num: '03', title: 'Community Pilots', desc: 'Connect with local guides who know every mountain pass.' },
+                  { num: '01', title: 'Plan the ride', desc: 'Routes with hill-road riding times, fuel and stops, and stays along the way.' },
+                  { num: '02', title: 'Know your permits', desc: 'Which permits your trip needs, with links to the official portals to apply.' },
+                  { num: '03', title: 'Ride together', desc: 'Share your ride live, and send SOS to your group and riders nearby.' },
                 ].map((feature) => (
                   <div key={feature.num} className="flex items-start gap-4 group">
                     <span className="text-xs font-mono font-semibold text-primary/60 mt-1 tabular-nums">{feature.num}</span>
@@ -304,30 +308,28 @@ const AuthPage = () => {
             <div className="max-w-md mx-auto w-full lg:mx-0 lg:ml-auto">
               {/* Mobile logo */}
               <div className="text-center mb-8 lg:hidden">
-                <div className="flex items-center justify-center space-x-2 mb-4">
-                  <Globe className="h-8 w-8 text-primary" />
-                  <span className="text-2xl font-bold text-primary">
-                    TripWeave
-                  </span>
+                <div className="mb-4 flex items-center justify-center gap-2" aria-hidden="true">
+                  <BrandMark className="h-10" />
+                  <span className="font-brand text-[1.6rem] text-foreground">ridgeloom</span>
                 </div>
-                <h1 className="text-2xl font-bold font-display mb-2">Welcome Back</h1>
+                <h1 className="text-2xl font-bold font-display mb-2">Welcome back</h1>
                 <p className="text-muted-foreground">
-                  Sign in to plan your perfect Indian adventure
+                  Sign in to save your trips, ride with your group and send SOS.
                 </p>
               </div>
 
               {/* Desktop heading above card */}
               <div className="hidden lg:block mb-6">
-                <h2 className="text-2xl font-bold font-display tracking-tight">Welcome Back</h2>
-                <p className="text-sm text-muted-foreground mt-1">Sign in to keep planning</p>
+                <h2 className="text-2xl font-bold font-display tracking-tight">Welcome back</h2>
+                <p className="text-sm text-muted-foreground mt-1">Sign in to save your trips, ride with your group and send SOS.</p>
               </div>
 
               <Card className="premium-card shadow-lg">
                 <CardContent className="p-6 sm:p-8">
                   <Tabs defaultValue="login" className="w-full">
                     <TabsList className="grid w-full grid-cols-2 mb-6 h-11 rounded-xl bg-muted/50 p-1">
-                      <TabsTrigger value="login" className="rounded-lg data-[state=active]:shadow-md data-[state=active]:bg-background font-medium transition-all">Login</TabsTrigger>
-                      <TabsTrigger value="signup" className="rounded-lg data-[state=active]:shadow-md data-[state=active]:bg-background font-medium transition-all">Sign Up</TabsTrigger>
+                      <TabsTrigger value="login" className="rounded-lg data-[state=active]:shadow-md data-[state=active]:bg-background font-medium transition-all">Sign in</TabsTrigger>
+                      <TabsTrigger value="signup" className="rounded-lg data-[state=active]:shadow-md data-[state=active]:bg-background font-medium transition-all">Sign up</TabsTrigger>
                     </TabsList>
 
                     <TabsContent value="login" className="space-y-4">
@@ -378,51 +380,56 @@ const AuthPage = () => {
                               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                               Signing in...
                             </>
-                          ) : "Sign In"}
+                          ) : "Sign in"}
                         </Button>
                       </form>
 
-                      <div className="relative">
-                        <div className="absolute inset-0 flex items-center">
-                          <Separator className="w-full" />
-                        </div>
-                        <div className="relative flex justify-center text-xs uppercase">
-                          <span className="bg-card px-3 text-muted-foreground font-medium tracking-wider">
-                            Or continue with
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-3">
-                        <Button
-                          variant="outline"
-                          onClick={handleGoogleAuth}
-                          className="w-full h-11 rounded-xl hover:bg-muted/50 transition-all"
-                        >
-                          <Chrome className="h-4 w-4 mr-2" />
-                          Google
-                        </Button>
-                        <Button
-                          variant="outline"
-                          onClick={handleFacebookAuth}
-                          className="w-full h-11 rounded-xl hover:bg-muted/50 transition-all"
-                        >
-                          <Facebook className="h-4 w-4 mr-2" />
-                          Facebook
-                        </Button>
-                      </div>
+                      {/* Google blocks sign-in inside app WebViews; the app needs deep links first. */}
+                      {!isNative() && (
+                        <>
+                          <div className="relative">
+                            <div className="absolute inset-0 flex items-center">
+                              <Separator className="w-full" />
+                            </div>
+                            <div className="relative flex justify-center text-xs uppercase">
+                              <span className="bg-card px-3 text-muted-foreground font-medium tracking-wider">
+                                Or continue with
+                              </span>
+                            </div>
+                          </div>
+  
+                          <div className="grid grid-cols-2 gap-3">
+                            <Button
+                              variant="outline"
+                              onClick={handleGoogleAuth}
+                              className="w-full h-11 rounded-xl hover:bg-muted/50 transition-all"
+                            >
+                              <Chrome className="h-4 w-4 mr-2" />
+                              Google
+                            </Button>
+                            <Button
+                              variant="outline"
+                              onClick={handleFacebookAuth}
+                              className="w-full h-11 rounded-xl hover:bg-muted/50 transition-all"
+                            >
+                              <Facebook className="h-4 w-4 mr-2" />
+                              Facebook
+                            </Button>
+                          </div>
+                        </>
+                      )}
                     </TabsContent>
 
                     <TabsContent value="signup" className="space-y-4">
                       <form onSubmit={handleSignup} className="space-y-4">
                         <div className="space-y-2">
-                          <Label htmlFor="signup-name" className="text-sm font-medium">Full Name</Label>
+                          <Label htmlFor="signup-name" className="text-sm font-medium">Your name</Label>
                           <div className="relative">
                             <User className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                             <Input
                               id="signup-name"
                               type="text"
-                              placeholder="John Doe"
+                              placeholder="e.g. Tenzin Dorjee"
                               value={signupForm.name}
                               onChange={(e) => {
                                 setSignupForm({...signupForm, name: e.target.value});
@@ -476,13 +483,13 @@ const AuthPage = () => {
                         </div>
 
                         <div className="space-y-2">
-                          <Label htmlFor="signup-confirm" className="text-sm font-medium">Confirm Password</Label>
+                          <Label htmlFor="signup-confirm" className="text-sm font-medium">Confirm password</Label>
                           <div className="relative">
                             <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                             <Input
                               id="signup-confirm"
                               type="password"
-                              placeholder="Confirm your password"
+                              placeholder="Type it again"
                               value={signupForm.confirmPassword}
                               onChange={(e) => {
                                 setSignupForm({...signupForm, confirmPassword: e.target.value});
@@ -501,46 +508,55 @@ const AuthPage = () => {
                               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                               Creating account...
                             </>
-                          ) : "Create Account"}
+                          ) : "Create account"}
                         </Button>
                       </form>
 
-                      <div className="relative">
-                        <div className="absolute inset-0 flex items-center">
-                          <Separator className="w-full" />
-                        </div>
-                        <div className="relative flex justify-center text-xs uppercase">
-                          <span className="bg-card px-3 text-muted-foreground font-medium tracking-wider">
-                            Or continue with
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-3">
-                        <Button
-                          variant="outline"
-                          onClick={handleGoogleAuth}
-                          className="w-full h-11 rounded-xl hover:bg-muted/50 transition-all"
-                        >
-                          <Chrome className="h-4 w-4 mr-2" />
-                          Google
-                        </Button>
-                        <Button
-                          variant="outline"
-                          onClick={handleFacebookAuth}
-                          className="w-full h-11 rounded-xl hover:bg-muted/50 transition-all"
-                        >
-                          <Facebook className="h-4 w-4 mr-2" />
-                          Facebook
-                        </Button>
-                      </div>
+                      {/* Google blocks sign-in inside app WebViews; the app needs deep links first. */}
+                      {!isNative() && (
+                        <>
+                          <div className="relative">
+                            <div className="absolute inset-0 flex items-center">
+                              <Separator className="w-full" />
+                            </div>
+                            <div className="relative flex justify-center text-xs uppercase">
+                              <span className="bg-card px-3 text-muted-foreground font-medium tracking-wider">
+                                Or continue with
+                              </span>
+                            </div>
+                          </div>
+  
+                          <div className="grid grid-cols-2 gap-3">
+                            <Button
+                              variant="outline"
+                              onClick={handleGoogleAuth}
+                              className="w-full h-11 rounded-xl hover:bg-muted/50 transition-all"
+                            >
+                              <Chrome className="h-4 w-4 mr-2" />
+                              Google
+                            </Button>
+                            <Button
+                              variant="outline"
+                              onClick={handleFacebookAuth}
+                              className="w-full h-11 rounded-xl hover:bg-muted/50 transition-all"
+                            >
+                              <Facebook className="h-4 w-4 mr-2" />
+                              Facebook
+                            </Button>
+                          </div>
+                        </>
+                      )}
                     </TabsContent>
                   </Tabs>
                 </CardContent>
               </Card>
 
               <p className="text-center mt-6 text-xs text-muted-foreground">
-                By signing up, you agree to our Terms of Service and Privacy Policy
+                By continuing, you agree to our{" "}
+                <Link to="/terms" className="underline underline-offset-2 hover:text-foreground">Terms</Link>,{" "}
+                <Link to="/guidelines" className="underline underline-offset-2 hover:text-foreground">Community guidelines</Link>{" "}
+                and{" "}
+                <Link to="/privacy" className="underline underline-offset-2 hover:text-foreground">Privacy policy</Link>.
               </p>
             </div>
           </div>

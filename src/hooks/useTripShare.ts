@@ -1,3 +1,4 @@
+import { publicOrigin } from '@/lib/native/platform';
 import { useCallback, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -5,6 +6,7 @@ import { tripKeys } from '@/hooks/useTrips';
 import { drawShareImage } from '@/lib/share/drawShareImage';
 import { SHARE_BUCKET, makeShareSlug, shareFingerprint, sharePath, stopNames } from '@/lib/share/tripShare';
 import type { Trip } from '@/types';
+import { track } from "@/lib/telemetry/analytics";
 
 /* ------------------------------------------------------------------ */
 /*  Turn a saved trip's share link on or off (P4.5).                   */
@@ -37,7 +39,7 @@ async function uploadPreview(path: string, t: Trip) {
   if (error) throw error;
 }
 
-export const shareUrlFor = (slug: string) => `${window.location.origin}${sharePath(slug)}`;
+export const shareUrlFor = (slug: string) => `${publicOrigin()}${sharePath(slug)}`;
 
 export function useTripShare(trip: Trip | undefined) {
   const queryClient = useQueryClient();
@@ -79,6 +81,7 @@ export function useTripShare(trip: Trip | undefined) {
         const share_image = await freshImage(trip, slug);
         try {
           await write(trip.id, { is_public: true, share_slug: slug, share_image });
+          track("trip_shared");
           return shareUrlFor(slug);
         } catch (err) {
           // Two trips drew the same slug: try another.

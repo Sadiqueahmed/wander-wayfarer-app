@@ -142,7 +142,7 @@ const AddPlace = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <SEO title="Add a place — TripWeave" description="Put a place in Northeast India on the TripWeave map for other riders." />
+      <SEO title="Add a place — Ridgeloom" description="Put a place in Northeast India on the Ridgeloom map for other riders." />
       <Header />
       <div className="pt-16 lg:pt-[4.5rem]">
         <PageHeader
@@ -173,7 +173,7 @@ const AddPlace = () => {
 
             {(nearby.length > 0 || duplicateSlug) && (
               <div className="rounded-xl border border-primary/30 bg-primary/5 p-4 text-sm" role="status">
-                <p className="mb-2 font-semibold text-foreground">Is it one of these? They're already on TripWeave.</p>
+                <p className="mb-2 font-semibold text-foreground">Is it one of these? They're already on Ridgeloom.</p>
                 <ul className="space-y-1">
                   {duplicateSlug && !nearby.some((n) => n.p.slug === duplicateSlug) && (
                     <li>

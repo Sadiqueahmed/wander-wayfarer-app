@@ -50,7 +50,7 @@ const HearthExpeditionFeed = () => {
           <button
             key={key}
             onClick={() => setFeedType(key)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium transition-all duration-200 desk:min-h-9"
             style={{
               background: feedType === key ? "hsl(var(--card))" : "transparent",
               color: feedType === key ? "hsl(var(--foreground))" : "hsl(var(--muted-foreground))",
@@ -92,11 +92,11 @@ const HearthExpeditionFeed = () => {
       ) : allPosts.length === 0 ? (
         <EmptyState
           icon={Compass}
-          title={feedType === "following" ? "Nothing from people you follow yet" : "No stories yet"}
+          title={feedType === "following" ? "Nothing from people you follow yet" : "No posts yet"}
           description={
             feedType === "following"
               ? "Follow riders and travellers to see their road notes here."
-              : "Be the first to share a road note, a photo or a story from the Northeast."
+              : "Be the first to share a road note or a photo from the Northeast."
           }
         />
       ) : (

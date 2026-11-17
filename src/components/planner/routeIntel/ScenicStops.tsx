@@ -83,13 +83,13 @@ export default function ScenicStops({ isLoading, error, spots }: { isLoading: bo
       )}
 
       {spots && spots.length > SCENIC_PREVIEW && (
-        <button type="button" onClick={() => setShowAll((v) => !v)} className="text-xs font-medium underline-offset-2 hover:underline" style={{ color: AMBER }}>
+        <button type="button" onClick={() => setShowAll((v) => !v)} className="inline-flex min-h-10 items-center text-xs font-medium underline-offset-2 hover:underline desk:min-h-0" style={{ color: AMBER }}>
           {showAll ? "Show fewer" : `Show all ${spots.length}`}
         </button>
       )}
 
       {spots && spots.length > 0 && (
-        <p className="text-[10px] leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>
+        <p className="text-[11px] leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>
           From Mapbox place listings within 1.5 km of the road, plus waterfalls added by riders. Pull fully off the road to
           stop, and avoid halting on blind bends or below loose slopes.
         </p>

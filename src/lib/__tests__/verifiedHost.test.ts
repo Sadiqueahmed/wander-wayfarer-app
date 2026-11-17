@@ -17,7 +17,7 @@ describe("verifiedHostLine", () => {
 
   it("names the checks in a fixed order, with the month", () => {
     const line = verifiedHostLine({ host_verified_at: "2026-11-09T10:00:00Z", host_checks: ["visit", "id"] });
-    expect(line).toMatch(/^ID and a visit checked by TripWeave, Nov 2026$/);
+    expect(line).toMatch(/^ID and a visit checked by Ridgeloom, Nov 2026$/);
   });
 
   it("lists three checks with commas", () => {

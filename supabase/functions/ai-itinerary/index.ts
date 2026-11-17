@@ -137,7 +137,7 @@ Hard rules:
 - Call out ILP/permits (Arunachal Pradesh, Nagaland, Mizoram, Manipur), army checkpoints, fuel gaps, ATM and mobile-network dead zones, and monsoon landslide risk.
 - Give named, specific places and realistic ₹ costs. Do not pad with generic filler.
 - Set "pace" honestly: "hard" for long or high-altitude driving days, "easy" for rest/local days.
-- Distribute the days across the actual trip dates given.`;
+- Distribute the days across the actual trip dates given. If there is no end date, choose the number of days from the route and the daily driving caps above.`;
 
     const userPrompt = `Create a detailed itinerary for this trip:
 

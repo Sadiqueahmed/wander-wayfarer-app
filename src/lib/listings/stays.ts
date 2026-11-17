@@ -47,11 +47,11 @@ export const AMENITY_LABELS: Record<Amenity, string> = {
 export function hasAmenity(s: Stay, a: Amenity): boolean {
   switch (a) {
     case "bike":
-      return s.has_bike_parking;
+      return s.has_bike_parking === true;
     case "hotwater":
-      return s.has_hot_water;
+      return s.has_hot_water === true;
     case "fire":
-      return s.has_fireplace;
+      return s.has_fireplace === true;
     case "signal":
       return s.network_reliability === "good";
   }
@@ -114,6 +114,13 @@ export function dialDigits(phone: string | null | undefined): string | null {
 export const placeLine = (s: Pick<Stay, "village" | "state">): string =>
   s.village && s.village !== s.state ? `${s.village}, ${s.state}` : s.state;
 
+/** The header's location line: the full address when there is one, with the state added only if it isn't in it. */
+export function addressLine(s: Pick<Stay, "address" | "village" | "state">): string {
+  const a = s.address?.trim();
+  if (!a || a === s.village) return placeLine(s);
+  return a.toLowerCase().includes(s.state.toLowerCase()) ? a : `${a}, ${s.state}`;
+}
+
 /** Only https links are shown (the DB enforces it too). */
 export function safeWebsite(url: string | null | undefined): string | null {
   if (!url) return null;
@@ -127,3 +134,13 @@ export function safeWebsite(url: string | null | undefined): string | null {
 
 /** "example.com/path" for display. */
 export const websiteLabel = (url: string): string => url.replace(/^https:\/\/(www\.)?/, "").replace(/\/$/, "");
+
+/**
+ * Which half of /stays to show (P5.8): stays, or bike and car rentals.
+ * `?show=rentals` is the switch; old `/stays#transport` links still land on rentals.
+ */
+export type StaysView = "stays" | "rentals";
+export function staysView(show: string | null, hash = ""): StaysView {
+  return show === "rentals" || hash === "#transport" ? "rentals" : "stays";
+}
+

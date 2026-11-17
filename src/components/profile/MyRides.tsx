@@ -74,7 +74,7 @@ const MyRides = ({ userId }: MyRidesProps) => {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Bike className="h-5 w-5" /> My Rides
+            <Bike className="h-5 w-5" /> Group rides
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -92,7 +92,7 @@ const MyRides = ({ userId }: MyRidesProps) => {
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Bike className="h-5 w-5 text-primary" />
-          My Rides
+          Group rides
           {rides && rides.length > 0 && (
             <Badge variant="secondary" className="ml-auto text-xs">
               {rides.length}
@@ -124,12 +124,12 @@ const MyRides = ({ userId }: MyRidesProps) => {
                       <div className="flex items-center gap-2 mb-1">
                         <h4 className="font-semibold truncate">{ride.title}</h4>
                         {ride.isCreator && (
-                          <Badge variant="outline" className="text-[10px] shrink-0 border-primary/30 text-primary">
+                          <Badge variant="outline" className="text-[11px] shrink-0 border-primary/30 text-primary">
                             Creator
                           </Badge>
                         )}
                         {past && (
-                          <Badge variant="secondary" className="text-[10px] shrink-0">
+                          <Badge variant="secondary" className="text-[11px] shrink-0">
                             Past
                           </Badge>
                         )}
@@ -151,7 +151,7 @@ const MyRides = ({ userId }: MyRidesProps) => {
                       {machineTags.length > 0 && (
                         <div className="flex flex-wrap gap-1 mt-2">
                           {machineTags.slice(0, 3).map((tag: string) => (
-                            <Badge key={tag} variant="outline" className="text-[10px]">
+                            <Badge key={tag} variant="outline" className="text-[11px]">
                               {tag}
                             </Badge>
                           ))}

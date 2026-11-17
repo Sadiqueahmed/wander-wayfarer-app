@@ -2,6 +2,7 @@
  * /cultures/:slug (P3.6): one community's page, written for visitors who want
  * to be good guests. Every fact is sourced on the page; see src/data/communities.ts.
  */
+import { publicOrigin } from "@/lib/native/platform";
 import { useMemo } from "react";
 import { Link, useParams } from "react-router-dom";
 import { BookOpen, HandHeart, Home, Navigation, Users } from "lucide-react";
@@ -32,7 +33,7 @@ const CulturePage = () => {
           <CommunityView c={community} />
         ) : (
           <div className="mx-auto max-w-xl px-4 py-16">
-            <SEO title="Community not found — TripWeave" description="We couldn't find that community page." />
+            <SEO title="Community not found — Ridgeloom" description="We couldn't find that community page." />
             <h1 className="sr-only">Community not found</h1>
             <EmptyState
               icon={Users}
@@ -81,7 +82,7 @@ function CommunityView({ c }: { c: Community }) {
     [events, c.eventCommunities],
   );
   const guides = c.states.map((s) => guideForState(s)).filter((g) => g !== undefined);
-  const canonical = `${window.location.origin}${communityPath(c)}`;
+  const canonical = `${publicOrigin()}${communityPath(c)}`;
 
   const toc: [string, string][] = [
     ...c.about.map((s, i): [string, string] => [`#about-${i}`, s.heading]),
@@ -259,7 +260,7 @@ function CommunityView({ c }: { c: Community }) {
 
       <Section id="sources" title="Sources" width="narrow">
         <p className="text-base text-foreground/90">
-          This page was written by TripWeave from the sources below and last checked on {formatCheckedOn(c.checkedOn)}. It describes; it doesn't speak
+          This page was written by Ridgeloom from the sources below and last checked on {formatCheckedOn(c.checkedOn)}. It describes; it doesn't speak
           for the {c.name}. If something is wrong or missing, especially if you are {c.name}, please{" "}
           <Link to="/community" className="font-medium text-primary hover:underline">
             tell us

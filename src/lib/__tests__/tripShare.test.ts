@@ -103,16 +103,16 @@ describe("link previews", () => {
   const html = readFileSync("index.html", "utf8");
   const t = parseSharedTrip(raw)!;
   const img = publicImageUrl("https://abc.supabase.co/", t.share_image!);
-  const out = injectShareMeta(html, shareMeta(t, "https://tripweave.netlify.app", img));
+  const out = injectShareMeta(html, shareMeta(t, "https://ridgeloom.netlify.app", img));
 
   it("builds the public image url", () => {
     expect(img).toBe("https://abc.supabase.co/storage/v1/object/public/trip-share/user-1/over-sela-pass-to-tawang-k3x9q2-abc.jpg");
   });
   it("replaces the site-wide tags with the trip's, once each", () => {
-    expect(out).toContain("<title>Over Sela Pass to Tawang · TripWeave</title>");
+    expect(out).toContain("<title>Over Sela Pass to Tawang · Ridgeloom</title>");
     expect(out).toContain(`<meta property="og:image" content="${img}" />`);
-    expect(out).toContain('<meta property="og:url" content="https://tripweave.netlify.app/t/over-sela-pass-to-tawang-k3x9q2" />');
-    expect(out).toContain('<link rel="canonical" href="https://tripweave.netlify.app/t/over-sela-pass-to-tawang-k3x9q2" />');
+    expect(out).toContain('<meta property="og:url" content="https://ridgeloom.netlify.app/t/over-sela-pass-to-tawang-k3x9q2" />');
+    expect(out).toContain('<link rel="canonical" href="https://ridgeloom.netlify.app/t/over-sela-pass-to-tawang-k3x9q2" />');
     expect(out).toContain('<meta property="og:type" content="article" />');
     expect(out).not.toContain("og-image.jpg");
     for (const key of ['property="og:title"', 'property="og:image"', 'name="twitter:image"', 'name="description"', 'rel="canonical"']) {
@@ -122,7 +122,7 @@ describe("link previews", () => {
     expect(out).toContain('property="og:image:width" content="1200"');
   });
   it("escapes what the rider typed", () => {
-    expect(out).toContain("Shared by Rider &lt;One&gt; on TripWeave.");
+    expect(out).toContain("Shared by Rider &lt;One&gt; on Ridgeloom.");
     expect(out).not.toContain("<One>");
   });
   it("keeps the site image when the trip has none", () => {

@@ -155,9 +155,9 @@ export function formFromListing(s: Stay): HostForm {
     price_min: s.price_min?.toString() ?? "",
     price_max: s.price_max?.toString() ?? "",
     stay_type: s.stay_type ?? "",
-    has_bike_parking: s.has_bike_parking,
-    has_hot_water: s.has_hot_water,
-    has_fireplace: s.has_fireplace,
+    has_bike_parking: s.has_bike_parking ?? false,
+    has_hot_water: s.has_hot_water ?? false,
+    has_fireplace: s.has_fireplace ?? false,
     network_reliability: s.network_reliability,
     vehicles: s.vehicles ?? [],
     drive_mode: s.drive_mode ?? "",
@@ -207,6 +207,8 @@ export function listingPatch(s: Stay, f: HostForm, asAdmin = false): { error: st
     latitude: f.pin ? f.pin[1] : null,
     longitude: f.pin ? f.pin[0] : null,
     ...contactPatch(s, { phone: f.phone, whatsapp: f.whatsapp }, asAdmin),
+    // Marks the stay so the sheet importer won't overwrite this fix.
+    ...(asAdmin ? { admin_edited_at: new Date().toISOString() } : {}),
   };
 
   if (rental) {
@@ -249,7 +251,7 @@ export function verifiedHostLine(s: Pick<Stay, "host_verified_at" | "host_checks
   const checks = HOST_CHECK_ORDER.filter((c) => s.host_checks.includes(c)).map((c) => CHECK_PHRASE[c]);
   const what = checks.length > 1 ? `${checks.slice(0, -1).join(", ")} and ${checks[checks.length - 1]}` : (checks[0] ?? "ID");
   const when = new Date(s.host_verified_at).toLocaleDateString("en-IN", { month: "short", year: "numeric" });
-  return `${what[0].toUpperCase()}${what.slice(1)} checked by TripWeave, ${when}`;
+  return `${what[0].toUpperCase()}${what.slice(1)} checked by Ridgeloom, ${when}`;
 }
 
 export interface VerificationRequestLite {

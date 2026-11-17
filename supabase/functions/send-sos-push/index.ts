@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { guarded } from "../_shared/guard.ts";
+import { pushToTokens, pushToUsers } from "../_shared/fcm.ts";
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
@@ -213,6 +214,24 @@ async function sendWebPush(
   }
 }
 
+/** Other members of the user's active live ride (P7.6a), if any. */
+async function liveRideMates(supabase: any, userId: string): Promise<string[]> {
+  const { data: mine } = await supabase.from("live_ride_members").select("ride_id").eq("user_id", userId);
+  const rideIds = (mine || []).map((m: any) => m.ride_id);
+  if (rideIds.length === 0) return [];
+  const since = new Date(Date.now() - 12 * 3600_000).toISOString();
+  const { data: active } = await supabase
+    .from("live_rides")
+    .select("id")
+    .in("id", rideIds)
+    .eq("status", "active")
+    .gt("last_activity_at", since);
+  const activeIds = (active || []).map((r: any) => r.id);
+  if (activeIds.length === 0) return [];
+  const { data: mates } = await supabase.from("live_ride_members").select("user_id").in("ride_id", activeIds).neq("user_id", userId);
+  return [...new Set<string>((mates || []).map((m: any) => m.user_id))];
+}
+
 const SOS_RADIUS_KM = 50;
 const SOS_MAX_AGE_MIN = 30; // only broadcast for a freshly created SOS
 const SOS_COOLDOWN_MIN = 10; // at most one broadcast per user per 10 minutes
@@ -237,9 +256,8 @@ Deno.serve(guarded({ fn: 'send-sos-push', auth: 'public' }, async (req) => {
     const VAPID_PUBLIC_KEY = Deno.env.get("VAPID_PUBLIC_KEY");
     const VAPID_PRIVATE_KEY = Deno.env.get("VAPID_PRIVATE_KEY");
 
-    if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) {
-      return json({ error: "VAPID keys not configured" }, 500);
-    }
+    // Website push needs the VAPID keys; app push (FCM, P11.3) works without them.
+    const webPush = Boolean(VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY);
 
     const supabase = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
 
@@ -289,38 +307,108 @@ Deno.serve(guarded({ fn: 'send-sos-push', auth: 'public' }, async (req) => {
       throw logError;
     }
 
-    const { data: subscriptions, error } = await supabase
-      .from("push_subscriptions")
-      .select("user_id, endpoint, p256dh, auth, lat, lng")
-      .not("lat", "is", null)
-      .not("lng", "is", null);
+    // 5. The sender's live-ride group first (P7.6b), wherever they are: they're
+    //    the people riding with them. Then riders nearby who aren't in the group.
+    const groupIds = await liveRideMates(supabase, user.id);
+
+    const { data: groupSubs, error: groupError } = groupIds.length && webPush
+      ? await supabase.from("push_subscriptions").select("user_id, endpoint, p256dh, auth").in("user_id", groupIds)
+      : { data: [], error: null };
+    if (groupError) throw groupError;
+
+    const { data: subscriptions, error } = webPush
+      ? await supabase
+        .from("push_subscriptions")
+        .select("user_id, endpoint, p256dh, auth, lat, lng")
+        .not("lat", "is", null)
+        .not("lng", "is", null)
+      : { data: [], error: null };
     if (error) throw error;
 
+    const inGroup = new Set(groupIds);
     const nearby = (subscriptions || []).filter((sub: any) =>
       sub.user_id !== user.id &&
+      !inGroup.has(sub.user_id) &&
       haversineKm(sos.lat, sos.lng, sub.lat, sub.lng) <= SOS_RADIUS_KM
     );
 
     const typeLabels: Record<string, string> = {
-      breakdown: "Breakdown", accident: "Accident", fuel: "Out of Fuel",
-      flat_tire: "Flat Tire", lost: "Lost/Stranded", other: "Other",
+      breakdown: "Breakdown", accident: "Accident", medical: "Medical", fuel: "Out of fuel",
+      flat_tire: "Flat tyre", lost: "Lost or stranded", other: "Rider needs help",
     };
 
     const message = (sos.message || "").slice(0, MAX_MESSAGE_CHARS);
     const pushPayload = JSON.stringify({
       title: `SOS: ${typeLabels[sos.sos_type] || "Rider needs help"}`,
       body: message || "A fellow rider needs help nearby!",
-      data: { url: "/plan", lat: sos.lat, lng: sos.lng, type: "sos" },
+      data: { url: "/road#help-nearby", lat: sos.lat, lng: sos.lng, type: "sos" },
     });
 
     let sent = 0;
+    const sosData = { type: "sos", sos_id: sos.id, lat: String(sos.lat), lng: String(sos.lng) };
+
+    // The group first: the app (FCM), then the website.
+    if (groupIds.length > 0) {
+      const { data: me } = await supabase.from("profiles").select("full_name").eq("user_id", user.id).maybeSingle();
+      const first = (me?.full_name || "").trim().split(/\s+/)[0] || "A rider";
+      const groupTitle = `SOS from your group: ${first}`;
+      const groupBody = `${typeLabels[sos.sos_type] || "Needs help"}${message ? `: ${message}` : ""}`;
+      sent += await pushToUsers(supabase, groupIds, {
+        title: groupTitle,
+        body: groupBody,
+        channel: "sos",
+        tag: `sos:${sos.id}`,
+        url: "/road/ride",
+        data: sosData,
+      });
+      const groupPayload = JSON.stringify({
+        title: groupTitle,
+        body: groupBody,
+        data: { url: "/road/ride", lat: sos.lat, lng: sos.lng, type: "sos" },
+      });
+      for (const sub of groupSubs || []) {
+        const ok = await sendWebPush(
+          { endpoint: sub.endpoint, p256dh: sub.p256dh, auth: sub.auth },
+          groupPayload,
+          VAPID_PUBLIC_KEY!,
+          VAPID_PRIVATE_KEY!,
+          "mailto:sos@ridgeloom.in"
+        );
+        if (ok) sent++;
+      }
+    }
+
+    // Then riders nearby who aren't in the group: app phones within 50 km...
+    const { data: devices, error: devicesError } = await supabase
+      .from("push_devices")
+      .select("token, user_id, lat, lng")
+      .not("lat", "is", null)
+      .not("lng", "is", null);
+    if (devicesError) console.error("send-sos-push: push_devices:", devicesError.message);
+    const nearbyTokens = (devices || [])
+      .filter((d: any) =>
+        d.user_id !== user.id &&
+        !inGroup.has(d.user_id) &&
+        haversineKm(sos.lat, sos.lng, d.lat, d.lng) <= SOS_RADIUS_KM
+      )
+      .map((d: any) => d.token);
+    sent += await pushToTokens(supabase, nearbyTokens, {
+      title: `SOS: ${typeLabels[sos.sos_type] || "Rider needs help"}`,
+      body: message || "A fellow rider needs help nearby!",
+      channel: "sos",
+      tag: `sos:${sos.id}`,
+      url: "/road#help-nearby",
+      data: sosData,
+    });
+
+    // ...and website subscriptions.
     for (const sub of nearby) {
       const ok = await sendWebPush(
         { endpoint: sub.endpoint, p256dh: sub.p256dh, auth: sub.auth },
         pushPayload,
-        VAPID_PUBLIC_KEY,
-        VAPID_PRIVATE_KEY,
-        "mailto:sos@tripweave.app"
+        VAPID_PUBLIC_KEY!,
+        VAPID_PRIVATE_KEY!,
+        "mailto:sos@ridgeloom.in"
       );
       if (ok) sent++;
     }

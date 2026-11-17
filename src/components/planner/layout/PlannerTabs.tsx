@@ -18,7 +18,7 @@ interface Props {
   map?: ReactNode;
 }
 
-const TAB_CLASS = "flex-1 gap-1.5 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm";
+const TAB_CLASS = "min-w-0 flex-1 gap-1.5 rounded-lg px-2 [&_svg]:shrink-0 data-[state=active]:bg-background data-[state=active]:shadow-sm";
 
 /** The planner's three tabs: Route · Days · Budget. */
 const PlannerTabs = ({ tp, tab, onTabChange, importedDays, onOpenTools, map }: Props) => (

@@ -1,0 +1,8 @@
+# Build command, publish dir and Node version stay in the Netlify UI.
+# This file only tunes the secrets scan.
+
+[build.environment]
+  # VITE_SUPABASE_URL is marked secret in Netlify, but it is public: it ships in
+  # the client bundle, and migrations store full Storage URLs built from it
+  # (e.g. listing photo image_url). Without this, the scan fails every deploy.
+  SECRETS_SCAN_OMIT_KEYS = "VITE_SUPABASE_URL"

@@ -56,7 +56,7 @@ export function useSaveListingReview(listingId: string) {
         ? await supabase.from("listing_reviews").update({ rating, body: text }).eq("id", existingId)
         : await supabase.from("listing_reviews").insert({ listing_id: listingId, rating, body: text });
       if (error?.code === "23505") throw new Error("You've already reviewed this listing. Edit your review instead.");
-      if (error?.code === "42501") throw new Error("Only travellers who got in touch through TripWeave can review, once their stay date has come.");
+      if (error?.code === "42501") throw new Error("Only travellers who got in touch through Ridgeloom can review, once their stay date has come.");
       if (error) throw new Error("Couldn't save your review. Please try again.");
     },
     onSuccess: invalidate,

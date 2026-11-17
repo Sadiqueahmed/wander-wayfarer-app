@@ -22,7 +22,7 @@ const MapStyleToggle = ({ value, onChange, className }: Props) => (
         aria-pressed={value === s}
         onClick={() => onChange(s)}
         className={cn(
-          "h-7 rounded-full px-3 text-xs font-medium transition-colors",
+          "h-10 rounded-full px-3.5 text-xs font-medium desk:h-7 desk:px-3 transition-colors",
           value === s ? "bg-secondary text-secondary-foreground" : "text-espresso/70 hover:text-espresso",
         )}
       >

@@ -21,7 +21,7 @@ const CommunityStatus = ({ place }: { place: Place }) => {
   // Places added by the team (no added_by) need no panel.
   if (!place.added_by) return null;
 
-  const who = contributor ?? "a TripWeave rider";
+  const who = contributor ?? "a Ridgeloom rider";
   const mine = user?.id === place.added_by;
   const left = Math.max(0, CONFIRMATIONS_TO_VERIFY - place.confirmations);
 
@@ -50,7 +50,7 @@ const CommunityStatus = ({ place }: { place: Place }) => {
         <div className="min-w-0 space-y-1.5">
           <TrustBadge status="community" />
           <p className="text-sm text-foreground">
-            Added by {mine ? "you" : who}. Nobody from TripWeave has checked it yet.
+            Added by {mine ? "you" : who}. Nobody from Ridgeloom has checked it yet.
           </p>
           <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <Users className="h-3.5 w-3.5" aria-hidden="true" />

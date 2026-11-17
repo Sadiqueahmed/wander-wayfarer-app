@@ -14,6 +14,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { getDefaultAvatar } from "@/utils/defaultAvatar";
 import { useQueryClient } from "@tanstack/react-query";
+import { Spinner } from "@/components/ui/spinner";
 
 interface ProfileSettingsProps {
   user: { id: string; email?: string };
@@ -99,6 +100,7 @@ const ProfileSettings = ({ user, profile, onProfileUpdate }: ProfileSettingsProp
       setAvatarPreview(null);
       onProfileUpdate();
       // Refresh any feed/list that embeds this user's name or avatar
+      queryClient.invalidateQueries({ queryKey: ["my-profile"] });
       queryClient.invalidateQueries({ queryKey: ["community-posts"] });
       queryClient.invalidateQueries({ queryKey: ["post-comments"] });
       queryClient.invalidateQueries({ queryKey: ["community-photos"] });
@@ -113,7 +115,7 @@ const ProfileSettings = ({ user, profile, onProfileUpdate }: ProfileSettingsProp
   const displayAvatar =
     avatarPreview ||
     formData.avatar_url ||
-    getDefaultAvatar({ email: user.email, name: formData.full_name });
+    getDefaultAvatar({ name: formData.full_name });
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
@@ -136,7 +138,7 @@ const ProfileSettings = ({ user, profile, onProfileUpdate }: ProfileSettingsProp
               </Avatar>
               {uploadingAvatar && (
                 <div className="absolute inset-0 flex items-center justify-center bg-background/60 rounded-full">
-                  <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                  <Spinner label="Uploading photo…" />
                 </div>
               )}
             </div>
