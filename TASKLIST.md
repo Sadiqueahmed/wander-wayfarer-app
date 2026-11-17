@@ -303,6 +303,14 @@
     - The Hours tile rounds to the nearest hour.
   - The AI itinerary still gets Mapbox's time plus the hill flag, as before.
   - Checked in a browser (Guwahati → Kigwema): the message, route card and summary all say 15h 47m, and the 2 days show 7h 54m each. Tested.
+- [x] **Planner: a ride profile, not just a height line** (step 1 of the visuals the owner asked for on 2026-11-16; step 2 is the Tawang helicopter picture). Done 2026-11-16.
+  - **On the curve:** named passes, towns and your own stops (Sela Pass, Bomdila, Dirang…), with dots. Passes get labels first, then your stops, then towns. A label is dropped only when it would overlap another at the same height. A pass next to the highest point sits above "max 3,823 m", so the height isn't read as the pass's own.
+  - **Lane under the chart:** ILP check gates as "ILP" tags, and stretches with no fuel as a shaded band (the same gaps the Fuel & cash check finds), with a line in words below for phones, where there's no hover. Hovering also names the landmark, gate or dry stretch.
+  - **Honest heights:** every height comes from the route's terrain data, never from the gazetteer's rounded altitudes.
+  - **Gates:** road gates only. Dimapur's railway station and airport counters are left out, gates within 5 km of each other count as one, and names are shortened ("Khatkhati Gate").
+  - **Code:** `lib/route-intel/landmarks.ts` (14 tests) and `ElevationProfile.tsx` (a `marks` prop; without it the chart is unchanged).
+  - **Checked:** Guwahati → Tawang shows the Bhalukpong gate, Bomdila, Sela Pass and 84 km with no fuel from km 385. Dimapur → Kohima shows 3 gates. Guwahati → Shillong is unchanged. 384 and 1280 px, with no errors and no sideways scroll. **App on the A55:** the same Tawang profile, with no errors. Found there: "max 3,823 m" ran over the "D3" day marker. A day marker under the peak label now drops to the bottom of the chart.
+  - **Noticed, not fixed:** Mapbox's route may use the Sela Tunnel, while the terrain data reads the ground above it. So the highest point can sit near the pass rather than on the tunnel's real height. This is unchanged from before.
 - [ ] **→ M1 Honest Beta:** invite 20–50 real riders and hosts and collect feedback.
   - **Order to get there (decided 2026-11-17):**
     1. Merge the open PRs (#90–#97).

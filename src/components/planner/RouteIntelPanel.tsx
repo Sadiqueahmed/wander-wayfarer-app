@@ -9,7 +9,7 @@
  *  - 1-click GPX export
  * Alerts only appear when triggered (Contextual Disclosure).
  */
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   Mountain,
   Sunset,
@@ -38,6 +38,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import type { RouteData, TripData, Waypoint } from "@/types";
 import { useRouteIntel, useRouteScarcity, useScenicSpots } from "@/hooks/useRouteIntel";
 import { describeGap } from "@/lib/route-intel/scarcity";
+import { rideLandmarks } from "@/lib/route-intel/landmarks";
 import { isNightHalt } from "@/lib/geo/nightHalt";
 import type { HaltSuggestion } from "@/lib/route-intel/ams";
 import { formatClock } from "@/lib/route-intel/daylight";
@@ -91,6 +92,16 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
   const vehicle = asVehicleKind(tripData.vehicleType);
   const VehicleIcon = VEHICLE_ICONS[vehicle];
   const stops = waypoints.filter((w) => w.type === "waypoint" && w.name.trim() && !(w.lat === 0 && w.lng === 0));
+  const scarcityGaps = scarcity.result?.gaps;
+  const marks = useMemo(
+    () =>
+      profile && routeData.coordinates
+        ? rideLandmarks({ profile, line: routeData.coordinates, stops, gaps: scarcityGaps })
+        : undefined,
+    // `stops` is rebuilt every render; its names and positions are what matter.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [profile, routeData.coordinates, scarcityGaps, stops.map((w) => `${w.name}@${w.lat},${w.lng}`).join("|")],
+  );
 
   const toggleOvernight = (id: string) =>
     setOvernightIds((prev) => {
@@ -279,7 +290,7 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
 
       {profile && result && (
         <>
-          <ElevationProfile profile={profile} days={result.days} />
+          <ElevationProfile profile={profile} days={result.days} marks={marks} />
 
           {/* Overnight stops */}
           {stops.length > 0 && (
