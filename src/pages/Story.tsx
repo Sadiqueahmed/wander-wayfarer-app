@@ -6,7 +6,7 @@ import { publicOrigin } from "@/lib/native/platform";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
-import { BookOpen, CheckCircle2, Clock, Eye, Heart, Navigation, Pencil, Share2, Star, Trash2 } from "lucide-react";
+import { BookOpen, CheckCircle2, Clock, Eye, Flag, Heart, Navigation, Pencil, Share2, Star, Trash2 } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
@@ -160,6 +160,18 @@ const Story = () => {
           </p>
           <h1 className="font-display text-4xl leading-tight text-foreground text-balance sm:text-5xl">{story.title}</h1>
           {story.excerpt && <p className="text-lg leading-relaxed text-muted-foreground">{story.excerpt}</p>}
+          {data.convoy && (
+            <Link
+              to={`/convoys/${data.convoy.id}`}
+              className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-sm text-foreground hover:border-foreground/30"
+            >
+              <Flag className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+              <span className="truncate">
+                From the convoy {data.convoy.title}
+                {data.convoy.festival && <> to {data.convoy.festival.name}</>}
+              </span>
+            </Link>
+          )}
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-y border-border py-3">
             <div className="flex min-w-0 items-center gap-3">

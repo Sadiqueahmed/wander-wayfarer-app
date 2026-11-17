@@ -26,6 +26,7 @@ import SEO from "@/components/SEO";
 import { EmptyState, MapPanel, PageHeader, PlaceCard, Section, StatPill } from "@/components/design";
 import { FestivalRow } from "@/components/home/Festivals";
 import FestivalConvoys from "@/components/community/FestivalConvoys";
+import FestivalRideStories from "@/components/community/FestivalRideStories";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { creditAt, realImages } from "@/data/placePhotos";
@@ -339,6 +340,7 @@ function FestivalView({ festival: e, events }: { festival: NortheastEvent; event
       </div>
 
       <FestivalConvoys festival={e} ended={ended} />
+      <FestivalRideStories festivalName={e.name} />
 
       {around && around.places.length > 0 && (
         <Section

@@ -417,6 +417,7 @@ export type Database = {
           community_id: string | null
           content: string
           created_at: string
+          event_id: string | null
           id: string
           location: string | null
           post_type: string
@@ -432,6 +433,7 @@ export type Database = {
           community_id?: string | null
           content: string
           created_at?: string
+          event_id?: string | null
           id?: string
           location?: string | null
           post_type?: string
@@ -447,6 +449,7 @@ export type Database = {
           community_id?: string | null
           content?: string
           created_at?: string
+          event_id?: string | null
           id?: string
           location?: string | null
           post_type?: string
@@ -459,6 +462,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "community_posts_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "community_events"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "community_posts_community_id_fkey"
             columns: ["community_id"]
@@ -900,6 +910,7 @@ export type Database = {
           created_at: string
           destination_preload: string | null
           difficulty: string | null
+          event_id: string | null
           excerpt: string | null
           id: string
           is_featured: boolean | null
@@ -925,6 +936,7 @@ export type Database = {
           created_at?: string
           destination_preload?: string | null
           difficulty?: string | null
+          event_id?: string | null
           excerpt?: string | null
           id?: string
           is_featured?: boolean | null
@@ -950,6 +962,7 @@ export type Database = {
           created_at?: string
           destination_preload?: string | null
           difficulty?: string | null
+          event_id?: string | null
           excerpt?: string | null
           id?: string
           is_featured?: boolean | null
@@ -967,6 +980,13 @@ export type Database = {
           views_count?: number | null
         }
         Relationships: [
+          {
+            foreignKeyName: "guides_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "community_events"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "guides_source_diary_id_fkey"
             columns: ["source_diary_id"]

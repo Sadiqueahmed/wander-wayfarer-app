@@ -4,7 +4,8 @@
  * to Google Maps), the night stop, vehicles and seats, who's going, and the
  * WhatsApp group link for riders who are going. On the day (step 3), the
  * "Ride day" card starts the convoy's Ride Together ride and lets going riders
- * join it with one tap.
+ * join it with one tap. After the ride (step 4), "From the ride" holds the
+ * riders' photos and stories; it moves to the top once the ride is on.
  */
 import { lazy, Suspense, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
@@ -44,6 +45,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import ClubEventDialog from "@/components/community/ClubEventDialog";
 import ConvoyRideCard from "@/components/community/ConvoyRideCard";
+import ConvoyFromTheRide from "@/components/community/ConvoyFromTheRide";
+import MomentRing from "@/components/community/moments/MomentRing";
 import ModerationMenu from "@/components/moderation/ModerationMenu";
 import { useAuth } from "@/hooks/useAuth";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
@@ -69,7 +72,15 @@ import {
   type EventDraft,
   type RsvpStatus,
 } from "@/lib/community/clubs";
-import { meetingDirectionsHref, readConvoyRoute, routeDirectionsHref, routeFacts, vehiclesLabel } from "@/lib/community/convoys";
+import {
+  isConvoyRider,
+  meetingDirectionsHref,
+  readConvoyRoute,
+  rideShareWindow,
+  routeDirectionsHref,
+  routeFacts,
+  vehiclesLabel,
+} from "@/lib/community/convoys";
 
 const PlaceMap = lazy(() => import("@/components/place/PlaceMap"));
 
@@ -136,6 +147,10 @@ function ConvoyView({ convoy: c }: { convoy: ConvoyDetail }) {
   const mine = (c.rsvps.find((r) => r.user_id === userId)?.status ?? null) as RsvpStatus | null;
   const canManage = !!userId && (c.creator_id === userId || (!c.community_id && isAdmin));
   const going = c.rsvps.filter((r) => r.status === "going");
+  const rider = isConvoyRider(c, userId, canManage);
+  // Once the ride is on (or over), what riders shared matters more than the plan.
+  const rideFirst = rideShareWindow(c) !== "early";
+  const fromTheRide = <ConvoyFromTheRide convoy={c} userId={userId} rider={rider} />;
   const pin = c.meeting_lat != null && c.meeting_lng != null ? { lat: c.meeting_lat, lng: c.meeting_lng } : null;
   const canonical = `${publicOrigin()}/convoys/${c.id}`;
   const signIn = () => navigate(`/auth?redirect=${encodeURIComponent(location.pathname)}`);
@@ -283,6 +298,7 @@ function ConvoyView({ convoy: c }: { convoy: ConvoyDetail }) {
               othersGoing={going.filter((r) => r.user_id !== userId).length}
             />
           )}
+          {rideFirst && fromTheRide}
           <section aria-labelledby="plan-title" className="rounded-2xl border border-border bg-card p-5">
             <h2 id="plan-title" className="mb-3 font-display text-2xl text-foreground">
               The plan
@@ -345,22 +361,14 @@ function ConvoyView({ convoy: c }: { convoy: ConvoyDetail }) {
             ) : (
               <ul className="flex flex-wrap gap-2">
                 {going.map((r) => (
-                  <li key={r.user_id}>
-                    <Link
-                      to={`/user/${r.user_id}`}
-                      className="inline-flex items-center gap-2 rounded-full border border-border bg-card py-1 pl-1 pr-3 text-sm hover:border-foreground/30"
-                    >
-                      <span className="grid h-7 w-7 place-items-center rounded-full bg-primary/10 text-xs font-semibold text-primary" aria-hidden="true">
-                        {(r.profile?.full_name ?? "?").trim().charAt(0).toUpperCase() || "?"}
-                      </span>
-                      {r.profile?.full_name ?? "Rider"}
-                    </Link>
-                  </li>
+                  <RiderChip key={r.user_id} userId={r.user_id} name={r.profile?.full_name ?? null} avatar={r.profile?.avatar_url ?? null} />
                 ))}
               </ul>
             )}
             {counts.interested > 0 && <p className="mt-2 text-sm text-muted-foreground">{counts.interested} interested</p>}
           </section>
+
+          {!rideFirst && fromTheRide}
         </div>
 
         <aside className="space-y-6 lg:col-span-2" aria-label="Meeting point and group chat">
@@ -452,6 +460,28 @@ function ConvoyView({ convoy: c }: { convoy: ConvoyDetail }) {
         </AlertDialogContent>
       </AlertDialog>
     </>
+  );
+}
+
+/** A going rider: their face (ringed while they have a live moment, which plays on tap) and their name, linking to their profile. */
+function RiderChip({ userId, name, avatar }: { userId: string; name: string | null; avatar: string | null }) {
+  const label = name ?? "Rider";
+  const face = avatar ? (
+    <img src={avatar} alt="" className="h-7 w-7 rounded-full object-cover" />
+  ) : (
+    <span className="grid h-7 w-7 place-items-center rounded-full bg-primary/10 text-xs font-semibold text-primary" aria-hidden="true">
+      {label.trim().charAt(0).toUpperCase() || "?"}
+    </span>
+  );
+  return (
+    <li className="inline-flex items-center gap-1 rounded-full border border-border bg-card py-0.5 pl-0.5 pr-1 text-sm hover:border-foreground/30">
+      <MomentRing userId={userId} name={label}>
+        {face}
+      </MomentRing>
+      <Link to={`/user/${userId}`} className="rounded-full px-1.5 py-1 hover:underline">
+        {label}
+      </Link>
+    </li>
   );
 }
 

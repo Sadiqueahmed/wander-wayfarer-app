@@ -126,3 +126,61 @@ export function readConvoyLive(raw: unknown): ConvoyLive | null {
     joined: r.joined === true,
   };
 }
+
+/* ─── Step 4: after the ride ─── */
+
+/** Riders can share photos from the ride until this many days after it ends (same as community_posts_ride_link). */
+export const RIDE_SHARE_DAYS = 30;
+
+export type ShareWindow = "early" | "open" | "closed";
+
+/**
+ * Whether a convoy's riders can post "From the ride" now: from when the ride
+ * opens (6 h before departure) until 30 days after it ends (or after
+ * departure, with no "back by").
+ */
+export function rideShareWindow(e: { event_date: string; end_date: string | null }, now: Date = new Date()): ShareWindow {
+  const depart = new Date(e.event_date).getTime();
+  const ends = e.end_date ? new Date(e.end_date).getTime() : depart;
+  const t = now.getTime();
+  if (t < depart - RIDE_OPENS_HOURS * 3_600_000) return "early";
+  return t > ends + RIDE_SHARE_DAYS * 86_400_000 ? "closed" : "open";
+}
+
+/** A convoy's story can be written once its ride has opened (same as guard_story). */
+export function canWriteRideStory(e: { event_date: string }, now: Date = new Date()): boolean {
+  return now.getTime() >= rideOpensAt(e.event_date).getTime();
+}
+
+/** Whether someone rides with this convoy: they manage it or are going (same idea as is_convoy_rider). */
+export function isConvoyRider(
+  c: { creator_id: string; rsvps: readonly { user_id: string; status: string }[] },
+  userId: string | null | undefined,
+  canManage = false,
+): boolean {
+  if (!userId) return false;
+  return canManage || c.creator_id === userId || c.rsvps.some((r) => r.user_id === userId && r.status === "going");
+}
+
+export interface RidePhoto {
+  postId: string;
+  url: string;
+  authorId: string;
+  authorName: string | null;
+}
+
+/** Photos from ride posts, newest post first, each post's photos in order. */
+export function ridePhotos(
+  posts: readonly {
+    id: string;
+    user_id: string;
+    profile?: { full_name: string | null } | null;
+    post_images?: readonly { image_url: string; display_order: number | null }[] | null;
+  }[],
+): RidePhoto[] {
+  return posts.flatMap((p) =>
+    [...(p.post_images ?? [])]
+      .sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0))
+      .map((img) => ({ postId: p.id, url: img.image_url, authorId: p.user_id, authorName: p.profile?.full_name ?? null })),
+  );
+}

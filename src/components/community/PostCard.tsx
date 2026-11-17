@@ -9,7 +9,7 @@ import { useState, useEffect, useRef, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { MessageSquare, Share2, MapPin, Bookmark, UserPlus, UserCheck, HandCoins, Route, Users, CheckCircle2, Languages, Loader2 } from "lucide-react";
+import { MessageSquare, Share2, MapPin, Bookmark, UserPlus, UserCheck, HandCoins, Route, Users, Flag, CheckCircle2, Languages, Loader2 } from "lucide-react";
 import type { CommunityPost } from "@/hooks/useCommunityPosts";
 import { usePostInteractions, useUserFollows } from "@/hooks/useCommunityPosts";
 import { usePostReach } from "@/hooks/usePostReach";
@@ -287,6 +287,11 @@ const PostCard = ({ post, defaultShowComments = false }: PostCardProps) => {
 
   const extraTags = tags.filter((t) => !["cost-sharing", "trip-invite", "poll"].includes(t));
   const chips = [
+    post.convoy ? (
+      <ContextChip key="convoy" to={`/convoys/${post.convoy.id}`} icon={<Flag className="h-3.5 w-3.5 text-primary" aria-hidden="true" />}>
+        From the ride: {post.convoy.title}
+      </ContextChip>
+    ) : null,
     post.community ? (
       <ContextChip key="club" to={`/community/${post.community.id}`} icon={<Users className="h-3.5 w-3.5" aria-hidden="true" />}>
         With {post.community.name}
