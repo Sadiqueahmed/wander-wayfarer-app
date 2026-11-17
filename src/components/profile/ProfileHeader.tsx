@@ -176,7 +176,7 @@ const ProfileHeader = ({ user, profile, trips, diaryCount, onProfileUpdate }: Pr
           <Button
             size="icon"
             variant="secondary"
-            className="absolute bottom-1 right-1 h-10 w-10 rounded-full shadow-md sm:h-8 sm:w-8"
+            className="absolute bottom-1 right-1 h-10 w-10 rounded-full shadow-md desk:h-8 desk:w-8"
             aria-label="Change profile photo"
             onClick={() => avatarInputRef.current?.click()}
             disabled={uploadingAvatar}

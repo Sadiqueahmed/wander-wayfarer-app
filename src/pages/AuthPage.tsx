@@ -22,6 +22,7 @@ import {
   Loader2
 } from "lucide-react";
 import BrandMark from "@/components/brand/BrandMark";
+import { track } from "@/lib/telemetry/analytics";
 
 // Validation schemas
 const emailSchema = z.string().email("Please enter a valid email address").max(255);
@@ -176,6 +177,8 @@ const AuthPage = () => {
         });
         return;
       }
+
+      track("signup");
 
       // Auto-create profile row if user was created successfully
       if (data.user) {

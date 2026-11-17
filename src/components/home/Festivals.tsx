@@ -49,7 +49,7 @@ export const FestivalRow = ({ festival: e, className }: FestivalRowProps) => {
         </p>
         <Link
           to={planAroundHref(e)}
-          className="relative z-10 -ml-1 mt-1 inline-flex min-h-10 items-center px-1 text-sm font-medium text-primary underline-offset-4 hover:underline sm:ml-0 sm:mt-2 sm:min-h-0 sm:px-0"
+          className="relative z-10 -ml-1 mt-1 inline-flex min-h-10 items-center px-1 text-sm font-medium text-primary underline-offset-4 hover:underline desk:ml-0 desk:mt-2 desk:min-h-0 desk:px-0"
         >
           Plan a trip around this<span className="sr-only">: {e.name}</span>
         </Link>

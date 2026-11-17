@@ -2,9 +2,31 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { VitePWA } from "vite-plugin-pwa";
+import { sentryVitePlugin } from "@sentry/vite-plugin";
+import { execSync } from "child_process";
+
+// Crash reports name the build by its git commit (P10.2). Netlify gives
+// COMMIT_REF; locally (the Android build) it comes from git.
+function gitCommit(): string {
+  if (process.env.COMMIT_REF) return process.env.COMMIT_REF.slice(0, 12);
+  try {
+    return execSync("git rev-parse --short=12 HEAD").toString().trim();
+  } catch {
+    return "unknown";
+  }
+}
+const RELEASE = gitCommit();
+
+// Source maps go to Sentry only when its keys are set (Netlify builds), and are
+// deleted from the output afterwards so they aren't published.
+const uploadSourceMaps = !!(process.env.SENTRY_AUTH_TOKEN && process.env.SENTRY_ORG && process.env.SENTRY_PROJECT);
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
+  define: {
+    __APP_RELEASE__: JSON.stringify(RELEASE),
+    __BUILD_CONTEXT__: JSON.stringify(process.env.CONTEXT || "local"),
+  },
   server: {
     host: "::",
     port: 8080,
@@ -143,10 +165,21 @@ export default defineConfig(({ mode }) => ({
         ],
       },
     }),
+    uploadSourceMaps &&
+      sentryVitePlugin({
+        org: process.env.SENTRY_ORG,
+        project: process.env.SENTRY_PROJECT,
+        authToken: process.env.SENTRY_AUTH_TOKEN,
+        release: { name: RELEASE },
+        sourcemaps: { filesToDeleteAfterUpload: ["./dist/**/*.map"] },
+        telemetry: false,
+      }),
   ].filter(Boolean),
   // Production builds drop console.log/debug/info calls (warn and error stay).
   esbuild: mode === "production" ? { pure: ["console.log", "console.debug", "console.info"] } : undefined,
   build: {
+    // "hidden": maps are made for Sentry, and no file points browsers at them.
+    sourcemap: uploadSourceMaps ? "hidden" : false,
     rollupOptions: {
       output: {
         // Long-lived vendor chunks: they change rarely, so browsers keep them

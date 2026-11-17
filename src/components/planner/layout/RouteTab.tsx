@@ -4,6 +4,8 @@ import RouteEventBanner from "@/components/planner/RouteEventBanner";
 import RouteOptions from "@/components/planner/RouteOptions";
 import NightHaltDrawer from "@/components/planner/NightHaltDrawer";
 import RouteIntelPanel from "@/components/planner/RouteIntelPanel";
+import HelicopterCard from "@/components/guides/HelicopterCard";
+import { tripReachesTawang } from "@/data/airServices";
 import type { Planner } from "./types";
 
 /** Route tab: stops, route choices, night halts and what the road holds. */
@@ -17,6 +19,12 @@ const RouteTab = ({ tp }: { tp: Planner }) => (
     <div className="empty:hidden">
       <RouteEventBanner routeData={tp.routeData} tripData={tp.tripData} durationMin={tp.adjustedDuration} onAddStop={tp.addNightHalt} />
     </div>
+    {tripReachesTawang(tp.waypoints) && (
+      <HelicopterCard
+        title="Short on time, or Sela closed?"
+        intro="There's a helicopter to Tawang. Families and anyone flying out after riding in use it too."
+      />
+    )}
     {tp.routeOptions.length > 1 && (
       <RouteOptions
         options={tp.routeOptions}

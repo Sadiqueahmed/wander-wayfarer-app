@@ -17,7 +17,7 @@ const PanelHeading = ({ id, title, link }: { id: string; title: string; link?: {
       {title}
     </h2>
     {link && (
-      <Link to={link.to} className="-mr-2 inline-flex h-10 shrink-0 items-center px-2 text-sm font-medium text-primary underline-offset-4 hover:underline sm:mr-0 sm:h-auto sm:px-0">
+      <Link to={link.to} className="-mr-2 inline-flex h-10 shrink-0 items-center px-2 text-sm font-medium text-primary underline-offset-4 hover:underline desk:mr-0 desk:h-auto desk:px-0">
         {link.label}
       </Link>
     )}

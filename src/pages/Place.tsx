@@ -40,6 +40,8 @@ import { isUuid, placePath, placeTypeLabel } from "@/lib/places";
 import { communitiesForPlace, communityPath } from "@/data/communities";
 import { planLink } from "@/lib/planner/prefill";
 import { guideForState, stateGuidePath } from "@/data/stateGuides";
+import { isTawangPlace } from "@/data/airServices";
+import HelicopterCard from "@/components/guides/HelicopterCard";
 
 const PlaceMap = lazy(() => import("@/components/place/PlaceMap"));
 
@@ -328,6 +330,13 @@ function PlaceView({ place, photos, onOpenPhoto, onShare, around }: ViewProps) {
               <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             </Link>
           ))}
+
+          {isTawangPlace(place) && (
+            <HelicopterCard
+              title="Getting here by helicopter"
+              intro="From Guwahati the road over Sela is two riding days for most people. When it's snowed in, or you're short on time, there's a helicopter."
+            />
+          )}
 
           {place.highlights && place.highlights.length > 0 && (
             <section aria-labelledby="highlights-title">

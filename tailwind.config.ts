@@ -1,5 +1,6 @@
 import type { Config } from "tailwindcss";
 import animate from "tailwindcss-animate";
+import plugin from "tailwindcss/plugin";
 
 export default {
 	darkMode: ["class"],
@@ -162,5 +163,13 @@ export default {
 			}
 		}
 	},
-	plugins: [animate],
+	plugins: [
+		animate,
+		// `desk:` = from `sm` up with a mouse (docs/sizing.md). Touch controls are
+		// 40 px on phones and touch tablets; `desk:` shrinks them back to the
+		// desktop size only where there's a precise pointer.
+		plugin(({ addVariant }) => {
+			addVariant("desk", "@media (min-width: 640px) and (hover: hover) and (pointer: fine)");
+		}),
+	],
 } satisfies Config;

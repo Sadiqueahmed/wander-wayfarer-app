@@ -6,6 +6,7 @@ import { tripKeys } from '@/hooks/useTrips';
 import { drawShareImage } from '@/lib/share/drawShareImage';
 import { SHARE_BUCKET, makeShareSlug, shareFingerprint, sharePath, stopNames } from '@/lib/share/tripShare';
 import type { Trip } from '@/types';
+import { track } from "@/lib/telemetry/analytics";
 
 /* ------------------------------------------------------------------ */
 /*  Turn a saved trip's share link on or off (P4.5).                   */
@@ -80,6 +81,7 @@ export function useTripShare(trip: Trip | undefined) {
         const share_image = await freshImage(trip, slug);
         try {
           await write(trip.id, { is_public: true, share_slug: slug, share_image });
+          track("trip_shared");
           return shareUrlFor(slug);
         } catch (err) {
           // Two trips drew the same slug: try another.

@@ -94,12 +94,12 @@ const WebFooter = () => {
               <h4 className="text-[11px] font-semibold tracking-[0.2em] uppercase text-white/60 mb-5">
                 {section.title}
               </h4>
-              <ul className="space-y-0 sm:space-y-3">
+              <ul className="space-y-0 desk:space-y-3">
                 {section.items.map((link) => (
                   <li key={link.name}>
                     <Link
                       to={link.href}
-                      className="text-sm text-white/70 hover:text-white transition-colors duration-300 inline-flex min-h-10 items-center gap-1 group sm:min-h-0"
+                      className="text-sm text-white/70 hover:text-white transition-colors duration-300 inline-flex min-h-10 items-center gap-1 group desk:min-h-0"
                     >
                       {link.name}
                       <ArrowUpRight className="h-3 w-3 opacity-0 -translate-y-0.5 group-hover:opacity-50 group-hover:translate-y-0 transition-all duration-300" />
@@ -123,7 +123,7 @@ const WebFooter = () => {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.06] text-white text-base sm:text-sm placeholder-white/20 focus:outline-none focus:ring-1 focus:ring-primary/40 focus:border-primary/25 transition-all duration-300"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.06] text-white text-base desk:text-sm placeholder-white/20 focus:outline-none focus:ring-1 focus:ring-primary/40 focus:border-primary/25 transition-all duration-300"
               />
               <button
                 type="submit"
@@ -145,9 +145,9 @@ const WebFooter = () => {
               <Sparkles className="h-3 w-3 text-primary/50" />
               Made for Indian travellers.
             </p>
-            <nav aria-label="Legal" className="flex flex-wrap justify-center gap-x-5 gap-y-0 text-xs sm:gap-y-2">
+            <nav aria-label="Legal" className="flex flex-wrap justify-center gap-x-5 gap-y-0 text-xs desk:gap-y-2">
               {LEGAL_LINKS.map((l) => (
-                <Link key={l.href} to={l.href} className="inline-flex min-h-10 min-w-10 items-center justify-center text-white/60 hover:text-white transition-colors sm:min-h-0 sm:min-w-0">
+                <Link key={l.href} to={l.href} className="inline-flex min-h-10 min-w-10 items-center justify-center text-white/60 hover:text-white transition-colors desk:min-h-0 desk:min-w-0">
                   {l.name}
                 </Link>
               ))}

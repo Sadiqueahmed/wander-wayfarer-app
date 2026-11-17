@@ -134,6 +134,7 @@
 - **About:** the founder's real story ("built by a Northeast traveller, for travellers").
 
 ## 4. Monetisation (introduced after the product is real; Phase 9)
+- **Parked until there's traction (2026-11-17):** no subscriptions before the closed beta and the public launch prove that riders use and recommend the app. The success numbers are in `TASKLIST.md` Phase 9.
 - **Free forever:** planning (up to 3 saved trips), community, stays, enquiries, SOS and safety, basic AI (the current daily quotas).
 - **Ridgeloom Pro** (suggested ₹149/mo or ₹999/yr; validate with users first):
   - Unlimited trips

@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 // Note: These tables were created via migration. The generated types may not include them yet.
 // We use type assertions where needed to work with the new tables.
 import { useToast } from "@/hooks/use-toast";
+import { track } from "@/lib/telemetry/analytics";
 
 export interface CommunityPost {
   id: string;
@@ -141,6 +142,7 @@ export function useCommunityPosts(
         .single();
 
       if (error) throw error;
+      track("post_published", { club: !!communityId });
 
       // Upload images
       if (imageFiles?.length) {

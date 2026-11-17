@@ -19,9 +19,11 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  MessageCircle,
   Route,
   Search,
   ShieldCheck,
+  Users,
   type LucideIcon,
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -32,6 +34,7 @@ import { useMyProfile } from "@/hooks/useMyProfile";
 import { forgetPush } from "@/lib/native/push";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { useNotificationsLive } from "@/hooks/useNotifications";
+import { useConversations } from "@/hooks/useDirectMessages";
 import { appTitle, isAppTabRoot } from "@/config/navigation";
 import { historyIndex, parentOf } from "@/lib/native/backButton";
 import { LEGAL_LINKS } from "@/lib/legal";
@@ -64,11 +67,17 @@ const MORE: { to: string; label: string; icon: LucideIcon }[] = [
   { to: "/offline", label: "Offline trips", icon: CloudDownload },
 ];
 
-function Row({ to, label, icon: Icon, onGo }: { to: string; label: string; icon?: LucideIcon; onGo: () => void }) {
+function Row({ to, label, icon: Icon, badge, onGo }: { to: string; label: string; icon?: LucideIcon; badge?: number; onGo: () => void }) {
   return (
     <Link to={to} onClick={onGo} className="flex min-h-12 items-center gap-3 rounded-xl px-3 text-sm font-medium text-foreground active:bg-muted">
       {Icon && <Icon className="h-5 w-5 text-muted-foreground" aria-hidden="true" />}
       <span className="flex-1">{label}</span>
+      {!!badge && (
+        <span className="min-w-5 rounded-full bg-primary px-1.5 text-center text-xs font-semibold leading-5 text-primary-foreground">
+          {badge > 99 ? "99+" : badge}
+          <span className="sr-only"> unread</span>
+        </span>
+      )}
       <ChevronRight className="h-4 w-4 text-muted-foreground/60" aria-hidden="true" />
     </Link>
   );
@@ -83,6 +92,8 @@ const AppTopBar = () => {
   const docTitle = useDocumentTitle();
   const [searchOpen, setSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  // Unread count for the Messages row: loaded only while the sheet is open (it reads every message).
+  const { totalUnread } = useConversations(menuOpen ? user?.id : null);
 
   const root = isAppTabRoot(pathname);
   const title = appTitle(pathname, docTitle);
@@ -186,7 +197,13 @@ const AppTopBar = () => {
             {MORE.map((m) => (
               <Row key={m.to} {...m} onGo={close} />
             ))}
-            {user && <Row to="/host" label="Host dashboard" icon={LayoutDashboard} onGo={close} />}
+            {user && (
+              <>
+                <Row to="/messages" label="Messages" icon={MessageCircle} badge={totalUnread} onGo={close} />
+                <Row to="/me?tab=friends" label="Friends" icon={Users} onGo={close} />
+                <Row to="/host" label="Host dashboard" icon={LayoutDashboard} onGo={close} />
+              </>
+            )}
             {isAdmin && <Row to="/admin" label="Review submissions" icon={ShieldCheck} onGo={close} />}
           </nav>
 

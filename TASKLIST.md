@@ -172,7 +172,7 @@
   - Tests: community data (sourced, valid states, phrases carry a source) and the lookups.
   - Follow-ups: community-run homestays and experiences on each page arrive with P5; next communities (the masterplan lists Ao, Monpa, Mishing) are best written with a community reviewer. `useTripPrefill`'s `?festival=` branch has no caller now that the map is gone; tidy it in P4.5.
 
-- [ ] **P3.7 Getting there by air: the Tawang helicopter.** Agreed 2026-11-10.
+- [x] **P3.7 Getting there by air: the Tawang helicopter.** Agreed 2026-11-10.
   - **What it is:** information only; we don't sell or book. Helicopter Guwahati (LGBI) ↔ Tawang (55–60 min) and Naharlagun ↔ Tawang, from the Tawang district's official page ([tawang.nic.in/tourism/how-to-reach](https://tawang.nic.in/tourism/how-to-reach/), updated 27.08.2026).
   - **What to show:** the booking desks, Guwahati +91 9085738939 and Tawang +91 9402217755 (Naharlagun: the counter at the helipad, no number), with the source link and "checked" date. Also the official caveats: it runs on designated days only and strictly in clear weather.
   - **No fares, days, operator or baggage rules** until someone confirms them by phone. They aren't on the official page. Any extra number needs a source and a checked date.
@@ -182,6 +182,15 @@
     - the planner, when a trip includes Tawang ("Short on time, or Sela closed? There's a helicopter").
   - **Data:** one module (`src/data/airServices.ts`) with the source URL and checked date.
   - **Why:** for riders and families when Sela is snowed in or blocked, for anyone who can't do 12–16 h of road, and for flying out after riding in.
+  - **Done 2026-11-16.**
+    - **Data:** `src/data/airServices.ts`. The routes, the two desk numbers, the Naharlagun counter and the caveats were re-read from the official page that day (still "Last Updated 27.08.2026"). It has no fares, days or operator, and a test fails if a ₹ price is added.
+    - **One card everywhere:** `HelicopterCard` shows the routes, tap-to-call desks, the caveats, "Ridgeloom doesn't book flights" and the source with both dates.
+    - **Where it shows:**
+      - Place pages in Tawang district: Tawang Monastery, Jung Falls and Zemithang (the place's location says Tawang).
+      - The Arunachal guide, after Road notes, with a link under "On this page".
+      - The planner's Route tab when any stop is within 22 km of Tawang town. That includes Zemithang but not Sela Pass (26 km), which riders cross anyway.
+    - **Checked:** 384 and 1280 px. On phones every link is 40 px, there's no sideways scroll and no errors. The card isn't shown for Guwahati → Shillong or on Dirang. The app on the A55 shows it on the place page and the guide, with no errors.
+    - **Copy:** the place page says the road from Guwahati is "two riding days for most people". The "12–16 h" figure above has no source, so it isn't used.
 
 - [x] **Explore layout pass (phones, website and app).** Done 2026-11-15, the same treatment as Stays (P5.8 part 1).
   - Compact header with a one-line summary.
@@ -294,7 +303,45 @@
     - The Hours tile rounds to the nearest hour.
   - The AI itinerary still gets Mapbox's time plus the hill flag, as before.
   - Checked in a browser (Guwahati → Kigwema): the message, route card and summary all say 15h 47m, and the 2 days show 7h 54m each. Tested.
+- [x] **Planner: "Pick on map" works, and "My location" for the start.** Done 2026-11-16 (the owner: the map picker "till today don't work properly"; and asked for starting from the rider's current location).
+  - **Why the picker's map was blank (two causes):**
+    - It built the map the moment the dialog opened, before the dialog had added the map's box to the page. It now waits for the box (`MapPickerModal.tsx`, a callback ref).
+    - The box had no height. Mapbox's stylesheet forces `.mapboxgl-map { position: relative }`, which beat our classes. An inline style now keeps it filling the area.
+  - **"My location":**
+    - A crosshair button on the start row.
+    - A "My location" button in the picker.
+    - Both use the existing `locate()`, through the phone's own GPS in the app and the browser on the website.
+    - When it fails, the message says why and what to do: location blocked (allow it in settings), the phone's location off, or no GPS fix in time (`locateOrWhy`, `locateErrorMessage`, tested).
+  - **Also in the picker:**
+    - The title names what you're picking ("Pick your start / destination / a stop"), and it opens on that stop's current place.
+    - "Go" on typed coordinates now drops a pin. It used to only move the map.
+    - "Finding the place…" shows while the tap is named.
+    - "Selected Destination" now reads "Selected".
+    - On phones the coordinate boxes are 40 px with 16 px text.
+    - The "My location" button sits clear of the Mapbox logo.
+    - On touch screens the picker no longer opens with the keyboard up over the map.
+  - **Checked:**
+    - Browser at 384 and 1280 px: the map draws, and a tap names the place.
+    - Both "My location" buttons set the start (mocked to Guwahati).
+    - With location blocked, the message shows.
+    - App on the A55: the map draws (real screen capture), a tap names the place, the keyboard stays down, and there are no errors. "My location" wasn't pressed on the owner's phone.
+- [x] **Planner: a ride profile, not just a height line** (step 1 of the visuals the owner asked for on 2026-11-16; step 2 is the Tawang helicopter picture). Done 2026-11-16.
+  - **On the curve:** named passes, towns and your own stops (Sela Pass, Bomdila, Dirang…), with dots. Passes get labels first, then your stops, then towns. A label is dropped only when it would overlap another at the same height. A pass next to the highest point sits above "max 3,823 m", so the height isn't read as the pass's own.
+  - **Lane under the chart:** ILP check gates as "ILP" tags, and stretches with no fuel as a shaded band (the same gaps the Fuel & cash check finds), with a line in words below for phones, where there's no hover. Hovering also names the landmark, gate or dry stretch.
+  - **Honest heights:** every height comes from the route's terrain data, never from the gazetteer's rounded altitudes.
+  - **Gates:** road gates only. Dimapur's railway station and airport counters are left out, gates within 5 km of each other count as one, and names are shortened ("Khatkhati Gate").
+  - **Code:** `lib/route-intel/landmarks.ts` (14 tests) and `ElevationProfile.tsx` (a `marks` prop; without it the chart is unchanged).
+  - **Checked:** Guwahati → Tawang shows the Bhalukpong gate, Bomdila, Sela Pass and 84 km with no fuel from km 385. Dimapur → Kohima shows 3 gates. Guwahati → Shillong is unchanged. 384 and 1280 px, with no errors and no sideways scroll. **App on the A55:** the same Tawang profile, with no errors. Found there: "max 3,823 m" ran over the "D3" day marker. A day marker under the peak label now drops to the bottom of the chart.
+  - **Noticed, not fixed:** Mapbox's route may use the Sela Tunnel, while the terrain data reads the ground above it. So the highest point can sit near the pass rather than on the tunnel's real height. This is unchanged from before.
 - [ ] **→ M1 Honest Beta:** invite 20–50 real riders and hosts and collect feedback.
+  - **Order to get there (decided 2026-11-17):**
+    1. Merge the open PRs (#90–#97).
+    2. Seed the real stays (P5.7).
+    3. Finish Google sign-in (#59, the owner's console steps).
+    4. Spend caps and usage alerts on Mapbox, the AI itinerary and Supabase, so growth can't bring a surprise bill.
+    5. The closed beta itself, on the web and on the Play closed testing track (invite-only, no public launch).
+    6. Fix what the beta riders and hosts tell us.
+    7. M2 Public Launch, then Phase 9 only once its success numbers are met.
 
 ## Phase 5 — Stays & Local
 - [x] **P5.1 Listing types on `stays`:** homestay, camp, guesthouse, bike rental, car/taxi, guide, experience. Migrate the rental and pilot data. Done 2026-11-08.
@@ -452,7 +499,7 @@
         - The sign-in screen still says "plan your perfect Indian adventure" under a globe icon.
     - **Next (not started):** Save on Explore places and place pages (same table, `kind = 'place'`), and "your saved stays on this route" in the planner.
 
-- [ ] **P5.9 Phone sizing across the app** (the owner, 2026-11-16: "the cards look bigger… reconsider the sizes of every element… on all devices").
+- [x] **P5.9 Phone sizing across the app. Done 2026-11-16.** (the owner, 2026-11-16: "the cards look bigger… reconsider the sizes of every element… on all devices").
   - **Rules:** `docs/sizing.md`.
     - Devices: 320, 360, 384 (A55), 412, 430, 600, 768, 1024, 1280 and 1440 px.
     - On phones: tappable things at least 40 px; text at least 11 px (inputs 16 px); card titles 17 px, at most 2 lines; sideways-row cards `min(15.5rem, 68vw)`.
@@ -513,7 +560,13 @@
     - **Full audit, all phone widths:** 0 small targets, 0 text boxes under 16 px, no tiny text, tall cards, sideways scroll or errors on any screen.
     - **App on the A55:** sign-in measured clean (16 px fields, nothing under 40 px), no errors.
     - **Noticed, not fixed here:** the sign-in screen still says "Sign in to plan your perfect Indian adventure" under a globe icon. It's off-brand; it needs its own small fix.
-  - Tablets (600–1024) still use desktop-size controls (36 px). Revisit after the phone steps.
+  - [x] **Step 7, touch tablets: done 2026-11-16.** Touch follows the finger, not the width: tablets (iPad, Android tablets, open foldables) now get the phone touch sizes.
+    - **How:** a new `desk:` variant (`tailwind.config.ts`) means from 640 px up and with a mouse or trackpad. The phone steps' size reverts (`sm:h-9`, `sm:min-h-0`, `lg:h-9` and so on, in about 45 files) became `desk:`, so a control only shrinks to its desktop size where there's a mouse. Map zoom buttons are 40 px on any touch screen.
+    - **Also 40 px on touch:** the desktop header (nav links, SOS, Search, Theme, Sign in, Get started), the page-header pills (Festivals, Add a place, For hosts, Add a homestay), the Explore filters, Translate and "Show in Assamese", the comment "…" menu, the rental agency names and "Go to Stories". The ⌘K hint in Search hides on touch screens, since there's no keyboard. "Sign in" no longer wraps onto two lines at 1024 px (it did on desktop too).
+    - **Text boxes stay 16 px on touch tablets** (`input`, `textarea`, the footer email, the story editor and the comment box): iPads zoom in on smaller text too.
+    - **Audit:** 1024 px now runs as a touch screen (a tablet in landscape). Mapbox's attribution links are exempt like its logo.
+    - **Small targets:** 768 px went from 786 to 0; 1024 px from 1,194 to 0; 600 px from 1 to 0. Phones are still 0. At 1280 and 1440 with a mouse, the numbers match `main`. No sideways scroll or errors anywhere.
+    - **Owner check:** open the PR's deploy preview on the iPad in portrait and landscape.
 
 ## Phase 6 — Community
 - [x] **P6.1 Community tabs:** Feed · Rides & Trips · Clubs · Stories. Done 2026-11-09.
@@ -800,6 +853,13 @@
   - **Not yet checked:** a real end-to-end delete with a throwaway account (after deploy), and the app's share sheet on the phone (it was locked).
 
 ## Phase 9 — Monetisation
+**Parked (2026-11-17).** The owner decided: grow with real riders first and charge later. Start Phase 9 only when the beta and launch show it's working, roughly:
+- about 300 riders active each month;
+- about 30% of them coming back a month later;
+- hosts getting real enquiries every week.
+
+The owner can adjust these numbers. By then, riders will have shown which features are worth paying for, so check the Pro list in `docs/MASTERPLAN.md` against what they actually use. Until then, public copy promises "free forever" only for safety and for hosts.
+
 - [ ] **P9.1 `subscriptions` and `entitlements` tables**, a Razorpay Subscriptions webhook, and an entitlement check in `guard.ts` and the UI.
 - [ ] **P9.2 Pricing page and Pro paywall touchpoints.** SOS and safety are never gated.
 - [ ] **P9.3 Featured Host listings.**
@@ -856,7 +916,16 @@
   - **Likely cause:** `RealtimeProvider` joined before the session was restored. With an expired token the server refused the join, and the client retried after the refresh.
   - **Fix:** it now joins once auth has loaded, and re-joins when the signed-in user changes.
   - Can't be reproduced on demand (it needs an expired token). Watch for it after reopening the app the next day.
-- [ ] **P10.2 Sentry** (frontend and edge functions) and privacy-friendly analytics.
+- [x] **P10.2 Sentry** (frontend and edge functions) and privacy-friendly analytics. Done 2026-11-17 (moved ahead of Phase 9: crash reports should be on before M1 beta testers arrive). Setup and rules: `docs/observability.md`.
+  - **Both are off until their keys are set** (`VITE_SENTRY_DSN`, `VITE_UMAMI_WEBSITE_ID`, edge secret `SENTRY_DSN`). Free plans: Sentry Developer (5,000 errors a month), Umami Cloud Hobby (100,000 events a month).
+  - **Website and app:** `@sentry/react` loads after the page has loaded, so the main bundle didn't grow (+0.05 kB gzipped). The error boundary reports what it catches, and errors from before Sentry loads wait in a short queue. Releases are named after the git commit. The app reports as environment `android`. Source maps are uploaded from Netlify builds when `SENTRY_AUTH_TOKEN`/`SENTRY_ORG`/`SENTRY_PROJECT` are set, then deleted from the output.
+  - **Edge functions:** `guarded()` now reports anything a function throws (the caller gets a JSON 500 instead of the platform's bare one) and every 5xx it returns, tagged with the function name. One small fetch, no SDK, sent after the response.
+  - **Analytics:** Umami, with no cookies and no IP addresses, and it respects Do Not Track. Page views on each route change, with no titles. The app counts as hostname `android-app`. Events: `signup`, `trip_saved` (new trips), `trip_shared`, `stay_contact` (call/whatsapp, signed out too), `post_published`, `ride_started` (leader/member).
+  - **Privacy:** every URL goes through `lib/telemetry/scrub.ts`. It drops query strings and hashes, and replaces share links, watch links, join codes, profile/post/club ids, UUIDs, long tokens, coordinates and map tile numbers with placeholders. Sentry sends no user fields, cookies, headers, bodies, local variables or console breadcrumbs. The privacy page ("Technical data", "Who else sees your data") describes both; date 17 November 2026.
+  - **Checked:** a build with test keys in a headless browser. Sentry got the thrown error with the page `/explore/ziro-valley` (no query), the navigation `from /t/[trip]`, and Mapbox URLs without the token or tile numbers. Umami got `/t/[trip]` and `/explore/ziro-valley` with empty title and referrer. Typecheck, lint (0 errors) and 546 tests pass. The edge code wasn't run locally (no Deno here).
+  - **Found:** map tile URLs (zoom/x/y) in breadcrumbs showed roughly where someone was looking; they're scrubbed now.
+  - **Not done:** the app wasn't reinstalled (the phone wasn't connected). It changes nothing in the app until keys are set.
+  - **Owner to-dos:** create the Sentry and Umami accounts, then set the Netlify variables, the `SENTRY_DSN` Supabase secret and the local `.env` for app builds; redeploy the edge functions; add a Sentry alert. Steps are in `docs/observability.md`.
 - [ ] **P10.3 Prerender public content pages**, plus a sitemap and canonical URLs.
 - [ ] **P10.4 Playwright smoke tests:** sign up, plan and save, enquire, post, SOS.
 - [ ] **P10.5 Accessibility (axe, WCAG AA) and performance audit.**
@@ -1020,6 +1089,10 @@ The website is for planning, discovery, stays and community; the app is the ridi
     - The button is now a menu icon labelled "More"; the sheet is unchanged.
     - "Me" is the one profile entry. Signed in, it shows your photo or initial.
     - Both read one cached query (`useMyProfile`), and it refreshes when you change your photo or name.
+  - **Messages and Friends easy to reach, 2026-11-16** (the owner couldn't find them). Messages had no link in the app's navigation, and Friends sat under Me → Settings → Friends.
+    - The app's More sheet now has **Messages**, with an unread count, and **Friends** (`/me?tab=friends`). Both show only when signed in. The count loads only while the sheet is open, because it reads every message.
+    - The website's account dropdown and phone menu also list both.
+    - Checked headless at 375 px (app shell, signed in and out) and at desktop width.
 - [ ] **→ M3 Play Store**
 
 ## Phase 12 — Later

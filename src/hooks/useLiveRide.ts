@@ -14,6 +14,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Fix } from "@/lib/ride";
 import { SEND_EVERY_MS, shouldSend, type LivePosition, type LiveStop, type MemberInfo, type PushAlert } from "@/lib/liveRide";
 import type { LatLng } from "@/types";
+import { track } from "@/lib/telemetry/analytics";
 
 export interface LiveRide {
   id: string;
@@ -169,6 +170,7 @@ export function useStartLiveRide() {
     mutationFn: async ({ tripId, title }: { tripId: string; title?: string }) => {
       const { data, error } = await supabase.rpc("start_live_ride", { p_trip_id: tripId, p_title: title });
       if (error) throw error;
+      track("ride_started", { role: "leader" });
       return data as { id: string; join_code: string };
     },
     onSuccess: refresh,
@@ -181,6 +183,7 @@ export function useJoinLiveRide() {
     mutationFn: async (code: string) => {
       const { data, error } = await supabase.rpc("join_live_ride", { p_code: code });
       if (error) throw error;
+      track("ride_started", { role: "member" });
       return data as string;
     },
     onSuccess: refresh,

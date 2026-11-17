@@ -134,7 +134,7 @@ const WebHeader = () => {
           {/* Logo */}
           {/* With large system text on a narrow phone, the name wraps onto a hidden
               second line so SOS and the menu always fit; the mark stays. */}
-          <Link to="/" className="flex h-10 lg:h-9 min-w-0 flex-wrap content-start items-center gap-x-2.5 overflow-hidden group" aria-label="Ridgeloom home">
+          <Link to="/" className="flex h-10 desk:h-9 min-w-0 flex-wrap content-start items-center gap-x-2.5 overflow-hidden group" aria-label="Ridgeloom home">
             <BrandMark className="h-9 transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:-translate-y-0.5" />
             <span className="font-brand text-[1.4rem] leading-9 text-foreground transition-colors duration-300 group-hover:text-primary">
               ridgeloom
@@ -154,7 +154,7 @@ const WebHeader = () => {
                 onMouseEnter={() => prefetchRoute(item.href)}
                 onFocus={() => prefetchRoute(item.href)}
                 className={cn(
-                  'group relative px-4 py-2 text-sm font-medium rounded-full transition-colors duration-300',
+                  'group relative inline-flex min-h-10 items-center px-4 py-2 text-sm font-medium rounded-full transition-colors duration-300 desk:min-h-0',
                   active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
                 )}
               >
@@ -183,7 +183,7 @@ const WebHeader = () => {
               type="button"
               onClick={() => setSearchOpen(true)}
               className={cn(
-                "flex h-9 items-center gap-2 rounded-full border px-3 text-sm transition-colors",
+                "flex h-10 shrink-0 items-center gap-2 rounded-full border px-3 text-sm transition-colors desk:h-9",
                 "border-border bg-card/60 text-muted-foreground hover:text-foreground"
               )}
               aria-label="Search"
@@ -191,7 +191,7 @@ const WebHeader = () => {
             >
               <Search className="h-4 w-4" aria-hidden="true" />
               <span>Search</span>
-              <kbd className="rounded border border-current/30 px-1 text-[11px]">{isMac ? '⌘K' : 'Ctrl K'}</kbd>
+              <kbd className="hidden rounded border border-current/30 px-1 text-[11px] desk:inline">{isMac ? '⌘K' : 'Ctrl K'}</kbd>
             </button>
             <ThemeMenu />
             {user && <NotificationsBell />}
@@ -222,6 +222,7 @@ const WebHeader = () => {
                   <DropdownMenuItem onClick={() => navigate('/me?tab=trips')}>My trips</DropdownMenuItem>
                   <DropdownMenuItem onClick={() => navigate('/saved')}>Saved</DropdownMenuItem>
                   <DropdownMenuItem onClick={() => navigate('/messages')}>Messages</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate('/me?tab=friends')}>Friends</DropdownMenuItem>
                   <DropdownMenuItem onClick={() => navigate('/host')}>Host dashboard</DropdownMenuItem>
                   {isAdmin && <DropdownMenuItem onClick={() => navigate('/admin')}>Review submissions</DropdownMenuItem>}
                   <DropdownMenuSeparator />
@@ -232,11 +233,11 @@ const WebHeader = () => {
               <>
                 <Link
                   to={`/auth?redirect=${encodeURIComponent(pathname)}`}
-                  className="text-sm font-medium transition-colors duration-200 px-3 py-2 text-muted-foreground hover:text-foreground"
+                  className="inline-flex min-h-10 shrink-0 items-center whitespace-nowrap text-sm font-medium transition-colors duration-200 px-3 py-2 text-muted-foreground hover:text-foreground desk:min-h-0"
                 >
                   Sign in
                 </Link>
-                <Button size="sm" className="rounded-full px-6 h-9 font-medium" asChild>
+                <Button size="sm" className="rounded-full px-6 font-medium" asChild>
                   <Link to={`/auth?redirect=${encodeURIComponent(pathname)}`}>Get started</Link>
                 </Button>
               </>
@@ -341,6 +342,12 @@ const WebHeader = () => {
                       )}
                       <Button variant="outline" className="w-full rounded-xl" onClick={() => { navigate('/me'); setIsMenuOpen(false); }}>
                         Profile
+                      </Button>
+                      <Button variant="outline" className="w-full rounded-xl" onClick={() => { navigate('/messages'); setIsMenuOpen(false); }}>
+                        Messages
+                      </Button>
+                      <Button variant="outline" className="w-full rounded-xl" onClick={() => { navigate('/me?tab=friends'); setIsMenuOpen(false); }}>
+                        Friends
                       </Button>
                       <Button variant="outline" className="w-full rounded-xl" onClick={() => { navigate('/host'); setIsMenuOpen(false); }}>
                         Host dashboard
