@@ -124,7 +124,7 @@ test.describe("Festival convoys", () => {
     expect(decodeURIComponent(new URL(page.url()).searchParams.get("redirect") ?? "")).toBe(`/festivals/${FESTIVAL.slug}?convoy=start`);
   });
 
-  test("Community → Rides & Trips lists upcoming convoys with their festival", async ({ page, api }) => {
+  test("Community → Rides lists upcoming convoys with their festival", async ({ page, api }) => {
     api.rest("GET", "community_events", ({ url }) => {
       expect(url.searchParams.get("event_type")).toBe("eq.convoy");
       return [convoy(), convoy({ id: "c0000000-0000-4000-8000-000000000003", title: "Club ride in", community_id: "d0000000-0000-4000-8000-000000000001", club: { id: "d0000000-0000-4000-8000-000000000001", name: "Brahmaputra Riders" } })];
@@ -302,6 +302,8 @@ test.describe("Convoy ride day", () => {
     await expect(page.getByText(/It opens 6 hours before departure/)).toBeVisible();
     await expect(page.getByRole("button", { name: "Start the ride" })).toHaveCount(0);
 
+    // Let the organiser's view finish its calls, so none land after the log is cleared.
+    await page.waitForLoadState("networkidle");
     creator = OTHER;
     api.calls.length = 0;
     await page.reload();

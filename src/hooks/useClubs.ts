@@ -20,3 +20,27 @@ export function useClubs() {
     },
   });
 }
+
+export type MyClub = Pick<ClubRow, "id" | "name" | "cover_image_url" | "city" | "member_count">;
+
+/** The clubs a signed-in rider belongs to (approved memberships), for the Community side column. */
+export function useMyClubs(userId: string | null | undefined) {
+  return useQuery({
+    queryKey: ["clubs", "mine", userId ?? ""],
+    enabled: !!userId,
+    queryFn: async (): Promise<MyClub[]> => {
+      const { data, error } = await supabase
+        .from("community_members")
+        .select("club:communities(id, name, cover_image_url, city, member_count)")
+        .eq("user_id", userId!)
+        .eq("status", "approved")
+        .limit(20);
+      if (error) throw error;
+      return (data ?? [])
+        .map((r) => (r as unknown as { club: MyClub | null }).club)
+        .filter((c): c is MyClub => !!c)
+        .sort((a, b) => a.name.localeCompare(b.name));
+    },
+    staleTime: 2 * 60_000,
+  });
+}

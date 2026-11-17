@@ -1,24 +1,41 @@
 import { describe, expect, it } from "vitest";
-import { clubMeta, communityTabSearch, COMMUNITY_TABS, memberLabel, readCommunityTab } from "@/lib/community/tabs";
+import {
+  clubMeta,
+  communityTabSearch,
+  COMMUNITY_TABS,
+  isLegacyMatchTab,
+  legacyCommunityRedirect,
+  memberLabel,
+  readCommunityTab,
+} from "@/lib/community/tabs";
 
 describe("community tabs", () => {
-  it("has the four planned tabs in order", () => {
-    expect(COMMUNITY_TABS.map((t) => t.label)).toEqual(["Feed", "Rides & Trips", "Explorer Match", "Clubs", "Stories"]);
+  it("has three tabs in order", () => {
+    expect(COMMUNITY_TABS.map((t) => t.label)).toEqual(["Feed", "Rides", "Clubs"]);
   });
 
   it("reads ?tab= and falls back to the feed", () => {
     expect(readCommunityTab("clubs")).toBe("clubs");
-    expect(readCommunityTab(" Stories ")).toBe("stories");
-    expect(readCommunityTab("match")).toBe("match");
+    expect(readCommunityTab(" Rides ")).toBe("rides");
+    expect(readCommunityTab("stories")).toBe("feed");
     expect(readCommunityTab(null)).toBe("feed");
     expect(readCommunityTab("")).toBe("feed");
     expect(readCommunityTab("hearth")).toBe("feed");
     expect(readCommunityTab("toString")).toBe("feed");
   });
 
+  it("sends old tab links to their new homes", () => {
+    expect(readCommunityTab("match")).toBe("rides");
+    expect(isLegacyMatchTab(" Match ")).toBe(true);
+    expect(isLegacyMatchTab("rides")).toBe(false);
+    expect(legacyCommunityRedirect("stories")).toBe("/stories");
+    expect(legacyCommunityRedirect("match")).toBeNull();
+    expect(legacyCommunityRedirect(null)).toBeNull();
+  });
+
   it("keeps other params and drops ?tab for the feed", () => {
     const cur = new URLSearchParams("tab=clubs&x=1");
-    expect(communityTabSearch("stories", cur).toString()).toBe("tab=stories&x=1");
+    expect(communityTabSearch("rides", cur).toString()).toBe("tab=rides&x=1");
     expect(communityTabSearch("feed", cur).toString()).toBe("x=1");
     expect(cur.toString()).toBe("tab=clubs&x=1");
   });

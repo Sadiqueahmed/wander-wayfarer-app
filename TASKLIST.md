@@ -435,6 +435,27 @@
       - The festival page shows stories from past convoys.
       - Explorer Match suggests convoys that match your travel window (folds in the P6.4 follow-up).
     - **Owner, now (no code):** start one real club and a Sangai ride with today's club events, and invite riding friends and real RE and other clubs. A community needs its first people more than more features.
+  - [ ] **Community redesign: one community home, feed first** (added 2026-11-17; the owner approved the mockup the same day, PNGs in `~/Desktop/ridgeloom-community-mockup/`). `/community` held too many doors (5 tabs, then 3 sub-tabs under Rides), and on a phone the first screen showed no posts. Each slice is its own PR.
+    - [x] **(a) The frame: Feed · Rides · Clubs, and three columns on desktop.**
+      - **Done 2026-11-17.**
+        - **Phone:** a compact title with the greetings line, then the tabs, then the panel. The tall page header is gone, so the composer is on the first screen. The Rides tab shows how many convoys are coming up.
+        - **Desktop (1024 px and up):** three columns.
+          - Left: the title, the tabs as a list (up and down arrows move between them), Stories and Saved links, and "Your clubs" (signed in only; links each club).
+          - Centre: the panel.
+          - Right: "Riding soon" (the next 4 convoys, with festival and going count, linking to the convoy page) and "Festivals coming up" (the next 3, with how many convoys ride to each).
+        - **Tabs cut from 5 to 3.** Explorer Match now sits under Rides. Long-form stories live at `/stories`. Old links still land: `?tab=match` opens Rides and scrolls to Explorer Match, and `?tab=stories` goes to `/stories`. The old Stories panel (`CommunityStories`) is deleted.
+        - New: `useMyClubs()`, `useMediaQuery()`, and `lib/community/home.ts` (date tiles, convoys per festival).
+        - Tests: unit tests for the tabs, old links, date tiles and convoy counts. 3 new e2e flows × phone/desktop: the tabs and the link, old links, and the desktop side columns (with phones checked to stay one column). Fixed a race in Step 3's "before the day" e2e test. All unit tests pass, and all e2e tests pass on rerun (`plan-save` failed once on a phone run, then passed 16 of 16). Checked at 384 and 1280 px, light and dark: no sideways scroll.
+    - [x] **(b) Riding soon strip** in the feed on phones (swipe cards with "I'm in"), and the richer top card on desktop.
+      - **Done 2026-11-17.**
+        - **Phone and tablet:** a "Riding soon" strip under the composer. It shows up to 6 convoy cards that swipe sideways (a grid from `sm` up). Each card shows the festival, "in N days", the title (linking to the convoy page), the date and time, the meeting point, and how many are going.
+        - **"I'm in"** says Going in one tap. Signed out, it goes to sign-in and comes back. A rider already going sees "You're going", which links to the convoy page.
+        - **Desktop:** the right column's top card is the next convoy in full, with "I'm in". The next 3 follow as date rows.
+        - **No convoys yet** (the cold start): the card says "No convoys to <next festival> yet", with its dates and "in N days", "Also: <the one after>", and **Start a convoy**. That opens the festival page's convoy form (`?convoy=start`), through sign-in when signed out. Bundled seed festivals are skipped, because they can't take a convoy.
+        - New: `RidingSoon.tsx` (`ConvoySoonCard`, `RidingSoonStrip`, `RidingSoonSide`). `inDays`, `festivalRange` and `myRsvp` are added to `lib/community/home.ts`. `HearthExpeditionFeed` takes an `afterComposer` slot.
+        - Tests: unit tests for the new helpers. 3 new e2e flows × phone/desktop: I'm in (the RSVP sent), already going and signed out, and the no-convoys card. The side-column flow now also checks the phone strip. Checked at 384 and 1280 px: no sideways scroll.
+    - [ ] **(c) Post cards and the Road update type:** photo first, ride-context chips, one action row; Road update with a freshness badge and "Still true / Changed" (needs a DB addition). The 24-hour ring is called "Moments" everywhere.
+    - [ ] **(d) Fold the old pieces:** retire Pack Rides (`ride_plans`), and make Explorer Match a compact "Riders on your route" card in the right column and in Rides.
   - **Still-open follow-ups from finished tasks** (gathered from the notes above; the source line says more):
     - Community: likes on private-club posts are countable by anyone; the author of auto-hidden content isn't told it's hidden; link the report dialog to the community guidelines (P6.5).
     - Community: club cover photo upload; club declines aren't announced; event changes and cancellations → Ride to the festival, step 2; @mention by full name can ping the wrong person (P6.2–P6.3).
