@@ -476,7 +476,7 @@
           - `community_posts.road_place`, `road_status` and `road_flags`, with a check that keeps them on road updates only, from fixed lists.
           - `road_update_votes`: one vote per rider, not on your own update, readable wherever the post is. The voter and time are set by the server and can't be backdated. Votes are deleted with the post or the account.
           - Tested on a local Postgres 18 with stubs, 30 checks: every rule above, column permissions, hidden posts hiding their votes, both cascades, and old posts untouched.
-          - **Not applied to production yet.**
+          - **Applied to production** 2026-11-17. Checked through the public API: the road columns answer, votes are readable, and signed-out votes are refused.
         - Tests: 10 unit tests (draft rules, the flag list matches the DB, freshness and "changed", own vote, labels, short ages). 4 new e2e flows × phone/desktop: posting a road update (with the empty-form message), Still true, a newer Changed and the author's view, and a plain post's club chip and saved state with no votes query. The post test now uses the new prompt. All 638 unit tests and 64 e2e runs pass. Checked at 384 and 1280 px, light and dark: no sideways scroll.
         - **Not done here:** road updates aren't pinned to the top of the feed, and the "Following / Near me" feed filters from the mockup aren't built.
     - [ ] **(d) Fold the old pieces:** retire Pack Rides (`ride_plans`), and make Explorer Match a compact "Riders on your route" card in the right column and in Rides.
