@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { LEGAL_LINKS } from "@/lib/legal";
 import { isNative } from "@/lib/native/platform";
+import BrandMark from "@/components/brand/BrandMark";
 
 const WebFooter = () => {
   const [email, setEmail] = useState("");
@@ -61,11 +62,9 @@ const WebFooter = () => {
           {/* Brand */}
           <div className="lg:col-span-4">
             <Link to="/" className="inline-flex min-h-10 items-center gap-2.5 mb-6 group">
-              <span className="flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-br from-primary to-primary/80 text-primary-foreground font-display text-lg shadow-glow transition-shadow duration-300 group-hover:shadow-glow-lg">
-                R
-              </span>
-              <span className="text-xl font-semibold tracking-tight text-white group-hover:text-primary transition-colors duration-300">
-                Ridgeloom
+              <BrandMark className="h-10" />
+              <span className="font-brand text-[1.4rem] text-white group-hover:text-primary transition-colors duration-300">
+                ridgeloom
               </span>
             </Link>
 

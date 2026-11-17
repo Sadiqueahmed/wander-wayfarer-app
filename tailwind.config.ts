@@ -26,6 +26,8 @@ export default {
 			fontFamily: {
 				sans: ['Inter', 'system-ui', 'sans-serif'],
 				display: ['"DM Serif Display"', 'Georgia', 'serif'],
+				// The wordmark only ("ridgeloom", lowercase), as in the logo design.
+				brand: ['Merriweather', 'Georgia', 'serif'],
 			},
 			colors: {
 				border: 'hsl(var(--border))',

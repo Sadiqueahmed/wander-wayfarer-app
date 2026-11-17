@@ -1,32 +1,37 @@
-// Draws every icon from the brand mark, a cream DM Serif Display "R" on deep
-// amber: the Android launcher icons, splash screens, Play Store graphics, and the
-// website's favicon and home-screen icons (public/). The same "R" is drawn in CSS
-// in the header, footer and app bar. A placeholder until the real logo is chosen.
+// Draws every icon from the brand mark (the R with mountains, traced from the
+// owner's design, src/assets/brand/): cream on burnt orange for the Android
+// launcher icons, splash screens, Play Store graphics, and the website's favicon
+// and home-screen icons (public/). The header, footer and app bar use the
+// orange mark through components/brand/BrandMark.
 // Usage: PW=<path to the playwright package> node scripts/make-app-icons.cjs
 // Re-run after changing the mark; it overwrites the files it makes.
 const { chromium } = require(process.env.PW || "playwright");
 const path = require("path");
 const fs = require("fs");
 
-const AMBER = "#9B4808";
+const BRAND = "#A8441C"; // burnt orange, from the logo design
 const PAPER = "#FAF7F2";
+const CREAM = "#F5EFEB";
 const ROOT = path.resolve(__dirname, "..");
 const RES = path.join(ROOT, "android/app/src/main/res");
 const PLAY = path.join(ROOT, "docs/play");
 const WEB = path.join(ROOT, "public");
-const LETTER = "R";
+const CREAM_MARK = "data:image/svg+xml;base64," +
+  fs.readFileSync(path.join(ROOT, "src/assets/brand/mark-cream.svg")).toString("base64");
 
-const FONT = `<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@500&display=block" rel="stylesheet">`;
+const FONT = `<link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@900&family=Inter:wght@500&display=block" rel="stylesheet">`;
 const page = (body, w, h) => `<!doctype html><html><head>${FONT}<style>
   html,body{margin:0;width:${w}px;height:${h}px;overflow:hidden;background:transparent}
-  .t{font-family:'DM Serif Display',serif;color:${PAPER};line-height:1}
+  .t{font-family:Merriweather,serif;font-weight:900;letter-spacing:-.015em;color:${CREAM};line-height:1}
 </style></head><body>${body}</body></html>`;
 
-// The letter centred in a box. `glyph` is the font size as a share of the box.
-const mark = (size, glyph, bg, radius) => `
+// The cream mark centred in a box. `share` is the mark's width as a share of the
+// box. The mark is 1000×761, so its diagonal is 1.26 × its width: inside a
+// circular safe zone of diameter D, the width can be at most D / 1.26.
+const mark = (size, share, bg, radius) => `
   <div style="width:${size}px;height:${size}px;background:${bg};border-radius:${radius};
        display:flex;align-items:center;justify-content:center">
-    <span class="t" style="font-size:${Math.round(size * glyph)}px;transform:translateY(-3%)">${LETTER}</span>
+    <img src="${CREAM_MARK}" style="width:${Math.round(size * share)}px;height:auto;display:block">
   </div>`;
 
 const DENSITIES = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
@@ -44,13 +49,13 @@ const DENSITIES = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
 
   for (const [d, k] of Object.entries(DENSITIES)) {
     const dir = path.join(RES, `mipmap-${d}`);
-    // Adaptive icon foreground: 108dp, the mark kept inside the 66dp safe zone.
+    // Adaptive icon foreground: 108dp, the mark kept inside the 66dp safe circle (66 / 1.26 / 108 = 0.49).
     const fg = Math.round(108 * k);
-    await shot(mark(fg, 0.42, "transparent", "0"), fg, fg, path.join(dir, "ic_launcher_foreground.png"));
+    await shot(mark(fg, 0.48, "transparent", "0"), fg, fg, path.join(dir, "ic_launcher_foreground.png"));
     // Legacy icons (Android 7): 48dp rounded square and circle.
     const lg = Math.round(48 * k);
-    await shot(mark(lg, 0.6, AMBER, "22%"), lg, lg, path.join(dir, "ic_launcher.png"));
-    await shot(mark(lg, 0.6, AMBER, "50%"), lg, lg, path.join(dir, "ic_launcher_round.png"));
+    await shot(mark(lg, 0.72, BRAND, "22%"), lg, lg, path.join(dir, "ic_launcher.png"));
+    await shot(mark(lg, 0.68, BRAND, "50%"), lg, lg, path.join(dir, "ic_launcher_round.png"));
   }
 
   // Splash for Android 7–11 (12+ uses the theme's icon and colour instead).
@@ -71,19 +76,19 @@ const DENSITIES = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
     })();
     const s = Math.round(Math.min(w, h) * 0.28);
     await shot(
-      `<div style="width:${w}px;height:${h}px;background:${PAPER};display:flex;align-items:center;justify-content:center">${mark(s, 0.6, AMBER, "22%")}</div>`,
+      `<div style="width:${w}px;height:${h}px;background:${PAPER};display:flex;align-items:center;justify-content:center">${mark(s, 0.72, BRAND, "22%")}</div>`,
       w, h, file, false,
     );
   }
 
   // Play Store: 512 px icon (Play rounds the corners) and the 1024×500 feature graphic.
-  await shot(mark(512, 0.6, AMBER, "0"), 512, 512, path.join(PLAY, "icon-512.png"), false);
+  await shot(mark(512, 0.72, BRAND, "0"), 512, 512, path.join(PLAY, "icon-512.png"), false);
   await shot(
-    `<div style="width:1024px;height:500px;background:${AMBER};display:flex;align-items:center;gap:56px;padding:0 96px;box-sizing:border-box">
-       ${mark(220, 0.6, "rgba(250,247,242,0.12)", "22%")}
+    `<div style="width:1024px;height:500px;background:${BRAND};display:flex;align-items:center;gap:52px;padding:0 90px;box-sizing:border-box">
+       ${mark(230, 0.92, "transparent", "0")}
        <div>
-         <div class="t" style="font-size:96px">Ridgeloom</div>
-         <div style="font-family:Inter,sans-serif;font-weight:500;font-size:34px;color:${PAPER};opacity:.9;margin-top:18px">
+         <div class="t" style="font-size:92px">ridgeloom</div>
+         <div style="font-family:Inter,sans-serif;font-weight:500;font-size:34px;color:${CREAM};opacity:.9;margin-top:20px">
            Ride Northeast India together
          </div>
        </div>
@@ -91,12 +96,13 @@ const DENSITIES = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
     1024, 500, path.join(PLAY, "feature-graphic.png"), false,
   );
   // Website: tab icon, home-screen icons and the maskable icon (mark inside the 80% safe zone).
-  await shot(mark(192, 0.6, AMBER, "22%"), 192, 192, path.join(WEB, "icons/icon-192.png"));
-  await shot(mark(512, 0.6, AMBER, "22%"), 512, 512, path.join(WEB, "icons/icon-512.png"));
-  await shot(mark(512, 0.42, AMBER, "0"), 512, 512, path.join(WEB, "icons/maskable-512.png"), false);
-  await shot(mark(180, 0.6, AMBER, "0"), 180, 180, path.join(WEB, "icons/apple-touch-icon.png"), false);
+  await shot(mark(192, 0.72, BRAND, "22%"), 192, 192, path.join(WEB, "icons/icon-192.png"));
+  await shot(mark(512, 0.72, BRAND, "22%"), 512, 512, path.join(WEB, "icons/icon-512.png"));
+  // Maskable: the safe zone is the middle 80% circle (0.8 / 1.26 = 0.63).
+  await shot(mark(512, 0.6, BRAND, "0"), 512, 512, path.join(WEB, "icons/maskable-512.png"), false);
+  await shot(mark(180, 0.72, BRAND, "0"), 180, 180, path.join(WEB, "icons/apple-touch-icon.png"), false);
   const fav = path.join(WEB, "favicon-32.tmp.png");
-  await shot(mark(32, 0.68, AMBER, "22%"), 32, 32, fav);
+  await shot(mark(32, 0.84, BRAND, "22%"), 32, 32, fav);
   // favicon.ico holding one 32 px PNG (ICONDIR + ICONDIRENTRY + the PNG).
   const png = fs.readFileSync(fav);
   const head = Buffer.alloc(22);

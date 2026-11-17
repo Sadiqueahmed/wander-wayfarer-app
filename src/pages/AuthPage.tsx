@@ -21,6 +21,7 @@ import {
   Facebook,
   Loader2
 } from "lucide-react";
+import BrandMark from "@/components/brand/BrandMark";
 import { track } from "@/lib/telemetry/analytics";
 
 // Validation schemas
@@ -308,8 +309,8 @@ const AuthPage = () => {
               {/* Mobile logo */}
               <div className="text-center mb-8 lg:hidden">
                 <div className="mb-4 flex items-center justify-center gap-2" aria-hidden="true">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary font-display text-lg text-primary-foreground">R</span>
-                  <span className="text-2xl font-semibold tracking-tight text-foreground">Ridgeloom</span>
+                  <BrandMark className="h-10" />
+                  <span className="font-brand text-[1.6rem] text-foreground">ridgeloom</span>
                 </div>
                 <h1 className="text-2xl font-bold font-display mb-2">Welcome back</h1>
                 <p className="text-muted-foreground">
