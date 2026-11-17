@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useAuth } from "@/hooks/useAuth";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
-import { useDeleteConvoy, useSaveConvoy, useSetConvoyRsvp, type Convoy } from "@/hooks/useConvoys";
+import { convoyExtras, useConvoyLink, useDeleteConvoy, useSaveConvoy, useSetConvoyRsvp, type Convoy } from "@/hooks/useConvoys";
 import { festivalPath } from "@/lib/events/calendar";
 import { eventDraftToRow, eventToDraft, type EventDraft } from "@/lib/community/clubs";
 
@@ -41,6 +41,8 @@ const ConvoyList = ({ convoys, showFestival = false }: Props) => {
   const remove = useDeleteConvoy();
   const [editing, setEditing] = useState<Convoy | null>(null);
   const [deleting, setDeleting] = useState<Convoy | null>(null);
+  // The group link isn't on the row; fetch it so Edit shows it.
+  const editLink = useConvoyLink(editing?.id, userId);
 
   const signIn = () => navigate(`/auth?redirect=${encodeURIComponent(location.pathname + location.search)}`);
   const fail = (e: Error) => toast.error(e.message);
@@ -75,7 +77,11 @@ const ConvoyList = ({ convoys, showFestival = false }: Props) => {
   const onSave = (draft: EventDraft) =>
     editing &&
     save.mutate(
-      { convoyId: editing.id, fields: eventDraftToRow(draft) },
+      {
+        convoyId: editing.id,
+        fields: eventDraftToRow(draft),
+        extras: convoyExtras(draft, { route: editing.route, whatsapp: editLink.data }),
+      },
       {
         onSuccess: () => {
           toast.success("Convoy saved");
@@ -116,11 +122,11 @@ const ConvoyList = ({ convoys, showFestival = false }: Props) => {
       </ul>
 
       <ClubEventDialog
-        open={!!editing}
+        open={!!editing && !editLink.isLoading}
         onOpenChange={(open) => !open && setEditing(null)}
         saving={save.isPending}
         onSubmit={onSave}
-        initial={editing ? eventToDraft(editing) : undefined}
+        initial={editing ? eventToDraft(editing, editLink.data ?? "") : undefined}
         fixedFestival={editing?.festival ? { id: editing.festival.id, name: editing.festival.name } : undefined}
       />
 

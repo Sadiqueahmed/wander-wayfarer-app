@@ -71,7 +71,7 @@ test.describe("Festival convoys", () => {
     api.rest("POST", "community_events", ({ body }) => {
       const row = convoy({ ...(body as object), id: "c0000000-0000-4000-8000-000000000002", creator_id: RIDER.id, rsvps: [{ user_id: RIDER.id, status: "going" }], creator: { full_name: "Test Rider", avatar_url: null } });
       rows.push(row);
-      return { status: 201, json: null };
+      return { status: 201, json: { id: row.id } };
     });
 
     await page.goto(`/festivals/${FESTIVAL.slug}`);
@@ -85,8 +85,8 @@ test.describe("Festival convoys", () => {
     // Kind and festival are fixed for an open convoy.
     await expect(dialog.getByRole("button", { name: "Convoy", exact: true })).toHaveCount(0);
     await dialog.getByLabel("Title").fill("Shillong to Kohima");
-    await dialog.getByLabel("Starts").fill(localInput(day(12)));
-    await dialog.getByLabel("Meeting point").fill("Police Bazar, Shillong");
+    await dialog.getByLabel("Departure").fill(localInput(day(12)));
+    await dialog.getByLabel("Meeting point", { exact: true }).fill("Police Bazar, Shillong");
     await dialog.getByRole("button", { name: "Start convoy" }).click();
 
     await expect(toast(page, "Convoy started. You're going.")).toBeVisible();
@@ -135,5 +135,100 @@ test.describe("Festival convoys", () => {
     await expect(open.getByRole("link", { name: "Hornbill Festival" })).toHaveAttribute("href", `/festivals/${FESTIVAL.slug}`);
     const club = page.locator("article").filter({ hasText: "Club ride in" });
     await expect(club.getByRole("link", { name: "Brahmaputra Riders" })).toBeVisible();
+  });
+});
+
+/** Step 2: the convoy page and its plan. */
+const ROUTE = {
+  from: "Guwahati",
+  to: "Kohima",
+  distance_km: 342.5,
+  duration_min: 545,
+  summary: "NH27, NH29",
+  path: [
+    { lat: 26.14, lng: 91.73 },
+    { lat: 25.9, lng: 93.72 },
+    { lat: 25.67, lng: 94.11 },
+  ],
+  stops: [
+    { name: "Guwahati", lat: 26.14, lng: 91.73 },
+    { name: "Dimapur", lat: 25.9, lng: 93.72 },
+    { name: "Kohima", lat: 25.67, lng: 94.11 },
+  ],
+};
+const WHATSAPP = "https://chat.whatsapp.com/AbCdEfGhIjKlMn";
+const planned = (over: Record<string, unknown> = {}) =>
+  convoy({
+    meeting_lat: 26.18,
+    meeting_lng: 91.75,
+    night_stop: "Camp at Kisama",
+    vehicles: ["bike", "car"],
+    pillion_seats: 2,
+    route: ROUTE,
+    ...over,
+  });
+
+test.describe("Convoy page", () => {
+  test("a going rider sees the plan, the route hand-off and the WhatsApp group", async ({ page, context, api }) => {
+    await signIn(context, api);
+    api.rest("GET", "community_events", () => [
+      planned({ rsvps: [{ user_id: OTHER, status: "going", profile: { full_name: "Other Rider", avatar_url: null } }, { user_id: RIDER.id, status: "going", profile: { full_name: "Test Rider", avatar_url: null } }] }),
+    ]);
+    api.rest("GET", "convoy_links", () => [{ whatsapp_url: WHATSAPP }]);
+
+    await page.goto(`/convoys/${convoy().id}`);
+    await expect(page.getByRole("heading", { level: 1, name: "Guwahati to Kohima" })).toBeVisible();
+    await expect(page.getByText("Camp at Kisama")).toBeVisible();
+    await expect(page.getByText("Bikes and cars")).toBeVisible();
+    await expect(page.getByText("Guwahati → Kohima")).toBeVisible();
+    const maps = page.getByRole("link", { name: /Open the route in Google Maps/ });
+    await expect(maps).toHaveAttribute("href", /^https:\/\/www\.google\.com\/maps\/dir\/\?api=1&origin=26\.14000%2C91\.73000/);
+    await expect(page.getByRole("link", { name: /Directions/ })).toHaveAttribute("href", /destination=26\.18000,91\.75000/);
+    await expect(page.getByRole("link", { name: /Open the WhatsApp group/ })).toHaveAttribute("href", WHATSAPP);
+    await expect(page.getByRole("link", { name: /Other Rider/ })).toBeVisible();
+  });
+
+  test("a rider who isn't going is told how to get the group link", async ({ page, context, api }) => {
+    await signIn(context, api);
+    api.rest("GET", "community_events", () => [planned({ rsvps: [{ user_id: OTHER, status: "going", profile: null }] })]);
+    api.rest("GET", "convoy_links", () => []);
+    await page.goto(`/convoys/${convoy().id}`);
+    await expect(page.getByText("Say you're going to see the group chat link, if the organiser added one.")).toBeVisible();
+    await expect(page.getByRole("link", { name: /WhatsApp/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Edit the plan/ })).toHaveCount(0);
+  });
+
+  test("the creator edits the plan: route copied from a saved trip, group link added", async ({ page, context, api }) => {
+    await signIn(context, api);
+    api.rest("GET", "community_events", () => [planned({ creator_id: RIDER.id, route: null, rsvps: [{ user_id: RIDER.id, status: "going", profile: null }] })]);
+    api.rest("GET", "convoy_links", () => []);
+    api.rest("GET", "trips", () => [{ id: "t0000000-0000-4000-8000-000000000001", title: "Guwahati to Kohima trip", start_location: "Guwahati", end_location: "Kohima", updated_at: "2026-11-10T00:00:00Z", distance: 342.5 }]);
+    api.rest("PATCH", "community_events", () => ({ status: 200, json: [], headers: { "content-range": "0-0/1" } }));
+    api.rpc("set_convoy_route", () => ({ status: 204 }));
+    api.rest("PATCH", "convoy_links", () => ({ status: 200, json: [], headers: { "content-range": "*/0" } }));
+    api.rest("POST", "convoy_links", () => ({ status: 201, json: null }));
+
+    await page.goto(`/convoys/${convoy().id}`);
+    await page.getByRole("button", { name: /Edit the plan/ }).click();
+    const dialog = page.getByRole("dialog", { name: "Edit convoy" });
+    await expect(dialog.getByText("The plan")).toBeVisible();
+    await dialog.getByLabel("Route").click();
+    await page.getByRole("option", { name: "Guwahati to Kohima trip" }).click();
+    await dialog.getByLabel("WhatsApp group link (optional)").fill(WHATSAPP);
+    await dialog.getByRole("button", { name: "Save convoy" }).click();
+
+    await expect(page.getByText("Convoy saved.", { exact: false })).toBeVisible();
+    const [patch] = api.sent("PATCH", "/rest/v1/community_events");
+    expect(patch.body).toMatchObject({ night_stop: "Camp at Kisama", vehicles: ["bike", "car"], pillion_seats: 2, meeting_lat: 26.18, meeting_lng: 91.75 });
+    const [rpc] = api.sent("POST", "/rest/v1/rpc/set_convoy_route");
+    expect(rpc.body).toEqual({ p_event_id: convoy().id, p_trip_id: "t0000000-0000-4000-8000-000000000001" });
+    const [link] = api.sent("POST", "/rest/v1/convoy_links");
+    expect(link.body).toMatchObject({ event_id: convoy().id, whatsapp_url: WHATSAPP });
+  });
+
+  test("a cancelled or hidden convoy says so", async ({ page, api }) => {
+    api.rest("GET", "community_events", () => []);
+    await page.goto(`/convoys/${convoy().id}`);
+    await expect(page.getByText("We couldn't find that convoy")).toBeVisible();
   });
 });

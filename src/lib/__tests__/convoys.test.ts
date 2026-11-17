@@ -47,3 +47,84 @@ describe("convoys", () => {
     expect(clubErrorMessage({ message: "festival_over" }, "x")).toMatch(/still coming up/);
   });
 });
+
+import {
+  meetingDirectionsHref,
+  readConvoyRoute,
+  routeDirectionsHref,
+  routeFacts,
+  vehiclesLabel,
+} from "@/lib/community/convoys";
+import { ROUTE_KEEP, ROUTE_NONE } from "@/lib/community/clubs";
+import { notificationKind } from "@/lib/notifications";
+
+const ROUTE = {
+  from: "Guwahati",
+  to: "Kohima",
+  distance_km: 342.5,
+  duration_min: 545,
+  summary: "NH27, NH29",
+  path: [
+    { lat: 26.14, lng: 91.73 },
+    { lat: 25.9, lng: 93.72 },
+    { lat: 25.67, lng: 94.11 },
+  ],
+  stops: [
+    { name: "Guwahati", lat: 26.14, lng: 91.73 },
+    { name: "Dimapur", lat: 25.9, lng: 93.72 },
+    { name: "Kohima", lat: 25.67, lng: 94.11 },
+  ],
+};
+
+describe("convoy plan (step 2)", () => {
+  const plan = { ...convoy, festival_id: "f1" };
+
+  it("saves the plan only on convoys", () => {
+    const row = eventDraftToRow({ ...plan, meeting: [91.75, 26.18], night_stop: " Camp at Kisama ", vehicles: ["bike"], pillion_seats: "2" });
+    expect(row).toMatchObject({ meeting_lat: 26.18, meeting_lng: 91.75, night_stop: "Camp at Kisama", vehicles: ["bike"], pillion_seats: 2 });
+    const ride = eventDraftToRow({ ...plan, event_type: "ride", meeting: [91.75, 26.18], night_stop: "x", vehicles: ["car"], pillion_seats: "1" });
+    expect(ride).toMatchObject({ meeting_lat: null, meeting_lng: null, night_stop: null, vehicles: [], pillion_seats: null });
+  });
+
+  it("checks the WhatsApp link and seats", () => {
+    expect(eventDraftError({ ...plan, whatsapp_url: "https://chat.whatsapp.com/AbCdEfGhIjKl" }, now)).toBeNull();
+    expect(eventDraftError({ ...plan, whatsapp_url: "https://wa.me/919999999999" }, now)).toMatch(/WhatsApp group invite/);
+    expect(eventDraftError({ ...plan, pillion_seats: "-1" }, now)).toMatch(/Pillion seats/);
+    expect(eventDraftError({ ...plan, night_stop: "x".repeat(201) }, now)).toMatch(/night stop/);
+  });
+
+  it("reads an existing plan back into the form", () => {
+    const d = eventToDraft(
+      { title: "T", event_type: "convoy", event_date: "2026-11-29T00:30:00Z", end_date: null, location: null, description: null, max_attendees: null, festival_id: "f1", meeting_lat: 26.18, meeting_lng: 91.75, night_stop: "Camp", vehicles: ["bike", "truck"], pillion_seats: 0, route: ROUTE },
+      "https://chat.whatsapp.com/AbCdEfGhIjKl",
+    );
+    expect(d).toMatchObject({ meeting: [91.75, 26.18], night_stop: "Camp", vehicles: ["bike"], pillion_seats: "0", route_trip: ROUTE_KEEP, whatsapp_url: "https://chat.whatsapp.com/AbCdEfGhIjKl" });
+    expect(eventToDraft({ title: "T", event_type: "convoy", event_date: "2026-11-29T00:30:00Z", end_date: null, location: null, description: null, max_attendees: null }).route_trip).toBe(ROUTE_NONE);
+  });
+
+  it("reads the route snapshot defensively", () => {
+    expect(readConvoyRoute(ROUTE)?.stops).toHaveLength(3);
+    expect(readConvoyRoute(null)).toBeNull();
+    expect(readConvoyRoute({ path: [{ lat: 1, lng: 2 }] })).toBeNull();
+    expect(readConvoyRoute({ ...ROUTE, stops: [{ lat: 1 }], distance_km: "x" })).toMatchObject({ stops: [], distance_km: null });
+  });
+
+  it("describes the route and hands off to Google Maps", () => {
+    expect(routeFacts(ROUTE)).toBe("343 km · about 9 h");
+    expect(routeFacts({ distance_km: null, duration_min: 45 })).toBe("about 45 min");
+    const href = new URL(routeDirectionsHref(readConvoyRoute(ROUTE)!));
+    expect(href.hostname).toBe("www.google.com");
+    expect(href.searchParams.get("origin")).toBe("26.14000,91.73000");
+    expect(href.searchParams.get("destination")).toBe("25.67000,94.11000");
+    expect(href.searchParams.get("waypoints")).toBe("25.90000,93.72000");
+    expect(meetingDirectionsHref(26.18, 91.75)).toBe("https://www.google.com/maps/dir/?api=1&destination=26.18000,91.75000");
+  });
+
+  it("labels vehicles and the new notifications", () => {
+    expect(vehiclesLabel(["bike", "car"])).toBe("Bikes and cars");
+    expect(vehiclesLabel(["car"])).toBe("Cars");
+    expect(vehiclesLabel([])).toBe("");
+    expect(notificationKind("event-changed")).toBe("event");
+    expect(notificationKind("event-cancelled")).toBe("event");
+  });
+});

@@ -392,12 +392,29 @@
         - Migration `20261202120000_festival_convoys.sql`. It needs `20261201120000_moderation_gaps.sql` applied first, because it copies `prepare_content_report` from it. Tested on a local Postgres with the real clubs and moderation migrations plus stubs, 31 checks. Among them: open and club convoys, the kind and festival rules, ended and unpublished festivals, the 3-a-day limit (club convoys don't count), what signed-out visitors see, private club convoys hidden from outsiders, RSVPs, outsiders can't edit or delete, admins can, the report link, and a festival can't be deleted while convoys point at it. **Not applied to production yet.**
         - Tests: unit tests for the convoy kind, form rules and error messages. 4 new e2e flows × phone/desktop: start a convoy, RSVP to someone else's, signed out → sign-in, and the Community list. Checked at 384 and 1280 px: no sideways scroll.
         - **Not done here:** no convoy page of its own yet (cards live on the festival page and in Community). The old "Pack Rides" (`ride_plans`) overlaps with convoys; decide whether to fold it in later.
-    - [ ] **Step 2: The convoy plan.**
+    - [x] **Step 2: The convoy plan.**
       - Departure time and return date, and a meeting point with a map pin.
       - Optional route copied from one of your saved trips (a snapshot; the trip stays private).
       - Night stop / camp, vehicles (bike / car / pillion seats) and spots.
       - Optional WhatsApp group link (`https://chat.whatsapp.com/` only, shown to Going riders).
       - Going riders are told about changes and cancellations (folds in the P6.2–P6.3 follow-up).
+      - **Done 2026-11-17.**
+        - **Convoy page** at `/convoys/<id>`. It shows the plan (departure and return, the meeting point with a Directions link, night stop, who can come, pillion seats, riders) and the route. The route has its stops and an "Open the route in Google Maps" hand-off. The page also has a meeting-point map, who's going, the group chat, Edit the plan and Cancel convoy. Convoy titles on cards link to it, and cards show the route line.
+        - **The form gets "The plan"** for convoys:
+          - "Starts" and "Ends" become Departure and Back by.
+          - Drop a pin on the map.
+          - Copy the route from one of your saved trips.
+          - Night stop, Bikes and Cars, pillion seats, and a WhatsApp group link.
+          - It works for open convoys and for club convoys.
+        - **Route:** `set_convoy_route()` makes the snapshot on the server, so the trip stays private. It uses the same thinning and shape as `start_live_ride`, so Step 3 can start a ride from it. Nobody can write `route` directly.
+        - **WhatsApp link:** kept in its own table, `convoy_links`. The database only shows it to the people managing the convoy and to riders who are going. It accepts only `https://chat.whatsapp.com/…` links.
+        - **Alerts:** going riders are told when the time, meeting point, night stop, route or name changes, and when an upcoming event is cancelled. Editing the details alone sends nothing, and past events send nothing. This covers club events too, which closes the P6.2–P6.3 follow-up. Reports on a convoy and new club-convoy notices now open the convoy page.
+        - Migration `20261203120000_convoy_plan.sql` needs Step 1's `20261202120000_festival_convoys.sql` first. It was tested on a local Postgres with stubs:
+          - 27 new checks: plan fields, half a pin and a far-away pin refused, unknown vehicles, `route` not writable directly, the route snapshot thinned with blank stops dropped, someone else's trip or a trip without a route refused, link visibility for going, interested and signed-out riders and outsiders, the link's format, which edits notify and who is told, the report link, cancel notices, and quiet past events.
+          - Step 1's 31 checks still pass; the report-link check was updated to the convoy page.
+          - **Not applied to production yet.**
+        - Tests: 6 new unit tests (plan fields, link and seat rules, reading a plan back, route parsing, the Google Maps links, the new notification kinds). 4 new e2e flows × phone/desktop: a going rider's view, a rider who isn't going, the creator editing (route copied and link added), and a missing convoy. All 38 e2e tests pass. Checked at 384 and 1280 px: no sideways scroll.
+        - **Not done here:** no map of the route line on the page; the stops list plus the Google Maps hand-off cover it for now. Adding a group link doesn't send its own notice.
     - [ ] **Step 3: On the day, the convoy goes live.**
       - The creator taps "Start the ride", which starts a Ride Together ride from the convoy's route. `start_live_ride` takes a trip today, so it needs a way in from the convoy's route snapshot.
       - Going riders get a notification and join with one tap (no code).

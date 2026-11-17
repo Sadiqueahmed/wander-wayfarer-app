@@ -7,7 +7,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
-import { clubErrorMessage, isEventOver, type RsvpStatus } from "@/lib/community/clubs";
+import { ROUTE_KEEP, ROUTE_NONE, clubErrorMessage, isEventOver, type EventDraft, type RsvpStatus } from "@/lib/community/clubs";
 import type { ClubEvent } from "@/hooks/useClub";
 
 export type Convoy = ClubEvent & {
@@ -21,6 +21,8 @@ const CONVOY_COLUMNS =
 
 export const convoyKeys = {
   all: ["convoys"] as const,
+  one: (id: string) => ["convoys", "one", id] as const,
+  link: (id: string, userId: string) => ["convoys", "link", id, userId] as const,
   festival: (festivalId: string) => ["convoys", "festival", festivalId] as const,
   upcoming: ["convoys", "upcoming"] as const,
 };
@@ -44,6 +46,90 @@ export function useFestivalConvoys(festivalId: string | null | undefined) {
       return (data ?? []) as unknown as Convoy[];
     },
   });
+}
+
+/** One convoy with who's going (names for the riders list). Null when it doesn't exist or isn't visible. */
+export type ConvoyDetail = Omit<Convoy, "rsvps"> & {
+  rsvps: { user_id: string; status: string; profile: { full_name: string | null; avatar_url: string | null } | null }[];
+};
+
+export function useConvoy(id: string | undefined) {
+  return useQuery({
+    queryKey: convoyKeys.one(id ?? ""),
+    enabled: !!id,
+    queryFn: async (): Promise<ConvoyDetail | null> => {
+      const { data, error } = await supabase
+        .from("community_events")
+        .select(
+          "*, creator:profiles!community_events_creator_id_fkey(full_name, avatar_url), rsvps:event_rsvps(user_id, status, profile:profiles!event_rsvps_user_id_fkey(full_name, avatar_url)), club:communities(id, name), festival:northeast_events!community_events_festival_id_fkey(id, slug, name, edition_year, start_date, end_date)",
+        )
+        .eq("id", id!)
+        .eq("event_type", "convoy")
+        .maybeSingle();
+      if (error) throw error;
+      return data as unknown as ConvoyDetail | null;
+    },
+  });
+}
+
+/**
+ * The convoy's WhatsApp group link, or null. The database only returns it to
+ * the people managing the convoy and to riders who are going.
+ */
+export function useConvoyLink(id: string | undefined, userId: string | null | undefined) {
+  return useQuery({
+    queryKey: convoyKeys.link(id ?? "", userId ?? ""),
+    enabled: !!id && !!userId,
+    queryFn: async (): Promise<string | null> => {
+      const { data, error } = await supabase.from("convoy_links").select("whatsapp_url").eq("event_id", id!).maybeSingle();
+      if (error) throw error;
+      return data?.whatsapp_url ?? null;
+    },
+  });
+}
+
+/** What a convoy save needs beyond the row: the route choice and the group link, and what they were before. */
+export interface ConvoyExtras {
+  route_trip: EventDraft["route_trip"];
+  whatsapp_url: string;
+  hadRoute: boolean;
+  previousWhatsapp: string;
+}
+
+/** The extras from a submitted form, given what the convoy had before (nothing, for a new one). */
+export function convoyExtras(
+  draft: Pick<EventDraft, "route_trip" | "whatsapp_url">,
+  before?: { route?: unknown; whatsapp?: string | null },
+): ConvoyExtras {
+  return {
+    route_trip: draft.route_trip,
+    whatsapp_url: draft.whatsapp_url,
+    hadRoute: !!before?.route,
+    previousWhatsapp: before?.whatsapp ?? "",
+  };
+}
+
+/** Route snapshot (server-side copy of a saved trip) and WhatsApp link, after the event row is saved. */
+export async function saveConvoyExtras(eventId: string, x: ConvoyExtras) {
+  if (x.route_trip !== ROUTE_KEEP && (x.route_trip !== ROUTE_NONE || x.hadRoute)) {
+    const { error } = await supabase.rpc("set_convoy_route", { p_event_id: eventId, p_trip_id: x.route_trip || null });
+    if (error) throw new Error(clubErrorMessage(error, "The convoy is saved, but its route couldn't be copied. Try again from Edit."));
+  }
+  const url = x.whatsapp_url.trim();
+  if (url === x.previousWhatsapp.trim()) return;
+  const links = () => supabase.from("convoy_links");
+  if (!url) {
+    const { error } = await links().delete().eq("event_id", eventId);
+    if (error) throw new Error("The convoy is saved, but the group link couldn't be removed.");
+    return;
+  }
+  // Update first; insert when there was none (an upsert would need UPDATE on event_id).
+  const { error: upErr, count } = await links().update({ whatsapp_url: url }, { count: "exact" }).eq("event_id", eventId);
+  if (upErr) throw new Error(clubErrorMessage(upErr, "The convoy is saved, but the group link couldn't be saved."));
+  if (count === 0) {
+    const { error } = await links().insert({ event_id: eventId, whatsapp_url: url });
+    if (error) throw new Error(clubErrorMessage(error, "The convoy is saved, but the group link couldn't be saved."));
+  }
 }
 
 /** Convoys that haven't finished yet, soonest first, for Community → Rides & Trips. */
@@ -77,21 +163,41 @@ function useInvalidateConvoys() {
 
 type ConvoyFields = Pick<
   Tables<"community_events">,
-  "title" | "event_type" | "event_date" | "end_date" | "location" | "description" | "max_attendees" | "festival_id"
+  | "title"
+  | "event_type"
+  | "event_date"
+  | "end_date"
+  | "location"
+  | "description"
+  | "max_attendees"
+  | "festival_id"
+  | "meeting_lat"
+  | "meeting_lng"
+  | "night_stop"
+  | "vehicles"
+  | "pillion_seats"
 >;
 
 /** Start an open convoy (no club), or edit any convoy you manage. */
 export function useSaveConvoy() {
   const invalidate = useInvalidateConvoys();
   return useMutation({
-    mutationFn: async ({ convoyId, fields }: { convoyId?: string; fields: ConvoyFields }) => {
-      if (convoyId) {
-        const { error, count } = await supabase.from("community_events").update(fields, { count: "exact" }).eq("id", convoyId);
+    mutationFn: async ({ convoyId, fields, extras }: { convoyId?: string; fields: ConvoyFields; extras: ConvoyExtras }) => {
+      let id = convoyId;
+      if (id) {
+        const { error, count } = await supabase.from("community_events").update(fields, { count: "exact" }).eq("id", id);
         if (error || count === 0) throw new Error(clubErrorMessage(error, "Couldn't save the convoy."));
       } else {
-        const { error } = await supabase.from("community_events").insert({ ...fields, event_type: "convoy" });
+        const { data, error } = await supabase
+          .from("community_events")
+          .insert({ ...fields, event_type: "convoy" })
+          .select("id")
+          .single();
         if (error) throw new Error(clubErrorMessage(error, "Couldn't start the convoy. Please try again."));
+        id = data.id;
       }
+      await saveConvoyExtras(id, extras);
+      return id;
     },
     onSuccess: () => invalidate(),
   });

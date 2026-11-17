@@ -21,6 +21,8 @@ const KINDS: Record<string, NotificationKind> = {
   "club-request": "club",
   "club-approved": "club",
   "club-event": "event",
+  "event-changed": "event",
+  "event-cancelled": "event",
   host: "host",
   enquiry: "host",
   review: "review",

@@ -1,9 +1,86 @@
 /**
- * Ride to the festival: small labels for convoys (step 1).
+ * Ride to the festival: labels and helpers for convoys (steps 1–2).
  */
 
 /** "1 convoy riding", "3 convoys riding", "2 convoys rode there". */
 export function convoyCountLabel(n: number, verb: "riding" | "rode"): string {
   const noun = n === 1 ? "convoy" : "convoys";
   return verb === "riding" ? `${n} ${noun} riding` : `${n} ${noun} rode there`;
+}
+
+export interface RoutePoint {
+  lat: number;
+  lng: number;
+}
+
+/** The route snapshot set_convoy_route() saves on a convoy (20261203120000_convoy_plan.sql). */
+export interface ConvoyRoute {
+  from: string;
+  to: string;
+  distance_km: number | null;
+  duration_min: number | null;
+  summary: string | null;
+  path: RoutePoint[];
+  stops: (RoutePoint & { name: string })[];
+}
+
+const isPoint = (p: unknown): p is RoutePoint =>
+  !!p && typeof (p as RoutePoint).lat === "number" && typeof (p as RoutePoint).lng === "number";
+
+/** A convoy's `route` column as a typed route, or null when it's missing or malformed. */
+export function readConvoyRoute(raw: unknown): ConvoyRoute | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  const path = Array.isArray(r.path) ? r.path.filter(isPoint) : [];
+  if (path.length < 2) return null;
+  const stops = Array.isArray(r.stops)
+    ? r.stops.filter((s): s is RoutePoint & { name: string } => isPoint(s) && typeof (s as { name?: unknown }).name === "string")
+    : [];
+  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+  return {
+    from: typeof r.from === "string" ? r.from : "",
+    to: typeof r.to === "string" ? r.to : "",
+    distance_km: num(r.distance_km),
+    duration_min: num(r.duration_min),
+    summary: typeof r.summary === "string" && r.summary.trim() ? r.summary : null,
+    path,
+    stops,
+  };
+}
+
+/** "342 km · about 9 h" (either part may be missing). */
+export function routeFacts(route: Pick<ConvoyRoute, "distance_km" | "duration_min">): string {
+  const parts: string[] = [];
+  if (route.distance_km != null) parts.push(`${Math.round(route.distance_km)} km`);
+  if (route.duration_min != null) {
+    const h = Math.floor(route.duration_min / 60);
+    const m = Math.round(route.duration_min % 60);
+    parts.push(h > 0 ? `about ${h} h${m >= 30 && h < 5 ? " 30 min" : ""}` : `about ${m} min`);
+  }
+  return parts.join(" · ");
+}
+
+const fmt = (p: RoutePoint) => `${p.lat.toFixed(5)},${p.lng.toFixed(5)}`;
+
+/** Google Maps directions along the convoy's route: navigation is a hand-off (master plan). */
+export function routeDirectionsHref(route: ConvoyRoute): string {
+  const origin = route.path[0];
+  const destination = route.path[route.path.length - 1];
+  // Named stops in between; Google takes at most 9 waypoints in a URL.
+  const middle = route.stops.slice(1, -1).slice(0, 9);
+  const q = new URLSearchParams({ api: "1", origin: fmt(origin), destination: fmt(destination), travelmode: "driving" });
+  if (middle.length) q.set("waypoints", middle.map(fmt).join("|"));
+  return `https://www.google.com/maps/dir/?${q.toString()}`;
+}
+
+/** Google Maps directions to the meeting point. */
+export function meetingDirectionsHref(lat: number, lng: number): string {
+  return `https://www.google.com/maps/dir/?api=1&destination=${lat.toFixed(5)},${lng.toFixed(5)}`;
+}
+
+/** "Bikes and cars", "Bikes", "" from the vehicles array. */
+export function vehiclesLabel(vehicles: readonly string[]): string {
+  const bike = vehicles.includes("bike");
+  const car = vehicles.includes("car");
+  return bike && car ? "Bikes and cars" : bike ? "Bikes" : car ? "Cars" : "";
 }

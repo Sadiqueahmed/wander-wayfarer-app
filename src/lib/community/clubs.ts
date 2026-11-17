@@ -40,7 +40,22 @@ export const LIMITS = {
   eventDescription: 2000,
   location: 200,
   maxAttendees: 1000,
+  nightStop: 200,
+  pillionSeats: 100,
 } as const;
+
+export const VEHICLES = [
+  { value: "bike", label: "Bikes" },
+  { value: "car", label: "Cars" },
+] as const;
+export type Vehicle = (typeof VEHICLES)[number]["value"];
+
+/** A WhatsApp group invite link, the only kind a convoy may carry (same rule as the database). */
+export const WHATSAPP_GROUP_RE = /^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]{10,40}$/;
+
+/** Route choice in the convoy form: none, keep the saved snapshot, or copy a trip (its id). */
+export const ROUTE_NONE = "";
+export const ROUTE_KEEP = "keep";
 
 export function clubKindLabel(kind: string | null | undefined): string {
   return CLUB_KINDS.find((k) => k.value === kind)?.label ?? "Club";
@@ -109,6 +124,16 @@ export interface EventDraft {
   max_attendees: string;
   /** The festival a convoy rides to (`northeast_events.id`); empty for other kinds. */
   festival_id: string;
+  /** Convoy plan (step 2). The meeting pin is [lng, lat]. */
+  meeting: [number, number] | null;
+  night_stop: string;
+  vehicles: Vehicle[];
+  /** Empty = not said. */
+  pillion_seats: string;
+  /** ROUTE_NONE, ROUTE_KEEP or a saved trip's id. Saved with set_convoy_route, not as a column. */
+  route_trip: string;
+  /** Saved to convoy_links, not as a column. */
+  whatsapp_url: string;
 }
 
 export const EMPTY_EVENT: EventDraft = {
@@ -120,6 +145,12 @@ export const EMPTY_EVENT: EventDraft = {
   description: "",
   max_attendees: "",
   festival_id: "",
+  meeting: null,
+  night_stop: "",
+  vehicles: [],
+  pillion_seats: "",
+  route_trip: ROUTE_NONE,
+  whatsapp_url: "",
 };
 
 /** An existing event as form values, for editing. */
@@ -132,7 +163,13 @@ export function eventToDraft(e: {
   description: string | null;
   max_attendees: number | null;
   festival_id?: string | null;
-}): EventDraft {
+  meeting_lat?: number | null;
+  meeting_lng?: number | null;
+  night_stop?: string | null;
+  vehicles?: string[] | null;
+  pillion_seats?: number | null;
+  route?: unknown;
+}, whatsappUrl = ""): EventDraft {
   return {
     title: e.title,
     event_type: e.event_type as EventType,
@@ -142,6 +179,12 @@ export function eventToDraft(e: {
     description: e.description ?? "",
     max_attendees: e.max_attendees ? String(e.max_attendees) : "",
     festival_id: e.festival_id ?? "",
+    meeting: e.meeting_lat != null && e.meeting_lng != null ? [e.meeting_lng, e.meeting_lat] : null,
+    night_stop: e.night_stop ?? "",
+    vehicles: (e.vehicles ?? []).filter((v): v is Vehicle => VEHICLES.some((x) => x.value === v)),
+    pillion_seats: e.pillion_seats != null ? String(e.pillion_seats) : "",
+    route_trip: e.route ? ROUTE_KEEP : ROUTE_NONE,
+    whatsapp_url: whatsappUrl,
   };
 }
 
@@ -166,6 +209,13 @@ export function eventDraftError(d: EventDraft, now: Date = new Date()): string |
     const n = Number(d.max_attendees);
     if (!Number.isInteger(n) || n < 1 || n > LIMITS.maxAttendees) return "Spots must be a whole number from 1 to 1000.";
   }
+  if (d.night_stop.trim().length > LIMITS.nightStop) return "Keep the night stop under 200 characters.";
+  if (d.pillion_seats.trim()) {
+    const n = Number(d.pillion_seats);
+    if (!Number.isInteger(n) || n < 0 || n > LIMITS.pillionSeats) return "Pillion seats must be a whole number from 0 to 100.";
+  }
+  if (d.whatsapp_url.trim() && !WHATSAPP_GROUP_RE.test(d.whatsapp_url.trim()))
+    return "Paste a WhatsApp group invite link (it starts with https://chat.whatsapp.com/).";
   return null;
 }
 
@@ -179,6 +229,12 @@ export function eventDraftToRow(d: EventDraft) {
     description: d.description.trim() || null,
     max_attendees: d.max_attendees.trim() ? Number(d.max_attendees) : null,
     festival_id: d.event_type === "convoy" ? d.festival_id || null : null,
+    // The plan only belongs to convoys; other kinds clear it.
+    meeting_lat: d.event_type === "convoy" && d.meeting ? d.meeting[1] : null,
+    meeting_lng: d.event_type === "convoy" && d.meeting ? d.meeting[0] : null,
+    night_stop: d.event_type === "convoy" ? d.night_stop.trim() || null : null,
+    vehicles: d.event_type === "convoy" ? d.vehicles : [],
+    pillion_seats: d.event_type === "convoy" && d.pillion_seats.trim() ? Number(d.pillion_seats) : null,
   };
 }
 
@@ -285,6 +341,9 @@ export function clubErrorMessage(error: { code?: string; message?: string } | nu
   if (msg.includes("club_limit")) return "You can start up to 3 clubs a day. Try again tomorrow.";
   if (msg.includes("event_full")) return "Sorry, this event just filled up.";
   if (msg.includes("convoy_limit")) return "You can start up to 3 open convoys a day. Try again tomorrow.";
+  if (msg.includes("meeting_check")) return "Drop the meeting pin in the Northeast or the plains next to it.";
+  if (msg.includes("whatsapp_url_check")) return "Paste a WhatsApp group invite link (it starts with https://chat.whatsapp.com/).";
+  if (msg.includes("no route yet")) return "That trip has no route yet. Open it in the planner and save the route first.";
   if (msg.includes("festival_over")) return "That festival is over or no longer listed. Pick one that's still coming up.";
   if (error?.code === "23505") return "That's already done.";
   if (error?.code === "42501") return "You don't have permission to do that here.";
