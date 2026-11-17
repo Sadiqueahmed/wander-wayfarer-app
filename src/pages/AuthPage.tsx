@@ -41,6 +41,7 @@ const AuthPage = () => {
   const { isAuthenticated, loading: authLoading } = useAuth();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
+  const [tab, setTab] = useState<"login" | "signup">("login");
   const [errors, setErrors] = useState<{ email?: string; password?: string; name?: string; confirmPassword?: string }>({});
   
   const [loginForm, setLoginForm] = useState({
@@ -199,12 +200,11 @@ const AuthPage = () => {
         description: "Please check your email to confirm your account, then sign in here.",
       });
       
-      // Clear form and switch to login tab
+      // Clear the form and move to Sign in with the email filled in.
+      setLoginForm({ email: signupForm.email.trim(), password: "" });
       setSignupForm({ name: "", email: "", password: "", confirmPassword: "" });
-      setTimeout(() => {
-        const loginTab = document.querySelector('[value="login"]') as HTMLElement;
-        loginTab?.click();
-      }, 500);
+      setErrors({});
+      setTab("login");
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -326,7 +326,7 @@ const AuthPage = () => {
 
               <Card className="premium-card shadow-lg">
                 <CardContent className="p-6 sm:p-8">
-                  <Tabs defaultValue="login" className="w-full">
+                  <Tabs value={tab} onValueChange={(v) => setTab(v as "login" | "signup")} className="w-full">
                     <TabsList className="grid w-full grid-cols-2 mb-6 h-11 rounded-xl bg-muted/50 p-1">
                       <TabsTrigger value="login" className="rounded-lg data-[state=active]:shadow-md data-[state=active]:bg-background font-medium transition-all">Sign in</TabsTrigger>
                       <TabsTrigger value="signup" className="rounded-lg data-[state=active]:shadow-md data-[state=active]:bg-background font-medium transition-all">Sign up</TabsTrigger>

@@ -27,9 +27,9 @@ test.describe("Sign up", () => {
     const [signup] = api.sent("POST", "/auth/v1/signup");
     expect(signup.body).toMatchObject({ email: "asha@example.com", password: "Ridge-loom9", data: { full_name: "Asha Rider" } });
     expect(api.sent("POST", "/rest/v1/profiles")[0]?.body).toMatchObject({ full_name: "Asha Rider" });
-    // Not asserted: the page means to switch to the Sign in tab afterwards, but
-    // AuthPage clicks the Radix tab programmatically and Radix tabs switch on
-    // mousedown, so it stays on Sign up (found by this test, reported in P10.4).
+    // The page moves to Sign in with the new email filled in.
+    await expect(page.getByRole("tab", { name: "Sign in" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("tabpanel").getByLabel("Email")).toHaveValue("asha@example.com");
   });
 
   test("refuses a weak password before anything is sent", async ({ page, api }) => {

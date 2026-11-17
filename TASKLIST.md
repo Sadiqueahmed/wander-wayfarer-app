@@ -976,7 +976,7 @@ The owner can adjust these numbers. By then, riders will have shown which featur
     - The full suite three times over (66 runs): no flaky tests.
     - Each flow broken on purpose in app code (toast text, `is_public`, enquiry log skipped, post text cut, SOS type ignored), then reverted. Each break failed its test, and the rest passed.
     - Typecheck (it now also checks `e2e/`), lint (0 errors), 597 unit tests.
-  - **Found:** after "Account created", the sign-up page is meant to switch to the Sign in tab, but it stays on Sign up. `AuthPage` calls `.click()` on the Radix tab, and Radix tabs switch on mousedown. It's a small fix, not made here; the test notes it.
+  - **Found:** after "Account created", the sign-up page is meant to switch to the Sign in tab, but it stays on Sign up. `AuthPage` calls `.click()` on the Radix tab, and Radix tabs switch on mousedown. Fixed 2026-11-17: the tabs are now controlled state, Sign in opens with the new email filled in, and the smoke test checks both.
   - **Not covered:** the real database and its RLS rules (needs P10.6 staging), maps drawing, and the Android app. The app code didn't change, so there's no app reinstall.
 - [ ] **P10.5 Accessibility (axe, WCAG AA) and performance audit.**
   - **Screen-size sweep, part 1** (2026-11-11, pulled forward after the phone check of P11.4):
