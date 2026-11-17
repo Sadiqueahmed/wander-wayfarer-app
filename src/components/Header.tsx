@@ -28,6 +28,7 @@ import { Search } from "lucide-react";
 import AppTopBar from "@/components/navigation/AppTopBar";
 import { isNative } from "@/lib/native/platform";
 import BrandMark from "@/components/brand/BrandMark";
+import { feedbackHref } from "@/lib/feedback";
 
 // Hover prefetch — warms the lazy chunk so route transitions feel instant.
 const ROUTE_PREFETCH: Record<string, () => Promise<unknown>> = {
@@ -114,6 +115,7 @@ const WebHeader = () => {
   const moreLinks = [
     { name: "Stories", href: "/stories" },
     { name: "About", href: "/about" },
+    { name: "Send feedback", href: feedbackHref(pathname) },
   ];
 
   return (

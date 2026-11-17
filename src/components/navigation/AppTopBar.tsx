@@ -20,6 +20,7 @@ import {
   LogOut,
   Menu,
   MessageCircle,
+  MessageSquareText,
   Route,
   Search,
   ShieldCheck,
@@ -38,6 +39,7 @@ import { useConversations } from "@/hooks/useDirectMessages";
 import { appTitle, isAppTabRoot } from "@/config/navigation";
 import { historyIndex, parentOf } from "@/lib/native/backButton";
 import { LEGAL_LINKS } from "@/lib/legal";
+import { feedbackHref } from "@/lib/feedback";
 import NotificationsBell from "@/components/navigation/NotificationsBell";
 import SearchDialog from "@/components/navigation/SearchDialog";
 import SosButton from "@/components/road/SosButton";
@@ -213,6 +215,7 @@ const AppTopBar = () => {
           </div>
 
           <nav className="mt-4 space-y-0.5 border-t pt-4" aria-label="About and legal">
+            <Row to={feedbackHref(pathname)} label="Send feedback" icon={MessageSquareText} onGo={close} />
             <Row to="/about" label="About Ridgeloom" icon={Info} onGo={close} />
             {LEGAL_LINKS.map((l) => (
               <Row key={l.href} to={l.href} label={l.name} onGo={close} />
