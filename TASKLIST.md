@@ -295,6 +295,14 @@
   - The AI itinerary still gets Mapbox's time plus the hill flag, as before.
   - Checked in a browser (Guwahati → Kigwema): the message, route card and summary all say 15h 47m, and the 2 days show 7h 54m each. Tested.
 - [ ] **→ M1 Honest Beta:** invite 20–50 real riders and hosts and collect feedback.
+  - **Order to get there (decided 2026-11-17):**
+    1. Merge the open PRs (#90–#97).
+    2. Seed the real stays (P5.7).
+    3. Finish Google sign-in (#59, the owner's console steps).
+    4. Spend caps and usage alerts on Mapbox, the AI itinerary and Supabase, so growth can't bring a surprise bill.
+    5. The closed beta itself, on the web and on the Play closed testing track (invite-only, no public launch).
+    6. Fix what the beta riders and hosts tell us.
+    7. M2 Public Launch, then Phase 9 only once its success numbers are met.
 
 ## Phase 5 — Stays & Local
 - [x] **P5.1 Listing types on `stays`:** homestay, camp, guesthouse, bike rental, car/taxi, guide, experience. Migrate the rental and pilot data. Done 2026-11-08.
@@ -800,6 +808,13 @@
   - **Not yet checked:** a real end-to-end delete with a throwaway account (after deploy), and the app's share sheet on the phone (it was locked).
 
 ## Phase 9 — Monetisation
+**Parked (2026-11-17).** The owner decided: grow with real riders first and charge later. Start Phase 9 only when the beta and launch show it's working, roughly:
+- about 300 riders active each month;
+- about 30% of them coming back a month later;
+- hosts getting real enquiries every week.
+
+The owner can adjust these numbers. By then, riders will have shown which features are worth paying for, so check the Pro list in `docs/MASTERPLAN.md` against what they actually use. Until then, public copy promises "free forever" only for safety and for hosts.
+
 - [ ] **P9.1 `subscriptions` and `entitlements` tables**, a Razorpay Subscriptions webhook, and an entitlement check in `guard.ts` and the UI.
 - [ ] **P9.2 Pricing page and Pro paywall touchpoints.** SOS and safety are never gated.
 - [ ] **P9.3 Featured Host listings.**
