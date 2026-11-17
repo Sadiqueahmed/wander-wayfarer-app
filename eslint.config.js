@@ -6,7 +6,7 @@ import tseslint from "typescript-eslint";
 
 export default tseslint.config(
   // android/: the native project and its Gradle build output (copies of the web build).
-  { ignores: ["dist", "android"] },
+  { ignores: ["dist", ".e2e-dist", "android", "playwright-report", "test-results"] },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ["**/*.{ts,tsx}"],
@@ -29,6 +29,12 @@ export default tseslint.config(
       // Remove them as files are touched (review step 10: TypeScript strict).
       "@typescript-eslint/no-explicit-any": "warn",
     },
+  },
+  {
+    // Playwright fixtures call `use(...)`, which isn't a React hook.
+    files: ["e2e/**/*.ts"],
+    languageOptions: { globals: globals.node },
+    rules: { "react-hooks/rules-of-hooks": "off" },
   },
   {
     // App code: log/debug/info are stripped from production builds, so use

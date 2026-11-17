@@ -963,7 +963,21 @@ The owner can adjust these numbers. By then, riders will have shown which featur
   - **Not done:** the app wasn't reinstalled (the phone wasn't connected). It changes nothing in the app until keys are set.
   - **Owner to-dos:** create the Sentry and Umami accounts, then set the Netlify variables, the `SENTRY_DSN` Supabase secret and the local `.env` for app builds; redeploy the edge functions; add a Sentry alert. Steps are in `docs/observability.md`.
 - [ ] **P10.3 Prerender public content pages**, plus a sitemap and canonical URLs.
-- [ ] **P10.4 Playwright smoke tests:** sign up, plan and save, enquire, post, SOS.
+- [x] **P10.4 Playwright smoke tests:** sign up, plan and save, enquire, post, SOS. Done 2026-11-17 (pulled ahead of M1: these flows must not break while beta testers are on). How to run and write them: `docs/e2e.md`.
+  - **11 tests** in `e2e/`, run at phone (384 px) and desktop (1280 px) width: 22 runs, about 35 s. `npm run test:e2e`; CI runs them after the build on every PR, and uploads the report when one fails.
+  - **All network is mocked** (`e2e/fixtures.ts`): nothing reaches Supabase, Mapbox, Gemini or WhatsApp. Any uncaught page error fails a test. The local build goes to `.e2e-dist/` with placeholder keys, so `.env` and `dist/` are untouched.
+  - **Covered:**
+    - **Sign up:** the request is checked, and a weak password is stopped before it's sent.
+    - **Save:** a template trip saves as a private draft with all its stops; signed out, the rider is sent to sign in.
+    - **Stays:** the Call `tel:` link; WhatsApp with the enquiry written out, as a guest and signed in (with the `enquiries` row and TW- reference).
+    - **Post:** the post is published.
+    - **SOS:** sent with the device location and type, the push is triggered and "Your SOS is live" shows. When it fails, "Call 112" shows. Signed out, the 112 call is there.
+  - **Checked:**
+    - The full suite three times over (66 runs): no flaky tests.
+    - Each flow broken on purpose in app code (toast text, `is_public`, enquiry log skipped, post text cut, SOS type ignored), then reverted. Each break failed its test, and the rest passed.
+    - Typecheck (it now also checks `e2e/`), lint (0 errors), 597 unit tests.
+  - **Found:** after "Account created", the sign-up page is meant to switch to the Sign in tab, but it stays on Sign up. `AuthPage` calls `.click()` on the Radix tab, and Radix tabs switch on mousedown. It's a small fix, not made here; the test notes it.
+  - **Not covered:** the real database and its RLS rules (needs P10.6 staging), maps drawing, and the Android app. The app code didn't change, so there's no app reinstall.
 - [ ] **P10.5 Accessibility (axe, WCAG AA) and performance audit.**
   - **Screen-size sweep, part 1** (2026-11-11, pulled forward after the phone check of P11.4):
     - A Playwright script visited 20 public pages at 360, 390, 768 and 1280 px. At the phone widths it also ran with text at 130% and 150%, like a phone with large system text (the Galaxy A55 is 384 px wide). It reported page overflow, anything off the screen, and text squeezed into a column narrower than 110 px.
