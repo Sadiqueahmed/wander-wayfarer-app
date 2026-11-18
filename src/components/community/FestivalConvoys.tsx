@@ -21,9 +21,11 @@ import type { NortheastEvent } from "@/types/event";
 interface Props {
   festival: NortheastEvent;
   ended: boolean;
+  /** Sits in a page column (the NERM page): no band padding of its own, one card per row. */
+  column?: boolean;
 }
 
-const FestivalConvoys = ({ festival, ended }: Props) => {
+const FestivalConvoys = ({ festival, ended, column = false }: Props) => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -69,6 +71,8 @@ const FestivalConvoys = ({ festival, ended }: Props) => {
   return (
     <Section
       id="convoys"
+      width={column ? "bare" : "default"}
+      className={column ? "py-0 sm:py-0" : undefined}
       eyebrow="Ride to the festival"
       title={ended ? `Rode to ${festival.name}` : `Riding to ${festival.name}`}
       description={
@@ -90,12 +94,12 @@ const FestivalConvoys = ({ festival, ended }: Props) => {
       }
     >
       {isLoading ? (
-        <div className="grid gap-4 md:grid-cols-2" aria-busy="true" aria-label="Loading convoys">
+        <div className={column ? "grid gap-4" : "grid gap-4 md:grid-cols-2"} aria-busy="true" aria-label="Loading convoys">
           <Skeleton className="h-44 w-full rounded-2xl" />
           <Skeleton className="h-44 w-full rounded-2xl" />
         </div>
       ) : shown.length > 0 ? (
-        <ConvoyList convoys={shown} />
+        <ConvoyList convoys={shown} columns={column ? 1 : 2} />
       ) : (
         <EmptyState
           icon={Bike}

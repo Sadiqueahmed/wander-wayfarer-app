@@ -1055,8 +1055,8 @@ export const FESTIVAL_PHOTOS: Record<string, { gallery: Json; crafts: Json }> = 
         }
       },
       {
-        "src": "/images/festivals/nerm-2026/a2.webp",
-        "caption": "Illustration: the morning setup, loading up on a misty roadside",
+        "src": "/images/festivals/nerm-2026/a5.webp",
+        "caption": "Illustration: riders gathered on a hilltop at dusk",
         "credit": {
           "author": "Ridgeloom",
           "license": "AI illustration",
@@ -1065,18 +1065,8 @@ export const FESTIVAL_PHOTOS: Record<string, { gallery: Json; crafts: Json }> = 
         }
       },
       {
-        "src": "/images/festivals/nerm-2026/a3.webp",
-        "caption": "Illustration: a convoy on the bend below the snow peaks",
-        "credit": {
-          "author": "Ridgeloom",
-          "license": "AI illustration",
-          "licenseUrl": "",
-          "sourceUrl": ""
-        }
-      },
-      {
-        "src": "/images/festivals/nerm-2026/a4.webp",
-        "caption": "Illustration: bikes lined up above a valley of cloud",
+        "src": "/images/festivals/nerm-2026/a6.webp",
+        "caption": "Illustration: riders between the food stalls at the venue",
         "credit": {
           "author": "Ridgeloom",
           "license": "AI illustration",

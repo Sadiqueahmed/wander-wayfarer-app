@@ -3,6 +3,7 @@
  * manages one (Ride to the festival, step 1). Used on a festival page and in
  * Community → Rides & Trips.
  */
+import { cn } from "@/lib/utils";
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -28,9 +29,11 @@ interface Props {
   convoys: Convoy[];
   /** Name the festival on each card (off on the festival's own page). */
   showFestival?: boolean;
+  /** One column when the list sits in a half-width column. */
+  columns?: 1 | 2;
 }
 
-const ConvoyList = ({ convoys, showFestival = false }: Props) => {
+const ConvoyList = ({ convoys, showFestival = false, columns = 2 }: Props) => {
   const { user } = useAuth();
   const { isAdmin } = useIsAdmin();
   const navigate = useNavigate();
@@ -93,7 +96,7 @@ const ConvoyList = ({ convoys, showFestival = false }: Props) => {
 
   return (
     <>
-      <ul className="grid gap-4 md:grid-cols-2">
+      <ul className={cn("grid gap-4", columns === 2 && "md:grid-cols-2")}>
         {convoys.map((c) => (
           <li key={c.id} className="min-w-0">
             <ClubEventCard

@@ -40,7 +40,7 @@ import { AiChip, NermBackdrop, NermCountdown } from "./NermArt";
 import type { NortheastEvent } from "@/types/event";
 import { cn } from "@/lib/utils";
 
-const CHECK_ICONS = [FileText, ShieldCheck, MapIcon, CloudRain, Fuel, Users];
+const CHECK_ICONS = [FileText, CloudRain, ShieldCheck, Fuel];
 
 const pillLink =
   "inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200";
@@ -167,40 +167,49 @@ export default function NermPage({ festival: e }: { festival: NortheastEvent }) 
         </div>
       </div>
 
-      <FestivalConvoys festival={e} ended={ended} />
+      {/* Desktop: convoys and "Before you ride" side by side, as in the approved preview. Alone, either takes the full width. */}
+      <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-8 sm:px-6 sm:py-12 lg:grid-cols-2 lg:gap-8 lg:[&>*:only-child]:col-span-2">
+        <FestivalConvoys festival={e} ended={ended} column />
 
-      <section aria-labelledby="nerm-prep" className="mx-auto w-full max-w-6xl px-4 pb-12 sm:px-6">
-        <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">Plan your ride</p>
-        <h2 id="nerm-prep" className="mt-1 text-3xl text-foreground">
-          Before you ride
-        </h2>
-        <p className="mt-1 text-sm text-muted-foreground">The organisers' rules, plus what the hills need. Check nerm.online for this year's details.</p>
-        <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {NERM_CHECKLIST.map((c, i) => {
-            const Icon = CHECK_ICONS[i % CHECK_ICONS.length];
-            return (
-              <li key={c.title} className="flex gap-3 rounded-2xl bg-espresso p-4 text-paper ring-1 ring-white/10">
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-amber-400 text-espresso">
-                  <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
-                </span>
-                <span className="min-w-0">
-                  <span className="block font-bold">{c.title}</span>
-                  <span className="block text-sm text-paper/70">{c.body}</span>
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <Link to={planAroundHref(e)} className="inline-flex min-h-10 items-center gap-2 rounded-full border border-border bg-card px-4 text-sm font-semibold text-foreground hover:border-foreground/30">
-            <Route className="h-4 w-4 text-primary" aria-hidden="true" />
-            Route to {e.plan_destination.split(",")[0]}
-          </Link>
-          <Link to="/stays" className="inline-flex min-h-10 items-center gap-2 rounded-full border border-border bg-card px-4 text-sm font-semibold text-foreground hover:border-foreground/30">
-            Find a stay nearby
-          </Link>
-        </div>
-      </section>
+        <section aria-labelledby="nerm-prep" className="min-w-0">
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">Plan your ride</p>
+          <h2 id="nerm-prep" className="mt-1 text-3xl text-foreground">
+            Before you ride
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">The organisers' rules, plus what the hills need. Check nerm.online for this year's details.</p>
+          <ul className="mt-5 grid gap-3 sm:grid-cols-2">
+            {NERM_CHECKLIST.map((c, i) => {
+              const Icon = CHECK_ICONS[i % CHECK_ICONS.length];
+              return (
+                <li key={c.title} className="flex min-w-0 flex-col overflow-hidden rounded-2xl bg-espresso text-paper ring-1 ring-white/10">
+                  <div className="relative aspect-[16/9] bg-black/30">
+                    <div className="absolute inset-0 overflow-hidden">
+                      <img src={c.image} alt={c.alt} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                    </div>
+                    <AiChip className="absolute right-2 top-2" />
+                    <span className="absolute -bottom-4 left-4 grid h-9 w-9 place-items-center rounded-xl bg-amber-400 text-espresso shadow-md">
+                      <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+                    </span>
+                  </div>
+                  <div className="min-w-0 p-4 pt-6">
+                    <h3 className="font-bold">{c.title}</h3>
+                    <p className="mt-0.5 text-sm text-paper/70">{c.body}</p>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Link to={planAroundHref(e)} className="inline-flex min-h-10 items-center gap-2 rounded-full border border-border bg-card px-4 text-sm font-semibold text-foreground hover:border-foreground/30">
+              <Route className="h-4 w-4 text-primary" aria-hidden="true" />
+              Route to {e.plan_destination.split(",")[0]}
+            </Link>
+            <Link to="/stays" className="inline-flex min-h-10 items-center gap-2 rounded-full border border-border bg-card px-4 text-sm font-semibold text-foreground hover:border-foreground/30">
+              Find a stay nearby
+            </Link>
+          </div>
+        </section>
+      </div>
 
       <NermYears current={e.edition_year} />
 

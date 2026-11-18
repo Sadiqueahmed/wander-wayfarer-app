@@ -412,6 +412,7 @@
         - captions start "Illustration:".
       - **Share image:** none while the lead picture is an illustration, since a share card can't carry the label.
       - **"NERM moments":** the rest of the gallery as tiles that open the full-screen viewer.
+      - **Layout as in the preview:** on desktop, "Riding to NERM" and "Before you ride" sit side by side (`FestivalConvoys column`, Section `width="bare"`). "Before you ride" is now the preview's four photo cards: Papers and club, Cold and rain, Permits, Fuel. Each picture is labelled. No picture appears twice on the page: the hero is a1, the cards a2/a3/a4/a7, the moments a5/a6.
       - **Swap:** put a real credited photo first in `gallery` and it becomes the hero, with no chip. Remove the illustrations once there are enough real ones.
       - Migration `20261212120000_nerm_illustrations.sql`, applied after deploy.
       - Tests: the seed test checks the labels; the e2e checks the chips, the lightbox caption, and a real photo taking over. All 696 unit tests and 116 e2e runs pass. Checked at 384 and 1280 px, light and dark.
