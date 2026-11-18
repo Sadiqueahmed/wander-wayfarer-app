@@ -13,13 +13,17 @@ import { readConvoyLive, ridePhotos, type ConvoyLive } from "@/lib/community/con
 import { uploadPostImages } from "@/hooks/useCommunityPosts";
 import { track } from "@/lib/telemetry/analytics";
 
-export type Convoy = ClubEvent & {
+/** An RSVP with the rider's name and picture (for the faces next to "N going"). */
+export type ConvoyRsvp = { user_id: string; status: string; profile: { full_name: string | null; avatar_url: string | null } | null };
+
+export type Convoy = Omit<ClubEvent, "rsvps"> & {
+  rsvps: ConvoyRsvp[];
   club: { id: string; name: string } | null;
   festival: Pick<Tables<"northeast_events">, "id" | "slug" | "name" | "edition_year" | "start_date" | "end_date"> | null;
 };
 
 const CONVOY_COLUMNS =
-  "*, creator:profiles!community_events_creator_id_fkey(full_name, avatar_url), rsvps:event_rsvps(user_id, status), " +
+  "*, creator:profiles!community_events_creator_id_fkey(full_name, avatar_url), rsvps:event_rsvps(user_id, status, profile:profiles!event_rsvps_user_id_fkey(full_name, avatar_url)), " +
   "club:communities(id, name), festival:northeast_events!community_events_festival_id_fkey(id, slug, name, edition_year, start_date, end_date)";
 
 export const convoyKeys = {
@@ -54,8 +58,7 @@ export function useFestivalConvoys(festivalId: string | null | undefined) {
 }
 
 /** One convoy with who's going (names for the riders list). Null when it doesn't exist or isn't visible. */
-export type ConvoyDetail = Omit<Convoy, "rsvps" | "festival"> & {
-  rsvps: { user_id: string; status: string; profile: { full_name: string | null; avatar_url: string | null } | null }[];
+export type ConvoyDetail = Omit<Convoy, "festival"> & {
   festival:
     | (NonNullable<Convoy["festival"]> & Pick<Tables<"northeast_events">, "state" | "plan_destination">)
     | null;

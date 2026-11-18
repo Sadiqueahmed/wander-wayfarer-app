@@ -15,6 +15,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { isRealFestivalId, useSetConvoyRsvp, useUpcomingConvoys, type Convoy } from "@/hooks/useConvoys";
 import { useUpcomingFestivals } from "@/hooks/useNortheastEvents";
 import { countRsvps, eventWhen } from "@/lib/community/clubs";
+import { GoingFaces } from "@/components/community/GoingFaces";
 import { DateTile } from "@/components/community/home/SideCards";
 import { dateTile, festivalRange, inDays, myRsvp } from "@/lib/community/home";
 import { festivalPath } from "@/lib/events/calendar";
@@ -72,7 +73,7 @@ export const ConvoySoonCard = ({ convoy }: { convoy: Convoy }) => {
       )}
       <div className="mt-auto pt-3">
       <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
-        <span className="text-sm text-muted-foreground">{going} going</span>
+        <GoingFaces rsvps={convoy.rsvps} userId={userId} going={going} />
         {mine === "going" ? (
           <Link
             to={page}
