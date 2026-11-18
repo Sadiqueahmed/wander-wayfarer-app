@@ -8,6 +8,7 @@ import Index from "./pages/Index";
 import { usePushSubscription } from "./hooks/usePushSubscription";
 import ErrorBoundary from "./components/ErrorBoundary";
 import RealtimeProvider from "./components/RealtimeProvider";
+import { MomentsProvider } from "./components/community/moments/MomentsProvider";
 import { AuthProvider } from "./providers/AuthProvider";
 import { ThemeProvider } from "./providers/ThemeProvider";
 import { ProtectedRoute } from "./components/auth/ProtectedRoute";
@@ -130,6 +131,7 @@ const App = () => {
             )}
             <OfflineBanner />
             <HashScroller />
+            <MomentsProvider>
             <ErrorBoundary>
               <main id="main-content" tabIndex={-1} className="relative min-h-screen">
               <AnimatedRoutes>
@@ -205,6 +207,7 @@ const App = () => {
                 <MobileBottomNav />
               </Suspense>
             </ErrorBoundary>
+            </MomentsProvider>
           </BrowserRouter>
         </TooltipProvider>
         </AuthProvider>

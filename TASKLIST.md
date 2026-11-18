@@ -369,6 +369,12 @@
     - Cultures / tribes: …
     - Permits: …
     - Anything else: …
+  - [x] **Moment rings** (the owner's pick, 2026-11-18). Done 2026-11-18. When someone has a live 24-hour moment, their face gets a ring everywhere it shows, Instagram-style.
+    - **The ring:** the brand gradient with a soft glow while there's something you haven't watched, and a thin grey ring once you have. It doesn't pulse: the breathing dot on fresh road updates stays the one thing that means "live right now". A ringed face is a button that plays the moments, oldest first, starting at the first one you haven't watched.
+    - **Where:** the Moments row, post authors, road update authors, your picture in the post box, someone's profile, and your own profile. Not on comments, chats or small lists.
+    - **Your own picture** now rings after you share, and tapping it plays your moment. The "+" still adds one. You're no longer listed twice in the row, your bubble is labelled "You" (it used to be cut off), and unwatched riders come first.
+    - One shared player (`MomentsProvider`, `MomentRing`, `MomentViewer`). The moments query only runs for a signed-in rider while a ring or the row is on screen. The player's duplicate close button is gone.
+    - Tests: unit tests for the ring and play order. 3 e2e flows × phone/desktop: an unwatched ring plays and turns grey, your own ring and "Add a moment", and no ring without a moment plus a ringed profile. All 642 unit tests and 70 e2e runs pass. Checked at 384 and 1280 px, light and dark: no sideways scroll.
   - [x] **Community moderation gaps** (first item picked, 2026-11-17). Done 2026-11-17.
     - **Delete your own comment:** a "···" → Delete comment, with a confirm that says replies go too. The database already allowed it; only the button was missing.
     - **More things can be reported:** trip-invite chat messages, SOS chat messages (Report only: nobody is blocked out of an SOS chat) and 24-hour moments. A moment's photo is saved with the report, so the admin can still see it after it expires. The moment viewer's timer pauses while the menu or report dialog is open.

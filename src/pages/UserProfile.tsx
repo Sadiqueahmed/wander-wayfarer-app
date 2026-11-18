@@ -22,6 +22,7 @@ import { toast } from "sonner";
 import ModerationMenu from "@/components/moderation/ModerationMenu";
 import ContributorCredit from "@/components/profile/ContributorCredit";
 import { useBlockUser, useIsBlocked } from "@/hooks/useModeration";
+import MomentRing from "@/components/community/moments/MomentRing";
 
 interface PublicProfile {
   user_id: string;
@@ -227,12 +228,16 @@ const UserProfile = () => {
         <Card className="overflow-visible">
           <CardContent className="p-6">
             <div className="flex flex-col sm:flex-row items-start gap-4">
-              <Avatar className="h-24 w-24 border-4 border-background -mt-16 shadow-lg">
-                <AvatarImage src={profile.avatar_url || undefined} />
-                <AvatarFallback className="text-2xl bg-primary text-primary-foreground">
-                  {displayName[0].toUpperCase()}
-                </AvatarFallback>
-              </Avatar>
+              <div className="-mt-16 shrink-0 rounded-full bg-background shadow-lg">
+              <MomentRing userId={userId} name={displayName} size="lg">
+                <Avatar className="h-24 w-24 border-4 border-background">
+                  <AvatarImage src={profile.avatar_url || undefined} />
+                  <AvatarFallback className="text-2xl bg-primary text-primary-foreground">
+                    {displayName[0].toUpperCase()}
+                  </AvatarFallback>
+                </Avatar>
+              </MomentRing>
+              </div>
 
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
