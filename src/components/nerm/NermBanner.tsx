@@ -51,7 +51,8 @@ const NermBanner = ({ compact = false, className }: Props) => {
       aria-label={`${e.name} ${e.edition_year}`}
       className={cn("relative isolate overflow-hidden rounded-2xl bg-espresso text-paper ring-1 ring-white/10", compact ? "p-4" : "p-5 sm:p-6", className)}
     >
-      <NermBackdrop photo={lead?.src} />
+      {/* A short, wide band: aim the crop at the riders, not the sky. */}
+      <NermBackdrop photo={lead?.src} focus="object-[center_70%]" />
       <div className="grid max-w-2xl gap-1.5">
         {isIllustration(lead?.credit) && <AiChip corner={!compact} />}
         <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-amber-400">

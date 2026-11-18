@@ -68,7 +68,7 @@ export const NERM_CHECKLIST: { title: string; body: string; image: string; alt: 
     title: "Papers and club",
     body: "Licence, RC, insurance and PUC. Entry is through the organisers' registration; solo riders need a NEAR club's approval.",
     image: "/images/festivals/nerm-2026/a2.webp",
-    alt: "Illustration: riders loading up their bikes on a misty roadside",
+    alt: "Illustration: riders checking their bikes before the climb",
   },
   {
     title: "Cold and rain",
@@ -80,12 +80,12 @@ export const NERM_CHECKLIST: { title: string; body: string; image: string; alt: 
     title: "Permits",
     body: "None for Indian riders to Namchi. Foreign nationals need a Restricted Area Permit for Sikkim.",
     image: "/images/festivals/nerm-2026/a4.webp",
-    alt: "Illustration: bikes lined up at a roadside stop, a marshal waving them on",
+    alt: "Illustration: a rider handing over papers at a roadside check post",
   },
   {
     title: "Fuel, last stretch",
     body: "Fill up at Siliguri, Rangpo or Melli. The hill roads up to Namchi are narrow, so ride the last stretch in daylight.",
     image: "/images/festivals/nerm-2026/a3.webp",
-    alt: "Illustration: a convoy on a hill road below the snow peaks",
+    alt: "Illustration: a convoy on a hill road, prayer flags along the rail",
   },
 ];
