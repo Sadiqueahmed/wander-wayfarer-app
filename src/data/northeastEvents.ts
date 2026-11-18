@@ -35,13 +35,8 @@ const SEED: Seed[] = [
     travel_notes:
       "Kohima stays book out weeks ahead. Foreign nationals need a Protected Area Permit; Indian visitors from outside Nagaland need an ILP.",
     ticket_url: null,
-    image_url: "/images/festivals/hornbill-festival-2026.webp",
-    image_credit: {
-      author: "Siddharthdhodapkar",
-      license: "CC BY-SA 4.0",
-      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0",
-      sourceUrl: "https://commons.wikimedia.org/wiki/File:Tribe-man_from_Nagaland.jpg",
-    },
+    image_url: null, // the first gallery photo (src/data/festivalPhotos.ts)
+    image_credit: null,
   },
   {
     slug: "shillong-cherry-blossom-2026",
@@ -61,13 +56,8 @@ const SEED: Seed[] = [
     summary: "Music festival timed with the autumn cherry blossoms around Shillong.",
     travel_notes: "Expect heavy traffic on the Guwahati–Shillong highway and fully booked hotels on festival nights.",
     ticket_url: null,
-    image_url: "/images/festivals/shillong-cherry-blossom-2026.webp",
-    image_credit: {
-      author: "debanutosh",
-      license: "CC0",
-      licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/",
-      sourceUrl: "https://commons.wikimedia.org/wiki/File:FLOWERING_OF_CHERRY_BLOSSOM_IN_SHILLONG.jpg",
-    },
+    image_url: null, // the first gallery photo (src/data/festivalPhotos.ts)
+    image_credit: null,
   },
   {
     slug: "manipur-sangai-festival-2026",
@@ -87,13 +77,8 @@ const SEED: Seed[] = [
     summary: "Manipur's state tourism festival, named after the endangered Sangai deer of Loktak Lake.",
     travel_notes: "Held 21–30 November in recent years; 2026 dates not yet announced. Check the current situation in Manipur before travelling.",
     ticket_url: null,
-    image_url: "/images/festivals/manipur-sangai-festival-2026.webp",
-    image_credit: {
-      author: "Avra10",
-      license: "CC BY-SA 4.0",
-      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0",
-      sourceUrl: "https://commons.wikimedia.org/wiki/File:Sangai_festival_Manipur.jpg",
-    },
+    image_url: null, // the first gallery photo (src/data/festivalPhotos.ts)
+    image_credit: null,
   },
   {
     slug: "nyokum-2027",
@@ -113,13 +98,8 @@ const SEED: Seed[] = [
     summary: "The Nyishi festival of land and prosperity, celebrated across Nyishi areas.",
     travel_notes: "Celebrated across the region, so expect local closures on the day.",
     ticket_url: null,
-    image_url: "/images/festivals/nyokum-2027.webp",
-    image_credit: {
-      author: "Nandini Velho",
-      license: "CC BY-SA 3.0",
-      licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0",
-      sourceUrl: "https://commons.wikimedia.org/wiki/File:Nyokum_festival_Nyishi.JPG",
-    },
+    image_url: null, // the first gallery photo (src/data/festivalPhotos.ts)
+    image_credit: null,
   },
   {
     slug: "aoling-2027",
@@ -139,13 +119,8 @@ const SEED: Seed[] = [
     summary: "The Konyak spring festival marking the new year, with village feasts and dances.",
     travel_notes: "Indian visitors from outside Nagaland need an ILP.",
     ticket_url: null,
-    image_url: "/images/festivals/aoling-2027.webp",
-    image_credit: {
-      author: "Sujansarkarphotography",
-      license: "CC BY-SA 4.0",
-      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0",
-      sourceUrl: "https://commons.wikimedia.org/wiki/File:Konyak_Women.jpg",
-    },
+    image_url: null, // the first gallery photo (src/data/festivalPhotos.ts)
+    image_credit: null,
   },
   {
     slug: "mopin-2027",
@@ -187,13 +162,8 @@ const SEED: Seed[] = [
     travel_notes:
       "Begins on the solar new year (usually 14 April). Offices and many shops close for the first days, and buses fill up.",
     ticket_url: null,
-    image_url: "/images/festivals/bohag-bihu-2027.webp",
-    image_credit: {
-      author: "Donvikro",
-      license: "CC BY-SA 4.0",
-      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0",
-      sourceUrl: "https://commons.wikimedia.org/wiki/File:Bihu_Dance_,_Festival_of_India.jpg",
-    },
+    image_url: null, // the first gallery photo (src/data/festivalPhotos.ts)
+    image_credit: null,
   },
   {
     slug: "moatsu-2027",
@@ -234,13 +204,8 @@ const SEED: Seed[] = [
     summary: "One of the largest pilgrim gatherings in the Northeast; the temple closes for three days, then reopens.",
     travel_notes: "Very heavy crowds and traffic restrictions around Nilachal Hill and central Guwahati.",
     ticket_url: null,
-    image_url: "/images/festivals/ambubachi-mela-2027.webp",
-    image_credit: {
-      author: "Hrishikeskashyap",
-      license: "CC BY-SA 4.0",
-      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0",
-      sourceUrl: "https://commons.wikimedia.org/wiki/File:Kamakhya_Temple_on_the_Ambubachi_Mela,_2023.jpg",
-    },
+    image_url: null, // the first gallery photo (src/data/festivalPhotos.ts)
+    image_credit: null,
   },
   {
     slug: "dree-2027",
@@ -281,13 +246,8 @@ const SEED: Seed[] = [
     summary: "The Adi harvest festival, with Ponung dances in villages across the Siang valley.",
     travel_notes: "Festivities run for several days around 1 September. ILP required.",
     ticket_url: null,
-    image_url: "/images/festivals/solung-2027.webp",
-    image_credit: {
-      author: "Research Institute of World’s Ancient Traditions Cultures and Heritage",
-      license: "CC BY-SA 4.0",
-      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0",
-      sourceUrl: "https://commons.wikimedia.org/wiki/File:Ponung_dance_performance_of_Adi_women_minyong_at_high_altitude,_Gete_village,_Upper_Siang_district.jpg",
-    },
+    image_url: null, // the first gallery photo (src/data/festivalPhotos.ts)
+    image_credit: null,
   },
 ];
 
