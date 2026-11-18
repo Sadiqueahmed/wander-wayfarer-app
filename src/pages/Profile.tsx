@@ -16,6 +16,7 @@ import DocumentVault from "@/components/profile/DocumentVault";
 import PermitTracker from "@/components/permits/PermitTracker";
 import MyGarage from "@/components/profile/MyGarage";
 import MyConvoys from "@/components/profile/MyConvoys";
+import MyStories from "@/components/profile/MyStories";
 import FriendRequests from "@/components/profile/FriendRequests";
 import InterestTagsEditor from "@/components/profile/InterestTagsEditor";
 import ExplorerPassport from "@/components/profile/ExplorerPassport";
@@ -100,7 +101,7 @@ const Profile = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen" style={{ background: "hsl(var(--background))" }}>
+      <div className="min-h-screen bg-background">
         <Header />
         <ProfileSkeleton />
       </div>
@@ -108,10 +109,11 @@ const Profile = () => {
   }
 
   return (
-    <div className="min-h-screen" style={{ background: "hsl(var(--background))" }}>
+    <div className="min-h-screen bg-background">
       <Header />
 
-      <div className="container mx-auto px-4 py-8 sm:py-12">
+      {/* Clears the fixed header (h-16, lg 4.5rem) with room to breathe. */}
+      <div className="container mx-auto px-4 pt-20 pb-8 sm:pb-12 lg:pt-24">
         <motion.div
           className="max-w-5xl mx-auto space-y-6"
           initial={{ opacity: 0, y: 16 }}
@@ -126,20 +128,16 @@ const Profile = () => {
             onProfileUpdate={() => fetchProfile(user!.id)}
           />
 
-          {/* Section switcher: scrolls sideways on phones, five equal columns from sm up. */}
+          {/* Section switcher: scrolls sideways on phones, five equal columns from sm up.
+              Sticks just under the fixed header (its scrolled height), not behind it. */}
           <div
-            className="sticky top-0 z-20 py-2 -mx-4 px-4 sm:mx-0 sm:px-0"
-            style={{
-              background: "hsl(var(--paper) / 0.9)",
-              backdropFilter: "blur(14px) saturate(1.5)",
-              WebkitBackdropFilter: "blur(14px) saturate(1.5)",
-            }}
+            className="sticky top-14 lg:top-16 z-20 py-2 -mx-4 px-4 sm:mx-0 sm:px-0 bg-[hsl(var(--background)/0.9)] backdrop-blur-[14px] backdrop-saturate-150"
+            data-testid="me-sections"
           >
             <div
               role="tablist"
               aria-label="Your profile"
-              className="flex sm:grid sm:grid-cols-5 gap-1 p-1 rounded-2xl border overflow-x-auto no-scrollbar"
-              style={{ background: "hsl(var(--muted))", borderColor: "hsl(var(--foreground) / 0.08)" }}
+              className="flex sm:grid sm:grid-cols-5 gap-1 p-1 rounded-2xl border border-foreground/[0.08] bg-muted overflow-x-auto no-scrollbar"
             >
               {SECTIONS.map(({ id, label, icon: Icon }) => {
                 const active = section === id;
@@ -150,12 +148,9 @@ const Profile = () => {
                     role="tab"
                     aria-selected={active}
                     onClick={() => go(id)}
-                    className="flex shrink-0 items-center justify-center gap-2 min-h-11 px-4 rounded-xl text-sm font-semibold whitespace-nowrap transition-all"
-                    style={{
-                      background: active ? "hsl(var(--card))" : "transparent",
-                      color: active ? "hsl(var(--foreground))" : "hsl(var(--muted-foreground))",
-                      boxShadow: active ? "var(--shadow-sm)" : "none",
-                    }}
+                    className={`flex shrink-0 items-center justify-center gap-2 min-h-11 px-4 sm:px-2 rounded-xl text-sm font-semibold whitespace-nowrap transition-all ${
+                      active ? "bg-card text-foreground shadow-[var(--shadow-sm)]" : "text-muted-foreground hover:text-foreground"
+                    }`}
                   >
                     <Icon className={`h-4 w-4 shrink-0 ${active ? "text-primary" : ""}`} />
                     {label}
@@ -184,6 +179,7 @@ const Profile = () => {
                   }}
                 />
                 <MyConvoys userId={user!.id} />
+                <MyStories />
                 <ExplorerPassport trips={trips} />
                 <ContributorCredit userId={user!.id} own />
               </>

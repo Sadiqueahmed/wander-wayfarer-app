@@ -263,12 +263,12 @@ const TripCard = ({ trip, variant, userId, onUpdate }: TripCardProps) => {
   return (
     <Card>
       <CardHeader className="pb-3">
-        <div className="flex justify-between items-start">
-          <div>
-            <CardTitle className="text-lg">{trip.title}</CardTitle>
-            {trip.description && <CardDescription>{trip.description}</CardDescription>}
+        <div className="flex justify-between items-start gap-3">
+          <div className="min-w-0">
+            <CardTitle className="text-lg [overflow-wrap:anywhere]">{trip.title}</CardTitle>
+            {trip.description && <CardDescription className="line-clamp-2">{trip.description}</CardDescription>}
           </div>
-          <Badge variant="outline" className={STATUS_BADGE[trip.status || "draft"] || STATUS_BADGE.draft}>
+          <Badge variant="outline" className={"shrink-0 " + (STATUS_BADGE[trip.status || "draft"] || STATUS_BADGE.draft)}>
             {trip.status || "draft"}
           </Badge>
         </div>
@@ -276,8 +276,8 @@ const TripCard = ({ trip, variant, userId, onUpdate }: TripCardProps) => {
 
       <CardContent className="space-y-3">
         {/* Route & dates */}
-        <div className="grid grid-cols-2 gap-4 text-sm">
-          <div className="flex items-center text-muted-foreground">
+        <div className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2 sm:gap-4">
+          <div className="flex min-w-0 items-center text-muted-foreground">
             <MapPin className="h-4 w-4 mr-2 flex-shrink-0" />
             <span className="truncate">{trip.start_location} → {trip.end_location}</span>
           </div>

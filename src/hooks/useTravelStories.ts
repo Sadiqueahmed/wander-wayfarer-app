@@ -157,6 +157,26 @@ export function useConvoyStories(eventId: string | undefined) {
   });
 }
 
+/** Someone's published stories, newest first (their public profile). */
+export function useUserStories(authorId: string | undefined) {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["stories", "by", authorId, user?.id],
+    enabled: !!authorId,
+    queryFn: async (): Promise<Story[]> => {
+      const { data, error } = await supabase
+        .from("guides")
+        .select("*")
+        .eq("author_id", authorId!)
+        .eq("is_published", true)
+        .order("created_at", { ascending: false })
+        .limit(6);
+      if (error) throw error;
+      return withAuthors(data ?? [], user?.id);
+    },
+  });
+}
+
 /** My stories, drafts included, newest first. */
 export function useMyStories() {
   const { user } = useAuth();

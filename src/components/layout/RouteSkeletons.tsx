@@ -65,7 +65,7 @@ export function DetailSkeleton() {
 /** A person's page: avatar, name, tabs and a few cards. */
 export function ProfileSkeleton() {
   return (
-    <div className="container mx-auto max-w-5xl space-y-6 px-4 pt-28 sm:px-6 lg:px-8" aria-busy="true" aria-label="Loading profile">
+    <div className="container mx-auto max-w-5xl space-y-6 px-4 pt-20 sm:px-6 lg:pt-24 lg:px-8" aria-busy="true" aria-label="Loading profile">
       <div className="flex items-center gap-4">
         <Skeleton className="h-20 w-20 shrink-0 rounded-full" />
         <div className="flex-1 space-y-2.5">
