@@ -637,6 +637,25 @@
     - Road: move Overpass (fuel, ATMs, help points) behind a cached edge function before launch (P7.4).
     - Live updates: find out why the first realtime connect errors (noted under P5.8).
     - Tidy: drop the unused `border_checkpoints` table (P4.3); the unused `?festival=` branch in `useTripPrefill` (P3.6).
+- [ ] **More rider festivals, in 3 batches** (the owner's festival list, discussed 2026-11-19; build one batch at a time, on "go festivals batch N").
+  - **The test:** a festival gets a row when riders can plan a ride and convoy to it. That means: a place to ride to; visitors welcome (a public show, music or a fair); a date we can source; a riding season and road worth it; no ethical problem. 75 entries with unsourced dates would break the "how sure the dates are" promise.
+  - **Add (10):**
+    - **Batch 1, before Hornbill week if we can:** Raas Mahotsav (Majuli, Aghun full moon, late Nov; may slip to 2027), Dambuk Orange Festival (Lower Dibang Valley, Dec), Dehing Patkai Festival (Lekhapani, Jan), Sekrenyi (Kohima/Khonoma, late Feb, public celebrations only). Ship with Dong Sunrise as one "east Arunachal winter loop".
+    - **Batch 2:** Sangken (Namsai, mid-Apr), Shirui Lily Festival (Ukhrul, May, with a Manipur safety note), Behdienkhlam (Jowai, July, with a monsoon caveat).
+    - **Batch 3:** Ziro Festival of Music (late Sep; ticketed and private, so a "Ridgeloom isn't the organiser" note like NERM), Tawang Festival (Oct), Wangala 100 Drums (Asanang, Nov 2027; the 2026 edition has passed).
+  - **Hold:** Torgya (its dates still disagree), Jonbeel Mela (add if a beta rider asks).
+  - **Skip:**
+    - Statewide or household festivals (Magh/Kati Bihu, Christmas, Sankranti fairs, Cheiraoba, Ningol Chakkouba, Yaoshang): nowhere to ride to.
+    - Village agricultural and clan festivals (Tuluni, Si-Donyi, Reh, Pawl Kut, Lai Haraoba and the like): they belong on `/cultures` as text.
+    - Monastery rites (Gutor, Kagyed, Pang Lhabsol, Saga Dawa).
+    - State-tourism one-offs with unreliable dates (Tura/Baghmara Winter, Ranikor, Me-Gong, Autumn Festival, Majuli Music, Dwijing, Neermahal Boat, Ashokastami).
+    - Kapamodzü/Khezhakeno: at most a "while you're at Hornbill" mention.
+    - Nongkrem: sacred; maybe later with a Khasi reviewer.
+    - Jatinga: ethics (birds are killed at the lights).
+  - **Rules:**
+    - The list came from mappingmemories.in, a tour operator. Use it as a checklist only, never copy it. Source every date from tourism departments, organisers or news, and keep the confirmed/usual/expected labels honest.
+    - Same pipeline as the last five festivals: a review sheet (dates, sources, Commons photos), owner approval, one `INSERT … ON CONFLICT DO NOTHING` migration applied after deploy, the bundled seed (`src/data/northeastEvents.ts`, `src/data/festivalPhotos.ts`) and `festivalSeed.test.ts`.
+    - This runs beside the beta, not ahead of it.
 - [ ] **→ M1 Honest Beta:** invite 20–50 real riders and hosts and collect feedback.
   - **Order to get there (decided 2026-11-17):**
     1. Merge the open PRs (#90–#97).
