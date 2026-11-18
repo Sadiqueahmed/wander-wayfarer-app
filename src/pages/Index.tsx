@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/useAuth";
 import { useActiveTrip, useFirstName } from "@/hooks/useHome";
 import HomeHero from "@/components/home/HomeHero";
+import { NermSlot } from "@/components/nerm/NermBanner";
 import TripTemplates from "@/components/home/TripTemplates";
 import FeaturedPlaces from "@/components/home/FeaturedPlaces";
 import ForYouRow from "@/components/home/ForYouRow";
@@ -59,6 +60,7 @@ const SignedInHome = ({ user }: { user: User }) => {
           </nav>
         </div>
 
+        <NermSlot className="mb-6 sm:mb-8" />
         <div className="grid grid-cols-1 gap-6 sm:gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <div className="space-y-6 sm:space-y-8">
             <ActiveTripPanel trip={trip} isLoading={tripLoading} />
@@ -133,6 +135,7 @@ const AppGuestIntro = () => (
 const GuestHome = () => (
   <>
     {isNative() ? <AppGuestIntro /> : <HomeHero />}
+    <NermSlot className="mx-auto w-full max-w-6xl px-4 pt-6 sm:px-6 sm:pt-10" />
     <TripTemplates />
     {/* "Good in {Month}" when enough places are in season; the featured places otherwise. */}
     <ForYouRow tone="muted" fallback={<FeaturedPlaces />} />

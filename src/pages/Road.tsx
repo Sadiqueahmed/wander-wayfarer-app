@@ -9,6 +9,7 @@
  * Fuel, cash and signal (P7.4): the nearest fuel and ATMs, and carrier coverage.
  * Ride Mode (P7.5) is linked from the top: /road/ride.
  */
+import { NermSlot } from "@/components/nerm/NermBanner";
 import { lazy, Suspense } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, CloudOff, FileCheck, Gauge, ShieldAlert } from "lucide-react";
@@ -62,6 +63,7 @@ const Road = () => (
     <Header />
     {/* ride-size: 48 px controls on phones, used on a moving bike (docs/sizing.md) */}
     <div className="ride-size pt-16 lg:pt-[4.5rem]">
+      <NermSlot compact className="mx-auto w-full max-w-6xl px-4 pt-4 sm:px-6 sm:pt-6" />
       <PageHeader
         eyebrow="On the road"
         title="Ride safe in the Northeast"

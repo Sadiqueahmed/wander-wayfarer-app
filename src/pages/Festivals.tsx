@@ -12,6 +12,7 @@ import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
 import { EmptyState, FilterBar, PageHeader, type FilterOption } from "@/components/design";
 import { FestivalRow } from "@/components/home/Festivals";
+import { NermSlot } from "@/components/nerm/NermBanner";
 import { useNortheastEvents } from "@/hooks/useNortheastEvents";
 import { activeEvents, eventLifecycle } from "@/lib/events/lifecycle";
 import { DATE_STATUS_LABEL, groupByMonth } from "@/lib/events/calendar";
@@ -68,6 +69,7 @@ const Festivals = () => {
         </PageHeader>
 
         <div className="mx-auto w-full max-w-6xl space-y-10 px-4 pb-16 sm:px-6">
+          <NermSlot compact />
           {months.length > 1 && (
             <nav aria-label="Jump to month" className="scroll-x no-scrollbar -mx-4 flex gap-2 px-4 sm:mx-0 sm:flex-wrap sm:px-0">
               {months.map((m) => (

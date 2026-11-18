@@ -9,9 +9,11 @@ describe("bundled festival calendar", () => {
     for (const s of NE_STATES) expect(SEED_EVENTS.some((e) => e.state === s.value), s.value).toBe(true);
   });
 
-  it("shows every bundled photo, each with a credit, and a row photo for every festival", () => {
+  it("shows every bundled photo, each with a credit, and a row photo for every festival (not riders' meets)", () => {
     for (const e of SEED_EVENTS) {
       const photos = FESTIVAL_PHOTOS[e.slug];
+      // Riders' meets (NERM) have no free photos; their page is typographic.
+      if (e.kind === "riders_meet" && !photos) continue;
       expect(photos, e.slug).toBeDefined();
       const raw = [...(photos.gallery as unknown[]), ...(photos.crafts as unknown[])];
       // festivalImages drops anything without a readable credit, so equal counts mean all are credited.

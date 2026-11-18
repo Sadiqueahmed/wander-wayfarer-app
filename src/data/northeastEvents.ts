@@ -13,9 +13,34 @@
 import type { NortheastEvent } from "@/types/event";
 import { FESTIVAL_PHOTOS } from "@/data/festivalPhotos";
 
-type Seed = Omit<NortheastEvent, "id" | "created_at" | "updated_at" | "is_published" | "gallery" | "crafts">;
+type Seed = Omit<NortheastEvent, "id" | "created_at" | "updated_at" | "is_published" | "gallery" | "crafts" | "kind"> & { kind?: string };
 
 const SEED: Seed[] = [
+  // NERM: a riders' meet (kind riders_meet), not a festival. Facts: nerm.online.
+  {
+    slug: "nerm-2026",
+    name: "North East Riders Meet",
+    edition_year: 2026,
+    start_date: "2026-11-20",
+    end_date: "2026-11-22",
+    date_status: "confirmed",
+    source_url: "https://www.nerm.online/About",
+    state: "Sikkim",
+    venue: "Lingkhim Tar, Namchi",
+    plan_destination: "Namchi, Sikkim",
+    latitude: 27.1662,
+    longitude: 88.3639,
+    match_radius_km: 30,
+    community: null,
+    summary:
+      "The 16th North East Riders Meet: riders and clubs from all eight states for three days of rideouts, live music and brotherhood, hosted by Open Road Wanderers MC.",
+    travel_notes:
+      "Registration for 2026 is closed. Solo riders need a NEAR club's approval, and the organisers ask for valid riding documents; insurance is your own. Indian riders need no permit for Namchi; foreign nationals need a Restricted Area Permit for Sikkim.",
+    ticket_url: "https://nerm.online/",
+    image_url: null,
+    image_credit: null,
+    kind: "riders_meet",
+  },
   {
     slug: "hornbill-festival-2026",
     name: "Hornbill Festival",
@@ -409,6 +434,7 @@ export const SEED_EVENTS: NortheastEvent[] = SEED.map((e) => {
     image_credit: lead?.credit ?? e.image_credit,
     gallery: photos?.gallery ?? [],
     crafts: photos?.crafts ?? [],
+    kind: e.kind ?? "festival",
     id: `seed-${e.slug}`,
     is_published: true,
     created_at: SEED_TIMESTAMP,

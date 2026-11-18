@@ -26,7 +26,7 @@ export const FestivalRow = ({ festival: e, className }: FestivalRowProps) => {
   const convoys = useFestivalConvoyCount(e.id);
   const month = start.toLocaleDateString("en-IN", { month: "short", timeZone: "UTC" });
   return (
-    <article className={cn("relative flex min-w-0 gap-3 rounded-2xl border border-border bg-card p-3 focus-within:ring-2 focus-within:ring-ring sm:gap-4 sm:p-4", className)}>
+    <article className={cn("relative flex min-w-0 gap-3 rounded-2xl border bg-card p-3 focus-within:ring-2 focus-within:ring-ring sm:gap-4 sm:p-4", e.kind === "riders_meet" ? "border-brand" : "border-border", className)}>
       {photo ? (
         <div className="relative h-24 w-20 shrink-0 overflow-hidden rounded-xl bg-muted sm:h-28 sm:w-24">
           <img src={photo.src} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
@@ -54,7 +54,12 @@ export const FestivalRow = ({ festival: e, className }: FestivalRowProps) => {
         </div>
       )}
       <div className="min-w-0 flex-1">
-        <p className={cn("text-xs font-semibold", live ? "text-primary" : "text-muted-foreground")}>{festivalWhen(e)}</p>
+        <p className={cn("flex flex-wrap items-center gap-2 text-xs font-semibold", live ? "text-primary" : "text-muted-foreground")}>
+          {e.kind === "riders_meet" && (
+            <span className="rounded-full bg-espresso px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-400">Riders' meet</span>
+          )}
+          {festivalWhen(e)}
+        </p>
         <h3 className="font-display text-lg leading-snug text-foreground">
           {/* The whole card opens the festival; "Plan a trip around this" sits above it. */}
           <Link to={festivalPath(e)} className="underline-offset-4 after:absolute after:inset-0 hover:underline focus-visible:outline-none">
