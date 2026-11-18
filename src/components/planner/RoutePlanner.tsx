@@ -19,6 +19,7 @@ import {
 import { locateErrorMessage, locateOrWhy } from '@/lib/planner/locate';
 import MapPickerModal from './MapPickerModal';
 import PlacesAutocomplete from './PlacesAutocomplete';
+import { ForYouPicks } from '@/components/home/ForYouRow';
 import { isValidCoordinate, isMapboxConfigured } from '@/config/mapbox';
 import { searchPlaces } from '@/lib/mapbox/geocoding';
 import { getRouteOptions } from '@/lib/mapbox/directions';
@@ -529,6 +530,14 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
             <p className="text-sm text-muted-foreground mb-4">
               Start by adding your starting and ending locations using the search fields below, or click "Pick" to select locations on a map.
             </p>
+            {/* Same as choosing the place in the destination box. */}
+            <ForYouPicks
+              onPick={({ name, lat, lng }) =>
+                setWaypoints(prev => prev.map(wp =>
+                  wp.type === 'end' ? { ...wp, name, address: name, lat, lng, placeId: undefined } : wp
+                ))
+              }
+            />
           </CardContent>
         </Card>
       )}
