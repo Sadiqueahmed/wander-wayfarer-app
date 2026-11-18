@@ -5,6 +5,21 @@
 import type { DateStatus, NortheastEvent } from "@/types/event";
 import { MONTH_NAMES } from "@/lib/places";
 import { planLink } from "@/lib/planner/prefill";
+import { creditAt, type PhotoCreditInfo } from "@/data/placePhotos";
+
+/**
+ * A festival's photo with its credit, or null. A photo without a readable
+ * credit is not shown: CC photos need their attribution, and the database
+ * refuses a photo without one (20261208120000_festival_photo_credit.sql).
+ */
+export function festivalPhoto(
+  e: Pick<NortheastEvent, "name" | "image_url" | "image_credit">,
+): { src: string; alt: string; credit: PhotoCreditInfo } | null {
+  const src = e.image_url?.trim();
+  const credit = creditAt([e.image_credit], 0);
+  if (!src || !credit) return null;
+  return { src, alt: e.name, credit };
+}
 
 export const festivalPath = (e: Pick<NortheastEvent, "slug">) => `/festivals/${e.slug}`;
 

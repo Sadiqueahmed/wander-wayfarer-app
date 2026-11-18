@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { convoyCountLabel } from "@/lib/community/convoys";
+import { convoyCountLabel, convoyCountsByFestival } from "@/lib/community/convoys";
 import { EMPTY_EVENT, EVENT_TYPES, clubErrorMessage, eventDraftError, eventDraftToRow, eventToDraft, eventTypeLabel, toLocalInput } from "@/lib/community/clubs";
 
 const now = new Date("2026-11-20T10:00:00+05:30");
@@ -163,5 +163,14 @@ describe("convoy ride day (step 3)", () => {
 
   it("files the convoy-live notice under events", () => {
     expect(notificationKind("convoy-live")).toBe("event");
+  });
+});
+
+describe("convoyCountsByFestival", () => {
+  it("counts convoys per festival and skips ones without a festival", () => {
+    const counts = convoyCountsByFestival([{ festival_id: "h" }, { festival_id: "h" }, { festival_id: "s" }, { festival_id: null }, {}]);
+    expect(counts.get("h")).toBe(2);
+    expect(counts.get("s")).toBe(1);
+    expect(counts.size).toBe(2);
   });
 });

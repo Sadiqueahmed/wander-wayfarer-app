@@ -4,12 +4,13 @@
  * edits and answers one (20261202120000_festival_convoys.sql); a private
  * club's convoys only come back for its members.
  */
+import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { ROUTE_KEEP, ROUTE_NONE, clubErrorMessage, isEventOver, type EventDraft, type RsvpStatus } from "@/lib/community/clubs";
 import type { ClubEvent } from "@/hooks/useClub";
-import { readConvoyLive, ridePhotos, type ConvoyLive } from "@/lib/community/convoys";
+import { convoyCountsByFestival, readConvoyLive, ridePhotos, type ConvoyLive } from "@/lib/community/convoys";
 import { uploadPostImages } from "@/hooks/useCommunityPosts";
 import { track } from "@/lib/telemetry/analytics";
 
@@ -141,6 +142,17 @@ export async function saveConvoyExtras(eventId: string, x: ConvoyExtras) {
     const { error } = await links().insert({ event_id: eventId, whatsapp_url: url });
     if (error) throw new Error(clubErrorMessage(error, "The convoy is saved, but the group link couldn't be saved."));
   }
+}
+
+/**
+ * How many convoys are riding to this festival right now (not finished yet),
+ * for "N convoys riding" on festival rows. Every row shares the one
+ * upcoming-convoys query, so a calendar page makes a single request.
+ */
+export function useFestivalConvoyCount(festivalId: string): number {
+  const { data } = useUpcomingConvoys();
+  const counts = useMemo(() => convoyCountsByFestival(data ?? []), [data]);
+  return isRealFestivalId(festivalId) ? (counts.get(festivalId) ?? 0) : 0;
 }
 
 /** Convoys that haven't finished yet, soonest first, for Community → Rides & Trips. */
