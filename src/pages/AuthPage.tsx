@@ -173,7 +173,7 @@ const AuthPage = () => {
       if (error) {
         toast({
           variant: "destructive",
-          title: "Sign-up failed",
+          title: "Couldn't create your account",
           description: error.message || "Could not create account. Please try again.",
         });
         return;
@@ -208,7 +208,7 @@ const AuthPage = () => {
     } catch (error: any) {
       toast({
         variant: "destructive",
-        title: "Sign-up failed",
+        title: "Couldn't create your account",
         description: error.message || "Could not create account. Please try again.",
       });
     } finally {
@@ -329,7 +329,7 @@ const AuthPage = () => {
                   <Tabs value={tab} onValueChange={(v) => setTab(v as "login" | "signup")} className="w-full">
                     <TabsList className="grid w-full grid-cols-2 mb-6 h-11 rounded-xl bg-muted/50 p-1">
                       <TabsTrigger value="login" className="rounded-lg data-[state=active]:shadow-md data-[state=active]:bg-background font-medium transition-all">Sign in</TabsTrigger>
-                      <TabsTrigger value="signup" className="rounded-lg data-[state=active]:shadow-md data-[state=active]:bg-background font-medium transition-all">Sign up</TabsTrigger>
+                      <TabsTrigger value="signup" className="rounded-lg data-[state=active]:shadow-md data-[state=active]:bg-background font-medium transition-all">Create account</TabsTrigger>
                     </TabsList>
 
                     <TabsContent value="login" className="space-y-4">

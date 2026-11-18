@@ -1,6 +1,6 @@
 import { test, expect, toast } from "./fixtures";
 
-test.describe("Sign up", () => {
+test.describe("Create account", () => {
   test("creates an account and asks the rider to confirm their email", async ({ page, api }) => {
     api.auth("POST", "signup", ({ body }) => ({
       // Email confirmation is on: Supabase returns the user with no session.
@@ -16,7 +16,7 @@ test.describe("Sign up", () => {
     api.rest("POST", "profiles", () => ({ status: 201, json: [] }));
 
     await page.goto("/auth");
-    await page.getByRole("tab", { name: "Sign up" }).click();
+    await page.getByRole("tab", { name: "Create account" }).click();
     await page.getByLabel("Your name").fill("Asha Rider");
     await page.getByLabel("Email").fill("asha@example.com");
     await page.getByLabel("Password", { exact: true }).fill("Ridge-loom9");
@@ -34,7 +34,7 @@ test.describe("Sign up", () => {
 
   test("refuses a weak password before anything is sent", async ({ page, api }) => {
     await page.goto("/auth");
-    await page.getByRole("tab", { name: "Sign up" }).click();
+    await page.getByRole("tab", { name: "Create account" }).click();
     await page.getByLabel("Your name").fill("Asha Rider");
     await page.getByLabel("Email").fill("asha@example.com");
     await page.getByLabel("Password", { exact: true }).fill("short");
