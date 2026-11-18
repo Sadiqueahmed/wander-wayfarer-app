@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import FabLabel from '@/components/FabLabel';
 import { useLocation, useNavigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import { Button } from '@/components/ui/button';
@@ -126,10 +127,10 @@ const AssistantWidget: React.FC = () => {
         <button
           onClick={() => setOpen(true)}
           aria-label="Open the Ridgeloom guide"
-          className="fixed fab-offset right-4 md:right-6 z-40 flex items-center gap-2 rounded-full bg-primary text-primary-foreground shadow-lg pl-2 pr-4 py-2 hover:opacity-90 transition-opacity tap-target"
+          className="group fixed fab-offset right-4 md:right-6 z-40 flex items-center rounded-full bg-primary text-primary-foreground shadow-lg p-2 hover:opacity-90 transition-opacity tap-target"
         >
-          <img src={guideMark} alt="" width={512} height={512} loading="lazy" className="h-8 w-8 rounded-full bg-background/90 p-0.5" />
-          <span className="text-sm font-medium hidden sm:inline">Ask the guide</span>
+          <img src={guideMark} alt="" width={512} height={512} loading="lazy" className="h-8 w-8 shrink-0 rounded-full bg-background/90 p-0.5" />
+          <FabLabel className="pl-2 pr-2">Ask the guide</FabLabel>
         </button>
       )}
 
