@@ -208,6 +208,8 @@ wander-wayfarer-app/
 | **Deno** | Edge Functions runtime | Latest |
 | **Bun** | Fast package manager | Latest |
 
+Every outside service (Supabase, Netlify, Gemini, Mapbox, Firebase, Cloudflare R2, Sentry and more), its keys and what breaks without it: **[docs/SERVICES.md](docs/SERVICES.md)**.
+
 ---
 
 ## ✨ Features
