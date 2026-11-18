@@ -28,6 +28,7 @@ import { FestivalRow } from "@/components/home/Festivals";
 import FestivalConvoys from "@/components/community/FestivalConvoys";
 import FestivalRideStories from "@/components/community/FestivalRideStories";
 import { FestivalCrafts, FestivalGallery } from "@/components/festival/FestivalPhotos";
+import NermPage from "@/components/nerm/NermPage";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { creditAt, realImages } from "@/data/placePhotos";
@@ -97,7 +98,7 @@ const Festival = () => {
       </div>
     );
   } else {
-    content = <FestivalView festival={festival} events={events} />;
+    content = festival.kind === "riders_meet" ? <NermPage festival={festival} /> : <FestivalView festival={festival} events={events} />;
   }
 
   return (

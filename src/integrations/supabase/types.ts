@@ -1712,6 +1712,7 @@ export type Database = {
           image_credit: Json | null
           image_url: string | null
           is_published: boolean
+          kind: string
           latitude: number | null
           longitude: number | null
           match_radius_km: number
@@ -1739,6 +1740,7 @@ export type Database = {
           image_credit?: Json | null
           image_url?: string | null
           is_published?: boolean
+          kind?: string
           latitude?: number | null
           longitude?: number | null
           match_radius_km?: number
@@ -1766,6 +1768,7 @@ export type Database = {
           image_credit?: Json | null
           image_url?: string | null
           is_published?: boolean
+          kind?: string
           latitude?: number | null
           longitude?: number | null
           match_radius_km?: number

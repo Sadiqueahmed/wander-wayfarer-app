@@ -9,6 +9,7 @@
  * column on desktop, inside Rides on phones; it opens the full view in a sheet.
  * Old links: `?tab=match` opens Rides with that sheet open, `?tab=stories` goes to /stories.
  */
+import { NermSlot } from "@/components/nerm/NermBanner";
 import { useRef, useState, type KeyboardEvent, type MutableRefObject } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -202,7 +203,10 @@ const Community = () => {
               </nav>
               <YourClubsCard />
             </aside>
-            {panel}
+            <div className="min-w-0 space-y-5">
+              <NermSlot compact />
+              {panel}
+            </div>
             <aside aria-label="Riding soon, riders on your route and festivals" className="space-y-5">
               <RidingSoonSide />
               <RidersOnRouteCard autoOpen={toMatch} />
@@ -212,6 +216,7 @@ const Community = () => {
         ) : (
           <div className="mx-auto w-full max-w-3xl px-4 pb-16 sm:px-6">
             <div className="pb-2 pt-5 sm:pt-8">{title}</div>
+            <NermSlot compact className="mb-4" />
             <div className="sticky top-16 z-20 -mx-4 mb-5 border-b border-border bg-background/95 px-4 backdrop-blur sm:-mx-6 sm:px-6">
               {tabs}
             </div>

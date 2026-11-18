@@ -51,6 +51,7 @@ const Cultures = lazy(() => import("./pages/Cultures"));
 const CulturePage = lazy(() => import("./pages/CulturePage"));
 const Festivals = lazy(() => import("./pages/Festivals"));
 const Festival = lazy(() => import("./pages/Festival"));
+const NermRedirect = lazy(() => import("./pages/NermRedirect"));
 const Convoy = lazy(() => import("./pages/Convoy"));
 const StateGuide = lazy(() => import("./pages/StateGuide"));
 const Stories = lazy(() => import("./pages/Stories"));
@@ -170,6 +171,7 @@ const App = () => {
               <Route path="/cultures/:slug" element={<CulturePage />} />
               <Route path="/festivals" element={<Festivals />} />
               <Route path="/festivals/:slug" element={<Festival />} />
+              <Route path="/nerm" element={<NermRedirect />} />
               <Route path="/convoys/:id" element={<Convoy />} />
               <Route path="/stories" element={<Stories />} />
               <Route path="/stories/write" element={<ProtectedRoute><WriteStory /></ProtectedRoute>} />
