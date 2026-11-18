@@ -166,7 +166,8 @@ function MatchCard({ m, myMode }: { m: Match; myMode?: string }) {
   );
 }
 
-const ExplorerMatch = () => {
+/** `bare`: no title or intro, for the "Riders on your route" sheet, which has its own. */
+const ExplorerMatch = ({ bare = false }: { bare?: boolean }) => {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -182,7 +183,7 @@ const ExplorerMatch = () => {
 
   const signIn = () => navigate(`/auth?redirect=${encodeURIComponent(location.pathname + location.search)}`);
 
-  const intro = (
+  const intro = bare ? null : (
     <div className="space-y-1">
       <h2 className="font-display text-2xl text-foreground">Find people heading your way</h2>
       <p className="max-w-2xl text-sm text-muted-foreground">
