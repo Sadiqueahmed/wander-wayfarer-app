@@ -361,12 +361,13 @@
     - The real guard under Deno, against a fake database and Sentry: with a cap of 5, calls 1–5 pass and 6–7 get 429 `global_cap`. Exactly one warning at 4 and one at 5. A cap of 0 refuses without counting, and SOS isn't counted.
     - The Usage tab in a browser at 384 and 1280 px, with mocked data: no errors, no sideways scroll.
   - **Not checked:** against the live database (the migration needs applying before the functions deploy), or a real Sentry email.
-- [ ] **Website finishing pass (before M1).** Added 2026-11-17: the owner wants the website finished first, so riders can really use it. This is the fixed list, so "finish the website" has an end. Pick one item at a time.
+- [x] **Website finishing pass (before M1).** Added 2026-11-17: the owner wants the website finished first, so riders can really use it. This is the fixed list, so "finish the website" has an end. Pick one item at a time.
+  - **Closed 2026-11-18** (the owner's call): Profile, Stories, festivals and NERM are done. Community, Permits and "Anything else" were never filled in; the beta testers will tell us what they need. The follow-ups below go to beta fixes.
   - **The owner's own list** (fill in after walking the website). Each one becomes a task here:
     - Community: …
     - Profile (`/me`): polish it and fix overlapping layouts (2026-11-18). Done, see below.
     - Stories: they look like a demo; make them real (2026-11-18). Done, see below.
-    - Festivals / cultures / tribes: better visuals (2026-11-18). Discussed only, nothing built yet. My advice: photos and more festivals first (all 11 have no photo; Mizoram, Sikkim and Tripura have none), with "N convoys riding" on the card; for tribes, a short sourced directory of many communities plus slow full pages with a community reviewer, with no costume portraits.
+    - Festivals / cultures / tribes: better visuals (2026-11-18). Festivals done (photos, galleries, five new festivals, below); the tribe directory waits until after the beta. My advice: photos and more festivals first (all 11 have no photo; Mizoram, Sikkim and Tripura have none), with "N convoys riding" on the card; for tribes, a short sourced directory of many communities plus slow full pages with a community reviewer, with no costume portraits.
     - Permits: …
     - Anything else: …
   - [x] **Five new festivals: Sikkim, Mizoram, Tripura, and Losar in Tawang** (owner approved the review sheet, 2026-11-18). Done 2026-11-18.
@@ -642,7 +643,8 @@
     2. Seed the real stays (P5.7).
     3. Finish Google sign-in (#59, the owner's console steps).
     4. ~~Spend caps and usage alerts on Mapbox, the AI itinerary and Supabase, so growth can't bring a surprise bill.~~ Done in code 2026-11-17; the owner's provider steps are in `docs/spend-caps.md`.
-    5. **The website finishing pass** (above, added 2026-11-17): most of it done, not all; the beta finds the rest.
+    5. ~~**The website finishing pass**~~ Closed 2026-11-18; the beta finds the rest.
+    - **The playbook:** `docs/BETA.md` (2026-11-18): the owner's to-dos before inviting, the two doors (web now, Play closed test), who to invite (NERM, 20–22 Nov, first), the invite messages, the daily and weekly feedback routine, and when M1 is over.
     6. The closed beta itself, on the web and on the Play closed testing track (invite-only, no public launch). The Play track gets the current app; its own app-style screens (P11.8) come before M3, not before the beta.
     7. Fix what the beta riders and hosts tell us.
     8. M2 Public Launch, then Phase 9 only once its success numbers are met.
