@@ -25,6 +25,8 @@ const festival = <T extends Record<string, unknown>>(over: T) => ({
   ticket_url: null,
   image_url: null as string | null,
   image_credit: null as typeof CREDIT | null,
+  gallery: [] as { src: string; caption: string; credit: typeof CREDIT }[],
+  crafts: [] as { src: string; caption: string; credit: typeof CREDIT }[],
   is_published: true,
   created_at: "2026-01-01T00:00:00Z",
   updated_at: "2026-01-01T00:00:00Z",
@@ -99,8 +101,48 @@ test.describe("Festival photos", () => {
 
   test("the festival page leads with the photo and its credit", async ({ page }) => {
     await page.goto(`/festivals/${HORNBILL.slug}`);
-    const figure = page.getByRole("figure");
+    const figure = page.getByRole("figure").first();
     await expect(figure.getByRole("img", { name: "Hornbill Festival, Nagaland" })).toBeVisible();
     await expect(figure.getByRole("link", { name: CREDIT.license })).toHaveAttribute("href", CREDIT.licenseUrl);
+  });
+});
+
+test.describe("Festival gallery and crafts", () => {
+  const OTHER = { ...CREDIT, author: "B. Shooter", sourceUrl: "https://commons.wikimedia.org/wiki/File:Night.jpg" };
+  const WITH_GALLERY = {
+    ...HORNBILL,
+    gallery: [
+      { src: "/images/places/kohima.webp", caption: "Warriors in mid-leap", credit: CREDIT },
+      { src: "/images/places/mokokchung.webp", caption: "The night rock show", credit: OTHER },
+      // No credit: never shown.
+      { src: "/images/places/ziro.webp", caption: "Uncredited", credit: null },
+    ],
+    crafts: [{ src: "/images/places/dirang.webp", caption: "Naga shawl", credit: OTHER }],
+  };
+
+  test.beforeEach(({ api }) => {
+    api.rest("GET", "northeast_events", () => [WITH_GALLERY, SANGAI]);
+    api.rest("GET", "community_events", () => []);
+  });
+
+  test("photos say what they show, carry credits, and open full screen", async ({ page }) => {
+    await page.goto(`/festivals/${HORNBILL.slug}`);
+    const gallery = page.getByRole("region", { name: "Photos of Hornbill Festival" });
+    await expect(gallery.getByRole("img", { name: "Warriors in mid-leap, Nagaland" })).toBeVisible();
+    await expect(gallery.getByText("2 photos")).toBeVisible();
+    await expect(gallery.getByText("The night rock show")).toBeVisible();
+    await expect(gallery.getByRole("link", { name: OTHER.author })).toHaveAttribute("href", OTHER.sourceUrl);
+    await expect(gallery.getByText("Uncredited")).toHaveCount(0);
+
+    await gallery.getByRole("button", { name: "View photo: The night rock show" }).click();
+    await expect(page.getByRole("dialog").getByText(`The night rock show · Photo: ${OTHER.author} · ${OTHER.license}`)).toBeVisible();
+  });
+
+  test("the crafts strip shows what to bring home", async ({ page }) => {
+    await page.goto(`/festivals/${HORNBILL.slug}`);
+    const crafts = page.locator("#crafts");
+    await expect(crafts.getByRole("heading", { name: "What to bring home" })).toBeVisible();
+    await expect(crafts.getByText("Naga shawl")).toBeVisible();
+    await expect(crafts.getByRole("link", { name: OTHER.author })).toHaveAttribute("href", OTHER.sourceUrl);
   });
 });

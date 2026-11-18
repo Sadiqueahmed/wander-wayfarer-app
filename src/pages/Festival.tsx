@@ -27,7 +27,7 @@ import { EmptyState, MapPanel, PageHeader, PlaceCard, Section, StatPill } from "
 import { FestivalRow } from "@/components/home/Festivals";
 import FestivalConvoys from "@/components/community/FestivalConvoys";
 import FestivalRideStories from "@/components/community/FestivalRideStories";
-import PhotoCredit from "@/components/PhotoCredit";
+import { FestivalCrafts, FestivalGallery } from "@/components/festival/FestivalPhotos";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { creditAt, realImages } from "@/data/placePhotos";
@@ -39,8 +39,9 @@ import {
   dateStatusLabel,
   festivalDays,
   festivalIcs,
+  festivalCrafts,
+  festivalGallery,
   festivalPath,
-  festivalPhoto,
   nextEditionOf,
   planAroundHref,
 } from "@/lib/events/calendar";
@@ -121,9 +122,11 @@ function FestivalView({ festival: e, events }: { festival: NortheastEvent; event
   const canonical = `${publicOrigin()}${festivalPath(e)}`;
   const base = e.plan_destination.split(",")[0];
   const guide = guideForState(e.state);
-  const photo = festivalPhoto(e);
+  const gallery = festivalGallery(e);
+  const crafts = festivalCrafts(e);
+  const lead = gallery[0];
   // Share cards and search need an absolute URL; our own photos are stored as /images/festivals/….
-  const shareImage = photo ? (photo.src.startsWith("/") ? `${publicOrigin()}${photo.src}` : photo.src) : undefined;
+  const shareImage = lead ? (lead.src.startsWith("/") ? `${publicOrigin()}${lead.src}` : lead.src) : undefined;
 
   const share = async () => {
     try {
@@ -249,20 +252,7 @@ function FestivalView({ festival: e, events }: { festival: NortheastEvent; event
         </div>
       </PageHeader>
 
-      {photo && (
-        <figure className="mx-auto mb-6 w-full max-w-6xl px-4 sm:px-6">
-          <img
-            src={photo.src}
-            alt={`${e.name}, ${e.state}`}
-            className="aspect-[4/3] w-full rounded-2xl bg-muted object-cover sm:aspect-[21/9] lg:max-h-[26rem]"
-            decoding="async"
-            fetchPriority="high"
-          />
-          <figcaption className="mt-1.5">
-            <PhotoCredit photo={photo.credit} />
-          </figcaption>
-        </figure>
-      )}
+      <FestivalGallery images={gallery} name={e.name} state={e.state} />
 
       {(ended || e.date_status === "expected") && (
         <div className="mx-auto mb-6 w-full max-w-6xl px-4 sm:px-6">
@@ -359,6 +349,7 @@ function FestivalView({ festival: e, events }: { festival: NortheastEvent; event
         </aside>
       </div>
 
+      <FestivalCrafts images={crafts} name={e.name} />
       <FestivalConvoys festival={e} ended={ended} />
       <FestivalRideStories festivalName={e.name} />
 

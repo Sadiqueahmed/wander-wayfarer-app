@@ -1707,6 +1707,8 @@ export type Database = {
           edition_year: number
           end_date: string
           id: string
+          crafts: Json
+          gallery: Json
           image_credit: Json | null
           image_url: string | null
           is_published: boolean
@@ -1732,6 +1734,8 @@ export type Database = {
           edition_year: number
           end_date: string
           id?: string
+          crafts?: Json
+          gallery?: Json
           image_credit?: Json | null
           image_url?: string | null
           is_published?: boolean
@@ -1757,6 +1761,8 @@ export type Database = {
           edition_year?: number
           end_date?: string
           id?: string
+          crafts?: Json
+          gallery?: Json
           image_credit?: Json | null
           image_url?: string | null
           is_published?: boolean
