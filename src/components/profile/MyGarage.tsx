@@ -101,14 +101,14 @@ const MyGarage = ({ userId }: MyGarageProps) => {
       {/* KM Stats */}
       <Card className="bg-card border-primary/20">
         <CardContent className="pt-6">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <div className="p-3 rounded-xl bg-primary/20">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-4">
+              <div className="shrink-0 p-3 rounded-xl bg-primary/20">
                 <Gauge className="h-8 w-8 text-primary" />
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Kilometers Logged</p>
-                <p className="text-3xl font-bold text-primary">{garage.km_logged.toLocaleString()} km</p>
+                <p className="text-2xl sm:text-3xl font-bold tabular-nums text-primary">{garage.km_logged.toLocaleString("en-IN")} km</p>
               </div>
             </div>
             <Badge className="bg-primary text-primary-foreground font-bold text-sm px-3 py-1">
@@ -144,13 +144,13 @@ const MyGarage = ({ userId }: MyGarageProps) => {
           ) : (
             <div className="space-y-2">
               {garage.bikes.map((bike, i) => (
-                <div key={i} className="flex items-center justify-between p-3 rounded-lg border bg-muted/30">
-                  <div className="flex items-center gap-3">
-                    <Bike className="h-4 w-4 text-primary" />
-                    <span className="font-medium">{bike.name}</span>
-                    <Badge variant="outline" className="text-xs">{bike.type}</Badge>
+                <div key={i} className="flex items-center justify-between gap-2 p-3 rounded-lg border bg-muted/30">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <Bike className="h-4 w-4 shrink-0 text-primary" />
+                    <span className="truncate font-medium">{bike.name}</span>
+                    <Badge variant="outline" className="shrink-0 text-xs">{bike.type}</Badge>
                   </div>
-                  <Button variant="ghost" size="sm" onClick={() => removeBike(i)}>
+                  <Button variant="ghost" size="sm" className="shrink-0" aria-label={`Remove ${bike.name}`} onClick={() => removeBike(i)}>
                     <Trash2 className="h-3.5 w-3.5 text-destructive" />
                   </Button>
                 </div>

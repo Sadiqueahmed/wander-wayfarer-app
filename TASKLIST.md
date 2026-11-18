@@ -364,11 +364,24 @@
 - [ ] **Website finishing pass (before M1).** Added 2026-11-17: the owner wants the website finished first, so riders can really use it. This is the fixed list, so "finish the website" has an end. Pick one item at a time.
   - **The owner's own list** (fill in after walking the website). Each one becomes a task here:
     - Community: …
-    - Profile (`/me`): …
-    - Stories: …
-    - Cultures / tribes: …
+    - Profile (`/me`): polish it and fix overlapping layouts (2026-11-18). Done, see below.
+    - Stories: they look like a demo; make them real (2026-11-18). Next: unpublish the 15 seeded stub stories (the owner's call: hide, don't delete), then an editorial page (lead story, cards with author faces, text-led cards without a cover, one filter row with debounced search, the cover first on a story).
+    - Festivals / cultures / tribes: better visuals (2026-11-18). Discussed only, nothing built yet. My advice: photos and more festivals first (all 11 have no photo; Mizoram, Sikkim and Tripura have none), with "N convoys riding" on the card; for tribes, a short sourced directory of many communities plus slow full pages with a community reviewer, with no costume portraits.
     - Permits: …
     - Anything else: …
+  - [x] **Profile polish** (the owner's pick, 2026-11-18). Done 2026-11-18.
+    - **/me no longer starts under the fixed header.** The page had 32 px of top room under a 64 px header, so the cover and the phone "Change Banner" button sat behind it. The loading skeleton uses the same spacing, so nothing jumps.
+    - **The section tabs stick just under the header** (`top-14 lg:top-16`), not behind it. In dark mode they had a light band; they now use the page colour.
+    - **Only the avatar reaches into the cover.** The name and bio always sit below it, so a long name or a bio never lands on the photo. Names use the serif display font and break anywhere, so a long one wraps instead of overflowing.
+    - **Your email is no longer shown as your location.** With no location, nothing shows.
+    - **Stats** are 4 `StatPill`s, two by two on phones, with distinct icons; the labels fit at 320 px.
+    - **The camera button** sits at the avatar's edge instead of over the moment ring's tap area.
+    - **One cover and one default face on both profile pages.** The same warm brand gradient on `/me` and `/user/:id` (`profileCover.ts`). The default face is the brand amber everywhere (`defaultAvatar.ts` used `background=random`).
+    - **/user/:id:** the banner starts below the header, so the nav never sits on the photo. The stats row wraps. A long name or bio wraps.
+    - **Stories on profiles:** `/me` → Trips has "Your stories", published and drafts; drafts open in the editor. `/user/:id` shows "Stories by <name>" (up to 6, via `useUserStories`) when they've written any.
+    - Garage and trip-card rows truncate long bike names and trip titles; the trip card's dates stack on phones.
+    - Tests: `e2e/profile.spec.ts`, 2 flows × phone/desktop. It checks: the cover below the header, the name below the cover, no email, the tabs below the header after scrolling, your stories with draft links, and their stories on their page. All 658 unit tests and 88 e2e runs pass. Checked at 320 and 1280 px, light and dark: no sideways scroll.
+    - App: built and synced; not reinstalled on the phone yet because it wasn't connected.
   - [x] **Faces on "N going"** (the owner's pick, 2026-11-18, from comparing `/community` with the mockup). Done 2026-11-18. The Riding soon convoy card (right column on desktop, the strip on phones) shows up to 3 going riders' faces before "N going", you first, like the mockup. The convoy list query now brings each RSVP's name and picture (the same embed the convoy page uses). Interested riders aren't shown. The compact "Also riding" rows stay text-only. Tests: `goingFaces` unit tests; the Community home e2e checks the faces on phone and desktop. Checked at 384 and 1280 px, light and dark, with real data: no sideways scroll. The missing "Riders on your route" card was only because PR #112 isn't merged yet.
   - [x] **Moment rings** (the owner's pick, 2026-11-18). Done 2026-11-18. When someone has a live 24-hour moment, their face gets a ring everywhere it shows, Instagram-style.
     - **The ring:** the brand gradient with a soft glow while there's something you haven't watched, and a thin grey ring once you have. It doesn't pulse: the breathing dot on fresh road updates stays the one thing that means "live right now". A ringed face is a button that plays the moments, oldest first, starting at the first one you haven't watched.

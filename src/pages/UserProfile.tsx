@@ -23,6 +23,9 @@ import ModerationMenu from "@/components/moderation/ModerationMenu";
 import ContributorCredit from "@/components/profile/ContributorCredit";
 import { useBlockUser, useIsBlocked } from "@/hooks/useModeration";
 import MomentRing from "@/components/community/moments/MomentRing";
+import StoryCard from "@/components/stories/StoryCard";
+import { useUserStories } from "@/hooks/useTravelStories";
+import { PROFILE_COVER_FALLBACK } from "@/components/profile/profileCover";
 
 interface PublicProfile {
   user_id: string;
@@ -215,8 +218,8 @@ const UserProfile = () => {
     <div className="min-h-screen bg-background">
       <Header />
 
-      {/* Banner */}
-      <div className="relative h-48 md:h-56 bg-gradient-to-br from-[hsl(var(--forest))] via-[hsl(var(--forest-light))] to-[hsl(var(--river))]">
+      {/* Banner: starts below the fixed header, so the nav never sits on the photo. */}
+      <div className={`relative mt-16 h-48 md:h-56 lg:mt-[4.5rem] ${PROFILE_COVER_FALLBACK}`} data-testid="profile-cover">
         {profile.banner_url && (
           <img src={profile.banner_url} alt="Banner" className="absolute inset-0 w-full h-full object-cover" loading="lazy" decoding="async" />
         )}
@@ -241,7 +244,7 @@ const UserProfile = () => {
 
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h1 className="text-2xl font-bold">{displayName}</h1>
+                  <h1 className="font-display text-3xl leading-tight [overflow-wrap:anywhere]">{displayName}</h1>
                   {profile.is_verified && (
                     <Badge className="bg-accent text-accent-foreground gap-1 text-xs">
                       <CheckCircle2 className="h-3 w-3" />Verified
@@ -255,15 +258,15 @@ const UserProfile = () => {
                 </div>
                 {profile.location && (
                   <p className="text-sm text-muted-foreground flex items-center gap-1 mt-0.5">
-                    <MapPin className="h-3.5 w-3.5" />{profile.location}
+                    <MapPin className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{profile.location}</span>
                   </p>
                 )}
                 {profile.bio && (
-                  <p className="text-sm text-muted-foreground mt-2 max-w-lg">{profile.bio}</p>
+                  <p className="text-sm text-muted-foreground mt-2 max-w-lg [overflow-wrap:anywhere]">{profile.bio}</p>
                 )}
 
                 {/* Stats */}
-                <div className="flex gap-5 mt-3 text-sm">
+                <div className="flex flex-wrap gap-x-5 gap-y-1 mt-3 text-sm">
                   <div><span className="font-bold">{followersCount}</span> <span className="text-muted-foreground">Followers</span></div>
                   <div><span className="font-bold">{followingCount}</span> <span className="text-muted-foreground">Following</span></div>
                   <div><span className="font-bold">{tripsCount}</span> <span className="text-muted-foreground">Trips</span></div>
@@ -399,6 +402,8 @@ const UserProfile = () => {
           <ContributorCredit userId={profile.user_id} own={profile.user_id === currentUserId} />
         </div>
 
+        <PersonStories userId={profile.user_id} name={displayName} />
+
         {/* Tabs: Posts */}
         <Tabs defaultValue="posts" className="mt-6">
           <TabsList className="w-full grid grid-cols-2">
@@ -504,5 +509,23 @@ const UserProfile = () => {
     </div>
   );
 };
+
+/** Their published stories, when they've written any. */
+function PersonStories({ userId, name }: { userId: string; name: string }) {
+  const { data = [] } = useUserStories(userId);
+  if (data.length === 0) return null;
+  return (
+    <section aria-labelledby="person-stories-h" className="mt-8">
+      <h2 id="person-stories-h" className="font-display text-2xl text-foreground">
+        Stories by {name}
+      </h2>
+      <div className="mt-4 grid gap-4 sm:grid-cols-2" data-testid="person-stories">
+        {data.map((s) => (
+          <StoryCard key={s.id} story={s} />
+        ))}
+      </div>
+    </section>
+  );
+}
 
 export default UserProfile;

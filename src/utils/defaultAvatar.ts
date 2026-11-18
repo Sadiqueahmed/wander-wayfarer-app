@@ -13,7 +13,7 @@ interface Opts {
 export function getDefaultAvatar({ name, size = 256 }: Opts = {}): string {
   // The name only: no part of the email ever leaves the app.
   const label = encodeURIComponent((name || "Traveller").trim() || "U");
-  return `https://ui-avatars.com/api/?name=${label}&background=random&color=fff&size=${size}&bold=true`;
+  return `https://ui-avatars.com/api/?name=${label}&background=9B4808&color=FFFDF9&size=${size}&bold=true`;
 }
 
 /** Convenience: resolve an avatar with sensible default. */
