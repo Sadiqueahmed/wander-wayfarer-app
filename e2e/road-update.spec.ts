@@ -70,6 +70,8 @@ test.describe("Road updates", () => {
     await expect(card.getByRole("list", { name: "Conditions" })).toContainText("Open, take care");
     await expect(card).toContainText("1h ago");
     await expect(card).toContainText("1 rider confirmed it since");
+    // Fresh (under 6 h): the dot breathes.
+    await expect(card.locator("[data-live]")).toHaveCount(1);
 
     await card.getByRole("button", { name: "Still true" }).click();
     await expect(toast(page, "Thanks. Riders behind you will see it's still true.")).toBeVisible();
@@ -85,6 +87,8 @@ test.describe("Road updates", () => {
 
     const card = page.getByRole("article", { name: "Road update: Sela Pass" });
     await expect(card).toContainText("Riders say it changed");
+    // Not fresh any more: the dot stays still.
+    await expect(card.locator("[data-live]")).toHaveCount(0);
     await expect(card.getByRole("button", { name: "Still true" })).toHaveCount(0);
   });
 

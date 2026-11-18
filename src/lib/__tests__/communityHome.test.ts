@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { convoyCount, convoysByFestival, dateTile, festivalRange, goingFaces, inDays, myRsvp } from "@/lib/community/home";
+import { convoyCount, convoysByFestival, dateTile, festivalRange, goingFaces, inDays, myConvoys, myRsvp } from "@/lib/community/home";
 
 describe("dateTile", () => {
   it("reads a plain date as that day", () => {
@@ -80,5 +80,25 @@ describe("goingFaces", () => {
   it("is empty with nobody going", () => {
     expect(goingFaces([], "me")).toEqual([]);
     expect(goingFaces(undefined, "me")).toEqual([]);
+  });
+});
+
+describe("myConvoys", () => {
+  const me = "u-me";
+  const convoys = [
+    { id: "started", creator_id: me, rsvps: [] },
+    { id: "going", creator_id: "u-2", rsvps: [{ user_id: me, status: "going" }] },
+    { id: "interested", creator_id: "u-2", rsvps: [{ user_id: me, status: "interested" }] },
+    { id: "declined", creator_id: "u-2", rsvps: [{ user_id: me, status: "not_going" }] },
+    { id: "others", creator_id: "u-2", rsvps: [{ user_id: "u-3", status: "going" }] },
+    { id: "no-rsvps", creator_id: "u-2", rsvps: null },
+  ];
+
+  it("keeps the ones I started or answered going or interested", () => {
+    expect(myConvoys(convoys, me).map((c) => c.id)).toEqual(["started", "going", "interested"]);
+  });
+
+  it("is empty when signed out", () => {
+    expect(myConvoys(convoys, null)).toEqual([]);
   });
 });

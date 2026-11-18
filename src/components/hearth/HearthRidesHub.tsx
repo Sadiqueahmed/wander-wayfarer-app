@@ -1,17 +1,14 @@
 /**
- * HearthRidesHub — Pillar 2: Rides & Group Trips
- * Unified pack-riding hub merging Bikerhood + Group Trips.
- * Real ride plans and group trips from Supabase; honest empty states when there are none.
- * Festival convoys (Ride to the festival) come first: rides to a festival, open or run by a club.
+ * Community → Rides: festival convoys first (open or run by a club), then an
+ * optional slot (Riders on your route on phones), then group trips when there
+ * are any. Pack Rides (`ride_plans`) retired in the redesign's slice d: convoys
+ * do that job now. The table and its rows stay; only the screens are gone.
  */
-import { useState } from "react";
+import type { ReactNode } from "react";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
-import { Bike, Calendar, Users, Mountain, Flag } from "lucide-react";
-import { useRidePlans } from "@/hooks/useRidePlans";
+import { Calendar, Users, Flag } from "lucide-react";
 import { useGroupTrips } from "@/hooks/useCommunityPosts";
-import RideCard from "@/components/community/bikerhood/RideCard";
-import CreateRideForm from "@/components/community/bikerhood/CreateRideForm";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/design";
 import ConvoyList from "@/components/community/ConvoyList";
@@ -19,56 +16,22 @@ import { useUpcomingConvoys } from "@/hooks/useConvoys";
 
 const EASE: [number, number, number, number] = [0.25, 0.46, 0.45, 0.94];
 
-type SubTab = "convoys" | "rides" | "group-trips";
-
 const DIFFICULTY_STYLES: Record<string, { bg: string; text: string }> = {
   Easy: { bg: "hsl(var(--safe) / 0.1)", text: "hsl(var(--safe))" },
   Moderate: { bg: "hsl(var(--primary) / 0.1)", text: "hsl(var(--primary))" },
   Challenging: { bg: "hsl(var(--danger) / 0.1)", text: "hsl(var(--danger))" },
 };
 
-const HearthRidesHub = () => {
-  const [subTab, setSubTab] = useState<SubTab>("convoys");
+const HearthRidesHub = ({ afterConvoys }: { afterConvoys?: ReactNode }) => {
   const convoysQuery = useUpcomingConvoys();
-  const { ridesQuery, joinRide, leaveRide } = useRidePlans();
   const { tripsQuery, joinTrip } = useGroupTrips();
-
-  const rides = ridesQuery.data || [];
   const trips = tripsQuery.data || [];
 
   return (
-    <div className="space-y-5">
-      {/* Sub-tab Switcher: Rides | Group Trips */}
-      <div
-        className="inline-flex max-w-full items-center rounded-xl p-1 gap-1 overflow-x-auto"
-        style={{ background: "hsl(var(--foreground) / 0.06)" }}
-      >
-        {([
-          { key: "convoys" as SubTab, icon: Flag, label: "Convoys" },
-          { key: "rides" as SubTab, icon: Bike, label: "Pack Rides" },
-          { key: "group-trips" as SubTab, icon: Users, label: "Group Trips" },
-        ]).map(({ key, icon: Icon, label }) => (
-          <button
-            key={key}
-            onClick={() => setSubTab(key)}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap px-3 sm:px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200"
-            style={{
-              background: subTab === key ? "hsl(var(--card))" : "transparent",
-              color: subTab === key ? "hsl(var(--foreground))" : "hsl(var(--muted-foreground))",
-              boxShadow:
-                subTab === key
-                  ? "var(--shadow-sm)"
-                  : "none",
-            }}
-          >
-            <Icon className="h-3.5 w-3.5" />
-            {label}
-          </button>
-        ))}
-      </div>
-
-      {subTab === "convoys" && (
-        <div className="space-y-4">
+    <div className="space-y-10">
+      <section aria-labelledby="rides-convoys" className="space-y-4">
+        <div className="space-y-1">
+          <h2 id="rides-convoys" className="font-display text-2xl text-foreground">Convoys</h2>
           <p className="max-w-2xl text-sm text-muted-foreground">
             Riders from different states meeting up and riding in to a festival together. Start one from a{" "}
             <Link to="/festivals" className="font-medium text-primary hover:underline">
@@ -76,105 +39,30 @@ const HearthRidesHub = () => {
             </Link>
             .
           </p>
-          {convoysQuery.isLoading ? (
-            <div className="grid gap-4 md:grid-cols-2" aria-busy="true" aria-label="Loading convoys">
-              <Skeleton className="h-44 w-full rounded-2xl" />
-              <Skeleton className="h-44 w-full rounded-2xl" />
-            </div>
-          ) : (convoysQuery.data ?? []).length > 0 ? (
-            <ConvoyList convoys={convoysQuery.data ?? []} showFestival />
-          ) : (
-            <EmptyState
-              icon={Flag}
-              title="No convoys yet"
-              description="Heading to Hornbill or another festival? Start a convoy from its page and riders on your way can join."
-              action={{ label: "Festival calendar", to: "/festivals" }}
-            />
-          )}
         </div>
-      )}
-
-      {subTab === "rides" && (
-        <div className="space-y-4">
-          {/* Create Ride */}
-          <div
-            className="rounded-xl p-4"
-            style={{
-              background: "hsl(var(--card))",
-              border: "1px solid hsl(var(--foreground) / 0.06)",
-            }}
-          >
-            <CreateRideForm />
+        {convoysQuery.isLoading ? (
+          <div className="grid gap-4 md:grid-cols-2" aria-busy="true" aria-label="Loading convoys">
+            <Skeleton className="h-44 w-full rounded-2xl" />
+            <Skeleton className="h-44 w-full rounded-2xl" />
           </div>
+        ) : (convoysQuery.data ?? []).length > 0 ? (
+          <ConvoyList convoys={convoysQuery.data ?? []} showFestival />
+        ) : (
+          <EmptyState
+            icon={Flag}
+            title="No convoys yet"
+            description="Heading to Hornbill or another festival? Start a convoy from its page and riders on your way can join."
+            action={{ label: "Festival calendar", to: "/festivals" }}
+          />
+        )}
+      </section>
 
-          {/* Rides List */}
-          {ridesQuery.isLoading ? (
-            <div className="grid md:grid-cols-2 gap-4">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <div
-                  key={i}
-                  className="space-y-3 p-5 rounded-xl"
-                  style={{
-                    background: "hsl(var(--card))",
-                    border: "1px solid hsl(var(--foreground) / 0.06)",
-                  }}
-                >
-                  <Skeleton className="h-5 w-48" />
-                  <Skeleton className="h-4 w-64" />
-                  <Skeleton className="h-20 w-full" />
-                </div>
-              ))}
-            </div>
-          ) : rides.length > 0 ? (
-            <div className="grid md:grid-cols-2 gap-4">
-              {rides.map((ride: any) => (
-                <RideCard
-                  key={ride.id}
-                  ride={ride}
-                  onJoin={(id) => joinRide.mutate(id)}
-                  onLeave={(id) => leaveRide.mutate(id)}
-                  isJoining={joinRide.isPending || leaveRide.isPending}
-                />
-              ))}
-            </div>
-          ) : (
-            <EmptyState
-              icon={Bike}
-              title="No group rides planned yet"
-              description="Planning a ride? Post it above so other riders can join you."
-            />
-          )}
-        </div>
-      )}
+      {afterConvoys}
 
-      {subTab === "group-trips" && (
-        <div className="space-y-4">
-          {tripsQuery.isLoading ? (
-            <div className="grid md:grid-cols-2 gap-4">
-              {Array.from({ length: 3 }).map((_, i) => (
-                <div
-                  key={i}
-                  className="rounded-xl overflow-hidden"
-                  style={{
-                    background: "hsl(var(--card))",
-                    border: "1px solid hsl(var(--foreground) / 0.06)",
-                  }}
-                >
-                  <Skeleton className="h-40 w-full" />
-                  <div className="p-4 space-y-3">
-                    <Skeleton className="h-5 w-3/4" />
-                    <Skeleton className="h-4 w-1/2" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : trips.length === 0 ? (
-            <EmptyState
-              icon={Mountain}
-              title="No group trips yet"
-              description="Group trips that travellers create will show up here."
-            />
-          ) : (
+      {/* Group trips have no create flow yet, so the section only shows when there are some. */}
+      {trips.length > 0 && (
+        <section aria-labelledby="rides-group-trips" className="space-y-4">
+          <h2 id="rides-group-trips" className="font-display text-2xl text-foreground">Group trips</h2>
             <div className="grid md:grid-cols-2 gap-4">
               {trips.map((trip: any) => {
                 const diff = DIFFICULTY_STYLES[trip.difficulty] || DIFFICULTY_STYLES["Moderate"];
@@ -243,9 +131,8 @@ const HearthRidesHub = () => {
                   </motion.div>
                 );
               })}
-            </div>
-          )}
-        </div>
+          </div>
+        </section>
       )}
     </div>
   );

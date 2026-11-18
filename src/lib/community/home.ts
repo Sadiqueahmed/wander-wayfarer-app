@@ -70,3 +70,12 @@ export function goingFaces<T extends { user_id: string; status: string; profile?
   const others = going.filter((r) => r.user_id !== userId);
   return [...mine, ...others].slice(0, max);
 }
+
+/** Convoys I started, or said going or interested to, for "Your convoys" on the profile. */
+export function myConvoys<T extends { creator_id: string; rsvps?: readonly { user_id: string; status: string }[] | null }>(
+  convoys: readonly T[],
+  userId: string | null | undefined,
+): T[] {
+  if (!userId) return [];
+  return convoys.filter((c) => c.creator_id === userId || myRsvp(c.rsvps, userId) !== null);
+}

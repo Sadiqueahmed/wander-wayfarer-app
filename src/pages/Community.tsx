@@ -5,22 +5,25 @@
  * soon strip under the composer (slice b). Desktop: three columns, with the
  * tabs, Stories, Saved and your clubs on the left, and Riding soon and
  * festivals coming up on the right.
- * Old links: `?tab=match` opens Rides at Explorer Match, `?tab=stories` goes to /stories.
+ * Explorer Match is the small "Riders on your route" card (slice d): right
+ * column on desktop, inside Rides on phones; it opens the full view in a sheet.
+ * Old links: `?tab=match` opens Rides with that sheet open, `?tab=stories` goes to /stories.
  */
-import { useEffect, useRef, useState, type KeyboardEvent, type MutableRefObject } from "react";
+import { useRef, useState, type KeyboardEvent, type MutableRefObject } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Bookmark, BookOpen, Flag, Newspaper, Plus, Users } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
+import FabLabel from "@/components/FabLabel";
 import HearthExpeditionFeed from "@/components/hearth/HearthExpeditionFeed";
 import HearthRidesHub from "@/components/hearth/HearthRidesHub";
 import CommunityClubs from "@/components/hearth/CommunityClubs";
-import ExplorerMatch from "@/components/hearth/ExplorerMatch";
 import HearthScoutModal from "@/components/hearth/HearthScoutModal";
 import { FestivalsSoonCard, YourClubsCard } from "@/components/community/home/SideCards";
 import { RidingSoonSide, RidingSoonStrip } from "@/components/community/home/RidingSoon";
+import RidersOnRouteCard from "@/components/community/home/RidersOnRoute";
 import { useAuth } from "@/hooks/useAuth";
 import { useUpcomingConvoys } from "@/hooks/useConvoys";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
@@ -44,22 +47,6 @@ const ICONS: Record<CommunityTab, typeof Flag> = {
 
 /** Hello in a few of the region's languages: the warmth of the old Hearth banner, kept as one line. */
 const GREETINGS = ["নমস্কাৰ", "Khublei", "Kene ase", "Chibai"];
-
-/** Rides: convoys and group trips, then Explorer Match (riders heading your way). */
-const RidesPanel = ({ toMatch }: { toMatch: boolean }) => {
-  const matchRef = useRef<HTMLElement>(null);
-  useEffect(() => {
-    if (toMatch) matchRef.current?.scrollIntoView({ block: "start" });
-  }, [toMatch]);
-  return (
-    <div className="space-y-10">
-      <HearthRidesHub />
-      <section ref={matchRef} id="explorer-match" aria-label="Explorer Match" className="scroll-mt-32 border-t border-border pt-8">
-        <ExplorerMatch />
-      </section>
-    </div>
-  );
-};
 
 interface TabsProps {
   tab: CommunityTab;
@@ -154,6 +141,7 @@ const Community = () => {
     if (focus) tabRefs.current[next]?.focus();
   };
 
+  const toMatch = isLegacyMatchTab(rawTab);
   const tabs = <CommunityTabs tab={tab} vertical={desktop} ridesSoon={convoys.length} onSelect={select} refs={tabRefs} />;
 
   const title = (
@@ -179,7 +167,7 @@ const Community = () => {
       {tab === "feed" ? (
         <HearthExpeditionFeed afterComposer={desktop ? undefined : <RidingSoonStrip />} />
       ) : tab === "rides" ? (
-        <RidesPanel toMatch={isLegacyMatchTab(rawTab)} />
+        <HearthRidesHub afterConvoys={desktop ? undefined : <RidersOnRouteCard autoOpen={toMatch} />} />
       ) : (
         <CommunityClubs />
       )}
@@ -215,8 +203,9 @@ const Community = () => {
               <YourClubsCard />
             </aside>
             {panel}
-            <aside aria-label="Riding soon and festivals" className="space-y-5">
+            <aside aria-label="Riding soon, riders on your route and festivals" className="space-y-5">
               <RidingSoonSide />
+              <RidersOnRouteCard autoOpen={toMatch} />
               <FestivalsSoonCard />
             </aside>
           </div>
@@ -236,15 +225,15 @@ const Community = () => {
         type="button"
         onClick={() => setScoutOpen(true)}
         aria-label="Share a tip"
-        className="fixed fab-offset-2 right-4 z-40 flex h-12 items-center gap-2 rounded-full bg-primary px-4 text-primary-foreground shadow-lg transition-shadow hover:shadow-xl sm:px-5 md:right-6"
+        className="group fixed fab-offset-2 right-4 z-40 flex h-12 min-w-12 items-center justify-center rounded-full bg-primary px-4 text-primary-foreground shadow-lg transition-shadow hover:shadow-xl md:right-6"
         initial={{ opacity: 0, scale: 0.8, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ delay: 0.6, duration: 0.5, ease: EASE }}
         whileHover={{ scale: 1.04 }}
         whileTap={{ scale: 0.96 }}
       >
-        <Plus className="h-4 w-4" aria-hidden="true" />
-        <span className="hidden text-sm font-medium sm:inline">Share a tip</span>
+        <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <FabLabel className="pl-2 pr-1">Share a tip</FabLabel>
       </motion.button>
 
       <HearthScoutModal isOpen={scoutOpen} onClose={() => setScoutOpen(false)} />

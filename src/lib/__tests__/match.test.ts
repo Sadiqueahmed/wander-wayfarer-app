@@ -6,6 +6,7 @@ import {
   joinStates,
   matchReasons,
   modeLabel,
+  ridersOnRouteLine,
   sayHiMessage,
   toDraft,
   windowDraftError,
@@ -104,5 +105,14 @@ describe("windowErrorMessage", () => {
     expect(windowErrorMessage({ code: "23514", message: 'violates check constraint "travel_windows_dates_check"' })).toMatch(/60 days/);
     expect(windowErrorMessage({ code: "42501" })).toMatch(/Sign in/);
     expect(windowErrorMessage(new Error("x"))).toMatch(/try again/);
+  });
+});
+
+describe("ridersOnRouteLine", () => {
+  it("counts riders, with a quiet line for none", () => {
+    expect(ridersOnRouteLine(0)).toBe("No one on your dates yet");
+    expect(ridersOnRouteLine(1)).toBe("1 rider on your dates");
+    expect(ridersOnRouteLine(4)).toBe("4 riders on your dates");
+    expect(ridersOnRouteLine(-2)).toBe("No one on your dates yet");
   });
 });
