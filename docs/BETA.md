@@ -22,6 +22,15 @@ How we run the closed beta: who we invite, how they get in, what we ask them to 
 - [ ] **Google sign-in (#59):** until your console steps are done, the Google screen names the Supabase project, and Google sign-in doesn't work inside the app. Testers can use email meanwhile. Tell app testers to sign up with email.
 - [ ] **Play Console account** (only for the app track, `docs/play-store.md`). The web beta doesn't wait for it.
 
+**NERM week (20–22 Nov 2026), the first invite** (a senior review on 2026-11-19: stop adding features until real riders use the app):
+
+- [ ] **QR card or poster** that opens the sign-up page, plus the invite message from section 4.
+- [ ] **Your own open convoy to NERM, with Ride Together on the ride there.** It's the real test of live tracking, gap alerts and SOS on hill roads with patchy signal. Note where the signal dropped and what the app did.
+- [ ] **Start the Play closed test now**, even with a few testers. The 12-tester, 14-day clock starts only when they join.
+- [ ] **The real domain** (ridgeloom.in) before links spread in WhatsApp groups. Check that convoy and festival links show a photo, title and dates in the WhatsApp preview.
+- [ ] **Be the first user:** your own club, your rides, your riding friends. An empty community page loses people.
+- **Three numbers to watch** (Umami and `/admin`): riders who sign up, Ride Together sessions started, and riders back after 7 days. Sign-ups with no rides means the companion idea needs work.
+
 ## 2. Two doors in
 
 1. **Website (everyone, starts now).** Send the link. Nothing to install. Most testers start here.
