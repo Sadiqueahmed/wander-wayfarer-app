@@ -369,6 +369,19 @@
     - Festivals / cultures / tribes: better visuals (2026-11-18). Discussed only, nothing built yet. My advice: photos and more festivals first (all 11 have no photo; Mizoram, Sikkim and Tripura have none), with "N convoys riding" on the card; for tribes, a short sourced directory of many communities plus slow full pages with a community reviewer, with no costume portraits.
     - Permits: …
     - Anything else: …
+  - [x] **Explore map place card** (the owner's idea, 2026-11-18). Done 2026-11-18.
+    - Tapping a place on the Explore map used to show only its kind, name and "View place →". It now shows a **place card**, the same shape as the stays map card:
+      - the photo with its credit (or a quiet band when there's no photo);
+      - kind and state, the name, and "Best Oct–Mar" from `best_time`;
+      - "Added by a rider" for community places, and Save;
+      - **Plan a trip here**, which opens the planner with this place as the destination and its coordinates, so there's no search;
+      - **View**.
+    - **Desktop:** a Mapbox popup beside the pin (React portal, like `StaysMap`).
+    - **Phones and tablets:** the card sits across the top of the map with a close button, and a tap on empty map closes it. The photo is shorter there, so the map stays visible.
+    - `PlacePopupCard` + `placeCardInfo()` (`src/lib/explore/placeCard.ts`). The duplicated `placeImage()` in Explore and FeaturedPlaces moved into `src/data/placePhotos.ts`.
+    - Tests: `placeCardInfo` unit tests (photo and credit, placeholder ignored, season text, plan link with coordinates, rider-added places with no location). The map can't draw in headless CI, so I checked it in a real browser against live data: I clicked a pin at 1280 px (light and dark) and 384 px, the card opened, "Plan a trip here" pointed at `/plan?to=Aizawl+Peak+Skywalk&toLat=…&toLng=…`, there was no sideways scroll and no page errors. All 666 unit tests and 94 e2e runs pass. I also fixed a timing flake in `e2e/profile.spec.ts` (#118).
+    - App: built and synced; not reinstalled, because the phone wasn't connected.
+  - [ ] **"For you" place suggestions, v1** (the owner's idea, 2026-11-18; next). A row with a reason on every card ("Because you planned X", "More in {state}", "Good in {Month}"), built from rules on our own data, not an ad or a learning algorithm. On the signed-in home and the planner's empty state; signed out, "Good in {Month}". Includes "Not interested", and Umami events to measure it. Plan: ~/.claude/plans/are-we-done-building-immutable-crescent.md.
   - [x] **Stories made real** (the owner's pick, 2026-11-18). Done 2026-11-18.
     - **The seeded demo stories are hidden.** Production had 6 published stories, all from the two early seed migrations: stub text, stock Unsplash covers, made-up views (up to 1,340) and likes. The owner chose to hide them, not delete them. Migration `20261207120000_unpublish_seed_stories.sql` unpublishes all 15 seed slugs, unfeatures them, and zeroes their fake counts, rating and badge. **Applied to production 2026-11-18**; a public read now returns no published stories. The rows stay with the Ridgeloom Team account and can be rewritten and republished.
     - **An honest empty page:** "The first stories from the road are still being written", with three prompts (a ride, a place or stay, your own photos) and "Write the first story". Signed out, it goes through sign-in and back.

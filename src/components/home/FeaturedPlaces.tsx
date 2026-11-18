@@ -1,17 +1,10 @@
 import { Mountain } from "lucide-react";
 import { EmptyState, PlaceCard, ScrollItem, ScrollRow, Section } from "@/components/design";
 import { Skeleton } from "@/components/ui/skeleton";
-import { creditAt, realImages } from "@/data/placePhotos";
+import { placeImage } from "@/data/placePhotos";
 import { useFeaturedPlaces, type FeaturedPlace } from "@/hooks/useHome";
 import { placePath, placeTypeLabel } from "@/lib/places";
 
-
-const placeImage = (d: FeaturedPlace) => {
-  const images = realImages(d.images);
-  if (images.length === 0) return null;
-  const idx = d.images?.indexOf(images[0]) ?? 0;
-  return { src: images[0], alt: d.name, credit: creditAt(d.image_credits, idx) };
-};
 
 /** Featured places from the destinations table. */
 const FeaturedPlaces = () => {

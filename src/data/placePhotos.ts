@@ -38,6 +38,14 @@ const BY_SA_3 = { license: "CC BY-SA 3.0", licenseUrl: "https://creativecommons.
 const BY_4 = { license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0" };
 
 /** Keyed by the place name used in the UI. */
+/** A place's first real photo with its credit (licence condition for CC photos), or null. */
+export function placeImage(p: { name: string; images: string[] | null; image_credits: unknown }) {
+  const images = realImages(p.images);
+  if (images.length === 0) return null;
+  const idx = p.images?.indexOf(images[0]) ?? 0;
+  return { src: images[0], alt: p.name, credit: creditAt(p.image_credits, idx) };
+}
+
 export const PLACE_PHOTOS: Record<string, PlacePhoto> = {
   Shillong: { src: "/images/places/shillong.webp", author: "Prasanta Kr Dutta", ...BY_SA_4, sourceUrl: commons("Elephant_Falls_II,_Shillong.jpg") },
   "Kaziranga National Park": { src: "/images/places/kaziranga.webp", author: "Diganta Talukdar", ...BY_SA_4, sourceUrl: commons("Beauty_of_Kaziranga_National_Park.jpg") },
