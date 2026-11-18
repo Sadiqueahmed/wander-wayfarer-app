@@ -369,6 +369,24 @@
     - Festivals / cultures / tribes: better visuals (2026-11-18). Discussed only, nothing built yet. My advice: photos and more festivals first (all 11 have no photo; Mizoram, Sikkim and Tripura have none), with "N convoys riding" on the card; for tribes, a short sourced directory of many communities plus slow full pages with a community reviewer, with no costume portraits.
     - Permits: …
     - Anything else: …
+  - [x] **Five new festivals: Sikkim, Mizoram, Tripura, and Losar in Tawang** (owner approved the review sheet, 2026-11-18). Done 2026-11-18.
+    - **Every state now has a festival** (16 in all):
+      - Losoong (Namsoong), Sikkim: 9–14 Dec 2026;
+      - Losar in Tawang: 7–9 Feb 2027, where the prayer flags belong;
+      - Chapchar Kut, Mizoram: 5 Mar 2027;
+      - Garia Puja, Tripura: 14–21 Apr 2027;
+      - Kharchi Puja, Tripura: 11–17 Jul 2027.
+    - **All "expected"** (usual dates, not yet confirmed), each with its reasoning:
+      - Losoong is lunar: 20–25 Dec in Sikkim's 2025 almanac, about 11 days earlier each year.
+      - Losar follows the Tibetan new year 2027.
+      - Chapchar Kut is held in the first week of March.
+      - Garia runs from the last day of Chaitra to 7 Vaisakh.
+      - Kharchi ran 22–28 July in 2026; it is lunar.
+    - Confirm each date when the state announces it.
+    - **Photos:** 26 gallery photos and Garia's crafts (risa, kamchwlwi, surang, Tripuri cooking), free-licence Commons, captions honest. Losoong's photos are its monasteries, not the dances. **Owner:** cham dance photos from Losoong (it's 3 weeks away) would replace them.
+    - **Left out:** Torgya (its January dates disagree; add when the monastery announces them). Pawl Kut, the Red Panda Winter Carnival and Pang Lhabsol have no reliable dates. Rejected photos: Losar in Kham (Tibet), Garia and bamboo dance in Bangladesh, Bhutia Busty in Darjeeling.
+    - Migration `20261210120000_festivals_sikkim_mizoram_tripura.sql` (INSERT … ON CONFLICT DO NOTHING), applied after deploy. The bundled seed and `festivalPhotos.ts` match it.
+    - Tests: `festivalSeed.test.ts` checks every state has a festival, every bundled photo shows with a credit, and slugs and dates are sane. All 687 unit tests and 108 e2e runs pass. Checked at 384 and 1280 px, light and dark.
   - [x] **Festival galleries and crafts** (the owner: "it should look very exciting… show their traditional market", 2026-11-18). Done 2026-11-18.
     - **65 photos for all 11 festivals**, hand-picked from about 1,060 free-licence Wikimedia Commons photos (no NC or ND licences) and **approved by the owner on a review sheet** (claude.ai artifact). The brief was excitement: Hornbill's warriors mid-leap and night rock show, Bihu's pepa and the riders cycling between villages, Ambubachi's crowds, Cherry Blossom's fireworks concert.
     - **Honest captions.** Each photo says what it shows. Where it wasn't taken at the festival, it doesn't claim to be (Sangai's Raas Leela and Pung Cholom, and the people and places for Mopin, Moatsu and Dree). Rejected look-alikes: a "Naga" basket weaver in Indonesia, Raas Leela from Bangladesh, a Tamil "Aadi" festival, Bihu snacks in Canada.
