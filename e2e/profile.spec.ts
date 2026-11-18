@@ -84,7 +84,8 @@ test.describe("Profile", () => {
     // Scroll past the header: the section tabs stick just under the header, not behind it.
     await page.mouse.wheel(0, 900);
     const tabs = page.getByTestId("me-sections");
-    await expect.poll(async () => (await tabs.boundingBox())!.y - (await headerBottom(page))).toBeGreaterThanOrEqual(-1);
+    // Allow the header's 1 px border and shadow while its height animation settles: a few px, not the whole bar.
+    await expect.poll(async () => (await tabs.boundingBox())!.y - (await headerBottom(page))).toBeGreaterThanOrEqual(-3);
     await expect(tabs.getByRole("tab", { name: "Trips" })).toBeInViewport();
 
     const mine = page.getByTestId("my-stories");
