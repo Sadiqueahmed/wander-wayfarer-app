@@ -122,6 +122,8 @@ function FestivalView({ festival: e, events }: { festival: NortheastEvent; event
   const base = e.plan_destination.split(",")[0];
   const guide = guideForState(e.state);
   const photo = festivalPhoto(e);
+  // Share cards and search need an absolute URL; our own photos are stored as /images/festivals/….
+  const shareImage = photo ? (photo.src.startsWith("/") ? `${publicOrigin()}${photo.src}` : photo.src) : undefined;
 
   const share = async () => {
     try {
@@ -181,7 +183,7 @@ function FestivalView({ festival: e, events }: { festival: NortheastEvent; event
         title={`${e.name} ${e.edition_year}, ${e.state} — dates and trip planning`}
         description={`${e.summary} ${formatEventDates(e)} at ${e.venue}.`}
         canonical={canonical}
-        image={photo?.src}
+        image={shareImage}
         type="article"
         // Event markup only when we stand behind the dates.
         jsonLd={
@@ -197,7 +199,7 @@ function FestivalView({ festival: e, events }: { festival: NortheastEvent; event
                 endDate: e.end_date,
                 eventStatus: "https://schema.org/EventScheduled",
                 eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
-                image: photo?.src,
+                image: shareImage,
                 location: {
                   "@type": "Place",
                   name: e.venue,

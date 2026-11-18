@@ -132,9 +132,9 @@ export default defineConfig(({ mode }) => ({
               cacheableResponse: { statuses: [0, 200] },
             },
           },
-          // Self-hosted place/destination photos (public/images/{places,destinations}) — cached on first view
+          // Self-hosted place/destination/festival photos (public/images/{places,destinations,festivals}) — cached on first view
           {
-            urlPattern: /\/images\/(places|destinations)\/[^/]+\.webp$/,
+            urlPattern: /\/images\/(places|destinations|festivals)\/[^/]+\.webp$/,
             handler: "CacheFirst",
             options: {
               cacheName: "place-photo-cache",
