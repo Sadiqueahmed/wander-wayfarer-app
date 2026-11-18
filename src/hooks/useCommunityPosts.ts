@@ -36,6 +36,9 @@ export interface CommunityPost {
   road_place?: string | null;
   road_status?: string | null;
   road_flags?: string[];
+  /** A post from a convoy's ride (Ride to the festival, step 4). Null when hidden from you. */
+  event_id?: string | null;
+  convoy?: { id: string; title: string } | null;
 }
 
 /** Which of these posts the rider has saved. */
@@ -43,6 +46,21 @@ export async function savedPostIds(userId: string, postIds: string[]): Promise<S
   if (!postIds.length) return new Set();
   const { data } = await supabase.from("post_bookmarks").select("post_id").eq("user_id", userId).in("post_id", postIds);
   return new Set((data ?? []).map((b) => b.post_id));
+}
+
+/** Uploads a post's photos in order and links them to the post. Failed uploads are skipped. */
+export async function uploadPostImages(userId: string, postId: string, files: File[]) {
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i];
+    const filePath = `${userId}/${postId}/${Date.now()}_${i}.${file.name.split(".").pop()}`;
+    const { error: uploadError } = await supabase.storage.from("community-images").upload(filePath, file);
+    if (uploadError) continue;
+    const {
+      data: { publicUrl },
+    } = supabase.storage.from("community-images").getPublicUrl(filePath);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await (supabase as any).from("post_images").insert({ post_id: postId, image_url: publicUrl, display_order: i });
+  }
 }
 
 const PAGE_SIZE = 10;
@@ -78,6 +96,7 @@ export function useCommunityPosts(
         .select(`
           *,
           community:communities(id, name),
+          convoy:community_events!community_posts_event_id_fkey(id, title),
           post_images(id, image_url, display_order),
           post_likes(user_id),
           post_comments(id)
@@ -170,28 +189,7 @@ export function useCommunityPosts(
       if (error) throw error;
       track("post_published", { club: !!communityId, road: !!road });
 
-      // Upload images
-      if (imageFiles?.length) {
-        for (let i = 0; i < imageFiles.length; i++) {
-          const file = imageFiles[i];
-          const filePath = `${user.id}/${post.id}/${Date.now()}_${i}.${file.name.split('.').pop()}`;
-          const { error: uploadError } = await supabase.storage
-            .from("community-images")
-            .upload(filePath, file);
-
-          if (!uploadError) {
-            const { data: { publicUrl } } = supabase.storage
-              .from("community-images")
-              .getPublicUrl(filePath);
-
-            await (supabase as any).from("post_images").insert({
-              post_id: post.id,
-              image_url: publicUrl,
-              display_order: i,
-            });
-          }
-        }
-      }
+      if (imageFiles?.length) await uploadPostImages(user.id, post.id, imageFiles);
 
       return post;
     },

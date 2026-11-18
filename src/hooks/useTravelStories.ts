@@ -29,7 +29,7 @@ export interface StoryFilters {
   search?: string;
 }
 
-async function withAuthors(rows: StoryRow[], userId: string | undefined): Promise<Story[]> {
+export async function withAuthors(rows: StoryRow[], userId: string | undefined): Promise<Story[]> {
   const ids = [...new Set(rows.map((r) => r.author_id))];
   const [people, likes] = await Promise.all([
     ids.length
@@ -78,7 +78,7 @@ export function useStory(slug: string | undefined) {
       const { data, error } = await supabase.from("guides").select("*").eq("slug", slug!).maybeSingle();
       if (error) throw error;
       if (!data) return null;
-      const [story] = await withAuthors([data], user?.id);
+      const [[story], convoy] = await Promise.all([withAuthors([data], user?.id), storyConvoy(data.event_id)]);
       let rel = supabase
         .from("guides")
         .select("id, slug, title, cover_image, category, state, read_time_min, excerpt")
@@ -88,7 +88,71 @@ export function useStory(slug: string | undefined) {
         .limit(3);
       rel = data.state ? rel.eq("state", data.state) : rel.eq("category", data.category);
       const { data: related } = await rel;
-      return { story, related: related ?? [] };
+      return { story, related: related ?? [], convoy };
+    },
+  });
+}
+
+export interface StoryConvoy {
+  id: string;
+  title: string;
+  festival: { name: string; slug: string } | null;
+}
+
+/** The convoy a story came from, when you can see it (a private club's stays hidden). */
+async function storyConvoy(eventId: string | null): Promise<StoryConvoy | null> {
+  if (!eventId) return null;
+  const { data } = await supabase
+    .from("community_events")
+    .select("id, title, festival:northeast_events!community_events_festival_id_fkey(name, slug)")
+    .eq("id", eventId)
+    .maybeSingle();
+  return (data as unknown as StoryConvoy | null) ?? null;
+}
+
+/**
+ * Published stories from convoys that rode to this festival, any year (matched
+ * by the festival's name, since each year is its own row). The inner join
+ * drops stories whose convoy you can't see.
+ */
+export function useFestivalRideStories(festivalName: string | null | undefined) {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["stories", "festival-rides", festivalName, user?.id],
+    enabled: !!festivalName,
+    queryFn: async (): Promise<Story[]> => {
+      const { data, error } = await supabase
+        .from("guides")
+        .select(
+          "*, ride:community_events!guides_event_id_fkey!inner(id, festival:northeast_events!community_events_festival_id_fkey!inner(name))",
+        )
+        .eq("is_published", true)
+        .eq("ride.festival.name", festivalName!)
+        .order("created_at", { ascending: false })
+        .limit(6);
+      if (error) throw error;
+      const rows = ((data ?? []) as unknown as (StoryRow & { ride?: unknown })[]).map(({ ride: _ride, ...r }) => r as StoryRow);
+      return withAuthors(rows, user?.id);
+    },
+  });
+}
+
+/** Published stories written from one convoy's ride. */
+export function useConvoyStories(eventId: string | undefined) {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["stories", "convoy", eventId, user?.id],
+    enabled: !!eventId,
+    queryFn: async (): Promise<Story[]> => {
+      const { data, error } = await supabase
+        .from("guides")
+        .select("*")
+        .eq("event_id", eventId!)
+        .eq("is_published", true)
+        .order("created_at", { ascending: false })
+        .limit(6);
+      if (error) throw error;
+      return withAuthors(data ?? [], user?.id);
     },
   });
 }
@@ -146,11 +210,14 @@ export function useSaveStory() {
       draft,
       publish,
       sourceDiaryId,
+      eventId,
     }: {
       id?: string;
       draft: StoryDraft;
       publish: boolean;
       sourceDiaryId?: string | null;
+      /** A new story from a convoy's ride (only its riders; checked by the database). */
+      eventId?: string | null;
     }): Promise<string> => {
       const row = {
         title: draft.title.trim(),
@@ -171,7 +238,7 @@ export function useSaveStory() {
       const { data, error } = await supabase
         .from("guides")
         // author_id and slug are set by the database
-        .insert({ ...row, source_diary_id: sourceDiaryId ?? null } as never)
+        .insert({ ...row, source_diary_id: sourceDiaryId ?? null, event_id: eventId ?? null } as never)
         .select("slug")
         .single();
       if (error) throw error;

@@ -18,7 +18,9 @@ export function usePost(id: string | undefined) {
       } = await supabase.auth.getUser();
       const { data: post, error } = await supabase
         .from("community_posts")
-        .select("*, post_images(id, image_url, display_order), post_likes(user_id), post_comments(id)")
+        .select(
+          "*, convoy:community_events!community_posts_event_id_fkey(id, title), post_images(id, image_url, display_order), post_likes(user_id), post_comments(id)",
+        )
         .eq("id", id!)
         .maybeSingle();
       if (error) throw error;

@@ -9,7 +9,8 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { ROUTE_KEEP, ROUTE_NONE, clubErrorMessage, isEventOver, type EventDraft, type RsvpStatus } from "@/lib/community/clubs";
 import type { ClubEvent } from "@/hooks/useClub";
-import { readConvoyLive, type ConvoyLive } from "@/lib/community/convoys";
+import { readConvoyLive, ridePhotos, type ConvoyLive } from "@/lib/community/convoys";
+import { uploadPostImages } from "@/hooks/useCommunityPosts";
 import { track } from "@/lib/telemetry/analytics";
 
 export type Convoy = ClubEvent & {
@@ -28,6 +29,7 @@ export const convoyKeys = {
   festival: (festivalId: string) => ["convoys", "festival", festivalId] as const,
   upcoming: ["convoys", "upcoming"] as const,
   live: (id: string, userId: string) => ["convoys", "live", id, userId] as const,
+  ridePosts: (id: string) => ["convoys", "ride-posts", id] as const,
 };
 
 /** Bundled seed festivals have ids like "seed-hornbill-…"; no convoy can point at those. */
@@ -52,8 +54,11 @@ export function useFestivalConvoys(festivalId: string | null | undefined) {
 }
 
 /** One convoy with who's going (names for the riders list). Null when it doesn't exist or isn't visible. */
-export type ConvoyDetail = Omit<Convoy, "rsvps"> & {
+export type ConvoyDetail = Omit<Convoy, "rsvps" | "festival"> & {
   rsvps: { user_id: string; status: string; profile: { full_name: string | null; avatar_url: string | null } | null }[];
+  festival:
+    | (NonNullable<Convoy["festival"]> & Pick<Tables<"northeast_events">, "state" | "plan_destination">)
+    | null;
 };
 
 export function useConvoy(id: string | undefined) {
@@ -64,7 +69,7 @@ export function useConvoy(id: string | undefined) {
       const { data, error } = await supabase
         .from("community_events")
         .select(
-          "*, creator:profiles!community_events_creator_id_fkey(full_name, avatar_url), rsvps:event_rsvps(user_id, status, profile:profiles!event_rsvps_user_id_fkey(full_name, avatar_url)), club:communities(id, name), festival:northeast_events!community_events_festival_id_fkey(id, slug, name, edition_year, start_date, end_date)",
+          "*, creator:profiles!community_events_creator_id_fkey(full_name, avatar_url), rsvps:event_rsvps(user_id, status, profile:profiles!event_rsvps_user_id_fkey(full_name, avatar_url)), club:communities(id, name), festival:northeast_events!community_events_festival_id_fkey(id, slug, name, edition_year, start_date, end_date, state, plan_destination)",
         )
         .eq("id", id!)
         .eq("event_type", "convoy")
@@ -305,5 +310,69 @@ export function useJoinConvoyRide() {
       return data as string;
     },
     onSuccess: refresh,
+  });
+}
+
+/* ─── Step 4: after the ride ─── */
+
+export interface RidePost {
+  id: string;
+  user_id: string;
+  content: string;
+  created_at: string;
+  profile: { full_name: string | null; avatar_url: string | null } | null;
+  post_images: { image_url: string; display_order: number | null }[];
+}
+
+/** Posts from a convoy's ride, newest first. Only what you may see comes back (a private club's convoy stays in the club). */
+export function useConvoyRidePosts(id: string | undefined) {
+  return useQuery({
+    queryKey: convoyKeys.ridePosts(id ?? ""),
+    enabled: !!id,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("community_posts")
+        .select("id, user_id, content, created_at, post_images(image_url, display_order)")
+        .eq("event_id", id!)
+        .order("created_at", { ascending: false })
+        .limit(60);
+      if (error) throw error;
+      const rows = (data ?? []) as unknown as Omit<RidePost, "profile">[];
+      const ids = [...new Set(rows.map((r) => r.user_id))];
+      const { data: people } = ids.length
+        ? await supabase.from("profiles").select("user_id, full_name, avatar_url").in("user_id", ids)
+        : { data: [] as { user_id: string; full_name: string | null; avatar_url: string | null }[] };
+      const byId = new Map((people ?? []).map((p) => [p.user_id, p]));
+      const posts: RidePost[] = rows.map((r) => ({ ...r, profile: byId.get(r.user_id) ?? null }));
+      return { posts, photos: ridePhotos(posts) };
+    },
+  });
+}
+
+/** Turns the server's refusal into words a rider can act on. */
+export function ridePostErrorMessage(error: { message?: string; hint?: string; code?: string } | null | undefined): string {
+  if (error?.message?.includes("ride_post_not_allowed")) return error.hint || "You can't share from this ride.";
+  return clubErrorMessage(error, "Couldn't share that. Please try again.");
+}
+
+/** A going rider (or organiser) shares a few words and photos from the ride. It shows on the convoy page and in the feed. */
+export function useShareFromRide() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ convoyId, userId, content, files }: { convoyId: string; userId: string; content: string; files: File[] }) => {
+      const { data, error } = await supabase
+        .from("community_posts")
+        .insert({ user_id: userId, content: content.trim(), event_id: convoyId, tags: [] })
+        .select("id")
+        .single();
+      if (error) throw new Error(ridePostErrorMessage(error));
+      if (files.length) await uploadPostImages(userId, data.id, files);
+      track("post_published", { club: false, road: false, ride: true });
+      return data.id;
+    },
+    onSuccess: (_id, v) => {
+      void qc.invalidateQueries({ queryKey: convoyKeys.ridePosts(v.convoyId) });
+      void qc.invalidateQueries({ queryKey: ["community-posts"] });
+    },
   });
 }

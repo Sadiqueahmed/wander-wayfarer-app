@@ -1,13 +1,15 @@
 /**
  * /stories/write (P6.6): write or edit a story (?edit=<slug>), or start from
- * one of your trip diaries (?fromTrip=<tripId> preselects it). Save a draft or
+ * one of your trip diaries (?fromTrip=<tripId> preselects it), or from a
+ * convoy you rode (?fromConvoy=<eventId>: a first draft with your ride photos,
+ * and the story links to the convoy and its festival). Save a draft or
  * publish. Diary photos you pick are copied to public story photos; the trip
  * itself stays private.
  */
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { BookOpen, Check, ImagePlus, Loader2, NotebookPen, Plus, X } from "lucide-react";
+import { BookOpen, Check, Flag, ImagePlus, Loader2, NotebookPen, Plus, X } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
@@ -19,6 +21,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import StoryBody from "@/components/stories/StoryBody";
 import { useAuth } from "@/hooks/useAuth";
+import { useConvoy, useConvoyRidePosts } from "@/hooks/useConvoys";
+import { canWriteRideStory, isConvoyRider, readConvoyRoute } from "@/lib/community/convoys";
 import {
   copyDiaryPhotos,
   uploadStoryPhoto,
@@ -33,6 +37,7 @@ import {
   LIMITS,
   STORY_CATEGORIES,
   cleanTag,
+  convoyToStory,
   diaryToStory,
   photoLine,
   readTime,
@@ -45,6 +50,7 @@ import {
 import { cn } from "@/lib/utils";
 
 const MAX_DIARY_PHOTOS = 8;
+const MAX_RIDE_PHOTOS = 8;
 
 const chip = (on: boolean) =>
   cn(
@@ -152,6 +158,11 @@ const WriteStory = () => {
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState<"cover" | "photo" | "diary" | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const fromConvoy = editSlug ? null : params.get("fromConvoy");
+  const convoy = useConvoy(fromConvoy ?? undefined);
+  const ridePosts = useConvoyRidePosts(fromConvoy ?? undefined);
+  const [eventId, setEventId] = useState<string | null>(null);
+  const convoyApplied = useRef(false);
   const coverInput = useRef<HTMLInputElement>(null);
   const photoInput = useRef<HTMLInputElement>(null);
   const body = useRef<HTMLTextAreaElement>(null);
@@ -171,6 +182,22 @@ const WriteStory = () => {
       setLoaded(true);
     }
   }, [editing, loaded]);
+
+  // From a convoy you rode: a first draft with your own photos from the ride, linked to the convoy.
+  useEffect(() => {
+    const c = convoy.data;
+    if (convoyApplied.current || !c || !user || ridePosts.isLoading) return;
+    convoyApplied.current = true;
+    if (!isConvoyRider(c, user.id) || !canWriteRideStory(c)) return;
+    const mine = (ridePosts.data?.photos ?? [])
+      .filter((p) => p.authorId === user.id)
+      .reverse() // oldest first, the order they were taken in
+      .slice(0, MAX_RIDE_PHOTOS)
+      .map((p) => p.url);
+    const made = convoyToStory({ title: c.title, festival: c.festival, route: readConvoyRoute(c.route), night_stop: c.night_stop }, mine);
+    setDraft((cur) => (cur.title.trim() || cur.content.trim() ? cur : { ...cur, ...made }));
+    setEventId(c.id);
+  }, [convoy.data, ridePosts.isLoading, ridePosts.data, user]);
 
   const set = <K extends keyof StoryDraft>(k: K, v: StoryDraft[K]) => {
     setDraft((d) => ({ ...d, [k]: v }));
@@ -240,7 +267,7 @@ const WriteStory = () => {
     setError(problem);
     if (problem) return;
     save.mutate(
-      { id: editing?.id, draft, publish, sourceDiaryId },
+      { id: editing?.id, draft, publish, sourceDiaryId, eventId: editing ? null : eventId },
       {
         onSuccess: (slug) => {
           toast.success(publish ? (editing?.is_published ? "Story updated." : "Your story is live.") : "Saved as a draft.");
@@ -295,6 +322,25 @@ const WriteStory = () => {
         />
 
         <div className="mx-auto w-full max-w-3xl space-y-8 px-4 pb-16 sm:px-6">
+          {!editing && eventId && convoy.data && (
+            <div className="flex items-start gap-3 rounded-2xl border border-border bg-card p-4">
+              <Flag className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold text-foreground">
+                  The story of {convoy.data.title}
+                  {convoy.data.festival && <> to {convoy.data.festival.name}</>}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  We started a draft with your photos from the ride. Once published, it shows on the convoy page
+                  {convoy.data.festival && " and the festival page"}.
+                </p>
+              </div>
+              <Button type="button" variant="ghost" size="sm" onClick={() => setEventId(null)} aria-label="Don't link this story to the convoy">
+                <X className="h-4 w-4" aria-hidden="true" />
+              </Button>
+            </div>
+          )}
+
           {!editing && diaries.data && diaries.data.length > 0 && (
             <DiaryPicker diaries={diaries.data} initialTrip={fromTrip} busy={uploading === "diary"} onUse={useDiary} />
           )}

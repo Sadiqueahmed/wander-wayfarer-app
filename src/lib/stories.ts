@@ -139,6 +139,48 @@ export function diaryToStory(
   };
 }
 
+export interface ConvoyForStory {
+  title: string;
+  festival: { name: string; state?: string | null; plan_destination?: string | null } | null;
+  route: { from: string; to: string; stops: readonly { name: string }[] } | null;
+  night_stop?: string | null;
+}
+
+/**
+ * A first draft from a convoy (Ride to the festival, step 4): a title, the
+ * route as the opening line, headings to fill in, and the rider's own photos
+ * from the ride under "On the road" (the first becomes the cover).
+ */
+export function convoyToStory(
+  c: ConvoyForStory,
+  photoUrls: readonly string[] = [],
+): Pick<StoryDraft, "title" | "content" | "state" | "category" | "cover" | "destination"> {
+  const fest = c.festival?.name?.trim();
+  const title = (fest ? `Riding to ${fest}` : c.title.trim() || "Our convoy").slice(0, LIMITS.titleMax);
+  const via = c.route?.stops.map((s) => s.name.trim()).filter(Boolean).slice(1, -1) ?? [];
+  const opening = c.route
+    ? `We rode from ${c.route.from} to ${c.route.to}${via.length ? `, by way of ${via.join(", ")}` : ""}.`
+    : "";
+  const sections = [
+    opening,
+    "## On the road",
+    ...photoUrls.map((u) => photoLine(u)),
+    c.night_stop?.trim() ? `## The night at ${c.night_stop.trim()}` : "",
+    fest ? `## At ${fest}` : "",
+    "## What I'd tell the next convoy",
+    "- ",
+  ].filter(Boolean);
+  const state = NE_STATES.find((s) => s.value === c.festival?.state)?.value ?? "";
+  return {
+    title,
+    content: sections.join("\n\n"),
+    state,
+    category: "bike-expeditions",
+    cover: photoUrls[0] ?? "",
+    destination: c.festival?.plan_destination?.trim() || c.route?.to || "",
+  };
+}
+
 /* ─── reading: a small, safe markdown subset ─── */
 
 export type StoryBlock =
