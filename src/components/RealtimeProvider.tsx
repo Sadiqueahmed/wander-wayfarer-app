@@ -190,13 +190,6 @@ export default function RealtimeProvider() {
         })
       .on("postgres_changes", { event: "*", schema: "public", table: "group_trip_participants" },
         () => invalidate("group-trips"))
-      .on("postgres_changes", { event: "*", schema: "public", table: "ride_plans" },
-        (p: any) => {
-          const row = (p.new ?? p.old) as AnyRow;
-          patch([["ride-plans"]], p.eventType, row);
-        })
-      .on("postgres_changes", { event: "*", schema: "public", table: "ride_participants" },
-        () => invalidate("ride-plans", "ride-participants"))
 
       // ── Safety ─────────────────────────────────────────────────────────
       .on("postgres_changes", { event: "*", schema: "public", table: "road_reports" },

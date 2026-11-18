@@ -369,6 +369,12 @@
     - Cultures / tribes: …
     - Permits: …
     - Anything else: …
+  - [x] **Moment rings** (the owner's pick, 2026-11-18). Done 2026-11-18. When someone has a live 24-hour moment, their face gets a ring everywhere it shows, Instagram-style.
+    - **The ring:** the brand gradient with a soft glow while there's something you haven't watched, and a thin grey ring once you have. It doesn't pulse: the breathing dot on fresh road updates stays the one thing that means "live right now". A ringed face is a button that plays the moments, oldest first, starting at the first one you haven't watched.
+    - **Where:** the Moments row, post authors, road update authors, your picture in the post box, someone's profile, and your own profile. Not on comments, chats or small lists.
+    - **Your own picture** now rings after you share, and tapping it plays your moment. The "+" still adds one. You're no longer listed twice in the row, your bubble is labelled "You" (it used to be cut off), and unwatched riders come first.
+    - One shared player (`MomentsProvider`, `MomentRing`, `MomentViewer`). The moments query only runs for a signed-in rider while a ring or the row is on screen. The player's duplicate close button is gone.
+    - Tests: unit tests for the ring and play order. 3 e2e flows × phone/desktop: an unwatched ring plays and turns grey, your own ring and "Add a moment", and no ring without a moment plus a ringed profile. All 642 unit tests and 70 e2e runs pass. Checked at 384 and 1280 px, light and dark: no sideways scroll.
   - [x] **Floating buttons and a live dot** (the owner's picks from the live Community page, 2026-11-18). Done 2026-11-18.
     - **Share a tip / Ask the guide:** on desktop the two pills covered the right column. They now show their labels at the top of the page, so riders learn what they are, and shrink to round icons once you scroll past 120 px. Hover or keyboard focus shows the label again, and both keep their names for screen readers. Phones were already icon-only and are unchanged. This uses a shared `FabLabel` and `useScrolledPast()`. The Road page's report button was already icon-only.
     - **Fresh road updates breathe:** the green dot on a road update under 6 hours old has a soft ring that pulses out every 2.4 s, so a current report feels live. Recent, stale and "changed" dots stay still, so the pulse never claims an old report is live. With reduced motion it's still.
@@ -439,7 +445,7 @@
       - The festival page shows stories from past convoys.
       - Explorer Match suggests convoys that match your travel window (folds in the P6.4 follow-up).
     - **Owner, now (no code):** start one real club and a Sangai ride with today's club events, and invite riding friends and real RE and other clubs. A community needs its first people more than more features.
-  - [ ] **Community redesign: one community home, feed first** (added 2026-11-17; the owner approved the mockup the same day, PNGs in `~/Desktop/ridgeloom-community-mockup/`). `/community` held too many doors (5 tabs, then 3 sub-tabs under Rides), and on a phone the first screen showed no posts. Each slice is its own PR.
+  - [x] **Community redesign: one community home, feed first** (added 2026-11-17; the owner approved the mockup the same day, PNGs in `~/Desktop/ridgeloom-community-mockup/`). `/community` held too many doors (5 tabs, then 3 sub-tabs under Rides), and on a phone the first screen showed no posts. Each slice is its own PR.
     - [x] **(a) The frame: Feed · Rides · Clubs, and three columns on desktop.**
       - **Done 2026-11-17.**
         - **Phone:** a compact title with the greetings line, then the tabs, then the panel. The tall page header is gone, so the composer is on the first screen. The Rides tab shows how many convoys are coming up.
@@ -483,7 +489,13 @@
           - **Applied to production** 2026-11-17. Checked through the public API: the road columns answer, votes are readable, and signed-out votes are refused.
         - Tests: 10 unit tests (draft rules, the flag list matches the DB, freshness and "changed", own vote, labels, short ages). 4 new e2e flows × phone/desktop: posting a road update (with the empty-form message), Still true, a newer Changed and the author's view, and a plain post's club chip and saved state with no votes query. The post test now uses the new prompt. All 638 unit tests and 64 e2e runs pass. Checked at 384 and 1280 px, light and dark: no sideways scroll.
         - **Not done here:** road updates aren't pinned to the top of the feed, and the "Following / Near me" feed filters from the mockup aren't built.
-    - [ ] **(d) Fold the old pieces:** retire Pack Rides (`ride_plans`), and make Explorer Match a compact "Riders on your route" card in the right column and in Rides.
+    - [x] **(d) Fold the old pieces:** retire Pack Rides (`ride_plans`), and make Explorer Match a compact "Riders on your route" card in the right column and in Rides.
+      - **Done 2026-11-17.**
+        - **Pack Rides retired.** Rides no longer has sub-tabs. It shows Convoys, then (on phones) Riders on your route, then Group trips, but only when there are some, because nothing creates them yet. The create form, the ride card, `useRidePlans` and the realtime listener for `ride_plans` and `ride_participants` are gone. **The tables and their rows stay** (no migration). The account data export still includes "Rides you planned".
+        - **Riders on your route:** a small card showing your next travel window and "N riders on your dates" with their faces. It opens the full Explorer Match (windows, matches, Say hi) in a side sheet. It sits in the right column on desktop and in Rides on phones. Old `?tab=match` links open Rides with the sheet open.
+        - **Profile:** the Pack Rides "Group rides" card is now "Your convoys": upcoming convoys you started, or said going or interested to.
+        - Tests: unit tests for the card's line and for picking your convoys. One new e2e flow × phone/desktop (Rides with no Pack Rides, the card, the sheet with a match), and the old-link and convoy tests were updated. All 641 unit tests and 66 e2e runs pass. Checked at 384 and 1280 px, light and dark: no sideways scroll.
+        - **Later:** drop the `ride_plans` and `ride_participants` tables in a cleanup pass.
   - **Still-open follow-ups from finished tasks** (gathered from the notes above; the source line says more):
     - Community: likes on private-club posts are countable by anyone; the author of auto-hidden content isn't told it's hidden; link the report dialog to the community guidelines (P6.5).
     - Community: club cover photo upload; club declines aren't announced; event changes and cancellations → Ride to the festival, step 2; @mention by full name can ping the wrong person (P6.2–P6.3).

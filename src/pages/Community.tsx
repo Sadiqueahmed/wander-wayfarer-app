@@ -5,9 +5,11 @@
  * soon strip under the composer (slice b). Desktop: three columns, with the
  * tabs, Stories, Saved and your clubs on the left, and Riding soon and
  * festivals coming up on the right.
- * Old links: `?tab=match` opens Rides at Explorer Match, `?tab=stories` goes to /stories.
+ * Explorer Match is the small "Riders on your route" card (slice d): right
+ * column on desktop, inside Rides on phones; it opens the full view in a sheet.
+ * Old links: `?tab=match` opens Rides with that sheet open, `?tab=stories` goes to /stories.
  */
-import { useEffect, useRef, useState, type KeyboardEvent, type MutableRefObject } from "react";
+import { useRef, useState, type KeyboardEvent, type MutableRefObject } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Bookmark, BookOpen, Flag, Newspaper, Plus, Users } from "lucide-react";
@@ -18,10 +20,10 @@ import FabLabel from "@/components/FabLabel";
 import HearthExpeditionFeed from "@/components/hearth/HearthExpeditionFeed";
 import HearthRidesHub from "@/components/hearth/HearthRidesHub";
 import CommunityClubs from "@/components/hearth/CommunityClubs";
-import ExplorerMatch from "@/components/hearth/ExplorerMatch";
 import HearthScoutModal from "@/components/hearth/HearthScoutModal";
 import { FestivalsSoonCard, YourClubsCard } from "@/components/community/home/SideCards";
 import { RidingSoonSide, RidingSoonStrip } from "@/components/community/home/RidingSoon";
+import RidersOnRouteCard from "@/components/community/home/RidersOnRoute";
 import { useAuth } from "@/hooks/useAuth";
 import { useUpcomingConvoys } from "@/hooks/useConvoys";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
@@ -45,22 +47,6 @@ const ICONS: Record<CommunityTab, typeof Flag> = {
 
 /** Hello in a few of the region's languages: the warmth of the old Hearth banner, kept as one line. */
 const GREETINGS = ["নমস্কাৰ", "Khublei", "Kene ase", "Chibai"];
-
-/** Rides: convoys and group trips, then Explorer Match (riders heading your way). */
-const RidesPanel = ({ toMatch }: { toMatch: boolean }) => {
-  const matchRef = useRef<HTMLElement>(null);
-  useEffect(() => {
-    if (toMatch) matchRef.current?.scrollIntoView({ block: "start" });
-  }, [toMatch]);
-  return (
-    <div className="space-y-10">
-      <HearthRidesHub />
-      <section ref={matchRef} id="explorer-match" aria-label="Explorer Match" className="scroll-mt-32 border-t border-border pt-8">
-        <ExplorerMatch />
-      </section>
-    </div>
-  );
-};
 
 interface TabsProps {
   tab: CommunityTab;
@@ -155,6 +141,7 @@ const Community = () => {
     if (focus) tabRefs.current[next]?.focus();
   };
 
+  const toMatch = isLegacyMatchTab(rawTab);
   const tabs = <CommunityTabs tab={tab} vertical={desktop} ridesSoon={convoys.length} onSelect={select} refs={tabRefs} />;
 
   const title = (
@@ -180,7 +167,7 @@ const Community = () => {
       {tab === "feed" ? (
         <HearthExpeditionFeed afterComposer={desktop ? undefined : <RidingSoonStrip />} />
       ) : tab === "rides" ? (
-        <RidesPanel toMatch={isLegacyMatchTab(rawTab)} />
+        <HearthRidesHub afterConvoys={desktop ? undefined : <RidersOnRouteCard autoOpen={toMatch} />} />
       ) : (
         <CommunityClubs />
       )}
@@ -216,8 +203,9 @@ const Community = () => {
               <YourClubsCard />
             </aside>
             {panel}
-            <aside aria-label="Riding soon and festivals" className="space-y-5">
+            <aside aria-label="Riding soon, riders on your route and festivals" className="space-y-5">
               <RidingSoonSide />
+              <RidersOnRouteCard autoOpen={toMatch} />
               <FestivalsSoonCard />
             </aside>
           </div>

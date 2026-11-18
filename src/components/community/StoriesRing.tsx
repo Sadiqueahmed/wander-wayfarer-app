@@ -1,16 +1,24 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+/**
+ * Community → the Moments row (24-hour photo moments). Your own face comes
+ * first: ringed when you have a live moment (tap to watch it), with a "+" to
+ * add one. Then everyone else with a live moment, unwatched first. Rings and
+ * the player come from MomentsProvider, so the same ring shows on post cards
+ * and profiles.
+ */
+import { useState, useEffect, useRef } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { Plus, X, Upload } from "lucide-react";
-import { useStories, Story } from "@/hooks/useStories";
+import { Plus, Upload } from "lucide-react";
+import { useStories, type Story } from "@/hooks/useStories";
 import { getDefaultAvatar } from "@/utils/defaultAvatar";
 import { supabase } from "@/integrations/supabase/client";
-import ModerationMenu from "@/components/moderation/ModerationMenu";
+import MomentRing from "@/components/community/moments/MomentRing";
+import { useMoments } from "@/components/community/moments/MomentsProvider";
 
 const StoriesRing = () => {
-  const { storiesQuery, createStory, markViewed } = useStories();
-  const [viewing, setViewing] = useState<{ stories: Story[]; index: number } | null>(null);
+  const { storiesQuery, createStory } = useStories();
+  const { ringFor } = useMoments();
   const [uploadOpen, setUploadOpen] = useState(false);
   const [me, setMe] = useState<{ id: string; name: string; avatar: string | null } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -34,19 +42,13 @@ const StoriesRing = () => {
 
   const stories = storiesQuery.data || [];
 
-  // Group stories per user (latest first per author)
-  const grouped = stories.reduce<Record<string, Story[]>>((acc, s) => {
-    (acc[s.user_id] ||= []).push(s);
-    return acc;
-  }, {});
-  const authors = Object.entries(grouped);
-
-  const openAuthor = (userId: string) => {
-    const list = grouped[userId];
-    if (!list?.length) return;
-    setViewing({ stories: list, index: 0 });
-    if (!list[0].has_viewed) markViewed.mutate(list[0].id);
-  };
+  // One bubble per author (not me: I'm the first bubble), unwatched first.
+  const authors = Object.entries(
+    stories.reduce<Record<string, Story[]>>((acc, s) => {
+      if (s.user_id !== me?.id) (acc[s.user_id] ||= []).push(s);
+      return acc;
+    }, {}),
+  ).sort(([a], [b]) => Number(ringFor(a) === "seen") - Number(ringFor(b) === "seen"));
 
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -58,49 +60,53 @@ const StoriesRing = () => {
 
   return (
     <>
-      <div className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1 scrollbar-thin">
-        {/* Add story */}
+      <div className="flex gap-3 overflow-x-auto pb-2 pt-1 -mx-1 px-1 scrollbar-thin">
+        {/* Me: watch my moment (when live) and add one */}
         {me && (
-          <button
-            onClick={() => setUploadOpen(true)}
-            className="flex flex-col items-center gap-1 flex-shrink-0 w-16"
-          >
+          <div className="flex flex-col items-center gap-1 flex-shrink-0 w-16">
             <div className="relative">
-              <Avatar className="h-14 w-14 ring-2 ring-muted">
-                <AvatarImage src={me.avatar || getDefaultAvatar({ name: me.name })} />
-                <AvatarFallback>{me.name.substring(0, 2).toUpperCase()}</AvatarFallback>
-              </Avatar>
-              <div className="absolute -bottom-1 -right-1 bg-primary text-primary-foreground rounded-full p-0.5">
-                <Plus className="h-3 w-3" />
-              </div>
+              <MomentRing
+                userId={me.id}
+                name="You"
+                label="View your moment"
+                otherwise={(face) => (
+                  <button type="button" onClick={() => setUploadOpen(true)} aria-label="Add a moment" className="rounded-full">
+                    {face}
+                  </button>
+                )}
+              >
+                <Avatar className="h-14 w-14">
+                  <AvatarImage src={me.avatar || getDefaultAvatar({ name: me.name })} />
+                  <AvatarFallback>{me.name.substring(0, 2).toUpperCase()}</AvatarFallback>
+                </Avatar>
+              </MomentRing>
+              <button
+                type="button"
+                onClick={() => setUploadOpen(true)}
+                aria-label="Add a moment"
+                tabIndex={ringFor(me.id) ? 0 : -1}
+                aria-hidden={!ringFor(me.id)}
+                className="absolute -bottom-1 -right-1 rounded-full border-2 border-background bg-primary p-0.5 text-primary-foreground"
+              >
+                <Plus className="h-3 w-3" aria-hidden="true" />
+              </button>
             </div>
-            <span className="text-[11px] text-muted-foreground truncate w-full text-center">Your moment</span>
-          </button>
+            <span className="text-[11px] text-muted-foreground truncate w-full text-center">You</span>
+          </div>
         )}
         {authors.map(([userId, list]) => {
-          const allViewed = list.every((s) => s.has_viewed);
           const author = list[0].profile;
           const name = author?.full_name || "Traveller";
           return (
-            <button
-              key={userId}
-              onClick={() => openAuthor(userId)}
-              className="flex flex-col items-center gap-1 flex-shrink-0 w-16"
-            >
-              <div
-                className={`p-[2px] rounded-full ${
-                  allViewed
-                    ? "bg-muted"
-                    : "bg-gradient-to-tr from-brand via-clay to-river"
-                }`}
-              >
-                <Avatar className="h-14 w-14 ring-2 ring-background">
+            <div key={userId} className="flex flex-col items-center gap-1 flex-shrink-0 w-16">
+              <MomentRing userId={userId} name={name}>
+                <Avatar className="h-14 w-14">
                   <AvatarImage src={author?.avatar_url || getDefaultAvatar({ name })} />
                   <AvatarFallback>{name.substring(0, 2).toUpperCase()}</AvatarFallback>
                 </Avatar>
-              </div>
+              </MomentRing>
               <span className="text-[11px] truncate w-full text-center">{name.split(" ")[0]}</span>
-            </button>
+            </div>
           );
         })}
         {authors.length === 0 && !me && (
@@ -134,128 +140,7 @@ const StoriesRing = () => {
           </div>
         </DialogContent>
       </Dialog>
-
-      {/* Viewer */}
-      <Dialog open={!!viewing} onOpenChange={(o) => !o && setViewing(null)}>
-        <DialogContent className="max-w-sm p-0 overflow-hidden bg-espresso border-0">
-          {viewing && (
-            <StoryViewer
-              stories={viewing.stories}
-              index={viewing.index}
-              onAdvance={(idx) => {
-                if (idx >= viewing.stories.length) {
-                  setViewing(null);
-                  return;
-                }
-                const s = viewing.stories[idx];
-                if (!s.has_viewed) markViewed.mutate(s.id);
-                setViewing({ ...viewing, index: idx });
-              }}
-              onClose={() => setViewing(null)}
-            />
-          )}
-        </DialogContent>
-      </Dialog>
     </>
-  );
-};
-
-const StoryViewer = ({
-  stories,
-  index,
-  onAdvance,
-  onClose,
-}: {
-  stories: Story[];
-  index: number;
-  onAdvance: (i: number) => void;
-  onClose: () => void;
-}) => {
-  const story = stories[index];
-  const [progress, setProgress] = useState(0);
-  // Paused while the Report / Block menu or its dialogs are open.
-  const [paused, setPaused] = useState(false);
-  const onMenuActive = useCallback((active: boolean) => setPaused(active), []);
-  const elapsedRef = useRef(0);
-
-  useEffect(() => {
-    elapsedRef.current = 0;
-    setProgress(0);
-  }, [index]);
-
-  useEffect(() => {
-    if (paused) return;
-    const duration = 5000;
-    const start = Date.now() - elapsedRef.current;
-    const interval = setInterval(() => {
-      const elapsed = Date.now() - start;
-      elapsedRef.current = elapsed;
-      setProgress(Math.min(100, (elapsed / duration) * 100));
-      if (elapsed >= duration) {
-        clearInterval(interval);
-        onAdvance(index + 1);
-      }
-    }, 50);
-    return () => clearInterval(interval);
-  }, [index, paused]);
-
-  return (
-    <div className="relative aspect-[9/16] bg-espresso flex items-center justify-center">
-      {/* Progress bars */}
-      <div className="absolute top-2 left-2 right-2 z-20 flex gap-1">
-        {stories.map((_, i) => (
-          <div key={i} className="flex-1 h-0.5 bg-white/30 rounded overflow-hidden">
-            <div
-              className="h-full bg-card transition-all"
-              style={{ width: i < index ? "100%" : i === index ? `${progress}%` : "0%" }}
-            />
-          </div>
-        ))}
-      </div>
-      {/* Author */}
-      <div className="absolute top-5 left-2 right-2 z-20 flex items-center gap-2 mt-2 px-2">
-        <Avatar className="h-8 w-8">
-          <AvatarImage src={story.profile?.avatar_url || getDefaultAvatar({ name: story.profile?.full_name || "" })} />
-          <AvatarFallback>{(story.profile?.full_name || "?").substring(0, 1)}</AvatarFallback>
-        </Avatar>
-        <span className="text-white text-sm font-medium flex-1 truncate">
-          {story.profile?.full_name || "Traveller"}
-        </span>
-        <ModerationMenu
-          targetType="moment"
-          targetId={story.id}
-          ownerId={story.user_id}
-          ownerName={story.profile?.full_name}
-          onBlocked={onClose}
-          onActiveChange={onMenuActive}
-          className="text-white hover:bg-white/10 hover:text-white"
-          label="More options for this moment"
-        />
-        <button onClick={onClose} className="text-white p-1" aria-label="Close">
-          <X className="h-5 w-5" />
-        </button>
-      </div>
-      {/* Media */}
-      {story.media_type === "video" ? (
-        <video src={story.media_url} className="w-full h-full object-contain" autoPlay muted playsInline />
-      ) : (
-        <img src={story.media_url} alt="" className="w-full h-full object-contain" loading="lazy" decoding="async" />
-      )}
-      {story.caption && (
-        <div className="absolute bottom-4 left-2 right-2 z-20 text-white text-sm bg-espresso/40 backdrop-blur-sm rounded p-2">
-          {story.caption}
-        </div>
-      )}
-      {/* Tap zones */}
-      <button
-        className="absolute left-0 top-0 bottom-0 w-1/3 z-10"
-        onClick={() => onAdvance(Math.max(0, index - 1))}
-      />
-      <button
-        className="absolute right-0 top-0 bottom-0 w-2/3 z-10"
-        onClick={() => onAdvance(index + 1)}
-      />
-    </div>
   );
 };
 

@@ -1,6 +1,9 @@
 import { test, expect, toast, signIn, RIDER } from "./fixtures";
 
-/** Community redesign: Feed · Rides · Clubs, old tab links, the desktop side columns (slice a) and Riding soon (slice b). */
+/**
+ * Community redesign: Feed · Rides · Clubs, old tab links, the desktop side columns (slice a),
+ * Riding soon (slice b), and Riders on your route with Pack Rides gone (slice d).
+ */
 
 const day = (n: number) => new Date(Date.now() + n * 86_400_000);
 const isoDate = (d: Date) => d.toISOString().slice(0, 10);
@@ -81,9 +84,13 @@ test.describe("Community home", () => {
     await page.goto("/community?tab=stories");
     await expect(page).toHaveURL(/\/stories$/);
 
+    // The old Explorer Match tab opens Rides with the full Explorer Match sheet open.
     await page.goto("/community?tab=match");
+    const sheet = page.getByRole("dialog", { name: "Find people heading your way" });
+    await expect(sheet.getByRole("button", { name: "Sign in" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
     await expect(page.getByRole("tab", { name: /^Rides/ })).toHaveAttribute("aria-selected", "true");
-    await expect(page.getByRole("heading", { name: "Find people heading your way" })).toBeInViewport();
   });
 
   test("desktop shows your clubs, Riding soon and festivals beside the feed; phones get the strip", async ({ page, context, api }, info) => {
@@ -177,5 +184,55 @@ test.describe("Community home", () => {
     await expect(tip).toHaveAccessibleName("Share a tip");
     await tip.hover();
     await expect.poll(width).toBeGreaterThan(40);
+  });
+
+  test("Rides has convoys and no Pack Rides; Riders on your route opens Explorer Match", async ({ page, context, api }, info) => {
+    await signIn(context, api);
+    api.rest("GET", "travel_windows", () => [
+      { id: "e0000000-0000-4000-8000-000000000001", states: ["Nagaland"], start_date: isoDate(day(12)), end_date: isoDate(day(20)), travel_mode: "motorbike", note: null },
+    ]);
+    api.rpc("explorer_matches", () => [
+      {
+        user_id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        full_name: "Asha Rider",
+        avatar_url: null,
+        location: "Shillong",
+        is_verified: false,
+        window_id: "e0000000-0000-4000-8000-000000000002",
+        my_window_id: "e0000000-0000-4000-8000-000000000001",
+        states: ["Nagaland"],
+        shared_states: ["Nagaland"],
+        start_date: isoDate(day(13)),
+        end_date: isoDate(day(18)),
+        travel_mode: "motorbike",
+        note: null,
+        overlap_start: isoDate(day(13)),
+        overlap_end: isoDate(day(18)),
+        overlap_days: 6,
+        shared_interests: [],
+        friendship: null,
+        score: 10,
+      },
+    ]);
+    await page.goto("/community?tab=rides");
+
+    await expect(page.getByRole("heading", { name: "Convoys" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Guwahati to Kohima" }).first()).toBeVisible();
+    await expect(page.getByText("Pack Rides")).toHaveCount(0);
+    // No group trips yet, so no empty Group trips section either.
+    await expect(page.getByRole("heading", { name: "Group trips" })).toHaveCount(0);
+
+    // One card either way: in Rides on phones, in the right column on desktop.
+    const card = page.getByRole("region", { name: "Riders on your route" });
+    await expect(card).toHaveCount(1);
+    await expect(card).toContainText("1 rider on your dates");
+    if (info.project.name !== "phone") {
+      await expect(page.getByRole("complementary", { name: /riders on your route/ }).getByRole("region", { name: "Riders on your route" })).toBeVisible();
+    }
+
+    await card.getByRole("button", { name: "See riders" }).click();
+    const sheet = page.getByRole("dialog", { name: "Find people heading your way" });
+    await expect(sheet.getByRole("link", { name: "Asha Rider" })).toBeVisible();
+    await expect(sheet.getByRole("button", { name: "Say hi" })).toBeVisible();
   });
 });

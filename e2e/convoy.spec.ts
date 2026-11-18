@@ -130,7 +130,7 @@ test.describe("Festival convoys", () => {
       return [convoy(), convoy({ id: "c0000000-0000-4000-8000-000000000003", title: "Club ride in", community_id: "d0000000-0000-4000-8000-000000000001", club: { id: "d0000000-0000-4000-8000-000000000001", name: "Brahmaputra Riders" } })];
     });
     await page.goto("/community?tab=rides");
-    await expect(page.getByRole("button", { name: "Convoys", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Convoys", exact: true })).toBeVisible();
     const open = page.locator("article").filter({ hasText: "Guwahati to Kohima" });
     await expect(open.getByRole("link", { name: "Hornbill Festival" })).toHaveAttribute("href", `/festivals/${FESTIVAL.slug}`);
     const club = page.locator("article").filter({ hasText: "Club ride in" });

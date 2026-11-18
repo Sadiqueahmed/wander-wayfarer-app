@@ -14,41 +14,46 @@ export interface Story {
   has_viewed?: boolean;
 }
 
+/** Live moments, with each author's name and photo and whether I've watched it. */
+export async function fetchStories(): Promise<Story[]> {
+  const { data: { user } } = await supabase.auth.getUser();
+  const { data: stories, error } = await (supabase as any)
+    .from("stories")
+    .select("*")
+    .gt("expires_at", new Date().toISOString())
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  const userIds = [...new Set((stories || []).map((s: any) => s.user_id))] as string[];
+  const { data: profiles } = userIds.length
+    ? await supabase.from("profiles").select("user_id, full_name, avatar_url").in("user_id", userIds)
+    : { data: [] };
+  const pMap = new Map((profiles || []).map((p) => [p.user_id, p]));
+
+  let viewedSet = new Set<string>();
+  if (user && stories?.length) {
+    const { data: views } = await (supabase as any)
+      .from("story_views")
+      .select("story_id")
+      .eq("viewer_id", user.id)
+      .in("story_id", stories.map((s: any) => s.id));
+    viewedSet = new Set((views || []).map((v: any) => v.story_id));
+  }
+  return (stories || []).map((s: any) => ({
+    ...s,
+    profile: pMap.get(s.user_id),
+    has_viewed: viewedSet.has(s.id),
+  }));
+}
+
+export const STORIES_KEY = ["stories"] as const;
+
 export function useStories() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
   const storiesQuery = useQuery({
-    queryKey: ["stories"],
-    queryFn: async (): Promise<Story[]> => {
-      const { data: { user } } = await supabase.auth.getUser();
-      const { data: stories, error } = await (supabase as any)
-        .from("stories")
-        .select("*")
-        .gt("expires_at", new Date().toISOString())
-        .order("created_at", { ascending: false });
-      if (error) throw error;
-      const userIds = [...new Set((stories || []).map((s: any) => s.user_id))] as string[];
-      const { data: profiles } = userIds.length
-        ? await supabase.from("profiles").select("user_id, full_name, avatar_url").in("user_id", userIds)
-        : { data: [] };
-      const pMap = new Map((profiles || []).map((p) => [p.user_id, p]));
-
-      let viewedSet = new Set<string>();
-      if (user && stories?.length) {
-        const { data: views } = await (supabase as any)
-          .from("story_views")
-          .select("story_id")
-          .eq("viewer_id", user.id)
-          .in("story_id", stories.map((s: any) => s.id));
-        viewedSet = new Set((views || []).map((v: any) => v.story_id));
-      }
-      return (stories || []).map((s: any) => ({
-        ...s,
-        profile: pMap.get(s.user_id),
-        has_viewed: viewedSet.has(s.id),
-      }));
-    },
+    queryKey: STORIES_KEY,
+    queryFn: fetchStories,
     refetchInterval: 60_000,
   });
 
