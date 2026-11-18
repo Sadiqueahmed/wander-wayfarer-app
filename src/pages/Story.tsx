@@ -10,7 +10,7 @@ import { BookOpen, CheckCircle2, Clock, Eye, Flag, Heart, Navigation, Pencil, Sh
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
-import { CardMedia, EmptyState } from "@/components/design";
+import { EmptyState } from "@/components/design";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import ModerationMenu from "@/components/moderation/ModerationMenu";
 import StoryBody from "@/components/stories/StoryBody";
+import StoryCard from "@/components/stories/StoryCard";
 import { useAuth } from "@/hooks/useAuth";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { countStoryView, storyKeys, useDeleteStory, useStory, useToggleStoryLike } from "@/hooks/useTravelStories";
@@ -141,10 +142,20 @@ const Story = () => {
       <Header />
 
       <article className="pb-16 pt-16 lg:pt-[4.5rem]">
-        <header className="mx-auto w-full max-w-3xl space-y-5 px-4 pt-8 sm:px-6 sm:pt-12">
+        <div className="mx-auto w-full max-w-5xl px-4 pt-6 sm:px-6 sm:pt-8">
           <Link to="/stories" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
             ← All stories
           </Link>
+        </div>
+
+        {/* The cover leads the story, above the title. */}
+        {story.cover_image && (
+          <figure className="mx-auto mt-4 w-full max-w-5xl px-4 sm:px-6" data-testid="story-cover">
+            <img src={story.cover_image} alt="" className="aspect-[4/3] w-full rounded-2xl bg-muted object-cover sm:aspect-[16/9]" decoding="async" />
+          </figure>
+        )}
+
+        <header className={`mx-auto w-full max-w-3xl space-y-5 px-4 sm:px-6 ${story.cover_image ? "pt-8 sm:pt-10" : "pt-4 sm:pt-6"}`}>
           {!story.is_published && (
             <p className="rounded-lg border border-dashed border-border bg-card px-3 py-2 text-sm text-muted-foreground" role="note">
               Draft: only you can see this. Edit it and choose Publish when it's ready.
@@ -246,12 +257,6 @@ const Story = () => {
           )}
         </header>
 
-        {story.cover_image && (
-          <figure className="mx-auto mt-8 w-full max-w-5xl px-4 sm:px-6">
-            <img src={story.cover_image} alt="" className="aspect-[16/9] w-full rounded-2xl bg-muted object-cover" decoding="async" />
-          </figure>
-        )}
-
         <div className="mx-auto mt-10 w-full max-w-3xl px-4 sm:px-6">
           <StoryBody content={story.content} />
 
@@ -284,15 +289,9 @@ const Story = () => {
             <h2 id="related-h" className="mb-4 font-display text-2xl text-foreground">
               More stories{story.state ? ` from ${story.state}` : ""}
             </h2>
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {data.related.map((r) => (
-                <Link key={r.id} to={`/stories/${r.slug}`} className="group overflow-hidden rounded-2xl border border-border bg-card">
-                  <CardMedia image={r.cover_image ? { src: r.cover_image, alt: "" } : null} fallbackIcon={BookOpen} />
-                  <div className="space-y-1 p-4">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-primary">{r.state ?? categoryLabel(r.category)}</p>
-                    <p className="font-display text-lg leading-snug text-foreground group-hover:underline">{r.title}</p>
-                  </div>
-                </Link>
+                <StoryCard key={r.id} story={r} />
               ))}
             </div>
           </section>
