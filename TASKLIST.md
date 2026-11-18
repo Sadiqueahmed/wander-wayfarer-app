@@ -370,7 +370,7 @@
     - Permits: …
     - Anything else: …
   - [x] **Festival photos, slice 1: the frame for them** (the owner said go, 2026-11-18). Done 2026-11-18, PR #122. The photos themselves and more festivals (Mizoram, Sikkim, Tripura) are the next slices.
-    - **Credit required.** New column `northeast_events.image_credit` (`{author, license, licenseUrl, sourceUrl}`, the same shape as a place's credit). The database refuses a photo without one, and the app hides a photo whose credit it can't read (`festivalPhoto()` in `src/lib/events/calendar.ts`). Migration `20261208120000_festival_photo_credit.sql`, **not yet applied to production**.
+    - **Credit required.** New column `northeast_events.image_credit` (`{author, license, licenseUrl, sourceUrl}`, the same shape as a place's credit). The database refuses a photo without one, and the app hides a photo whose credit it can't read (`festivalPhoto()` in `src/lib/events/calendar.ts`). Migration `20261208120000_festival_photo_credit.sql`, **applied to production 2026-11-18**.
     - **Festival rows** (calendar, home, state guides, "Also coming up"): the photo, with the start date on it as a small chip. With no photo, the date block stays as before. The credit line sits under "Plan a trip around this".
     - **"N convoys riding"** on every row while the festival hasn't ended. It counts convoys that haven't finished. All rows share the one upcoming-convoys query (`useFestivalConvoyCount`, `convoyCountsByFestival`).
     - **Festival page:** a wide photo under the title (4:3 on phones, 21:9 on desktop, at most 26rem tall) with its credit. It's also the share and search image.
