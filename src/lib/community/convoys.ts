@@ -8,6 +8,18 @@ export function convoyCountLabel(n: number, verb: "riding" | "rode"): string {
   return verb === "riding" ? `${n} ${noun} riding` : `${n} ${noun} rode there`;
 }
 
+/**
+ * How many convoys are heading to each festival, from a list of convoys that
+ * haven't finished. Convoys not tied to a festival are left out.
+ */
+export function convoyCountsByFestival(convoys: { festival_id?: string | null }[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const c of convoys) {
+    if (c.festival_id) counts.set(c.festival_id, (counts.get(c.festival_id) ?? 0) + 1);
+  }
+  return counts;
+}
+
 export interface RoutePoint {
   lat: number;
   lng: number;

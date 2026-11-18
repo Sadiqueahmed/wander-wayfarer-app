@@ -1707,6 +1707,7 @@ export type Database = {
           edition_year: number
           end_date: string
           id: string
+          image_credit: Json | null
           image_url: string | null
           is_published: boolean
           latitude: number | null
@@ -1731,6 +1732,7 @@ export type Database = {
           edition_year: number
           end_date: string
           id?: string
+          image_credit?: Json | null
           image_url?: string | null
           is_published?: boolean
           latitude?: number | null
@@ -1755,6 +1757,7 @@ export type Database = {
           edition_year?: number
           end_date?: string
           id?: string
+          image_credit?: Json | null
           image_url?: string | null
           is_published?: boolean
           latitude?: number | null

@@ -27,6 +27,7 @@ import { EmptyState, MapPanel, PageHeader, PlaceCard, Section, StatPill } from "
 import { FestivalRow } from "@/components/home/Festivals";
 import FestivalConvoys from "@/components/community/FestivalConvoys";
 import FestivalRideStories from "@/components/community/FestivalRideStories";
+import PhotoCredit from "@/components/PhotoCredit";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { creditAt, realImages } from "@/data/placePhotos";
@@ -39,6 +40,7 @@ import {
   festivalDays,
   festivalIcs,
   festivalPath,
+  festivalPhoto,
   nextEditionOf,
   planAroundHref,
 } from "@/lib/events/calendar";
@@ -119,6 +121,9 @@ function FestivalView({ festival: e, events }: { festival: NortheastEvent; event
   const canonical = `${publicOrigin()}${festivalPath(e)}`;
   const base = e.plan_destination.split(",")[0];
   const guide = guideForState(e.state);
+  const photo = festivalPhoto(e);
+  // Share cards and search need an absolute URL; our own photos are stored as /images/festivals/….
+  const shareImage = photo ? (photo.src.startsWith("/") ? `${publicOrigin()}${photo.src}` : photo.src) : undefined;
 
   const share = async () => {
     try {
@@ -178,7 +183,7 @@ function FestivalView({ festival: e, events }: { festival: NortheastEvent; event
         title={`${e.name} ${e.edition_year}, ${e.state} — dates and trip planning`}
         description={`${e.summary} ${formatEventDates(e)} at ${e.venue}.`}
         canonical={canonical}
-        image={e.image_url ?? undefined}
+        image={shareImage}
         type="article"
         // Event markup only when we stand behind the dates.
         jsonLd={
@@ -194,7 +199,7 @@ function FestivalView({ festival: e, events }: { festival: NortheastEvent; event
                 endDate: e.end_date,
                 eventStatus: "https://schema.org/EventScheduled",
                 eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
-                image: e.image_url ?? undefined,
+                image: shareImage,
                 location: {
                   "@type": "Place",
                   name: e.venue,
@@ -243,6 +248,21 @@ function FestivalView({ festival: e, events }: { festival: NortheastEvent; event
           {e.community && <StatPill icon={Users} tone="forest" value={e.community} label="Celebrated by" />}
         </div>
       </PageHeader>
+
+      {photo && (
+        <figure className="mx-auto mb-6 w-full max-w-6xl px-4 sm:px-6">
+          <img
+            src={photo.src}
+            alt={`${e.name}, ${e.state}`}
+            className="aspect-[4/3] w-full rounded-2xl bg-muted object-cover sm:aspect-[21/9] lg:max-h-[26rem]"
+            decoding="async"
+            fetchPriority="high"
+          />
+          <figcaption className="mt-1.5">
+            <PhotoCredit photo={photo.credit} />
+          </figcaption>
+        </figure>
+      )}
 
       {(ended || e.date_status === "expected") && (
         <div className="mx-auto mb-6 w-full max-w-6xl px-4 sm:px-6">

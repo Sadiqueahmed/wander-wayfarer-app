@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { festivalDays, festivalIcs, festivalPath, groupByMonth, nextEditionOf, planAroundHref } from "@/lib/events/calendar";
+import { festivalDays, festivalIcs, festivalPath, festivalPhoto, groupByMonth, nextEditionOf, planAroundHref } from "@/lib/events/calendar";
 import type { NortheastEvent } from "@/types/event";
 
 const ev = (over: Partial<NortheastEvent>): NortheastEvent =>
@@ -90,5 +90,27 @@ describe("festivalIcs", () => {
     const utf = festivalIcs(ev({ summary: "Dzükou – ".repeat(30) }), "u", now);
     for (const line of utf.split("\r\n")) expect(new TextEncoder().encode(line).length).toBeLessThanOrEqual(75);
     expect(festivalIcs(ev({}), "u", now)).toContain("Dances\\; songs\\, and food.");
+  });
+});
+
+describe("festivalPhoto", () => {
+  const credit = { author: "A. Rider", license: "CC BY-SA 4.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0", sourceUrl: "https://commons.wikimedia.org/wiki/File:X.jpg" };
+
+  it("returns the photo with its credit", () => {
+    expect(festivalPhoto(ev({ name: "Hornbill Festival", image_url: "https://x/h.webp", image_credit: credit }))).toEqual({
+      src: "https://x/h.webp",
+      alt: "Hornbill Festival",
+      credit,
+    });
+  });
+
+  it("hides a photo without a readable credit", () => {
+    expect(festivalPhoto(ev({ image_url: "https://x/h.webp", image_credit: null }))).toBeNull();
+    expect(festivalPhoto(ev({ image_url: "https://x/h.webp", image_credit: { author: "A" } }))).toBeNull();
+  });
+
+  it("is null without a photo", () => {
+    expect(festivalPhoto(ev({ image_url: null, image_credit: credit }))).toBeNull();
+    expect(festivalPhoto(ev({ image_url: "  ", image_credit: credit }))).toBeNull();
   });
 });
