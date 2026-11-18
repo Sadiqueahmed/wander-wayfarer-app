@@ -714,5 +714,331 @@ export const FESTIVAL_PHOTOS: Record<string, { gallery: Json; crafts: Json }> = 
       }
     ],
     "crafts": []
+  },
+  "losoong-2026": {
+    "gallery": [
+      {
+        "src": "/images/festivals/losoong-2026/g1.webp",
+        "caption": "Lamas at Rumtek Monastery",
+        "credit": {
+          "author": "Amar",
+          "license": "CC BY-SA 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Lamas_Rumtek.jpg"
+        }
+      },
+      {
+        "src": "/images/festivals/losoong-2026/g2.webp",
+        "caption": "Inside Pemayangtse Monastery, Pelling",
+        "credit": {
+          "author": "Anjan Kumar Kundu",
+          "license": "CC BY 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Interiors_of_the_Pemayangtse_Monastery,_Pelling,_West_Sikkim_03.jpg"
+        }
+      },
+      {
+        "src": "/images/festivals/losoong-2026/g3.webp",
+        "caption": "The entrance to Rumtek Monastery",
+        "credit": {
+          "author": "Sujay25",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Entrance_of_Rumtek_Monastery,_Sikkim.jpg"
+        }
+      },
+      {
+        "src": "/images/festivals/losoong-2026/g4.webp",
+        "caption": "Guru Padmasambhava, painted on Rumtek's walls",
+        "credit": {
+          "author": "Prof Ranga Sai",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Guru_Padmasambhava_with_his_retinues.jpg"
+        }
+      },
+      {
+        "src": "/images/festivals/losoong-2026/g5.webp",
+        "caption": "Pemayangtse Monastery, West Sikkim",
+        "credit": {
+          "author": "Anjan Kumar Kundu",
+          "license": "CC BY 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Pemayangtse_Monastery,_Pelling,_West_Sikkim_01.jpg"
+        }
+      },
+      {
+        "src": "/images/festivals/losoong-2026/g6.webp",
+        "caption": "MG Marg, Gangtok's walking street",
+        "credit": {
+          "author": "Bernard Gagnon",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:M.G._Marg,_Gangtok_01.jpg"
+        }
+      }
+    ],
+    "crafts": []
+  },
+  "losar-tawang-2027": {
+    "gallery": [
+      {
+        "src": "/images/festivals/losar-tawang-2027/g1.webp",
+        "caption": "Tawang Monastery at dusk",
+        "credit": {
+          "author": "Vikramjit Kakati",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tawang_Monastery_(Tibetan_Buddhist).jpg"
+        }
+      },
+      {
+        "src": "/images/festivals/losar-tawang-2027/g2.webp",
+        "caption": "Prayer flags at Sela Pass",
+        "credit": {
+          "author": "Mike Prince",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Prayer_Flags_at_Sela_Pass_(29594572287).jpg"
+        }
+      },
+      {
+        "src": "/images/festivals/losar-tawang-2027/g3.webp",
+        "caption": "The Tawang gate near Sela Pass",
+        "credit": {
+          "author": "Dhrubazaanphotography",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tawang_Gate.jpg"
+        }
+      },
+      {
+        "src": "/images/festivals/losar-tawang-2027/g4.webp",
+        "caption": "Prayer flags at Tawang Monastery",
+        "credit": {
+          "author": "Bhartrihari Pandiya",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tawang_Monastery_-_the_largest_in_India.jpg"
+        }
+      },
+      {
+        "src": "/images/festivals/losar-tawang-2027/g5.webp",
+        "caption": "The prayer hall of Tawang Monastery",
+        "credit": {
+          "author": "Yatrika",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Prayer_Hall_of_the_Tawang_Monastery.jpg"
+        }
+      },
+      {
+        "src": "/images/festivals/losar-tawang-2027/g6.webp",
+        "caption": "A Monpa mask to keep away evil spirits (RIWATCH museum)",
+        "credit": {
+          "author": "Research Institute of World’s Ancient Traditions Cultures and Heritage",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Khi-Ba,_Lumla,_Tawang_district-_RIWATCH_Museum._01.jpg"
+        }
+      }
+    ],
+    "crafts": []
+  },
+  "chapchar-kut-2027": {
+    "gallery": [
+      {
+        "src": "/images/festivals/chapchar-kut-2027/g1.webp",
+        "caption": "Mizo dancers with bamboo poles",
+        "credit": {
+          "author": "Ishani Nath",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mizo_Dancers.jpg"
+        }
+      },
+      {
+        "src": "/images/festivals/chapchar-kut-2027/g2.webp",
+        "caption": "Cheraw, the bamboo dance",
+        "credit": {
+          "author": "Vishnu90s",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Cheraw.jpg"
+        }
+      },
+      {
+        "src": "/images/festivals/chapchar-kut-2027/g3.webp",
+        "caption": "Cheraw dancers in traditional dress",
+        "credit": {
+          "author": "Msusathish",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E0%AE%AE%E0%AE%BF%E0%AE%9A%E0%AF%8B_%E0%AE%A8%E0%AE%9F%E0%AE%A9%E0%AE%AE%E0%AF%8D.jpg"
+        }
+      },
+      {
+        "src": "/images/festivals/chapchar-kut-2027/g4.webp",
+        "caption": "Aizawl by full moon",
+        "credit": {
+          "author": "Joe Fanai",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Aizawl_de_nuit.jpg"
+        }
+      },
+      {
+        "src": "/images/festivals/chapchar-kut-2027/g5.webp",
+        "caption": "Aizawl on its ridge",
+        "credit": {
+          "author": "Bogman",
+          "license": "CC BY-SA 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:View_of_the_ridgetop_city_of_Aizawl,_state_capital_of_Mizoram.jpg"
+        }
+      },
+      {
+        "src": "/images/festivals/chapchar-kut-2027/g6.webp",
+        "caption": "Zion Street, Aizawl Bazar",
+        "credit": {
+          "author": "Coolcolney",
+          "license": "CC BY-SA 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Aizawl_Bazar.JPG"
+        }
+      }
+    ],
+    "crafts": []
+  },
+  "garia-puja-2027": {
+    "gallery": [
+      {
+        "src": "/images/festivals/garia-puja-2027/g1.webp",
+        "caption": "Hojagiri dancers on the street",
+        "credit": {
+          "author": "Arachneliya",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Hojagiri_dance_on_the_streets.jpg"
+        }
+      },
+      {
+        "src": "/images/festivals/garia-puja-2027/g2.webp",
+        "caption": "The Garia dance",
+        "credit": {
+          "author": "Apondey0",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E0%A6%97%E0%A6%B0%E0%A7%80%E0%A6%AF%E0%A6%BC%E0%A6%BE_%E0%A6%A8%E0%A7%83%E0%A6%A4%E0%A7%8D%E0%A6%AF.jpg"
+        }
+      }
+    ],
+    "crafts": [
+      {
+        "src": "/images/festivals/garia-puja-2027/c1.webp",
+        "caption": "Risa, the Tripuri woven breast-cloth",
+        "credit": {
+          "author": "Tipraha",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Common_Tripuri_Red_Risa.jpg"
+        }
+      },
+      {
+        "src": "/images/festivals/garia-puja-2027/c2.webp",
+        "caption": "Kamchwlwi, the Tripuri shirt",
+        "credit": {
+          "author": "Tipraha",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tripuri_Kamchwlwi.jpg"
+        }
+      },
+      {
+        "src": "/images/festivals/garia-puja-2027/c3.webp",
+        "caption": "Surang, Tripuri silver bangles",
+        "credit": {
+          "author": "Tipraha",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tripuri_surang.jpg"
+        }
+      },
+      {
+        "src": "/images/festivals/garia-puja-2027/c4.webp",
+        "caption": "Tripuri home cooking",
+        "credit": {
+          "author": "Brendonmotom",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:A_women_serving_Tripuri_traditional_dishes.jpg"
+        }
+      }
+    ]
+  },
+  "kharchi-puja-2027": {
+    "gallery": [
+      {
+        "src": "/images/festivals/kharchi-puja-2027/g1.webp",
+        "caption": "Crowds at the temple on a Kharchi night, 2025",
+        "credit": {
+          "author": "Hrishikesh1618",
+          "license": "CC0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kharchi_puja_in_tripura.jpg"
+        }
+      },
+      {
+        "src": "/images/festivals/kharchi-puja-2027/g2.webp",
+        "caption": "The temple lit up for Kharchi, 2025",
+        "credit": {
+          "author": "Hrishikesh1618",
+          "license": "CC0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kharchi_puja_2025_right_now.jpg"
+        }
+      },
+      {
+        "src": "/images/festivals/kharchi-puja-2027/g3.webp",
+        "caption": "The Kharchi fair's Ferris wheel, 2025",
+        "credit": {
+          "author": "Hrishikesh1618",
+          "license": "CC0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kharchi_puja.jpg"
+        }
+      },
+      {
+        "src": "/images/festivals/kharchi-puja-2027/g4.webp",
+        "caption": "Bangle stalls at the Kharchi fair, 2025",
+        "credit": {
+          "author": "Hrishikesh1618",
+          "license": "CC0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kharchi_puja_2025_wow.jpg"
+        }
+      },
+      {
+        "src": "/images/festivals/kharchi-puja-2027/g5.webp",
+        "caption": "The Chaturdasha Devata temple by day",
+        "credit": {
+          "author": "Sanjibroy56",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Temple_of_14_gods-Tripura.jpg"
+        }
+      },
+      {
+        "src": "/images/festivals/kharchi-puja-2027/g6.webp",
+        "caption": "Ujjayanta Palace, Agartala",
+        "credit": {
+          "author": "Kingshuk Mondal",
+          "license": "CC BY 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Ujjayanta_Palace_as_seen_from_the_midpoint_of_the_avenue_01.JPG"
+        }
+      }
+    ],
+    "crafts": []
   }
 };
