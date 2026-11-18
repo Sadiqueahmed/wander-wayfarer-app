@@ -43,11 +43,11 @@ export const AiChip = ({ className, corner = false }: { className?: string; corn
  * side. Without: contour lines and an amber glow. (An AI illustration also
  * needs <AiChip>, placed by the caller in its text flow.)
  */
-export function NermBackdrop({ photo, side = "left" }: { photo?: string | null; side?: "left" | "bottom" }) {
+export function NermBackdrop({ photo, side = "left", focus = "object-[center_30%]" }: { photo?: string | null; side?: "left" | "bottom"; /** Where to crop the photo (an object-position class). */ focus?: string }) {
   if (photo) {
     return (
       <>
-        <img src={photo} alt="" aria-hidden="true" className="absolute inset-0 -z-20 h-full w-full object-cover" decoding="async" />
+        <img src={photo} alt="" aria-hidden="true" className={cn("absolute inset-0 -z-20 h-full w-full object-cover", focus)} decoding="async" />
         <div
           aria-hidden="true"
           className={cn(

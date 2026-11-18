@@ -1046,7 +1046,7 @@ export const FESTIVAL_PHOTOS: Record<string, { gallery: Json; crafts: Json }> = 
     "gallery": [
       {
         "src": "/images/festivals/nerm-2026/a1.webp",
-        "caption": "Illustration: riders on a Sikkim hill road, prayer flags and snow peaks",
+        "caption": "Illustration: a convoy on a Sikkim hill road, prayer flags and snow peaks",
         "credit": {
           "author": "Ridgeloom",
           "license": "AI illustration",
@@ -1056,7 +1056,7 @@ export const FESTIVAL_PHOTOS: Record<string, { gallery: Json; crafts: Json }> = 
       },
       {
         "src": "/images/festivals/nerm-2026/a5.webp",
-        "caption": "Illustration: riders gathered on a hilltop at dusk",
+        "caption": "Illustration: a tea stop on the ridge, bikes lined up below the peaks",
         "credit": {
           "author": "Ridgeloom",
           "license": "AI illustration",
@@ -1066,7 +1066,17 @@ export const FESTIVAL_PHOTOS: Record<string, { gallery: Json; crafts: Json }> = 
       },
       {
         "src": "/images/festivals/nerm-2026/a6.webp",
-        "caption": "Illustration: riders between the food stalls at the venue",
+        "caption": "Illustration: riders gathered on a hilltop at dusk",
+        "credit": {
+          "author": "Ridgeloom",
+          "license": "AI illustration",
+          "licenseUrl": "",
+          "sourceUrl": ""
+        }
+      },
+      {
+        "src": "/images/festivals/nerm-2026/a8.webp",
+        "caption": "Illustration: bikes lined up above a valley of cloud",
         "credit": {
           "author": "Ridgeloom",
           "license": "AI illustration",
