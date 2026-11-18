@@ -5,6 +5,7 @@
  * NERM, riders' stories and the organisers' links. Ridgeloom isn't the
  * organiser, and says so.
  */
+import { useState } from "react";
 import { publicOrigin } from "@/lib/native/platform";
 import { Link, useSearchParams } from "react-router-dom";
 import {
@@ -23,16 +24,19 @@ import {
   Users,
 } from "lucide-react";
 import SEO from "@/components/SEO";
+import PhotoCredit from "@/components/PhotoCredit";
+import ImageLightbox from "@/components/ui/image-lightbox";
 import { StatPill } from "@/components/design";
 import FestivalConvoys from "@/components/community/FestivalConvoys";
 import FestivalRideStories from "@/components/community/FestivalRideStories";
 import { useFestivalConvoyCount } from "@/hooks/useConvoys";
 import { useMinuteClock } from "@/hooks/useNermSeason";
 import { eventLifecycle, formatEventDates } from "@/lib/events/lifecycle";
-import { festivalGallery, festivalIcs, festivalPath, planAroundHref } from "@/lib/events/calendar";
+import { festivalGallery, festivalIcs, festivalPath, planAroundHref, toLightbox, type FestivalImage } from "@/lib/events/calendar";
+import { isIllustration } from "@/data/placePhotos";
 import { convoyCountLabel } from "@/lib/community/convoys";
 import { NERM_CHECKLIST, NERM_EDITIONS, NERM_LINKS, NERM_PEAK, nermEdition, ordinal } from "@/data/nerm";
-import { NermBackdrop, NermCountdown } from "./NermArt";
+import { AiChip, NermBackdrop, NermCountdown } from "./NermArt";
 import type { NortheastEvent } from "@/types/event";
 import { cn } from "@/lib/utils";
 
@@ -48,7 +52,9 @@ export default function NermPage({ festival: e }: { festival: NortheastEvent }) 
   const stage = eventLifecycle(e, now);
   const ended = stage === "concluded";
   const edition = nermEdition(e.edition_year);
-  const photo = festivalGallery(e)[0]?.src;
+  const [lead, ...moments] = festivalGallery(e);
+  const photo = lead?.src;
+  const leadIsIllustration = isIllustration(lead?.credit);
   const canonical = `${publicOrigin()}${festivalPath(e)}`;
   const day = Math.floor((now.getTime() - Date.parse(`${e.start_date}T00:00:00+05:30`)) / 86_400_000) + 1;
   const totalDays = Math.round((Date.parse(e.end_date) - Date.parse(e.start_date)) / 86_400_000) + 1;
@@ -82,7 +88,8 @@ export default function NermPage({ festival: e }: { festival: NortheastEvent }) 
         title={`NERM ${e.edition_year}: ${edLabel}, ${e.venue}`}
         description={`${e.summary} ${formatEventDates(e)}. Convoys, the route and what to sort out before you ride.`}
         canonical={canonical}
-        image={photo ? `${publicOrigin()}${photo}` : undefined}
+        // Share cards show no label, so an AI illustration never becomes the share image.
+        image={photo && !leadIsIllustration ? `${publicOrigin()}${photo}` : undefined}
         type="article"
       />
 
@@ -93,6 +100,7 @@ export default function NermPage({ festival: e }: { festival: NortheastEvent }) 
         >
           <NermBackdrop photo={photo} side="left" />
           <div className="grid max-w-2xl gap-2 p-6 sm:p-8">
+            {leadIsIllustration && <AiChip corner />}
             <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-amber-400">{edLabel} · since 2009</p>
             <h1 id="nerm-title" className="font-display text-6xl leading-[0.9] sm:text-8xl">
               NERM <span className="text-amber-400">{e.edition_year}</span>
@@ -204,6 +212,7 @@ export default function NermPage({ festival: e }: { festival: NortheastEvent }) 
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
           Riding to NERM or there already? Share the road, the people and the fire. Your story shows here, credited to you.
         </p>
+        <NermMoments images={moments} />
         <Link to="/stories/write" className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-bold text-primary-foreground hover:bg-primary/90">
           <Camera className="h-4 w-4" aria-hidden="true" />
           Share your NERM
@@ -241,6 +250,48 @@ export default function NermPage({ festival: e }: { festival: NortheastEvent }) 
         </p>
       </section>
     </div>
+  );
+}
+
+/**
+ * "NERM moments": the rest of the meet's gallery as tiles that open the
+ * full-screen viewer. AI illustrations carry the chip and say so in the
+ * caption; real photos replace them as they arrive.
+ */
+function NermMoments({ images }: { images: FestivalImage[] }) {
+  const [open, setOpen] = useState<number | null>(null);
+  if (images.length === 0) return null;
+  return (
+    <>
+      <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3" aria-label="NERM moments">
+        {images.map((image, i) => (
+          <li key={image.src} className={cn("min-w-0", i === 0 && images.length % 2 === 1 && "col-span-2 sm:col-span-1")}>
+            <figure className="flex flex-col gap-1.5">
+              <button
+                type="button"
+                onClick={() => setOpen(i)}
+                className="group relative block aspect-[4/3] w-full overflow-hidden rounded-xl bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                aria-label={`View: ${image.alt}`}
+              >
+                <img
+                  src={image.src}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none"
+                />
+                {isIllustration(image.credit) && <AiChip className="absolute left-2 top-2" />}
+              </button>
+              <figcaption className="min-w-0">
+                {image.caption && <p className="text-sm font-medium leading-snug text-foreground">{image.caption}</p>}
+                <PhotoCredit photo={image.credit} />
+              </figcaption>
+            </figure>
+          </li>
+        ))}
+      </ul>
+      <ImageLightbox images={toLightbox(images)} initialIndex={open ?? 0} open={open !== null} onOpenChange={(o) => !o && setOpen(null)} />
+    </>
   );
 }
 

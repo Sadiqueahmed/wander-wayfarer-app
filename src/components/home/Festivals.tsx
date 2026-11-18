@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Bike, CalendarDays, MapPin } from "lucide-react";
 import PhotoCredit from "@/components/PhotoCredit";
+import { isIllustration } from "@/data/placePhotos";
 import { useFestivalConvoyCount } from "@/hooks/useConvoys";
 import { eventLifecycle, festivalWhen, formatEventDates } from "@/lib/events/lifecycle";
 import { DATE_STATUS_LABEL, festivalPath, festivalPhoto, planAroundHref } from "@/lib/events/calendar";
@@ -30,6 +31,11 @@ export const FestivalRow = ({ festival: e, className }: FestivalRowProps) => {
       {photo ? (
         <div className="relative h-24 w-20 shrink-0 overflow-hidden rounded-xl bg-muted sm:h-28 sm:w-24">
           <img src={photo.src} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
+          {isIllustration(photo.credit) && (
+            <span className="absolute right-1 top-1 rounded-full bg-black/60 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white" title="AI illustration">
+              AI
+            </span>
+          )}
           <span
             className={cn(
               "absolute bottom-1.5 left-1.5 flex flex-col items-center rounded-lg px-1.5 py-1 leading-none tabular-nums shadow-sm",

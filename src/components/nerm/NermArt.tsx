@@ -21,8 +21,27 @@ export const Contours = ({ className }: { className?: string }) => (
 );
 
 /**
+ * "AI illustration", on any AI-generated image, so it's never taken for a
+ * photo. In the text flow on phones (so it never covers a line); pass
+ * `corner` to pin it top-right from sm up.
+ */
+export const AiChip = ({ className, corner = false }: { className?: string; corner?: boolean }) => (
+  <span
+    className={cn(
+      "pointer-events-none z-10 w-fit rounded-full",
+      corner && "sm:absolute sm:right-4 sm:top-4",
+      "bg-black/60 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white backdrop-blur-sm",
+      className,
+    )}
+  >
+    AI illustration
+  </span>
+);
+
+/**
  * The dark NERM backdrop. With a photo: the photo, darkened towards the text
- * side. Without: contour lines and an amber glow.
+ * side. Without: contour lines and an amber glow. (An AI illustration also
+ * needs <AiChip>, placed by the caller in its text flow.)
  */
 export function NermBackdrop({ photo, side = "left" }: { photo?: string | null; side?: "left" | "bottom" }) {
   if (photo) {

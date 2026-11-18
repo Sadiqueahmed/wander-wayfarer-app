@@ -7,17 +7,10 @@
 import { useState } from "react";
 import { Expand } from "lucide-react";
 import PhotoCredit from "@/components/PhotoCredit";
-import ImageLightbox, { type LightboxImage } from "@/components/ui/image-lightbox";
+import ImageLightbox from "@/components/ui/image-lightbox";
 import { ScrollItem, ScrollRow, Section } from "@/components/design";
-import type { FestivalImage } from "@/lib/events/calendar";
+import { toLightbox, type FestivalImage } from "@/lib/events/calendar";
 import { cn } from "@/lib/utils";
-
-const toLightbox = (images: FestivalImage[]): LightboxImage[] =>
-  images.map((i) => ({
-    src: i.src,
-    alt: i.alt,
-    caption: [i.caption, `Photo: ${i.credit.author} · ${i.credit.license}`].filter(Boolean).join(" · "),
-  }));
 
 /** One photo card: the picture (opens the viewer), what it shows, and its credit. */
 function PhotoCard({ image, onOpen, className }: { image: FestivalImage; onOpen: () => void; className?: string }) {

@@ -1040,5 +1040,51 @@ export const FESTIVAL_PHOTOS: Record<string, { gallery: Json; crafts: Json }> = 
       }
     ],
     "crafts": []
+  },
+  // AI illustrations (the owner's own), labelled as such, until real NERM photos arrive.
+  "nerm-2026": {
+    "gallery": [
+      {
+        "src": "/images/festivals/nerm-2026/a1.webp",
+        "caption": "Illustration: riders on a Sikkim hill road, prayer flags and snow peaks",
+        "credit": {
+          "author": "Ridgeloom",
+          "license": "AI illustration",
+          "licenseUrl": "",
+          "sourceUrl": ""
+        }
+      },
+      {
+        "src": "/images/festivals/nerm-2026/a2.webp",
+        "caption": "Illustration: the morning setup, loading up on a misty roadside",
+        "credit": {
+          "author": "Ridgeloom",
+          "license": "AI illustration",
+          "licenseUrl": "",
+          "sourceUrl": ""
+        }
+      },
+      {
+        "src": "/images/festivals/nerm-2026/a3.webp",
+        "caption": "Illustration: a convoy on the bend below the snow peaks",
+        "credit": {
+          "author": "Ridgeloom",
+          "license": "AI illustration",
+          "licenseUrl": "",
+          "sourceUrl": ""
+        }
+      },
+      {
+        "src": "/images/festivals/nerm-2026/a4.webp",
+        "caption": "Illustration: bikes lined up above a valley of cloud",
+        "credit": {
+          "author": "Ridgeloom",
+          "license": "AI illustration",
+          "licenseUrl": "",
+          "sourceUrl": ""
+        }
+      }
+    ],
+    "crafts": []
   }
 };

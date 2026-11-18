@@ -11,7 +11,8 @@ import { festivalGallery, festivalPath } from "@/lib/events/calendar";
 import { convoyCountLabel } from "@/lib/community/convoys";
 import { nermPhaseLine } from "@/lib/events/nerm";
 import { nermEdition, ordinal } from "@/data/nerm";
-import { NermBackdrop } from "./NermArt";
+import { isIllustration } from "@/data/placePhotos";
+import { AiChip, NermBackdrop } from "./NermArt";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -28,7 +29,7 @@ const NermBanner = ({ compact = false, className }: Props) => {
   const { event: e, phase } = season;
   const path = festivalPath(e);
   const edition = nermEdition(e.edition_year);
-  const photo = festivalGallery(e)[0]?.src;
+  const lead = festivalGallery(e)[0];
   const short = new Date(`${e.start_date}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
   const end = new Date(`${e.end_date}T00:00:00Z`).getUTCDate();
 
@@ -50,8 +51,9 @@ const NermBanner = ({ compact = false, className }: Props) => {
       aria-label={`${e.name} ${e.edition_year}`}
       className={cn("relative isolate overflow-hidden rounded-2xl bg-espresso text-paper ring-1 ring-white/10", compact ? "p-4" : "p-5 sm:p-6", className)}
     >
-      <NermBackdrop photo={photo} />
+      <NermBackdrop photo={lead?.src} />
       <div className="grid max-w-2xl gap-1.5">
+        {isIllustration(lead?.credit) && <AiChip corner={!compact} />}
         <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-amber-400">
           {edition ? `${ordinal(edition.edition)} ` : ""}North East Riders Meet
         </p>
