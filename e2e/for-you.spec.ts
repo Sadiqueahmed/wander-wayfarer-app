@@ -61,17 +61,25 @@ test.describe("For you", () => {
     await page.goto("/");
 
     const row = page.getByRole("list", { name: "Suggested places" });
-    await expect(page.getByRole("heading", { name: "Places you might like next" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Because you planned Double Decker Root Bridge" })).toBeVisible();
     const cards = page.getByTestId("for-you-card");
     // Not the place the trip went to.
     await expect(row.getByRole("link", { name: "Double Decker Root Bridge" })).toHaveCount(0);
 
+    // The reason is written on each card; the card opens the place.
     const trek = cards.filter({ has: page.getByRole("link", { name: "Dzukou Valley Trek" }) });
     await expect(trek.getByText("Because you planned Double Decker Root Bridge")).toBeVisible();
+    await expect(trek.getByRole("link", { name: "Dzukou Valley Trek" })).toHaveAttribute("href", "/explore/dzukou-valley-trek");
     const near = cards.filter({ has: page.getByRole("link", { name: "Mawlynnong" }) });
     await expect(near.getByText("Near Double Decker Root Bridge")).toBeVisible();
-    await expect(trek.getByRole("link", { name: "Plan a trip here" })).toHaveAttribute("href", /\/plan\?to=Dzukou\+Valley\+Trek&toLat=25\.55390&toLng=94\.05960/);
+    // No wall of buttons: planning lives on the place page.
+    await expect(row.getByRole("link", { name: "Plan a trip here" })).toHaveCount(0);
 
+    // Not interested hides it, with an Undo.
+    await expect(cards).toHaveCount(4);
+    await near.getByRole("button", { name: "Not interested in Mawlynnong" }).click();
+    await expect(cards).toHaveCount(3);
+    await page.getByRole("button", { name: "Undo" }).click();
     await expect(cards).toHaveCount(4);
     await near.getByRole("button", { name: "Not interested in Mawlynnong" }).click();
     await expect(cards).toHaveCount(3);

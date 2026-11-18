@@ -10,7 +10,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useExplorePlaces, type ExplorePlace } from "@/hooks/useExplorePlaces";
 import { useSaved } from "@/hooks/useSaved";
 import { loadStateAt, NE_STATES } from "@/lib/passport";
-import { readDismissed, suggestPlaces, writeDismissed, type Suggestion, type SuggestTrip } from "@/lib/suggest";
+import { readDismissed, suggestWithAnchor, writeDismissed, type Suggestion, type SuggestResult, type SuggestTrip } from "@/lib/suggest";
 import { track } from "@/lib/telemetry/analytics";
 
 const STATE_NAME = new Map(NE_STATES.map((s) => [s.code, s.name]));
@@ -48,10 +48,10 @@ export function useForYou({ limit = 6 }: { limit?: number } = {}) {
   });
 
   const month = new Date().getMonth();
-  const suggestions = useMemo((): Suggestion<ExplorePlace>[] => {
-    if (!places.data) return [];
+  const result = useMemo((): SuggestResult<ExplorePlace> => {
+    if (!places.data) return { items: [], anchorName: null };
     const at = stateAt.data;
-    return suggestPlaces({
+    return suggestWithAnchor({
       places: places.data,
       trips: trips.data ?? [],
       savedIds: (saved ?? []).filter((r) => r.kind === "place").map((r) => r.item_id),
@@ -71,10 +71,22 @@ export function useForYou({ limit = 6 }: { limit?: number } = {}) {
     track("suggestion_dismissed", { kind: s.kind });
   }, []);
 
+  /** Undo a "Not interested". */
+  const undo = useCallback((id: string) => {
+    setDismissed((prev) => {
+      const next = prev.filter((x) => x !== id);
+      writeDismissed(next);
+      return next;
+    });
+  }, []);
+
   const opened = useCallback((s: Suggestion) => track("suggestion_opened", { kind: s.kind }), []);
 
+  const suggestions = result.items;
   return {
     suggestions,
+    anchorName: result.anchorName,
+    undo,
     isLoading: places.isLoading || (!!user && trips.isLoading),
     /** True when the row is built from the rider's own trips. */
     personal: suggestions.some((s) => s.kind !== "season"),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { suggestPlaces, type SuggestPlace, type SuggestTrip } from "@/lib/suggest";
+import { suggestPlaces, suggestWithAnchor, type SuggestPlace, type SuggestTrip } from "@/lib/suggest";
 
 const NOV = 10;
 
@@ -133,5 +133,14 @@ describe("suggestPlaces", () => {
     const out = suggestPlaces({ places: [DOUBLE_DECKER, twin, MAWLYNNONG, ZIRO], trips: [], month: NOV });
     expect(out.map((s) => s.place.name)).toContain("Double Decker Root Bridge");
     expect(out.map((s) => s.place.name)).not.toContain("Living Root Bridges");
+  });
+
+  it("leaves out places without a photo unless asked not to, and names the anchor", () => {
+    const bare = place("Bare Falls", { images: [], lngLat: [91.7, 25.26] });
+    const withPhotos = suggestWithAnchor({ places: [DOUBLE_DECKER, bare, MAWLYNNONG], trips: [toDD], month: NOV });
+    expect(withPhotos.anchorName).toBe("Double Decker Root Bridge");
+    expect(withPhotos.items.map((s) => s.place.name)).not.toContain("Bare Falls");
+    const any = suggestPlaces({ places: [DOUBLE_DECKER, bare, MAWLYNNONG], trips: [toDD], month: NOV, requirePhoto: false });
+    expect(any.map((s) => s.place.name)).toContain("Bare Falls");
   });
 });

@@ -65,6 +65,14 @@ export interface SuggestInput<P extends SuggestPlace> {
   /** The state a point is in, by name ("Meghalaya"), when the borders are loaded. */
   stateOf?: (p: Pt) => string | null;
   limit?: number;
+  /** Only places with a real photo (the photo-led "For you" cards need one). Default true. */
+  requirePhoto?: boolean;
+}
+
+export interface SuggestResult<P extends SuggestPlace> {
+  items: Suggestion<P>[];
+  /** The place (or stop) the rider's newest trip ends at, for the row's heading. */
+  anchorName: string | null;
 }
 
 export const ANCHOR_RADIUS_KM = 5;
@@ -107,7 +115,12 @@ function nearest<P extends SuggestPlace>(places: P[], pt: Pt, maxKm: number): P 
   return best;
 }
 
-export function suggestPlaces<P extends SuggestPlace>({
+/** The suggestions alone; see suggestWithAnchor. */
+export function suggestPlaces<P extends SuggestPlace>(input: SuggestInput<P>): Suggestion<P>[] {
+  return suggestWithAnchor(input).items;
+}
+
+export function suggestWithAnchor<P extends SuggestPlace>({
   places,
   trips,
   savedIds = [],
@@ -115,7 +128,8 @@ export function suggestPlaces<P extends SuggestPlace>({
   month,
   stateOf,
   limit = 6,
-}: SuggestInput<P>): Suggestion<P>[] {
+  requirePhoto = true,
+}: SuggestInput<P>): SuggestResult<P> {
   const monthName = MONTH_NAMES[month];
   const skip = new Set([...savedIds, ...dismissed]);
 
@@ -172,7 +186,7 @@ export function suggestPlaces<P extends SuggestPlace>({
     if (reasons.length === 0) continue;
 
     // No trips yet: only in-season places with a photo make a good first row.
-    if (!anchorPt && !hasPhoto) continue;
+    if ((requirePhoto || !anchorPt) && !hasPhoto) continue;
 
     const score = reasons.reduce((s, r) => s + r.points, 0) + extra;
     scored.push({ place: p, reason: reasons[0].reason, kind: reasons[0].kind, score });
@@ -190,7 +204,7 @@ export function suggestPlaces<P extends SuggestPlace>({
     out.push({ place, reason, kind });
     if (out.length >= limit) break;
   }
-  return out;
+  return { items: out, anchorName };
 }
 
 /* ─── "Not interested", kept on this device ─────────────────────────────── */

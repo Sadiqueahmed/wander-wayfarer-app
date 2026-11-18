@@ -1,16 +1,17 @@
-import type { ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { EyeOff, Route } from "lucide-react";
-import { PlaceCard, ScrollItem, ScrollRow, Section } from "@/components/design";
+import { toast } from "sonner";
+import { CalendarDays, ChevronLeft, ChevronRight, EyeOff, MapPin, Sparkles, X } from "lucide-react";
+import { PlaceCard, ScrollRow, Section } from "@/components/design";
+import SaveButton from "@/components/design/SaveButton";
+import PhotoCredit from "@/components/PhotoCredit";
+import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { placeImage } from "@/data/placePhotos";
 import { useForYou } from "@/hooks/useForYou";
 import type { ExplorePlace } from "@/hooks/useExplorePlaces";
 import { placePath, placeTypeLabel, MONTH_NAMES } from "@/lib/places";
-import { planLink } from "@/lib/planner/prefill";
 import type { Suggestion } from "@/lib/suggest";
-
-const planHere = (p: ExplorePlace) => planLink({ to: p.name, lat: p.lngLat?.[1], lng: p.lngLat?.[0] });
 
 const NotInterested = ({ name, onClick }: { name: string; onClick: () => void }) => (
   <button
@@ -24,20 +25,25 @@ const NotInterested = ({ name, onClick }: { name: string; onClick: () => void })
   </button>
 );
 
+const REASON_ICON = { similar: Sparkles, nearby: MapPin, season: CalendarDays } as const;
+
 /**
- * "For you" on Home: a row of places, each with the reason it's there.
- * Signed out (or with no trips yet) it's "Good in {Month}". Renders `fallback`
- * when there's nothing to suggest, so the page never shows an empty band.
+ * "For you" on Home: one sideways row of tall photo cards, each with the
+ * reason it's there written on the photo. Signed out (or with no trips yet)
+ * it's "Good in {Month}". Renders `fallback` when there's too little to
+ * suggest, so the page never shows a thin band.
  */
 export const ForYouRow = ({ fallback = null, tone }: { fallback?: ReactNode; tone?: "default" | "muted" }) => {
-  const { suggestions, isLoading, personal, month, dismiss, opened } = useForYou();
+  const { suggestions, anchorName, isLoading, personal, month, dismiss, undo, opened } = useForYou({ limit: 8 });
+  const rowRef = useRef<HTMLUListElement>(null);
+  const [leaving, setLeaving] = useState<string[]>([]);
 
   if (isLoading) {
     return (
       <Section tone={tone} compactHeader title="For you">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <Skeleton key={i} className="aspect-[4/3] rounded-2xl" />
+        <div className="flex gap-3 overflow-hidden sm:gap-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="aspect-[4/5] w-[min(15rem,70vw)] shrink-0 rounded-2xl sm:w-64" />
           ))}
         </div>
       </Section>
@@ -45,58 +51,132 @@ export const ForYouRow = ({ fallback = null, tone }: { fallback?: ReactNode; ton
   }
   if (suggestions.length < 3) return <>{fallback}</>;
 
+  const fromTrip = suggestions.filter((s) => s.kind !== "season").length;
+  const title = !personal
+    ? `Good in ${MONTH_NAMES[month]}`
+    : anchorName && fromTrip * 2 >= suggestions.length
+      ? `Because you planned ${anchorName}`
+      : "Picked for your next ride";
+
+  const scrollBy = (dir: 1 | -1) => {
+    const el = rowRef.current;
+    if (el) el.scrollBy({ left: dir * Math.max(el.clientWidth * 0.8, 240), behavior: "smooth" });
+  };
+
+  const hide = (s: Suggestion<ExplorePlace>) => {
+    setLeaving((l) => [...l, s.place.id]);
+    // Let the card fade before it leaves the row.
+    window.setTimeout(() => {
+      dismiss(s);
+      setLeaving((l) => l.filter((id) => id !== s.place.id));
+      toast(`Hidden. We won't suggest ${s.place.name} again.`, {
+        action: { label: "Undo", onClick: () => undo(s.place.id) },
+      });
+    }, 160);
+  };
+
+  const arrow = "hidden h-9 w-9 items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors hover:bg-muted sm:inline-flex";
+
   return (
     <Section
       id="for-you"
       tone={tone}
       eyebrow={personal ? "For you" : "This month"}
-      title={personal ? "Places you might like next" : `Good in ${MONTH_NAMES[month]}`}
-      description={
-        personal
-          ? "Picked from your trips: the same kind of place, places nearby, and what's good this month."
-          : "Places at their best right now, across the eight states."
-      }
+      title={title}
       link={{ to: "/explore", label: "See all places" }}
+      action={
+        <div className="hidden items-center gap-2 sm:flex">
+          <button type="button" className={arrow} onClick={() => scrollBy(-1)} aria-label="Previous places">
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <button type="button" className={arrow} onClick={() => scrollBy(1)} aria-label="More places">
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      }
       compactHeader
     >
-      <ScrollRow label="Suggested places" className="sm:grid-cols-2 lg:grid-cols-3">
+      <ScrollRow ref={rowRef} scroll="always" label="Suggested places">
         {suggestions.map((s) => (
-          <ScrollItem key={s.place.id}>
-            <SuggestionCard s={s} onOpen={() => opened(s)} onDismiss={() => dismiss(s)} />
-          </ScrollItem>
+          <li key={s.place.id} className="w-[min(15rem,70vw)] shrink-0 snap-start sm:w-64">
+            <SuggestionCard s={s} leaving={leaving.includes(s.place.id)} onOpen={() => opened(s)} onDismiss={() => hide(s)} />
+          </li>
         ))}
       </ScrollRow>
     </Section>
   );
 };
 
-const SuggestionCard = ({ s, onOpen, onDismiss }: { s: Suggestion<ExplorePlace>; onOpen: () => void; onDismiss: () => void }) => {
+const roundBtn =
+  "flex h-9 w-9 items-center justify-center rounded-full bg-paper/90 text-espresso shadow-sm transition-colors hover:bg-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+const SuggestionCard = ({
+  s,
+  leaving,
+  onOpen,
+  onDismiss,
+}: {
+  s: Suggestion<ExplorePlace>;
+  leaving: boolean;
+  onOpen: () => void;
+  onDismiss: () => void;
+}) => {
   const p = s.place;
+  const image = placeImage(p);
+  const Icon = REASON_ICON[s.kind];
+  const to = placePath(p);
   return (
-    // Clicks on the card's links (the name covers the card) count as "opened".
-    <div className="flex" data-testid="for-you-card" onClickCapture={(e) => (e.target as HTMLElement).closest("a") && onOpen()}>
-      <PlaceCard
-        name={p.name}
-        region={p.state ?? undefined}
-        kind={placeTypeLabel(p.category)}
-        image={placeImage(p)}
-        trust={p.verification === "community" ? "community" : undefined}
-        tags={[s.reason]}
-        to={placePath(p)}
-        actions={
-          <>
-            <Link
-              to={planHere(p)}
-              className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90"
-            >
-              <Route className="h-3.5 w-3.5" aria-hidden="true" />
-              Plan a trip here
-            </Link>
-            <NotInterested name={p.name} onClick={onDismiss} />
-          </>
-        }
-      />
-    </div>
+    <article
+      data-testid="for-you-card"
+      className={cn(
+        "group relative aspect-[4/5] overflow-hidden rounded-2xl bg-espresso shadow-sm transition-all duration-150 focus-within:ring-2 focus-within:ring-ring hover:shadow-[var(--shadow-md)]",
+        leaving && "scale-95 opacity-0",
+      )}
+    >
+      {image && (
+        <img
+          src={image.src}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.05]"
+        />
+      )}
+      <div className="absolute inset-0 bg-gradient-to-t from-espresso/95 via-espresso/30 to-espresso/10" aria-hidden="true" />
+      {/* Keeps the photo credit readable on a bright sky. */}
+      <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-espresso/55 to-transparent" aria-hidden="true" />
+      {/* The whole card opens the place; the name below is the accessible link. */}
+      <Link to={to} onClick={onOpen} className="absolute inset-0 z-[1]" aria-hidden="true" tabIndex={-1} />
+
+      <div className="absolute inset-x-0 top-0 z-[2] flex items-start justify-between gap-2 p-2.5">
+        <div className="min-w-0 pt-1">{image?.credit && <PhotoCredit photo={image.credit} light className="max-w-[9rem] drop-shadow" />}</div>
+        <div className="flex shrink-0 gap-1.5">
+          <SaveButton kind="place" id={p.id} name={p.name} className="h-9 w-9 desk:h-9 desk:w-9" />
+          <button
+            type="button"
+            onClick={onDismiss}
+            aria-label={`Not interested in ${p.name}`}
+            title="Not interested"
+            className={cn(roundBtn, "desk:opacity-0 desk:group-hover:opacity-100 desk:focus-visible:opacity-100")}
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] p-4 text-white">
+        <p className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-white/85">
+          <Icon className="h-3.5 w-3.5 shrink-0 text-amber-300" aria-hidden="true" />
+          <span className="truncate">{s.reason}</span>
+        </p>
+        <h3 className="line-clamp-2 font-display text-xl leading-tight">
+          <Link to={to} onClick={onOpen} className="pointer-events-auto focus-visible:outline-none">
+            {p.name}
+          </Link>
+        </h3>
+        <p className="mt-1 truncate text-xs text-white/70">{[placeTypeLabel(p.category), p.state].filter(Boolean).join(" · ")}</p>
+      </div>
+    </article>
   );
 };
 
