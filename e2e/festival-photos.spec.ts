@@ -12,7 +12,7 @@ const CREDIT = {
   sourceUrl: "https://commons.wikimedia.org/wiki/File:Hornbill.jpg",
 };
 
-const festival = (over: Record<string, unknown>) => ({
+const festival = <T extends Record<string, unknown>>(over: T) => ({
   edition_year: 2026,
   date_status: "confirmed",
   source_url: "https://en.wikipedia.org/wiki/Hornbill_Festival",
@@ -23,8 +23,8 @@ const festival = (over: Record<string, unknown>) => ({
   summary: "A festival.",
   travel_notes: null,
   ticket_url: null,
-  image_url: null,
-  image_credit: null,
+  image_url: null as string | null,
+  image_credit: null as typeof CREDIT | null,
   is_published: true,
   created_at: "2026-01-01T00:00:00Z",
   updated_at: "2026-01-01T00:00:00Z",
@@ -87,7 +87,7 @@ test.describe("Festival photos", () => {
   test("the calendar shows a credited photo and convoys riding", async ({ page }) => {
     await page.goto("/festivals");
     const hornbill = page.getByRole("article").filter({ hasText: "Hornbill Festival" });
-    await expect(hornbill.locator("img")).toHaveAttribute("src", HORNBILL.image_url as string);
+    await expect(hornbill.locator("img")).toHaveAttribute("src", HORNBILL.image_url!);
     await expect(hornbill.getByRole("link", { name: CREDIT.author })).toHaveAttribute("href", CREDIT.sourceUrl);
     await expect(hornbill.getByText("2 convoys riding")).toBeVisible();
 
