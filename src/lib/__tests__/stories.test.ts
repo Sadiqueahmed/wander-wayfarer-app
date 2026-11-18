@@ -5,6 +5,7 @@ import {
   cleanTag,
   diaryToStory,
   parseStory,
+  pickLead,
   photoLine,
   readTime,
   splitBold,
@@ -114,5 +115,19 @@ describe("parseStory", () => {
   it("bold splitting and photo lines", () => {
     expect(splitBold("a **b** c")).toEqual(["a ", "b", " c"]);
     expect(photoLine("https://x/a.jpg", "Dawki [river] (clear)")).toBe("![Dawki  river   clear](https://x/a.jpg)");
+  });
+});
+
+describe("pickLead", () => {
+  const s = (id: string, is_featured: boolean, cover_image: string | null) => ({ id, is_featured, cover_image });
+  it("prefers the featured story", () => {
+    expect(pickLead([s("a", false, "x"), s("b", true, null)])?.id).toBe("b");
+  });
+  it("else the newest with a cover", () => {
+    expect(pickLead([s("a", false, null), s("b", false, "x"), s("c", false, "y")])?.id).toBe("b");
+  });
+  it("else the newest, and nothing for an empty list", () => {
+    expect(pickLead([s("a", false, null), s("b", false, null)])?.id).toBe("a");
+    expect(pickLead([])).toBeUndefined();
   });
 });

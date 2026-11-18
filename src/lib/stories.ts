@@ -242,3 +242,8 @@ export function splitBold(text: string): string[] {
 export function photoLine(url: string, caption = ""): string {
   return `![${caption.replace(/[[\]()\n]/g, " ").trim()}](${url})`;
 }
+
+/** The lead on /stories: the featured story, else the newest with a cover, else the newest. */
+export function pickLead<T extends { is_featured: boolean | null; cover_image: string | null }>(stories: T[]): T | undefined {
+  return stories.find((s) => s.is_featured) ?? stories.find((s) => !!s.cover_image) ?? stories[0];
+}

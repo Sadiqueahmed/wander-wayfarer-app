@@ -365,10 +365,20 @@
   - **The owner's own list** (fill in after walking the website). Each one becomes a task here:
     - Community: …
     - Profile (`/me`): polish it and fix overlapping layouts (2026-11-18). Done, see below.
-    - Stories: they look like a demo; make them real (2026-11-18). Next: unpublish the 15 seeded stub stories (the owner's call: hide, don't delete), then an editorial page (lead story, cards with author faces, text-led cards without a cover, one filter row with debounced search, the cover first on a story).
+    - Stories: they look like a demo; make them real (2026-11-18). Done, see below.
     - Festivals / cultures / tribes: better visuals (2026-11-18). Discussed only, nothing built yet. My advice: photos and more festivals first (all 11 have no photo; Mizoram, Sikkim and Tripura have none), with "N convoys riding" on the card; for tribes, a short sourced directory of many communities plus slow full pages with a community reviewer, with no costume portraits.
     - Permits: …
     - Anything else: …
+  - [x] **Stories made real** (the owner's pick, 2026-11-18). Done 2026-11-18.
+    - **The seeded demo stories are hidden.** Production had 6 published stories, all from the two early seed migrations: stub text, stock Unsplash covers, made-up views (up to 1,340) and likes. The owner chose to hide them, not delete them. Migration `20261207120000_unpublish_seed_stories.sql` unpublishes all 15 seed slugs, unfeatures them, and zeroes their fake counts, rating and badge. **Applied to production 2026-11-18**; a public read now returns no published stories. The rows stay with the Ridgeloom Team account and can be rewritten and republished.
+    - **An honest empty page:** "The first stories from the road are still being written", with three prompts (a ride, a place or stay, your own photos) and "Write the first story". Signed out, it goes through sign-in and back.
+    - **Editorial layout:** a lead story (featured, else the newest with a cover, else the newest; `pickLead`), large with the photo beside the text on desktop. Then a pair, then "More from the road" in a grid. Filtered results are a plain grid.
+    - **Cards:** the writer's face and name on every card. A story without a cover is a text-led card, its summary as a serif pull-quote on a clay tone, instead of an empty grey band.
+    - **One filter row:** kind chips, search and a state select, instead of two stacked chip rows. Search waits 300 ms (`useDebouncedValue`) instead of querying on every key.
+    - **Story page:** the cover leads, above the title. "More stories" uses the same cards, with authors.
+    - Tests: `pickLead` unit tests; `e2e/stories.spec.ts`, 3 flows × phone/desktop: the empty page, the lead/pair/grid with a text-led card and a debounced search, and the cover above the title. All 661 unit tests and 90 e2e runs pass (on main plus this branch). Checked at 384 and 1280 px, light and dark.
+    - **Owner action:** write 3–5 real stories with your own photos before the beta. The page is built for them.
+    - App: built and synced; not reinstalled, because the phone wasn't connected.
   - [x] **Profile polish** (the owner's pick, 2026-11-18). Done 2026-11-18.
     - **/me no longer starts under the fixed header.** The page had 32 px of top room under a 64 px header, so the cover and the phone "Change Banner" button sat behind it. The loading skeleton uses the same spacing, so nothing jumps.
     - **The section tabs stick just under the header** (`top-14 lg:top-16`), not behind it. In dark mode they had a light band; they now use the page colour.

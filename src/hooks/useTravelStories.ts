@@ -81,14 +81,14 @@ export function useStory(slug: string | undefined) {
       const [[story], convoy] = await Promise.all([withAuthors([data], user?.id), storyConvoy(data.event_id)]);
       let rel = supabase
         .from("guides")
-        .select("id, slug, title, cover_image, category, state, read_time_min, excerpt")
+        .select("*")
         .eq("is_published", true)
         .neq("id", data.id)
         .order("created_at", { ascending: false })
         .limit(3);
       rel = data.state ? rel.eq("state", data.state) : rel.eq("category", data.category);
       const { data: related } = await rel;
-      return { story, related: related ?? [], convoy };
+      return { story, related: await withAuthors(related ?? [], user?.id), convoy };
     },
   });
 }
