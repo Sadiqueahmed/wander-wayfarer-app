@@ -1,0 +1,86 @@
+# M1 Honest Beta: the playbook
+
+How we run the closed beta: who we invite, how they get in, what we ask them to do, how feedback reaches us, and when the beta is over. Written 2026-11-18, the day the website finishing pass closed.
+
+"Honest" means we tell testers it's a beta, we don't invent content to look bigger, and we say what's missing.
+
+## 1. Ready or not
+
+| | State on 2026-11-18 |
+|---|---|
+| Website | Live at ridgeloom.netlify.app. The finishing pass is closed; what's left goes to the beta (TASKLIST, "Still-open follow-ups"). |
+| Stays | 41 verified homestays, guesthouses and camps, plus 19 rental agencies. That is enough to start (the target was ~30 on the main routes). More come at the owner's pace. |
+| Festivals and NERM | 16 festivals, every state covered, with galleries. NERM 2026 has its page and season band. |
+| Feedback | "Send feedback" in the app's More sheet, the phone menu and the footer, into `/admin` → Feedback. |
+| Safety nets | Sentry crash reports, Umami visit counts, site-wide spend caps with a Usage tab in `/admin`. |
+| Smoke tests | Sign up, plan and save, enquire, post, SOS run in CI on every PR. |
+
+**Owner to-dos before inviting anyone:**
+
+- [ ] **Spend caps at the providers** (`docs/spend-caps.md`): the Gemini budget and quota, Mapbox token restrictions, the Supabase spend cap. The caps in code protect us, but these are the real limit on a bill.
+- [ ] **Stories:** 0 are published (the seed stubs were taken down). Write 2–3 real ones with your own photos, or the Stories page will look empty to testers. It's fine to start without them if you say so in the invite.
+- [ ] **Google sign-in (#59):** until your console steps are done, the Google screen names the Supabase project, and Google sign-in doesn't work inside the app. Testers can use email meanwhile. Tell app testers to sign up with email.
+- [ ] **Play Console account** (only for the app track, `docs/play-store.md`). The web beta doesn't wait for it.
+
+## 2. Two doors in
+
+1. **Website (everyone, starts now).** Send the link. Nothing to install. Most testers start here.
+2. **Android app (Play closed testing).** A personal Play account needs **at least 12 testers who keep the app installed for 14 days in a row** before it can go public. Ask for 15–20, as some drop out. Steps: `docs/play-store.md`, section 7. Testers give you the Gmail they use on their phone, then accept the opt-in link and install from Play.
+
+The app is the riding companion (Ride together, live tracking, SOS to the group). Riders who ride in groups should get the app. Hosts and planners can stay on the web.
+
+## 3. Who to invite (20–50 people)
+
+Aim for a mix, as each group tests a different part:
+
+| Who | How many | What they test | Where to find them |
+|---|---|---|---|
+| Riders who ride in groups | 10–20 | Ride together, convoys, SOS, the planner, Road | **NERM, 20–22 Nov**: thousands of riders in one place. Clubs at NERM, the owner's riding friends, NE riding WhatsApp groups. |
+| Solo and two-up road travellers | 5–10 | Plan a trip, permits, fuel and cash, stays | Friends, Instagram travel contacts |
+| Hosts already listed | 5–10 | Their listing, claiming it, enquiries | The 41 listed stays: call the ones you know. Start with Tawang (the official list) and the ones who sent photos. |
+| A few locals | 3–5 | Festivals, cultures, wrong facts | People from the communities whose festivals are listed |
+
+**NERM is the big chance.** It's two days away. Don't hand out a long form there. One QR code or link, one line: "We're building a free app for NE riders. Use it, tell us what's broken." Collect phone numbers or Gmails of the ones who want the Play app.
+
+## 4. The invite message
+
+Short, on WhatsApp. Change the first line per group.
+
+> Hi! I'm building **Ridgeloom**, a free app for riding and road trips in the Northeast: route planning with fuel and permits, group rides with live tracking and SOS, homestays you can call directly (no commission), and festivals.
+>
+> It's in a closed beta and I'd love you to try it: **ridgeloom.netlify.app**
+>
+> Plan one real trip or ride with it. When something is wrong, confusing or missing, tap **Send feedback** in the menu. Honest is better than polite.
+>
+> Android app (Play Store beta): send me the Gmail on your phone and I'll add you.
+
+**For hosts:**
+
+> Hi, this is [name] from Ridgeloom. Your homestay is listed for free on our site for riders and road travellers: [link to their listing]. Guests call or WhatsApp you directly, and we take no commission. Could you check that your details are right? If anything is wrong, or you'd like to add photos, just reply here.
+
+## 5. What we ask testers to do
+
+Give each group one or two real tasks, not a checklist:
+
+- **Riders:** plan your next real ride; ride it with Ride together. Open the SOS panel to see how it works, but **don't send a test SOS**: it alerts your group and then real riders within 50 km. It isn't an emergency service either; in an emergency, call 112.
+- **Travellers:** plan a trip with a stay on the way; check the permits and fuel; enquire at a stay.
+- **Hosts:** open your listing; check the facts; claim it.
+- **Everyone:** "Send feedback" on anything.
+
+## 6. How feedback is handled
+
+- **Where it lands:** `/admin` → Feedback (signed-in testers), or the contact email (signed out). WhatsApp replies count too. Paste them into a feedback row or a note so nothing gets lost.
+- **Every day (5 minutes):** read new feedback; check Sentry for new crashes; check `/admin` → Usage for spend.
+- **Every week:** sort the week's feedback into **broken** (fix now), **wrong info** (fix the data), **confusing** (design fix) and **idea** (note it, don't build yet). Bring the list to a session and we fix one item at a time, the "Beta fixes" step in TASKLIST.
+- **Reply to every tester** who sends something, even just "thanks, fixed" or "noted". It's what keeps them testing.
+
+## 7. When the beta is over
+
+M1 ends, and M2 (public launch) prep starts, when:
+
+1. **The Play closed test has run 14 days with 12+ testers** (Google's rule, needed for the app at all).
+2. **No open "broken" feedback** on the core flows: plan, save, enquire, Ride together, SOS.
+3. **At least 20 people used it for a real trip or ride**, not just opened it.
+4. **At least 5 hosts confirmed** their listing is right.
+
+The numbers that unlock Phase 9 (charging) come later and are separate: ~300 monthly users, ~30% coming back after a month, weekly host enquiries (TASKLIST, Phase 9).
