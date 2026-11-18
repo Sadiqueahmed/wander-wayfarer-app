@@ -16,7 +16,7 @@ import { chipClass } from "@/components/stays/stayDisplay";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { creditAt, realImages } from "@/data/placePhotos";
+import { placeImage } from "@/data/placePhotos";
 import { PERMIT_LABEL, bestMonthsLabel, guideForState, stateGuidePath } from "@/data/stateGuides";
 import { useExplorePlaces, type ExplorePlace } from "@/hooks/useExplorePlaces";
 import { MONTH_NAMES, NE_STATES, PLACE_TYPES, isGoodInMonth, placePath, placeTypeLabel } from "@/lib/places";
@@ -26,13 +26,6 @@ import { cn } from "@/lib/utils";
 const ExploreMap = lazy(() => import("@/components/explore/ExploreMap"));
 
 const ANY = "all";
-
-const placeImage = (p: ExplorePlace) => {
-  const images = realImages(p.images);
-  if (images.length === 0) return null;
-  const idx = p.images?.indexOf(images[0]) ?? 0;
-  return { src: images[0], alt: p.name, credit: creditAt(p.image_credits, idx) };
-};
 
 const Explore = () => {
   const navigate = useNavigate();
@@ -112,7 +105,6 @@ const Explore = () => {
 
   const stateCount = new Set(places.map((p) => p.state).filter(Boolean)).size;
   const guide = state === ANY ? undefined : guideForState(state);
-  const openPlace = useCallback((slug: string) => navigate(placePath({ slug })), [navigate]);
 
   const list = isLoading ? (
     <div className="grid gap-4 sm:grid-cols-2">
@@ -336,7 +328,7 @@ const Explore = () => {
           <aside aria-label="Map" className={cn("lg:block", view === "list" && "hidden")}>
             <div className="lg:sticky lg:top-[5.5rem]">
               <MapPanel heightClassName="h-[70vh] lg:h-[calc(100vh-7.5rem)]">
-                <ExploreMap places={filtered} onOpen={openPlace} />
+                <ExploreMap places={filtered} />
               </MapPanel>
               {filtered.some((p) => p.verification === "community" && p.lngLat) && (
                 <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">

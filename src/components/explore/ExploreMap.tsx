@@ -1,22 +1,26 @@
 /**
- * ExploreMap (P3.1) — the places on Explore, clustered, with a popup that
- * opens the place page. Lazy-loaded so Mapbox stays out of the first load.
- * The map always shows the same filtered set as the list next to it.
+ * ExploreMap (P3.1) — the places on Explore, clustered. A pin opens a place
+ * card (PlacePopupCard: photo, season, Save, Plan a trip here, View). On
+ * desktop it's a Mapbox popup beside the pin; on phones and tablets it sits
+ * across the top of the map, like the stays map. Lazy-loaded so Mapbox stays
+ * out of the first load. The map always shows the same filtered set as the list.
  */
 import { useEffect, useRef, useState } from "react";
+import { createPortal, flushSync } from "react-dom";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import type { FeatureCollection, Point } from "geojson";
 import { EARTH } from "@/lib/palette";
 import { DEFAULT_MAP_STYLE, MAPBOX_TOKEN, MAP_STYLES, NORTHEAST_CENTER, isMapboxConfigured } from "@/config/mapbox";
 import MapUnavailable from "@/components/maps/MapUnavailable";
-import { placeTypeLabel } from "@/lib/places";
 import type { ExplorePlace } from "@/hooks/useExplorePlaces";
+import { useBreakpoint } from "@/hooks/useBreakpoint";
+import PlacePopupCard from "./PlacePopupCard";
 
 const SOURCE_ID = "explore-places";
 
-/** `slug` opens the place page. */
-type PinProps = { slug: string; name: string; meta: string; community: boolean };
+/** `slug` finds the place for its card. */
+type PinProps = { slug: string; community: boolean };
 
 function toGeoJSON(places: ExplorePlace[]): FeatureCollection<Point, PinProps> {
   return {
@@ -28,48 +32,30 @@ function toGeoJSON(places: ExplorePlace[]): FeatureCollection<Point, PinProps> {
         geometry: { type: "Point", coordinates: p.lngLat as [number, number] },
         properties: {
           slug: p.slug,
-          name: p.name,
-          meta: [placeTypeLabel(p.category), p.state, p.verification === "community" ? "Community-added" : null]
-            .filter(Boolean)
-            .join(" · "),
           community: p.verification === "community",
         },
       })),
   };
 }
 
-/** Popup built with textContent only, ready for community-added names (P3.3). */
-function popupNode(p: PinProps, onOpen: (slug: string) => void): HTMLElement {
-  const root = document.createElement("div");
-  root.style.cssText = "min-width: 170px;";
-  const meta = document.createElement("div");
-  meta.textContent = p.meta;
-  meta.style.cssText = "font-size: 11px; color: hsl(var(--muted-foreground));";
-  const name = document.createElement("div");
-  name.textContent = p.name;
-  name.style.cssText = "font-size: 14px; font-weight: 600; margin-top: 2px;";
-  const open = document.createElement("button");
-  open.type = "button";
-  open.textContent = "View place →";
-  open.style.cssText = "margin-top: 8px; font-size: 12px; font-weight: 600; color: hsl(var(--primary)); background: none; border: 0; padding: 0; cursor: pointer;";
-  open.addEventListener("click", () => onOpen(p.slug));
-  root.append(meta, name, open);
-  return root;
-}
-
 interface Props {
   places: ExplorePlace[];
-  /** Called with the place slug. */
-  onOpen: (slug: string) => void;
 }
 
-const ExploreMap = ({ places, onOpen }: Props) => {
+const ExploreMap = ({ places }: Props) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
-  const onOpenRef = useRef(onOpen);
-  onOpenRef.current = onOpen;
+  const placesRef = useRef(places);
+  placesRef.current = places;
+  // Desktop: the open popup's place and the element React renders the card into.
+  const [popup, setPopup] = useState<{ place: ExplorePlace; node: HTMLDivElement } | null>(null);
+  // Phones and tablets: the card across the top of the map.
+  const [sheetPlace, setSheetPlace] = useState<ExplorePlace | null>(null);
+  const desktop = useBreakpoint() === "desktop";
+  const desktopRef = useRef(desktop);
+  desktopRef.current = desktop;
 
   useEffect(() => {
     if (!containerRef.current || !isMapboxConfigured) return;
@@ -150,10 +136,25 @@ const ExploreMap = ({ places, onOpen }: Props) => {
       map.on("click", "place-point", (e) => {
         const f = e.features?.[0];
         if (!f) return;
-        new mapboxgl.Popup({ offset: 12, closeButton: false })
+        const place = placesRef.current.find((p) => p.slug === (f.properties as PinProps).slug);
+        if (!place) return;
+        if (!desktopRef.current) {
+          setSheetPlace(place);
+          return;
+        }
+        const node = document.createElement("div");
+        // Draw the card first: Mapbox picks the popup's side from its size when it's added.
+        flushSync(() => setPopup({ place, node }));
+        const p = new mapboxgl.Popup({ offset: 12, closeButton: false, maxWidth: "none", className: "stay-popup" })
           .setLngLat((f.geometry as Point).coordinates as [number, number])
-          .setDOMContent(popupNode(f.properties as PinProps, (slug) => onOpenRef.current(slug)))
+          .setDOMContent(node)
           .addTo(map);
+        p.on("close", () => setPopup((cur) => (cur?.node === node ? null : cur)));
+      });
+
+      // Phones: a tap on empty map closes the card.
+      map.on("click", (e) => {
+        if (!map.queryRenderedFeatures(e.point, { layers: ["place-point"] }).length) setSheetPlace(null);
       });
       for (const layer of ["place-clusters", "place-point"]) {
         map.on("mouseenter", layer, () => (map.getCanvas().style.cursor = "pointer"));
@@ -163,6 +164,8 @@ const ExploreMap = ({ places, onOpen }: Props) => {
     });
 
     mapRef.current = map;
+    // Dev only: lets browser checks find a pin on screen.
+    if (import.meta.env.DEV) (window as unknown as { __exploreMap?: mapboxgl.Map }).__exploreMap = map;
     return () => {
       map.remove();
       mapRef.current = null;
@@ -209,7 +212,21 @@ const ExploreMap = ({ places, onOpen }: Props) => {
 
   if (failed || !isMapboxConfigured) return <MapUnavailable />;
 
-  return <div ref={containerRef} className="h-full w-full" role="region" aria-label="Map of places in Northeast India" />;
+  return (
+    <>
+      <div ref={containerRef} className="h-full w-full" role="region" aria-label="Map of places in Northeast India" />
+      {popup && createPortal(<PlacePopupCard place={popup.place} />, popup.node)}
+      {sheetPlace && !desktop && (
+        <div className="absolute inset-x-2 top-2 z-10">
+          <PlacePopupCard
+            place={sheetPlace}
+            onClose={() => setSheetPlace(null)}
+            className="w-full border border-border shadow-[var(--shadow-lg)]"
+          />
+        </div>
+      )}
+    </>
+  );
 };
 
 export default ExploreMap;
