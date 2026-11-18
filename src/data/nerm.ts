@@ -59,12 +59,33 @@ export const NERM_LINKS = {
   email: "info@nerm.online",
 };
 
-/** What to sort out before riding to NERM. Kept general: each year's rules come from the organisers. */
-export const NERM_CHECKLIST: { title: string; body: string }[] = [
-  { title: "Registration and club", body: "Entry is through the organisers' registration. Solo riders need approval from a NEAR club before they can book." },
-  { title: "Papers", body: "Carry your licence, RC, insurance and PUC. The organisers ask for valid riding documents, and insurance is your own." },
-  { title: "Permits", body: "Indian riders need no permit for Namchi. Foreign nationals need a Restricted Area Permit for Sikkim." },
-  { title: "Cold and rain", body: "Late-November nights in the Sikkim hills drop close to single digits. Pack a warm layer, gloves and rain gear." },
-  { title: "Fuel and the last stretch", body: "Fill up in Siliguri, Rangpo or Melli. The hill roads up to Namchi are narrow, so ride the last stretch in daylight." },
-  { title: "Ride as a group", body: "Join or start a convoy below, share your live ride with your group, and keep SOS one tap away." },
+/**
+ * What to sort out before riding to NERM. Kept general: each year's rules come
+ * from the organisers. The pictures are AI illustrations (labelled on the page).
+ */
+export const NERM_CHECKLIST: { title: string; body: string; image: string; alt: string }[] = [
+  {
+    title: "Papers and club",
+    body: "Licence, RC, insurance and PUC. Entry is through the organisers' registration; solo riders need a NEAR club's approval.",
+    image: "/images/festivals/nerm-2026/a2.webp",
+    alt: "Illustration: riders loading up their bikes on a misty roadside",
+  },
+  {
+    title: "Cold and rain",
+    body: "Late-November nights in the Sikkim hills drop close to single digits. Pack layers, gloves and rain gear.",
+    image: "/images/festivals/nerm-2026/a7.webp",
+    alt: "Illustration: riders round a campfire at night",
+  },
+  {
+    title: "Permits",
+    body: "None for Indian riders to Namchi. Foreign nationals need a Restricted Area Permit for Sikkim.",
+    image: "/images/festivals/nerm-2026/a4.webp",
+    alt: "Illustration: bikes lined up at a roadside stop, a marshal waving them on",
+  },
+  {
+    title: "Fuel, last stretch",
+    body: "Fill up at Siliguri, Rangpo or Melli. The hill roads up to Namchi are narrow, so ride the last stretch in daylight.",
+    image: "/images/festivals/nerm-2026/a3.webp",
+    alt: "Illustration: a convoy on a hill road below the snow peaks",
+  },
 ];

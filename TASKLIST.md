@@ -403,6 +403,19 @@
     - **Season band** (`NermSlot`, `src/components/nerm/NermBanner.tsx`): shows from 45 days before to 5 days after. Countdown, then "Live now · Day N of 3", then the recap. Placed on Home (signed in, web guest, app guest), Community, Ride and Festivals. Out of season it renders nothing.
     - **`/nerm`** redirects to the current edition. The festival page renders `NermPage` for riders' meets: hero with countdown, facts, convoys, "Before you ride", "16 editions of NERM" bars, "NERM moments", the organisers' links and a "Ridgeloom isn't the organiser" note. The calendar row gets a "Riders' meet" badge.
     - **Photos:** none shipped. The owner's references were AI-generated. Real photos (organisers with permission, the owner's own) go in the row's `gallery`; the hero then uses the first one.
+    - [x] **AI illustrations until real photos arrive** (the owner: "the preview looks really good… we can say the photos are generated", 2026-11-18). Done 2026-11-18.
+      - **Four clean crops** of the owner's own AI images (`public/images/festivals/nerm-2026/a1–a4.webp`). Every image with fake NERM text or branding was left out: the hoodies, the "Welcome Riders" gate, the flag.
+      - **Labelled everywhere:**
+        - the credit has `license: "AI illustration"`, and `isIllustration()` in `src/data/placePhotos.ts` reads it;
+        - an "AI illustration" chip on the hero, the bands and each "NERM moments" tile, and "AI" on the calendar row;
+        - the credit line reads "AI illustration, not a real photo";
+        - captions start "Illustration:".
+      - **Share image:** none while the lead picture is an illustration, since a share card can't carry the label.
+      - **"NERM moments":** the rest of the gallery as tiles that open the full-screen viewer.
+      - **Layout as in the preview:** on desktop, "Riding to NERM" and "Before you ride" sit side by side (`FestivalConvoys column`, Section `width="bare"`). "Before you ride" is now the preview's four photo cards: Papers and club, Cold and rain, Permits, Fuel. Each picture is labelled. No picture appears twice on the page: the hero is a1, the cards a2/a3/a4/a7, the moments a5/a6.
+      - **Swap:** put a real credited photo first in `gallery` and it becomes the hero, with no chip. Remove the illustrations once there are enough real ones.
+      - Migration `20261212120000_nerm_illustrations.sql`, applied after deploy.
+      - Tests: the seed test checks the labels; the e2e checks the chips, the lightbox caption, and a real photo taking over. All 696 unit tests and 116 e2e runs pass. Checked at 384 and 1280 px, light and dark.
     - Migration `20261211120000_riders_meet_nerm.sql`: apply after deploy (convoys need the real row).
     - Tests: `nerm.test.ts` (season phases), `e2e/nerm.spec.ts` (band in and out of season, live day, `/nerm`). All 695 unit tests and 114 e2e runs pass. Checked at 384 and 1280 px, light and dark; fixed a phone sideways scroll from the chart's screen-reader labels.
     - Tests: `festivalImages`/`festivalGallery`/`festivalCrafts` unit tests. The e2e covers the gallery's captions and credits, an uncredited photo hidden, the full-screen viewer caption, and the crafts strip. All 684 unit tests and 108 e2e runs pass. Checked at 384 and 1280 px, light and dark: no sideways scroll.

@@ -24,6 +24,19 @@ export interface PlacePhoto extends PhotoCreditInfo {
 export const realImages = (images: string[] | null | undefined): string[] =>
   (images ?? []).filter((src) => src && src !== "/placeholder.svg");
 
+/**
+ * The licence value that marks an AI-generated illustration (the NERM page,
+ * until real photos arrive). It's never passed off as a photo: the credit
+ * line and a chip on the image say "AI illustration".
+ */
+export const AI_ILLUSTRATION = "AI illustration";
+
+export const isIllustration = (credit: Pick<PhotoCreditInfo, "license"> | null | undefined): boolean => credit?.license === AI_ILLUSTRATION;
+
+/** The credit as plain text, e.g. for the full-screen viewer's caption. */
+export const creditText = (photo: PhotoCreditInfo) =>
+  isIllustration(photo) ? "AI illustration, not a real photo" : `Photo: ${photo.author} · ${photo.license}`;
+
 /** Reads the credit for images[index] from a destinations.image_credits value (untyped jsonb). */
 export const creditAt = (credits: unknown, index: number): PhotoCreditInfo | undefined => {
   const c = Array.isArray(credits) ? credits[index] : undefined;

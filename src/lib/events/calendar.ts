@@ -5,7 +5,8 @@
 import type { DateStatus, NortheastEvent } from "@/types/event";
 import { MONTH_NAMES } from "@/lib/places";
 import { planLink } from "@/lib/planner/prefill";
-import { creditAt, type PhotoCreditInfo } from "@/data/placePhotos";
+import { creditAt, creditText, type PhotoCreditInfo } from "@/data/placePhotos";
+import type { LightboxImage } from "@/components/ui/image-lightbox";
 
 /**
  * A festival's photo with its credit, or null. A photo without a readable
@@ -47,6 +48,10 @@ export function festivalImages(value: unknown, festivalName: string): FestivalIm
   }
   return out;
 }
+
+/** Festival images for the full-screen viewer: what each shows, then its credit. */
+export const toLightbox = (images: FestivalImage[]): LightboxImage[] =>
+  images.map((i) => ({ src: i.src, alt: i.alt, caption: [i.caption, creditText(i.credit)].filter(Boolean).join(" · ") }));
 
 /** The festival page's photos: its gallery, else its single photo, else none. */
 export function festivalGallery(e: Pick<NortheastEvent, "name" | "image_url" | "image_credit" | "gallery">): FestivalImage[] {

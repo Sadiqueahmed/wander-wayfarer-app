@@ -74,4 +74,34 @@ test.describe("NERM", () => {
     await expect(band.getByRole("link", { name: "Share your NERM" })).toBeVisible();
     await expect(page.getByText("Riders' meet").first()).toBeVisible();
   });
+
+  test("AI illustrations are labelled everywhere, and a real photo takes over the hero", async ({ page, api }) => {
+    const ai = { author: "Ridgeloom", license: "AI illustration", licenseUrl: "", sourceUrl: "" };
+    const gallery = [
+      { src: "/images/festivals/nerm-2026/a1.webp", caption: "Illustration: riders on a Sikkim hill road", credit: ai },
+      { src: "/images/festivals/nerm-2026/a2.webp", caption: "Illustration: the morning setup", credit: ai },
+      { src: "/images/festivals/nerm-2026/a3.webp", caption: "Illustration: a convoy on the bend", credit: ai },
+    ];
+    let rows = [{ ...nerm(3), gallery, image_url: gallery[0].src, image_credit: ai }];
+    api.rest("GET", "northeast_events", () => rows);
+    api.rest("GET", "community_events", () => []);
+
+    await page.goto("/festivals/nerm-2026");
+    const hero = page.getByRole("region", { name: "NERM 2026" });
+    await expect(hero.getByText("AI illustration", { exact: true })).toBeVisible();
+    const moments = page.getByRole("list", { name: "NERM moments" });
+    await expect(moments.getByRole("listitem")).toHaveCount(2);
+    await expect(moments.getByText("AI illustration", { exact: true })).toHaveCount(2);
+    await expect(moments.getByText("AI illustration, not a real photo")).toHaveCount(2);
+    await moments.getByRole("button", { name: /the morning setup/ }).click();
+    await expect(page.getByRole("dialog").getByText("Illustration: the morning setup · AI illustration, not a real photo")).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    // A real, credited photo first: the hero carries no label.
+    const real = { author: "A Rider", license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0", sourceUrl: "https://example.org/p" };
+    rows = [{ ...rows[0], gallery: [{ src: "/images/festivals/nerm-2026/a1.webp", caption: "Riders arrive, 2026", credit: real }, ...gallery] }];
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 1, name: "NERM 2026" })).toBeVisible();
+    await expect(hero.getByText("AI illustration", { exact: true })).toHaveCount(0);
+  });
 });

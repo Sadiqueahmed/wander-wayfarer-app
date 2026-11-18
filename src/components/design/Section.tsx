@@ -18,7 +18,7 @@ export interface SectionProps {
   /** default = page background, muted = soft paper band, inverse = espresso band. */
   tone?: SectionTone;
   /** Narrow keeps long-form text readable. */
-  width?: "default" | "narrow" | "full";
+  width?: "default" | "narrow" | "full" | "bare";
   /**
    * Phones only: just the title with the link on its right; the eyebrow and
    * description show from `sm` up. For browse rows such as Home's (docs/sizing.md).
@@ -34,7 +34,8 @@ const TONES: Record<SectionTone, string> = {
   inverse: "bg-espresso text-paper",
 };
 
-const WIDTHS = { default: "max-w-6xl", narrow: "max-w-3xl", full: "max-w-none" };
+// "bare": no width or side padding of its own, for a section placed inside another layout's column.
+const WIDTHS = { default: "max-w-6xl", narrow: "max-w-3xl", full: "max-w-none", bare: "max-w-none px-0 sm:px-0" };
 
 /** A page band with an optional heading row. Headings are <h2>. */
 const Section = ({
