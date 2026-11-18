@@ -369,6 +369,19 @@
     - Festivals / cultures / tribes: better visuals (2026-11-18). Discussed only, nothing built yet. My advice: photos and more festivals first (all 11 have no photo; Mizoram, Sikkim and Tripura have none), with "N convoys riding" on the card; for tribes, a short sourced directory of many communities plus slow full pages with a community reviewer, with no costume portraits.
     - Permits: …
     - Anything else: …
+  - [x] **Festival galleries and crafts** (the owner: "it should look very exciting… show their traditional market", 2026-11-18). Done 2026-11-18.
+    - **65 photos for all 11 festivals**, hand-picked from about 1,060 free-licence Wikimedia Commons photos (no NC or ND licences) and **approved by the owner on a review sheet** (claude.ai artifact). The brief was excitement: Hornbill's warriors mid-leap and night rock show, Bihu's pepa and the riders cycling between villages, Ambubachi's crowds, Cherry Blossom's fireworks concert.
+    - **Honest captions.** Each photo says what it shows. Where it wasn't taken at the festival, it doesn't claim to be (Sangai's Raas Leela and Pung Cholom, and the people and places for Mopin, Moatsu and Dree). Rejected look-alikes: a "Naga" basket weaver in Indonesia, Raas Leela from Bangladesh, a Tamil "Aadi" festival, Bihu snacks in Canada.
+    - **Festival page:**
+      - The opening photo is large, with its caption, credit and "N photos". The rest sit in a row that swipes on phones and becomes a grid on desktop.
+      - Tapping any photo opens the full-screen viewer (`ImageLightbox`), with the caption and credit.
+      - **"Crafts & market — What to bring home"** for Hornbill (Naga shawl, wood carving, necklaces, spices), Sangai (Ima Keithel, handloom, black rice) and Bihu (jaapi, gamosa, Muga mekhela chador, the loom). It says to buy from the makers and to ask before photographing them. No prices and no "buy here".
+      - Components: `src/components/festival/FestivalPhotos.tsx`.
+    - **Data:** `northeast_events.gallery` and `.crafts` (jsonb, `[{src, caption, credit}]`). The first gallery photo is also the row photo. `festivalGallery`/`festivalCrafts`/`festivalImages` in `src/lib/events/calendar.ts` drop anything without a credit. The bundled copy is `src/data/festivalPhotos.ts`, merged into the seed.
+    - **Files:** `public/images/festivals/<slug>/g1…g6.webp`, `c1…c4.webp`. The opening photo is 1280px, the rest 800px, all metadata stripped: 6.0 MB for 65 photos.
+    - Migration `20261209120000_festival_gallery.sql`: **apply only after this PR is deployed** (the paths are site files). The 8 old single photos (`public/images/festivals/*.webp`) stay until then; remove them in a later PR.
+    - Tests: `festivalImages`/`festivalGallery`/`festivalCrafts` unit tests. The e2e covers the gallery's captions and credits, an uncredited photo hidden, the full-screen viewer caption, and the crafts strip. All 684 unit tests and 108 e2e runs pass. Checked at 384 and 1280 px, light and dark: no sideways scroll.
+    - **Owner:** your own photos, or a photographer's permission, would do better than Commons for Mopin, Moatsu and Dree.
   - [x] **Festival photos, slice 1: the frame for them** (the owner said go, 2026-11-18). Done 2026-11-18, PR #122. The photos themselves and more festivals (Mizoram, Sikkim, Tripura) are the next slices.
     - **Credit required.** New column `northeast_events.image_credit` (`{author, license, licenseUrl, sourceUrl}`, the same shape as a place's credit). The database refuses a photo without one, and the app hides a photo whose credit it can't read (`festivalPhoto()` in `src/lib/events/calendar.ts`). Migration `20261208120000_festival_photo_credit.sql`, **applied to production 2026-11-18**.
     - **Festival rows** (calendar, home, state guides, "Also coming up"): the photo, with the start date on it as a small chip. With no photo, the date block stays as before. The credit line sits under "Plan a trip around this".
@@ -380,7 +393,7 @@
     - **No photo, on purpose:** Mopin (only blurry 1280px college-event shots and a selfie), Moatsu Mong and Dree (nothing of the festival itself; the near-misses were Ao and Apatani people at *other* festivals). They keep the date block. **Owner:** your own photos of these three would beat anything on Commons.
     - **Solung:** the photo is a Ponung dance, which is the Solung dance, but the Commons file doesn't say it was taken at Solung. Swap it if you get a better one.
     - Self-hosted in `public/images/festivals/` as 1280px WebP with all metadata (EXIF/GPS) stripped, 1.7 MB in total, cached for offline use on first view like place photos. Share cards use the absolute URL.
-    - Migration `20261208130000_festival_photos.sql` sets `image_url` and `image_credit`; the bundled seed in `src/data/northeastEvents.ts` has the same values. **Not yet applied to production.**
+    - Migration `20261208130000_festival_photos.sql` sets `image_url` and `image_credit`; the bundled seed in `src/data/northeastEvents.ts` has the same values. **Applied to production 2026-11-18.**
     - Checked at 384 and 1280 px, light and dark: no sideways scroll. All 680 unit tests and 104 e2e runs pass. `plan-save` failed twice under load during the checks, then passed 80 of 80 runs on this branch and on main; not related to this change.
   - [x] **Explore map place card** (the owner's idea, 2026-11-18). Done 2026-11-18.
     - Tapping a place on the Explore map used to show only its kind, name and "View place →". It now shows a **place card**, the same shape as the stays map card:

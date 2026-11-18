@@ -21,6 +21,44 @@ export function festivalPhoto(
   return { src, alt: e.name, credit };
 }
 
+/** One photo in a festival's gallery or crafts strip, with what it shows and its credit. */
+export interface FestivalImage {
+  src: string;
+  alt: string;
+  caption: string;
+  credit: PhotoCreditInfo;
+}
+
+/**
+ * Reads a northeast_events.gallery / .crafts value (jsonb, untyped): an array
+ * of {src, caption, credit}. Entries without a source or a readable credit
+ * are dropped, so no photo shows uncredited.
+ */
+export function festivalImages(value: unknown, festivalName: string): FestivalImage[] {
+  if (!Array.isArray(value)) return [];
+  const out: FestivalImage[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== "object") continue;
+    const { src, caption, credit } = item as { src?: unknown; caption?: unknown; credit?: unknown };
+    const info = creditAt([credit], 0);
+    if (typeof src !== "string" || !src.trim() || !info) continue;
+    const text = typeof caption === "string" ? caption.trim() : "";
+    out.push({ src: src.trim(), alt: text || festivalName, caption: text, credit: info });
+  }
+  return out;
+}
+
+/** The festival page's photos: its gallery, else its single photo, else none. */
+export function festivalGallery(e: Pick<NortheastEvent, "name" | "image_url" | "image_credit" | "gallery">): FestivalImage[] {
+  const gallery = festivalImages(e.gallery, e.name);
+  if (gallery.length > 0) return gallery;
+  const photo = festivalPhoto(e);
+  return photo ? [{ ...photo, caption: "" }] : [];
+}
+
+/** What's made and sold at the festival (crafts & market), with credits. */
+export const festivalCrafts = (e: Pick<NortheastEvent, "name" | "crafts">): FestivalImage[] => festivalImages(e.crafts, e.name);
+
 export const festivalPath = (e: Pick<NortheastEvent, "slug">) => `/festivals/${e.slug}`;
 
 /** The planner, pointed at the town you'd base yourself in, for the festival's dates. */

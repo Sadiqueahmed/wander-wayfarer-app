@@ -11,8 +11,9 @@
  * available (image_credit is required with a photo).
  */
 import type { NortheastEvent } from "@/types/event";
+import { FESTIVAL_PHOTOS } from "@/data/festivalPhotos";
 
-type Seed = Omit<NortheastEvent, "id" | "created_at" | "updated_at" | "is_published">;
+type Seed = Omit<NortheastEvent, "id" | "created_at" | "updated_at" | "is_published" | "gallery" | "crafts">;
 
 const SEED: Seed[] = [
   {
@@ -292,10 +293,19 @@ const SEED: Seed[] = [
 
 const SEED_TIMESTAMP = "2026-11-04T00:00:00Z";
 
-export const SEED_EVENTS: NortheastEvent[] = SEED.map((e) => ({
-  ...e,
-  id: `seed-${e.slug}`,
-  is_published: true,
-  created_at: SEED_TIMESTAMP,
-  updated_at: SEED_TIMESTAMP,
-}));
+export const SEED_EVENTS: NortheastEvent[] = SEED.map((e) => {
+  const photos = FESTIVAL_PHOTOS[e.slug];
+  const lead = Array.isArray(photos?.gallery) ? (photos.gallery[0] as { src: string; credit: NortheastEvent["image_credit"] } | undefined) : undefined;
+  return {
+    ...e,
+    // The first gallery photo is the row photo, as in the database.
+    image_url: lead?.src ?? e.image_url,
+    image_credit: lead?.credit ?? e.image_credit,
+    gallery: photos?.gallery ?? [],
+    crafts: photos?.crafts ?? [],
+    id: `seed-${e.slug}`,
+    is_published: true,
+    created_at: SEED_TIMESTAMP,
+    updated_at: SEED_TIMESTAMP,
+  };
+});

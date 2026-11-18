@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { festivalDays, festivalIcs, festivalPath, festivalPhoto, groupByMonth, nextEditionOf, planAroundHref } from "@/lib/events/calendar";
+import { festivalCrafts, festivalDays, festivalGallery, festivalIcs, festivalImages, festivalPath, festivalPhoto, groupByMonth, nextEditionOf, planAroundHref } from "@/lib/events/calendar";
 import type { NortheastEvent } from "@/types/event";
 
 const ev = (over: Partial<NortheastEvent>): NortheastEvent =>
@@ -112,5 +112,28 @@ describe("festivalPhoto", () => {
   it("is null without a photo", () => {
     expect(festivalPhoto(ev({ image_url: null, image_credit: credit }))).toBeNull();
     expect(festivalPhoto(ev({ image_url: "  ", image_credit: credit }))).toBeNull();
+  });
+});
+
+describe("festival gallery and crafts", () => {
+  const credit = { author: "A. Rider", license: "CC BY-SA 4.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0", sourceUrl: "https://commons.wikimedia.org/wiki/File:X.jpg" };
+
+  it("reads gallery entries with their caption and credit", () => {
+    const g = festivalGallery(ev({ name: "Hornbill Festival", gallery: [{ src: "/a.webp", caption: "Warriors mid-leap", credit }] }));
+    expect(g).toEqual([{ src: "/a.webp", alt: "Warriors mid-leap", caption: "Warriors mid-leap", credit }]);
+  });
+
+  it("drops entries without a source or a credit, and ignores non-arrays", () => {
+    expect(festivalImages([{ src: "/a.webp" }, { caption: "x", credit }, null, { src: " ", credit }], "F")).toEqual([]);
+    expect(festivalImages({ src: "/a.webp", credit }, "F")).toEqual([]);
+  });
+
+  it("falls back to the single festival photo, then to nothing", () => {
+    expect(festivalGallery(ev({ name: "F", gallery: [], image_url: "/h.webp", image_credit: credit }))).toEqual([{ src: "/h.webp", alt: "F", caption: "", credit }]);
+    expect(festivalGallery(ev({ gallery: [], image_url: null, image_credit: null }))).toEqual([]);
+  });
+
+  it("reads crafts the same way, using the festival name when there's no caption", () => {
+    expect(festivalCrafts(ev({ name: "Bihu", crafts: [{ src: "/c.webp", credit }] }))).toEqual([{ src: "/c.webp", alt: "Bihu", caption: "", credit }]);
   });
 });
