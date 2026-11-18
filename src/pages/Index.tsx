@@ -12,6 +12,7 @@ import { useActiveTrip, useFirstName } from "@/hooks/useHome";
 import HomeHero from "@/components/home/HomeHero";
 import TripTemplates from "@/components/home/TripTemplates";
 import FeaturedPlaces from "@/components/home/FeaturedPlaces";
+import ForYouRow from "@/components/home/ForYouRow";
 import FeaturedStays from "@/components/home/FeaturedStays";
 import CommunityTeaser from "@/components/home/CommunityTeaser";
 import { FestivalRow } from "@/components/home/Festivals";
@@ -69,6 +70,7 @@ const SignedInHome = ({ user }: { user: User }) => {
           </div>
         </div>
       </div>
+      <ForYouRow />
       <TripTemplates />
     </>
   );
@@ -132,7 +134,8 @@ const GuestHome = () => (
   <>
     {isNative() ? <AppGuestIntro /> : <HomeHero />}
     <TripTemplates />
-    <FeaturedPlaces />
+    {/* "Good in {Month}" when enough places are in season; the featured places otherwise. */}
+    <ForYouRow tone="muted" fallback={<FeaturedPlaces />} />
     <UpcomingFestivals />
     <FeaturedStays />
     <CommunityTeaser />

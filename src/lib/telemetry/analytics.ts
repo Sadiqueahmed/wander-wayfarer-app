@@ -39,7 +39,9 @@ export type AnalyticsEvent =
   | "stay_contact" // Call or WhatsApp on a stay
   | "post_published"
   | "ride_started" // a group ride was created or joined
-  | "signup";
+  | "signup"
+  | "suggestion_opened" // a "For you" card was opened; data: the kind of reason only
+  | "suggestion_dismissed"; // "Not interested" on a "For you" card
 
 type EventData = Record<string, string | number | boolean>;
 
