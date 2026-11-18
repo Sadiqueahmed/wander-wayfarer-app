@@ -54,6 +54,23 @@ export function myRsvp(rsvps: readonly { user_id: string; status: string }[] | n
   return s === "going" || s === "interested" ? s : null;
 }
 
+export type RsvpPerson = { full_name: string | null; avatar_url: string | null } | null;
+
+/**
+ * The faces shown next to "N going": going riders only, you first, at most
+ * `max`. Riders whose profile didn't come back still get an initial.
+ */
+export function goingFaces<T extends { user_id: string; status: string; profile?: RsvpPerson }>(
+  rsvps: readonly T[] | null | undefined,
+  userId: string | null | undefined,
+  max = 3,
+): T[] {
+  const going = (rsvps ?? []).filter((r) => r.status === "going");
+  const mine = going.filter((r) => r.user_id === userId);
+  const others = going.filter((r) => r.user_id !== userId);
+  return [...mine, ...others].slice(0, max);
+}
+
 /** Convoys I started, or said going or interested to, for "Your convoys" on the profile. */
 export function myConvoys<T extends { creator_id: string; rsvps?: readonly { user_id: string; status: string }[] | null }>(
   convoys: readonly T[],

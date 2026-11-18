@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { convoyCount, convoysByFestival, dateTile, festivalRange, inDays, myConvoys, myRsvp } from "@/lib/community/home";
+import { convoyCount, convoysByFestival, dateTile, festivalRange, goingFaces, inDays, myConvoys, myRsvp } from "@/lib/community/home";
 
 describe("dateTile", () => {
   it("reads a plain date as that day", () => {
@@ -61,6 +61,25 @@ describe("myRsvp", () => {
     expect(myRsvp(rsvps, "c")).toBeNull();
     expect(myRsvp(rsvps, null)).toBeNull();
     expect(myRsvp(null, "a")).toBeNull();
+  });
+});
+
+describe("goingFaces", () => {
+  const r = (user_id: string, status = "going") => ({ user_id, status, profile: null });
+
+  it("shows going riders only, you first, at most three", () => {
+    const rsvps = [r("a"), r("b", "interested"), r("c"), r("me"), r("d"), r("e")];
+    expect(goingFaces(rsvps, "me").map((x) => x.user_id)).toEqual(["me", "a", "c"]);
+  });
+
+  it("keeps the order when you aren't going or are signed out", () => {
+    expect(goingFaces([r("a"), r("me", "interested"), r("b")], "me").map((x) => x.user_id)).toEqual(["a", "b"]);
+    expect(goingFaces([r("a"), r("b")], null).map((x) => x.user_id)).toEqual(["a", "b"]);
+  });
+
+  it("is empty with nobody going", () => {
+    expect(goingFaces([], "me")).toEqual([]);
+    expect(goingFaces(undefined, "me")).toEqual([]);
   });
 });
 

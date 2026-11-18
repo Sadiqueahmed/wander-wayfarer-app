@@ -50,8 +50,8 @@ const CONVOY = {
   updated_at: "2026-11-17T10:00:00Z",
   creator: { full_name: "Other Rider", avatar_url: null },
   rsvps: [
-    { user_id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", status: "going" },
-    { user_id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc", status: "going" },
+    { user_id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", status: "going", profile: { full_name: "Other Rider", avatar_url: null } },
+    { user_id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc", status: "going", profile: { full_name: "Daphi Lyngdoh", avatar_url: null } },
   ],
   club: null,
   festival: { id: FESTIVAL.id, slug: FESTIVAL.slug, name: FESTIVAL.name, edition_year: 2026, start_date: FESTIVAL.start_date, end_date: FESTIVAL.end_date },
@@ -108,6 +108,8 @@ test.describe("Community home", () => {
     if (info.project.name === "phone") {
       // Phones keep one column: Riding soon is a strip in the feed, and there are no side cards.
       await expect(riding.getByRole("link", { name: "Guwahati to Kohima" })).toBeVisible();
+      // Who's going shows as faces next to the count, on the strip too.
+      await expect(riding.getByTestId("going-faces").first().locator(":scope > *")).toHaveCount(2);
       await expect(festivals).toHaveCount(0);
       await expect(clubs).toHaveCount(0);
       return;
@@ -115,6 +117,10 @@ test.describe("Community home", () => {
 
     await expect(riding.getByRole("link", { name: "Guwahati to Kohima" })).toHaveAttribute("href", `/convoys/${CONVOY.id}`);
     await expect(riding).toContainText("2 going");
+    const faces = riding.getByTestId("going-faces").first();
+    await expect(faces.locator(":scope > *")).toHaveCount(2);
+    await expect(faces).toContainText("O");
+    await expect(faces).toContainText("D");
     await expect(festivals.getByRole("link", { name: /Hornbill Festival/ })).toContainText("1 convoy");
     await expect(clubs.getByRole("link", { name: /Brahmaputra Riders/ })).toHaveAttribute("href", "/community/d0000000-0000-4000-8000-000000000001");
     await expect(page.getByRole("link", { name: "Saved" })).toBeVisible();
