@@ -72,6 +72,7 @@ Give each group one or two real tasks, not a checklist:
 - **Where it lands:** `/admin` → Feedback (signed-in testers), or the contact email (signed out). WhatsApp replies count too. Paste them into a feedback row or a note so nothing gets lost.
 - **Every day (5 minutes):** read new feedback; check Sentry for new crashes; check `/admin` → Usage for spend.
 - **Every week:** sort the week's feedback into **broken** (fix now), **wrong info** (fix the data), **confusing** (design fix) and **idea** (note it, don't build yet). Bring the list to a session and we fix one item at a time, the "Beta fixes" step in TASKLIST.
+- **Feature freeze:** no new features during the beta. In the first week (NERM) we only fix bugs. Also note which screens riders open most (analytics and feedback): that decides which screens the native redesign (P11.8, TASKLIST) does first.
 - **Reply to every tester** who sends something, even just "thanks, fixed" or "noted". It's what keeps them testing.
 
 ## 7. When the beta is over

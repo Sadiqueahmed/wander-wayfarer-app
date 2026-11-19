@@ -10,6 +10,8 @@
 - **M2 Public Launch:** after Phases 8 + 10
 - **M3 Play Store:** after Phase 11, plus P10.1 (Play needs the privacy policy)
 
+**Feature freeze (2026-11-19, the owner's call):** no new features until real riders have used the app. The order now: the M1 closed beta (NERM first) → beta fixes → **P11.8 native redesign** (the main task once the beta is running) → M2 and M3.
+
 **Order (changed 2026-11-09):** Phase 7 → **Phase 11 (Android riding app)** → Phases 8, 9, 10. Phase 11 keeps its IDs (code comments refer to P11.2) but is built straight after Phase 7, because the riding features only work properly in the app.
 
 ---
@@ -645,8 +647,10 @@
     4. ~~Spend caps and usage alerts on Mapbox, the AI itinerary and Supabase, so growth can't bring a surprise bill.~~ Done in code 2026-11-17; the owner's provider steps are in `docs/spend-caps.md`.
     5. ~~**The website finishing pass**~~ Closed 2026-11-18; the beta finds the rest.
     - **The playbook:** `docs/BETA.md` (2026-11-18): the owner's to-dos before inviting, the two doors (web now, Play closed test), who to invite (NERM, 20–22 Nov, first), the invite messages, the daily and weekly feedback routine, and when M1 is over.
-    6. The closed beta itself, on the web and on the Play closed testing track (invite-only, no public launch). The Play track gets the current app; its own app-style screens (P11.8) come before M3, not before the beta.
-    7. Fix what the beta riders and hosts tell us.
+    - **Feature freeze (2026-11-19):** no new features from here. Only bug fixes, data fixes and the P11.8 redesign until the beta riders tell us what's missing.
+    6. The closed beta itself, on the web and on the Play closed testing track (invite-only, no public launch). The Play track gets the current app. Its native redesign (P11.8) starts after the first beta week, not before.
+    7. Fix what the beta riders and hosts tell us. Bug fixes always come before redesign work.
+    7b. **P11.8 native redesign:** the main task once the beta is running. Layouts only, no new features.
     8. M2 Public Launch, then Phase 9 only once its success numbers are met.
 
 ## Phase 5 — Stays & Local
@@ -1421,7 +1425,12 @@ The website is for planning, discovery, stays and community; the app is the ridi
     - The app's More sheet now has **Messages**, with an unread count, and **Friends** (`/me?tab=friends`). Both show only when signed in. The count loads only while the sheet is open, because it reads every message.
     - The website's account dropdown and phone menu also list both.
     - Checked headless at 375 px (app shell, signed in and out) and at desktop width.
-- [ ] **P11.8 App-native screens.** Added 2026-11-17; **parked** until the website finishing pass is mostly done, and must be done before M3.
+- [ ] **P11.8 App-native screens (the native redesign).** Added 2026-11-17. **Un-parked 2026-11-19:** the main task once the beta is running, and must be done before M3.
+  - **When:** after the first beta week (NERM, 20–22 Nov). That week riders use the current app, and we only watch and fix bugs.
+  - **Guardrails (2026-11-19):**
+    - **Layouts, not features.** The redesign adds nothing new. Beta bug fixes come before redesign work.
+    - **The beta sets the order.** The order below is the starting guess. Before the first screen, check it against what beta riders actually opened most (analytics and feedback). If they mostly use Ride together and Stays, those go first.
+    - **Not a rewrite.** Same Capacitor codebase, same data and features. No Kotlin or React Native: a rewrite would take months, mean two codebases, and riders wouldn't notice the difference.
   - **Why:** P11.7 made the frame native (app bar, tabs, back button, no footer). The screens inside are still the website's pages: headings with intro paragraphs, grids, long text, dialogs. The owner: it feels like "a website moulded into an app". Apps such as Airbnb and Swiggy have their own app layouts.
   - **How:** one codebase. Each screen gets an app layout behind `isNative()` / `html.native`; the data, hooks and features are shared and the website is unchanged. Mockup first, approved by the owner, then one screen per PR.
   - **Order:** Home (greeting, next ride or trip, swipeable photo rows) → Place and Stay detail (a full-width photo that shrinks into the app bar, fact chips, "Read more", a bottom bar with Call / WhatsApp, Navigate, Save) → Explore and Stays lists (photo cards, filter chips, the map behind a floating button; overlaps P5.8) → Community (a feed with a floating compose button) → Me (a profile header and a settings list).
