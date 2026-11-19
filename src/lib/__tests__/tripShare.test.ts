@@ -114,7 +114,7 @@ describe("link previews", () => {
     expect(out).toContain('<meta property="og:url" content="https://ridgeloom.netlify.app/t/over-sela-pass-to-tawang-k3x9q2" />');
     expect(out).toContain('<link rel="canonical" href="https://ridgeloom.netlify.app/t/over-sela-pass-to-tawang-k3x9q2" />');
     expect(out).toContain('<meta property="og:type" content="article" />');
-    expect(out).not.toContain("og-image-v2.jpg");
+    expect(out).not.toContain("og-image-v3.jpg");
     for (const key of ['property="og:title"', 'property="og:image"', 'name="twitter:image"', 'name="description"', 'rel="canonical"']) {
       expect(out.split(key).length - 1).toBe(1);
     }
@@ -127,7 +127,7 @@ describe("link previews", () => {
   });
   it("keeps the site image when the trip has none", () => {
     const plain = injectShareMeta(html, shareMeta({ ...t, share_image: null }, "https://x", null));
-    expect(plain).toContain("og-image-v2.jpg");
+    expect(plain).toContain("og-image-v3.jpg");
   });
 });
 
