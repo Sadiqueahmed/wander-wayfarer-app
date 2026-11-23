@@ -1,0 +1,77 @@
+name: Database backup
+
+# Nightly encrypted copy of the production database (the Supabase plan keeps
+# no restorable backups). How to restore: docs/BACKUPS.md.
+#
+# Secrets (GitHub → Settings → Secrets and variables → Actions):
+#   SUPABASE_DB_URL     the Session pooler connection string, with the password
+#   BACKUP_PASSPHRASE   encrypts the copy; keep it in your password manager too
+
+on:
+  schedule:
+    - cron: "30 21 * * *" # 03:00 India time
+  workflow_dispatch:
+
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check the secrets are set
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::error::Set SUPABASE_DB_URL and BACKUP_PASSPHRASE (see docs/BACKUPS.md)."
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Run outside the repo: the CLI rejects parts of our supabase/config.toml.
+      - name: Dump roles, schema and data
+        working-directory: ${{ runner.temp }}
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          mkdir -p dump
+          npx --yes supabase@3.0.0 db dump --db-url "$SUPABASE_DB_URL" -f dump/roles.sql --role-only
+          npx --yes supabase@3.0.0 db dump --db-url "$SUPABASE_DB_URL" -f dump/schema.sql
+          npx --yes supabase@3.0.0 db dump --db-url "$SUPABASE_DB_URL" -f dump/data.sql --use-copy --data-only
+          # A sanity check that prints counts only, never data.
+          echo "Tables with data: $(grep -c '^COPY ' dump/data.sql || true)"
+          echo "Includes sign-in accounts (auth.users): $(grep -c '^COPY "auth"."users"' dump/data.sql || true)"
+          ls -la dump
+
+      - name: Encrypt
+        working-directory: ${{ runner.temp }}
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          name="ridgeloom-db-$(date -u +%Y-%m-%d)"
+          tar -czf "$name.tar.gz" dump
+          gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+              --symmetric --cipher-algo AES256 -o "$name.tar.gz.gpg" "$name.tar.gz" <<< "$BACKUP_PASSPHRASE"
+          rm -rf dump "$name.tar.gz"
+          ls -la "$name.tar.gz.gpg"
+          echo "BACKUP_FILE=$name.tar.gz.gpg" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.BACKUP_FILE }}
+          path: ${{ runner.temp }}/${{ env.BACKUP_FILE }}
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: error
