@@ -243,8 +243,15 @@ export function useUpdateLiveRide(id: string | null) {
  * heartbeat re-sends the last fix as "still here, now". Without it a rider
  * stopped at a dhaba would show "no signal" to the group. `tracking` is false
  * when the GPS is failing; then nothing is re-sent, so the age stays honest.
+ *
+ * If the server says this rider is no longer in the ride (it ended, or they
+ * were taken off it while the screen was off and realtime missed it), the
+ * ride is reloaded at once, so the phone stops sharing in the background.
  */
 export function useLivePublisher(rideId: string | null, fix: Fix | null, online: boolean, tracking = true) {
+  const refresh = useRefreshLive();
+  const refreshRef = useRef(refresh);
+  refreshRef.current = refresh;
   const last = useRef<{ at: number; lat: number; lng: number } | null>(null);
   const sending = useRef(false);
   const latest = useRef({ rideId, fix, online, tracking });
@@ -266,6 +273,7 @@ export function useLivePublisher(rideId: string | null, fix: Fix | null, online:
         p_recorded_at: new Date(force ? now : f.t).toISOString(),
       });
       if (!error) last.current = { at: now, lat: f.lat, lng: f.lng };
+      else if (error.code === "42501") refreshRef.current();
     } catch {
       // No signal: the next try goes out with the newest fix.
     } finally {
