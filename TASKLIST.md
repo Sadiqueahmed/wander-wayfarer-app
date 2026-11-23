@@ -22,11 +22,15 @@
   - [ ] R1.6 Community: hide road updates older than 24 hours (stale road info is a safety risk); "+ Add moment" empty state in the Moments strip; the "You're going" badge doesn't wrap.
   - [ ] R1.7 Clutter: remove the duplicate "Find POIs" button (`components/planner/RoutePlanner.tsx`) and the count captions under maps and headers ("N not on the map yet" in `pages/Stays.tsx`, `pages/Explore.tsx`, and similar).
   - [ ] R1.8 Home: check that the active clubs on "For you" are live data, not fake (the no-fake-data rule); fix the bookmark and × styling on the cards.
+- **R2.0 Ride Together: the route follows the leader** (the owner found this on a test ride, 2026-11-23). It's a beta fix, not navigation. Google Maps still navigates; Ridgeloom keeps the group's line truthful.
+  - [ ] When the leader (ride owner) has been more than ~300 m off the line for ~60 s, the leader's app re-routes once from where they are to the destination (`getRouteOptions`, at most every 5 min) and shares it through a new owner-only RPC `update_live_ride_route` (adds `route_version` and `route_changed_at`).
+  - [ ] Followers see the new line plus the old line greyed out and dashed, a banner "The lead changed the route at HH:MM", a push alert, and Navigate → Google Maps. The leader gets 30 s to Undo (so a quick fuel detour doesn't reroute everyone).
+  - [ ] Honesty fix: the off-route threshold drops from 5 km to ~1 km (`src/lib/liveRide.ts`), and "N km behind" is shown only when the rider is on the line. Optional: each follower's device draws the leader's trail from the positions it received (nothing is stored).
 - **R2 Ride screen small wins:**
   - [ ] R2.1 Ride map: a "My location" button next to the zoom controls, a pin at the destination, and the same map style as the planner.
   - [ ] R2.2 Fuel and dhaba quick buttons on the Ride screen (reuse the help-points data in `components/road/HelpNearby.tsx`); a tap opens Google Maps.
 - **No action needed:** "Translate to English" on posts is the browser's or Android's auto-translate, not our code. The home greeting already shows the first name (`pages/Index.tsx`); it says "Ridgeloom" because the owner's profile name is set to that.
-- Folded into **P11.8**: sparkle icons, softer edges, the notifications dropdown, a glove-friendly Ride screen ("Biker mode"), the About page layout. Parked in **Phase 12**: live rerouting, leader-synced routes, chat reply/edit/read receipts, CarPlay/Android Auto.
+- Folded into **P11.8**: sparkle icons, softer edges, the notifications dropdown, a glove-friendly Ride screen ("Biker mode"), the About page layout. Parked in **Phase 12**: turn-by-turn rerouting for every rider, chat reply/edit/read receipts, CarPlay/Android Auto.
 
 **Order (changed 2026-11-09):** Phase 7 → **Phase 11 (Android riding app)** → Phases 8, 9, 10. Phase 11 keeps its IDs (code comments refer to P11.2) but is built straight after Phase 7, because the riding features only work properly in the app.
 
@@ -1486,7 +1490,7 @@ The website is for planning, discovery, stays and community; the app is the ridi
   - [ ] Mechanic and puncture-shop directory along routes, filled in by riders.
   - [ ] Ride log: km, passes crossed, a shareable yearly "my NE rides" card.
   - [ ] Women riders' circles: group safety features.
-  - [ ] Live rerouting in Ride mode, the leader's route synced to followers, and "the lead took another route" alerts (refinements review, 2026-11-23). **Navigation still hands off to Google Maps** (decided 2026-11-09): a routing engine costs money per request, drains the battery, and Google Maps already does it for free. Ride Together already shares positions and gap alerts.
+  - [ ] Turn-by-turn rerouting for every rider inside Ridgeloom (refinements review, 2026-11-23; the leader's route sync moved to R2.0). **Navigation still hands off to Google Maps** (decided 2026-11-09): a routing engine costs money per request, drains the battery, and Google Maps already does it for free. Ride Together already shares positions and gap alerts.
   - [ ] Chat: reply/quote, edit with "(edited)", and read receipts (these need schema changes). Only if riders actually use messages.
   - [ ] Android Auto / CarPlay companion: alerts for planned stops and fuel alongside Google Maps.
 
