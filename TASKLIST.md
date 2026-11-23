@@ -79,7 +79,13 @@
       - screenshots of the real map with the real tiles: route look, the button moves the map, the pin opens its label;
       - typecheck and lint;
       - all 713 unit and 126 e2e tests pass.
-  - [ ] R2.2 Fuel and dhaba quick buttons on the Ride screen (reuse the help-points data in `components/road/HelpNearby.tsx`); a tap opens Google Maps.
+  - [x] R2.2 Fuel and dhaba quick buttons on the Ride screen (reuse the help-points data in `components/road/HelpNearby.tsx`); a tap opens Google Maps. **Done 2026-11-23.**
+    - **Two big buttons, Fuel and Dhaba,** right under SOS / Call 112 in Ride Mode. A tap opens Google Maps searching "petrol pump" or "dhaba", centred on the rider's GPS fix (`googleMapsNearbyLink` in `lib/maps/googleLink.ts`). Before the first fix it searches "near me".
+    - **Not our help-points data.** `HelpNearby.tsx` is the SOS list, and we have no food places at all (only fuel and ATMs, from riders and OpenStreetMap). Google Maps has every pump and dhaba, with opening hours, for free. Ride Mode's "Next fuel" tile still shows our own data along the route (it works offline).
+    - **Checked:**
+      - 2 unit tests and an e2e test (`ride-quick-finds.spec.ts`, phone and desktop), which checks both links point at Tawang;
+      - a screenshot at phone width;
+      - all 715 unit and 128 e2e tests pass.
 - **No action needed:** "Translate to English" on posts is the browser's or Android's auto-translate, not our code. The home greeting already shows the first name (`pages/Index.tsx`); it says "Ridgeloom" because the owner's profile name is set to that.
 - Folded into **P11.8**: sparkle icons, softer edges, the notifications dropdown, a glove-friendly Ride screen ("Biker mode"), the About page layout. Parked in **Phase 12**: turn-by-turn rerouting for every rider, chat reply/edit/read receipts, CarPlay. Android Auto was un-parked the same day as a copilot (see "Android Auto copilot" below).
 
