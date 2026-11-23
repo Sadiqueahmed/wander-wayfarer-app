@@ -1,7 +1,7 @@
 /**
  * TripCard — Single trip card with variant-specific actions.
- * - upcoming: Edit Itinerary button
- * - active: Live status
+ * - upcoming: Edit Itinerary button, Delete trip (R1.5)
+ * - active: Live status, Delete trip (R1.5)
  * - past: Diary reflections, photos, "Write a story from this trip" (P6.6), documents
  */
 import { useState, useEffect, useCallback } from "react";
@@ -31,7 +31,17 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import type { Trip } from "@/hooks/useTrips";
+import { useTrips, type Trip } from "@/hooks/useTrips";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import VibeRatingDialog from "@/components/profile/VibeRatingDialog";
 import {
   Collapsible,
@@ -103,6 +113,23 @@ const TripCard = ({ trip, variant, userId, onUpdate }: TripCardProps) => {
   const [vibeTargetUser, setVibeTargetUser] = useState<{ id: string; name: string } | null>(null);
   const [tripParticipants, setTripParticipants] = useState<{ user_id: string; full_name: string }[]>([]);
   const [markingDone, setMarkingDone] = useState(false);
+  const { deleteTrip } = useTrips();
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  /** Delete the trip after the rider confirms (R1.5). deleteTrip shows its own toasts. */
+  const onDelete = async () => {
+    setDeleting(true);
+    try {
+      await deleteTrip(trip.id);
+      setConfirmingDelete(false);
+      onUpdate();
+    } catch {
+      // The error toast comes from deleteTrip; keep the dialog open so they can retry.
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   /** "We made it": a completed trip stamps the Passport (P8.2). */
   const setDone = async (done: boolean) => {
@@ -329,6 +356,17 @@ const TripCard = ({ trip, variant, userId, onUpdate }: TripCardProps) => {
               We made it
             </Button>
           )}
+          {(variant === "upcoming" || variant === "active") && (
+            <Button
+              size="sm"
+              variant="ghost"
+              className="gap-1.5 text-destructive hover:bg-destructive/10 hover:text-destructive"
+              onClick={() => setConfirmingDelete(true)}
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              Delete trip
+            </Button>
+          )}
           {variant === "past" && (
             <>
               <Button size="sm" variant="outline" asChild>
@@ -512,6 +550,31 @@ const TripCard = ({ trip, variant, userId, onUpdate }: TripCardProps) => {
           </Collapsible>
         )}
       </CardContent>
+
+      <AlertDialog open={confirmingDelete} onOpenChange={(open) => !deleting && setConfirmingDelete(open)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete "{trip.title}"?</AlertDialogTitle>
+            <AlertDialogDescription>
+              The route, stops and day plan are removed for good. This can't be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>Keep it</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={deleting}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={(e) => {
+                e.preventDefault(); // stay open until the delete finishes
+                onDelete();
+              }}
+            >
+              {deleting && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
+              Delete trip
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Vibe Rating Dialog */}
       {vibeTargetUser && (
