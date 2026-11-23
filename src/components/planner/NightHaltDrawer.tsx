@@ -140,7 +140,9 @@ const NightHaltDrawer = ({ waypoints, routeData, onAdd }: Props) => {
                   No homestays listed within {DESTINATION_KM} km of {endLabel} yet.
                 </p>
               ) : (
-                nearEnd.map(({ item: s, distanceKm }) => <DestinationCard key={s.id} stay={s} distanceKm={distanceKm} />)
+                nearEnd.map(({ item: s, distanceKm }) => (
+                  <DestinationCard key={s.id} stay={s} distanceKm={distanceKm} added={isAdded(s)} onAdd={() => handleAdd(s)} />
+                ))
               )}
             </section>
           )}
@@ -195,26 +197,7 @@ const NightHaltDrawer = ({ waypoints, routeData, onAdd }: Props) => {
                         </span>
                       )}
                     </div>
-                    <button
-                      onClick={() => handleAdd(s)}
-                      disabled={added}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium disabled:cursor-default"
-                      style={
-                        added
-                          ? { background: "hsl(var(--safe) / 0.1)", color: "hsl(var(--safe))" }
-                          : { background: "hsl(var(--secondary))", color: "hsl(var(--paper))" }
-                      }
-                    >
-                      {added ? (
-                        <>
-                          <Check className="h-3.5 w-3.5" /> In your route
-                        </>
-                      ) : (
-                        <>
-                          <Plus className="h-3.5 w-3.5" /> Add night halt
-                        </>
-                      )}
-                    </button>
+                    <AddHaltButton added={added} onAdd={() => handleAdd(s)} />
                   </div>
                 </div>
               );
@@ -234,7 +217,32 @@ const NightHaltDrawer = ({ waypoints, routeData, onAdd }: Props) => {
   );
 };
 
-const DestinationCard = ({ stay: s, distanceKm }: { stay: Stay; distanceKm: number }) => {
+/** Every stay card gets this, near the destination too (R1.4). */
+const AddHaltButton = ({ added, onAdd }: { added: boolean; onAdd: () => void }) => (
+  <button
+    type="button"
+    onClick={onAdd}
+    disabled={added}
+    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium disabled:cursor-default"
+    style={
+      added
+        ? { background: "hsl(var(--safe) / 0.1)", color: "hsl(var(--safe))" }
+        : { background: "hsl(var(--secondary))", color: "hsl(var(--paper))" }
+    }
+  >
+    {added ? (
+      <>
+        <Check className="h-3.5 w-3.5" /> In your route
+      </>
+    ) : (
+      <>
+        <Plus className="h-3.5 w-3.5" /> Add night halt
+      </>
+    )}
+  </button>
+);
+
+const DestinationCard = ({ stay: s, distanceKm, added, onAdd }: { stay: Stay; distanceKm: number; added: boolean; onAdd: () => void }) => {
   const canContact = s.status === "verified";
   const phone = canContact && s.host_phone ? digitsOnly(s.host_phone) : "";
   const whatsapp = canContact && s.host_whatsapp ? digitsOnly(s.host_whatsapp) : "";
@@ -266,8 +274,9 @@ const DestinationCard = ({ stay: s, distanceKm }: { stay: Stay; distanceKm: numb
             </span>
           )}
         </div>
+        <div className="flex flex-wrap items-center justify-end gap-2">
         {phone || whatsapp ? (
-          <div className="flex gap-2">
+          <>
             {phone && (
               <a href={`tel:+${phone}`} className={linkCls} style={linkStyle}>
                 <Phone className="h-3.5 w-3.5" /> Call
@@ -278,12 +287,14 @@ const DestinationCard = ({ stay: s, distanceKm }: { stay: Stay; distanceKm: numb
                 <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
               </a>
             )}
-          </div>
+          </>
         ) : (
           <span className="text-[11px]" style={{ color: "hsl(var(--muted-foreground))" }}>
             {s.status === "verified" ? "No contact listed" : "Contact after admin verifies"}
           </span>
         )}
+          <AddHaltButton added={added} onAdd={onAdd} />
+        </div>
       </div>
     </div>
   );

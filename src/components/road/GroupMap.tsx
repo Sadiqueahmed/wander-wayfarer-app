@@ -1,6 +1,8 @@
 /**
  * The group map for a live ride (P7.6a): the shared route, regroup points and
  * one marker per rider, coloured by status (riding, stopped, no signal).
+ * When the leader changes the route (R2.0) the new line is drawn in place and
+ * the old one stays greyed out and dashed, without reloading the map.
  * Lazy-loaded so the map engine stays out of Ride Mode's first load.
  *
  * With our own tiles (P11.4) it draws from the map saved on the phone first,
@@ -19,7 +21,15 @@ interface Props {
   route: LatLng[];
   regroup: LiveStop[];
   riders: RiderState[];
+  /** The line before the leader's last change, drawn greyed out. */
+  previousRoute?: LatLng[];
 }
+
+const lineData = (points: readonly LatLng[]) => ({
+  type: "Feature" as const,
+  properties: {},
+  geometry: { type: "LineString" as const, coordinates: points.length >= 2 ? points.map((p) => [p.lng, p.lat]) : [] },
+});
 
 const STATUS_COLOR: Record<RiderState["status"], string> = {
   riding: EARTH.forest,
@@ -50,7 +60,7 @@ function riderEl(r: RiderState): HTMLElement {
   return el;
 }
 
-const GroupMap = ({ route, regroup, riders }: Props) => {
+const GroupMap = ({ route, regroup, riders, previousRoute = [] }: Props) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const libRef = useRef<MapLib | null>(null);
@@ -59,14 +69,17 @@ const GroupMap = ({ route, regroup, riders }: Props) => {
   const [ready, setReady] = useState(false);
   // How many riders the view was last framed for; re-frame when more appear.
   const fittedFor = useRef(0);
+  // The map starts once, centred on the route's start; the lines are updated in place.
+  const firstPoint = useRef(route[0]);
+  firstPoint.current ??= route[0];
+  const hasRoute = route.length >= 2;
 
-  // Map + route + regroup points (they don't change during a ride).
   useEffect(() => {
-    if (!containerRef.current || !isMapEngineConfigured || route.length < 2) return;
+    if (!containerRef.current || !isMapEngineConfigured || !hasRoute) return;
     const container = containerRef.current;
+    const start = firstPoint.current!;
     let cancelled = false;
     let map: maplibregl.Map | null = null;
-    let stopMarkers: maplibregl.Marker[] = [];
 
     loadMapEngine()
       .then(({ lib, style }) => {
@@ -75,23 +88,23 @@ const GroupMap = ({ route, regroup, riders }: Props) => {
         const m = new lib.Map({
           container,
           style,
-          center: [route[0].lng, route[0].lat],
+          center: [start.lng, start.lat],
           zoom: 9,
           cooperativeGestures: true,
         });
         map = m;
         m.addControl(new lib.NavigationControl({ showCompass: false }), "bottom-right");
-        stopMarkers = regroup.map((s) =>
-          new lib.Marker({ color: EARTH.clay, scale: 0.8 })
-            .setLngLat([s.lng, s.lat])
-            .setPopup(new lib.Popup({ offset: 20 }).setText(`Regroup: ${s.name}`))
-            .addTo(m),
-        );
         m.on("load", () => {
-          m.addSource("live-route", {
-            type: "geojson",
-            data: { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: route.map((p) => [p.lng, p.lat]) } },
+          // The old line first, so the current one draws over it.
+          m.addSource("live-route-old", { type: "geojson", data: lineData([]) });
+          m.addLayer({
+            id: "live-route-old",
+            type: "line",
+            source: "live-route-old",
+            layout: { "line-join": "round", "line-cap": "butt" },
+            paint: { "line-color": EARTH.slate, "line-width": 3, "line-opacity": 0.55, "line-dasharray": [2, 2] },
           });
+          m.addSource("live-route", { type: "geojson", data: lineData([]) });
           m.addLayer({
             id: "live-route",
             type: "line",
@@ -111,13 +124,37 @@ const GroupMap = ({ route, regroup, riders }: Props) => {
 
     return () => {
       cancelled = true;
-      stopMarkers.forEach((m) => m.remove());
       map?.remove();
       mapRef.current = null;
       fittedFor.current = 0;
       setReady(false);
     };
-  }, [route, regroup]);
+  }, [hasRoute]);
+
+  // The group's line and the one it replaced. Keyed by content: a refetch with the same route draws nothing.
+  const routeKey = JSON.stringify(route);
+  const oldKey = JSON.stringify(previousRoute);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    (map.getSource("live-route") as maplibregl.GeoJSONSource | undefined)?.setData(lineData(JSON.parse(routeKey)));
+    (map.getSource("live-route-old") as maplibregl.GeoJSONSource | undefined)?.setData(lineData(JSON.parse(oldKey)));
+  }, [routeKey, oldKey, ready]);
+
+  // Regroup points.
+  const regroupKey = JSON.stringify(regroup);
+  useEffect(() => {
+    const map = mapRef.current;
+    const lib = libRef.current;
+    if (!map || !lib || !ready) return;
+    const markers = (JSON.parse(regroupKey) as LiveStop[]).map((s) =>
+      new lib.Marker({ color: EARTH.clay, scale: 0.8 })
+        .setLngLat([s.lng, s.lat])
+        .setPopup(new lib.Popup({ offset: 20 }).setText(`Regroup: ${s.name}`))
+        .addTo(map),
+    );
+    return () => markers.forEach((m) => m.remove());
+  }, [regroupKey, ready]);
 
   // Rider markers, redrawn as positions change.
   useEffect(() => {

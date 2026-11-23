@@ -1392,8 +1392,11 @@ export type Database = {
           join_code: string
           last_activity_at: string
           owner_id: string
+          previous_route: Json | null
           regroup_stops: number[]
           route: Json
+          route_changed_at: string | null
+          route_version: number
           started_at: string
           status: string
           stops: Json
@@ -1408,8 +1411,11 @@ export type Database = {
           join_code: string
           last_activity_at?: string
           owner_id: string
+          previous_route?: Json | null
           regroup_stops?: number[]
           route?: Json
+          route_changed_at?: string | null
+          route_version?: number
           started_at?: string
           status?: string
           stops?: Json
@@ -1424,8 +1430,11 @@ export type Database = {
           join_code?: string
           last_activity_at?: string
           owner_id?: string
+          previous_route?: Json | null
           regroup_stops?: number[]
           route?: Json
+          route_changed_at?: string | null
+          route_version?: number
           started_at?: string
           status?: string
           stops?: Json
@@ -3619,6 +3628,10 @@ export type Database = {
       leave_live_ride: { Args: { p_ride: string }; Returns: undefined }
       my_active_live_ride: { Args: never; Returns: string }
       start_live_ride: { Args: { p_title?: string; p_trip_id: string }; Returns: Json }
+      update_live_ride_route: {
+        Args: { p_ride: string; p_route: Json; p_version: number }
+        Returns: number
+      }
       update_live_position: {
         Args: { p_accuracy: number; p_lat: number; p_lng: number; p_recorded_at: string; p_ride: string }
         Returns: undefined

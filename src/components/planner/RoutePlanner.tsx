@@ -10,9 +10,6 @@ import {
   GripVertical, 
   Trash2, 
   Navigation,
-  Fuel,
-  Utensils,
-  Filter,
   LocateFixed,
   Loader2
 } from 'lucide-react';
@@ -68,11 +65,8 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
   /** The stop whose search box is open; a placed stop otherwise shows its name as text. */
   const [editingWaypointId, setEditingWaypointId] = useState<string | null>(null);
   const [activeWaypoint, setActiveWaypoint] = useState<string | null>(null);
-  const [showFilters, setShowFilters] = useState(false);
-  const [filters, setFilters] = useState({ fuel: false, food: false });
   const [routeData, setRouteData] = useState<RouteData>({});
   const [routeOptions, setRouteOptions] = useState<RouteData[]>([]);
-  const [nearbyPOIs, setNearbyPOIs] = useState<any[]>([]);
   const [resolvingWaypointId, setResolvingWaypointId] = useState<string | null>(null);
 
   const hasValidCoordinates = useCallback((waypoint: Waypoint) => waypoint.lat !== 0 && waypoint.lng !== 0, []);
@@ -327,81 +321,6 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
     setWaypoints(reorderedWaypoints);
   };
 
-  const searchNearbyPOIs = async () => {
-    if (!routeData.coordinates || routeData.coordinates.length < 2 || (!filters.fuel && !filters.food)) {
-      setNearbyPOIs([]);
-      return;
-    }
-
-    try {
-      // Pick 3 representative points along the route: start, middle, and end
-      const sampleCoords = [
-        routeData.coordinates[0],
-        routeData.coordinates[Math.floor(routeData.coordinates.length / 2)],
-        routeData.coordinates[routeData.coordinates.length - 1],
-      ];
-
-      const queries: string[] = [];
-      if (filters.fuel) queries.push('fuel station');
-      if (filters.food) queries.push('restaurant');
-
-      const allPOIs: any[] = [];
-
-      for (const coord of sampleCoords) {
-        for (const q of queries) {
-          const results = await searchPlaces(q, {
-            proximity: [coord.lng, coord.lat],
-            limit: 3,
-          });
-
-          results.forEach((r) => {
-            allPOIs.push({
-              id: r.id,
-              name: r.name,
-              type: q.includes('fuel') ? 'fuel' : 'food',
-              lat: r.lat,
-              lng: r.lng,
-              address: r.address,
-              isOpen: true,
-            });
-          });
-        }
-      }
-
-      // Remove duplicates and limit results
-      const uniquePOIs = allPOIs.filter(
-        (poi, index, self) => self.findIndex((p) => p.id === poi.id) === index
-      ).slice(0, 8);
-
-      setNearbyPOIs(uniquePOIs);
-    } catch (error) {
-      console.error('[RoutePlanner] POI search error:', error);
-      setNearbyPOIs([]);
-    }
-  };
-
-  const addPOIAsWaypoint = (poi: any) => {
-    const newWaypoint: Waypoint = {
-      id: `poi-${poi.id}`,
-      name: poi.name,
-      lat: poi.lat,
-      lng: poi.lng,
-      type: 'waypoint'
-    };
-
-    setWaypoints(prev => {
-      const endIndex = prev.findIndex(wp => wp.type === 'end');
-      const newWaypoints = [...prev];
-      newWaypoints.splice(endIndex, 0, newWaypoint);
-      return newWaypoints;
-    });
-
-    toast({
-      title: "Stop Added",
-      description: `${poi.name} has been added to your route`,
-    });
-  };
-
   // Sync with parent waypoints when they change externally (e.g., from map picker)
   useEffect(() => {
     // Skip our own change coming back; apply anything else (prefill, map picker, co-pilot).
@@ -450,15 +369,6 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
     }
   }, [waypoints]);
 
-  // Search POIs when filters change
-  useEffect(() => {
-    if (filters.fuel || filters.food) {
-      searchNearbyPOIs();
-    } else {
-      setNearbyPOIs([]);
-    }
-  }, [filters, routeData]);
-
   return (
     <div className="space-y-4">
       {/* Quick Action Buttons */}
@@ -467,38 +377,7 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
           <p className="text-sm font-medium mb-1">Quick Start</p>
           <p className="text-xs text-muted-foreground">Add destinations using search or map picker below</p>
         </div>
-        <Button
-          variant={showFilters ? "default" : "outline"}
-          size="sm"
-          onClick={() => setShowFilters(!showFilters)}
-        >
-          <Filter className="h-4 w-4 mr-2" />
-          Find POIs
-        </Button>
       </div>
-
-      {/* Filters */}
-      {showFilters && (
-        <div className="flex gap-2 p-3 bg-muted/50 rounded-lg">
-          <span className="text-sm font-medium self-center">Show:</span>
-          <Button
-            variant={filters.fuel ? "default" : "outline"}
-            size="sm"
-            onClick={() => setFilters(prev => ({ ...prev, fuel: !prev.fuel }))}
-          >
-            <Fuel className="h-4 w-4 mr-2" />
-            Fuel Stations
-          </Button>
-          <Button
-            variant={filters.food ? "default" : "outline"}
-            size="sm"
-            onClick={() => setFilters(prev => ({ ...prev, food: !prev.food }))}
-          >
-            <Utensils className="h-4 w-4 mr-2" />
-            Restaurants
-          </Button>
-        </div>
-      )}
 
       {/* Route Summary */}
       {routeData.distance && (
@@ -520,27 +399,6 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
         </Card>
       )}
 
-
-      {/* Empty State Helper */}
-      {waypoints.filter(wp => wp.lat !== 0 && wp.lng !== 0).length === 0 && (
-        <Card className="border-dashed">
-          <CardContent className="p-6 text-center">
-            <MapPin className="h-12 w-12 mx-auto mb-3 text-muted-foreground" />
-            <h3 className="font-medium mb-2">No destinations added yet</h3>
-            <p className="text-sm text-muted-foreground mb-4">
-              Start by adding your starting and ending locations using the search fields below, or click "Pick" to select locations on a map.
-            </p>
-            {/* Same as choosing the place in the destination box. */}
-            <ForYouPicks
-              onPick={({ name, lat, lng }) =>
-                setWaypoints(prev => prev.map(wp =>
-                  wp.type === 'end' ? { ...wp, name, address: name, lat, lng, placeId: undefined } : wp
-                ))
-              }
-            />
-          </CardContent>
-        </Card>
-      )}
 
       {/* Waypoints */}
       <DragDropContext onDragEnd={handleDragEnd}>
@@ -717,6 +575,27 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
         </Droppable>
       </DragDropContext>
 
+      {/* Empty State Helper */}
+      {waypoints.filter(wp => wp.lat !== 0 && wp.lng !== 0).length === 0 && (
+        <Card className="border-dashed">
+          <CardContent className="p-6 text-center">
+            <MapPin className="h-12 w-12 mx-auto mb-3 text-muted-foreground" />
+            <h3 className="font-medium mb-2">No destinations added yet</h3>
+            <p className="text-sm text-muted-foreground mb-4">
+              Type where you start and where you're going above, or pick a destination below.
+            </p>
+            {/* Same as choosing the place in the destination box. */}
+            <ForYouPicks
+              onPick={({ name, lat, lng }) =>
+                setWaypoints(prev => prev.map(wp =>
+                  wp.type === 'end' ? { ...wp, name, address: name, lat, lng, placeId: undefined } : wp
+                ))
+              }
+            />
+          </CardContent>
+        </Card>
+      )}
+
       {/* Add Waypoint Button */}
       <Button
         onClick={addWaypoint}
@@ -726,51 +605,6 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
         <Plus className="h-5 w-5 mr-2" />
         Add Stop ({waypoints.filter(wp => wp.type === 'waypoint').length}/10)
       </Button>
-
-      {/* Nearby POIs */}
-      {nearbyPOIs.length > 0 && (
-        <Card>
-          <CardContent className="p-4">
-            <h3 className="font-medium mb-3">Places Along Route</h3>
-            <div className="space-y-2">
-              {nearbyPOIs.map((poi) => (
-                <div key={poi.id} className="flex items-center justify-between p-2 rounded border hover:border-primary/40 transition-colors">
-                  <div className="flex items-center space-x-3">
-                    {poi.type === 'fuel' ? (
-                      <Fuel className="h-4 w-4 text-travel-info" />
-                    ) : (
-                      <Utensils className="h-4 w-4 text-travel-warning" />
-                    )}
-                    <div>
-                      <p className="font-medium text-sm">{poi.name}</p>
-                      <div className="flex items-center gap-2">
-                        <p className="text-xs text-muted-foreground">
-                          {poi.distance} km away
-                        </p>
-                        {poi.rating && (
-                          <p className="text-xs">⭐ {poi.rating}</p>
-                        )}
-                        {poi.isOpen !== undefined && (
-                          <Badge variant={poi.isOpen ? "default" : "secondary"} className="text-xs">
-                            {poi.isOpen ? "Open" : "Closed"}
-                          </Badge>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => addPOIAsWaypoint(poi)}
-                  >
-                    Add Stop
-                  </Button>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      )}
 
       {/* Map Picker Modal */}
       {showMapPicker && (
