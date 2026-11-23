@@ -60,7 +60,16 @@
       - the migration checked on a local Postgres 15: owner only, bad routes, stale version, 4 min limit, the follower reads both lines.
       - All 713 unit and 126 e2e tests pass.
 - **R2 Ride screen small wins:**
-  - [ ] R2.1 Ride map: a "My location" button next to the zoom controls, a pin at the destination, and the same map style as the planner.
+  - [x] R2.1 Ride map: a "My location" button next to the zoom controls, a pin at the destination, and the same map style as the planner. **Done 2026-11-23.**
+    - **My location:** a button above the zoom buttons, in the same style. It moves the map to the rider (zoom 14 or closer). It's greyed out until the phone has a GPS fix. The home watcher's page (`/watch`) has no button.
+    - **Destination pin:** a red pin (the planner's end colour) at the end of the group's line, with "Destination: <last stop>" when the trip's last stop is where the line ends. It moves when the lead changes the route (R2.0).
+    - **Planner look:** the route is drawn like the planner's, amber on a dark clay casing (was a thin blue line).
+    - **Kept our own tiles, not Mapbox Streets.** The group map must work offline (P11.4), and only our tiles can be saved on the phone. Mapbox and our tiles are different map libraries, so the map can't switch styles mid-ride. The base map stays the warm sand, green forest and white roads look; the line and pins now match the planner.
+    - **Found: the group map is blank on the website.** The tile file's CORS rule (Cloudflare R2) allows `ridgeloom.netlify.app`, `https://localhost` (the app) and `localhost:8080`, but not `ridgeloom.in`. So on ridgeloom.in the map shows sand with no roads or names. **Owner step:** add `https://ridgeloom.in` and `https://www.ridgeloom.in` to the bucket's CORS AllowedOrigins (`docs/offline-maps.md` now lists them). No code change is needed.
+    - **Checked:**
+      - screenshots of the real map with the real tiles: route look, the button moves the map, the pin opens its label;
+      - typecheck and lint;
+      - all 713 unit and 126 e2e tests pass.
   - [ ] R2.2 Fuel and dhaba quick buttons on the Ride screen (reuse the help-points data in `components/road/HelpNearby.tsx`); a tap opens Google Maps.
 - **No action needed:** "Translate to English" on posts is the browser's or Android's auto-translate, not our code. The home greeting already shows the first name (`pages/Index.tsx`); it says "Ridgeloom" because the owner's profile name is set to that.
 - Folded into **P11.8**: sparkle icons, softer edges, the notifications dropdown, a glove-friendly Ride screen ("Biker mode"), the About page layout. Parked in **Phase 12**: turn-by-turn rerouting for every rider, chat reply/edit/read receipts, CarPlay/Android Auto.
