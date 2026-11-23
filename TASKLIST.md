@@ -12,6 +12,22 @@
 
 **Feature freeze (2026-11-19, the owner's call):** no new features until real riders have used the app. The order now: the M1 closed beta (NERM first) → beta fixes → **P11.8 native redesign** (the main task once the beta is running) → M2 and M3.
 
+**Refinements pass (2026-11-23, the owner's list, reviewed).** Bug fixes and small polish, so it fits the freeze. One task at a time; the R1 items come before R2.
+- **R1 Bugs riders hit:**
+  - [ ] R1.1 Guide: find why replies stick on "Loading…" (timeouts/retry in `lib/streamAssistant.ts`, `lib/sseToolStream.ts`); add the app's own workflows (planner, ILP, Ride Together codes, offline saving) to its context.
+  - [ ] R1.2 Floating buttons: the Guide button stops above the footer, the Report and Guide buttons never overlap, the "Ask about…" input and Send button are aligned (`components/assistant/AssistantWidget.tsx`, `components/FabLabel.tsx`).
+  - [ ] R1.3 Messages: the header (avatar, name, status, icons) on one row without overlap; left/right bubbles with clear contrast and timestamps (`pages/Messages.tsx`). Layout only, no schema.
+  - [ ] R1.4 Planner bugs: Start/End above the suggested destinations, "Add night halt" missing on some stay cards, day split doesn't match the route overview, default trip title placeholder, pin code from live location (reverse geocode), budget field number input glitch.
+  - [ ] R1.5 Profile: "Delete trip" with a confirm dialog on Upcoming and Active trip cards (reuses `deleteTrip` in `hooks/useTrips.ts`).
+  - [ ] R1.6 Community: hide road updates older than 24 hours (stale road info is a safety risk); "+ Add moment" empty state in the Moments strip; the "You're going" badge doesn't wrap.
+  - [ ] R1.7 Clutter: remove the duplicate "Find POIs" button (`components/planner/RoutePlanner.tsx`) and the count captions under maps and headers ("N not on the map yet" in `pages/Stays.tsx`, `pages/Explore.tsx`, and similar).
+  - [ ] R1.8 Home: check that the active clubs on "For you" are live data, not fake (the no-fake-data rule); fix the bookmark and × styling on the cards.
+- **R2 Ride screen small wins:**
+  - [ ] R2.1 Ride map: a "My location" button next to the zoom controls, a pin at the destination, and the same map style as the planner.
+  - [ ] R2.2 Fuel and dhaba quick buttons on the Ride screen (reuse the help-points data in `components/road/HelpNearby.tsx`); a tap opens Google Maps.
+- **No action needed:** "Translate to English" on posts is the browser's or Android's auto-translate, not our code. The home greeting already shows the first name (`pages/Index.tsx`); it says "Ridgeloom" because the owner's profile name is set to that.
+- Folded into **P11.8**: sparkle icons, softer edges, the notifications dropdown, a glove-friendly Ride screen ("Biker mode"), the About page layout. Parked in **Phase 12**: live rerouting, leader-synced routes, chat reply/edit/read receipts, CarPlay/Android Auto.
+
 **Order (changed 2026-11-09):** Phase 7 → **Phase 11 (Android riding app)** → Phases 8, 9, 10. Phase 11 keeps its IDs (code comments refer to P11.2) but is built straight after Phase 7, because the riding features only work properly in the app.
 
 ---
@@ -1456,6 +1472,7 @@ The website is for planning, discovery, stays and community; the app is the ridi
   - **How:** one codebase. Each screen gets an app layout behind `isNative()` / `html.native`; the data, hooks and features are shared and the website is unchanged. Mockup first, approved by the owner, then one screen per PR.
   - **Order:** Home (greeting, next ride or trip, swipeable photo rows) → Place and Stay detail (a full-width photo that shrinks into the app bar, fact chips, "Read more", a bottom bar with Call / WhatsApp, Navigate, Save) → Explore and Stays lists (photo cards, filter chips, the map behind a floating button; overlaps P5.8) → Community (a feed with a floating compose button) → Me (a profile header and a settings list).
   - **Throughout:** bottom sheets instead of centred dialogs, pull to refresh, short copy, 48 px touch targets, and Android (Material) conventions.
+  - **From the refinements review (2026-11-23):** replace generic sparkle icons (about 12 files use `Sparkles`) with road and navigation icons; one consistent soft corner radius and soft shadows as design tokens in `src/index.css`; a clearer notifications dropdown (grouped, easier to read); a glove-friendly, high-contrast Ride screen (the owner's "Biker mode" idea: big targets, fuel and weather warnings from data we already have); the About page in the Ridgeloom look, with a founder story the owner writes.
 - [ ] **→ M3 Play Store**
 
 ## Phase 12 — Later
@@ -1469,6 +1486,9 @@ The website is for planning, discovery, stays and community; the app is the ridi
   - [ ] Mechanic and puncture-shop directory along routes, filled in by riders.
   - [ ] Ride log: km, passes crossed, a shareable yearly "my NE rides" card.
   - [ ] Women riders' circles: group safety features.
+  - [ ] Live rerouting in Ride mode, the leader's route synced to followers, and "the lead took another route" alerts (refinements review, 2026-11-23). **Navigation still hands off to Google Maps** (decided 2026-11-09): a routing engine costs money per request, drains the battery, and Google Maps already does it for free. Ride Together already shares positions and gap alerts.
+  - [ ] Chat: reply/quote, edit with "(edited)", and read receipts (these need schema changes). Only if riders actually use messages.
+  - [ ] Android Auto / CarPlay companion: alerts for planned stops and fuel alongside Google Maps.
 
 ---
 
