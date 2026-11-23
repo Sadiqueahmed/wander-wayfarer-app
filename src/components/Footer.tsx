@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Mail, MapPin, Loader2, ArrowUpRight, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -7,11 +7,14 @@ import { LEGAL_LINKS } from "@/lib/legal";
 import { isNative } from "@/lib/native/platform";
 import BrandMark from "@/components/brand/BrandMark";
 import { feedbackHref } from "@/lib/feedback";
+import { useFabFooterLift } from "@/hooks/useFabFooterLift";
 
 const WebFooter = () => {
   const [email, setEmail] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const { pathname } = useLocation();
+  const footerRef = useRef<HTMLElement>(null);
+  useFabFooterLift(footerRef);
 
   const quickLinks = [
     { name: "Explore", href: "/explore" },
@@ -53,7 +56,7 @@ const WebFooter = () => {
   };
 
   return (
-    <footer className="relative bg-espresso text-paper/80 overflow-hidden">
+    <footer ref={footerRef} className="relative bg-espresso text-paper/80 overflow-hidden">
       {/* Subtle gradient accent at top */}
       <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent" />
 

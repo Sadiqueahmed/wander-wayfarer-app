@@ -95,7 +95,7 @@ function stepKm(s: RouteStep): number {
   return d / 1000;
 }
 
-export function packStops(waypoints: Waypoint[], isNightHalt: (w: Waypoint) => boolean, overnightIds: Set<string>): PackStop[] {
+export function packStops(waypoints: Waypoint[], isNightHalt: (w: Waypoint) => boolean, overnightIds: ReadonlySet<string>): PackStop[] {
   return waypoints
     .filter((w) => w.name.trim() && !(w.lat === 0 && w.lng === 0))
     .map((w) => ({

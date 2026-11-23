@@ -8,8 +8,19 @@ import type { PlanTarget } from '@/lib/planner/prefill';
 
 const LOCATE_TIMEOUT_MS = 10_000;
 
-/** "Lachumiere, Shillong, Meghalaya 793001, India" → "Lachumiere, Shillong". */
-export const shortAddress = (address: string) => address.split(',').slice(0, 2).join(',').trim();
+const PIN_CODE = /\b\d{6}\b/g;
+
+/**
+ * "Lachumiere, Shillong, Meghalaya 793001, India" → "Lachumiere, Shillong".
+ * Pin codes are dropped: "781008, Guwahati, Assam" → "Guwahati, Assam".
+ */
+export const shortAddress = (address: string) =>
+  address
+    .split(',')
+    .map((part) => part.replace(PIN_CODE, '').trim())
+    .filter(Boolean)
+    .slice(0, 2)
+    .join(', ');
 
 export type Located = Required<PlanTarget> & { address: string };
 export type LocateResult = { ok: true; here: Located } | { ok: false; reason: GeoError };
