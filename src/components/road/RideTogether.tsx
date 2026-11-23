@@ -54,6 +54,7 @@ import {
 } from "@/lib/liveRide";
 import type { PendingRoute } from "@/hooks/useLiveRide";
 import type { Fix } from "@/lib/ride";
+import { haversineKm } from "@/lib/geo/corridor";
 import { cn } from "@/lib/utils";
 
 import SaveMapButton from "./SaveMapButton";
@@ -280,6 +281,13 @@ const InRide = ({ rideId, userId, fix, online, tracking }: { rideId: string; use
     void askForPush().catch(() => undefined);
   }, []);
   const regroup = useMemo(() => (r ? r.regroupStops.map((i) => r.stops[i]).filter(Boolean) : []), [r]);
+  // The destination pin's name: the trip's last stop, if it's where the line ends.
+  const destinationName = useMemo(() => {
+    const last = r?.stops[r.stops.length - 1];
+    const end = r?.route[r.route.length - 1];
+    return last && end && haversineKm(last, end) <= 1 ? last.name : undefined;
+  }, [r]);
+  const myPosition = fix ? { lat: fix.lat, lng: fix.lng } : null;
   const me = states.find((s) => s.isMe) ?? null;
   const nextStop = r && me ? nextRegroup(r.stops, r.regroupStops, r.route, me.alongKm) : null;
 
@@ -411,7 +419,14 @@ const InRide = ({ rideId, userId, fix, online, tracking }: { rideId: string; use
 
       <div className="relative h-72 overflow-hidden rounded-2xl border border-border bg-muted">
         <Suspense fallback={<Skeleton className="absolute inset-0" />}>
-          <GroupMap route={r.route} previousRoute={r.previousRoute} regroup={regroup} riders={states} />
+          <GroupMap
+            route={r.route}
+            previousRoute={r.previousRoute}
+            regroup={regroup}
+            riders={states}
+            destinationName={destinationName}
+            myPosition={myPosition}
+          />
         </Suspense>
       </div>
       <SaveMapButton owner={`ride:${rideId}`} line={r.route} />
