@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { hoursMinutes, isHillRoute, ridingMinutes } from '@/lib/planner/ridingTime';
+import { hoursMinutes } from '@/lib/planner/ridingTime';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -23,35 +23,28 @@ import {
   Fuel,
   Coffee
 } from 'lucide-react';
-import type { DayItem, DayPlan } from '@/types';
+import type { DayItem, DayPlan, RouteData, Waypoint } from '@/types';
+import { buildRouteDayPlans } from '@/lib/planner/routeDayPlans';
 import { estimateDayCost } from '@/lib/planner/estimateDayCost';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 
 // Shared with the planner state, the AI importer and the Co-Pilot day split.
 
-interface Waypoint {
-  id: string;
-  name: string;
-  lat: number;
-  lng: number;
-  type: 'start' | 'end' | 'waypoint';
-}
-
-interface RouteData {
-  distance?: number;
-  duration?: number;
-  steps?: any[];
-}
-
 interface DayByDayProps {
   waypoints: Waypoint[];
   routeData: RouteData;
+  /** Hill-adjusted riding minutes, the same figure the route overview splits on. */
+  durationMin: number | null;
+  /** Stops marked as overnight on the Route tab. */
+  overnightIds: ReadonlySet<string>;
+  /** Trip start date ("YYYY-MM-DD"), so day dates match the route overview. */
+  startDate?: string;
   onDaysChange?: (days: DayPlan[]) => void;
   /** Days imported from the AI plan — when set, they replace the auto-generated days. */
   importedDays?: DayPlan[] | null;
 }
 
-const DayByDay: React.FC<DayByDayProps> = ({ waypoints, routeData, onDaysChange, importedDays }) => {
+const DayByDay: React.FC<DayByDayProps> = ({ waypoints, routeData, durationMin, overnightIds, startDate, onDaysChange, importedDays }) => {
   const [days, setDays] = useState<DayPlan[]>([]);
   const [editingItem, setEditingItem] = useState<string | null>(null);
 
@@ -69,93 +62,19 @@ const DayByDay: React.FC<DayByDayProps> = ({ waypoints, routeData, onDaysChange,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [importedDays]);
 
-  // Auto-generate days from route data
+  // Days from the route, split the same way as the route overview.
   useEffect(() => {
-    if (importedFingerprintRef.current === inputsFingerprint) {
-      return;
-    }
-    if (!routeData.distance || waypoints.length < 2) {
-      return;
-    }
-
-    const validWaypoints = waypoints.filter(wp => wp.lat !== 0 && wp.lng !== 0);
-    
-    if (validWaypoints.length < 2) {
-      return;
-    }
-
-    const newDays: DayPlan[] = [];
-    const totalDistance = routeData.distance;
-    const avgDailyDistance = 400; // km per day
-    const numDays = Math.max(1, Math.ceil(totalDistance / avgDailyDistance));
-
-    for (let i = 0; i < numDays; i++) {
-      const startDate = new Date();
-      startDate.setDate(startDate.getDate() + i);
-      
-      const dayDistance = i === numDays - 1 
-        ? totalDistance - (i * avgDailyDistance)
-        : avgDailyDistance;
-      
-      // Riding time, with the same hill buffer as the trip summary.
-      const dayDuration = (dayDistance / totalDistance) * ridingMinutes(routeData.duration || 0, isHillRoute(waypoints));
-      
-      const dayItems: DayItem[] = [];
-
-      // Add route leg for the day
-      const fromWaypoint = i < validWaypoints.length ? validWaypoints[i] : validWaypoints[validWaypoints.length - 1];
-      const toWaypoint = i + 1 < validWaypoints.length ? validWaypoints[i + 1] : null;
-      
-      if (toWaypoint) {
-        dayItems.push({
-          id: `leg-${i}`,
-          type: 'leg',
-          title: `${fromWaypoint?.name || 'Start'} to ${toWaypoint?.name || 'Next Stop'}`,
-          details: `Drive ${dayDistance.toFixed(0)} km`,
-          time: hoursMinutes(dayDuration),
-          distanceKm: dayDistance,
-          durationMin: dayDuration,
-          lat: toWaypoint.lat,
-          lng: toWaypoint.lng
-        });
-      }
-
-      // Add arrival at destination
-      const destinationWaypoint = i + 1 < validWaypoints.length ? validWaypoints[i + 1] : validWaypoints[validWaypoints.length - 1];
-      
-      dayItems.push({
-        id: `arrival-${i}`,
-        type: 'poi',
-        title: `Explore ${destinationWaypoint?.name || 'Destination'}`,
-        details: 'Visit local attractions and landmarks',
-        time: '2-3 hours',
-        lat: destinationWaypoint.lat,
-        lng: destinationWaypoint.lng
-      });
-
-      // Add lodging suggestion
-      dayItems.push({
-        id: `lodging-${i}`,
-        type: 'lodging',
-        title: 'Find accommodation',
-        details: 'Hotel or guesthouse',
-        cost: '₹2,000 - ₹4,000'
-      });
-
-      newDays.push({
-        id: `day-${i}`,
-        date: startDate.toISOString().split('T')[0],
-        items: dayItems,
-        summary: {
-          distanceKm: dayDistance,
-          durationMin: dayDuration,
-          estimatedCost: estimateDayCost(dayDistance)
-        }
-      });
-    }
-
-    setDays(newDays);
-  }, [waypoints, routeData]);
+    if (importedFingerprintRef.current === inputsFingerprint) return;
+    const plans = buildRouteDayPlans({
+      waypoints,
+      line: routeData.coordinates,
+      totalMin: durationMin,
+      overnightIds,
+      startDate,
+    });
+    if (plans.length > 0) setDays(plans);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- inputsFingerprint follows waypoints
+  }, [waypoints, routeData.coordinates, durationMin, overnightIds, startDate]);
 
   // Auto-fetch nearby POIs (fuel, food, lodging) for each day's destination
   const poiFetchedRef = useRef<string>('');
@@ -178,8 +97,8 @@ const DayByDay: React.FC<DayByDayProps> = ({ waypoints, routeData, onDaysChange,
         // Skip if POIs already added
         if (day.items.some(it => it.type === 'fuel' || it.type === 'food')) continue;
 
-        // Use the destination waypoint for this day
-        const wp = (i + 1 < validWaypoints.length) ? validWaypoints[i + 1] : validWaypoints[validWaypoints.length - 1];
+        // Where this day ends (its ride leg points there).
+        const wp = day.items.find(it => it.type === 'leg' && it.lat != null && it.lng != null);
         if (!wp?.lat || !wp?.lng) continue;
 
         try {

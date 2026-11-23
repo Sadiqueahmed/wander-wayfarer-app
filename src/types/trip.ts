@@ -120,7 +120,8 @@ export interface TripData {
 }
 
 export const DEFAULT_TRIP_DATA: TripData = {
-  title: 'My India Adventure',
+  // Empty: the planner shows the route ("Guwahati to Tawang") until the rider names it.
+  title: '',
   description: '',
   startLocation: '',
   endLocation: '',

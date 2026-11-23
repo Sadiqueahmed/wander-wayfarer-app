@@ -124,6 +124,9 @@ export async function searchPlaces(
   return merged;
 }
 
+/** Every feature type except 'postcode', so a spot is never named by its pin code. */
+export const REVERSE_TYPES = 'address,poi,neighborhood,locality,place,district,region,country';
+
 /**
  * Reverse geocodes coordinates [lng, lat] into a human-readable address.
  */
@@ -137,6 +140,9 @@ export async function reverseGeocode(
     const url = new URL(`https://api.mapbox.com/geocoding/v5/mapbox.places/${lng},${lat}.json`);
     url.searchParams.set('access_token', MAPBOX_TOKEN);
     url.searchParams.set('limit', '1');
+    // A named place, never a bare pin code: without types, Mapbox's first
+    // match in India is often the postcode ("781008, Guwahati").
+    url.searchParams.set('types', REVERSE_TYPES);
 
     const res = await fetch(url.toString());
     if (!res.ok) return null;

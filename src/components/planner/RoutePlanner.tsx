@@ -521,27 +521,6 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
       )}
 
 
-      {/* Empty State Helper */}
-      {waypoints.filter(wp => wp.lat !== 0 && wp.lng !== 0).length === 0 && (
-        <Card className="border-dashed">
-          <CardContent className="p-6 text-center">
-            <MapPin className="h-12 w-12 mx-auto mb-3 text-muted-foreground" />
-            <h3 className="font-medium mb-2">No destinations added yet</h3>
-            <p className="text-sm text-muted-foreground mb-4">
-              Start by adding your starting and ending locations using the search fields below, or click "Pick" to select locations on a map.
-            </p>
-            {/* Same as choosing the place in the destination box. */}
-            <ForYouPicks
-              onPick={({ name, lat, lng }) =>
-                setWaypoints(prev => prev.map(wp =>
-                  wp.type === 'end' ? { ...wp, name, address: name, lat, lng, placeId: undefined } : wp
-                ))
-              }
-            />
-          </CardContent>
-        </Card>
-      )}
-
       {/* Waypoints */}
       <DragDropContext onDragEnd={handleDragEnd}>
         <Droppable droppableId="waypoints">
@@ -716,6 +695,27 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
           )}
         </Droppable>
       </DragDropContext>
+
+      {/* Empty State Helper */}
+      {waypoints.filter(wp => wp.lat !== 0 && wp.lng !== 0).length === 0 && (
+        <Card className="border-dashed">
+          <CardContent className="p-6 text-center">
+            <MapPin className="h-12 w-12 mx-auto mb-3 text-muted-foreground" />
+            <h3 className="font-medium mb-2">No destinations added yet</h3>
+            <p className="text-sm text-muted-foreground mb-4">
+              Type where you start and where you're going above, or pick a destination below.
+            </p>
+            {/* Same as choosing the place in the destination box. */}
+            <ForYouPicks
+              onPick={({ name, lat, lng }) =>
+                setWaypoints(prev => prev.map(wp =>
+                  wp.type === 'end' ? { ...wp, name, address: name, lat, lng, placeId: undefined } : wp
+                ))
+              }
+            />
+          </CardContent>
+        </Card>
+      )}
 
       {/* Add Waypoint Button */}
       <Button

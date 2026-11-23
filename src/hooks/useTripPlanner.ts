@@ -3,7 +3,7 @@ import { useTripPrefill } from '@/hooks/useTripPrefill';
 import { useMapInteraction } from '@/hooks/useMapInteraction';
 import { useTripAI } from '@/hooks/useTripAI';
 import { useTripPersistence } from '@/hooks/useTripPersistence';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { insertNightHalt, NIGHT_HALT_PREFIX } from '@/lib/geo/nightHalt';
@@ -94,6 +94,17 @@ export function useTripPlanner() {
     [setWaypoints, routeData.coordinates],
   );
 
+  /** Stops the rider marked as overnight. The Route overview and the Days tab both split on them. */
+  const [overnightIds, setOvernightIds] = useState<ReadonlySet<string>>(() => new Set());
+  const toggleOvernight = useCallback((id: string) => {
+    setOvernightIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
+
   /** Add a homestay as a night-halt stop. */
   const addStayAsNightHalt = useCallback((stay: Stay) => {
     if (stay.latitude == null || stay.longitude == null) return;
@@ -162,6 +173,8 @@ export function useTripPlanner() {
     addStopByName,
     addStayAsNightHalt,
     addNightHalt,
+    overnightIds,
+    toggleOvernight,
 
     // ---- Persistence (from useTripPersistence) ----
     saving: persist.saving,
