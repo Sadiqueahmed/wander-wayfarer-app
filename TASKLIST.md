@@ -28,7 +28,10 @@
   - [ ] R1.2 Floating buttons: the Guide button stops above the footer, the Report and Guide buttons never overlap, the "Ask about…" input and Send button are aligned (`components/assistant/AssistantWidget.tsx`, `components/FabLabel.tsx`).
   - [ ] R1.3 Messages: the header (avatar, name, status, icons) on one row without overlap; left/right bubbles with clear contrast and timestamps (`pages/Messages.tsx`). Layout only, no schema.
   - [ ] R1.4 Planner bugs: Start/End above the suggested destinations, "Add night halt" missing on some stay cards, day split doesn't match the route overview, default trip title placeholder, pin code from live location (reverse geocode), budget field number input glitch.
-  - [ ] R1.5 Profile: "Delete trip" with a confirm dialog on Upcoming and Active trip cards (reuses `deleteTrip` in `hooks/useTrips.ts`).
+  - [x] R1.5 Profile: "Delete trip" with a confirm dialog on Upcoming and Active trip cards (reuses `deleteTrip` in `hooks/useTrips.ts`). **Done 2026-11-23.**
+    - A red "Delete trip" button on Upcoming and Active cards (`components/profile/TripCard.tsx`). It opens a dialog: "Delete "<title>"? The route, stops and day plan are removed for good." with Keep it / Delete trip. The dialog stays open with a spinner until the delete finishes; on failure it stays open (deleteTrip shows the error toast) so the rider can retry.
+    - Past trips don't get the button: they hold the diary and Passport stamps.
+    - No migration: the "Users can delete their own trips" policy already exists. Waypoints, diary entries and other trip-owned rows cascade; live rides and one other link are set to null, so nothing blocks the delete.
   - [ ] R1.6 Community: hide road updates older than 24 hours (stale road info is a safety risk); "+ Add moment" empty state in the Moments strip; the "You're going" badge doesn't wrap.
   - [ ] R1.7 Clutter: remove the duplicate "Find POIs" button (`components/planner/RoutePlanner.tsx`) and the count captions under maps and headers ("N not on the map yet" in `pages/Stays.tsx`, `pages/Explore.tsx`, and similar).
   - [ ] R1.8 Home: check that the active clubs on "For you" are live data, not fake (the no-fake-data rule); fix the bookmark and × styling on the cards.
