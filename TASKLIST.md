@@ -1486,13 +1486,14 @@ The website is for planning, discovery, stays and community; the app is the ridi
 - [ ] iOS.
 - **Parked add-ons: only if beta riders ask** (senior review, 2026-11-19; features are frozen until beta feedback):
   - [ ] Offline route packs: maps and help points saved before a no-signal stretch (likely the most valuable; check what already works offline on the NERM ride first).
-  - [ ] SMS fallback for SOS when there's no data signal.
+  - [ ] SMS fallback for SOS when there's no data signal, plus a queued SOS: "SOS saved, it sends the moment you reconnect", with the last known location and delivery status (from the owner's dash mockup, 2026-11-23).
   - [ ] Mechanic and puncture-shop directory along routes, filled in by riders.
   - [ ] Ride log: km, passes crossed, a shareable yearly "my NE rides" card.
   - [ ] Women riders' circles: group safety features.
   - [ ] Turn-by-turn rerouting for every rider inside Ridgeloom (refinements review, 2026-11-23; the leader's route sync moved to R2.0). **Navigation still hands off to Google Maps** (decided 2026-11-09): a routing engine costs money per request, drains the battery, and Google Maps already does it for free. Ride Together already shares positions and gap alerts.
   - [ ] Chat: reply/quote, edit with "(edited)", and read receipts (these need schema changes). Only if riders actually use messages.
-  - [ ] Android Auto / CarPlay companion: alerts for planned stops and fuel alongside Google Maps.
+  - [ ] Android Auto / CarPlay companion (the owner's idea, reviewed 2026-11-23). Possible: a native `:car` module next to the Capacitor app, about 3–5 weeks of Kotlin plus Google's car review. Google only allows the **POI version**: trip stops, nearby fuel/mechanic/hospital, "stop in 2 km" alerts, and Navigate → Google Maps. The convoy list, SOS and Regroup rows in the owner's mockup would very likely be rejected (riders aren't points of interest). Audience: car road-trippers; motorcycles almost never have Android Auto. **When:** after M3 and the Phase 9 success numbers. The owner's full plan is outside the repo (`~/Downloads/files/2026-11-22-ridgeloom-android-auto.md`); copy it into `docs/car/` when it's picked up. CarPlay needs an iOS app first.
+  - [ ] Spoken ride alerts through the helmet intercom (Sena/Cardo) or the car's Bluetooth: "Rahul is 2.5 km behind", "The lead changed the route", "Regroup at Dawki Cafe in 5 km", "SOS from Aisha". This is the rider-friendly version of the Android Auto idea: it works on every bike and car, needs no car review, and reuses the Ride Together alerts (`pushAlerts`) with Android text-to-speech. These are spoken alerts, not voice navigation. Only if beta riders say they miss alerts while riding.
 
 ---
 
