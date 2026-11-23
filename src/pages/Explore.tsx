@@ -73,7 +73,6 @@ const Explore = () => {
 
   const base = useMemo(() => places.filter(matchesExceptState), [places, matchesExceptState]);
   const filtered = useMemo(() => (state === ANY ? base : base.filter((p) => p.state === state)), [base, state]);
-  const unmapped = filtered.filter((p) => !p.lngLat).length;
 
   const stateOptions: FilterOption[] = useMemo(
     () => [
@@ -282,7 +281,6 @@ const Explore = () => {
           <section aria-labelledby="explore-results" className={cn(view === "map" && "hidden lg:block")}>
             <h2 id="explore-results" className="mb-4 text-sm text-muted-foreground" aria-live="polite">
               {isLoading ? "Loading places…" : `${filtered.length} ${filtered.length === 1 ? "place" : "places"}`}
-              {!isLoading && unmapped > 0 && ` · ${unmapped} not on the map yet`}
             </h2>
             {guide && (
               <Link
@@ -340,11 +338,6 @@ const Explore = () => {
                     <span className="h-2.5 w-2.5 rounded-full bg-river ring-2 ring-paper" aria-hidden="true" />
                     Community-added, unverified
                   </span>
-                </p>
-              )}
-              {unmapped > 0 && (
-                <p className="mt-2 text-xs text-muted-foreground">
-                  {unmapped} {unmapped === 1 ? "place doesn't" : "places don't"} have a map location yet. They're in the list.
                 </p>
               )}
             </div>
