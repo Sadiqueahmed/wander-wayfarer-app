@@ -276,15 +276,16 @@ const AssistantWidget: React.FC = () => {
                   }
                 }}
                 placeholder="Ask about the app or your trip…"
+                rows={1}
                 className="min-h-[44px] max-h-28 resize-none"
                 disabled={streaming}
               />
               {streaming ? (
-                <Button variant="outline" size="icon" aria-label="Stop" onClick={stop}>
+                <Button variant="outline" size="icon" className="h-11 w-11 shrink-0" aria-label="Stop" onClick={stop}>
                   <Square className="h-4 w-4" />
                 </Button>
               ) : (
-                <Button size="icon" aria-label="Send" onClick={() => send(input)} disabled={!input.trim()}>
+                <Button size="icon" className="h-11 w-11 shrink-0" aria-label="Send" onClick={() => send(input)} disabled={!input.trim()}>
                   <Send className="h-4 w-4" />
                 </Button>
               )}
