@@ -355,16 +355,17 @@
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-  /* Floating buttons: clear the mobile bottom nav (64px + safe area) below md, 24px above */
-  .fab-offset { bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px)); }
+  /* Floating buttons (R1.2). One stack, so they never overlap:
+     slot 1 = --fab-base, slot 2 = slot 1 + 48px button + 16px gap.
+     --fab-base clears the bottom nav (64px + safe area) where it shows: below md
+     on the website, at every width in the app. --fab-footer (set by the footer,
+     useFabFooterLift) lifts the stack so it stops 16px above the footer. */
+  :root { --fab-base: calc(4.75rem + env(safe-area-inset-bottom, 0px)); --fab-footer: 0px; }
   @media (min-width: 768px) {
-    .fab-offset { bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px)); }
+    :root:not(.native) { --fab-base: calc(1.5rem + env(safe-area-inset-bottom, 0px)); }
   }
-  /* Second floating button, stacked above the first (button 48px + 16px gap) */
-  .fab-offset-2 { bottom: calc(8.75rem + env(safe-area-inset-bottom, 0px)); }
-  @media (min-width: 768px) {
-    .fab-offset-2 { bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); }
-  }
+  .fab-offset { bottom: max(var(--fab-base), calc(var(--fab-footer) + 1rem)); }
+  .fab-offset-2 { bottom: calc(max(var(--fab-base), calc(var(--fab-footer) + 1rem)) + 4rem); }
 }
 
 /* ─── Animations ─── */
