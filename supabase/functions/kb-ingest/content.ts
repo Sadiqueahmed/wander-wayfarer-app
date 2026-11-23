@@ -153,9 +153,59 @@ Dzongu, the Lepcha reserve in North Sikkim, needs its own permit, from the touri
     url: '/road',
     body: `Road-Watch on the On the road page (/road) shows current road conditions, landslide and closure reports, infrastructure health and a seasonal outlook. Travellers can file an incident report so others see it.
 
-Survival Mode produces an offline PDF with emergency numbers, hospitals, fuel stops and checkpoint details for your route — useful where there is no network.
+The "Offline survival kit" in the planner's Trip tools panel produces an offline PDF with emergency numbers, hospitals, fuel stops and checkpoint details for your route — useful where there is no network.
 
 SOS sends an alert with your location to travellers within about 50 km and opens a chat thread with whoever responds. It needs notifications enabled and location permission.`,
+  },
+  {
+    id: 'ride-mode',
+    title: 'Ride Mode: the screen for riding',
+    url: '/road/ride',
+    body: `Ride Mode (/road/ride, "Start Ride Mode" at the top of On the road) is a full-screen, big-button screen made for riding. It has a large SOS button, Call 112, and three tiles: Next fuel, Next ATM and Signal ahead, each with distance and a Directions button that opens Google Maps. It keeps the screen awake and follows your position only while it is open.
+
+"Ahead" means along your saved trip's route when you are on it; otherwise it uses the direction you are moving. Navigation itself is handed to Google Maps; Ridgeloom does not give turn-by-turn directions.`,
+  },
+  {
+    id: 'ride-together',
+    title: 'Ride Together: group rides with live tracking',
+    url: '/road/ride',
+    body: `Ride Together lives inside Ride Mode (/road/ride). It lets a group see each other on one map during a ride.
+
+How to start: open Ride Mode and start a ride from one of your saved trips that has a route. You get a 6-character code and an Invite button that shares the link /ride/join/<code>.
+How to join: open the invite link, or type the code in Ride Mode. You need to be signed in.
+
+What the group sees: a map of the route with every rider (green riding, amber stopped, faded no signal, "S" for the sweep rider) and a list showing who is in front, how far behind each rider is, and when they were last seen. Alerts: when someone falls 5 km or more behind (the sweep rider is left out), has stopped for 15 minutes, or has had no signal for 20 minutes. Up to 30 riders per ride.
+
+The rider who started the ride can choose a sweep rider and regroup points from the trip's stops, and can end the ride for everyone. Anyone else can leave. When a ride ends, every position is deleted; there is no stored trail. Positions are only visible to the group.
+
+SOS during a group ride alerts your own group first, then riders within about 50 km.
+
+Tell home: in Ride Mode, make a private link for family (up to 5). They see only you, only during a live ride, with your check-ins ("Reached Bomdila", "Stopped for food"). "Text home my location" sends a map link by SMS, which often works where data doesn't.`,
+  },
+  {
+    id: 'offline',
+    title: 'Using Ridgeloom without signal',
+    url: '/offline',
+    body: `Many roads in the Northeast have no signal, so save before you ride.
+
+- In the planner, "Save offline" keeps a trip on this phone: stops, warnings, day plan, permits and contacts along the route. Open it any time at Offline trips (/offline).
+- In Ride Mode, "Save for this trip" also keeps fuel, ATMs, help points and signal reports along that trip's route, so the tiles still work with no signal.
+- The "Offline survival kit" in the planner's Trip tools panel makes a PDF with emergency numbers, hospitals, fuel and checkpoints for your route.
+- Without data, "Text home my location" in Ride Mode sends your position by SMS.
+
+Saved data lives only on this device. Save again before a new trip to refresh it.`,
+  },
+  {
+    id: 'convoys',
+    title: 'Riding to a festival: convoys',
+    url: '/festivals',
+    body: `A convoy is a group ride to a festival. Every festival page (/festivals/<name-year>) has a "Riding to <festival>" section with the convoys going there, plus Start a convoy. Community → Rides & Trips → Convoys lists all upcoming ones.
+
+Anyone signed in can start an open convoy (up to 3 a day), and clubs can run their own convoys for members. Riders say Going or Interested.
+
+Each convoy has its own page (/convoys/<id>) with the plan: departure time and return date, a meeting point on a map with Directions, the night stop, bikes, cars and pillion seats, the route (copied from one of your saved trips, which stay private) with "Open the route in Google Maps", who is going, and a WhatsApp group link shown to going riders. Going riders are told when the time, meeting point, route or name changes, or when it's cancelled.
+
+On the day, the organiser taps "Start the ride" (from 6 hours before departure). Going riders get a notification and join with one tap, no code needed, and the convoy becomes a Ride Together ride in Ride Mode.`,
   },
   {
     id: 'destinations',

@@ -14,7 +14,17 @@
 
 **Refinements pass (2026-11-23, the owner's list, reviewed).** Bug fixes and small polish, so it fits the freeze. One task at a time; the R1 items come before R2.
 - **R1 Bugs riders hit:**
-  - [ ] R1.1 Guide: find why replies stick on "Loading…" (timeouts/retry in `lib/streamAssistant.ts`, `lib/sseToolStream.ts`); add the app's own workflows (planner, ILP, Ride Together codes, offline saving) to its context.
+  - [x] R1.1 Guide: find why replies stick on "Loading…" (timeouts/retry in `lib/streamAssistant.ts`, `lib/sseToolStream.ts`); add the app's own workflows (planner, ILP, Ride Together codes, offline saving) to its context. **Done 2026-11-23.**
+    - **Found four causes:**
+      - **No keep-alive.** `assistant-chat` passed the AI stream straight through. Gemini sends the `open_page` tool call in one piece after the whole answer, so the line could sit silent until the platform's idle timeout cut it. It now uses `keepAliveSSE` like the other AI functions: the response starts at once and pings every 10 s, and AI failures arrive as an error event.
+      - **Stop jammed the reply.** Stop aborted the request, the stream returned silently, and the bubble stayed on "Looking it up…" for good. Stop now ends the turn ("Stopped.").
+      - **A bad line jammed the reader.** In the shared SSE reader (also used by Co-pilot and the AI itinerary), a complete line that wasn't valid JSON was "put back" and retried forever, and nothing after it was read. Now it's skipped.
+      - **No deadline.** The Guide now gives up after 30 s without a response or 45 s without a single byte: "The guide took too long. Try again."
+    - **Retrieval capped:** the question's embedding gets 8 s; past that the Guide answers without the knowledge base instead of waiting.
+    - **Try again:** errors show a Try again button that resends the question once (the failed question isn't left in the chat twice). A partial answer is kept.
+    - **New help articles** in `kb-ingest/content.ts`: Ride Mode, Ride Together (codes, gap alerts, sweep, SOS to the group, Tell home), using the app without signal, and festival convoys. The system prompt points riders to them and says navigation hands off to Google Maps. Also fixed the old Road-Watch article: the survival PDF is in the planner's Trip tools, not on /road.
+    - **Owner steps:** deploy `assistant-chat` and `kb-ingest`, then run `kb-ingest` once so the new articles are embedded.
+    - Tests: 6 unit tests (`guideStream.test.ts`: malformed line, split event and pings, the error event, a tool call at the end, the idle timeout, a silent Stop). 2 e2e flows × phone/desktop (`guide.spec.ts`: Try again after a failure, Stop on a reply that never comes). All 702 unit and 120 e2e tests pass.
   - [ ] R1.2 Floating buttons: the Guide button stops above the footer, the Report and Guide buttons never overlap, the "Ask about…" input and Send button are aligned (`components/assistant/AssistantWidget.tsx`, `components/FabLabel.tsx`).
   - [ ] R1.3 Messages: the header (avatar, name, status, icons) on one row without overlap; left/right bubbles with clear contrast and timestamps (`pages/Messages.tsx`). Layout only, no schema.
   - [ ] R1.4 Planner bugs: Start/End above the suggested destinations, "Add night halt" missing on some stay cards, day split doesn't match the route overview, default trip title placeholder, pin code from live location (reverse geocode), budget field number input glitch.

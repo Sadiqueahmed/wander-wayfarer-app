@@ -12,7 +12,7 @@ import {
   type AssistantMessage,
   type AssistantSource,
 } from '@/lib/streamAssistant';
-import { Loader2, Send, Square, X, MessageCircleQuestion, ArrowRight, BookOpen } from 'lucide-react';
+import { Loader2, Send, Square, X, MessageCircleQuestion, ArrowRight, BookOpen, RotateCw } from 'lucide-react';
 import guideMark from '@/assets/guide-mark.png';
 import { useIsMobile } from '@/hooks/use-mobile';
 
@@ -46,6 +46,8 @@ const AssistantWidget: React.FC = () => {
   const [input, setInput] = useState('');
   const [streaming, setStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The question whose answer failed, so "Try again" can resend it.
+  const [failedQuestion, setFailedQuestion] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -66,6 +68,7 @@ const AssistantWidget: React.FC = () => {
     const question = text.trim();
     if (!question || streaming) return;
     setError(null);
+    setFailedQuestion(null);
 
     const history: AssistantMessage[] = [
       ...entries.map((e) => ({ role: e.role, content: e.content })),
@@ -73,9 +76,10 @@ const AssistantWidget: React.FC = () => {
     ];
 
     const assistantId = `a-${Date.now()}`;
+    const userId = `u-${Date.now()}`;
     setEntries((prev) => [
       ...prev,
-      { id: `u-${Date.now()}`, role: 'user', content: question },
+      { id: userId, role: 'user', content: question },
       { id: assistantId, role: 'assistant', content: '' },
     ]);
     setInput('');
@@ -109,9 +113,30 @@ const AssistantWidget: React.FC = () => {
       },
       onError: (err) => {
         setStreaming(false);
-        setEntries((prev) => prev.filter((e) => e.id !== assistantId));
+        // Keep a partial answer; otherwise drop the empty bubble and the question,
+        // so "Try again" doesn't ask it twice.
+        setEntries((prev) => {
+          const answer = prev.find((e) => e.id === assistantId);
+          if (answer?.content.trim()) return prev;
+          return prev.filter((e) => e.id !== assistantId && e.id !== userId);
+        });
         setError(err.message);
+        setFailedQuestion(question);
       },
+    });
+  };
+
+  // Stop: the stream returns silently on abort, so end the turn here. Without
+  // this the reply stayed on "Looking it up…" for good.
+  const stop = () => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setStreaming(false);
+    setEntries((prev) => {
+      const last = prev[prev.length - 1];
+      return last?.role === 'assistant' && !last.content.trim()
+        ? [...prev.slice(0, -1), { ...last, content: 'Stopped.' }]
+        : prev;
     });
   };
 
@@ -151,8 +176,7 @@ const AssistantWidget: React.FC = () => {
                 className="ml-auto"
                 aria-label="Close the guide"
                 onClick={() => {
-                  abortRef.current?.abort();
-                  setStreaming(false);
+                  if (streaming) stop();
                   setOpen(false);
                 }}
               >
@@ -228,8 +252,14 @@ const AssistantWidget: React.FC = () => {
               )}
 
               {error && (
-                <div className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
-                  {error}
+                <div className="flex items-center gap-2 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+                  <span className="flex-1">{error}</span>
+                  {failedQuestion && (
+                    <Button size="sm" variant="outline" className="h-7 shrink-0 text-xs" onClick={() => send(failedQuestion)}>
+                      <RotateCw className="h-3 w-3 mr-1" />
+                      Try again
+                    </Button>
+                  )}
                 </div>
               )}
             </div>
@@ -250,7 +280,7 @@ const AssistantWidget: React.FC = () => {
                 disabled={streaming}
               />
               {streaming ? (
-                <Button variant="outline" size="icon" aria-label="Stop" onClick={() => abortRef.current?.abort()}>
+                <Button variant="outline" size="icon" aria-label="Stop" onClick={stop}>
                   <Square className="h-4 w-4" />
                 </Button>
               ) : (

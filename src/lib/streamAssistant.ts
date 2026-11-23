@@ -20,17 +20,51 @@ export type AssistantCallbacks = {
 
 const FN_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/assistant-chat`;
 
+// The server answers at once and pings every 10 s, so a long silence means the
+// connection is dead. Give up instead of leaving the reply on "Loading…".
+export const FIRST_BYTE_TIMEOUT_MS = 30_000;
+export const IDLE_TIMEOUT_MS = 45_000;
+export const TIMEOUT_MESSAGE = 'The guide took too long. Try again.';
+
+/** Wraps a body so each chunk (pings included) resets the idle timer. */
+function watchIdle(body: ReadableStream<Uint8Array>, bump: () => void): ReadableStream<Uint8Array> {
+  return body.pipeThrough(
+    new TransformStream<Uint8Array, Uint8Array>({
+      transform(chunk, controller) {
+        bump();
+        controller.enqueue(chunk);
+      },
+    }),
+  );
+}
+
 export async function streamAssistant(
   messages: AssistantMessage[],
   currentPath: string,
   accessToken: string | null,
   cb: AssistantCallbacks,
 ): Promise<void> {
+  // Our own controller: aborts on the caller's signal or on a timeout.
+  const controller = new AbortController();
+  let timedOut = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const arm = (ms: number) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, ms);
+  };
+  const onCallerAbort = () => controller.abort();
+  if (cb.signal?.aborted) return;
+  cb.signal?.addEventListener('abort', onCallerAbort);
+
   try {
     if (!accessToken) throw new AuthRequiredError();
+    arm(FIRST_BYTE_TIMEOUT_MS);
     const resp = await fetch(FN_URL, {
       method: 'POST',
-      signal: cb.signal,
+      signal: controller.signal,
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${accessToken}`,
@@ -56,7 +90,8 @@ export async function streamAssistant(
     let streamError: string | null = null;
     let gotText = false;
 
-    await readResponsesStream(resp.body, {
+    arm(IDLE_TIMEOUT_MS);
+    await readResponsesStream(watchIdle(resp.body, () => arm(IDLE_TIMEOUT_MS)), {
       onTextDelta: (delta) => {
         gotText = true;
         cb.onTextDelta(delta);
@@ -78,7 +113,14 @@ export async function streamAssistant(
     if (streamError && !gotText) throw new Error(streamError);
     cb.onDone();
   } catch (err: any) {
+    if (timedOut) {
+      cb.onError(new Error(TIMEOUT_MESSAGE));
+      return;
+    }
     if (err?.name === 'AbortError') return;
     cb.onError(err instanceof Error ? err : new Error(String(err)));
+  } finally {
+    clearTimeout(timer);
+    cb.signal?.removeEventListener('abort', onCallerAbort);
   }
 }
