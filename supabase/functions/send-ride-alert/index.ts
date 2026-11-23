@@ -17,6 +17,10 @@
  *       convoy's ride is on (step 3 of Ride to the festival). Only the ride's
  *       owner reports it; it goes to the convoy's going riders who haven't
  *       joined yet, once a day.
+ *    or { ride_id, kind: "route_changed", subject: <route version> }: the
+ *       leader's app shared a new route (R2.0). Only the owner reports it,
+ *       within 10 minutes of the change; it goes to the rest of the group once
+ *       per route version.
  */
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { guarded } from "../_shared/guard.ts";
@@ -45,10 +49,13 @@ const COOLDOWN: Record<Kind, string> = {
   no_signal: "60 minutes",
   regroup: "24 hours",
   convoy_start: "24 hours",
+  route_changed: "24 hours",
 };
+/** A route change older than this isn't news any more. */
+const ROUTE_CHANGED_FRESH_MIN = 10;
 
-type Kind = "gap" | "stopped" | "no_signal" | "regroup" | "convoy_start";
-const KINDS = new Set<Kind>(["gap", "stopped", "no_signal", "regroup", "convoy_start"]);
+type Kind = "gap" | "stopped" | "no_signal" | "regroup" | "convoy_start" | "route_changed";
+const KINDS = new Set<Kind>(["gap", "stopped", "no_signal", "regroup", "convoy_start", "route_changed"]);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function json(body: unknown, status = 200) {
@@ -94,13 +101,14 @@ Deno.serve(guarded({ fn: "send-ride-alert", auth: "public" }, async (req) => {
     const kind = body.kind as Kind;
     const subject = typeof body.subject === "string" || typeof body.subject === "number" ? String(body.subject) : "";
     if (!UUID.test(rideId) || !KINDS.has(kind)) return json({ error: "ride_id and kind are required" }, 400);
-    if (kind === "regroup" ? !/^\d{1,3}$/.test(subject) : !UUID.test(subject)) return json({ error: "Bad subject" }, 400);
+    const numericSubject = kind === "regroup" ? /^\d{1,3}$/ : kind === "route_changed" ? /^\d{1,6}$/ : null;
+    if (numericSubject ? !numericSubject.test(subject) : !UUID.test(subject)) return json({ error: "Bad subject" }, 400);
 
     // 1. An active ride the caller is in.
     const since = new Date(Date.now() - IDLE_RIDE_H * 3600_000).toISOString();
     const { data: ride, error: rideError } = await supabase
       .from("live_rides")
-      .select("id, owner_id, event_id, title, stops, regroup_stops, sweep_user_id")
+      .select("id, owner_id, event_id, title, stops, regroup_stops, sweep_user_id, route_version, route_changed_at")
       .eq("id", rideId)
       .eq("status", "active")
       .gt("last_activity_at", since)
@@ -139,6 +147,19 @@ Deno.serve(guarded({ fn: "send-ride-alert", auth: "public" }, async (req) => {
       text = `${firstName(me?.full_name)} started the ride. Tap to join and see each other on the route.`;
       recipients = (going || []).map((g: { user_id: string }) => g.user_id).filter((id: string) => !memberIds.includes(id));
       url = `/convoys/${subject}`;
+    } else if (kind === "route_changed") {
+      if (
+        ride.owner_id !== user.id ||
+        String(ride.route_version) !== subject ||
+        !ride.route_changed_at ||
+        minutesSince(ride.route_changed_at) > ROUTE_CHANGED_FRESH_MIN
+      ) {
+        return json({ error: "No new route" }, 409);
+      }
+      const { data: me } = await supabase.from("profiles").select("full_name").eq("user_id", user.id).maybeSingle();
+      title = "The lead changed the route";
+      text = `${firstName(me?.full_name)} is taking a different road. Open Ride Mode to see the new line.`;
+      recipients = memberIds.filter((id: string) => id !== user.id);
     } else if (kind === "regroup") {
       const idx = Number(subject);
       const stop = Array.isArray(ride.stops) ? ride.stops[idx] : null;

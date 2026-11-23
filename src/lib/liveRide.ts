@@ -33,8 +33,11 @@ export const SIGNAL_LOST_MIN = 5;
 export const STOPPED_MIN = 10;
 /** This far behind the rider in front of the group: a gap alert. */
 export const GAP_KM = 5;
-/** Further than this from the route: off route (distances don't count). */
-export const OFF_ROUTE_KM = 5;
+/**
+ * Further than this from the route: off route, and "N km behind" isn't shown.
+ * Was 5 km, which let a rider on a parallel road count as on the line (R2.0).
+ */
+export const OFF_ROUTE_KM = 1;
 /** Positions older than this aren't used to decide who leads. */
 const LEADER_MAX_AGE_MIN = 30;
 
@@ -261,6 +264,82 @@ export function shouldSend(last: { at: number; lat: number; lng: number } | null
   if (!last) return true;
   return now - last.at >= SEND_EVERY_MS || haversineKm(last, fix) >= SEND_AFTER_KM;
 }
+
+/* ─── R2.0: the route follows the leader ─── */
+
+/** The leader this far from the line... */
+export const REROUTE_OFF_KM = 0.3;
+/** ...for this long: plan a new route for the group. */
+export const REROUTE_AFTER_MS = 60_000;
+/** At most one new route this often (the server allows one per 4 min). */
+export const REROUTE_EVERY_MS = 5 * 60_000;
+/** The leader sees the new route this long before it goes to the group, and can keep the old one. */
+export const REROUTE_HOLD_MS = 30_000;
+/** A fix less precise than this doesn't decide anything. */
+const REROUTE_MAX_ACCURACY_M = 100;
+/** Near the destination, going off the line is parking, not a new road. */
+const REROUTE_NEAR_END_KM = 1;
+/** The server takes at most this many points. */
+export const MAX_ROUTE_POINTS = 400;
+
+export interface RerouteWatch {
+  /** When the leader went off the line (ms), or null while on it. */
+  offSince: number | null;
+  /** The leader chose to keep the old route: wait until they're back on the line. */
+  kept: boolean;
+  /**
+   * The leader has been on the line at least once. Until then nothing happens:
+   * starting the ride at home, 10 km from the route's start, isn't a detour.
+   */
+  joined: boolean;
+}
+
+export const NO_REROUTE: RerouteWatch = { offSince: null, kept: false, joined: false };
+
+/**
+ * Watches the leader's fixes against the group's line. `due` is true when
+ * they've been on the line, then more than 300 m off it for a minute, the last
+ * change was 5+ min ago, and they haven't chosen to keep the old route for
+ * this detour.
+ */
+export function watchLeader(
+  watch: RerouteWatch,
+  fix: { lat: number; lng: number; accuracy: number },
+  route: readonly LatLng[],
+  lastChangeAt: number | null,
+  now: number,
+): { watch: RerouteWatch; due: boolean } {
+  if (route.length < 2 || !(fix.accuracy <= REROUTE_MAX_ACCURACY_M)) return { watch, due: false };
+  const hit = projectOntoRoute(fix, [...route]);
+  if (!hit || hit.distanceKm <= REROUTE_OFF_KM) return { watch: { offSince: null, kept: false, joined: true }, due: false };
+  if (!watch.joined || haversineKm(fix, route[route.length - 1]) <= REROUTE_NEAR_END_KM) {
+    return { watch: { ...watch, offSince: null }, due: false };
+  }
+  const next = { ...watch, offSince: watch.offSince ?? now };
+  const due =
+    !next.kept &&
+    now - next.offSince! >= REROUTE_AFTER_MS &&
+    (lastChangeAt === null || now - lastChangeAt >= REROUTE_EVERY_MS);
+  return { watch: next, due };
+}
+
+/** Every step-th point plus the last, rounded to ~1 m, so a route fits the server's limit. */
+export function thinRoute(points: readonly LatLng[], max = MAX_ROUTE_POINTS): LatLng[] {
+  const step = Math.max(1, Math.ceil(points.length / (max - 1)));
+  const round = (n: number) => Math.round(n * 1e5) / 1e5;
+  return points
+    .filter((_, i) => i % step === 0 || i === points.length - 1)
+    .map((p) => ({ lat: round(p.lat), lng: round(p.lng) }));
+}
+
+/** Google Maps directions to the end of the group's route: navigation is a hand-off. */
+export function navigateHref(route: readonly LatLng[]): string | null {
+  const end = route[route.length - 1];
+  return end ? `https://www.google.com/maps/dir/?api=1&destination=${end.lat.toFixed(5)},${end.lng.toFixed(5)}&travelmode=driving` : null;
+}
+
+/** "14:05" in the phone's time. */
+export const clockText = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
 /** The invite link for a ride code. */
 export const joinLink = (code: string, origin = publicOrigin()) =>
