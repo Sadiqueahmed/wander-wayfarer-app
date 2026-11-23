@@ -4,7 +4,7 @@
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
-import { aiFetch, aiEmbed, getAIKey, AI_KEY_MISSING_MESSAGE } from '../_shared/ai.ts';
+import { aiFetch, aiEmbed, getAIKey, keepAliveSSE, AI_KEY_MISSING_MESSAGE } from '../_shared/ai.ts';
 
 import { guarded } from "../_shared/guard.ts";
 const corsHeaders = {
@@ -14,6 +14,8 @@ const corsHeaders = {
 };
 
 const MATCH_COUNT = 8;
+// Retrieval must never hold the answer back for long: past this, answer without it.
+const EMBED_TIMEOUT_MS = 8_000;
 
 interface ChatMessage { role: 'user' | 'assistant'; content: string }
 
@@ -35,8 +37,16 @@ const NAVIGATE_TOOL = {
 };
 
 async function embedQuery(text: string): Promise<number[]> {
-  const vectors = await aiEmbed(text);
-  return vectors[0];
+  let timer: number | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`embedding timed out after ${EMBED_TIMEOUT_MS} ms`)), EMBED_TIMEOUT_MS);
+  });
+  try {
+    const vectors = await Promise.race([aiEmbed(text), timeout]);
+    return vectors[0];
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 serve(guarded({ fn: 'assistant-chat', auth: 'user', dailyLimit: 60 }, async (req) => {
@@ -134,6 +144,7 @@ Rules:
 - Be short and concrete: two to six sentences or a tight bullet list. Give step names as they appear in the app ("Plan Trip", "Day-by-Day", "AI Plan", "Trip Co-Pilot").
 - Use ₹ for money. For Arunachal, Nagaland, Mizoram and Manipur always mention the Inner Line Permit when the traveller is heading there.
 - Never ask the traveller to edit files, code or settings outside the app.
+- For riding questions, point to the app's own tools: Ride Mode (/road/ride) for the riding screen, Ride Together for group rides (start from a saved trip or join with a code), "Save offline" and Offline trips (/offline) for no signal, and convoys on festival pages for riding to a festival. Navigation always hands off to Google Maps; never claim the app gives turn-by-turn directions.
 
 The traveller is currently on: ${currentPath || 'unknown page'}.
 
@@ -154,7 +165,11 @@ ${knowledge}`;
 
     console.log('Calling AI for assistant chat (stream)');
 
-    const aiResponse = await aiFetch({
+    // keepAliveSSE starts the response at once and pings every 10 s. Gemini sends
+    // a tool call (open_page) in one piece only after the whole answer, so without
+    // the pings the stream can sit silent until the platform's idle timeout kills it,
+    // which left the guide stuck on "Loading…".
+    const aiResponse = aiFetch({
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -165,29 +180,18 @@ ${knowledge}`;
       }),
     });
 
-    if (!aiResponse.ok || !aiResponse.body) {
-      const errorText = await aiResponse.text().catch(() => '');
-      console.error('AI API error:', aiResponse.status, errorText);
-      const message =
-        aiResponse.status === 429
+    return keepAliveSSE(
+      aiResponse,
+      { ...corsHeaders, 'X-TW-Sources': encodeURIComponent(JSON.stringify(sources)) },
+      (status) =>
+        status === 429
           ? 'Too many questions at once. Please wait a moment and try again.'
-          : aiResponse.status === 402
+          : status === 402
           ? 'AI credits are exhausted. Please try again later.'
-          : aiResponse.status === 403
+          : status === 403
           ? 'AI access is blocked. Check the API key configuration.'
-          : `The guide could not answer right now (${aiResponse.status}).`;
-      return fail(aiResponse.status, message);
-    }
-
-    return new Response(aiResponse.body, {
-      headers: {
-        ...corsHeaders,
-        'Content-Type': 'text/event-stream',
-        'Cache-Control': 'no-cache',
-        Connection: 'keep-alive',
-        'X-TW-Sources': encodeURIComponent(JSON.stringify(sources)),
-      },
-    });
+          : `The guide could not answer right now (${status}).`,
+    );
   } catch (error) {
     console.error('assistant-chat failed:', error);
     return fail(500, error instanceof Error ? error.message : 'Unknown error');

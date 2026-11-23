@@ -61,10 +61,10 @@ export async function readResponsesStream(
       try {
         evt = JSON.parse(payload);
       } catch {
-        // Incomplete JSON — put it back and wait for more bytes.
-        buffer = line + '\n' + buffer;
-        nl = -1;
-        break;
+        // The line ended in a newline, so it is complete: malformed, not partial.
+        // Skip it. Putting it back would retry it forever and jam every event
+        // after it (the guide then sat on "Loading…").
+        continue;
       }
 
       // --- Chat Completions format ---
@@ -150,10 +150,10 @@ export async function readResponsesStream(
         );
         done = true;
       }
-
-      if (nl === -1) break;
     }
   }
+  // Stop reading once the answer is complete (keep-alive pings may still follow).
+  reader.cancel().catch(() => {});
 }
 
 export async function readErrorMessage(resp: Response, fallback: string): Promise<string> {
