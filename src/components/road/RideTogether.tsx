@@ -6,12 +6,16 @@
  * Your position is shared with the ride's members only, only while this
  * screen is open, and it's deleted when the ride ends. Alerts show here, and
  * go to the group's phones as app push (P11.3, `useRideAlertReporter`).
+ *
+ * The route follows the leader (R2.0): when the leader rides off the line, their
+ * app plans a new one from where they are and shares it after 30 s, unless they
+ * keep the old route. Everyone sees the change; Google Maps still navigates.
  */
 import { buzz } from "@/lib/native/haptics";
 import { askForPush } from "@/lib/native/push";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { AlertTriangle, Copy, Flag, Loader2, LogOut, Share2, Users } from "lucide-react";
+import { AlertTriangle, Copy, Flag, Loader2, LogOut, Navigation, Route, Share2, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,6 +25,7 @@ import { useSosRequests } from "@/hooks/useSosRequests";
 import {
   useCurrentLiveRideId,
   useJoinLiveRide,
+  useLeaderReroute,
   useLeaveLiveRide,
   useLiveMembers,
   useLivePositions,
@@ -34,6 +39,7 @@ import {
 import {
   GAP_KM,
   JOIN_CODE_RE,
+  clockText,
   groupAlerts,
   lastSeenText,
   liveRideErrorMessage,
@@ -43,8 +49,10 @@ import {
   riderStates,
   durationText,
   joinLink,
+  navigateHref,
   type RiderState,
 } from "@/lib/liveRide";
+import type { PendingRoute } from "@/hooks/useLiveRide";
 import type { Fix } from "@/lib/ride";
 import { cn } from "@/lib/utils";
 
@@ -185,6 +193,46 @@ const RiderRow = ({ r }: { r: RiderState }) => (
   </li>
 );
 
+/** Leader only: the new route waiting to go to the group, with a countdown. */
+const PendingReroute = ({
+  pending,
+  sharing,
+  onShare,
+  onKeep,
+}: {
+  pending: PendingRoute;
+  sharing: boolean;
+  onShare: () => void;
+  onKeep: () => void;
+}) => {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const secs = Math.max(0, Math.ceil((pending.sendAt - now) / 1000));
+  return (
+    <div role="status" className="space-y-3 rounded-2xl border border-primary/40 bg-primary/10 p-3">
+      <p className="flex items-start gap-2 text-base font-medium text-foreground">
+        <Route className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+        <span>
+          You're off the group's route. A new route from here goes to the group
+          {secs > 0 ? ` in ${secs} s.` : " now."}
+        </span>
+      </p>
+      <div className="flex gap-2">
+        <Button type="button" variant="outline" className="h-12 flex-1 text-base" onClick={onKeep} disabled={sharing}>
+          Keep the old route
+        </Button>
+        <Button type="button" className="h-12 flex-1 text-base" onClick={onShare} disabled={sharing}>
+          {sharing && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />}
+          Share now
+        </Button>
+      </div>
+    </div>
+  );
+};
+
 const InRide = ({ rideId, userId, fix, online, tracking }: { rideId: string; userId: string; fix: Fix | null; online: boolean; tracking: boolean }) => {
   const ride = useLiveRide(rideId);
   const members = useLiveMembers(rideId);
@@ -198,6 +246,13 @@ const InRide = ({ rideId, userId, fix, online, tracking }: { rideId: string; use
   const sosIds = useMemo(() => new Set(sosKey ? sosKey.split(",") : []), [sosKey]);
   const [now, setNow] = useState(() => Date.now());
   useLivePublisher(ride.data ? rideId : null, fix, online, tracking);
+  const isOwner = ride.data?.ownerId === userId;
+  const reroute = useLeaderReroute(ride.data, fix, online, isOwner);
+  const [dismissedVersion, setDismissedVersion] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (reroute.error) toast.error(liveRideErrorMessage(reroute.error));
+  }, [reroute.error]);
 
   // Ages ("last seen 6 min ago") tick without new data.
   useEffect(() => {
@@ -227,7 +282,15 @@ const InRide = ({ rideId, userId, fix, online, tracking }: { rideId: string; use
   const regroup = useMemo(() => (r ? r.regroupStops.map((i) => r.stops[i]).filter(Boolean) : []), [r]);
   const me = states.find((s) => s.isMe) ?? null;
   const nextStop = r && me ? nextRegroup(r.stops, r.regroupStops, r.route, me.alongKm) : null;
-  const isOwner = r?.ownerId === userId;
+
+  // A buzz when the lead changes the route while this screen is open (the push covers a pocket).
+  const routeVersion = r?.routeVersion;
+  const seenVersion = useRef<number | null>(null);
+  useEffect(() => {
+    if (routeVersion === undefined) return;
+    if (seenVersion.current !== null && routeVersion > seenVersion.current && !isOwner) buzz("alert");
+    seenVersion.current = routeVersion;
+  }, [routeVersion, isOwner]);
 
   // Someone we don't know yet is sending positions (the members update was missed): refresh the list.
   const refetchMembers = members.refetch;
@@ -308,6 +371,38 @@ const InRide = ({ rideId, userId, fix, online, tracking }: { rideId: string; use
         </ul>
       )}
 
+      {isOwner && reroute.pending && (
+        <PendingReroute pending={reroute.pending} sharing={reroute.sharing} onShare={() => void reroute.share()} onKeep={reroute.keepOld} />
+      )}
+
+      {r.routeChangedAt && r.previousRoute.length >= 2 && dismissedVersion !== r.routeVersion && (
+        <div role="status" className="space-y-2 rounded-2xl bg-muted px-3 py-2.5">
+          <div className="flex items-start justify-between gap-2">
+            <p className="flex items-start gap-2 text-base font-medium text-foreground">
+              <Route className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+              {isOwner ? "You changed the group's route" : "The lead changed the route"} at {clockText(r.routeChangedAt)}
+            </p>
+            <button
+              type="button"
+              onClick={() => setDismissedVersion(r.routeVersion)}
+              className="-m-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground"
+              aria-label="Hide this message"
+            >
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
+          </div>
+          <p className="text-sm text-muted-foreground">The old route is greyed out on the map.</p>
+          {!isOwner && navigateHref(r.route) && (
+            <Button asChild className="h-12 w-full text-base">
+              <a href={navigateHref(r.route)!} target="_blank" rel="noopener noreferrer">
+                <Navigation className="h-5 w-5" aria-hidden="true" />
+                Navigate in Google Maps
+              </a>
+            </Button>
+          )}
+        </div>
+      )}
+
       {nextStop && (
         <p className="rounded-2xl bg-muted px-3 py-2.5 text-sm text-foreground">
           Next regroup: <span className="font-semibold">{nextStop.stop.name}</span>, {kmText(nextStop.km)} ahead
@@ -316,7 +411,7 @@ const InRide = ({ rideId, userId, fix, online, tracking }: { rideId: string; use
 
       <div className="relative h-72 overflow-hidden rounded-2xl border border-border bg-muted">
         <Suspense fallback={<Skeleton className="absolute inset-0" />}>
-          <GroupMap route={r.route} regroup={regroup} riders={states} />
+          <GroupMap route={r.route} previousRoute={r.previousRoute} regroup={regroup} riders={states} />
         </Suspense>
       </div>
       <SaveMapButton owner={`ride:${rideId}`} line={r.route} />

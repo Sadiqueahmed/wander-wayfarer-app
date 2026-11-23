@@ -33,9 +33,32 @@
   - [ ] R1.7 Clutter: remove the duplicate "Find POIs" button (`components/planner/RoutePlanner.tsx`) and the count captions under maps and headers ("N not on the map yet" in `pages/Stays.tsx`, `pages/Explore.tsx`, and similar).
   - [ ] R1.8 Home: check that the active clubs on "For you" are live data, not fake (the no-fake-data rule); fix the bookmark and × styling on the cards.
 - **R2.0 Ride Together: the route follows the leader** (the owner found this on a test ride, 2026-11-23). It's a beta fix, not navigation. Google Maps still navigates; Ridgeloom keeps the group's line truthful.
-  - [ ] When the leader (ride owner) has been more than ~300 m off the line for ~60 s, the leader's app re-routes once from where they are to the destination (`getRouteOptions`, at most every 5 min) and shares it through a new owner-only RPC `update_live_ride_route` (adds `route_version` and `route_changed_at`).
-  - [ ] Followers see the new line plus the old line greyed out and dashed, a banner "The lead changed the route at HH:MM", a push alert, and Navigate → Google Maps. The leader gets 30 s to Undo (so a quick fuel detour doesn't reroute everyone).
-  - [ ] Honesty fix: the off-route threshold drops from 5 km to ~1 km (`src/lib/liveRide.ts`), and "N km behind" is shown only when the rider is on the line. Optional: each follower's device draws the leader's trail from the positions it received (nothing is stored).
+  - [x] When the leader (ride owner) has been more than ~300 m off the line for ~60 s, the leader's app re-routes once from where they are to the destination (`getRouteOptions`, at most every 5 min) and shares it through a new owner-only RPC `update_live_ride_route` (adds `route_version` and `route_changed_at`).
+  - [x] Followers see the new line plus the old line greyed out and dashed, a banner "The lead changed the route at HH:MM", a push alert, and Navigate → Google Maps. The leader gets 30 s to Undo (so a quick fuel detour doesn't reroute everyone).
+  - [x] Honesty fix: the off-route threshold drops from 5 km to ~1 km (`src/lib/liveRide.ts`), and "N km behind" is shown only when the rider is on the line. Optional: each follower's device draws the leader's trail from the positions it received (nothing is stored).
+  - **Done 2026-11-23.**
+    - **Undo is a 30 s hold, not a take-back.** The new route waits on the leader's phone: "You're off the group's route. A new route from here goes to the group in 30 s", with **Keep the old route** and **Share now**. So a fuel stop never reaches the group at all, and followers never see a route flip back. Riding back onto the line during the hold also cancels it. After Keep, nothing more happens until the leader is back on the line.
+    - **When it triggers** (`watchLeader` in `lib/liveRide.ts`):
+      - only after the leader has been on the line once, so starting the ride from home isn't a detour;
+      - not within 1 km of the destination (parking at the hotel);
+      - not on a GPS fix less precise than 100 m;
+      - at most once every 5 min (the server allows one per 4 min).
+    - **The new route** is the best Mapbox route from the leader to the end of the old line, thinned to 400 points. Stops and regroup points stay as they were.
+    - **Server:** migration `20261214120000_live_ride_reroute.sql` adds `route_version`, `route_changed_at` and `previous_route` (only the one before, for the grey line), plus `update_live_ride_route`. It is owner-only, refuses a stale version and allows one change per 4 min. It keeps only lat/lng, rounded like `start_live_ride`. `send-ride-alert` gets the kind `route_changed`: only the owner reports it, within 10 min of the change, and the group gets it once per route version ("The lead changed the route").
+    - **Followers:** a banner "The lead changed the route at 14:05", **Navigate in Google Maps** (to the destination), a buzz while Ride Mode is open, and the old line grey and dashed. The leader sees "You changed the group's route". The banner can be hidden.
+    - **Group map:** the lines are updated in place. Before, the whole map was rebuilt each time the ride reloaded.
+    - **Honesty fix:** off route is now 1 km (was 5). Off route shows "Off route", never "N km behind", and isn't counted for gap alerts.
+    - **Not done:** the optional leader's trail.
+    - **Owner steps, in order:**
+      1. apply the migration first: it only adds columns and a function, and the new code reads those columns;
+      2. merge, and deploy the website and `send-ride-alert`;
+      3. reinstall the app on the phone;
+      4. a two-phone test ride: the leader leaves the line for over a minute.
+    - **Tests:**
+      - 11 new unit tests in `liveRide.test.ts`: the trigger rules, thinning, the Maps link, and the 1 km threshold;
+      - `e2e/ride-reroute.spec.ts`, 3 flows × phone/desktop: the leader shares, the leader keeps the old route, the follower's banner and Navigate;
+      - the migration checked on a local Postgres 15: owner only, bad routes, stale version, 4 min limit, the follower reads both lines.
+      - All 713 unit and 126 e2e tests pass.
 - **R2 Ride screen small wins:**
   - [ ] R2.1 Ride map: a "My location" button next to the zoom controls, a pin at the destination, and the same map style as the planner.
   - [ ] R2.2 Fuel and dhaba quick buttons on the Ride screen (reuse the help-points data in `components/road/HelpNearby.tsx`); a tap opens Google Maps.
