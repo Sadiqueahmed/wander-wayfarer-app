@@ -12,6 +12,26 @@
 
 **Feature freeze (2026-11-19, the owner's call):** no new features until real riders have used the app. The order now: the M1 closed beta (NERM first) → beta fixes → **P11.8 native redesign** (the main task once the beta is running) → M2 and M3.
 
+**Refinements pass (2026-11-23, the owner's list, reviewed).** Bug fixes and small polish, so it fits the freeze. One task at a time; the R1 items come before R2.
+- **R1 Bugs riders hit:**
+  - [ ] R1.1 Guide: find why replies stick on "Loading…" (timeouts/retry in `lib/streamAssistant.ts`, `lib/sseToolStream.ts`); add the app's own workflows (planner, ILP, Ride Together codes, offline saving) to its context.
+  - [ ] R1.2 Floating buttons: the Guide button stops above the footer, the Report and Guide buttons never overlap, the "Ask about…" input and Send button are aligned (`components/assistant/AssistantWidget.tsx`, `components/FabLabel.tsx`).
+  - [ ] R1.3 Messages: the header (avatar, name, status, icons) on one row without overlap; left/right bubbles with clear contrast and timestamps (`pages/Messages.tsx`). Layout only, no schema.
+  - [ ] R1.4 Planner bugs: Start/End above the suggested destinations, "Add night halt" missing on some stay cards, day split doesn't match the route overview, default trip title placeholder, pin code from live location (reverse geocode), budget field number input glitch.
+  - [ ] R1.5 Profile: "Delete trip" with a confirm dialog on Upcoming and Active trip cards (reuses `deleteTrip` in `hooks/useTrips.ts`).
+  - [ ] R1.6 Community: hide road updates older than 24 hours (stale road info is a safety risk); "+ Add moment" empty state in the Moments strip; the "You're going" badge doesn't wrap.
+  - [ ] R1.7 Clutter: remove the duplicate "Find POIs" button (`components/planner/RoutePlanner.tsx`) and the count captions under maps and headers ("N not on the map yet" in `pages/Stays.tsx`, `pages/Explore.tsx`, and similar).
+  - [ ] R1.8 Home: check that the active clubs on "For you" are live data, not fake (the no-fake-data rule); fix the bookmark and × styling on the cards.
+- **R2.0 Ride Together: the route follows the leader** (the owner found this on a test ride, 2026-11-23). It's a beta fix, not navigation. Google Maps still navigates; Ridgeloom keeps the group's line truthful.
+  - [ ] When the leader (ride owner) has been more than ~300 m off the line for ~60 s, the leader's app re-routes once from where they are to the destination (`getRouteOptions`, at most every 5 min) and shares it through a new owner-only RPC `update_live_ride_route` (adds `route_version` and `route_changed_at`).
+  - [ ] Followers see the new line plus the old line greyed out and dashed, a banner "The lead changed the route at HH:MM", a push alert, and Navigate → Google Maps. The leader gets 30 s to Undo (so a quick fuel detour doesn't reroute everyone).
+  - [ ] Honesty fix: the off-route threshold drops from 5 km to ~1 km (`src/lib/liveRide.ts`), and "N km behind" is shown only when the rider is on the line. Optional: each follower's device draws the leader's trail from the positions it received (nothing is stored).
+- **R2 Ride screen small wins:**
+  - [ ] R2.1 Ride map: a "My location" button next to the zoom controls, a pin at the destination, and the same map style as the planner.
+  - [ ] R2.2 Fuel and dhaba quick buttons on the Ride screen (reuse the help-points data in `components/road/HelpNearby.tsx`); a tap opens Google Maps.
+- **No action needed:** "Translate to English" on posts is the browser's or Android's auto-translate, not our code. The home greeting already shows the first name (`pages/Index.tsx`); it says "Ridgeloom" because the owner's profile name is set to that.
+- Folded into **P11.8**: sparkle icons, softer edges, the notifications dropdown, a glove-friendly Ride screen ("Biker mode"), the About page layout. Parked in **Phase 12**: turn-by-turn rerouting for every rider, chat reply/edit/read receipts, CarPlay/Android Auto.
+
 **Order (changed 2026-11-09):** Phase 7 → **Phase 11 (Android riding app)** → Phases 8, 9, 10. Phase 11 keeps its IDs (code comments refer to P11.2) but is built straight after Phase 7, because the riding features only work properly in the app.
 
 ---
@@ -1456,7 +1476,15 @@ The website is for planning, discovery, stays and community; the app is the ridi
   - **How:** one codebase. Each screen gets an app layout behind `isNative()` / `html.native`; the data, hooks and features are shared and the website is unchanged. Mockup first, approved by the owner, then one screen per PR.
   - **Order:** Home (greeting, next ride or trip, swipeable photo rows) → Place and Stay detail (a full-width photo that shrinks into the app bar, fact chips, "Read more", a bottom bar with Call / WhatsApp, Navigate, Save) → Explore and Stays lists (photo cards, filter chips, the map behind a floating button; overlaps P5.8) → Community (a feed with a floating compose button) → Me (a profile header and a settings list).
   - **Throughout:** bottom sheets instead of centred dialogs, pull to refresh, short copy, 48 px touch targets, and Android (Material) conventions.
+  - **From the refinements review (2026-11-23):** replace generic sparkle icons (about 12 files use `Sparkles`) with road and navigation icons; one consistent soft corner radius and soft shadows as design tokens in `src/index.css`; a clearer notifications dropdown (grouped, easier to read); a glove-friendly, high-contrast Ride screen (the owner's "Biker mode" idea: big targets, fuel and weather warnings from data we already have); the About page in the Ridgeloom look, with a founder story the owner writes.
 - [ ] **→ M3 Play Store**
+
+## After M3: Android Auto (bikes and cars)
+> The owner's call, 2026-11-23. Aftermarket handlebar Android Auto screens are common among Indian touring riders now, and many cars have it. It's the first big new feature after M3, without waiting for the Phase 9 numbers, and it comes after the beta fixes and P11.8. Ask beta riders whether they use Android Auto; if many do, it moves up. The owner's full plan is outside the repo (`~/Downloads/files/2026-11-22-ridgeloom-android-auto.md`); copy it into `docs/car/` when this starts.
+- [ ] **AA.1 Ride Together as a conversation on the dash** (Android Auto messaging: notifications in `MessagingStyle` with reply and mark-as-read; no car-screen module). Each ride is a group conversation. Gap, route-change, regroup and incoming-SOS alerts show up and are read aloud; riders reply to the group by voice. Needs a small **ride group chat**, so it's a real conversation (also useful on the phone). A native notification plugin in the Capacitor app. About 1.5–2 weeks.
+- [ ] **AA.2 Trip and help on the dash** (the POI category, `PlaceListMapTemplate`): the trip's stops, Nearby help (fuel, mechanic, hospital), a "stop in 2 km" alert, Navigate → Google Maps. A native `:car` module, following the owner's plan. About 3–4 weeks plus Google's car review.
+- **Not allowed by Google:** a friends map next to Google Maps, a custom SOS button on the car screen, a convoy list as its own screen. Sending SOS stays on the phone; receiving one works through AA.1.
+- CarPlay needs an iOS app first.
 
 ## Phase 12 — Later
 - [ ] i18n: Hindi, Assamese, Bengali.
@@ -1465,10 +1493,13 @@ The website is for planning, discovery, stays and community; the app is the ridi
 - [ ] iOS.
 - **Parked add-ons: only if beta riders ask** (senior review, 2026-11-19; features are frozen until beta feedback):
   - [ ] Offline route packs: maps and help points saved before a no-signal stretch (likely the most valuable; check what already works offline on the NERM ride first).
-  - [ ] SMS fallback for SOS when there's no data signal.
+  - [ ] SMS fallback for SOS when there's no data signal, plus a queued SOS: "SOS saved, it sends the moment you reconnect", with the last known location and delivery status (from the owner's dash mockup, 2026-11-23).
   - [ ] Mechanic and puncture-shop directory along routes, filled in by riders.
   - [ ] Ride log: km, passes crossed, a shareable yearly "my NE rides" card.
   - [ ] Women riders' circles: group safety features.
+  - [ ] Turn-by-turn rerouting for every rider inside Ridgeloom (refinements review, 2026-11-23; the leader's route sync moved to R2.0). **Navigation still hands off to Google Maps** (decided 2026-11-09): a routing engine costs money per request, drains the battery, and Google Maps already does it for free. Ride Together already shares positions and gap alerts.
+  - [ ] Chat: reply/quote, edit with "(edited)", and read receipts (these need schema changes). Only if riders actually use messages.
+  - [ ] Spoken ride alerts through the helmet intercom (Sena/Cardo) or the car's Bluetooth: "Rahul is 2.5 km behind", "The lead changed the route", "Regroup at Dawki Cafe in 5 km", "SOS from Aisha". A separate idea from Android Auto (the owner's call): it reaches riders without a dash screen, needs no car review, and reuses the Ride Together alerts (`pushAlerts`) with Android text-to-speech. These are spoken alerts, not voice navigation. Only if beta riders say they miss alerts while riding.
 
 ---
 
