@@ -624,6 +624,8 @@
         - **Profile:** the Pack Rides "Group rides" card is now "Your convoys": upcoming convoys you started, or said going or interested to.
         - Tests: unit tests for the card's line and for picking your convoys. One new e2e flow × phone/desktop (Rides with no Pack Rides, the card, the sheet with a match), and the old-link and convoy tests were updated. All 641 unit tests and 66 e2e runs pass. Checked at 384 and 1280 px, light and dark: no sideways scroll.
         - **Later:** drop the `ride_plans` and `ride_participants` tables in a cleanup pass.
+  - [ ] **Backups check (before real riders' data).** Find out what the Supabase plan really restores. If there is no restorable backup, take a weekly `pg_dump` to private storage. (Senior review, 2026-11-19.)
+  - [ ] **Location privacy review (before real riders' data).** Live rides store real riders' locations. Check who can read `live_rides` and positions, how long they are kept, and that sharing stops when a ride ends. A leak would end the app's name in a small community. (Senior review, 2026-11-19.)
   - **Still-open follow-ups from finished tasks** (gathered from the notes above; the source line says more):
     - Community: likes on private-club posts are countable by anyone; the author of auto-hidden content isn't told it's hidden; link the report dialog to the community guidelines (P6.5).
     - Community: club cover photo upload; club declines aren't announced; event changes and cancellations → Ride to the festival, step 2; @mention by full name can ping the wrong person (P6.2–P6.3).
@@ -1452,6 +1454,12 @@ The website is for planning, discovery, stays and community; the app is the ridi
 - [ ] Real bookings with payments.
 - [ ] State tourism and homestay association partnerships.
 - [ ] iOS.
+- **Parked add-ons: only if beta riders ask** (senior review, 2026-11-19; features are frozen until beta feedback):
+  - [ ] Offline route packs: maps and help points saved before a no-signal stretch (likely the most valuable; check what already works offline on the NERM ride first).
+  - [ ] SMS fallback for SOS when there's no data signal.
+  - [ ] Mechanic and puncture-shop directory along routes, filled in by riders.
+  - [ ] Ride log: km, passes crossed, a shareable yearly "my NE rides" card.
+  - [ ] Women riders' circles: group safety features.
 
 ---
 
