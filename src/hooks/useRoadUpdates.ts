@@ -5,7 +5,7 @@
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import type { RoadVote } from "@/lib/community/roadUpdates";
+import { freshRoadFilter, roadCutoff, type RoadVote } from "@/lib/community/roadUpdates";
 
 export const roadVoteKeys = { post: (postId: string) => ["road-votes", postId] as const };
 
@@ -24,6 +24,21 @@ export function useRoadVotes(postId: string, enabled = true) {
     },
     staleTime: 60_000,
   });
+}
+
+/**
+ * The `or` filter that keeps stale road updates out of a feed (R1.6): road
+ * updates posted, or confirmed "Still true", in the last 24 hours stay.
+ * If the votes can't be read, only the post's own age counts.
+ */
+export async function freshRoadFeedFilter(now: Date = new Date()): Promise<string> {
+  const cutoff = roadCutoff(now);
+  const { data } = await supabase
+    .from("road_update_votes")
+    .select("post_id")
+    .eq("vote", "still_true")
+    .gte("created_at", cutoff);
+  return freshRoadFilter(cutoff, (data ?? []).map((v) => v.post_id));
 }
 
 type Vote = "still_true" | "changed";

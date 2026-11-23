@@ -53,6 +53,7 @@ import {
 } from "@/hooks/useClub";
 import { convoyExtras, useConvoyLink } from "@/hooks/useConvoys";
 import { savedPostIds, type CommunityPost } from "@/hooks/useCommunityPosts";
+import { freshRoadFeedFilter } from "@/hooks/useRoadUpdates";
 import {
   clubDraftToRow,
   clubKindLabel,
@@ -83,6 +84,7 @@ function useClubPosts(id: string | undefined, enabled: boolean) {
         .from("community_posts")
         .select("*, post_images(id, image_url, display_order), post_likes(user_id), post_comments(id)")
         .eq("community_id", id!)
+        .or(await freshRoadFeedFilter())
         .order("created_at", { ascending: false })
         .limit(50);
       if (error) throw error;

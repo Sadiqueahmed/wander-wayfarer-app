@@ -3,7 +3,8 @@
  * first: ringed when you have a live moment (tap to watch it), with a "+" to
  * add one. Then everyone else with a live moment, unwatched first. Rings and
  * the player come from MomentsProvider, so the same ring shows on post cards
- * and profiles.
+ * and profiles. When no one else has a live moment, an "Add moment" tile
+ * fills the row so it doesn't look broken (R1.6).
  */
 import { useState, useEffect, useRef } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -109,6 +110,26 @@ const StoriesRing = () => {
             </div>
           );
         })}
+        {authors.length === 0 && me && (
+          <div className="flex min-w-0 items-start gap-3">
+            <div className="flex min-w-16 flex-shrink-0 flex-col items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setUploadOpen(true)}
+                className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-dashed border-primary/50 text-primary transition-colors hover:bg-primary/10"
+              >
+                <Plus className="h-5 w-5" aria-hidden="true" />
+                <span className="sr-only">Add moment</span>
+              </button>
+              <span className="whitespace-nowrap text-center text-[11px] font-medium text-primary" aria-hidden="true">
+                Add moment
+              </span>
+            </div>
+            <p className="max-w-[14rem] pt-2 text-xs leading-snug text-muted-foreground">
+              No moments yet. Share a photo from the road. It's gone in 24 hours.
+            </p>
+          </div>
+        )}
         {authors.length === 0 && !me && (
           <p className="text-sm text-muted-foreground py-3">Sign in to see moments</p>
         )}

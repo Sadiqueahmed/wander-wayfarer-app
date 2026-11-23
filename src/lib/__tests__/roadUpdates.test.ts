@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   confirmedLine,
   EMPTY_ROAD,
+  freshRoadFilter,
   myRoadVote,
   ROAD_FLAGS,
+  roadCutoff,
   roadDraftError,
   roadState,
   shortAge,
@@ -78,5 +80,19 @@ describe("votes and labels", () => {
     expect(shortAge(ago(49), now)).toBe("2d");
     expect(shortAge("2026-11-01T12:00:00Z", now)).toBe("1 Nov");
     expect(shortAge("2025-11-01T12:00:00Z", now)).toBe("1 Nov 2025");
+  });
+});
+
+describe("feeds hide stale road updates", () => {
+  it("cuts off a day back, where roadState turns stale", () => {
+    expect(roadCutoff(now)).toBe(ago(24));
+    expect(roadState(ago(24.01), [], now).freshness).toBe("stale");
+    expect(roadState(ago(23.99), [], now).freshness).not.toBe("stale");
+  });
+  it("keeps other posts, recent road updates and recently confirmed ones", () => {
+    expect(freshRoadFilter(ago(24))).toBe(`post_type.neq.road_update,created_at.gte."${ago(24)}"`);
+    expect(freshRoadFilter(ago(24), ["a", "b", "a"])).toBe(
+      `post_type.neq.road_update,created_at.gte."${ago(24)}",id.in.(a,b)`,
+    );
   });
 });

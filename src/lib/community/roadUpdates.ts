@@ -99,6 +99,25 @@ export function roadState(postedAt: string, votes: readonly RoadVote[] | null | 
   return { freshness, confirmedAt: new Date(confirmed).toISOString(), stillTrue, changed };
 }
 
+/**
+ * Feeds hide stale road updates (R1.6): old road info is a safety risk. An
+ * update stays in feeds while it was posted, or last said "Still true", within
+ * a day: the same line where roadState() turns "stale".
+ */
+export function roadCutoff(now: Date = new Date()): string {
+  return new Date(now.getTime() - RECENT_HOURS * 3_600_000).toISOString();
+}
+
+/**
+ * A PostgREST `or` filter for feed queries: every other post, plus road
+ * updates posted after the cutoff or confirmed since (their ids).
+ */
+export function freshRoadFilter(cutoffIso: string, confirmedIds: readonly string[] = []): string {
+  const parts = ["post_type.neq.road_update", `created_at.gte."${cutoffIso}"`];
+  if (confirmedIds.length) parts.push(`id.in.(${[...new Set(confirmedIds)].join(",")})`);
+  return parts.join(",");
+}
+
 /** The rider's own vote on an update, or null. */
 export function myRoadVote(votes: readonly RoadVote[] | null | undefined, userId: string | null | undefined): "still_true" | "changed" | null {
   if (!userId) return null;
