@@ -112,8 +112,10 @@ test.describe("Road updates", () => {
     const card = page.locator("article").filter({ hasText: "Three-tier falls" });
     await expect(card.getByRole("link", { name: "With Brahmaputra Riders" })).toHaveAttribute("href", "/community/d0000000-0000-4000-8000-000000000001");
     await expect(card.getByRole("button", { name: "Saved" })).toHaveAttribute("aria-pressed", "true");
-    // Road-only parts and the votes query stay away from plain posts.
+    // Road-only parts and the per-post votes query stay away from plain posts.
+    // (The feed's own "confirmed in the last day" lookup, R1.6, is not per post.)
     await expect(card.getByRole("button", { name: "Still true" })).toHaveCount(0);
-    expect(api.sent("GET", "/rest/v1/road_update_votes")).toHaveLength(0);
+    const perPost = api.sent("GET", "/rest/v1/road_update_votes").filter((c) => c.url.searchParams.has("post_id"));
+    expect(perPost).toHaveLength(0);
   });
 });

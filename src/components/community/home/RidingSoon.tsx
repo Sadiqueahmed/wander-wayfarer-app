@@ -77,7 +77,7 @@ export const ConvoySoonCard = ({ convoy }: { convoy: Convoy }) => {
         {mine === "going" ? (
           <Link
             to={page}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-border px-4 text-sm font-medium text-foreground hover:bg-muted desk:min-h-9"
+            className="inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-border px-4 text-sm font-medium text-foreground hover:bg-muted desk:min-h-9"
           >
             <Check className="h-4 w-4 text-primary" aria-hidden="true" /> You're going
           </Link>

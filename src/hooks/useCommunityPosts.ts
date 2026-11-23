@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 // We use type assertions where needed to work with the new tables.
 import { useToast } from "@/hooks/use-toast";
 import { track } from "@/lib/telemetry/analytics";
+import { freshRoadFeedFilter } from "@/hooks/useRoadUpdates";
 
 export interface CommunityPost {
   id: string;
@@ -105,6 +106,7 @@ export function useCommunityPosts(
         .range(from, to);
       if (followingIds) query = query.in("user_id", followingIds);
       if (tagFilter) query = query.contains("tags", [tagFilter]);
+      query = query.or(await freshRoadFeedFilter());
       const { data: posts, error } = await query;
 
       if (error) throw error;
