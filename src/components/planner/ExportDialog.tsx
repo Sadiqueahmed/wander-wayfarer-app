@@ -10,6 +10,7 @@ import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
 import ExportPreview, { type EditableField } from './export/ExportPreview';
 import { buildExportModel, type ExportInput } from './export/model';
+import { tripTitle } from '@/lib/planner/tripTitle';
 
 interface ExportDialogProps extends ExportInput {
   disabled?: boolean;
@@ -30,7 +31,7 @@ const ExportDialog = ({ disabled, ...input }: ExportDialogProps) => {
   );
 
   const handleOpen = () => {
-    setEditTitle(tripData.title);
+    setEditTitle(tripTitle(tripData.title, waypoints));
     setEditDesc(tripData.description);
     setEditingField(null);
     setOpen(true);

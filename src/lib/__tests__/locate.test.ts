@@ -54,4 +54,8 @@ describe("messages", () => {
   it("shortens addresses", () => {
     expect(shortAddress("A, B, C")).toBe("A, B");
   });
+  it("never names a place by its pin code", () => {
+    expect(shortAddress("781008, Guwahati, Assam, India")).toBe("Guwahati, Assam");
+    expect(shortAddress("Laitumkhrah 793003, Shillong, Meghalaya")).toBe("Laitumkhrah, Shillong");
+  });
 });

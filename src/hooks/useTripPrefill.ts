@@ -82,7 +82,8 @@ export function useTripPrefill(state: TripState): PrefillResult {
 
     state.setTripData((prev) => ({
       ...prev,
-      title: prefill.title ?? (to ? `Trip to ${to.name}` : prev.title),
+      // No title from the link: the route names the trip (lib/planner/tripTitle).
+      title: prefill.title ?? prev.title,
       startLocation: from?.name ?? prev.startLocation,
       endLocation: to?.name ?? prev.endLocation,
       startDate: prefill.startDate ?? prev.startDate,

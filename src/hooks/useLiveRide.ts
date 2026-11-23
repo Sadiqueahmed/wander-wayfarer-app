@@ -8,11 +8,24 @@
  * fix is ever sent: after a signal gap the group gets where you are now, not
  * a backlog of where you were.
  */
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import type { Json } from "@/integrations/supabase/types";
 import type { Fix } from "@/lib/ride";
-import { SEND_EVERY_MS, shouldSend, type LivePosition, type LiveStop, type MemberInfo, type PushAlert } from "@/lib/liveRide";
+import {
+  NO_REROUTE,
+  REROUTE_HOLD_MS,
+  SEND_EVERY_MS,
+  shouldSend,
+  thinRoute,
+  watchLeader,
+  type LivePosition,
+  type LiveStop,
+  type MemberInfo,
+  type PushAlert,
+} from "@/lib/liveRide";
+import { getRouteOptions } from "@/lib/mapbox/directions";
 import type { LatLng } from "@/types";
 import { track } from "@/lib/telemetry/analytics";
 
@@ -28,6 +41,11 @@ export interface LiveRide {
   regroupStops: number[];
   sweepUserId: string | null;
   startedAt: string;
+  /** Bumped each time the leader's app shares a new route (R2.0). */
+  routeVersion: number;
+  /** When the route last changed, and the line before it (shown greyed out). */
+  routeChangedAt: string | null;
+  previousRoute: LatLng[];
 }
 
 export const liveKeys = {
@@ -71,7 +89,9 @@ export function useLiveRide(id: string | null) {
     queryFn: async (): Promise<LiveRide | null> => {
       const { data, error } = await supabase
         .from("live_rides")
-        .select("id, owner_id, title, join_code, event_id, route, stops, regroup_stops, sweep_user_id, started_at, status")
+        .select(
+          "id, owner_id, title, join_code, event_id, route, stops, regroup_stops, sweep_user_id, started_at, status, route_version, route_changed_at, previous_route",
+        )
         .eq("id", id!)
         .maybeSingle();
       if (error) throw error;
@@ -87,6 +107,9 @@ export function useLiveRide(id: string | null) {
         regroupStops: data.regroup_stops ?? [],
         sweepUserId: data.sweep_user_id,
         startedAt: data.started_at,
+        routeVersion: data.route_version ?? 1,
+        routeChangedAt: data.route_changed_at ?? null,
+        previousRoute: asPoints(data.previous_route),
       };
     },
     staleTime: 60_000,
@@ -337,4 +360,111 @@ export function useRideAlertReporter(rideId: string | null, alerts: readonly Pus
         .catch(() => reported.current.delete(a.key));
     }
   }, [rideId, alerts, online]);
+}
+
+/** A new route the leader's app has planned and holds for 30 s before the group gets it. */
+export interface PendingRoute {
+  route: LatLng[];
+  /** The ride's route version it replaces. */
+  version: number;
+  /** When it goes out (ms). */
+  sendAt: number;
+}
+
+/**
+ * R2.0, on the leader's phone only: when the leader has been off the group's
+ * line for a minute, plan a new route from where they are to the destination
+ * (Mapbox, at most once every 5 min) and, after 30 s, share it with the group
+ * and push "The lead changed the route". In those 30 s the leader can keep the
+ * old route (a fuel stop, a wrong turn); coming back to the line also cancels it.
+ * Google Maps still navigates; this only keeps the group's line truthful.
+ */
+export function useLeaderReroute(ride: LiveRide | null | undefined, fix: Fix | null, online: boolean, isLeader: boolean) {
+  const qc = useQueryClient();
+  const watch = useRef(NO_REROUTE);
+  const lastTry = useRef<number | null>(null);
+  const planning = useRef(false);
+  const [pending, setPending] = useState<PendingRoute | null>(null);
+  const [sharing, setSharing] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const rideId = ride?.id ?? null;
+
+  useEffect(() => {
+    watch.current = NO_REROUTE;
+    lastTry.current = null;
+    setPending(null);
+  }, [rideId]);
+
+  useEffect(() => {
+    if (!ride || !isLeader || !fix) return;
+    const now = Date.now();
+    const changedAt = ride.routeChangedAt ? Date.parse(ride.routeChangedAt) : null;
+    const last = Math.max(changedAt ?? -Infinity, lastTry.current ?? -Infinity);
+    const { watch: next, due } = watchLeader(watch.current, fix, ride.route, Number.isFinite(last) ? last : null, now);
+    watch.current = next;
+    // Back on the line while a new route waits: it was a short detour, keep the old one.
+    if (pending && next.offSince === null && next.joined) {
+      setPending(null);
+      return;
+    }
+    if (!due || !online || pending || planning.current) return;
+    lastTry.current = now;
+    planning.current = true;
+    const end = ride.route[ride.route.length - 1];
+    const version = ride.routeVersion;
+    void getRouteOptions([
+      [fix.lng, fix.lat],
+      [end.lng, end.lat],
+    ])
+      .then((routes) => {
+        const best = routes[0]?.coordinates ?? [];
+        if (best.length >= 2) setPending({ route: thinRoute(best), version, sendAt: Date.now() + REROUTE_HOLD_MS });
+      })
+      .finally(() => {
+        planning.current = false;
+      });
+  }, [ride, isLeader, fix, online, pending]);
+
+  const share = useCallback(async () => {
+    if (!pending || !rideId || sharing) return;
+    setSharing(true);
+    setError(null);
+    try {
+      const { data, error: rpcError } = await supabase.rpc("update_live_ride_route", {
+        p_ride: rideId,
+        p_route: pending.route as unknown as Json,
+        p_version: pending.version,
+      });
+      if (rpcError) throw rpcError;
+      track("ride_rerouted", {});
+      void qc.invalidateQueries({ queryKey: liveKeys.ride(rideId) });
+      // The group's phones get a push; the server checks it and sends it once.
+      void supabase.functions
+        .invoke("send-ride-alert", { body: { ride_id: rideId, kind: "route_changed", subject: String(data) } })
+        .catch(() => undefined);
+    } catch (e) {
+      setError(e);
+    } finally {
+      setPending(null);
+      setSharing(false);
+    }
+  }, [pending, rideId, sharing, qc]);
+
+  /** Keep the group's route for this detour; nothing more until the leader is back on the line. */
+  const keepOld = useCallback(() => {
+    watch.current = { ...watch.current, kept: true, offSince: null };
+    setPending(null);
+  }, []);
+
+  // Goes out on its own after the hold, if there's signal; otherwise it's dropped and planned again later.
+  useEffect(() => {
+    if (!pending) return;
+    const t = setTimeout(() => {
+      if (online) void share();
+      else setPending(null);
+    }, Math.max(0, pending.sendAt - Date.now()));
+    return () => clearTimeout(t);
+  }, [pending, online, share]);
+
+  return { pending, sharing, error, share, keepOld };
 }

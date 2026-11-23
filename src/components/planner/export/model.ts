@@ -7,6 +7,7 @@ import { hoursMinutes, isHillRoute, ridingMinutes } from '@/lib/planner/ridingTi
 import { getStaticMapUrl } from '@/lib/mapbox/staticMap';
 import { buildEmergencyContacts, type ContactGroup } from './exportData';
 import { buildUnifiedDays } from './tripDays';
+import { tripTitle } from '@/lib/planner/tripTitle';
 
 export interface ExportTripData {
   title: string;
@@ -52,7 +53,7 @@ export function buildExportModel(input: ExportInput, edits: { title: string; des
   const validWps = waypoints.filter((w: any) => w.lat !== 0 && w.lng !== 0);
   const names = waypoints.map((w: any) => `${w.name || ''} ${w.address || ''}`);
   return {
-    title: edits.title || tripData.title || 'Trip Itinerary',
+    title: edits.title || tripTitle(tripData.title ?? '', waypoints) || 'Trip Itinerary',
     desc: edits.desc || tripData.description,
     tripData,
     routeData,

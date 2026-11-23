@@ -1,10 +1,8 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { RouteData, Waypoint } from "@/types";
-import { projectOntoRoute } from "@/lib/geo/corridor";
-import { isNightHalt } from "@/lib/geo/nightHalt";
 import { fetchRouteProfile } from "@/lib/route-intel/elevation";
-import { splitIntoDays } from "@/lib/route-intel/days";
+import { haltStops, splitIntoDays } from "@/lib/route-intel/days";
 import { assessAms } from "@/lib/route-intel/ams";
 import { planDaylight, parseTripDate } from "@/lib/route-intel/daylight";
 import { assessVehicle, asVehicleKind } from "@/lib/route-intel/vehicle";
@@ -44,7 +42,7 @@ interface Args {
   durationMin: number | null;
   waypoints: Waypoint[];
   /** Ids of intermediate stops the traveler marked as overnight. */
-  overnightIds: Set<string>;
+  overnightIds: ReadonlySet<string>;
   startDate: string;
   vehicleType: string;
 }
@@ -59,11 +57,7 @@ export function useRouteIntel({ routeData, durationMin, waypoints, overnightIds,
   const result = useMemo(() => {
     if (!profile || profile.length < 2 || !durationMin || !line) return null;
 
-    const haltKms = waypoints
-      .filter((w) => w.type === "waypoint" && (overnightIds.has(w.id) || isNightHalt(w)))
-      .filter((w) => !(w.lat === 0 && w.lng === 0))
-      .map((w) => projectOntoRoute(w, line)?.alongKm)
-      .filter((k): k is number => k != null);
+    const haltKms = haltStops(waypoints, line, overnightIds).map((h) => h.km);
 
     const days = splitIntoDays(profile, durationMin, haltKms);
     const date = parseTripDate(startDate);
