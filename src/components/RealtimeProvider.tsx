@@ -172,15 +172,10 @@ export default function RealtimeProvider() {
         ))
       .on("postgres_changes", { event: "*", schema: "public", table: "community_members" },
         () => invalidate("clubs", "club", "community-posts"))
+      // A new message moves last_message_at (database trigger), so refetch the
+      // inbox: the preview line and unread count come from my_conversations().
       .on("postgres_changes", { event: "*", schema: "public", table: "conversations" },
-        (p: any) => {
-          const row = (p.new ?? p.old) as AnyRow;
-          queryClient.getQueryCache().findAll({ queryKey: ["conversations"] }).forEach((q) => {
-            queryClient.setQueryData(q.queryKey, (old: unknown) =>
-              patchQueryData(old, p.eventType, row),
-            );
-          });
-        })
+        () => invalidate("conversations"))
 
       // ── Planning ───────────────────────────────────────────────────────
       .on("postgres_changes", { event: "*", schema: "public", table: "group_trips" },

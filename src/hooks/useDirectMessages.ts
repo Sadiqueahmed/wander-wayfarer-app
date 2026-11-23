@@ -15,6 +15,7 @@ export interface Conversation {
     is_verified: boolean;
   } | null;
   last_message?: string | null;
+  last_sender_id?: string | null;
   unread_count: number;
 }
 
@@ -27,59 +28,99 @@ export interface DirectMessage {
   created_at: string;
 }
 
+type InboxRow = {
+  id: string;
+  participant_1: string;
+  participant_2: string;
+  created_at: string;
+  last_message_at: string;
+  other_user_id: string;
+  last_message: string | null;
+  last_sender_id: string | null;
+  unread_count: number;
+};
+
+/** True when PostgREST doesn't know the function yet (the migration isn't applied). */
+const missingFunction = (e: { code?: string } | null) => e?.code === "PGRST202" || e?.code === "42883";
+
+async function profilesFor(ids: string[]) {
+  const { data } = ids.length
+    ? await supabase.from("profiles").select("user_id, full_name, avatar_url, is_verified").in("user_id", ids)
+    : { data: [] };
+  return new Map((data || []).map((p) => [p.user_id, p]));
+}
+
+/** The inbox: one row per chat with the last message and unread count (`my_conversations`). */
+async function loadConversations(userId: string): Promise<Conversation[]> {
+  const { data, error } = await (supabase as any).rpc("my_conversations");
+  if (error && !missingFunction(error)) throw error;
+  if (!error) {
+    const rows = (data || []) as InboxRow[];
+    const profiles = await profilesFor(rows.map((r) => r.other_user_id));
+    return rows.map((r) => ({
+      id: r.id,
+      participant_1: r.participant_1,
+      participant_2: r.participant_2,
+      created_at: r.created_at,
+      last_message_at: r.last_message_at,
+      other_user: (profiles.get(r.other_user_id) as Conversation["other_user"]) || null,
+      last_message: r.last_message,
+      last_sender_id: r.last_sender_id,
+      unread_count: r.unread_count ?? 0,
+    }));
+  }
+  return loadConversationsSlow(userId);
+}
+
+/** Before the migration: reads every message to find the last one and unread counts. */
+async function loadConversationsSlow(userId: string): Promise<Conversation[]> {
+  const { data, error } = await (supabase as any)
+    .from("conversations")
+    .select("*")
+    .or(`participant_1.eq.${userId},participant_2.eq.${userId}`)
+    .order("last_message_at", { ascending: false });
+  if (error) throw error;
+
+  const otherOf = (c: any) => (c.participant_1 === userId ? c.participant_2 : c.participant_1);
+  const profiles = await profilesFor((data || []).map(otherOf));
+
+  const convIds = (data || []).map((c: any) => c.id);
+  const { data: msgs } = convIds.length
+    ? await (supabase as any)
+        .from("direct_messages")
+        .select("conversation_id, content, created_at, sender_id, is_read")
+        .in("conversation_id", convIds)
+        .order("created_at", { ascending: false })
+    : { data: [] };
+
+  const last = new Map<string, any>();
+  const unread = new Map<string, number>();
+  for (const m of msgs || []) {
+    if (!last.has(m.conversation_id)) last.set(m.conversation_id, m);
+    if (m.sender_id !== userId && !m.is_read) unread.set(m.conversation_id, (unread.get(m.conversation_id) || 0) + 1);
+  }
+
+  return (data || [])
+    .map((c: any) => {
+      const lm = last.get(c.id);
+      return {
+        ...c,
+        last_message_at: lm?.created_at ?? c.last_message_at,
+        other_user: profiles.get(otherOf(c)) || null,
+        last_message: lm?.content ?? null,
+        last_sender_id: lm?.sender_id ?? null,
+        unread_count: unread.get(c.id) || 0,
+      } as Conversation;
+    })
+    .sort((a: Conversation, b: Conversation) => b.last_message_at.localeCompare(a.last_message_at));
+}
+
 export function useConversations(userId?: string | null) {
   const queryClient = useQueryClient();
 
   const conversationsQuery = useQuery({
     queryKey: ["conversations", userId],
-    queryFn: async () => {
-      const { data, error } = await (supabase as any)
-        .from("conversations")
-        .select("*")
-        .or(`participant_1.eq.${userId},participant_2.eq.${userId}`)
-        .order("last_message_at", { ascending: false });
-      if (error) throw error;
-
-      const otherIds = (data || []).map((c: any) =>
-        c.participant_1 === userId ? c.participant_2 : c.participant_1
-      );
-
-      const { data: profiles } = otherIds.length
-        ? await supabase.from("profiles").select("user_id, full_name, avatar_url, is_verified").in("user_id", otherIds)
-        : { data: [] };
-      const profileMap = new Map((profiles || []).map((p) => [p.user_id, p]));
-
-      // Get last message and unread count per conversation
-      const convIds = (data || []).map((c: any) => c.id);
-      const { data: lastMsgs } = convIds.length
-        ? await (supabase as any)
-            .from("direct_messages")
-            .select("conversation_id, content, created_at, sender_id, is_read")
-            .in("conversation_id", convIds)
-            .order("created_at", { ascending: false })
-        : { data: [] };
-
-      const lastMsgMap = new Map<string, string>();
-      const unreadMap = new Map<string, number>();
-      for (const msg of (lastMsgs || [])) {
-        if (!lastMsgMap.has(msg.conversation_id)) {
-          lastMsgMap.set(msg.conversation_id, msg.content);
-        }
-        if (msg.sender_id !== userId && !msg.is_read) {
-          unreadMap.set(msg.conversation_id, (unreadMap.get(msg.conversation_id) || 0) + 1);
-        }
-      }
-
-      return (data || []).map((c: any) => {
-        const otherId = c.participant_1 === userId ? c.participant_2 : c.participant_1;
-        return {
-          ...c,
-          other_user: profileMap.get(otherId) || null,
-          last_message: lastMsgMap.get(c.id) || null,
-          unread_count: unreadMap.get(c.id) || 0,
-        } as Conversation;
-      });
-    },
+    queryFn: () => loadConversations(userId!),
     enabled: !!userId,
   });
 
@@ -131,18 +172,21 @@ export function useDirectMessages(conversationId: string | null, userId?: string
             ["conversations", userId],
             (old) => {
               if (!old) return old;
-              return old.map((c) => {
+              return old
+                .map((c) => {
                 if (c.id !== conversationId) return c;
                 return {
                   ...c,
                   last_message: newMsg.content,
+                  last_sender_id: newMsg.sender_id,
                   last_message_at: newMsg.created_at,
                   unread_count:
                     newMsg.sender_id !== userId
                       ? c.unread_count + 1
                       : c.unread_count,
                 };
-              });
+              })
+                .sort((a, b) => b.last_message_at.localeCompare(a.last_message_at));
             },
           );
         },
@@ -216,13 +260,7 @@ export function useDirectMessages(conversationId: string | null, userId?: string
         .select("*")
         .single();
       if (error) throw error;
-
-      // Update last_message_at
-      await (supabase as any)
-        .from("conversations")
-        .update({ last_message_at: new Date().toISOString() })
-        .eq("id", conversationId);
-
+      // conversations.last_message_at is moved by a database trigger.
       return data as DirectMessage;
     },
     onMutate: async (content: string) => {

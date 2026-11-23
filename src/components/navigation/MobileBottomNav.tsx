@@ -10,6 +10,7 @@ import { isNative } from "@/lib/native/platform";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useMyProfile } from "@/hooks/useMyProfile";
+import { inOpenChat } from "@/lib/messages";
 
 const HIDDEN_ROUTES = ["/auth", "/reset-password", "/welcome"];
 const FULL_SCREEN_PREFIXES = ["/plan", "/road/ride", "/ride/join", "/watch/"];
@@ -23,8 +24,11 @@ const WIDE = isNative() ? "" : "md:hidden";
 const BAR = isNative() ? "bg-background" : "bg-background/95 backdrop-blur-xl";
 
 export const MobileBottomNav = () => {
-  const { pathname } = useLocation();
-  const hidden = HIDDEN_ROUTES.includes(pathname) || FULL_SCREEN_PREFIXES.some((p) => pathname.startsWith(p));
+  const { pathname, search } = useLocation();
+  const hidden =
+    HIDDEN_ROUTES.includes(pathname) ||
+    FULL_SCREEN_PREFIXES.some((p) => pathname.startsWith(p)) ||
+    inOpenChat(pathname, search);
   const activeKey = TABS.find((t) => isNavActive(t, pathname))?.href;
   const { user, profile, initial } = useMyProfile();
 

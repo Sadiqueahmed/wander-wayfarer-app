@@ -1,0 +1,150 @@
+import type { Page } from "@playwright/test";
+import { test, expect, signIn, RIDER } from "./fixtures";
+
+/** Messages: nothing under the fixed header, a real chat layout, send with Enter, seen ticks, back on phones. */
+
+const TENZIN = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+const ASHA = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+const CHAT_T = "11111111-1111-4111-8111-111111111111";
+const CHAT_A = "22222222-2222-4222-8222-222222222222";
+
+const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
+
+const headerBottom = (page: Page) =>
+  page.locator("header").first().evaluate((el) => el.getBoundingClientRect().bottom);
+
+const noSideScroll = (page: Page) =>
+  expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+
+test.describe("Messages", () => {
+  test.beforeEach(async ({ context, api }) => {
+    await signIn(context, api);
+    api.rpc("my_conversations", () => [
+      {
+        id: CHAT_T,
+        participant_1: RIDER.id,
+        participant_2: TENZIN,
+        created_at: minutesAgo(5000),
+        last_message_at: minutesAgo(3),
+        other_user_id: TENZIN,
+        last_message: "See you at Dirang",
+        last_sender_id: RIDER.id,
+        last_is_read: true,
+        last_created_at: minutesAgo(3),
+        unread_count: 0,
+      },
+      {
+        id: CHAT_A,
+        participant_1: RIDER.id,
+        participant_2: ASHA,
+        created_at: minutesAgo(9000),
+        last_message_at: minutesAgo(3000),
+        other_user_id: ASHA,
+        last_message: "Is the Sela road open?",
+        last_sender_id: ASHA,
+        last_is_read: false,
+        last_created_at: minutesAgo(3000),
+        unread_count: 2,
+      },
+    ]);
+    api.rest("GET", "profiles", () => [
+      { user_id: TENZIN, full_name: "Tenzin Dorjee", avatar_url: null, is_verified: true },
+      { user_id: ASHA, full_name: "Asha Rai", avatar_url: null, is_verified: false },
+    ]);
+    // Remembers what the test sends, like the real table, so the refetch after sending keeps it.
+    const thread = [
+      { id: "m1", conversation_id: CHAT_T, sender_id: TENZIN, content: "Leaving Bomdila at 7", is_read: true, created_at: minutesAgo(6) },
+      { id: "m2", conversation_id: CHAT_T, sender_id: TENZIN, content: "Fuel up before Sela", is_read: true, created_at: minutesAgo(5) },
+      { id: "m3", conversation_id: CHAT_T, sender_id: RIDER.id, content: "See you at Dirang", is_read: true, created_at: minutesAgo(3) },
+    ];
+    api.rest("GET", "direct_messages", ({ url }) =>
+      url.searchParams.get("conversation_id") === `eq.${CHAT_T}` ? thread : [],
+    );
+    api.rest("PATCH", "direct_messages", () => []);
+    api.rest("POST", "direct_messages", ({ body }) => {
+      const row = {
+        id: `m${thread.length + 1}`,
+        conversation_id: CHAT_T,
+        sender_id: RIDER.id,
+        content: (body as { content: string }).content,
+        is_read: false,
+        created_at: new Date().toISOString(),
+      };
+      thread.push(row);
+      return row;
+    });
+  });
+
+  test("the inbox sits below the header, newest first, unread counted", async ({ page }) => {
+    await page.goto("/messages");
+    const title = page.getByRole("heading", { level: 1, name: "Messages" });
+    await expect(title).toBeVisible();
+    expect((await title.boundingBox())!.y).toBeGreaterThanOrEqual(await headerBottom(page));
+
+    const chats = page.getByRole("region", { name: "Chats" });
+    await expect(chats.getByRole("button", { name: /Tenzin Dorjee/ })).toContainText("You: See you at Dirang");
+    await expect(chats.getByRole("button", { name: /Asha Rai/ })).toContainText("Is the Sela road open?");
+    await expect(chats.getByLabel("2 unread").first()).toBeVisible();
+    await noSideScroll(page);
+    // The guide's floating button would sit on the Send button.
+    await expect(page.getByRole("button", { name: /Ask the guide/i })).toHaveCount(0);
+  });
+
+  test("open a chat: day divider, seen tick, send with Enter, back to the list", async ({ page, api, isMobile }) => {
+    await page.goto("/messages");
+    await page.getByRole("button", { name: /Tenzin Dorjee/ }).click();
+    await expect(page).toHaveURL(new RegExp(`chat=${CHAT_T}`));
+
+    const thread = page.getByRole("region", { name: "Chat with Tenzin Dorjee" });
+    await expect(thread.getByText("Today")).toBeVisible();
+    await expect(thread.getByText("Fuel up before Sela")).toBeVisible();
+    await expect(thread.getByLabel("Seen")).toBeVisible();
+
+    // The chat header is one row, below the site header.
+    const head = (await thread.locator("header").boundingBox())!;
+    expect(head.y).toBeGreaterThanOrEqual((await headerBottom(page)) - 1);
+
+    const box = thread.getByRole("textbox", { name: "Message" });
+    await box.fill("Reached Dirang");
+    if (isMobile) await thread.getByRole("button", { name: "Send" }).click();
+    else await box.press("Enter");
+    await expect(thread.getByText("Reached Dirang")).toBeVisible();
+    await expect(box).toHaveValue("");
+    await expect.poll(() => api.sent("POST", "direct_messages").length).toBe(1);
+    expect(api.sent("POST", "direct_messages")[0].body).toMatchObject({ conversation_id: CHAT_T, content: "Reached Dirang" });
+    // No client write to conversations: a database trigger moves last_message_at.
+    expect(api.sent("PATCH", "conversations")).toHaveLength(0);
+    await noSideScroll(page);
+
+    if (isMobile) {
+      // Full screen on phones: no bottom tabs, a back button to the list.
+      await expect(page.getByRole("navigation").filter({ hasText: "Community" })).toHaveCount(0);
+      await thread.getByRole("button", { name: "Back to chats" }).click();
+      await expect(page.getByRole("region", { name: "Chats" })).toBeVisible();
+    } else {
+      // Desktop keeps the list beside the chat.
+      await expect(page.getByRole("region", { name: "Chats" })).toBeVisible();
+    }
+  });
+
+  test("Shift+Enter adds a line instead of sending", async ({ page, api, isMobile }) => {
+    test.skip(isMobile, "Phones use the Send button.");
+    await page.goto(`/messages?chat=${CHAT_T}`);
+    const box = page.getByRole("textbox", { name: "Message" });
+    await box.fill("Line one");
+    await box.press("Shift+Enter");
+    await box.pressSequentially("Line two");
+    await expect(box).toHaveValue("Line one\nLine two");
+    expect(api.sent("POST", "direct_messages")).toHaveLength(0);
+  });
+
+  test("New message lists your friends", async ({ page, api }) => {
+    api.rest("GET", "friend_requests", () => [
+      { id: "f1", sender_id: RIDER.id, receiver_id: TENZIN, status: "accepted", created_at: minutesAgo(9999) },
+    ]);
+    await page.goto("/messages");
+    await page.getByRole("button", { name: "New message" }).first().click();
+    const dialog = page.getByRole("dialog", { name: "New message" });
+    await expect(dialog.getByRole("button", { name: /Tenzin Dorjee/ })).toBeVisible();
+  });
+});
