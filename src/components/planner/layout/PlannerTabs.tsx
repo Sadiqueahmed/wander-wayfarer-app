@@ -50,7 +50,15 @@ const PlannerTabs = ({ tp, tab, onTabChange, importedDays, onOpenTools, map }: P
         <RouteTab tp={tp} />
       </TabsContent>
       <TabsContent value="days" forceMount className="mt-0 data-[state=inactive]:hidden">
-        <DayByDay waypoints={tp.waypoints} routeData={tp.routeData} onDaysChange={tp.setDayPlans} importedDays={importedDays} />
+        <DayByDay
+          waypoints={tp.waypoints}
+          routeData={tp.routeData}
+          durationMin={tp.adjustedDuration}
+          overnightIds={tp.overnightIds}
+          startDate={tp.tripData.startDate}
+          onDaysChange={tp.setDayPlans}
+          importedDays={importedDays}
+        />
       </TabsContent>
       <TabsContent value="budget" className="mt-0">
         <BudgetTab tp={tp} onOpenTools={onOpenTools} />

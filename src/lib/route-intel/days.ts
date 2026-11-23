@@ -6,8 +6,10 @@
  *  - Any stretch longer than MAX_SINGLE_DAY_HOURS is always split, since no one
  *    drives that long in one day in the hills.
  */
-import type { LatLng } from "@/types";
-import type { ProfilePoint } from "./elevation";
+import type { LatLng, Waypoint } from "@/types";
+import { projectOntoRoute } from "@/lib/geo/corridor";
+import { isNightHalt } from "@/lib/geo/nightHalt";
+import { sampleLine, type ProfilePoint } from "./elevation";
 
 export const MAX_DRIVE_HOURS = 8;
 /** Allow a day to run up to 10% over MAX_DRIVE_HOURS before adding an extra day. */
@@ -104,4 +106,30 @@ export function splitIntoDays(profile: ProfilePoint[], totalMin: number, haltKms
     start = b.km;
   });
   return days;
+}
+
+/** A stop the rider sleeps at: a night halt they added, or a stop they marked overnight. */
+export interface HaltStop {
+  km: number;
+  stop: Waypoint;
+}
+
+/** The rider's overnight stops, with how far along the route each one is. */
+export function haltStops(waypoints: Waypoint[], line: LatLng[], overnightIds: ReadonlySet<string>): HaltStop[] {
+  return waypoints
+    .filter((w) => w.type === "waypoint" && (overnightIds.has(w.id) || isNightHalt(w)))
+    .filter((w) => !(w.lat === 0 && w.lng === 0))
+    .map((w) => ({ km: projectOntoRoute(w, line)?.alongKm, stop: w }))
+    .filter((h): h is HaltStop => h.km != null);
+}
+
+/**
+ * The same day breaks as the route overview, without waiting for elevation:
+ * where a day ends depends only on the route length, the riding time and the
+ * halts, so a flat profile of the same line gives identical days.
+ */
+export function routeDays(line: LatLng[] | undefined, totalMin: number | null, halts: HaltStop[]): DrivingDay[] {
+  if (!line || line.length < 2 || !totalMin) return [];
+  const flat: ProfilePoint[] = sampleLine(line, 2).map((p) => ({ ...p, elevM: 0 }));
+  return splitIntoDays(flat, totalMin, halts.map((h) => h.km));
 }

@@ -5,6 +5,7 @@ import { streamAIItinerary } from '@/lib/streamAIItinerary';
 import type { TripState } from '@/hooks/useTripState';
 import type { AIItinerary, AIRecommendations, AIBudget } from '@/types';
 import type { TripContext } from '@/lib/streamCopilot';
+import { tripTitle } from '@/lib/planner/tripTitle';
 
 /* ------------------------------------------------------------------ */
 /*  AI features: itinerary generation, stop ideas, budget              */
@@ -161,7 +162,7 @@ export function useTripAI(state: TripState) {
 
   /* ---- Build trip context for Co-Pilot --------------------------- */
   const copilotContext = useMemo<TripContext>(() => ({
-    title: state.tripData.title,
+    title: tripTitle(state.tripData.title, state.waypoints),
     start_date: state.tripData.startDate || undefined,
     end_date: state.tripData.endDate || undefined,
     travelers: state.tripData.travelers,

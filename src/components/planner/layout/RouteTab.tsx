@@ -43,6 +43,8 @@ const RouteTab = ({ tp }: { tp: Planner }) => (
       setTripData={tp.setTripData}
       onAddHalt={tp.addNightHalt}
       permitStates={tp.permitStates}
+      overnightIds={tp.overnightIds}
+      onToggleOvernight={tp.toggleOvernight}
     />
   </div>
 );
