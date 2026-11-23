@@ -24,11 +24,6 @@ export default function ScenicStops({ isLoading, error, spots }: { isLoading: bo
         <h4 className="text-sm font-semibold" style={{ color: INK }}>
           Scenic stops
         </h4>
-        {spots && spots.length > 0 && (
-          <p className="text-[11px] font-mono tabular-nums" style={{ color: MUTED }}>
-            {spots.length} beside the road · pinned on the map
-          </p>
-        )}
       </div>
 
       {isLoading && (
