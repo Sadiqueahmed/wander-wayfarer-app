@@ -2,6 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readResponsesStream } from '../sseToolStream';
 import { streamAssistant, TIMEOUT_MESSAGE, IDLE_TIMEOUT_MS } from '../streamAssistant';
 
+// aiAuth imports the Supabase client, which needs localStorage (not in CI's Node).
+vi.mock('@/integrations/supabase/client', () => ({ supabase: {} }));
+
 const enc = new TextEncoder();
 
 function bodyOf(chunks: string[]): ReadableStream<Uint8Array> {
