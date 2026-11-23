@@ -5,7 +5,8 @@
  * next fuel, the next ATM and the signal ahead: along a saved trip's route if
  * one is chosen and the rider is on it, otherwise in the direction of travel.
  * "Save for this trip" stores what's along the route on the device first, so
- * it all still works with no signal. SOS and 112 are always one tap away.
+ * it all still works with no signal. SOS and 112 are always one tap away, and
+ * Fuel and Dhaba (R2.2) open Google Maps searching around the rider.
  * "Ride together" (P7.6a) shows the group on a shared route; "Tell home" (P7.6b)
  * shares it with family and sends check-ins.
  *
@@ -29,6 +30,7 @@ import {
   Phone,
   Signal,
   Siren,
+  UtensilsCrossed,
 } from "lucide-react";
 import SEO from "@/components/SEO";
 import { Sheet, TrustBadge } from "@/components/design";
@@ -59,6 +61,7 @@ import { signalLabel, summarizeCoverage } from "@/lib/network";
 import { timeAgo } from "@/lib/roadReports";
 import { AHEAD_MAX_KM, ahead, aheadWord, makeFrame, signalAhead, unionBy, type Frame } from "@/lib/ride";
 import { mapsLink } from "@/lib/sos";
+import { googleMapsNearbyLink } from "@/lib/maps/googleLink";
 import { cn } from "@/lib/utils";
 
 const SosPanel = lazy(() => import("@/components/road/SosPanel"));
@@ -402,6 +405,22 @@ const RideMode = () => {
             <a href="tel:112">
               <Phone className="h-6 w-6" aria-hidden="true" />
               Call 112
+            </a>
+          </Button>
+        </div>
+
+        {/* Quick finds: Google Maps has every pump and dhaba, open now; this needs no data of ours. */}
+        <div className="grid grid-cols-2 gap-3">
+          <Button asChild variant="outline" className="h-16 rounded-3xl border-2 text-lg font-semibold">
+            <a href={googleMapsNearbyLink("petrol pump", fix)} target="_blank" rel="noreferrer" aria-label="Fuel near me, in Google Maps">
+              <Fuel className="h-6 w-6" aria-hidden="true" />
+              Fuel
+            </a>
+          </Button>
+          <Button asChild variant="outline" className="h-16 rounded-3xl border-2 text-lg font-semibold">
+            <a href={googleMapsNearbyLink("dhaba", fix)} target="_blank" rel="noreferrer" aria-label="Dhabas near me, in Google Maps">
+              <UtensilsCrossed className="h-6 w-6" aria-hidden="true" />
+              Dhaba
             </a>
           </Button>
         </div>

@@ -33,6 +33,7 @@ import { stopNames } from "@/lib/share/tripShare";
 import type { AIItinerary } from "@/types";
 import type { DayPlan } from "@/types";
 import { toast } from "sonner";
+import { tripTitle } from '@/lib/planner/tripTitle';
 
 const SEO_PROPS = {
   title: "Plan Your Northeast India Trip — Routes, Permits & Survival",
@@ -217,7 +218,7 @@ const PlanTrip = () => {
           header={
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <h1 className="truncate font-display text-base font-bold tracking-tight">{tp.tripData.title || "Untitled trip"}</h1>
+                <h1 className="truncate font-display text-base font-bold tracking-tight">{tripTitle(tp.tripData.title, tp.waypoints) || "Untitled trip"}</h1>
                 <p className="truncate font-mono text-xs tabular-nums text-muted-foreground">{routeSummary}</p>
               </div>
               <div className="flex shrink-0 items-center gap-1.5">
@@ -261,7 +262,7 @@ const PlanTrip = () => {
               <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-primary">Trip planner</span>
             </div>
             <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl lg:text-4xl">
-              {tp.tripData.title || "Untitled trip"}
+              {tripTitle(tp.tripData.title, tp.waypoints) || "Untitled trip"}
             </h1>
             {tp.tripData.description && <p className="max-w-md text-sm leading-relaxed text-muted-foreground">{tp.tripData.description}</p>}
           </div>

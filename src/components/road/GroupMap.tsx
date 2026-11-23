@@ -1,6 +1,12 @@
 /**
  * The group map for a live ride (P7.6a): the shared route, regroup points and
  * one marker per rider, coloured by status (riding, stopped, no signal).
+ * When the leader changes the route (R2.0) the new line is drawn in place and
+ * the old one stays greyed out and dashed, without reloading the map.
+ *
+ * R2.1: the route is drawn like the planner's (amber on a clay casing), the
+ * destination has a pin, and a "My location" button sits above the zoom
+ * buttons when the rider's own position is known.
  * Lazy-loaded so the map engine stays out of Ride Mode's first load.
  *
  * With our own tiles (P11.4) it draws from the map saved on the phone first,
@@ -10,6 +16,7 @@
 import { useEffect, useRef, useState } from "react";
 import type * as maplibregl from "maplibre-gl";
 import { EARTH } from "@/lib/palette";
+import { MAP_COLORS } from "@/config/mapbox";
 import { isMapEngineConfigured, loadMapEngine, type MapLib } from "@/lib/map/engine";
 import MapUnavailable from "@/components/maps/MapUnavailable";
 import type { LiveStop, RiderState } from "@/lib/liveRide";
@@ -19,7 +26,52 @@ interface Props {
   route: LatLng[];
   regroup: LiveStop[];
   riders: RiderState[];
+  /** The line before the leader's last change, drawn greyed out. */
+  previousRoute?: LatLng[];
+  /** The destination's name for its pin, when known. */
+  destinationName?: string;
+  /**
+   * This rider's own position, for the "My location" button. Leave it out
+   * (watching from home) and there's no button.
+   */
+  myPosition?: LatLng | null;
 }
+
+const CROSSHAIR =
+  '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>';
+
+/** A map button in the same group style as the zoom buttons (both engines' class names). */
+function locateControl(onClick: () => void) {
+  const button = document.createElement("button");
+  let box: HTMLDivElement | null = null;
+  return {
+    button,
+    control: {
+      onAdd() {
+        box = document.createElement("div");
+        box.className = "maplibregl-ctrl maplibregl-ctrl-group mapboxgl-ctrl mapboxgl-ctrl-group";
+        button.type = "button";
+        button.title = "My location";
+        button.setAttribute("aria-label", "My location");
+        button.style.cssText = "display:flex;align-items:center;justify-content:center;color:#333";
+        button.innerHTML = CROSSHAIR;
+        button.addEventListener("click", onClick);
+        box.appendChild(button);
+        return box;
+      },
+      onRemove() {
+        button.removeEventListener("click", onClick);
+        box?.remove();
+      },
+    },
+  };
+}
+
+const lineData = (points: readonly LatLng[]) => ({
+  type: "Feature" as const,
+  properties: {},
+  geometry: { type: "LineString" as const, coordinates: points.length >= 2 ? points.map((p) => [p.lng, p.lat]) : [] },
+});
 
 const STATUS_COLOR: Record<RiderState["status"], string> = {
   riding: EARTH.forest,
@@ -50,7 +102,7 @@ function riderEl(r: RiderState): HTMLElement {
   return el;
 }
 
-const GroupMap = ({ route, regroup, riders }: Props) => {
+const GroupMap = ({ route, regroup, riders, previousRoute = [], destinationName, myPosition }: Props) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const libRef = useRef<MapLib | null>(null);
@@ -59,14 +111,21 @@ const GroupMap = ({ route, regroup, riders }: Props) => {
   const [ready, setReady] = useState(false);
   // How many riders the view was last framed for; re-frame when more appear.
   const fittedFor = useRef(0);
+  // The map starts once, centred on the route's start; the lines are updated in place.
+  const firstPoint = useRef(route[0]);
+  firstPoint.current ??= route[0];
+  const hasRoute = route.length >= 2;
+  const withLocate = myPosition !== undefined;
+  const myRef = useRef(myPosition ?? null);
+  myRef.current = myPosition ?? null;
+  const locateRef = useRef<HTMLButtonElement | null>(null);
 
-  // Map + route + regroup points (they don't change during a ride).
   useEffect(() => {
-    if (!containerRef.current || !isMapEngineConfigured || route.length < 2) return;
+    if (!containerRef.current || !isMapEngineConfigured || !hasRoute) return;
     const container = containerRef.current;
+    const start = firstPoint.current!;
     let cancelled = false;
     let map: maplibregl.Map | null = null;
-    let stopMarkers: maplibregl.Marker[] = [];
 
     loadMapEngine()
       .then(({ lib, style }) => {
@@ -75,29 +134,47 @@ const GroupMap = ({ route, regroup, riders }: Props) => {
         const m = new lib.Map({
           container,
           style,
-          center: [route[0].lng, route[0].lat],
+          center: [start.lng, start.lat],
           zoom: 9,
           cooperativeGestures: true,
         });
         map = m;
         m.addControl(new lib.NavigationControl({ showCompass: false }), "bottom-right");
-        stopMarkers = regroup.map((s) =>
-          new lib.Marker({ color: EARTH.clay, scale: 0.8 })
-            .setLngLat([s.lng, s.lat])
-            .setPopup(new lib.Popup({ offset: 20 }).setText(`Regroup: ${s.name}`))
-            .addTo(m),
-        );
+        if (withLocate) {
+          // Added after the zoom buttons, so it sits just above them.
+          const locate = locateControl(() => {
+            const me = myRef.current;
+            if (me) m.easeTo({ center: [me.lng, me.lat], zoom: Math.max(m.getZoom(), 14) });
+          });
+          locate.button.disabled = !myRef.current;
+          locateRef.current = locate.button;
+          m.addControl(locate.control, "bottom-right");
+        }
         m.on("load", () => {
-          m.addSource("live-route", {
-            type: "geojson",
-            data: { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: route.map((p) => [p.lng, p.lat]) } },
+          // The old line first, so the current one draws over it.
+          m.addSource("live-route-old", { type: "geojson", data: lineData([]) });
+          m.addLayer({
+            id: "live-route-old",
+            type: "line",
+            source: "live-route-old",
+            layout: { "line-join": "round", "line-cap": "butt" },
+            paint: { "line-color": EARTH.slate, "line-width": 3, "line-opacity": 0.55, "line-dasharray": [2, 2] },
+          });
+          // Drawn like the planner's route: amber on a dark clay casing.
+          m.addSource("live-route", { type: "geojson", data: lineData([]) });
+          m.addLayer({
+            id: "live-route-casing",
+            type: "line",
+            source: "live-route",
+            layout: { "line-join": "round", "line-cap": "round" },
+            paint: { "line-color": MAP_COLORS.routeCasing, "line-width": 7, "line-opacity": 0.7 },
           });
           m.addLayer({
             id: "live-route",
             type: "line",
             source: "live-route",
             layout: { "line-join": "round", "line-cap": "round" },
-            paint: { "line-color": EARTH.river, "line-width": 4, "line-opacity": 0.8 },
+            paint: { "line-color": MAP_COLORS.route, "line-width": 4.5, "line-opacity": 0.95 },
           });
           setReady(true);
         });
@@ -111,13 +188,63 @@ const GroupMap = ({ route, regroup, riders }: Props) => {
 
     return () => {
       cancelled = true;
-      stopMarkers.forEach((m) => m.remove());
       map?.remove();
       mapRef.current = null;
+      locateRef.current = null;
       fittedFor.current = 0;
       setReady(false);
     };
-  }, [route, regroup]);
+  }, [hasRoute, withLocate]);
+
+  // "My location" works once the phone has a fix.
+  const hasFix = Boolean(myPosition);
+  useEffect(() => {
+    if (locateRef.current) locateRef.current.disabled = !hasFix;
+  }, [hasFix, ready]);
+
+  // The destination pin: the end of the group's line (it moves if the lead changes the route).
+  const end = route[route.length - 1];
+  const endKey = end ? `${end.lat},${end.lng}` : "";
+  useEffect(() => {
+    const map = mapRef.current;
+    const lib = libRef.current;
+    if (!map || !lib || !ready || !endKey) return;
+    const [lat, lng] = endKey.split(",").map(Number);
+    const label = destinationName ? `Destination: ${destinationName}` : "Destination";
+    const marker = new lib.Marker({ color: MAP_COLORS.end })
+      .setLngLat([lng, lat])
+      .setPopup(new lib.Popup({ offset: 25 }).setText(label))
+      .addTo(map);
+    marker.getElement().setAttribute("aria-label", label);
+    return () => {
+      marker.remove();
+    };
+  }, [endKey, destinationName, ready]);
+
+  // The group's line and the one it replaced. Keyed by content: a refetch with the same route draws nothing.
+  const routeKey = JSON.stringify(route);
+  const oldKey = JSON.stringify(previousRoute);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    (map.getSource("live-route") as maplibregl.GeoJSONSource | undefined)?.setData(lineData(JSON.parse(routeKey)));
+    (map.getSource("live-route-old") as maplibregl.GeoJSONSource | undefined)?.setData(lineData(JSON.parse(oldKey)));
+  }, [routeKey, oldKey, ready]);
+
+  // Regroup points.
+  const regroupKey = JSON.stringify(regroup);
+  useEffect(() => {
+    const map = mapRef.current;
+    const lib = libRef.current;
+    if (!map || !lib || !ready) return;
+    const markers = (JSON.parse(regroupKey) as LiveStop[]).map((s) =>
+      new lib.Marker({ color: EARTH.clay, scale: 0.8 })
+        .setLngLat([s.lng, s.lat])
+        .setPopup(new lib.Popup({ offset: 20 }).setText(`Regroup: ${s.name}`))
+        .addTo(map),
+    );
+    return () => markers.forEach((m) => m.remove());
+  }, [regroupKey, ready]);
 
   // Rider markers, redrawn as positions change.
   useEffect(() => {

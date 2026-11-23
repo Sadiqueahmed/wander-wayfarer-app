@@ -50,6 +50,7 @@ import Alert from "./routeIntel/Alert";
 import FuelCashRadar from "./routeIntel/FuelCashRadar";
 import ScenicStops from "./routeIntel/ScenicStops";
 import { FAINT, INK, MUTED, SERIOUS, WARNING, fmtDate, fmtDur, fmtM } from "./routeIntel/theme";
+import { tripTitle } from "@/lib/planner/tripTitle";
 
 const VEHICLE_ICONS: Record<VehicleKind, React.ElementType> = {
   car: Car,
@@ -70,14 +71,16 @@ interface Props {
   onAddHalt: (halt: { key: string; name: string; address: string; lat: number; lng: number }) => void;
   /** States on the route that need permits (ILP / PAP). */
   permitStates?: string[];
+  /** Stops marked as overnight (shared with the Days tab). */
+  overnightIds: ReadonlySet<string>;
+  onToggleOvernight: (id: string) => void;
 }
 
-const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripData, onAddHalt, permitStates = [] }: Props) => {
+const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripData, onAddHalt, permitStates = [], overnightIds, onToggleOvernight }: Props) => {
   const navigate = useNavigate();
   const { stays } = useStays();
   const events = useNortheastEvents();
   const [savingOffline, setSavingOffline] = useState(false);
-  const [overnightIds, setOvernightIds] = useState<Set<string>>(new Set());
   const { hasRoute, profile, isLoading, error, result } = useRouteIntel({
     routeData,
     durationMin,
@@ -103,18 +106,12 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
     [profile, routeData.coordinates, scarcityGaps, stops.map((w) => `${w.name}@${w.lat},${w.lng}`).join("|")],
   );
 
-  const toggleOvernight = (id: string) =>
-    setOvernightIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+  const toggleOvernight = onToggleOvernight;
 
   const exportGpx = () => {
     if (!routeData.coordinates || routeData.coordinates.length < 2) return;
-    const gpx = buildGpx({ name: tripData.title, stops: waypoints, track: routeData.coordinates });
-    downloadGpx(gpx, gpxFilename(tripData.title));
+    const gpx = buildGpx({ name: tripTitle(tripData.title, waypoints), stops: waypoints, track: routeData.coordinates });
+    downloadGpx(gpx, gpxFilename(tripTitle(tripData.title, waypoints)));
     toast.success("GPX downloaded", { description: "Import it into Garmin, Beeline or any GPS app." });
   };
 
@@ -177,8 +174,8 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
       const stops = packStops(waypoints, isNightHalt, overnightIds);
       const slug = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
       const pack = buildOfflinePack({
-        id: [slug(tripData.title) || "trip", slug(stops[0]?.name ?? ""), slug(stops[stops.length - 1]?.name ?? "")].join("--"),
-        title: tripData.title,
+        id: [slug(tripTitle(tripData.title, waypoints)) || "trip", slug(stops[0]?.name ?? ""), slug(stops[stops.length - 1]?.name ?? "")].join("--"),
+        title: tripTitle(tripData.title, waypoints),
         vehicle: vehicleLabel,
         routeData,
         durationMin: durationMin ?? routeData.duration ?? 0,
@@ -200,7 +197,7 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
         alerts,
         permits: permitStates,
         contacts,
-        gpx: buildGpx({ name: tripData.title, stops: waypoints, track: line }),
+        gpx: buildGpx({ name: tripTitle(tripData.title, waypoints), stops: waypoints, track: line }),
       });
       await savePack(pack);
       await requestPersistence();

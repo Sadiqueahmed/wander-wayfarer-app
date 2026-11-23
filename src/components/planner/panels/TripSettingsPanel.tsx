@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Settings, Fuel, Save, Loader2, Zap } from "lucide-react";
 import type { TripData } from "@/hooks/useTripPlanner";
+import NumberField from './NumberField';
 
 interface TripSettingsPanelProps {
   user: any;
@@ -14,6 +15,8 @@ interface TripSettingsPanelProps {
   routeDistance: number | undefined;
   saving: boolean;
   waypointCount: number;
+  /** "Guwahati to Tawang": used when the title is left empty. */
+  routeTitle: string;
   onSave: () => void;
 }
 
@@ -25,6 +28,7 @@ export default function TripSettingsPanel({
   routeDistance,
   saving,
   waypointCount,
+  routeTitle,
   onSave,
 }: TripSettingsPanelProps) {
   return (
@@ -47,7 +51,7 @@ export default function TripSettingsPanel({
           <Input
             value={tripData.title}
             onChange={(e) => setTripData(prev => ({ ...prev, title: e.target.value }))}
-            placeholder="My Amazing Trip"
+            placeholder={routeTitle || "e.g. Guwahati to Tawang"}
             className="rounded-xl bg-muted/30 border-border/40 focus:border-primary/40 focus:ring-primary/20"
           />
         </div>
@@ -88,11 +92,12 @@ export default function TripSettingsPanel({
         {/* Budget */}
         <div className="space-y-1.5">
           <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Budget (₹)</label>
-          <Input
-            type="number"
+          <NumberField
             value={tripData.budget}
-            onChange={(e) => setTripData(prev => ({ ...prev, budget: Number(e.target.value) }))}
+            onChange={(budget) => setTripData(prev => ({ ...prev, budget }))}
+            min={0}
             placeholder="50000"
+            aria-label="Budget in rupees"
             className="rounded-xl bg-muted/30 border-border/40"
           />
         </div>
@@ -101,12 +106,12 @@ export default function TripSettingsPanel({
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Travelers</label>
-            <Input
-              type="number"
-              min="1"
+            <NumberField
               value={tripData.travelers}
-              onChange={(e) => setTripData(prev => ({ ...prev, travelers: Number(e.target.value) }))}
+              onChange={(travelers) => setTripData(prev => ({ ...prev, travelers }))}
+              min={1}
               placeholder="2"
+              aria-label="Travelers"
               className="rounded-xl bg-muted/30 border-border/40"
             />
           </div>
@@ -151,10 +156,12 @@ export default function TripSettingsPanel({
             </div>
             <div className="space-y-1.5">
               <label className="text-xs text-muted-foreground">Price/L (₹)</label>
-              <Input
-                type="number"
+              <NumberField
                 value={tripData.fuelPrice}
-                onChange={(e) => setTripData(prev => ({ ...prev, fuelPrice: Number(e.target.value) }))}
+                onChange={(fuelPrice) => setTripData(prev => ({ ...prev, fuelPrice }))}
+                min={0}
+                decimals
+                aria-label="Fuel price per litre"
                 className="rounded-xl bg-muted/30 border-border/40 text-sm"
               />
             </div>
@@ -162,10 +169,12 @@ export default function TripSettingsPanel({
 
           <div className="space-y-1.5">
             <label className="text-xs text-muted-foreground">Mileage (km/L)</label>
-            <Input
-              type="number"
+            <NumberField
               value={tripData.mileage}
-              onChange={(e) => setTripData(prev => ({ ...prev, mileage: Number(e.target.value) }))}
+              onChange={(mileage) => setTripData(prev => ({ ...prev, mileage }))}
+              min={1}
+              decimals
+              aria-label="Mileage in km per litre"
               className="rounded-xl bg-muted/30 border-border/40 text-sm"
             />
           </div>

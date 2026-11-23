@@ -8,6 +8,7 @@ import WeatherWidget from "@/components/planner/WeatherWidget";
 import { TripManagementPanel, TripOverviewPanel, TripSettingsPanel } from "@/components/planner/panels";
 import TripActions from "./TripActions";
 import { placedStops, type Planner } from "./types";
+import { routeTitle, tripTitle } from "@/lib/planner/tripTitle";
 
 interface Props {
   tp: Planner;
@@ -53,6 +54,7 @@ const TripToolsSheet = ({ tp, open, onOpenChange, showActions = false }: Props) 
           routeDistance={tp.routeData.distance}
           saving={tp.saving}
           waypointCount={stops.length}
+          routeTitle={routeTitle(tp.waypoints)}
           onSave={() => tp.saveTrip(false)}
         />
 
@@ -79,7 +81,7 @@ const TripToolsSheet = ({ tp, open, onOpenChange, showActions = false }: Props) 
             <p className="text-xs text-muted-foreground">Itinerary and emergency contacts as a PDF, for when there's no signal.</p>
           </div>
           <SurvivalPDF
-            tripTitle={tp.tripData.title}
+            tripTitle={tripTitle(tp.tripData.title, tp.waypoints)}
             waypoints={tp.waypoints}
             tripData={{
               startDate: tp.tripData.startDate,

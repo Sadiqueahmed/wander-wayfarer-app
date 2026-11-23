@@ -110,8 +110,6 @@ const Stays = () => {
     () => (desktop && visibleIds ? filtered.filter((s) => visibleIds.has(s.id)) : filtered),
     [desktop, visibleIds, filtered],
   );
-  const unmapped = filtered.filter((s) => s.latitude == null || s.longitude == null).length;
-  const mappedOutOfView = desktop && visibleIds ? filtered.length - unmapped - listed.length : 0;
   // Stays with no pin can't be "in view", so on desktop they're listed after the ones that are.
   const listedWithUnmapped = useMemo(
     () => (desktop && visibleIds ? [...listed, ...filtered.filter((s) => s.latitude == null || s.longitude == null)] : listed),
@@ -397,8 +395,6 @@ const Stays = () => {
                   ? "Loading stays…"
                   : `${filtered.length} ${filtered.length === 1 ? "stay" : "stays"}`}
                 {grouped && stateCount > 1 && ` in ${stateCount} states`}
-                {!grouped && mappedOutOfView > 0 && ` · ${mappedOutOfView} outside the map view`}
-                {unmapped > 0 && ` · ${unmapped} not on the map yet`}
                 {!filtersOn && !grouped && (
                   <button type="button" onClick={() => setMapMoved(false)} className="ml-2 font-semibold text-primary hover:underline">
                     Show by state
@@ -415,11 +411,6 @@ const Stays = () => {
                   <MapPanel heightClassName="h-[70vh] lg:h-[calc(100vh-7.5rem)]">
                     <StaysMap stays={filtered} onVisibleChange={setVisibleIds} onUserMove={() => setMapMoved(true)} onOpen={openStay} />
                   </MapPanel>
-                )}
-                {unmapped > 0 && (
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    {unmapped} {unmapped === 1 ? "stay doesn't" : "stays don't"} have a map location yet. {desktop && !grouped ? "They're at the end of the list." : "They're in the list."}
-                  </p>
                 )}
               </div>
             </aside>

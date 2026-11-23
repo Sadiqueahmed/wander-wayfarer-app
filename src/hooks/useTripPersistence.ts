@@ -7,6 +7,7 @@ import type { TripState } from '@/hooks/useTripState';
 import { DEFAULT_TRIP_DATA } from '@/types';
 import type { Trip } from '@/types';
 import { track } from "@/lib/telemetry/analytics";
+import { tripTitle } from '@/lib/planner/tripTitle';
 
 /* ------------------------------------------------------------------ */
 /*  Trip persistence: save / load / delete / export +                 */
@@ -30,7 +31,7 @@ export function useTripPersistence(state: TripState) {
   /* ---- validation ----------------------------------------------- */
   const validateTripData = useCallback(() => {
     const errors: string[] = [];
-    if (!state.tripData.title.trim()) errors.push('Trip title is required');
+    if (!tripTitle(state.tripData.title, state.waypoints)) errors.push('Trip title is required');
     if (state.waypoints.length < 2)
       errors.push('Please add at least start and end locations');
     if (state.tripData.startDate && state.tripData.endDate) {
@@ -128,7 +129,7 @@ export function useTripPersistence(state: TripState) {
     const keyAtSave = contentKeyRef.current;
     try {
       const tripToSave = {
-        title: state.tripData.title.trim(),
+        title: tripTitle(state.tripData.title, state.waypoints),
         description: state.tripData.description?.trim() || '',
         start_location:
           state.waypoints.find(w => w.type === 'start')?.name ||
@@ -183,7 +184,7 @@ export function useTripPersistence(state: TripState) {
       const { setCurrentItinerary } = useItineraryStore.getState();
       setCurrentItinerary({
         id: savedTrip.id,
-        title: state.tripData.title,
+        title: tripTitle(state.tripData.title, state.waypoints),
         waypoints: state.waypoints
           .filter(wp => wp.lat !== 0 && wp.lng !== 0)
           .map((wp, index) => ({

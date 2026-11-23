@@ -282,7 +282,7 @@ const Messages = () => {
               <>
                 {/* Chat Header */}
                 <div
-                  className="flex items-center gap-3 px-4 py-3"
+                  className="flex min-w-0 items-center gap-2 px-3 py-2.5 sm:gap-3 sm:px-4"
                   style={{
                     borderBottom: "1px solid hsl(var(--muted))",
                     background: "hsl(var(--card))",
@@ -291,7 +291,8 @@ const Messages = () => {
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="md:hidden h-8 w-8 p-0"
+                    className="md:hidden h-9 w-9 flex-shrink-0 p-0"
+                    aria-label="Back to conversations"
                     onClick={() => {
                       setActiveConvoId(null);
                       setSearchParams({}, { replace: true });
@@ -301,10 +302,10 @@ const Messages = () => {
                   </Button>
                   {activeConvo && (
                     <button
-                      className="flex items-center gap-2 hover:opacity-80 transition-opacity"
+                      className="flex min-w-0 flex-1 items-center gap-2.5 text-left hover:opacity-80 transition-opacity"
                       onClick={() => navigate(`/user/${activeConvo.other_user?.user_id}`)}
                     >
-                      <Avatar className="h-8 w-8">
+                      <Avatar className="h-9 w-9 flex-shrink-0">
                         <AvatarImage src={activeConvo.other_user?.avatar_url || undefined} />
                         <AvatarFallback
                           className="text-xs font-semibold"
@@ -313,15 +314,18 @@ const Messages = () => {
                           {(activeConvo.other_user?.full_name || "U")[0].toUpperCase()}
                         </AvatarFallback>
                       </Avatar>
-                      <div className="text-left">
+                      <div className="min-w-0 flex-1">
                         <p
-                          className="text-sm font-semibold flex items-center gap-1"
+                          className="flex min-w-0 items-center gap-1 text-sm font-semibold leading-tight"
                           style={{ color: "hsl(var(--foreground))" }}
                         >
-                          {activeConvo.other_user?.full_name || "Traveller"}
+                          <span className="truncate">{activeConvo.other_user?.full_name || "Traveller"}</span>
                           {activeConvo.other_user?.is_verified && (
-                            <CheckCircle2 className="h-3 w-3" style={{ color: "hsl(var(--safe))" }} />
+                            <CheckCircle2 className="h-3.5 w-3.5 flex-shrink-0" style={{ color: "hsl(var(--safe))" }} aria-label="Verified" />
                           )}
+                        </p>
+                        <p className="truncate text-xs leading-tight" style={{ color: "hsl(var(--muted-foreground))" }}>
+                          View profile
                         </p>
                       </div>
                     </button>
@@ -332,7 +336,7 @@ const Messages = () => {
                       targetId={otherId}
                       ownerId={otherId}
                       ownerName={otherName}
-                      className="ml-auto"
+                      className="ml-auto flex-shrink-0"
                       label={`More options for ${otherName}`}
                     />
                   )}
@@ -344,22 +348,21 @@ const Messages = () => {
                     {messages.map((msg) => {
                       const isMine = msg.sender_id === userId;
                       return (
-                        <div key={msg.id} className={`group flex items-center gap-1 ${isMine ? "justify-end" : "justify-start"}`}>
+                        <div key={msg.id} className={`group flex items-end gap-1 ${isMine ? "justify-end" : "justify-start"}`}>
                           <div
-                            className="max-w-[75%] px-3.5 py-2 text-sm"
+                            className="max-w-[80%] px-3.5 py-2 text-sm sm:max-w-[70%]"
                             style={{
                               borderRadius: isMine ? "1rem 1rem 0.25rem 1rem" : "1rem 1rem 1rem 0.25rem",
-                              background: isMine
-                                ? "linear-gradient(135deg, hsl(30, 50%, 18%), hsl(25, 55%, 14%))"
-                                : "hsl(35, 20%, 95%)",
-                              color: isMine ? "hsl(var(--paper))" : "hsl(var(--foreground))",
+                              background: isMine ? "hsl(var(--primary))" : "hsl(var(--muted))",
+                              color: isMine ? "hsl(var(--primary-foreground))" : "hsl(var(--foreground))",
+                              border: isMine ? "1px solid transparent" : "1px solid hsl(var(--border))",
                             }}
                           >
                             <p className="whitespace-pre-wrap break-words">{msg.content}</p>
                             <p
-                              className="text-[11px] mt-1"
+                              className={`mt-1 text-[11px] tabular-nums ${isMine ? "text-right" : "text-left"}`}
                               style={{
-                                color: isMine ? "hsl(var(--paper) / 0.6)" : "hsl(var(--muted-foreground))",
+                                color: isMine ? "hsl(var(--primary-foreground) / 0.8)" : "hsl(var(--muted-foreground))",
                               }}
                             >
                               {new Date(msg.created_at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}
@@ -411,9 +414,11 @@ const Messages = () => {
                       placeholder="Type a message..."
                       value={messageInput}
                       onChange={(e) => setMessageInput(e.target.value.slice(0, 2000))}
-                      className="flex-1 h-10 px-4 rounded-xl border-0 text-sm"
+                      aria-label="Message"
+                      className="min-w-0 flex-1 h-11 px-4 rounded-xl text-base desk:text-sm"
                       style={{
-                        background: "hsl(var(--card))",
+                        border: "1px solid hsl(var(--border))",
+                        background: "hsl(var(--background))",
                         color: "hsl(var(--foreground))",
                       }}
                       autoFocus
@@ -421,10 +426,11 @@ const Messages = () => {
                     <Button
                       type="submit"
                       size="sm"
-                      className="gap-1.5 px-4 h-10 rounded-xl border-0 font-semibold"
+                      className="h-11 w-11 flex-shrink-0 rounded-xl border-0 p-0"
+                      aria-label="Send"
                       style={{
-                        background: "linear-gradient(135deg, hsl(var(--espresso)), hsl(var(--espresso)))",
-                        color: "hsl(var(--paper))",
+                        background: "hsl(var(--primary))",
+                        color: "hsl(var(--primary-foreground))",
                       }}
                       disabled={!messageInput.trim() || sendMessage.isPending}
                     >
