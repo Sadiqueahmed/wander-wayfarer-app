@@ -1479,6 +1479,13 @@ The website is for planning, discovery, stays and community; the app is the ridi
   - **From the refinements review (2026-11-23):** replace generic sparkle icons (about 12 files use `Sparkles`) with road and navigation icons; one consistent soft corner radius and soft shadows as design tokens in `src/index.css`; a clearer notifications dropdown (grouped, easier to read); a glove-friendly, high-contrast Ride screen (the owner's "Biker mode" idea: big targets, fuel and weather warnings from data we already have); the About page in the Ridgeloom look, with a founder story the owner writes.
 - [ ] **→ M3 Play Store**
 
+## After M3: Android Auto (bikes and cars)
+> The owner's call, 2026-11-23. Aftermarket handlebar Android Auto screens are common among Indian touring riders now, and many cars have it. It's the first big new feature after M3, without waiting for the Phase 9 numbers, and it comes after the beta fixes and P11.8. Ask beta riders whether they use Android Auto; if many do, it moves up. The owner's full plan is outside the repo (`~/Downloads/files/2026-11-22-ridgeloom-android-auto.md`); copy it into `docs/car/` when this starts.
+- [ ] **AA.1 Ride Together as a conversation on the dash** (Android Auto messaging: notifications in `MessagingStyle` with reply and mark-as-read; no car-screen module). Each ride is a group conversation. Gap, route-change, regroup and incoming-SOS alerts show up and are read aloud; riders reply to the group by voice. Needs a small **ride group chat**, so it's a real conversation (also useful on the phone). A native notification plugin in the Capacitor app. About 1.5–2 weeks.
+- [ ] **AA.2 Trip and help on the dash** (the POI category, `PlaceListMapTemplate`): the trip's stops, Nearby help (fuel, mechanic, hospital), a "stop in 2 km" alert, Navigate → Google Maps. A native `:car` module, following the owner's plan. About 3–4 weeks plus Google's car review.
+- **Not allowed by Google:** a friends map next to Google Maps, a custom SOS button on the car screen, a convoy list as its own screen. Sending SOS stays on the phone; receiving one works through AA.1.
+- CarPlay needs an iOS app first.
+
 ## Phase 12 — Later
 - [ ] i18n: Hindi, Assamese, Bengali.
 - [ ] Real bookings with payments.
@@ -1492,8 +1499,7 @@ The website is for planning, discovery, stays and community; the app is the ridi
   - [ ] Women riders' circles: group safety features.
   - [ ] Turn-by-turn rerouting for every rider inside Ridgeloom (refinements review, 2026-11-23; the leader's route sync moved to R2.0). **Navigation still hands off to Google Maps** (decided 2026-11-09): a routing engine costs money per request, drains the battery, and Google Maps already does it for free. Ride Together already shares positions and gap alerts.
   - [ ] Chat: reply/quote, edit with "(edited)", and read receipts (these need schema changes). Only if riders actually use messages.
-  - [ ] Android Auto / CarPlay companion (the owner's idea, reviewed 2026-11-23). Possible: a native `:car` module next to the Capacitor app, about 3–5 weeks of Kotlin plus Google's car review. Google only allows the **POI version**: trip stops, nearby fuel/mechanic/hospital, "stop in 2 km" alerts, and Navigate → Google Maps. The convoy list, SOS and Regroup rows in the owner's mockup would very likely be rejected (riders aren't points of interest). Audience: car road-trippers; motorcycles almost never have Android Auto. **When:** after M3 and the Phase 9 success numbers. The owner's full plan is outside the repo (`~/Downloads/files/2026-11-22-ridgeloom-android-auto.md`); copy it into `docs/car/` when it's picked up. CarPlay needs an iOS app first.
-  - [ ] Spoken ride alerts through the helmet intercom (Sena/Cardo) or the car's Bluetooth: "Rahul is 2.5 km behind", "The lead changed the route", "Regroup at Dawki Cafe in 5 km", "SOS from Aisha". This is the rider-friendly version of the Android Auto idea: it works on every bike and car, needs no car review, and reuses the Ride Together alerts (`pushAlerts`) with Android text-to-speech. These are spoken alerts, not voice navigation. Only if beta riders say they miss alerts while riding.
+  - [ ] Spoken ride alerts through the helmet intercom (Sena/Cardo) or the car's Bluetooth: "Rahul is 2.5 km behind", "The lead changed the route", "Regroup at Dawki Cafe in 5 km", "SOS from Aisha". A separate idea from Android Auto (the owner's call): it reaches riders without a dash screen, needs no car review, and reuses the Ride Together alerts (`pushAlerts`) with Android text-to-speech. These are spoken alerts, not voice navigation. Only if beta riders say they miss alerts while riding.
 
 ---
 

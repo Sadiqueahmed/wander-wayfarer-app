@@ -29,6 +29,7 @@ How we run the closed beta: who we invite, how they get in, what we ask them to 
 - [ ] **Start the Play closed test now**, even with a few testers. The 12-tester, 14-day clock starts only when they join.
 - [ ] **The real domain** (ridgeloom.in) before links spread in WhatsApp groups. Check that convoy and festival links show a photo, title and dates in the WhatsApp preview.
 - [ ] **Be the first user:** your own club, your rides, your riding friends. An empty community page loses people.
+- **Ask every beta rider:** "Do you use an Android Auto screen on your bike or car?" The answer sets when the Android Auto work starts (TASKLIST, after M3).
 - **Three numbers to watch** (Umami and `/admin`): riders who sign up, Ride Together sessions started, and riders back after 7 days. Sign-ups with no rides means the companion idea needs work.
 
 ## 2. Two doors in
