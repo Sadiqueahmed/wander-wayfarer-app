@@ -107,8 +107,10 @@ export const ForYouRow = ({ fallback = null, tone }: { fallback?: ReactNode; ton
   );
 };
 
-const roundBtn =
-  "flex h-9 w-9 items-center justify-center rounded-full bg-paper/90 text-espresso shadow-sm transition-colors hover:bg-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+/** Bookmark and ×: a matched pair of small dark-glass buttons, quiet on the photo. */
+const glassBtn =
+  "h-9 w-9 desk:h-8 desk:w-8 bg-espresso/45 text-white shadow-none backdrop-blur-sm hover:bg-espresso/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80";
+const roundBtn = cn("flex items-center justify-center rounded-full transition-colors", glassBtn);
 
 const SuggestionCard = ({
   s,
@@ -150,8 +152,8 @@ const SuggestionCard = ({
 
       <div className="absolute inset-x-0 top-0 z-[2] flex items-start justify-between gap-2 p-2.5">
         <div className="min-w-0 pt-1">{image?.credit && <PhotoCredit photo={image.credit} light className="max-w-[9rem] drop-shadow" />}</div>
-        <div className="flex shrink-0 gap-1.5">
-          <SaveButton kind="place" id={p.id} name={p.name} className="h-9 w-9 desk:h-9 desk:w-9" />
+        <div className="flex shrink-0 gap-1">
+          <SaveButton kind="place" id={p.id} name={p.name} className={glassBtn} />
           <button
             type="button"
             onClick={onDismiss}
