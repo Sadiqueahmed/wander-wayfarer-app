@@ -1,5 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { aiFetch, getAIKey, AI_KEY_MISSING_MESSAGE } from '../_shared/ai.ts';
+import { aiFetch, aiErrorMessage, getAIKey, AI_KEY_MISSING_MESSAGE } from '../_shared/ai.ts';
 
 import { guarded } from "../_shared/guard.ts";
 const corsHeaders = {
@@ -150,13 +150,7 @@ ${buildContext(tripContext)}`;
     if (!aiResponse.ok || !aiResponse.body) {
       const errorText = await aiResponse.text().catch(() => '');
       console.error('AI API error:', aiResponse.status, errorText);
-      const message =
-        aiResponse.status === 429
-          ? 'Too many requests right now. Please wait a moment and try again.'
-          : aiResponse.status === 402
-          ? 'AI quota exhausted. Please try again later.'
-          : `AI request failed (${aiResponse.status}).`;
-      return new Response(JSON.stringify({ error: message }), {
+      return new Response(JSON.stringify({ error: aiErrorMessage(aiResponse.status) }), {
         status: aiResponse.status,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });

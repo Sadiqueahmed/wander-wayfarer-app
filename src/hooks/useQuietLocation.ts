@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { locateForSos } from "@/lib/sos";
-import { locationAllowed } from "@/lib/native/geo";
+import { getPosition, locationAllowed } from "@/lib/native/geo";
 
 export type Here = { lat: number; lng: number } | null;
 
@@ -13,7 +12,8 @@ export function useQuietLocation(): [Here, () => void, boolean] {
   const [failed, setFailed] = useState(false);
   const locate = useCallback(() => {
     setFailed(false);
-    locateForSos()
+    // Distances only need a quick reading; an SOS waits for a GPS fix (locateForSos).
+    getPosition({ enableHighAccuracy: true, timeout: 15_000, maximumAge: 60_000 })
       .then(({ lat, lng }) => setHere({ lat, lng }))
       .catch(() => {
         setHere(null);

@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { isoDay, type TravelWindow, type WindowDraft } from "@/lib/community/match";
+import { refreshFriendViews } from "@/lib/community/friendQueries";
 
 export const matchKeys = {
   all: ["explorer-match"] as const,
@@ -141,7 +142,7 @@ export function useSayHi() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: matchKeys.all });
-      qc.invalidateQueries({ queryKey: ["friendship-status"] });
+      refreshFriendViews(qc);
     },
   });
 }

@@ -6,6 +6,8 @@ import { useToast } from "@/hooks/use-toast";
 import { recordRealtime } from "@/lib/observability";
 import { flushQueue, pendingCount } from "@/lib/offlineQueue";
 import { onNetworkChange } from "@/lib/native/network";
+import { refreshFriendViews } from "@/lib/community/friendQueries";
+import { createCatchUpTracker } from "@/lib/realtimeCatchUp";
 
 /**
  * Global realtime fan-out. Mount once at the app root.
@@ -118,7 +120,7 @@ export default function RealtimeProvider() {
       }
     };
 
-    let wasLive = false;
+    const liveness = createCatchUpTracker();
     let lastReconnectToast = 0;
     const channel = supabase
       .channel("tw-global-realtime")
@@ -167,9 +169,7 @@ export default function RealtimeProvider() {
 
       // ── Social graph ───────────────────────────────────────────────────
       .on("postgres_changes", { event: "*", schema: "public", table: "friend_requests" },
-        () => invalidate(
-          "friend-requests-incoming", "friends", "friendship-status", "mutual-friends",
-        ))
+        () => refreshFriendViews(queryClient))
       .on("postgres_changes", { event: "*", schema: "public", table: "community_members" },
         () => invalidate("clubs", "club", "community-posts"))
       // A new message moves last_message_at (database trigger), so refetch the
@@ -229,14 +229,16 @@ export default function RealtimeProvider() {
       .subscribe((status) => {
         setConnected(status === "SUBSCRIBED");
         recordRealtime("tw-global-realtime", status);
-        if (status === "SUBSCRIBED") wasLive = true;
+        // Back after a drop: refetch what's on screen, or a friend request
+        // or accept made meanwhile stayed invisible until a reload.
+        if (liveness.onStatus(status)) queryClient.invalidateQueries({ type: "active" });
         if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
           console.warn("[realtime] channel status:", status);
           // The client retries by itself. Only tell people when live updates that
           // were working drop, and not more than once a minute: on every first
           // load this popped up over the header (P5.8).
           const now = Date.now();
-          if (wasLive && now - lastReconnectToast > 60_000) {
+          if (liveness.wasLive && now - lastReconnectToast > 60_000) {
             lastReconnectToast = now;
             toast({ title: "Reconnecting…", description: "Restoring live updates" });
           }
