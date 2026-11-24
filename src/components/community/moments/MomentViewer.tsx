@@ -1,13 +1,19 @@
 /**
  * The full-screen moment player (moved out of StoriesRing so any ringed face
- * can open it). Tap left/right to step, 5 s per moment, paused while the
- * Report / Block menu is open.
+ * can open it). Tap left/right to step. A photo shows for 5 s, a video plays
+ * to its end (up to 30 s). Built to feel instant on hill-road signal:
+ *  - the clock starts only once the photo or video is ready, so a slow load
+ *    never skips a moment you didn't see;
+ *  - the progress bar is a CSS animation (no re-render 20 times a second);
+ *  - the next moment's photo loads while you watch this one.
+ * Paused while the Report / Block menu is open.
  */
-import { useCallback, useEffect, useRef, useState } from "react";
-import { X } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Loader2, X } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import ModerationMenu from "@/components/moderation/ModerationMenu";
 import { getDefaultAvatar } from "@/utils/defaultAvatar";
+import { momentDurationMs } from "@/lib/community/moments";
 import type { Story } from "@/hooks/useStories";
 
 export const MomentViewer = ({
@@ -22,43 +28,49 @@ export const MomentViewer = ({
   onClose: () => void;
 }) => {
   const story = stories[index];
-  const [progress, setProgress] = useState(0);
   // Paused while the Report / Block menu or its dialogs are open.
   const [paused, setPaused] = useState(false);
   const onMenuActive = useCallback((active: boolean) => setPaused(active), []);
-  const elapsedRef = useRef(0);
+  // Keyed by moment id, so a new moment starts "not ready" with no reset step
+  // (a cached photo can finish loading before an effect would run).
+  const [readyId, setReadyId] = useState<string | null>(null);
+  const [videoLength, setVideoLength] = useState<{ id: string; seconds: number } | null>(null);
+  const ready = readyId === story.id;
+  const markReady = () => setReadyId(story.id);
+  const duration = momentDurationMs(story.media_type, videoLength?.id === story.id ? videoLength.seconds : null);
 
+  // Load the next photo now, so the tap to it is instant.
   useEffect(() => {
-    elapsedRef.current = 0;
-    setProgress(0);
-  }, [index]);
+    const next = stories[index + 1];
+    if (next && next.media_type !== "video") {
+      const img = new Image();
+      img.decoding = "async";
+      img.src = next.media_url;
+    }
+  }, [stories, index]);
 
-  useEffect(() => {
-    if (paused) return;
-    const duration = 5000;
-    const start = Date.now() - elapsedRef.current;
-    const interval = setInterval(() => {
-      const elapsed = Date.now() - start;
-      elapsedRef.current = elapsed;
-      setProgress(Math.min(100, (elapsed / duration) * 100));
-      if (elapsed >= duration) {
-        clearInterval(interval);
-        onAdvance(index + 1);
-      }
-    }, 50);
-    return () => clearInterval(interval);
-  }, [index, paused]);
+  const running = ready && !paused;
 
   return (
     <div className="relative aspect-[9/16] bg-espresso flex items-center justify-center">
       {/* Progress bars */}
       <div className="absolute top-2 left-2 right-2 z-20 flex gap-1">
-        {stories.map((_, i) => (
-          <div key={i} className="flex-1 h-0.5 bg-white/30 rounded overflow-hidden">
-            <div
-              className="h-full bg-card transition-all"
-              style={{ width: i < index ? "100%" : i === index ? `${progress}%` : "0%" }}
-            />
+        {stories.map((s, i) => (
+          <div key={s.id} className="flex-1 h-0.5 bg-white/30 rounded overflow-hidden">
+            {i < index && <div className="h-full bg-card" />}
+            {i === index && (
+              <div
+                key={`${s.id}-${duration}`}
+                data-testid="moment-progress"
+                className="h-full origin-left bg-card"
+                style={{
+                  transform: "scaleX(0)",
+                  animation: `moment-progress ${duration}ms linear forwards`,
+                  animationPlayState: running ? "running" : "paused",
+                }}
+                onAnimationEnd={() => onAdvance(index + 1)}
+              />
+            )}
           </div>
         ))}
       </div>
@@ -86,10 +98,34 @@ export const MomentViewer = ({
         </button>
       </div>
       {/* Media */}
+      {!ready && (
+        <div className="absolute inset-0 flex items-center justify-center" aria-hidden="true">
+          <Loader2 className="h-6 w-6 animate-spin text-white/70" />
+        </div>
+      )}
       {story.media_type === "video" ? (
-        <video src={story.media_url} className="w-full h-full object-contain" autoPlay muted playsInline />
+        <video
+          key={story.id}
+          src={story.media_url}
+          className="w-full h-full object-contain"
+          autoPlay
+          muted
+          playsInline
+          preload="auto"
+          onLoadedMetadata={(e) => setVideoLength({ id: story.id, seconds: e.currentTarget.duration })}
+          onCanPlay={markReady}
+          onError={markReady}
+        />
       ) : (
-        <img src={story.media_url} alt="" className="w-full h-full object-contain" loading="lazy" decoding="async" />
+        <img
+          key={story.id}
+          src={story.media_url}
+          alt=""
+          className="w-full h-full object-contain"
+          decoding="async"
+          onLoad={markReady}
+          onError={markReady}
+        />
       )}
       {story.caption && (
         <div className="absolute bottom-4 left-2 right-2 z-20 text-white text-sm bg-espresso/40 backdrop-blur-sm rounded p-2">

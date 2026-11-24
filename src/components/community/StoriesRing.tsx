@@ -6,14 +6,14 @@
  * and profiles. When no one else has a live moment, an "Add moment" tile
  * fills the row so it doesn't look broken (R1.6).
  */
-import { useState, useEffect, useRef } from "react";
+import { useState, useRef } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Plus, Upload } from "lucide-react";
 import { useStories, type Story } from "@/hooks/useStories";
 import { getDefaultAvatar } from "@/utils/defaultAvatar";
-import { supabase } from "@/integrations/supabase/client";
+import { useMyProfile } from "@/hooks/useMyProfile";
 import MomentRing from "@/components/community/moments/MomentRing";
 import { useMoments } from "@/components/community/moments/MomentsProvider";
 
@@ -21,25 +21,12 @@ const StoriesRing = () => {
   const { storiesQuery, createStory } = useStories();
   const { ringFor } = useMoments();
   const [uploadOpen, setUploadOpen] = useState(false);
-  const [me, setMe] = useState<{ id: string; name: string; avatar: string | null } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    (async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-      const { data: p } = await supabase
-        .from("profiles")
-        .select("full_name, avatar_url")
-        .eq("user_id", user.id)
-        .maybeSingle();
-      setMe({
-        id: user.id,
-        name: p?.full_name || user.email?.split("@")[0] || "You",
-        avatar: p?.avatar_url || null,
-      });
-    })();
-  }, []);
+  // The same cached profile the top bar uses, so "You" shows at once.
+  const { user, profile } = useMyProfile();
+  const me = user
+    ? { id: user.id, name: profile?.full_name || user.email?.split("@")[0] || "You", avatar: profile?.avatar_url || null }
+    : null;
 
   const stories = storiesQuery.data || [];
 
@@ -111,23 +98,18 @@ const StoriesRing = () => {
           );
         })}
         {authors.length === 0 && me && (
-          <div className="flex min-w-0 items-start gap-3">
-            <div className="flex min-w-16 flex-shrink-0 flex-col items-center gap-1">
-              <button
-                type="button"
-                onClick={() => setUploadOpen(true)}
-                className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-dashed border-primary/50 text-primary transition-colors hover:bg-primary/10"
-              >
-                <Plus className="h-5 w-5" aria-hidden="true" />
-                <span className="sr-only">Add moment</span>
-              </button>
-              <span className="whitespace-nowrap text-center text-[11px] font-medium text-primary" aria-hidden="true">
-                Add moment
-              </span>
-            </div>
-            <p className="max-w-[14rem] pt-2 text-xs leading-snug text-muted-foreground">
-              No moments yet. Share a photo from the road. It's gone in 24 hours.
-            </p>
+          <div className="flex min-w-16 flex-shrink-0 flex-col items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setUploadOpen(true)}
+              className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-dashed border-primary/50 text-primary transition-colors hover:bg-primary/10"
+            >
+              <Plus className="h-5 w-5" aria-hidden="true" />
+              <span className="sr-only">Add moment</span>
+            </button>
+            <span className="whitespace-nowrap text-center text-[11px] font-medium text-primary" aria-hidden="true">
+              Add moment
+            </span>
           </div>
         )}
         {authors.length === 0 && !me && (
@@ -141,7 +123,7 @@ const StoriesRing = () => {
           <div className="space-y-4 py-2">
             <h3 className="font-semibold text-lg">Share a 24-hour moment</h3>
             <p className="text-sm text-muted-foreground">
-              Post a photo or video — it disappears after 24 hours.
+              Post a photo, or a video up to 30 seconds. It disappears after 24 hours.
             </p>
             <input
               ref={fileRef}
