@@ -34,7 +34,9 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     VitePWA({
-      registerType: "autoUpdate",
+      // "prompt": a new version waits until AppUpdater applies it at a safe
+      // moment (Reload, or the next page change), never mid-screen (R1.17).
+      registerType: "prompt",
       includeAssets: ["favicon.ico", "icons/apple-touch-icon.png", "robots.txt"],
       manifest: {
         name: "Ridgeloom — Northeast India Travel Planner",

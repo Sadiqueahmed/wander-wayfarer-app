@@ -1,5 +1,4 @@
 import { createRoot } from 'react-dom/client'
-import { registerSW } from 'virtual:pwa-register'
 import App from './App.tsx'
 import './index.css'
 import ErrorBoundary from './components/ErrorBoundary'
@@ -12,18 +11,8 @@ import { initAnalytics } from './lib/telemetry/analytics'
 // Lets CSS tell the Android app from the website (P11.7).
 if (isNative()) document.documentElement.classList.add('native')
 
-// Register service worker with auto-update. Not in the Android app: its files
-// ship inside the app already, and a cached copy could outlive an app update.
-if (!isNative()) {
-  registerSW({
-    onNeedRefresh() {
-      // Could show a toast here; auto-updates on next load
-    },
-    onOfflineReady() {
-      // Nothing to show yet: the app works offline from here on.
-    },
-  });
-}
+// The service worker (website only) is registered and kept up to date by
+// components/AppUpdater.tsx.
 
 // Web Vitals (CLS, FCP, INP, LCP, TTFB) — stored locally for the diagnostics panel
 initObservability();

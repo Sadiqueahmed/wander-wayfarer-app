@@ -55,7 +55,7 @@ Deno.serve(guarded({ fn: "send-notification-push", auth: "public", maxBodyBytes:
   const VAPID_PRIVATE_KEY = Deno.env.get("VAPID_PRIVATE_KEY");
   if (VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY) {
     const { data: subs } = await supabase.from("push_subscriptions").select("id, endpoint, p256dh, auth").eq("user_id", n.user_id);
-    const payload = JSON.stringify({ title: push.title, body: push.body, tag: push.tag, data: { url: push.url, type: push.type } });
+    const payload = JSON.stringify({ title: push.title, body: push.body, tag: push.tag, data: { url: push.url, type: push.type, id: n.id } });
     const vapid = { publicKey: VAPID_PUBLIC_KEY, privateKey: VAPID_PRIVATE_KEY, subject: "mailto:hello@ridgeloom.in" };
     const list = (subs ?? []) as { id: string; endpoint: string; p256dh: string; auth: string }[];
     const statuses = await Promise.all(list.map((s) => sendWebPush(s, payload, vapid)));
@@ -71,7 +71,8 @@ Deno.serve(guarded({ fn: "send-notification-push", auth: "public", maxBodyBytes:
     channel: "updates",
     tag: push.tag,
     url: push.url,
-    data: { type: push.type },
+    // The tap marks this one read (src/hooks/useNotifications.ts, `nid`).
+    data: { type: push.type, id: n.id },
   });
 
   return json({ sent: web + app, web, app });
