@@ -106,7 +106,11 @@
       - 2 unit tests and an e2e test (`ride-quick-finds.spec.ts`, phone and desktop), which checks both links point at Tawang;
       - a screenshot at phone width;
       - all 715 unit and 128 e2e tests pass.
-- **No action needed:** "Translate to English" on posts is the browser's or Android's auto-translate, not our code. The home greeting already shows the first name (`pages/Index.tsx`); it says "Ridgeloom" because the owner's profile name is set to that.
+- [x] R1.10 Feed posts: long text collapses, Translate only where it helps (the owner asked, 2026-11-24). **Done 2026-11-24.**
+    - **Long posts are cut to six lines** in the feed (`PostCard.tsx`). "Read more" shows only when the cut hides text, and opens the post in place. The single-post page shows the whole text.
+    - **Translate only on posts in another script.** It's our own link (the Gemini `translate` function), not the browser's, as this list wrongly said before. It used to sit under every post as "Translate to English or Assamese". Now it shows only when 30% or more of the letters are non-Latin (Assamese/Bengali, Devanagari…), as one "Translate" link into English (`needsTranslation` in `lib/community/postText.ts`). English and romanised posts get no link.
+    - **Checked:** 5 unit tests (`postText.test.ts`); typecheck and lint; all 747 unit tests pass.
+- **No action needed:** The home greeting already shows the first name (`pages/Index.tsx`); it says "Ridgeloom" because the owner's profile name is set to that.
 - Folded into **P11.8**: sparkle icons, softer edges, the notifications dropdown, a glove-friendly Ride screen ("Biker mode"), the About page layout. Parked in **Phase 12**: turn-by-turn rerouting for every rider, chat reply/edit/read receipts, CarPlay. Android Auto was un-parked the same day as a copilot (see "Android Auto copilot" below).
 
 **Order (changed 2026-11-09):** Phase 7 → **Phase 11 (Android riding app)** → Phases 8, 9, 10. Phase 11 keeps its IDs (code comments refer to P11.2) but is built straight after Phase 7, because the riding features only work properly in the app.
