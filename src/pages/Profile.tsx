@@ -17,6 +17,7 @@ import PermitTracker from "@/components/permits/PermitTracker";
 import MyGarage from "@/components/profile/MyGarage";
 import MyConvoys from "@/components/profile/MyConvoys";
 import MyStories from "@/components/profile/MyStories";
+import MyPosts from "@/components/profile/MyPosts";
 import FriendRequests from "@/components/profile/FriendRequests";
 import RiderSearchPrivacy from "@/components/profile/RiderSearchPrivacy";
 import InterestTagsEditor from "@/components/profile/InterestTagsEditor";
@@ -180,6 +181,7 @@ const Profile = () => {
                   }}
                 />
                 <MyConvoys userId={user!.id} />
+                <MyPosts userId={user!.id} />
                 <MyStories />
                 <ExplorerPassport trips={trips} />
                 <ContributorCredit userId={user!.id} own />

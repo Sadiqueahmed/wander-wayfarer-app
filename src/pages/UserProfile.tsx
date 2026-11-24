@@ -23,6 +23,8 @@ import ModerationMenu from "@/components/moderation/ModerationMenu";
 import ContributorCredit from "@/components/profile/ContributorCredit";
 import { useBlockUser, useIsBlocked } from "@/hooks/useModeration";
 import MomentRing from "@/components/community/moments/MomentRing";
+import OwnPostMenu from "@/components/community/OwnPostMenu";
+import { wasEdited } from "@/hooks/useCommunityPosts";
 import StoryCard from "@/components/stories/StoryCard";
 import { useUserStories } from "@/hooks/useTravelStories";
 import { PROFILE_COVER_FALLBACK } from "@/components/profile/profileCover";
@@ -46,6 +48,7 @@ interface UserPost {
   location: string | null;
   tags: string[];
   created_at: string;
+  updated_at: string | null;
   images: { id: string; image_url: string }[];
   likes_count: number;
   comments_count: number;
@@ -107,6 +110,7 @@ const UserProfile = () => {
         location: p.location,
         tags: p.tags || [],
         created_at: p.created_at,
+        updated_at: p.updated_at ?? null,
         images: p.post_images || [],
         likes_count: p.post_likes?.length || 0,
         comments_count: p.post_comments?.length || 0,
@@ -422,7 +426,19 @@ const UserProfile = () => {
               posts.map((post) => (
                 <Card key={post.id}>
                   <CardContent className="p-4">
-                    <p className="text-sm whitespace-pre-wrap">{post.content}</p>
+                    <div className="flex items-start gap-2">
+                      <Link to={`/community/post/${post.id}`} className="min-w-0 flex-1 text-sm whitespace-pre-wrap break-words hover:underline">
+                        {post.content || "Photo post"}
+                      </Link>
+                      {isOwnProfile && (
+                        <OwnPostMenu
+                          post={post}
+                          className="-mr-2 -mt-2"
+                          onEdited={(next) => setPosts((all) => all.map((p) => (p.id === post.id ? { ...p, ...next } : p)))}
+                          onDeleted={() => setPosts((all) => all.filter((p) => p.id !== post.id))}
+                        />
+                      )}
+                    </div>
                     {post.images.length > 0 && (
                       <div className="flex gap-2 mt-3 overflow-x-auto">
                         {post.images.map((img) => (
@@ -441,7 +457,10 @@ const UserProfile = () => {
                       <span className="flex items-center gap-1"><Heart className="h-3 w-3" />{post.likes_count}</span>
                       <span className="flex items-center gap-1"><MessageSquare className="h-3 w-3" />{post.comments_count}</span>
                       {post.location && <span className="flex items-center gap-1"><MapPin className="h-3 w-3" />{post.location}</span>}
-                      <span className="ml-auto">{new Date(post.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</span>
+                      <span className="ml-auto">
+                        {new Date(post.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
+                        {wasEdited(post.created_at, post.updated_at) && " · edited"}
+                      </span>
                     </div>
                   </CardContent>
                 </Card>

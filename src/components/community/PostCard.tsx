@@ -11,7 +11,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { MessageSquare, Share2, MapPin, Bookmark, UserPlus, UserCheck, HandCoins, Route, Users, Flag, CheckCircle2, Languages, Loader2 } from "lucide-react";
 import type { CommunityPost } from "@/hooks/useCommunityPosts";
-import { usePostInteractions, useUserFollows } from "@/hooks/useCommunityPosts";
+import { usePostInteractions, useUserFollows, wasEdited } from "@/hooks/useCommunityPosts";
+import OwnPostMenu from "./OwnPostMenu";
 import { usePostReach } from "@/hooks/usePostReach";
 import { useTripInvites } from "@/hooks/useTripInvites";
 import { useAuth } from "@/hooks/useAuth";
@@ -213,7 +214,16 @@ const PostCard = ({ post, defaultShowComments = false }: PostCardProps) => {
     toggleBookmark.mutate({ postId: post.id, bookmarked: post.user_has_bookmarked });
   };
 
-  const menu = <ModerationMenu targetType="post" targetId={post.id} ownerId={post.user_id} ownerName={authorName} />;
+  const menu = isOwnPost ? (
+    <OwnPostMenu
+      post={post}
+      showPlace={!isRoad}
+      // On the post's own page there's nothing left to show.
+      onDeleted={() => location.pathname.startsWith("/community/post/") && navigate("/community", { replace: true })}
+    />
+  ) : (
+    <ModerationMenu targetType="post" targetId={post.id} ownerId={post.user_id} ownerName={authorName} />
+  );
 
   const header = (
     <div className="flex items-center gap-3">
@@ -267,6 +277,12 @@ const PostCard = ({ post, defaultShowComments = false }: PostCardProps) => {
           <time dateTime={post.created_at} title={new Date(post.created_at).toLocaleString()}>
             {shortAge(post.created_at)}
           </time>
+          {wasEdited(post.created_at, post.updated_at) && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span title={`Edited ${new Date(post.updated_at).toLocaleString()}`}>edited</span>
+            </>
+          )}
           {mutualCount > 0 && (
             <>
               <span aria-hidden="true">·</span>

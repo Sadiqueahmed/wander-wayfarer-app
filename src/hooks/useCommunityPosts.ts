@@ -6,6 +6,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { track } from "@/lib/telemetry/analytics";
 import { freshRoadFeedFilter } from "@/hooks/useRoadUpdates";
+import { postImagePath } from "@/lib/community/ownPost";
+export { wasEdited } from "@/lib/community/ownPost";
 
 export interface CommunityPost {
   id: string;
@@ -305,6 +307,56 @@ export function usePostInteractions() {
 
   return { toggleLike, toggleBookmark, addComment, deleteComment };
 }
+
+/** Everywhere a post shows: the feeds and single post, Your posts on /me, Saved. */
+const POST_LIST_KEYS = [["community-posts"], ["my-posts"], ["me-saved-posts"]];
+
+/**
+ * Your own post (R1.18): edit its words, or delete it. RLS only lets the
+ * author do either, so a zero-row result means it wasn't yours or is gone.
+ * Deleting takes its photos, likes, comments and saves with it (ON DELETE
+ * CASCADE); the photo files go from storage first, best effort.
+ */
+export function useOwnPost() {
+  const queryClient = useQueryClient();
+  const refresh = () => POST_LIST_KEYS.forEach((queryKey) => queryClient.invalidateQueries({ queryKey }));
+
+  const editPost = useMutation({
+    mutationFn: async ({ postId, content, location }: { postId: string; content: string; location: string | null }) => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data, error } = await (supabase as any)
+        .from("community_posts")
+        .update({ content, location })
+        .eq("id", postId)
+        .select("id, content, location, updated_at");
+      if (error) throw error;
+      if (!data?.length) throw new Error("not-updated");
+      return data[0] as { id: string; content: string; location: string | null; updated_at: string };
+    },
+    onSuccess: refresh,
+  });
+
+  const deletePost = useMutation({
+    mutationFn: async ({ postId, imageUrls = [] }: { postId: string; imageUrls?: string[] }) => {
+      const paths = imageUrls.map(postImagePath).filter((p): p is string => !!p);
+      if (paths.length) {
+        try {
+          await supabase.storage.from("community-images").remove(paths);
+        } catch {
+          // The post still goes; a stray file is harmless.
+        }
+      }
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data, error } = await (supabase as any).from("community_posts").delete().eq("id", postId).select("id");
+      if (error) throw error;
+      if (!data?.length) throw new Error("not-deleted");
+    },
+    onSuccess: refresh,
+  });
+
+  return { editPost, deletePost };
+}
+
 
 export function usePostComments(postId: string) {
   return useQuery({
