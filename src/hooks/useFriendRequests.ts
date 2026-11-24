@@ -103,6 +103,7 @@ export function useFriendRequests(userId?: string | null) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["friendship-status"] });
       queryClient.invalidateQueries({ queryKey: ["friend-requests-incoming"] });
+      queryClient.invalidateQueries({ queryKey: ["rider-search"] });
       toast({ title: "Request sent!", description: "Friend request has been sent." });
     },
     onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
@@ -121,6 +122,7 @@ export function useFriendRequests(userId?: string | null) {
       queryClient.invalidateQueries({ queryKey: ["friendship-status"] });
       queryClient.invalidateQueries({ queryKey: ["friend-requests-incoming"] });
       queryClient.invalidateQueries({ queryKey: ["friends"] });
+      queryClient.invalidateQueries({ queryKey: ["rider-search"] });
       toast({ title: "Accepted!", description: "You are now friends." });
     },
   });

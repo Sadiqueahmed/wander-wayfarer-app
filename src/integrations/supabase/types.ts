@@ -2371,6 +2371,7 @@ export type Database = {
           eco_points: number | null
           full_name: string | null
           hidden_gems_visited: number | null
+          hide_from_search: boolean
           id: string
           interest_tags: string[] | null
           is_verified: boolean
@@ -2389,6 +2390,7 @@ export type Database = {
           eco_points?: number | null
           full_name?: string | null
           hidden_gems_visited?: number | null
+          hide_from_search?: boolean
           id?: string
           interest_tags?: string[] | null
           is_verified?: boolean
@@ -2407,6 +2409,7 @@ export type Database = {
           eco_points?: number | null
           full_name?: string | null
           hidden_gems_visited?: number | null
+          hide_from_search?: boolean
           id?: string
           interest_tags?: string[] | null
           is_verified?: boolean
@@ -3773,6 +3776,20 @@ export type Database = {
       resolve_report: {
         Args: { p_action: string; p_note?: string; p_report: string }
         Returns: number
+      }
+      search_riders: {
+        Args: { q: string }
+        Returns: {
+          avatar_url: string | null
+          friendship: string
+          full_name: string
+          is_verified: boolean
+          location: string | null
+          mutual_count: number
+          request_id: string | null
+          shared_club: string | null
+          user_id: string
+        }[]
       }
       shared_trip_count: {
         Args: { p_user: string }
