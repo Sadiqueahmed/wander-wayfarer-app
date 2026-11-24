@@ -12,6 +12,8 @@ export interface SosRequest {
   user_id: string;
   lat: number;
   lng: number;
+  /** How accurate the phone said the location was, in metres (null on older alerts). */
+  accuracy_m?: number | null;
   sos_type: string;
   message: string | null;
   is_active: boolean;
