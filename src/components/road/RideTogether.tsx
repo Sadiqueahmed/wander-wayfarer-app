@@ -26,6 +26,7 @@ import {
   useCurrentLiveRideId,
   useJoinLiveRide,
   useLeaderReroute,
+  useRepairSketchRoute,
   useLeaveLiveRide,
   useLiveMembers,
   useLivePositions,
@@ -249,6 +250,7 @@ const InRide = ({ rideId, userId, fix, online, tracking }: { rideId: string; use
   useLivePublisher(ride.data ? rideId : null, fix, online, tracking);
   const isOwner = ride.data?.ownerId === userId;
   const reroute = useLeaderReroute(ride.data, fix, online, isOwner);
+  useRepairSketchRoute(ride.data, isOwner, online);
   const [dismissedVersion, setDismissedVersion] = useState<number | null>(null);
 
   useEffect(() => {

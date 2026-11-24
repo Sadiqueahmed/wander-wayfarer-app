@@ -106,6 +106,13 @@
       - 2 unit tests and an e2e test (`ride-quick-finds.spec.ts`, phone and desktop), which checks both links point at Tawang;
       - a screenshot at phone width;
       - all 715 unit and 128 e2e tests pass.
+  - [x] R2.3 A ride's route follows the road, never a straight line (owner's test ride, 2026-11-24). **Done 2026-11-24.**
+    - **Found:** "Zemithang" (ride NLLYEZ) drew a straight line from Guwahati to Zemithang on both accounts. The map code was fine. The trip was saved in March by the old planner with only its start and end as the route, and `start_live_ride` / `set_convoy_route` copied those 2 points. 3 of 8 saved trips were like this.
+    - **Fix:** before a ride or convoy route is made from a trip, the app checks it (`ensureTripRoadLine` in `lib/routeRepair.ts`). A start-to-end sketch (`isSketchRoute`, under 10 points) is re-planned along the road through the trip's stops and saved on the trip. With no signal it says "This trip's route needs refreshing…" instead of starting a straight-line ride.
+    - **Rides already running:** the leader's phone sends the road once (`useRepairSketchRoute`, new `repair_live_ride_route` RPC). It isn't a route change: no alert, no greyed old line.
+    - **Server guard** (migration `20261219120000_ride_route_road_line.sql`): both functions refuse a route under 10 points, so an old app build can't start one. Apply after deploy.
+    - **Next (R2.4, the owner asked):** Fuel and Dhaba inside Ride Mode, with pumps and dhabas along the route on the ride map, and "Add to route" for the leader.
+    - **Checked:** 8 unit tests (`routeRepair.test.ts`); typecheck, lint and build; all 793 unit tests pass.
 - [x] R1.10 Feed posts: long text collapses, Translate only where it helps (the owner asked, 2026-11-24). **Done 2026-11-24.**
     - **Long posts are cut to six lines** in the feed (`PostCard.tsx`). "Read more" shows only when the cut hides text, and opens the post in place. The single-post page shows the whole text.
     - **Translate only on posts in another script.** It's our own link (the Gemini `translate` function), not the browser's, as this list wrongly said before. It used to sit under every post as "Translate to English or Assamese". Now it shows only when 30% or more of the letters are non-Latin (Assamese/Bengali, Devanagari…), as one "Translate" link into English (`needsTranslation` in `lib/community/postText.ts`). English and romanised posts get no link.

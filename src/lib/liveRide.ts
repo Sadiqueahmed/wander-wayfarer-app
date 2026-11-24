@@ -332,6 +332,28 @@ export function thinRoute(points: readonly LatLng[], max = MAX_ROUTE_POINTS): La
     .map((p) => ({ lat: round(p.lat), lng: round(p.lng) }));
 }
 
+/** A road line has at least this many points; the server refuses fewer (R2.3). */
+export const ROAD_LINE_MIN_POINTS = 10;
+
+/**
+ * A "sketch": a route that is only its stops joined by straight lines, like
+ * the old planner saved (start and end only). Drawn on a map it cuts across
+ * hills and rivers, so it's re-planned along the road before anyone rides it.
+ */
+export function isSketchRoute(points: readonly unknown[] | null | undefined, stopCount = 0): boolean {
+  const n = points?.length ?? 0;
+  return n < ROAD_LINE_MIN_POINTS || n <= stopCount;
+}
+
+/** A trip's stops in riding order (start, stops, end), skipping unplaced ones. */
+export function stopsInOrder<T extends { lat: number; lng: number; type?: string }>(waypoints: readonly T[]): T[] {
+  const placed = waypoints.filter((w) => Number.isFinite(w.lat) && Number.isFinite(w.lng) && !(w.lat === 0 && w.lng === 0));
+  const start = placed.filter((w) => w.type === "start");
+  const end = placed.filter((w) => w.type === "end");
+  const middle = placed.filter((w) => w.type !== "start" && w.type !== "end");
+  return [...start, ...middle, ...end];
+}
+
 /** Google Maps directions to the end of the group's route: navigation is a hand-off. */
 export function navigateHref(route: readonly LatLng[]): string | null {
   const end = route[route.length - 1];
