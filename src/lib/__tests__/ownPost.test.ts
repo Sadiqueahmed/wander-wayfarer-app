@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { postImagePath, wasEdited } from "@/hooks/useCommunityPosts";
+import { postImagePath, wasEdited } from "@/lib/community/ownPost";
 
 describe("own post helpers (R1.18)", () => {
   it("finds a photo's path in the community-images bucket", () => {

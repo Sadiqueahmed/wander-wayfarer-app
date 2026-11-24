@@ -6,6 +6,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { track } from "@/lib/telemetry/analytics";
 import { freshRoadFeedFilter } from "@/hooks/useRoadUpdates";
+import { postImagePath } from "@/lib/community/ownPost";
+export { wasEdited } from "@/lib/community/ownPost";
 
 export interface CommunityPost {
   id: string;
@@ -309,12 +311,6 @@ export function usePostInteractions() {
 /** Everywhere a post shows: the feeds and single post, Your posts on /me, Saved. */
 const POST_LIST_KEYS = [["community-posts"], ["my-posts"], ["me-saved-posts"]];
 
-/** "<user>/<post>/<file>" inside the community-images bucket, from a photo's public URL. */
-export function postImagePath(publicUrl: string): string | null {
-  const m = publicUrl.match(/\/storage\/v1\/object\/public\/community-images\/([^?#]+)/);
-  return m ? decodeURIComponent(m[1]) : null;
-}
-
 /**
  * Your own post (R1.18): edit its words, or delete it. RLS only lets the
  * author do either, so a zero-row result means it wasn't yours or is gone.
@@ -361,9 +357,6 @@ export function useOwnPost() {
   return { editPost, deletePost };
 }
 
-/** "· edited" once a post was changed a minute or more after it went up. */
-export const wasEdited = (createdAt: string, updatedAt?: string | null) =>
-  !!updatedAt && new Date(updatedAt).getTime() - new Date(createdAt).getTime() > 60_000;
 
 export function usePostComments(postId: string) {
   return useQuery({
