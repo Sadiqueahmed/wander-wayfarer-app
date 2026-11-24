@@ -61,6 +61,15 @@
   - [ ] **R3.2 Convoy chat:** created with the convoy; saying Going adds you, leaving removes you; a Chat button on the convoy page. This is also the "ride group chat" Android Auto (AA.1) needs for Google's review.
   - [ ] **R3.3 Small groups** (a name, add friends, leave, the admin removes; up to ~50), sender names on group bubbles, photo messages (the one media type worth adding).
   - Later: fold `trip_invite_messages` into it. Keep `sos_chat_messages` separate (the safety path). Reply and reactions only if beta riders ask.
+- **WhatsApp utility alerts (parked 2026-11-24, the owner's idea).** Decide after beta week 1, and build it only if beta riders ask (`docs/BETA.md` asks them).
+  - **Don't build "you left halfway" reminders** like Goibibo and Airbnb send. Those chase lost bookings; Ridgeloom has no checkout, so they'd read as spam. They're also Meta's most expensive message type, Meta limits how many each person gets, and blocks hurt the number's quality rating.
+  - **Worth building (useful, urgent, or reaching people without the app), opt-in only:**
+    1. Convoy-day reminder: start time, meeting point, road and weather.
+    2. A new stay enquiry goes to the host.
+    3. SOS and Ride Together alerts to an emergency contact who doesn't have the app.
+    4. Permit/ILP reminder before a trip.
+  - **What it needs:** Meta Business verification, a dedicated phone number, the WhatsApp Cloud API or an Indian provider (Interakt, AiSensy, Gupshup), approved message templates, rider phone numbers checked with an OTP (we store none today, only `pending_host_phone`), and a clear opt-in (DPDP Act).
+  - Today WhatsApp in the app means `wa.me` share and contact links only. Shareable convoy and festival links into rider groups are the bigger growth lever.
 - **R2.0 Ride Together: the route follows the leader** (the owner found this on a test ride, 2026-11-23). It's a beta fix, not navigation. Google Maps still navigates; Ridgeloom keeps the group's line truthful.
   - [x] When the leader (ride owner) has been more than ~300 m off the line for ~60 s, the leader's app re-routes once from where they are to the destination (`getRouteOptions`, at most every 5 min) and shares it through a new owner-only RPC `update_live_ride_route` (adds `route_version` and `route_changed_at`).
   - [x] Followers see the new line plus the old line greyed out and dashed, a banner "The lead changed the route at HH:MM", a push alert, and Navigate → Google Maps. The leader gets 30 s to Undo (so a quick fuel detour doesn't reroute everyone).
