@@ -30,6 +30,7 @@ How we run the closed beta: who we invite, how they get in, what we ask them to 
 - [ ] **The real domain** (ridgeloom.in) before links spread in WhatsApp groups. Check that convoy and festival links show a photo, title and dates in the WhatsApp preview.
 - [ ] **Be the first user:** your own club, your rides, your riding friends. An empty community page loses people.
 - **Ask every beta rider:** "Do you use an Android Auto screen on your bike or car?" The answer sets when the Android Auto work starts (TASKLIST, after M3).
+- **Also ask:** "Would you want convoy reminders and SOS alerts on WhatsApp?" The answer decides the parked WhatsApp alerts (TASKLIST, after beta week 1).
 - **Three numbers to watch** (Umami and `/admin`): riders who sign up, Ride Together sessions started, and riders back after 7 days. Sign-ups with no rides means the companion idea needs work.
 
 ## 2. Two doors in
