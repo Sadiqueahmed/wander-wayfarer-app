@@ -12,6 +12,9 @@
 --    adding a stop is a deliberate tap, not GPS drift.
 --  - Two alert kinds for send-ride-alert: stop_added (to the group) and
 --    stop_suggested (a rider asks the leader to add a place).
+--
+-- The CASE expressions inside IF conditions are in parentheses: PL/pgSQL reads
+-- an IF condition up to the first THEN, so a bare CASE WHEN ... THEN breaks it.
 
 CREATE OR REPLACE FUNCTION public.add_live_ride_stop(
   p_ride uuid,
@@ -59,7 +62,7 @@ BEGIN
   -- The stops: one more than before (a ride with no stops gets start, the place
   -- and the destination), each a named point.
   IF jsonb_typeof(p_stops) IS DISTINCT FROM 'array'
-     OR jsonb_array_length(p_stops) <> CASE WHEN jsonb_array_length(r.stops) < 2 THEN 3 ELSE jsonb_array_length(r.stops) + 1 END
+     OR jsonb_array_length(p_stops) <> (CASE WHEN jsonb_array_length(r.stops) < 2 THEN 3 ELSE jsonb_array_length(r.stops) + 1 END)
      OR jsonb_array_length(p_stops) > 25
      OR EXISTS (
        SELECT 1 FROM jsonb_array_elements(p_stops) AS e(s)
@@ -73,7 +76,7 @@ BEGIN
   END IF;
   -- Checked again by the live_rides trigger (regroup points must be real stops).
   IF p_regroup IS NULL
-     OR cardinality(p_regroup) <> CASE WHEN jsonb_array_length(r.stops) < 2 THEN 0 ELSE cardinality(r.regroup_stops) END THEN
+     OR cardinality(p_regroup) <> (CASE WHEN jsonb_array_length(r.stops) < 2 THEN 0 ELSE cardinality(r.regroup_stops) END) THEN
     RAISE EXCEPTION 'Bad regroup points' USING ERRCODE = '22023';
   END IF;
 
