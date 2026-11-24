@@ -207,8 +207,9 @@ export function toast(page: Page, text: string | RegExp) {
 }
 
 /**
- * "YYYY-MM-DD" in local time, the way the app reads event dates. Not
- * toISOString(): that's UTC, a day behind between midnight and 05:30 IST.
+ * "YYYY-MM-DD" in India time, the timezone the test browser runs in
+ * (playwright.config timezoneId). Not the runner's local time: CI runs in
+ * UTC, a day behind the browser between 00:00 and 05:30 IST.
  */
-export const localDate = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const istDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" });
+export const localDate = (d: Date) => istDate.format(d);
