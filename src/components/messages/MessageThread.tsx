@@ -1,0 +1,241 @@
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { ArrowDown, ArrowLeft, Check, CheckCheck, CheckCircle2, Clock3 } from "lucide-react";
+import { toast } from "sonner";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import ModerationMenu from "@/components/moderation/ModerationMenu";
+import MessageComposer from "@/components/messages/MessageComposer";
+import { useDirectMessages, type Conversation } from "@/hooks/useDirectMessages";
+import { useBlockUser, useIsBlocked } from "@/hooks/useModeration";
+import { clockTime, receiptFor, threadItems, type Receipt } from "@/lib/messages";
+import { cn } from "@/lib/utils";
+
+interface Props {
+  conversationId: string;
+  conversation: Conversation | undefined;
+  me: string;
+  onBack: () => void;
+}
+
+/** Pixels from the bottom that still count as "reading the latest". */
+const NEAR_BOTTOM = 120;
+
+const ReceiptIcon = ({ receipt }: { receipt: Receipt }) =>
+  receipt === "sending" ? (
+    <Clock3 className="h-3.5 w-3.5" aria-label="Sending" />
+  ) : receipt === "seen" ? (
+    <CheckCheck className="h-3.5 w-3.5" aria-label="Seen" />
+  ) : (
+    <Check className="h-3.5 w-3.5" aria-label="Sent" />
+  );
+
+/** One chat: header, messages grouped by day and sender, and the composer. */
+const MessageThread = ({ conversationId, conversation, me, onBack }: Props) => {
+  const navigate = useNavigate();
+  const { messagesQuery, sendMessage } = useDirectMessages(conversationId, me);
+  const messages = useMemo(() => messagesQuery.data ?? [], [messagesQuery.data]);
+  const items = useMemo(() => threadItems(messages, me), [messages, me]);
+
+  const other = conversation?.other_user ?? null;
+  const otherId = other?.user_id ?? null;
+  const name = other?.full_name || "Traveller";
+  const iBlocked = useIsBlocked(otherId);
+  const unblock = useBlockUser();
+
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [atBottom, setAtBottom] = useState(true);
+  const lastCount = useRef(0);
+
+  // Open at the latest message; follow new ones while you're at the bottom
+  // or when you sent them.
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const grew = messages.length > lastCount.current;
+    const first = lastCount.current === 0;
+    lastCount.current = messages.length;
+    if (!grew) return;
+    const mineLast = messages[messages.length - 1]?.sender_id === me;
+    if (first || atBottom || mineLast) el.scrollTop = el.scrollHeight;
+  }, [messages, me, atBottom]);
+
+  const onScroll = () => {
+    const el = scrollRef.current;
+    if (el) setAtBottom(el.scrollHeight - el.scrollTop - el.clientHeight < NEAR_BOTTOM);
+  };
+
+  const toLatest = () => scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
+
+  const send = (text: string) =>
+    new Promise<boolean>((resolve) => {
+      sendMessage.mutate(text, {
+        onSuccess: () => resolve(true),
+        onError: (err) => {
+          toast.error(
+            (err as { code?: string })?.code === "42501"
+              ? "This message can't be sent. You may no longer be able to message each other."
+              : "Couldn't send. Please try again.",
+          );
+          resolve(false);
+        },
+      });
+    });
+
+  return (
+    <section aria-label={`Chat with ${name}`} className="flex min-h-0 flex-1 flex-col bg-background">
+      {/* Header: one row, never wraps */}
+      <header className="flex min-w-0 items-center gap-1 border-b border-border bg-card px-2 py-2 sm:px-3">
+        <Button variant="ghost" size="icon" className="h-10 w-10 flex-shrink-0 rounded-full md:hidden" aria-label="Back to chats" onClick={onBack}>
+          <ArrowLeft className="h-5 w-5" />
+        </Button>
+        {otherId ? (
+          <button
+            type="button"
+            className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-1 py-1 text-left transition-colors hover:bg-muted/60"
+            onClick={() => navigate(`/user/${otherId}`)}
+          >
+            <Avatar className="h-10 w-10 flex-shrink-0">
+              <AvatarImage src={other?.avatar_url || undefined} alt="" />
+              <AvatarFallback className="bg-muted text-sm font-semibold text-foreground">{name[0]?.toUpperCase()}</AvatarFallback>
+            </Avatar>
+            <span className="min-w-0 flex-1">
+              <span className="flex min-w-0 items-center gap-1 font-semibold leading-tight text-foreground">
+                <span className="truncate">{name}</span>
+                {other?.is_verified && <CheckCircle2 className="h-4 w-4 flex-shrink-0 text-safe" aria-label="Verified" />}
+              </span>
+              <span className="block truncate text-xs text-muted-foreground">View profile</span>
+            </span>
+          </button>
+        ) : (
+          <div className="flex-1" />
+        )}
+        {otherId && (
+          <ModerationMenu
+            targetType="user"
+            targetId={otherId}
+            ownerId={otherId}
+            ownerName={name}
+            className="flex-shrink-0"
+            label={`More options for ${name}`}
+          />
+        )}
+      </header>
+
+      {/* Messages */}
+      <div className="relative min-h-0 flex-1">
+        <div
+          ref={scrollRef}
+          onScroll={onScroll}
+          className="h-full overflow-y-auto overscroll-contain px-3 py-4 sm:px-6"
+          role="log"
+          aria-live="polite"
+          aria-label="Messages"
+        >
+          {messagesQuery.isLoading ? (
+            <p className="py-10 text-center text-sm text-muted-foreground">Loading messages…</p>
+          ) : messages.length === 0 ? (
+            <div className="flex h-full flex-col items-center justify-center px-6 text-center">
+              <Avatar className="h-16 w-16">
+                <AvatarImage src={other?.avatar_url || undefined} alt="" />
+                <AvatarFallback className="bg-muted text-xl font-semibold text-foreground">{name[0]?.toUpperCase()}</AvatarFallback>
+              </Avatar>
+              <p className="mt-3 font-semibold text-foreground">{name}</p>
+              <p className="mt-1 text-sm text-muted-foreground">Say hello and plan your next ride together.</p>
+            </div>
+          ) : (
+            <ol className="mx-auto flex max-w-3xl flex-col">
+              {items.map((item) => {
+                if (item.kind === "day") {
+                  return (
+                    <li key={item.key} className="my-3 flex justify-center first:mt-0">
+                      <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">{item.label}</span>
+                    </li>
+                  );
+                }
+                const { message: m, mine, first, last } = item;
+                const time = clockTime(new Date(m.created_at));
+                return (
+                  <li
+                    key={item.key}
+                    className={cn("group flex items-end gap-1", mine ? "justify-end" : "justify-start", first ? "mt-2" : "mt-0.5")}
+                  >
+                    <div
+                      title={new Date(m.created_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
+                      className={cn(
+                        "max-w-[82%] px-3.5 py-2 text-[15px] leading-snug sm:max-w-[68%]",
+                        "rounded-2xl",
+                        // The sender's side gets tighter corners inside a run, like a stack.
+                        mine
+                          ? cn("rounded-br-md bg-primary text-primary-foreground", !first && "rounded-tr-md")
+                          : cn("rounded-bl-md border border-border bg-card text-foreground", !first && "rounded-tl-md"),
+                      )}
+                    >
+                      <p className="whitespace-pre-wrap break-words">{m.content}</p>
+                      {last && (
+                        <p
+                          className={cn(
+                            "mt-1 flex items-center justify-end gap-1 text-[11px] tabular-nums",
+                            mine ? "text-primary-foreground/80" : "text-muted-foreground",
+                          )}
+                        >
+                          <span>{time}</span>
+                          {mine && <ReceiptIcon receipt={receiptFor(m)} />}
+                        </p>
+                      )}
+                    </div>
+                    {!mine && !m.id.startsWith("optimistic-") && (
+                      <ModerationMenu
+                        targetType="message"
+                        targetId={m.id}
+                        ownerId={m.sender_id}
+                        ownerName={name}
+                        allowBlock={false}
+                        className="h-7 w-7 opacity-60 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100"
+                        label="Report this message"
+                      />
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+        </div>
+        {!atBottom && messages.length > 0 && (
+          <Button
+            size="icon"
+            variant="secondary"
+            onClick={toLatest}
+            className="absolute bottom-3 right-4 h-10 w-10 rounded-full shadow-md"
+            aria-label="Jump to latest message"
+          >
+            <ArrowDown className="h-5 w-5" />
+          </Button>
+        )}
+      </div>
+
+      {/* Composer */}
+      <div className="border-t border-border bg-card px-3 pt-2 pb-[max(env(safe-area-inset-bottom,0px),0.5rem)] sm:px-4">
+        {iBlocked ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 py-1.5 text-sm text-muted-foreground">
+            <span>You blocked {name}. Unblock to message again.</span>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={unblock.isPending || !otherId}
+              onClick={() =>
+                unblock.mutate({ userId: otherId!, block: false }, { onSuccess: () => toast.success(`${name} is unblocked.`) })
+              }
+            >
+              Unblock
+            </Button>
+          </div>
+        ) : (
+          <MessageComposer key={conversationId} onSend={send} placeholder={`Message ${name.split(" ")[0]}`} />
+        )}
+      </div>
+    </section>
+  );
+};
+
+export default MessageThread;

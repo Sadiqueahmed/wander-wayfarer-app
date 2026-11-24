@@ -41,7 +41,8 @@ const AssistantWidget: React.FC = () => {
   // On phones, /plan is a full-screen map with a bottom sheet (which has its own
   // Co-Pilot chat); the floating launcher would cover the sheet.
   const isMobilePlanner = useIsMobile() && location.pathname.startsWith('/plan');
-  const hideLauncher = isMobilePlanner;
+  // Messages is a full-height chat: the launcher would sit on the Send button.
+  const hideLauncher = isMobilePlanner || location.pathname.startsWith('/messages');
   const [entries, setEntries] = useState<Entry[]>([]);
   const [input, setInput] = useState('');
   const [streaming, setStreaming] = useState(false);
