@@ -68,7 +68,10 @@ test.describe("Moment rings", () => {
     const player = page.getByRole("dialog", { name: "Tenzin Dorjee's moment" });
     await expect(player.getByText("Morning at Sela")).toBeVisible();
     await expect.poll(() => viewed).toEqual(["m1"]);
-    await player.getByRole("button", { name: "Close" }).click();
+    // One moment plays 5 s and then closes itself; on a slow runner it may be
+    // gone already, so close with Escape (a no-op if it closed on its own).
+    await page.keyboard.press("Escape");
+    await expect(player).toBeHidden();
 
     await expect(card.getByRole("button", { name: "View Tenzin Dorjee's moment" })).toHaveAttribute("data-moment-ring", "seen");
   });
