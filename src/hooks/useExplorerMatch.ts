@@ -137,7 +137,7 @@ export function useSayHi() {
         .from("friend_requests")
         .insert({ sender_id: user!.id, receiver_id: userId, message: message.slice(0, 500) });
       if (error) throw error;
-      supabase.functions.invoke("send-friend-push", { body: { target_user_id: userId, type: "friend-request" } }).catch(() => {});
+      // The push comes from the bell notification the database makes (send-notification-push).
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: matchKeys.all });

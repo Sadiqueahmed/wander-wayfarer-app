@@ -85,6 +85,14 @@ export async function startPush(handlers: { onTap: (url: string) => void; onFore
     visibility: 1,
     vibration: true,
   }).catch(() => undefined);
+  await PushNotifications.createChannel({
+    id: "updates",
+    name: "Replies and updates",
+    description: "Comments, mentions, ride joins, club events and convoys (R1.12)",
+    importance: 3,
+    visibility: 0,
+    vibration: true,
+  }).catch(() => undefined);
 
   await PushNotifications.addListener("registration", ({ value }) => {
     token = value;
@@ -109,6 +117,13 @@ export async function syncPush(isSignedIn: boolean): Promise<void> {
   if (perm.receive !== "granted") return;
   if (token) saving = saveToken();
   else await PushNotifications.register();
+}
+
+/** The phone's notification permission, in the browser's words; null outside the app. */
+export async function appPushPermission(): Promise<NotificationPermission | null> {
+  if (!(await available())) return null;
+  const perm = await PushNotifications.checkPermissions();
+  return perm.receive === "granted" ? "granted" : perm.receive === "denied" ? "denied" : "default";
 }
 
 /** Asks for the notification permission (Android 13+) and registers. True when allowed. */

@@ -19,8 +19,8 @@ interface ServiceAccount {
 export interface AppPush {
   title: string;
   body: string;
-  /** Android notification channel: "sos" or "ride_alerts" (made by the app). */
-  channel: "sos" | "ride_alerts";
+  /** Android notification channel (made by the app): "sos", "ride_alerts", or "updates" (everything in the bell). */
+  channel: "sos" | "ride_alerts" | "updates";
   /** Same tag replaces the older notification on the phone instead of stacking. */
   tag?: string;
   /** Opened when the notification is tapped, e.g. "/road/ride". */
@@ -97,7 +97,8 @@ async function sendOne(sa: ServiceAccount, bearer: string, token: string, push: 
         android: {
           priority: "HIGH",
           // An alert about the road an hour later is noise; SOS gets longer.
-          ttl: push.channel === "sos" ? "21600s" : "3600s",
+          // A ride alert is stale in an hour; a reply or a club event still matters tomorrow.
+          ttl: push.channel === "sos" ? "21600s" : push.channel === "ride_alerts" ? "3600s" : "86400s",
           notification: {
             channel_id: push.channel,
             ...(push.tag ? { tag: push.tag } : {}),

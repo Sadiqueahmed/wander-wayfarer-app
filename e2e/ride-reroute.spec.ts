@@ -48,12 +48,18 @@ function mockRide(api: Api, ride: Record<string, unknown>) {
 }
 
 /** Ride on the line, then ~1.5 km east of it for over a minute. */
-async function rideOffTheLine(page: Page, context: BrowserContext) {
+async function rideOffTheLine(page: Page, context: BrowserContext, api: Api) {
   await page.clock.install();
   await page.goto("/road/ride");
   await expect(page.getByText("Tawang to Bum La")).toBeVisible();
   await expect(page.getByText(/^Following you/)).toBeVisible();
   await context.setGeolocation({ latitude: 27.6, longitude: 91.874 });
+  // Wait until the app has the off-line fix (it sends it: >200 m moved), so the
+  // minute starts before the clock jumps. Without this, a slow CI runner gets
+  // the fix after the jump and the minute never passes.
+  await expect
+    .poll(() => api.sent("POST", "/rpc/update_live_position").some((r) => (r.body as { p_lng?: number }).p_lng === 91.874))
+    .toBe(true);
   await page.clock.fastForward(61_000);
   await context.setGeolocation({ latitude: 27.6005, longitude: 91.874 });
 }
@@ -65,7 +71,7 @@ test.describe("Ride together: the route follows the leader (R2.0)", () => {
     api.rpc("update_live_ride_route", () => ({ json: 2 }));
     api.fn("send-ride-alert", () => ({ sent: 1 }));
 
-    await rideOffTheLine(page, context);
+    await rideOffTheLine(page, context, api);
     const pending = page.getByRole("status").filter({ hasText: "You're off the group's route" });
     await expect(pending).toBeVisible();
     await expect(pending).toContainText("goes to the group in");
@@ -87,7 +93,7 @@ test.describe("Ride together: the route follows the leader (R2.0)", () => {
     mockRide(api, {});
     api.rpc("update_live_ride_route", () => ({ json: 2 }));
 
-    await rideOffTheLine(page, context);
+    await rideOffTheLine(page, context, api);
     const pending = page.getByRole("status").filter({ hasText: "You're off the group's route" });
     await pending.getByRole("button", { name: "Keep the old route" }).click();
     await expect(pending).toBeHidden();

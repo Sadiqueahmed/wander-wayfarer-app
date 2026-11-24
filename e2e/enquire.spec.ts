@@ -65,7 +65,7 @@ test.describe("Contact a stay", () => {
     await page.goto(PATH);
     await expect(page.getByRole("heading", { name: STAY.name })).toBeVisible();
     await expect(page.getByRole("link", { name: /call/i }).first()).toHaveAttribute("href", "tel:+919876543210");
-    expect(api.sent("POST", "/rest/v1/rpc/record_listing_view")[0]?.body).toEqual({ p_listing: STAY.id });
+    await expect.poll(() => api.sent("POST", "/rest/v1/rpc/record_listing_view")[0]?.body).toEqual({ p_listing: STAY.id });
   });
 
   test("a guest opens WhatsApp with the enquiry written out", async ({ page, context, api }) => {

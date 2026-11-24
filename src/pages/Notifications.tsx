@@ -11,6 +11,7 @@ import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
 import { EmptyState, FilterBar, PageHeader } from "@/components/design";
 import NotificationItem from "@/components/notifications/NotificationItem";
+import PushPromptCard from "@/components/notifications/PushPromptCard";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -81,6 +82,7 @@ const Notifications = () => {
         </PageHeader>
 
         <div className="mx-auto w-full max-w-3xl px-4 pb-16 sm:px-6">
+          <PushPromptCard className="mb-6" />
           {feed.isLoading ? (
             <div className="space-y-3" aria-busy="true" aria-label="Loading notifications">
               {[0, 1, 2, 3].map((i) => (
