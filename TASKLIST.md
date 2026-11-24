@@ -106,6 +106,12 @@
       - 2 unit tests and an e2e test (`ride-quick-finds.spec.ts`, phone and desktop), which checks both links point at Tawang;
       - a screenshot at phone width;
       - all 715 unit and 128 e2e tests pass.
+- [x] R1.11 Moments: fast, private views, no empty-row text (the owner asked, 2026-11-24). **Done 2026-11-24.**
+    - **Why they were slow:** photos went up at full size (a 4–8 MB phone photo), the player lazy-loaded the photo it was about to show, the 5-second clock ran even while the photo was still loading (so on slow signal a moment could skip before it appeared), every view refetched all moments, and the row made 4 round trips one after another.
+    - **Now:** photos are shrunk in the browser before upload (`resizePhoto`, ~300 KB). Videos up to 30 s and 40 MB. The clock starts only once the photo or video is ready (a spinner until then). A video plays to its end. The progress bar is one CSS animation. The next photo loads while you watch. A view greys the ring at once, without a refetch. The row takes 2 round trips and your own face comes from the cached profile.
+    - **Private views:** `story_views` was readable by everyone, so anyone could see who watched whose moment. Now only the viewer and the moment's author can read a view (migration `20261216120000_moment_views_private.sql`). This sets up "Seen by" (next).
+    - **The Moments row:** the "No moments yet. Share a photo from the road…" line is gone; the "+ Add moment" tile stays.
+    - **Checked:** unit tests for moment length, the video limits and the policy; a new e2e flow (a slow photo keeps the clock paused until it loads) and the empty-row check, phone and desktop; typecheck and lint; all 747 unit and 137 e2e tests pass.
 - **No action needed:** "Translate to English" on posts is the browser's or Android's auto-translate, not our code. The home greeting already shows the first name (`pages/Index.tsx`); it says "Ridgeloom" because the owner's profile name is set to that.
 - Folded into **P11.8**: sparkle icons, softer edges, the notifications dropdown, a glove-friendly Ride screen ("Biker mode"), the About page layout. Parked in **Phase 12**: turn-by-turn rerouting for every rider, chat reply/edit/read receipts, CarPlay. Android Auto was un-parked the same day as a copilot (see "Android Auto copilot" below).
 

@@ -92,9 +92,36 @@ test.describe("Moment rings", () => {
     await page.goto("/community");
     await expect(page.getByRole("article").filter({ hasText: "Fog lifting at Sela." }).getByRole("link", { name: "Tenzin Dorjee" }).first()).toBeVisible();
     await expect(page.locator("[data-moment-ring]")).toHaveCount(0);
+    // Only the "Add moment" tile; the old "No moments yet…" line is gone (R1.11).
+    await expect(page.getByRole("button", { name: "Add moment" })).toBeVisible();
+    await expect(page.getByText(/No moments yet/)).toHaveCount(0);
 
     api.rest("GET", "stories", () => [moment("m3", OTHER)]);
     await page.goto(`/user/${OTHER}`);
     await expect(page.getByRole("button", { name: "View Tenzin Dorjee's moment (new)" })).toBeVisible();
+  });
+
+  test("the clock waits for a slow photo, then plays", async ({ page, api }) => {
+    let release!: () => void;
+    const loaded = new Promise<void>((r) => (release = r));
+    await page.route("https://photos.test/slow.png", async (route) => {
+      await loaded;
+      await route.fulfill({
+        contentType: "image/png",
+        body: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=", "base64"),
+      });
+    });
+    api.rest("GET", "stories", () => [{ ...moment("m4", OTHER), media_url: "https://photos.test/slow.png" }]);
+    api.rest("GET", "community_posts", () => []);
+    await page.goto("/community");
+    await page.getByRole("button", { name: "View Tenzin Dorjee's moment (new)" }).first().click();
+
+    const bar = page.getByTestId("moment-progress");
+    await expect(bar).toHaveCSS("animation-play-state", "paused");
+    await page.waitForTimeout(600);
+    await expect(bar).toHaveCSS("animation-play-state", "paused");
+
+    release();
+    await expect(bar).toHaveCSS("animation-play-state", "running");
   });
 });

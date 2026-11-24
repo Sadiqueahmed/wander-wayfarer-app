@@ -1,6 +1,8 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { resizePhoto } from "@/lib/images/resizePhoto";
+import { checkMomentVideo } from "@/lib/community/moments";
 
 export interface Story {
   id: string;
@@ -14,9 +16,14 @@ export interface Story {
   has_viewed?: boolean;
 }
 
-/** Live moments, with each author's name and photo and whether I've watched it. */
+/**
+ * Live moments, with each author's name and photo and whether I've watched it.
+ * Two round trips: the moments, then profiles and my views together. The user
+ * comes from the local session (getUser() would be one more trip to the server).
+ */
 export async function fetchStories(): Promise<Story[]> {
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { session } } = await supabase.auth.getSession();
+  const user = session?.user;
   const { data: stories, error } = await (supabase as any)
     .from("stories")
     .select("*")
@@ -24,20 +31,20 @@ export async function fetchStories(): Promise<Story[]> {
     .order("created_at", { ascending: false });
   if (error) throw error;
   const userIds = [...new Set((stories || []).map((s: any) => s.user_id))] as string[];
-  const { data: profiles } = userIds.length
-    ? await supabase.from("profiles").select("user_id, full_name, avatar_url").in("user_id", userIds)
-    : { data: [] };
+  const [{ data: profiles }, { data: views }] = await Promise.all([
+    userIds.length
+      ? supabase.from("profiles").select("user_id, full_name, avatar_url").in("user_id", userIds)
+      : Promise.resolve({ data: [] as { user_id: string; full_name: string | null; avatar_url: string | null }[] }),
+    user && stories?.length
+      ? (supabase as any)
+          .from("story_views")
+          .select("story_id")
+          .eq("viewer_id", user.id)
+          .in("story_id", stories.map((s: any) => s.id))
+      : Promise.resolve({ data: [] }),
+  ]);
   const pMap = new Map((profiles || []).map((p) => [p.user_id, p]));
-
-  let viewedSet = new Set<string>();
-  if (user && stories?.length) {
-    const { data: views } = await (supabase as any)
-      .from("story_views")
-      .select("story_id")
-      .eq("viewer_id", user.id)
-      .in("story_id", stories.map((s: any) => s.id));
-    viewedSet = new Set((views || []).map((v: any) => v.story_id));
-  }
+  const viewedSet = new Set((views || []).map((v: any) => v.story_id));
   return (stories || []).map((s: any) => ({
     ...s,
     profile: pMap.get(s.user_id),
@@ -61,12 +68,24 @@ export function useStories() {
     mutationFn: async ({ file, caption }: { file: File; caption?: string }) => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
-      const ext = file.name.split(".").pop();
+      const mediaType = file.type.startsWith("video") ? "video" : "image";
+      // Photos are shrunk in the browser (a 6 MB phone photo becomes ~300 KB),
+      // so moments open fast for everyone on hill-road signal.
+      let body: Blob = file;
+      let ext = file.name.split(".").pop() || "bin";
+      if (mediaType === "image") {
+        body = await resizePhoto(file);
+        ext = "jpg";
+      } else {
+        const problem = await checkMomentVideo(file);
+        if (problem) throw new Error(problem);
+      }
       const path = `${user.id}/stories/${Date.now()}.${ext}`;
-      const { error: upErr } = await supabase.storage.from("community-images").upload(path, file);
+      const { error: upErr } = await supabase.storage
+        .from("community-images")
+        .upload(path, body, { contentType: mediaType === "image" ? "image/jpeg" : file.type, cacheControl: "86400" });
       if (upErr) throw upErr;
       const { data: { publicUrl } } = supabase.storage.from("community-images").getPublicUrl(path);
-      const mediaType = file.type.startsWith("video") ? "video" : "image";
       const { error } = await (supabase as any).from("stories").insert({
         user_id: user.id,
         media_url: publicUrl,
@@ -79,17 +98,8 @@ export function useStories() {
       queryClient.invalidateQueries({ queryKey: ["stories"] });
       toast({ title: "Moment shared", description: "Visible for 24 hours." });
     },
-    onError: (e: any) => toast({ title: "Failed", description: e.message, variant: "destructive" }),
+    onError: (e: any) => toast({ title: "Couldn't share the moment", description: e.message, variant: "destructive" }),
   });
 
-  const markViewed = useMutation({
-    mutationFn: async (storyId: string) => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-      await (supabase as any).from("story_views").insert({ story_id: storyId, viewer_id: user.id }).select();
-    },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["stories"] }),
-  });
-
-  return { storiesQuery, createStory, markViewed };
+  return { storiesQuery, createStory };
 }
