@@ -205,3 +205,11 @@ export { expect };
 export function toast(page: Page, text: string | RegExp) {
   return page.getByText(text).first();
 }
+
+/**
+ * "YYYY-MM-DD" in India time, the timezone the test browser runs in
+ * (playwright.config timezoneId). Not the runner's local time: CI runs in
+ * UTC, a day behind the browser between 00:00 and 05:30 IST.
+ */
+const istDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" });
+export const localDate = (d: Date) => istDate.format(d);
