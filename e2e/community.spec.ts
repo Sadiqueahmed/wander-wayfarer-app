@@ -1,4 +1,4 @@
-import { test, expect, toast, signIn, RIDER } from "./fixtures";
+import { test, expect, toast, signIn, RIDER, localDate } from "./fixtures";
 
 /**
  * Community redesign: Feed · Rides · Clubs, old tab links, the desktop side columns (slice a),
@@ -6,7 +6,7 @@ import { test, expect, toast, signIn, RIDER } from "./fixtures";
  */
 
 const day = (n: number) => new Date(Date.now() + n * 86_400_000);
-const isoDate = (d: Date) => d.toISOString().slice(0, 10);
+const isoDate = localDate;
 
 const FESTIVAL = {
   id: "f0000000-0000-4000-8000-000000000001",

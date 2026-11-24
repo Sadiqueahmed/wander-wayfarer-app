@@ -1,8 +1,12 @@
-import { test, expect } from "./fixtures";
+import { test, expect, localDate } from "./fixtures";
 
 /** NERM: the riders' meet band in season, /nerm and its page. */
 
-const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+const day = (n: number) => {
+  const d = new Date();
+  d.setDate(d.getDate() + n);
+  return localDate(d);
+};
 
 const nerm = (startIn: number) => ({
   id: "f0000000-0000-4000-8000-0000000000aa",

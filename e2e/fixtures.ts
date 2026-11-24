@@ -205,3 +205,10 @@ export { expect };
 export function toast(page: Page, text: string | RegExp) {
   return page.getByText(text).first();
 }
+
+/**
+ * "YYYY-MM-DD" in local time, the way the app reads event dates. Not
+ * toISOString(): that's UTC, a day behind between midnight and 05:30 IST.
+ */
+export const localDate = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;

@@ -1,9 +1,9 @@
-import { test, expect } from "./fixtures";
+import { test, expect, localDate } from "./fixtures";
 
 /** Festival photos with their credit, and "N convoys riding" on festival rows. */
 
 const day = (n: number) => new Date(Date.now() + n * 86_400_000);
-const isoDate = (d: Date) => d.toISOString().slice(0, 10);
+const isoDate = localDate;
 
 const CREDIT = {
   author: "A. Photographer",

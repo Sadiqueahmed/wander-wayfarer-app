@@ -1,9 +1,9 @@
-import { test, expect, toast, signIn, RIDER, type Api } from "./fixtures";
+import { test, expect, toast, signIn, RIDER, type Api, localDate } from "./fixtures";
 
 /** Ride to the festival, step 1: convoys on a festival page and in Community. */
 
 const day = (n: number) => new Date(Date.now() + n * 86_400_000);
-const isoDate = (d: Date) => d.toISOString().slice(0, 10);
+const isoDate = localDate;
 const localInput = (d: Date) => {
   const p = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
