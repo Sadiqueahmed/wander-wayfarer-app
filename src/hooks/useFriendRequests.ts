@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { refreshFriendViews } from "@/lib/community/friendQueries";
 
 export interface FriendRequest {
   id: string;
@@ -101,9 +102,7 @@ export function useFriendRequests(userId?: string | null) {
       // The push comes from the bell notification the database makes (send-notification-push).
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["friendship-status"] });
-      queryClient.invalidateQueries({ queryKey: ["friend-requests-incoming"] });
-      queryClient.invalidateQueries({ queryKey: ["rider-search"] });
+      refreshFriendViews(queryClient);
       toast({ title: "Request sent!", description: "Friend request has been sent." });
     },
     onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
@@ -119,10 +118,7 @@ export function useFriendRequests(userId?: string | null) {
       // The sender's push comes from the bell notification the database makes.
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["friendship-status"] });
-      queryClient.invalidateQueries({ queryKey: ["friend-requests-incoming"] });
-      queryClient.invalidateQueries({ queryKey: ["friends"] });
-      queryClient.invalidateQueries({ queryKey: ["rider-search"] });
+      refreshFriendViews(queryClient);
       toast({ title: "Accepted!", description: "You are now friends." });
     },
   });
@@ -136,8 +132,7 @@ export function useFriendRequests(userId?: string | null) {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["friendship-status"] });
-      queryClient.invalidateQueries({ queryKey: ["friend-requests-incoming"] });
+      refreshFriendViews(queryClient);
       toast({ title: "Declined", description: "Friend request declined." });
     },
   });
@@ -151,8 +146,7 @@ export function useFriendRequests(userId?: string | null) {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["friendship-status"] });
-      queryClient.invalidateQueries({ queryKey: ["friends"] });
+      refreshFriendViews(queryClient);
       toast({ title: "Unfriended", description: "Removed from friends." });
     },
   });
