@@ -109,7 +109,7 @@
 - [x] R1.10 Feed posts: long text collapses, Translate only where it helps (the owner asked, 2026-11-24). **Done 2026-11-24.**
     - **Long posts are cut to six lines** in the feed (`PostCard.tsx`). "Read more" shows only when the cut hides text, and opens the post in place. The single-post page shows the whole text.
     - **Translate only on posts in another script.** It's our own link (the Gemini `translate` function), not the browser's, as this list wrongly said before. It used to sit under every post as "Translate to English or Assamese". Now it shows only when 30% or more of the letters are non-Latin (Assamese/Bengali, Devanagari…), as one "Translate" link into English (`needsTranslation` in `lib/community/postText.ts`). English and romanised posts get no link.
-    - **Checked:** 5 unit tests (`postText.test.ts`); typecheck and lint; all 747 unit tests pass.
+    - **Checked:** 5 unit tests (`postText.test.ts`) and an e2e test (`post-collapse.spec.ts`, phone and desktop) with screenshots; typecheck and lint; all 747 unit tests pass.
 - **No action needed:** The home greeting already shows the first name (`pages/Index.tsx`); it says "Ridgeloom" because the owner's profile name is set to that.
 - Folded into **P11.8**: sparkle icons, softer edges, the notifications dropdown, a glove-friendly Ride screen ("Biker mode"), the About page layout. Parked in **Phase 12**: turn-by-turn rerouting for every rider, chat reply/edit/read receipts, CarPlay. Android Auto was un-parked the same day as a copilot (see "Android Auto copilot" below).
 
