@@ -1,5 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { aiFetch, getAIKey, AI_KEY_MISSING_MESSAGE, keepAliveSSE } from '../_shared/ai.ts';
+import { aiFetch, aiErrorMessage, getAIKey, AI_KEY_MISSING_MESSAGE, keepAliveSSE } from '../_shared/ai.ts';
 
 import { guarded } from "../_shared/guard.ts";
 const corsHeaders = {
@@ -174,13 +174,8 @@ TRIP DETAILS
       }),
     });
 
-    return keepAliveSSE(aiResponse, corsHeaders, (status, body) => {
-      if (status === 429) return 'The AI is busy (rate limit). Please try again in a minute.';
-      if (status === 402) return 'AI quota exhausted. Please try again later.';
-      let detail = '';
-      try { detail = JSON.parse(body)?.error?.message ?? JSON.parse(body)?.[0]?.error?.message ?? ''; } catch { /* not JSON */ }
-      return `AI request failed (${status})${detail ? `: ${String(detail).slice(0, 200)}` : '.'}`;
-    });
+    // keepAliveSSE logs the raw upstream body; the rider gets plain words.
+    return keepAliveSSE(aiResponse, corsHeaders, (status) => aiErrorMessage(status));
   } catch (error) {
     console.error('Error in ai-itinerary function:', error);
     return new Response(
