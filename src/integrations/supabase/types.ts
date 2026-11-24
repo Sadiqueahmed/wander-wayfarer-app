@@ -2760,6 +2760,7 @@ export type Database = {
       }
       sos_requests: {
         Row: {
+          accuracy_m: number | null
           created_at: string
           id: string
           is_active: boolean
@@ -2773,6 +2774,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          accuracy_m?: number | null
           created_at?: string
           id?: string
           is_active?: boolean
@@ -2786,6 +2788,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          accuracy_m?: number | null
           created_at?: string
           id?: string
           is_active?: boolean

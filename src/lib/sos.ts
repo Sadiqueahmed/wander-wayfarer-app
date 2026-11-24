@@ -3,7 +3,7 @@
  * no-data fallbacks (a call, or an SMS with the rider's location).
  * Pure functions (plus `locateForSos`), so they can be tested and used offline.
  */
-import { getPosition, type GeoError } from "@/lib/native/geo";
+import { watchPosition, type GeoError } from "@/lib/native/geo";
 import { haversineKm } from "@/lib/geo/corridor";
 
 export interface SosTypeOption {
@@ -93,10 +93,90 @@ export function distanceLabel(from: { lat: number; lng: number }, to: { lat: num
 
 export type LocateError = GeoError;
 
-/** The rider's position, as accurate as the phone can give within 15 seconds. Rejects with a `LocateError`. */
-export async function locateForSos(): Promise<{ lat: number; lng: number; accuracy: number }> {
-  const { lat, lng, accuracy } = await getPosition({ enableHighAccuracy: true, timeout: 15_000, maximumAge: 60_000 });
-  return { lat, lng, accuracy };
+export interface SosFix {
+  lat: number;
+  lng: number;
+  /** Metres, as the phone reports it (68% radius). */
+  accuracy: number;
+}
+
+/** A fix this close is a GPS fix: good enough to send at once. */
+export const SOS_GOOD_FIX_M = 100;
+/** Past this, responders are told the location is rough. */
+export const SOS_ROUGH_FIX_M = 500;
+/** How long to wait for a GPS fix before sending the best one so far. */
+const SOS_SETTLE_MS = 10_000;
+/** With no fix at all by now, give up so the rider can call or text instead. */
+const SOS_GIVE_UP_MS = 20_000;
+
+const accOf = (f: SosFix) => (Number.isFinite(f.accuracy) && f.accuracy >= 0 ? f.accuracy : Infinity);
+
+/** The more accurate of two fixes (a missing or non-finite accuracy counts as worst). */
+export function betterFix(a: SosFix | null, b: SosFix): SosFix {
+  if (!a) return b;
+  return accOf(b) < accOf(a) ? b : a;
+}
+
+/**
+ * Whether a live SOS should move to a new fix: when it's at least twice as
+ * accurate, or when the rider has clearly moved (more than 200 m, on a good fix).
+ */
+export function shouldMoveSos(sent: SosFix, next: SosFix): boolean {
+  const nextAcc = accOf(next);
+  if (nextAcc === Infinity) return false;
+  if (nextAcc * 2 <= accOf(sent)) return true;
+  return nextAcc <= SOS_GOOD_FIX_M && haversineKm(sent, next) * 1000 > 200;
+}
+
+/** "Rough location, within about 2 km…" for responders, or null when it's good enough to ride to. */
+export function roughLocationNote(accuracyM: number | null | undefined): string | null {
+  if (accuracyM == null || !Number.isFinite(accuracyM) || accuracyM <= SOS_ROUGH_FIX_M) return null;
+  const within = accuracyM < 1000 ? `${Math.round(accuracyM / 100) * 100} m` : `${Math.round(accuracyM / 1000)} km`;
+  return `Rough location, within about ${within}. Chat with the rider to find them.`;
+}
+
+type Watch = typeof watchPosition;
+
+/**
+ * The rider's position for an SOS. A single quick reading is often a cell-tower
+ * or cached position, kilometres off, so this follows the GPS: it returns as
+ * soon as a fix is within 100 m, or the best fix after 10 seconds, so an SOS is
+ * never held up for long. Rejects with a `LocateError` only when there is no
+ * fix at all.
+ */
+export function locateForSos(watch: Watch = watchPosition): Promise<SosFix> {
+  return new Promise((resolve, reject) => {
+    let best: SosFix | null = null;
+    let done = false;
+    let stop: (() => void) | null = null;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const finish = (fix: SosFix | null, err?: LocateError) => {
+      if (done) return;
+      done = true;
+      timers.forEach(clearTimeout);
+      stop?.();
+      if (fix) resolve(fix);
+      else reject(err ?? "timeout");
+    };
+    stop = watch(
+      (f) => {
+        best = betterFix(best, { lat: f.lat, lng: f.lng, accuracy: f.accuracy });
+        if (accOf(best) <= SOS_GOOD_FIX_M) finish(best);
+      },
+      (err) => {
+        // Blocked or switched off won't fix itself; a timeout might, so keep waiting.
+        if (err === "denied" || err === "off" || err === "unsupported") finish(best, err);
+      },
+      { enableHighAccuracy: true, maximumAge: 0, timeout: SOS_GIVE_UP_MS },
+    );
+    // The watch may have finished synchronously, before `stop` was assigned.
+    if (done) {
+      stop();
+      return;
+    }
+    timers.push(setTimeout(() => { if (best) finish(best); }, SOS_SETTLE_MS));
+    timers.push(setTimeout(() => finish(best, "timeout"), SOS_GIVE_UP_MS));
+  });
 }
 
 export const LOCATE_ERROR_TEXT: Record<LocateError, string> = {

@@ -15,7 +15,7 @@ import SosChatThread from "@/components/SosChatThread";
 import { useAuth } from "@/hooks/useAuth";
 import { useSosRequests, type SosRequest } from "@/hooks/useSosRequests";
 import { useQuietLocation, type Here } from "@/hooks/useQuietLocation";
-import { distanceLabel, mapsLink, sosTypeLabel } from "@/lib/sos";
+import { distanceLabel, mapsLink, roughLocationNote, sosTypeLabel } from "@/lib/sos";
 
 interface SosCardProps {
   sos: SosRequest;
@@ -29,6 +29,7 @@ const SosCard = ({ sos, here, me, onRespond, responding }: SosCardProps) => {
   const [chatOpen, setChatOpen] = useState(false);
   const imResponding = sos.responder_id === me;
   const taken = Boolean(sos.responder_id) && !imResponding;
+  const rough = roughLocationNote(sos.accuracy_m);
 
   return (
     <li className="rounded-2xl border border-danger/25 bg-card p-4">
@@ -50,6 +51,7 @@ const SosCard = ({ sos, here, me, onRespond, responding }: SosCardProps) => {
         )}
       </div>
       {sos.message && <p className="mt-2 rounded-lg bg-muted p-2.5 text-sm text-foreground">“{sos.message}”</p>}
+      {rough && <p className="mt-2 text-xs font-medium text-danger">{rough}</p>}
       <div className="mt-3 flex flex-wrap gap-2">
         <Button asChild variant="outline" size="sm" className="h-10">
           <a href={mapsLink(sos.lat, sos.lng)} target="_blank" rel="noreferrer">
