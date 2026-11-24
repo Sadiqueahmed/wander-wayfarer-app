@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { Bell } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import NotificationItem from "@/components/notifications/NotificationItem";
+import PushPromptCard from "@/components/notifications/PushPromptCard";
 import {
   useLatestNotifications,
   useNotificationActions,
@@ -56,6 +57,7 @@ const NotificationsBell = ({ className }: { className?: string }) => {
             </button>
           )}
         </div>
+        <PushPromptCard className="m-3 mb-0" />
         {isLoading ? (
           <p className="px-4 py-6 text-center text-sm text-muted-foreground">Loading…</p>
         ) : items.length === 0 ? (

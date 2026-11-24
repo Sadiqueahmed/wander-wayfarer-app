@@ -92,6 +92,10 @@ verify_jwt = false
 [functions.send-friend-push]
 verify_jwt = true
 
+# Called by the database trigger (pg_net) with no user token; see the function's header.
+[functions.send-notification-push]
+verify_jwt = false
+
 [functions.delete-account]
 verify_jwt = true
 

@@ -13,37 +13,57 @@ const SOS_VIBRATE = [
 self.addEventListener("push", (event) => {
   if (!event.data) return;
 
+  let payload;
   try {
-    const payload = event.data.json();
-    const isSos = payload.data?.type === "sos" || (payload.title || "").includes("SOS");
-    const title = payload.title || "⚡ SOS Alert";
-    const options = {
-      body: payload.body || "A biker nearby needs help!",
-      icon: "/favicon.ico",
-      badge: "/favicon.ico",
-      vibrate: isSos ? SOS_VIBRATE : [200, 100, 200],
-      tag: isSos ? "sos-alert-urgent" : "sos-alert",
-      renotify: true,
-      requireInteraction: isSos, // SOS stays until dismissed
-      urgency: "high",
-      silent: false, // Allow the system notification sound to play
-      data: { ...(payload.data || {}), isSos },
-      actions: isSos
-        ? [
-            { action: "respond", title: "🏍️ Respond" },
-            { action: "open", title: "View on Map" },
-            { action: "dismiss", title: "Dismiss" },
-          ]
-        : [
-            { action: "open", title: "View on Map" },
-            { action: "dismiss", title: "Dismiss" },
-          ],
-    };
-
-    event.waitUntil(self.registration.showNotification(title, options));
+    payload = event.data.json();
   } catch (err) {
     console.error("[SW] Push parse error:", err);
+    return;
   }
+
+  const data = payload.data || {};
+  const isSos = data.type === "sos" || (payload.title || "").includes("SOS");
+
+  if (isSos) {
+    event.waitUntil(
+      self.registration.showNotification(payload.title || "⚡ SOS Alert", {
+        body: payload.body || "A biker nearby needs help!",
+        icon: "/icons/icon-192.png",
+        badge: "/icons/icon-192.png",
+        vibrate: SOS_VIBRATE,
+        tag: "sos-alert-urgent",
+        renotify: true,
+        requireInteraction: true, // SOS stays until dismissed
+        silent: false, // Allow the system notification sound to play
+        data: { ...data, isSos: true },
+        actions: [
+          { action: "respond", title: "🏍️ Respond" },
+          { action: "open", title: "View on Map" },
+          { action: "dismiss", title: "Dismiss" },
+        ],
+      }),
+    );
+    return;
+  }
+
+  // Everything else (replies, joins, club events, convoys): a plain notification
+  // that opens where the bell would. If Ridgeloom is open and in front, the
+  // bell already shows it live, so don't buzz the phone as well.
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
+      const inFront = clients.some((c) => c.visibilityState === "visible" && c.focused);
+      if (inFront) return undefined;
+      return self.registration.showNotification(payload.title || "Ridgeloom", {
+        body: payload.body || "",
+        icon: "/icons/icon-192.png",
+        badge: "/icons/icon-192.png",
+        tag: payload.tag || undefined,
+        renotify: !!payload.tag,
+        vibrate: [120, 60, 120],
+        data: { ...data, isSos: false },
+      });
+    }),
+  );
 });
 
 self.addEventListener("notificationclick", (event) => {
@@ -53,7 +73,7 @@ self.addEventListener("notificationclick", (event) => {
 
   // SOS pushes open the live list on /road (P7.1). Older pushes carry "/plan".
   const data = event.notification.data || {};
-  const url = data.type === "sos" ? "/road#help-nearby" : data.url || "/";
+  const url = data.type === "sos" ? "/road#help-nearby" : typeof data.url === "string" && /^\/(?![/\\])/.test(data.url) ? data.url : "/notifications";
 
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (clients) => {

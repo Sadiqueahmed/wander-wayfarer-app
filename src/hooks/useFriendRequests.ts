@@ -98,11 +98,7 @@ export function useFriendRequests(userId?: string | null) {
         .from("friend_requests")
         .insert({ sender_id: userId, receiver_id: receiverId, message: trimmedMsg });
       if (error) throw error;
-
-      // Fire-and-forget push notification
-      supabase.functions.invoke("send-friend-push", {
-        body: { target_user_id: receiverId, type: "friend-request" },
-      }).catch(() => {});
+      // The push comes from the bell notification the database makes (send-notification-push).
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["friendship-status"] });
@@ -114,25 +110,12 @@ export function useFriendRequests(userId?: string | null) {
 
   const acceptRequest = useMutation({
     mutationFn: async (requestId: string) => {
-      // Get the request to find sender_id
-      const { data: reqData } = await (supabase as any)
-        .from("friend_requests")
-        .select("sender_id")
-        .eq("id", requestId)
-        .single();
-
       const { error } = await (supabase as any)
         .from("friend_requests")
         .update({ status: "accepted" })
         .eq("id", requestId);
       if (error) throw error;
-
-      // Fire-and-forget push notification to the original sender
-      if (reqData?.sender_id) {
-        supabase.functions.invoke("send-friend-push", {
-          body: { target_user_id: reqData.sender_id, type: "friend-accepted" },
-        }).catch(() => {});
-      }
+      // The sender's push comes from the bell notification the database makes.
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["friendship-status"] });
