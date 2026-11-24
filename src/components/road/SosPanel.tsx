@@ -19,7 +19,7 @@ import SosChatThread from "@/components/SosChatThread";
 import { useAuth } from "@/hooks/useAuth";
 import { useOnline } from "@/hooks/useOnline";
 import { buzz } from "@/lib/native/haptics";
-import { useMySos } from "@/hooks/useMySos";
+import { useFollowMySos, useMySos } from "@/hooks/useMySos";
 import {
   DEFAULT_SOS_TYPE,
   EMERGENCY_NUMBERS,
@@ -28,6 +28,7 @@ import {
   fixedByKind,
   locateForSos,
   mapsLink,
+  roughLocationNote,
   sosSmsHref,
   sosTypeLabel,
   type LocateError,
@@ -93,13 +94,14 @@ const SosPanel = ({ active = true, className }: SosPanelProps) => {
   const { user, loading } = useAuth();
   const { pathname } = useLocation();
   const online = useOnline();
-  const { query, send, resolve } = useMySos(user?.id, active);
+  const { query, send, move, resolve } = useMySos(user?.id, active);
   const [type, setType] = useState(DEFAULT_SOS_TYPE);
   const [note, setNote] = useState("");
   const [locating, setLocating] = useState(false);
   const [locateError, setLocateError] = useState<string | null>(null);
 
   const mine = query.data ?? null;
+  useFollowMySos(user ? mine : null, move.mutate);
   // After a breakdown or flat tyre: "Who fixed it?", so the next rider finds them.
   const [fixed, setFixed] = useState<{ kind: "mechanic" | "puncture"; lat: number; lng: number } | null>(null);
 
@@ -112,9 +114,9 @@ const SosPanel = ({ active = true, className }: SosPanelProps) => {
     setLocateError(null);
     setLocating(true);
     try {
-      const { lat, lng } = await locateForSos();
+      const fix = await locateForSos();
       setLocating(false);
-      await send.mutateAsync({ lat, lng, sos_type: type, message: note });
+      await send.mutateAsync({ ...fix, sos_type: type, message: note });
       buzz("sos");
       setNote("");
       setType(DEFAULT_SOS_TYPE);
@@ -151,6 +153,11 @@ const SosPanel = ({ active = true, className }: SosPanelProps) => {
                   location sent
                 </a>
               </p>
+              {roughLocationNote(mine.accuracy_m) && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Your location is rough. Keep this open in the open air: it updates as your GPS gets a better fix.
+                </p>
+              )}
               <p className="mt-2 text-sm text-foreground">
                 {mine.responder_id
                   ? `${mine.responder?.full_name || "A rider"} is responding. Talk to them below.`
