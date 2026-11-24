@@ -13,7 +13,7 @@ import { NermSlot } from "@/components/nerm/NermBanner";
 import { useRef, useState, type KeyboardEvent, type MutableRefObject } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Bookmark, BookOpen, Flag, Newspaper, Plus, Users } from "lucide-react";
+import { Bookmark, BookOpen, Flag, Newspaper, Plus, Search, Users } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
@@ -22,6 +22,7 @@ import HearthExpeditionFeed from "@/components/hearth/HearthExpeditionFeed";
 import HearthRidesHub from "@/components/hearth/HearthRidesHub";
 import CommunityClubs from "@/components/hearth/CommunityClubs";
 import HearthScoutModal from "@/components/hearth/HearthScoutModal";
+import FindRiders from "@/components/community/FindRiders";
 import { FestivalsSoonCard, YourClubsCard } from "@/components/community/home/SideCards";
 import { RidingSoonSide, RidingSoonStrip } from "@/components/community/home/RidingSoon";
 import RidersOnRouteCard from "@/components/community/home/RidersOnRoute";
@@ -132,6 +133,7 @@ const Community = () => {
   const { user } = useAuth();
   const { data: convoys = [] } = useUpcomingConvoys();
   const [scoutOpen, setScoutOpen] = useState(false);
+  const [findOpen, setFindOpen] = useState(false);
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   const legacy = legacyCommunityRedirect(rawTab);
@@ -146,11 +148,23 @@ const Community = () => {
   const tabs = <CommunityTabs tab={tab} vertical={desktop} ridesSoon={convoys.length} onSelect={select} refs={tabRefs} />;
 
   const title = (
-    <div>
-      <h1 className="font-display text-3xl leading-tight text-foreground lg:text-4xl">Community</h1>
-      <p className="mt-1 text-sm text-primary" aria-label="Hello in the languages of the Northeast">
-        {GREETINGS.join(" · ")}
-      </p>
+    <div className="flex items-start justify-between gap-3">
+      <div className="min-w-0">
+        <h1 className="font-display text-3xl leading-tight text-foreground lg:text-4xl">Community</h1>
+        <p className="mt-1 text-sm text-primary" aria-label="Hello in the languages of the Northeast">
+          {GREETINGS.join(" · ")}
+        </p>
+      </div>
+      {/* R1.13: find riders and clubs by name. */}
+      <button
+        type="button"
+        onClick={() => setFindOpen(true)}
+        aria-label="Find riders and clubs"
+        title="Find riders and clubs"
+        className="mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-card text-foreground/80 transition-colors hover:bg-muted"
+      >
+        <Search className="h-5 w-5" aria-hidden="true" />
+      </button>
     </div>
   );
 
@@ -242,6 +256,7 @@ const Community = () => {
       </motion.button>
 
       <HearthScoutModal isOpen={scoutOpen} onClose={() => setScoutOpen(false)} />
+      <FindRiders open={findOpen} onOpenChange={setFindOpen} />
 
       <Footer />
     </div>

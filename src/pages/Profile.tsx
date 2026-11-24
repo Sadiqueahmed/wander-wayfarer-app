@@ -18,6 +18,7 @@ import MyGarage from "@/components/profile/MyGarage";
 import MyConvoys from "@/components/profile/MyConvoys";
 import MyStories from "@/components/profile/MyStories";
 import FriendRequests from "@/components/profile/FriendRequests";
+import RiderSearchPrivacy from "@/components/profile/RiderSearchPrivacy";
 import InterestTagsEditor from "@/components/profile/InterestTagsEditor";
 import ExplorerPassport from "@/components/profile/ExplorerPassport";
 import ContributorCredit from "@/components/profile/ContributorCredit";
@@ -230,7 +231,12 @@ const Profile = () => {
                   />
                 )}
 
-                {pane === "friends" && <FriendRequests userId={user!.id} />}
+                {pane === "friends" && (
+                  <div className="space-y-6">
+                    <FriendRequests userId={user!.id} />
+                    <RiderSearchPrivacy userId={user!.id} />
+                  </div>
+                )}
 
                 {pane === "blocked" && <BlockedPeople />}
               </div>
