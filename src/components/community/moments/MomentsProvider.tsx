@@ -41,9 +41,12 @@ export function MomentsProvider({ children }: { children: ReactNode }) {
     mutationFn: async (storyId: string) => {
       if (!user) return;
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      await (supabase as any).from("story_views").insert({ story_id: storyId, viewer_id: user.id }).select();
+      await (supabase as any).from("story_views").insert({ story_id: storyId, viewer_id: user.id });
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: STORIES_KEY }),
+    // Grey the ring straight away, without refetching every moment on each view.
+    onMutate: (storyId: string) => {
+      qc.setQueryData<Story[]>(STORIES_KEY, (list) => list?.map((s) => (s.id === storyId ? { ...s, has_viewed: true } : s)));
+    },
   });
 
   const want = useCallback(() => {
