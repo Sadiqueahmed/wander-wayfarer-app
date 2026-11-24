@@ -1,3 +1,4 @@
+import type { Page, TestInfo } from "@playwright/test";
 import { test, expect, toast, signIn, RIDER } from "./fixtures";
 
 /** R1.13: find riders (and clubs) by name from the Community page, and hide yourself from it. */
@@ -36,8 +37,24 @@ const CLUB = {
   is_private: false,
 };
 
+const PLACEHOLDER = "Search riders, clubs and groups";
+
+/** Desktop: type in the bar, results drop down. Phones: the bar opens a sheet. Returns where results show and the box. */
+async function openSearch(page: Page, info: TestInfo) {
+  if (info.project.name === "phone") {
+    await page.getByRole("button", { name: PLACEHOLDER }).click();
+    const sheet = page.getByRole("dialog", { name: "Find riders" });
+    const box = sheet.getByRole("searchbox", { name: PLACEHOLDER });
+    await expect(box).toBeFocused();
+    return { scope: sheet, box };
+  }
+  const box = page.getByRole("combobox", { name: PLACEHOLDER });
+  await box.click();
+  return { scope: page.getByRole("region", { name: "Search results" }), box };
+}
+
 test.describe("Find riders", () => {
-  test("search a name, see who they are, send a friend request", async ({ page, context, api }) => {
+  test("search a name, see who they are, send a friend request", async ({ page, context, api }, info) => {
     await signIn(context, api);
     let sent = false;
     api.rest("GET", "communities", () => [CLUB]);
@@ -52,10 +69,7 @@ test.describe("Find riders", () => {
     });
 
     await page.goto("/community");
-    await page.getByRole("button", { name: "Find riders and clubs" }).click();
-    const sheet = page.getByRole("dialog", { name: "Find riders" });
-    const box = sheet.getByRole("searchbox", { name: "Rider or club name" });
-    await expect(box).toBeFocused();
+    const { scope: sheet, box } = await openSearch(page, info);
 
     // One letter isn't a search.
     await box.fill("r");
@@ -78,28 +92,59 @@ test.describe("Find riders", () => {
     await expect(rahul.getByRole("button", { name: "Requested" })).toBeDisabled();
   });
 
-  test("signed out: clubs still show, riders ask you to sign in", async ({ page, api }) => {
+  test("signed out: clubs still show, riders ask you to sign in", async ({ page, api }, info) => {
     api.rest("GET", "communities", () => [CLUB]);
     await page.goto("/community");
-    await page.getByRole("button", { name: "Find riders and clubs" }).click();
-    const sheet = page.getByRole("dialog", { name: "Find riders" });
-    await sheet.getByRole("searchbox").fill("rahul");
+    const { scope: sheet, box } = await openSearch(page, info);
+    await box.fill("rahul");
     await expect(sheet.getByRole("link", { name: "Sign in" })).toBeVisible();
     await expect(sheet.getByRole("link", { name: /Rahul's Riders/ })).toBeVisible();
     expect(api.sent("POST", "/rpc/search_riders")).toHaveLength(0);
   });
 
-  test("the daily limit reads plainly", async ({ page, context, api }) => {
+  test("the daily limit reads plainly", async ({ page, context, api }, info) => {
     await signIn(context, api);
     api.rpc("search_riders", () => ({
       status: 400,
       json: { code: "P0001", message: "Too many searches today. Try again tomorrow.", details: null, hint: null },
     }));
     await page.goto("/community");
-    await page.getByRole("button", { name: "Find riders and clubs" }).click();
-    const sheet = page.getByRole("dialog", { name: "Find riders" });
-    await sheet.getByRole("searchbox").fill("rahul");
+    const { scope: sheet, box } = await openSearch(page, info);
+    await box.fill("rahul");
     await expect(sheet).toContainText("You've searched a lot today");
+  });
+
+  test("the bar sits above the NERM banner; on desktop, Esc and a click elsewhere close the results", async ({ page, context, api }, info) => {
+    await signIn(context, api);
+    api.rpc("search_riders", () => [RAHUL]);
+    await page.goto("/community");
+    const bar = info.project.name === "phone" ? page.getByRole("button", { name: PLACEHOLDER }) : page.getByRole("combobox", { name: PLACEHOLDER });
+    await expect(bar).toBeVisible();
+    // The old round icon beside the title is gone.
+    await expect(page.getByRole("button", { name: "Find riders and clubs" })).toHaveCount(0);
+    const nerm = page.getByRole("link", { name: /See NERM/ }).first();
+    if (await nerm.count()) {
+      const [b, n] = await Promise.all([bar.boundingBox(), nerm.boundingBox()]);
+      expect(b!.y).toBeLessThan(n!.y);
+    }
+    if (info.project.name === "phone") return;
+
+    const results = page.getByRole("region", { name: "Search results" });
+    await bar.fill("rahul");
+    await expect(results.getByText("Rahul Bora")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(results).toHaveCount(0);
+    await expect(bar).toBeFocused();
+
+    await bar.click();
+    await expect(results.getByText("Rahul Bora")).toBeVisible();
+    await page.getByRole("heading", { level: 1, name: "Community" }).click();
+    await expect(results).toHaveCount(0);
+
+    // Opening a rider closes the results.
+    await bar.click();
+    await results.getByRole("link", { name: /Rahul Bora/ }).click();
+    await expect(page).toHaveURL(new RegExp(`/user/${RAHUL.user_id}$`));
   });
 
   test("Settings → Friends: hide me from rider search", async ({ page, context, api }) => {
