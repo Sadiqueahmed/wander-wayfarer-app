@@ -14,10 +14,12 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import type { Fix } from "@/lib/ride";
 import {
+  isSketchRoute,
   NO_REROUTE,
   REROUTE_HOLD_MS,
   SEND_EVERY_MS,
   shouldSend,
+  stopsInOrder,
   thinRoute,
   watchLeader,
   type LivePosition,
@@ -26,6 +28,7 @@ import {
   type PushAlert,
 } from "@/lib/liveRide";
 import { getRouteOptions } from "@/lib/mapbox/directions";
+import { ensureTripRoadLine, planRoadLine } from "@/lib/routeRepair";
 import type { LatLng } from "@/types";
 import { track } from "@/lib/telemetry/analytics";
 
@@ -194,6 +197,8 @@ export function useStartLiveRide() {
   const refresh = useRefreshLive();
   return useMutation({
     mutationFn: async ({ tripId, title }: { tripId: string; title?: string }) => {
+      // An old trip saved as start → end only is re-planned along the road first (R2.3).
+      await ensureTripRoadLine(tripId);
       const { data, error } = await supabase.rpc("start_live_ride", { p_trip_id: tripId, p_title: title });
       if (error) throw error;
       track("ride_started", { role: "leader" });
@@ -396,7 +401,8 @@ export function useLeaderReroute(ride: LiveRide | null | undefined, fix: Fix | n
   }, [rideId]);
 
   useEffect(() => {
-    if (!ride || !isLeader || !fix) return;
+    // A straight-line route is repaired by useRepairSketchRoute, not rerouted from here.
+    if (!ride || !isLeader || !fix || isSketchRoute(ride.route)) return;
     const now = Date.now();
     const changedAt = ride.routeChangedAt ? Date.parse(ride.routeChangedAt) : null;
     const last = Math.max(changedAt ?? -Infinity, lastTry.current ?? -Infinity);
@@ -467,4 +473,37 @@ export function useLeaderReroute(ride: LiveRide | null | undefined, fix: Fix | n
   }, [pending, online, share]);
 
   return { pending, sharing, error, share, keepOld };
+}
+
+/**
+ * R2.3, on the leader's phone: a ride started from an old trip may still have
+ * a straight line for a route. Plan the road through its stops once and send
+ * it; it isn't a route change, so the group gets no alert.
+ */
+export function useRepairSketchRoute(ride: LiveRide | null | undefined, isLeader: boolean, online: boolean) {
+  const qc = useQueryClient();
+  const tried = useRef<string | null>(null);
+  const rideId = ride?.id ?? null;
+  const sketch = !!ride && ride.route.length >= 2 && isSketchRoute(ride.route);
+
+  useEffect(() => {
+    if (!ride || !rideId || !isLeader || !online || !sketch || tried.current === rideId) return;
+    tried.current = rideId;
+    const stops = stopsInOrder(ride.stops);
+    const through = stops.length >= 2 ? stops : ride.route;
+    void planRoadLine(through)
+      .then(async (road) => {
+        if (!road?.coordinates) return;
+        const { error } = await supabase.rpc("repair_live_ride_route", {
+          p_ride: rideId,
+          p_route: thinRoute(road.coordinates) as unknown as Json,
+        });
+        if (error) throw error;
+        void qc.invalidateQueries({ queryKey: liveKeys.ride(rideId) });
+      })
+      .catch((e) => {
+        console.warn("[RideTogether] Couldn't repair the straight-line route:", e);
+        tried.current = null; // Try again on the next change (signal back, refetch).
+      });
+  }, [ride, rideId, isLeader, online, sketch, qc]);
 }

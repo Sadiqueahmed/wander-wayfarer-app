@@ -13,6 +13,7 @@ import type { ClubEvent } from "@/hooks/useClub";
 import { convoyCountsByFestival, readConvoyLive, ridePhotos, type ConvoyLive } from "@/lib/community/convoys";
 import { uploadPostImages } from "@/hooks/useCommunityPosts";
 import { track } from "@/lib/telemetry/analytics";
+import { ensureTripRoadLine } from "@/lib/routeRepair";
 
 /** An RSVP with the rider's name and picture (for the faces next to "N going"). */
 export type ConvoyRsvp = { user_id: string; status: string; profile: { full_name: string | null; avatar_url: string | null } | null };
@@ -124,6 +125,8 @@ export function convoyExtras(
 /** Route snapshot (server-side copy of a saved trip) and WhatsApp link, after the event row is saved. */
 export async function saveConvoyExtras(eventId: string, x: ConvoyExtras) {
   if (x.route_trip !== ROUTE_KEEP && (x.route_trip !== ROUTE_NONE || x.hadRoute)) {
+    // An old trip saved as start → end only is re-planned along the road first (R2.3).
+    if (x.route_trip && x.route_trip !== ROUTE_NONE) await ensureTripRoadLine(x.route_trip);
     const { error } = await supabase.rpc("set_convoy_route", { p_event_id: eventId, p_trip_id: x.route_trip || null });
     if (error) throw new Error(clubErrorMessage(error, "The convoy is saved, but its route couldn't be copied. Try again from Edit."));
   }
