@@ -31,6 +31,7 @@ import { useToast } from "@/hooks/use-toast";
 import { invokeUserFunction } from "@/lib/aiAuth";
 import { roadState, shortAge } from "@/lib/community/roadUpdates";
 import { cn } from "@/lib/utils";
+import { needsTranslation } from "@/lib/community/postText";
 
 interface PostCardProps {
   post: CommunityPost;
@@ -93,7 +94,11 @@ const PostCard = ({ post, defaultShowComments = false }: PostCardProps) => {
   const [following, setFollowing] = useState(post.user_is_following || false);
   const [translatedText, setTranslatedText] = useState<string | null>(null);
   const [translating, setTranslating] = useState(false);
-  const [targetLang, setTargetLang] = useState<"en" | "as">("en");
+  // Long posts are cut to six lines in the feed; the single-post page shows them whole.
+  const clampable = !defaultShowComments;
+  const [expanded, setExpanded] = useState(false);
+  const [overflows, setOverflows] = useState(false);
+  const textRef = useRef<HTMLParagraphElement>(null);
   const { toggleBookmark } = usePostInteractions();
   const { toggleFollow } = useUserFollows();
   const { trackView } = usePostReach();
@@ -164,11 +169,23 @@ const PostCard = ({ post, defaultShowComments = false }: PostCardProps) => {
     }
   };
 
+  // Offer "Read more" only when the six-line cut actually hides text.
+  useEffect(() => {
+    if (!clampable || expanded) return;
+    const el = textRef.current;
+    if (!el) return;
+    const measure = () => setOverflows(el.scrollHeight > el.clientHeight + 1);
+    measure();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    ro?.observe(el);
+    return () => ro?.disconnect();
+  }, [clampable, expanded, post.content, translatedText]);
+
   const translate = async () => {
     if (translatedText) return setTranslatedText(null);
     setTranslating(true);
     try {
-      const data = await invokeUserFunction<{ translatedText: string }>("translate", { text: post.content, targetLang });
+      const data = await invokeUserFunction<{ translatedText: string }>("translate", { text: post.content, targetLang: "en" });
       setTranslatedText(data.translatedText);
     } catch (err) {
       toast({ title: "Couldn't translate", description: err instanceof Error ? err.message : "Please try again.", variant: "destructive" });
@@ -264,24 +281,35 @@ const PostCard = ({ post, defaultShowComments = false }: PostCardProps) => {
     </div>
   );
 
+  const showTranslate = needsTranslation(post.content);
+  const showReadMore = clampable && !expanded && overflows;
   const body = (
     <div>
-      <p className="whitespace-pre-wrap leading-relaxed text-foreground">{translatedText || post.content}</p>
-      <div className="mt-1 flex flex-wrap items-center gap-x-3">
-        <button type="button" onClick={translate} disabled={translating} className="inline-flex min-h-10 items-center gap-1 text-sm font-medium text-river hover:underline desk:min-h-0">
-          {translating ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Languages className="h-3.5 w-3.5" aria-hidden="true" />}
-          {translatedText ? "Show original" : `Translate to ${targetLang === "en" ? "English" : "Assamese"}`}
-        </button>
-        {!translatedText && (
-          <button
-            type="button"
-            onClick={() => setTargetLang(targetLang === "en" ? "as" : "en")}
-            className="inline-flex min-h-10 items-center text-xs text-muted-foreground hover:text-foreground desk:min-h-0"
-          >
-            {targetLang === "en" ? "or Assamese" : "or English"}
-          </button>
-        )}
-      </div>
+      <p
+        ref={textRef}
+        className={cn("whitespace-pre-wrap break-words leading-relaxed text-foreground", clampable && !expanded && "line-clamp-6")}
+      >
+        {translatedText || post.content}
+      </p>
+      {(showReadMore || showTranslate) && (
+        <div className="mt-1 flex flex-wrap items-center gap-x-4">
+          {showReadMore && (
+            <button
+              type="button"
+              onClick={() => setExpanded(true)}
+              className="inline-flex min-h-10 items-center text-sm font-medium text-foreground/70 hover:text-foreground hover:underline desk:min-h-0"
+            >
+              Read more
+            </button>
+          )}
+          {showTranslate && (
+            <button type="button" onClick={translate} disabled={translating} className="inline-flex min-h-10 items-center gap-1 text-sm font-medium text-river hover:underline desk:min-h-0">
+              {translating ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Languages className="h-3.5 w-3.5" aria-hidden="true" />}
+              {translatedText ? "Show original" : "Translate"}
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 
