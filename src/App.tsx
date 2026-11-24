@@ -18,6 +18,7 @@ import RouteProgress from "./components/layout/RouteProgress";
 import RouteAnalytics from "./components/telemetry/RouteAnalytics";
 import OfflineBanner from "./components/OfflineBanner";
 import NativePushBridge from "./components/NativePushBridge";
+import AppUpdater from "./components/AppUpdater";
 import { isNative } from "./lib/native/platform";
 import AIPlannerRedirect from "./components/routing/AIPlannerRedirect";
 import Redirect from "./components/routing/Redirect";
@@ -125,6 +126,7 @@ const App = () => {
             <RouteProgress />
             <RouteAnalytics />
             <NativePushBridge />
+            <AppUpdater />
             {NativeAppShell && (
               <Suspense fallback={null}>
                 <NativeAppShell />

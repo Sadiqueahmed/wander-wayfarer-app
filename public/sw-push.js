@@ -73,7 +73,10 @@ self.addEventListener("notificationclick", (event) => {
 
   // SOS pushes open the live list on /road (P7.1). Older pushes carry "/plan".
   const data = event.notification.data || {};
-  const url = data.type === "sos" ? "/road#help-nearby" : typeof data.url === "string" && /^\/(?![/\\])/.test(data.url) ? data.url : "/notifications";
+  const base = data.type === "sos" ? "/road#help-nearby" : typeof data.url === "string" && /^\/(?![/\\])/.test(data.url) ? data.url : "/notifications";
+  // The page marks that bell notification read on arrival (`nid`), so the
+  // bell count drops as soon as the push is opened.
+  const url = typeof data.id === "string" ? withNotificationId(base, data.id) : base;
 
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (clients) => {
@@ -90,3 +93,11 @@ self.addEventListener("notificationclick", (event) => {
     })
   );
 });
+
+/** "/x?a=1#h" + id → "/x?a=1&nid=id#h". Mirrors withNotificationId() in src/lib/notifications.ts. */
+function withNotificationId(url, id) {
+  const hashAt = url.indexOf("#");
+  const path = hashAt < 0 ? url : url.slice(0, hashAt);
+  const hash = hashAt < 0 ? "" : url.slice(hashAt);
+  return `${path}${path.includes("?") ? "&" : "?"}nid=${encodeURIComponent(id)}${hash}`;
+}

@@ -18,6 +18,7 @@ import { PushNotifications, type PushNotificationSchema } from "@capacitor/push-
 import { supabase } from "@/integrations/supabase/client";
 import { getPosition, locationAllowed } from "./geo";
 import { isNative } from "./platform";
+import { withNotificationId } from "@/lib/notifications";
 
 const PushSetup = registerPlugin<{ isConfigured(): Promise<{ configured: boolean }> }>("PushSetup");
 
@@ -26,6 +27,8 @@ export interface AppPushData {
   url?: string;
   /** "sos" or "ride_alert". */
   type?: string;
+  /** The bell notification this push came from (send-notification-push). */
+  id?: string;
 }
 
 export interface ForegroundPush {
@@ -100,8 +103,9 @@ export async function startPush(handlers: { onTap: (url: string) => void; onFore
   });
   await PushNotifications.addListener("registrationError", (err) => console.warn("[push] registration failed:", err.error));
   await PushNotifications.addListener("pushNotificationActionPerformed", ({ notification }) => {
-    const url = (notification.data as AppPushData | undefined)?.url;
-    if (url?.startsWith("/")) handlers.onTap(url);
+    const data = notification.data as AppPushData | undefined;
+    const url = data?.url;
+    if (url?.startsWith("/")) handlers.onTap(data?.id ? withNotificationId(url, data.id) : url);
   });
   // With the app open Android doesn't show the notification; the app does.
   await PushNotifications.addListener("pushNotificationReceived", (n: PushNotificationSchema) => {

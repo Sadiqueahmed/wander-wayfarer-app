@@ -2,31 +2,87 @@ import { useEffect } from "react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
+import { NOTIFICATION_ID_PARAM } from "@/lib/notifications";
+import { createCatchUpTracker } from "@/lib/realtimeCatchUp";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export type AppNotification = Tables<"notifications">;
 
 const PAGE = 20;
 const rootKey = (userId: string | undefined) => ["notifications", userId] as const;
 
-/** Keeps every notifications query fresh over realtime. Mount once (the header does). */
+/**
+ * Keeps every notifications query fresh. Mount once (the header does).
+ *  - Live: any change to my notifications refetches them.
+ *  - Catch-up: after live updates drop and come back (phone asleep, weak
+ *    signal), refetch once; events from the gap never arrive.
+ *  - Back in front: refetch when the tab or app returns to the screen, so the
+ *    bell is right even if the socket never noticed it was cut.
+ */
 export function useNotificationsLive() {
   const { user } = useAuth();
   const qc = useQueryClient();
   useEffect(() => {
     if (!user) return;
+    const refresh = () => qc.invalidateQueries({ queryKey: rootKey(user.id) });
+    const liveness = createCatchUpTracker();
     const channel = supabase
       .channel(`notifications:${user.id}`)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` },
-        () => qc.invalidateQueries({ queryKey: rootKey(user.id) }),
+        refresh,
       )
-      .subscribe();
+      .subscribe((status) => {
+        if (liveness.onStatus(status)) refresh();
+      });
+    const onVisible = () => {
+      if (document.visibilityState === "visible") refresh();
+    };
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
+      document.removeEventListener("visibilitychange", onVisible);
       supabase.removeChannel(channel);
     };
   }, [user, qc]);
+}
+
+/**
+ * A push tap opens its page with `?nid=<notification id>`: mark that one read,
+ * then drop the parameter from the address. Mount once, inside the router.
+ */
+export function useMarkReadFromPushLink() {
+  const { user, loading } = useAuth();
+  const qc = useQueryClient();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const nid = new URLSearchParams(location.search).get(NOTIFICATION_ID_PARAM);
+  const userId = user?.id;
+  useEffect(() => {
+    // A cold start from a push lands before the session is restored: wait for it.
+    if (!nid || loading) return;
+    const rest = new URLSearchParams(location.search);
+    rest.delete(NOTIFICATION_ID_PARAM);
+    const search = rest.toString();
+    navigate({ pathname: location.pathname, search: search ? `?${search}` : "", hash: location.hash }, { replace: true, state: location.state });
+    // Signed out, or not an id: nothing to mark (RLS keeps it to my own rows anyway).
+    if (!userId || !UUID.test(nid)) return;
+    void supabase
+      .from("notifications")
+      .update({ is_read: true })
+      .eq("id", nid)
+      .eq("user_id", userId)
+      .eq("is_read", false)
+      .then(({ error }) => {
+        if (error) console.warn("[notifications] mark read from push failed:", error.message);
+        else qc.invalidateQueries({ queryKey: rootKey(userId) });
+      });
+    // Once per id: the address change re-renders without it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nid, userId, loading]);
 }
 
 /** How many unread notifications the signed-in user has (all of them, not just the latest page). */

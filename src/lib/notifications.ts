@@ -102,3 +102,18 @@ export function groupByDay<T extends { created_at: string }>(items: T[], now: Da
 export function unreadLabel(count: number): string {
   return count > 0 ? `${count} unread` : "All read";
 }
+
+/** The URL parameter a push tap carries: the bell notification it came from. */
+export const NOTIFICATION_ID_PARAM = "nid";
+
+/**
+ * Adds the notification id to an in-app path, before any #hash:
+ * "/x?a=1#h" → "/x?a=1&nid=<id>#h". The page then marks it read
+ * (useMarkReadFromPushLink). Mirrored in public/sw-push.js.
+ */
+export function withNotificationId(url: string, id: string): string {
+  const hashAt = url.indexOf("#");
+  const path = hashAt < 0 ? url : url.slice(0, hashAt);
+  const hash = hashAt < 0 ? "" : url.slice(hashAt);
+  return `${path}${path.includes("?") ? "&" : "?"}${NOTIFICATION_ID_PARAM}=${encodeURIComponent(id)}${hash}`;
+}

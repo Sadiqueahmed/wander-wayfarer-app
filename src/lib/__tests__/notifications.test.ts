@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   dayGroup,
+  withNotificationId,
   groupByDay,
   isInternalPath,
   notificationKind,
@@ -97,5 +98,26 @@ describe("unreadLabel", () => {
   it("says how many", () => {
     expect(unreadLabel(0)).toBe("All read");
     expect(unreadLabel(3)).toBe("3 unread");
+  });
+});
+
+describe("withNotificationId (R1.17)", () => {
+  const id = "11111111-2222-3333-4444-555555555555";
+  it("adds nid to a plain path", () => {
+    expect(withNotificationId("/notifications", id)).toBe(`/notifications?nid=${id}`);
+  });
+  it("keeps the query and puts nid before the hash", () => {
+    expect(withNotificationId("/me?tab=friends", id)).toBe(`/me?tab=friends&nid=${id}`);
+    expect(withNotificationId("/road#help-nearby", id)).toBe(`/road?nid=${id}#help-nearby`);
+    expect(withNotificationId("/x?a=1#h", id)).toBe(`/x?a=1&nid=${id}#h`);
+  });
+  it("matches the service worker's copy", async () => {
+    const fs = await import("node:fs");
+    const src = fs.readFileSync("public/sw-push.js", "utf8");
+    const body = src.slice(src.indexOf("function withNotificationId"));
+    const swCopy = new Function(`${body}; return withNotificationId;`)() as (u: string, i: string) => string;
+    for (const u of ["/n", "/me?tab=friends", "/road#help-nearby", "/x?a=1#h"]) {
+      expect(swCopy(u, id)).toBe(withNotificationId(u, id));
+    }
   });
 });
