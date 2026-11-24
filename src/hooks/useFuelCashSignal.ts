@@ -7,7 +7,7 @@ import { isOnline } from "@/lib/native/network";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { enqueueInsert } from "@/lib/offlineQueue";
-import { fetchOsmPlaces, snapCenter, type SupplyKind } from "@/lib/osm";
+import { fetchOsmFood, fetchOsmPlaces, snapCenter, type SupplyKind } from "@/lib/osm";
 import { SUPPLY_REPORT_COLUMNS, SUPPLY_REPORT_HOURS, type SupplyReport, type SupplyStatus } from "@/lib/fuelCash";
 import { NETWORK_FETCH_DEG, NETWORK_REPORT_COLUMNS, NETWORK_REPORT_DAYS, type Carrier, type NetworkReport, type Signal } from "@/lib/network";
 
@@ -15,6 +15,7 @@ type Point = { lat: number; lng: number };
 
 export const radarKeys = {
   osm: (c: Point | null) => ["osm-supplies", c?.lat, c?.lng] as const,
+  food: (c: Point | null) => ["osm-food", c?.lat, c?.lng] as const,
   supply: ["supply-reports"] as const,
   network: (c: Point | null) => ["network-reports", c?.lat, c?.lng] as const,
 };
@@ -30,6 +31,19 @@ export function useOsmPlaces(origin: Point | null) {
     queryKey: radarKeys.osm(center),
     enabled: Boolean(center),
     queryFn: ({ signal }) => fetchOsmPlaces(center!, signal),
+    staleTime: 6 * 3_600_000,
+    gcTime: 12 * 3_600_000,
+    retry: 1,
+  });
+}
+
+/** Places to eat around the snapped point (R2.4), fetched only while `enabled` (Dhaba is open). */
+export function useOsmFood(origin: Point | null, enabled: boolean) {
+  const center = origin ? snapCenter(origin) : null;
+  return useQuery({
+    queryKey: radarKeys.food(center),
+    enabled: enabled && Boolean(center),
+    queryFn: ({ signal }) => fetchOsmFood(center!, signal),
     staleTime: 6 * 3_600_000,
     gcTime: 12 * 3_600_000,
     retry: 1,

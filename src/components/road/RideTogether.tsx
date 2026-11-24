@@ -58,6 +58,7 @@ import type { Fix } from "@/lib/ride";
 import { haversineKm } from "@/lib/geo/corridor";
 import { cn } from "@/lib/utils";
 
+import type { RidePlace } from "@/lib/rideStops";
 import SaveMapButton from "./SaveMapButton";
 
 const GroupMap = lazy(() => import("./GroupMap"));
@@ -235,7 +236,28 @@ const PendingReroute = ({
   );
 };
 
-const InRide = ({ rideId, userId, fix, online, tracking }: { rideId: string; userId: string; fix: Fix | null; online: boolean; tracking: boolean }) => {
+/** Pumps or dhabas Ride Mode is listing, pinned on the group map (R2.4). */
+export interface MapPlaces {
+  places: RidePlace[];
+  selectedId: string | null;
+  onSelect: (id: string) => void;
+}
+
+const InRide = ({
+  rideId,
+  userId,
+  fix,
+  online,
+  tracking,
+  mapPlaces,
+}: {
+  rideId: string;
+  userId: string;
+  fix: Fix | null;
+  online: boolean;
+  tracking: boolean;
+  mapPlaces?: MapPlaces;
+}) => {
   const ride = useLiveRide(rideId);
   const members = useLiveMembers(rideId);
   const positions = useLivePositions(rideId);
@@ -428,6 +450,9 @@ const InRide = ({ rideId, userId, fix, online, tracking }: { rideId: string; use
             riders={states}
             destinationName={destinationName}
             myPosition={myPosition}
+            places={mapPlaces?.places}
+            selectedPlaceId={mapPlaces?.selectedId}
+            onPlaceSelect={mapPlaces?.onSelect}
           />
         </Suspense>
       </div>
@@ -526,7 +551,7 @@ const InRide = ({ rideId, userId, fix, online, tracking }: { rideId: string; use
 
 /* ------------------------------------------------------------------ */
 
-const RideTogether = ({ fix, online, tracking }: { fix: Fix | null; online: boolean; tracking: boolean }) => {
+const RideTogether = ({ fix, online, tracking, mapPlaces }: { fix: Fix | null; online: boolean; tracking: boolean; mapPlaces?: MapPlaces }) => {
   const { user, loading } = useAuth();
   const current = useCurrentLiveRideId(user?.id);
 
@@ -550,7 +575,7 @@ const RideTogether = ({ fix, online, tracking }: { fix: Fix | null; online: bool
       ) : current.isError && !online ? (
         <p className="text-sm text-muted-foreground">No signal. Ride together needs signal to start or join a ride.</p>
       ) : current.data ? (
-        <InRide rideId={current.data} userId={user.id} fix={fix} online={online} tracking={tracking} />
+        <InRide rideId={current.data} userId={user.id} fix={fix} online={online} tracking={tracking} mapPlaces={mapPlaces} />
       ) : (
         <StartOrJoin userId={user.id} />
       )}

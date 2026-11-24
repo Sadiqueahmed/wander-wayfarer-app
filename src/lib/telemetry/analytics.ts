@@ -40,6 +40,8 @@ export type AnalyticsEvent =
   | "post_published"
   | "ride_started" // a group ride was created or joined
   | "ride_rerouted" // the leader shared a new route with the group (R2.0)
+  | "ride_stop_added" // the leader added a pump or dhaba to the route (R2.4)
+  | "ride_stop_suggested" // a rider asked the leader to add one (R2.4)
   | "signup"
   | "suggestion_opened" // a "For you" card was opened; data: the kind of reason only
   | "suggestion_dismissed"; // "Not interested" on a "For you" card

@@ -152,7 +152,11 @@ export async function fetchOsmPlaces(center: { lat: number; lng: number }, signa
 }
 
 async function fetchOverpass(center: { lat: number; lng: number }, signal?: AbortSignal): Promise<OsmPlace[]> {
-  const body = new URLSearchParams({ data: overpassQuery(center) });
+  return overpass(overpassQuery(center), parseOverpass, signal);
+}
+
+async function overpass<T>(query: string, parse: (json: unknown) => T[], signal?: AbortSignal): Promise<T[]> {
+  const body = new URLSearchParams({ data: query });
   let lastError: unknown = null;
   for (const url of OSM_ENDPOINTS) {
     // Give up on a busy server after a while and try the next (Overpass queues can hang for minutes).
@@ -163,7 +167,7 @@ async function fetchOverpass(center: { lat: number; lng: number }, signal?: Abor
     try {
       const res = await fetch(url, { method: "POST", body, signal: ctrl.signal });
       if (!res.ok) throw new Error(`Overpass ${res.status}`);
-      return parseOverpass(await res.json());
+      return parse(await res.json());
     } catch (e) {
       if (signal?.aborted) throw e;
       lastError = e;
@@ -173,4 +177,77 @@ async function fetchOverpass(center: { lat: number; lng: number }, signal?: Abor
     }
   }
   throw lastError ?? new Error("Overpass unavailable");
+}
+
+/* ------------------------------------------------------------------ */
+/*  Food: dhabas, restaurants and tea stalls for Ride Mode (R2.4)      */
+/* ------------------------------------------------------------------ */
+
+/**
+ * A place to eat. Fetched only when a rider opens Dhaba in Ride Mode, in its
+ * own query: towns have hundreds of restaurants, and the radar's query (fuel,
+ * ATMs, help) shouldn't carry them on every refresh.
+ */
+export interface FoodPlace {
+  ref: string;
+  name: string;
+  lat: number;
+  lng: number;
+  /** "Dhaba", "Restaurant", "Tea stall"… */
+  detail: string;
+  open24h: boolean;
+}
+
+/** Closer than the radar: food is everywhere a road goes, and this keeps the answer small. */
+export const FOOD_RADIUS_KM = 25;
+/** The most places one query returns (nearest aren't guaranteed, so the radius stays small). */
+export const FOOD_MAX = 400;
+
+export function foodQuery(center: { lat: number; lng: number }, radiusKm = FOOD_RADIUS_KM): string {
+  const around = `(around:${Math.round(radiusKm * 1000)},${center.lat},${center.lng})`;
+  return [
+    "[out:json][timeout:25];",
+    "(",
+    `node["amenity"~"^(restaurant|fast_food|cafe|food_court)$"]${around};`,
+    `way["amenity"~"^(restaurant|fast_food|cafe|food_court)$"]${around};`,
+    ");",
+    `out center tags ${FOOD_MAX};`,
+  ].join("\n");
+}
+
+const DHABA_RE = /\bdhaba\b/i;
+
+function foodDetail(tags: Record<string, string>): string {
+  if (DHABA_RE.test(tags.name ?? "") || DHABA_RE.test(tags.cuisine ?? "")) return "Dhaba";
+  if (tags.amenity === "cafe") return /tea|chai/i.test(`${tags.name ?? ""} ${tags.cuisine ?? ""}`) ? "Tea stall" : "Café";
+  if (tags.amenity === "fast_food") return "Fast food";
+  if (tags.amenity === "food_court") return "Food court";
+  return "Restaurant";
+}
+
+export function parseFood(json: unknown): FoodPlace[] {
+  const elements = (json as { elements?: OverpassElement[] } | null)?.elements;
+  if (!Array.isArray(elements)) return [];
+  const out: FoodPlace[] = [];
+  const seen = new Set<string>();
+  for (const el of elements) {
+    if ((el.type !== "node" && el.type !== "way") || typeof el.id !== "number") continue;
+    const tags = el.tags ?? {};
+    if (!/^(restaurant|fast_food|cafe|food_court)$/.test(tags.amenity ?? "")) continue;
+    const lat = el.lat ?? el.center?.lat;
+    const lng = el.lon ?? el.center?.lon;
+    if (typeof lat !== "number" || typeof lng !== "number") continue;
+    const ref = `${el.type}/${el.id}`;
+    if (seen.has(ref)) continue;
+    seen.add(ref);
+    const detail = foodDetail(tags);
+    out.push({ ref, name: clean(tags.name) ?? clean(tags.brand) ?? detail, lat, lng, detail, open24h: tags.opening_hours === "24/7" });
+  }
+  return out;
+}
+
+/** Places to eat around a point, only those in India. */
+export async function fetchOsmFood(center: { lat: number; lng: number }, signal?: AbortSignal): Promise<FoodPlace[]> {
+  const [places, inIndia] = await Promise.all([overpass(foodQuery(center), parseFood, signal), loadInIndia()]);
+  return places.filter(inIndia);
 }

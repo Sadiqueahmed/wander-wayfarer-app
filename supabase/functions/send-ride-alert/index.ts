@@ -21,6 +21,13 @@
  *       leader's app shared a new route (R2.0). Only the owner reports it,
  *       within 10 minutes of the change; it goes to the rest of the group once
  *       per route version.
+ *    or { ride_id, kind: "stop_added", subject: <route version>, stop: <stop index> }:
+ *       the leader added a fuel stop or dhaba to the route (R2.4). Same checks
+ *       as route_changed; the stop's name comes from the ride's stops.
+ *    or { ride_id, kind: "stop_suggested", subject: "<lat>,<lng>" }: a rider
+ *       asks the leader to add a place. Goes to the leader only, once per place
+ *       every 15 minutes. The place must be within 60 km of the rider. No
+ *       place name is sent: the leader's app finds it at that spot.
  */
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { guarded } from "../_shared/guard.ts";
@@ -50,12 +57,17 @@ const COOLDOWN: Record<Kind, string> = {
   regroup: "24 hours",
   convoy_start: "24 hours",
   route_changed: "24 hours",
+  stop_added: "24 hours",
+  stop_suggested: "15 minutes",
 };
+/** A suggested stop further than this from the rider isn't on their ride. */
+const SUGGEST_MAX_KM = 60;
+const LATLNG = /^(-?\d{1,2}\.\d{1,5}),(-?\d{1,3}\.\d{1,5})$/;
 /** A route change older than this isn't news any more. */
 const ROUTE_CHANGED_FRESH_MIN = 10;
 
-type Kind = "gap" | "stopped" | "no_signal" | "regroup" | "convoy_start" | "route_changed";
-const KINDS = new Set<Kind>(["gap", "stopped", "no_signal", "regroup", "convoy_start", "route_changed"]);
+type Kind = "gap" | "stopped" | "no_signal" | "regroup" | "convoy_start" | "route_changed" | "stop_added" | "stop_suggested";
+const KINDS = new Set<Kind>(["gap", "stopped", "no_signal", "regroup", "convoy_start", "route_changed", "stop_added", "stop_suggested"]);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function json(body: unknown, status = 200) {
@@ -95,14 +107,15 @@ Deno.serve(guarded({ fn: "send-ride-alert", auth: "public" }, async (req) => {
     const user = userData?.user;
     if (userError || !user) return json({ error: "Unauthorized" }, 401);
 
-    let body: { ride_id?: unknown; kind?: unknown; subject?: unknown; km?: unknown } = {};
+    let body: { ride_id?: unknown; kind?: unknown; subject?: unknown; km?: unknown; stop?: unknown } = {};
     try { body = await req.json(); } catch { /* checked below */ }
     const rideId = typeof body.ride_id === "string" ? body.ride_id : "";
     const kind = body.kind as Kind;
     const subject = typeof body.subject === "string" || typeof body.subject === "number" ? String(body.subject) : "";
     if (!UUID.test(rideId) || !KINDS.has(kind)) return json({ error: "ride_id and kind are required" }, 400);
-    const numericSubject = kind === "regroup" ? /^\d{1,3}$/ : kind === "route_changed" ? /^\d{1,6}$/ : null;
-    if (numericSubject ? !numericSubject.test(subject) : !UUID.test(subject)) return json({ error: "Bad subject" }, 400);
+    const subjectRe =
+      kind === "regroup" ? /^\d{1,3}$/ : kind === "route_changed" || kind === "stop_added" ? /^\d{1,6}$/ : kind === "stop_suggested" ? LATLNG : UUID;
+    if (!subjectRe.test(subject)) return json({ error: "Bad subject" }, 400);
 
     // 1. An active ride the caller is in.
     const since = new Date(Date.now() - IDLE_RIDE_H * 3600_000).toISOString();
@@ -160,6 +173,35 @@ Deno.serve(guarded({ fn: "send-ride-alert", auth: "public" }, async (req) => {
       title = "The lead changed the route";
       text = `${firstName(me?.full_name)} is taking a different road. Open Ride Mode to see the new line.`;
       recipients = memberIds.filter((id: string) => id !== user.id);
+    } else if (kind === "stop_added") {
+      const idx = Number(body.stop);
+      const stop = Array.isArray(ride.stops) && Number.isInteger(idx) ? ride.stops[idx] : null;
+      if (
+        ride.owner_id !== user.id ||
+        String(ride.route_version) !== subject ||
+        !ride.route_changed_at ||
+        minutesSince(ride.route_changed_at) > ROUTE_CHANGED_FRESH_MIN ||
+        !stop
+      ) {
+        return json({ error: "No new stop" }, 409);
+      }
+      const { data: me } = await supabase.from("profiles").select("full_name").eq("user_id", user.id).maybeSingle();
+      title = `The lead added a stop: ${String(stop.name || "a stop").slice(0, 60)}`;
+      text = `${firstName(me?.full_name)} changed the route to go through it. Open Ride Mode to see the new line.`;
+      recipients = memberIds.filter((id: string) => id !== user.id);
+    } else if (kind === "stop_suggested") {
+      const [, lat, lng] = subject.match(LATLNG)!;
+      const place = { lat: Number(lat), lng: Number(lng) };
+      const mine = posOf.get(user.id);
+      if (ride.owner_id === user.id) return json({ error: "You lead this ride" }, 409);
+      if (!mine || minutesSince(mine.recorded_at) > FRESH_MIN || haversineKm(mine, place) > SUGGEST_MAX_KM) {
+        return json({ error: "Too far from you" }, 409);
+      }
+      const { data: me } = await supabase.from("profiles").select("full_name").eq("user_id", user.id).maybeSingle();
+      title = `${firstName(me?.full_name)} suggests a stop`;
+      text = "Tap to see it and add it to the route.";
+      recipients = [ride.owner_id];
+      url = `/road/ride?stop=${place.lat},${place.lng}`;
     } else if (kind === "regroup") {
       const idx = Number(subject);
       const stop = Array.isArray(ride.stops) ? ride.stops[idx] : null;
