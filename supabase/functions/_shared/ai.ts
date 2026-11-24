@@ -24,7 +24,31 @@ const DEFAULT_REASONING_EFFORT = 'low';
 const DEFAULT_FALLBACK_MODEL = 'gemini-3.5-flash-lite';
 // Overloaded / rate-limited / transient upstream errors worth another attempt.
 const RETRYABLE_STATUS = new Set([429, 500, 502, 503, 504]);
-const RETRY_DELAY_MS = 1500;
+// Wait before each retry. Gemini "high demand" 503s often last 5-15 s, so
+// back-to-back retries (the old 1.5 s gap) all hit the same spike.
+// Worst case adds ~14 s before the first byte; callers stream or keep alive.
+const RETRY_DELAYS_MS = [2000, 4000, 8000];
+const MAX_RETRY_AFTER_MS = 10_000;
+
+/** Delay before retry `n` (1-based): honours a short Retry-After, adds jitter. */
+function retryDelay(n: number, res: Response): number {
+  const after = Number(res.headers.get('retry-after'));
+  if (after > 0) return Math.min(after * 1000, MAX_RETRY_AFTER_MS);
+  const base = RETRY_DELAYS_MS[Math.min(n, RETRY_DELAYS_MS.length) - 1];
+  return base + Math.floor(Math.random() * 500);
+}
+
+/**
+ * What to tell the rider when the AI call failed. Never passes Google's raw
+ * text through ("This model is currently experiencing high demand…").
+ */
+export function aiErrorMessage(status: number): string {
+  if (status === 402) return 'AI quota used up for now. Please try again later.';
+  if (RETRYABLE_STATUS.has(status)) {
+    return 'The AI is very busy right now. Wait a minute, then try again.';
+  }
+  return `The AI request failed (${status}). Please try again.`;
+}
 // Must produce 3072-dim vectors: kb_chunks.embedding is vector(3072).
 // text-embedding-004 (768-dim) is retired. Override with AI_EMBEDDING_MODEL.
 const DEFAULT_EMBEDDING_MODEL = 'gemini-embedding-2';
@@ -119,15 +143,16 @@ export async function aiFetch(init: RequestInit): Promise<Response> {
   parsed.max_tokens = Math.min(Number(parsed.max_tokens) || MAX_OUTPUT_TOKENS, MAX_OUTPUT_TOKENS);
   if (Array.isArray(parsed.tools)) parsed.tools = sanitizeSchema(parsed.tools);
 
-  // Main model twice (a 503 "high demand" often clears in a second), then the
-  // fallback model once. Only failures before any output is streamed are retried.
+  // Main, fallback, main, fallback, with growing gaps: alternating means a
+  // spike on one model doesn't burn every attempt. Only failures before any
+  // output is streamed are retried.
   const main = resolveModel();
   const fallback = resolveFallbackModel();
-  const attempts = [main, main, ...(fallback && fallback !== main ? [fallback] : [])];
+  const attempts = fallback && fallback !== main ? [main, fallback, main, fallback] : [main, main, main];
 
   let res: Response | undefined;
   for (let i = 0; i < attempts.length; i++) {
-    if (i > 0) await new Promise((r) => setTimeout(r, RETRY_DELAY_MS));
+    if (i > 0) await new Promise((r) => setTimeout(r, retryDelay(i, res!)));
     res = await fetch(url, { ...init, headers, body: JSON.stringify({ ...parsed, model: attempts[i] }) });
     if (res.ok || !RETRYABLE_STATUS.has(res.status) || i === attempts.length - 1) return res;
     console.warn(`AI ${attempts[i]} returned ${res.status}; retrying (${i + 1}/${attempts.length - 1})`);

@@ -1,6 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.56.0";
-import { aiFetch, getAIKey, AI_KEY_MISSING_MESSAGE } from '../_shared/ai.ts';
+import { aiFetch, aiErrorMessage, getAIKey, AI_KEY_MISSING_MESSAGE } from '../_shared/ai.ts';
 
 import { guarded } from "../_shared/guard.ts";
 const corsHeaders = {
@@ -117,11 +117,8 @@ Provide 6-8 personalized destination recommendations, prioritizing unexplored No
     if (!aiResponse.ok) {
       const errorText = await aiResponse.text();
       console.error('AI API error:', aiResponse.status, errorText);
-      if (aiResponse.status === 429) {
-        return new Response(JSON.stringify({ error: 'Rate limit exceeded. Please try again later.' }),
-          { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
-      }
-      throw new Error(`AI API error: ${aiResponse.status}`);
+      return new Response(JSON.stringify({ error: aiErrorMessage(aiResponse.status) }),
+        { status: aiResponse.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     }
 
     const aiData = await aiResponse.json();
