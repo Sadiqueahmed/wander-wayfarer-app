@@ -3635,6 +3635,10 @@ export type Database = {
         Args: { p_ride: string; p_route: Json; p_version: number }
         Returns: number
       }
+      add_live_ride_stop: {
+        Args: { p_ride: string; p_version: number; p_route: Json; p_stops: Json; p_regroup: number[] }
+        Returns: number
+      }
       repair_live_ride_route: {
         Args: { p_ride: string; p_route: Json }
         Returns: number

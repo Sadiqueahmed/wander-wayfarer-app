@@ -7,6 +7,8 @@
  * R2.1: the route is drawn like the planner's (amber on a clay casing), the
  * destination has a pin, and a "My location" button sits above the zoom
  * buttons when the rider's own position is known.
+ * R2.4: the pumps or dhabas Ride Mode is listing are pinned on the map; tapping
+ * one selects it in the list, and "Show on map" flies here and opens its label.
  * Lazy-loaded so the map engine stays out of Ride Mode's first load.
  *
  * With our own tiles (P11.4) it draws from the map saved on the phone first,
@@ -20,6 +22,7 @@ import { MAP_COLORS } from "@/config/mapbox";
 import { isMapEngineConfigured, loadMapEngine, type MapLib } from "@/lib/map/engine";
 import MapUnavailable from "@/components/maps/MapUnavailable";
 import type { LiveStop, RiderState } from "@/lib/liveRide";
+import type { RidePlace } from "@/lib/rideStops";
 import type { LatLng } from "@/types";
 
 interface Props {
@@ -35,6 +38,30 @@ interface Props {
    * (watching from home) and there's no button.
    */
   myPosition?: LatLng | null;
+  /** Pumps or dhabas to pin (R2.4). */
+  places?: RidePlace[];
+  selectedPlaceId?: string | null;
+  onPlaceSelect?: (id: string) => void;
+}
+
+// Lucide's fuel and utensils icons, drawn white on the pin.
+const PLACE_ICON: Record<RidePlace["kind"], string> = {
+  fuel: '<path d="M3 22h12M4 9h10M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 2 2a2 2 0 0 0 2-2V9.83a2 2 0 0 0-.59-1.42L18 5"/>',
+  food: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
+};
+
+function placeEl(p: RidePlace, selected: boolean): HTMLElement {
+  const el = document.createElement("button");
+  el.type = "button";
+  el.setAttribute("aria-label", `${p.name}${p.detail ? `, ${p.detail}` : ""}`);
+  const size = selected ? 32 : 26;
+  el.style.cssText = [
+    `width:${size}px;height:${size}px;border-radius:9999px;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0`,
+    `background:${p.kind === "fuel" ? EARTH.slate : EARTH.clay};border:2px solid ${selected ? EARTH.amber : "#fff"}`,
+    "box-shadow:0 1px 3px rgba(0,0,0,.35)",
+  ].join(";");
+  el.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="${size - 12}" height="${size - 12}" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PLACE_ICON[p.kind]}</svg>`;
+  return el;
 }
 
 const CROSSHAIR =
@@ -102,7 +129,7 @@ function riderEl(r: RiderState): HTMLElement {
   return el;
 }
 
-const GroupMap = ({ route, regroup, riders, previousRoute = [], destinationName, myPosition }: Props) => {
+const GroupMap = ({ route, regroup, riders, previousRoute = [], destinationName, myPosition, places = [], selectedPlaceId = null, onPlaceSelect }: Props) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const libRef = useRef<MapLib | null>(null);
@@ -270,6 +297,33 @@ const GroupMap = ({ route, regroup, riders, previousRoute = [], destinationName,
   }, [riders, ready]);
 
   useEffect(() => () => markersRef.current.forEach((m) => m.remove()), []);
+
+  // Pumps and dhabas (R2.4). The selected one is drawn larger, centred and labelled.
+  const selectRef = useRef(onPlaceSelect);
+  selectRef.current = onPlaceSelect;
+  const placesKey = JSON.stringify(places.map((p) => [p.id, p.kind, p.name, p.detail, p.lat, p.lng]));
+  useEffect(() => {
+    const map = mapRef.current;
+    const lib = libRef.current;
+    if (!map || !lib || !ready) return;
+    const markers = places.map((p) => {
+      const selected = p.id === selectedPlaceId;
+      const el = placeEl(p, selected);
+      el.addEventListener("click", (e) => {
+        e.stopPropagation();
+        selectRef.current?.(p.id);
+      });
+      const popup = new lib.Popup({ offset: 18, closeButton: false }).setText(p.detail ? `${p.name} · ${p.detail}` : p.name);
+      const marker = new lib.Marker({ element: el }).setLngLat([p.lng, p.lat]).setPopup(popup).addTo(map);
+      if (selected) {
+        map.easeTo({ center: [p.lng, p.lat], zoom: Math.max(map.getZoom(), 13) });
+        marker.togglePopup();
+      }
+      return marker;
+    });
+    return () => markers.forEach((m) => m.remove());
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by content
+  }, [placesKey, selectedPlaceId, ready]);
 
   if (failed || !isMapEngineConfigured) return <MapUnavailable />;
 

@@ -6,7 +6,8 @@
  * one is chosen and the rider is on it, otherwise in the direction of travel.
  * "Save for this trip" stores what's along the route on the device first, so
  * it all still works with no signal. SOS and 112 are always one tap away, and
- * Fuel and Dhaba (R2.2) open Google Maps searching around the rider.
+ * Fuel and Dhaba (R2.4) list the pumps and places to eat ahead, pinned on the
+ * group map, where the leader can add one to the route (Google Maps is the fallback).
  * "Ride together" (P7.6a) shows the group on a shared route; "Tell home" (P7.6b)
  * shares it with family and sends check-ins.
  *
@@ -14,7 +15,7 @@
  * and the rider's movement is never stored.
  */
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { formatDistanceToNow } from "date-fns";
 import {
   ArrowLeft,
@@ -38,7 +39,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import OsmBadge from "@/components/road/OsmBadge";
 import { useHelpPoints } from "@/hooks/useHelpPoints";
-import { useOsmPlaces, useSupplyReports } from "@/hooks/useFuelCashSignal";
+import { useOsmFood, useOsmPlaces, useSupplyReports } from "@/hooks/useFuelCashSignal";
 import { useOnline } from "@/hooks/useOnline";
 import SaveMapButton from "@/components/road/SaveMapButton";
 import { buzz } from "@/lib/native/haptics";
@@ -61,12 +62,18 @@ import { signalLabel, summarizeCoverage } from "@/lib/network";
 import { timeAgo } from "@/lib/roadReports";
 import { AHEAD_MAX_KM, ahead, aheadWord, makeFrame, signalAhead, unionBy, type Frame } from "@/lib/ride";
 import { mapsLink } from "@/lib/sos";
-import { googleMapsNearbyLink } from "@/lib/maps/googleLink";
+import { parseStopParam, placeKey, type FinderKind, type RidePlace } from "@/lib/rideStops";
+import { haversineKm } from "@/lib/geo/corridor";
 import { cn } from "@/lib/utils";
 
 const SosPanel = lazy(() => import("@/components/road/SosPanel"));
 const RideTogether = lazy(() => import("@/components/road/RideTogether"));
 const TellHome = lazy(() => import("@/components/road/TellHome"));
+const PlaceFinder = lazy(() => import("@/components/road/PlaceFinder"));
+
+/** How many places the Fuel / Dhaba list shows. */
+const FINDER_MAX = 10;
+const SOURCE_DETAIL = { verified: "Verified", community: "Added by riders", osm: null } as const;
 
 const TRIP_KEY = "tw-ride-trip";
 const NO_TRIP = "";
@@ -264,19 +271,20 @@ const RideMode = () => {
     [anchor, routeLine],
   );
 
-  const { fuel, atm } = useMemo(() => {
-    if (!frame) return { fuel: [], atm: [] };
+  const { fuel, atm, fuelAll } = useMemo(() => {
+    if (!frame) return { fuel: [], atm: [], fuelAll: [] };
     const osm = unionBy(osmLive.data, s?.osm, (p) => p.ref);
     const help = unionBy(helpLive.data, s?.helpPoints, (p) => p.id);
     const supply = unionBy(supplyLive.data, s?.supply, (r) => `${reportKey(r)}|${r.observed_at}`);
     const points = mergeSupplies(help, osm);
     const latest = latestReports(supply);
-    const pick = (kind: SupplyKind): Hit[] =>
+    const pick = (kind: SupplyKind, max = 3): Hit[] =>
       ahead(frame, points.filter((p) => p.kind === kind))
         .map((p) => ({ ...p, latest: latest.get(p.key) ?? null }))
         .sort(byKmThenTrust)
-        .slice(0, 3);
-    return { fuel: pick("fuel"), atm: pick("atm") };
+        .slice(0, max);
+    const fuelAll = pick("fuel", FINDER_MAX);
+    return { fuel: fuelAll.slice(0, 3), atm: pick("atm"), fuelAll };
   }, [frame, osmLive.data, helpLive.data, supplyLive.data, s]);
 
   const network = useMemo(() => unionBy(netLive.data, s?.network, (r) => r.id), [netLive.data, s]);
@@ -300,9 +308,61 @@ const RideMode = () => {
 
   const trip = trips.data?.find((t) => t.id === tripId) ?? null;
 
+  // Fuel / Dhaba (R2.4): the list under the buttons, pinned on the group map.
+  const [params, setParams] = useSearchParams();
+  // "?stop=lat,lng" from a rider's "suggests a stop" push: open the list with that place first.
+  const suggested = parseStopParam(params.get("stop"));
+  const [finder, setFinder] = useState<FinderKind | null>(() => (suggested ? "fuel" : null));
+  const [selectedPlace, setSelectedPlace] = useState<string | null>(null);
+  const foodLive = useOsmFood(anchor?.here ?? null, finder === "food" || Boolean(suggested));
+  const food = useMemo<RidePlace[]>(
+    () =>
+      frame
+        ? ahead(frame, foodLive.data ?? [])
+            .slice(0, FINDER_MAX)
+            .map((p) => ({ id: `osm:${p.ref}`, kind: "food", name: p.name, detail: p.detail, lat: p.lat, lng: p.lng, km: p.km }))
+        : [],
+    [frame, foodLive.data],
+  );
+  const fuelPlaces = useMemo<RidePlace[]>(
+    () => fuelAll.map((p) => ({ id: p.key, kind: "fuel", name: p.name, detail: p.area ?? SOURCE_DETAIL[p.source], lat: p.lat, lng: p.lng, km: p.km })),
+    [fuelAll],
+  );
+  const finderPlaces = useMemo<RidePlace[]>(() => {
+    const list = finder === "food" ? food : finder === "fuel" ? fuelPlaces : [];
+    if (!suggested) return list;
+    // The suggested place: named if we know it (either list), placed first.
+    const near = (p: RidePlace) => haversineKm(p, suggested) < 0.1;
+    const known = [...fuelPlaces, ...food].find(near);
+    const top: RidePlace = known ?? {
+      id: `stop:${placeKey(suggested)}`,
+      kind: finder ?? "fuel",
+      name: "Suggested stop",
+      detail: null,
+      ...suggested,
+      km: null,
+    };
+    return [{ ...top, detail: [top.detail, "Suggested by your group"].filter(Boolean).join(" · ") }, ...list.filter((p) => !near(p))];
+  }, [finder, food, fuelPlaces, suggested]);
+  const openFinder = (kind: FinderKind) => {
+    buzz("tap");
+    setSelectedPlace(null);
+    setFinder((f) => (f === kind ? null : kind));
+  };
+  const closeFinder = () => {
+    setFinder(null);
+    setSelectedPlace(null);
+    if (suggested) {
+      params.delete("stop");
+      setParams(params, { replace: true });
+    }
+  };
+  const isLeader = Boolean(live.data && user && live.data.ownerId === user.id);
+  const mapPlaces = finder ? { places: finderPlaces, selectedId: selectedPlace, onSelect: setSelectedPlace } : undefined;
+
   const together = (
     <Suspense fallback={<Skeleton className="h-40 w-full rounded-3xl" />}>
-      <RideTogether fix={fix} online={online} tracking={status === "tracking"} />
+      <RideTogether fix={fix} online={online} tracking={status === "tracking"} mapPlaces={mapPlaces} />
       <TellHome fix={fix} />
     </Suspense>
   );
@@ -409,21 +469,43 @@ const RideMode = () => {
           </Button>
         </div>
 
-        {/* Quick finds: Google Maps has every pump and dhaba, open now; this needs no data of ours. */}
+        {/* Quick finds (R2.4): pumps and dhabas ahead, inside the app; Google Maps is the fallback in the list. */}
         <div className="grid grid-cols-2 gap-3">
-          <Button asChild variant="outline" className="h-16 rounded-3xl border-2 text-lg font-semibold">
-            <a href={googleMapsNearbyLink("petrol pump", fix)} target="_blank" rel="noreferrer" aria-label="Fuel near me, in Google Maps">
-              <Fuel className="h-6 w-6" aria-hidden="true" />
-              Fuel
-            </a>
-          </Button>
-          <Button asChild variant="outline" className="h-16 rounded-3xl border-2 text-lg font-semibold">
-            <a href={googleMapsNearbyLink("dhaba", fix)} target="_blank" rel="noreferrer" aria-label="Dhabas near me, in Google Maps">
-              <UtensilsCrossed className="h-6 w-6" aria-hidden="true" />
-              Dhaba
-            </a>
-          </Button>
+          {(["fuel", "food"] as const).map((k) => {
+            const Icon = k === "fuel" ? Fuel : UtensilsCrossed;
+            return (
+              <Button
+                key={k}
+                type="button"
+                variant="outline"
+                aria-pressed={finder === k}
+                onClick={() => openFinder(k)}
+                className={cn("h-16 rounded-3xl border-2 text-lg font-semibold", finder === k && "border-primary bg-primary/10")}
+              >
+                <Icon className="h-6 w-6" aria-hidden="true" />
+                {k === "fuel" ? "Fuel" : "Dhaba"}
+              </Button>
+            );
+          })}
         </div>
+
+        {finder && (
+          <Suspense fallback={<Skeleton className="h-40 w-full rounded-3xl" />}>
+            <PlaceFinder
+              kind={finder}
+              places={finderPlaces}
+              loading={!frame || (finder === "food" ? foodLive.isLoading : !supplyReady || osmState === "pending")}
+              failed={finder === "food" ? foodLive.isError || !online : osmState === "failed" || osmState === "offline"}
+              mode={frame?.mode ?? null}
+              fix={fix}
+              ride={live.data ?? null}
+              isLeader={isLeader}
+              selectedId={selectedPlace}
+              onSelect={setSelectedPlace}
+              onClose={closeFinder}
+            />
+          </Suspense>
+        )}
 
         {inGroup && together}
 

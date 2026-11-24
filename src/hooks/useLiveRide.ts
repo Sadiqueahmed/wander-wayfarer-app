@@ -29,6 +29,7 @@ import {
 } from "@/lib/liveRide";
 import { getRouteOptions } from "@/lib/mapbox/directions";
 import { ensureTripRoadLine, planRoadLine } from "@/lib/routeRepair";
+import { insertStop, placeKey, StopError } from "@/lib/rideStops";
 import type { LatLng } from "@/types";
 import { track } from "@/lib/telemetry/analytics";
 
@@ -506,4 +507,49 @@ export function useRepairSketchRoute(ride: LiveRide | null | undefined, isLeader
         tried.current = null; // Try again on the next change (signal back, refetch).
       });
   }, [ride, rideId, isLeader, online, sketch, qc]);
+}
+
+/**
+ * R2.4, the leader: add a pump or dhaba to the group's route. The place goes
+ * in where it falls on the line, the road is planned through every stop, and
+ * the group gets "The lead added a stop".
+ */
+export function useAddRideStop(ride: LiveRide | null | undefined) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (place: LiveStop) => {
+      if (!ride) throw new StopError("You're not in a ride.");
+      const next = insertStop(ride.stops, ride.regroupStops, ride.route, place);
+      const road = await planRoadLine(next.stops);
+      if (!road?.coordinates) throw new StopError("Couldn't plan the road through that stop. Check your signal and try again.");
+      const { data, error } = await supabase.rpc("add_live_ride_stop", {
+        p_ride: ride.id,
+        p_version: ride.routeVersion,
+        p_route: thinRoute(road.coordinates) as unknown as Json,
+        p_stops: next.stops as unknown as Json,
+        p_regroup: next.regroup,
+      });
+      if (error) throw error;
+      track("ride_stop_added", {});
+      void supabase.functions
+        .invoke("send-ride-alert", { body: { ride_id: ride.id, kind: "stop_added", subject: String(data), stop: next.index } })
+        .catch(() => undefined);
+    },
+    onSuccess: () => void qc.invalidateQueries({ queryKey: liveKeys.ride(ride?.id ?? null) }),
+  });
+}
+
+/** R2.4, a rider who isn't leading: ask the leader to add this place (a push to the leader only). */
+export function useSuggestRideStop(rideId: string | null) {
+  return useMutation({
+    mutationFn: async (place: LatLng) => {
+      if (!rideId) throw new StopError("You're not in a ride.");
+      const { data, error } = await supabase.functions.invoke("send-ride-alert", {
+        body: { ride_id: rideId, kind: "stop_suggested", subject: placeKey(place) },
+      });
+      if (error) throw new StopError("Couldn't reach your lead. Share your position first (Ride Mode open with signal), then try again.");
+      track("ride_stop_suggested", {});
+      return data as { sent?: number; duplicate?: boolean };
+    },
+  });
 }
