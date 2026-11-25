@@ -212,11 +212,19 @@ export async function aiEmbed(
  * bytes at all for a minute or more and the platform's idle timeout kills the
  * request. Comment lines (": ping") keep it alive and are ignored by SSE
  * readers. Upstream failures are sent as a `data: {"error": ...}` event.
+ *
+ * Optional `tap` rewrites the upstream text on its way through (see sseTap.ts),
+ * and `onFinish` runs after a successful upstream stream, still inside the
+ * kept-alive response, so it can send more events before the stream closes.
  */
 export function keepAliveSSE(
   upstream: Promise<Response>,
   headers: Record<string, string>,
   describeError: (status: number, body: string) => string,
+  opts: {
+    tap?: { push(chunk: string): string; flush(): string };
+    onFinish?: (send: (s: string) => void) => Promise<void>;
+  } = {},
 ): Response {
   const enc = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
@@ -235,11 +243,22 @@ export function keepAliveSSE(
           return;
         }
         const reader = res.body.getReader();
+        const dec = new TextDecoder();
         while (true) {
           const { done, value } = await reader.read();
           if (done) break;
-          controller.enqueue(value);
+          if (opts.tap) {
+            const out = opts.tap.push(dec.decode(value, { stream: true }));
+            if (out) send(out);
+          } else {
+            controller.enqueue(value);
+          }
         }
+        if (opts.tap) {
+          const rest = opts.tap.push(dec.decode()) + opts.tap.flush();
+          if (rest) send(rest);
+        }
+        if (opts.onFinish) await opts.onFinish(send);
       } catch (err) {
         console.error('AI stream failed:', err);
         send(`data: ${JSON.stringify({ error: err instanceof Error ? err.message : 'The AI stream failed.' })}\n\n`);

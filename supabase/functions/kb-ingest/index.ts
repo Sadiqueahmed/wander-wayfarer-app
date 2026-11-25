@@ -1,5 +1,5 @@
 // Rebuilds the Ridgeloom help knowledge base: collects app-help articles,
-// destinations, published guides and ILP permit data, chunks them, embeds each
+// destinations, verified stays and other listings, published guides and ILP permit data, chunks them, embeds each
 // chunk through the AI embeddings endpoint and upserts them into kb_documents /
 // kb_chunks. Idempotent — unchanged documents are skipped.
 
@@ -25,6 +25,37 @@ interface SourceDoc {
   url: string | null;
   content: string;
   metadata: Record<string, unknown>;
+}
+
+// Same labels and URL as src/types/stay.ts and listingPath() in src/lib/listings/stays.ts
+// (Deno can't import src/). Keep them in step.
+const LISTING_LABELS: Record<string, string> = {
+  homestay: 'Homestay',
+  camp: 'Campsite',
+  guesthouse: 'Guesthouse',
+  vehicle_rental: 'Bike & car rental',
+  guide: 'Local guide',
+  experience: 'Experience',
+};
+const STAY_LABELS: Record<string, string> = {
+  homestay: 'family homestay',
+  bamboo_hut: 'bamboo hut',
+  treehouse: 'treehouse',
+  cottage: 'cottage',
+  floating_hut: 'floating hut',
+  eco_camp: 'eco camp',
+  farmstay: 'farmstay',
+};
+function listingPath(id: string, name: string): string {
+  const slug = name
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60)
+    .replace(/-+$/, '');
+  return `/stays/${slug ? `${slug}-` : ''}${id}`;
 }
 
 function chunk(text: string): string[] {
@@ -153,6 +184,47 @@ serve(guarded({ fn: 'kb-ingest', auth: 'public' }, async (req) => {
         url: `/explore/${d.id}`,
         content: parts.join('\n'),
         metadata: { state: d.state, category: d.category },
+      });
+    }
+
+    // Verified listings only (stays, rentals, guides). No phone numbers: riders
+    // reach hosts through the listing page.
+    const { data: listings, error: listingsError } = await admin
+      .from('stays')
+      .select('id, name, village, state, listing_type, stay_type, description, price_min, price_max, has_bike_parking, has_hot_water, has_fireplace, network_reliability')
+      .eq('status', 'verified')
+      .limit(2000);
+    if (listingsError) console.error('stays fetch failed:', listingsError.message);
+
+    for (const l of listings ?? []) {
+      const kind = LISTING_LABELS[l.listing_type] ?? 'Listing';
+      const style = l.stay_type && STAY_LABELS[l.stay_type] ? ` (${STAY_LABELS[l.stay_type]})` : '';
+      const price =
+        l.price_min && l.price_max && l.price_max !== l.price_min
+          ? `Price: ₹${l.price_min}–₹${l.price_max}.`
+          : l.price_min || l.price_max
+          ? `Price: from ₹${l.price_min || l.price_max}.`
+          : '';
+      const facts = [
+        l.has_bike_parking ? 'bike parking' : '',
+        l.has_hot_water ? 'hot water' : '',
+        l.has_fireplace ? 'fireplace' : '',
+      ].filter(Boolean);
+      const parts = [
+        `${l.name}: ${kind}${style} in ${l.village}, ${l.state}. Verified on Ridgeloom.`,
+        l.description || '',
+        price,
+        facts.length ? `Has ${facts.join(', ')}.` : '',
+        l.network_reliability && l.network_reliability !== 'unknown' ? `Phone network: ${l.network_reliability}.` : '',
+      ].filter(Boolean);
+
+      docs.push({
+        source_kind: 'stay',
+        source_id: l.id,
+        title: l.name,
+        url: listingPath(l.id, l.name),
+        content: parts.join('\n'),
+        metadata: { state: l.state, village: l.village, listing_type: l.listing_type },
       });
     }
 

@@ -7,6 +7,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { aiFetch, aiEmbed, getAIKey, keepAliveSSE, AI_KEY_MISSING_MESSAGE } from '../_shared/ai.ts';
 
 import { guarded } from "../_shared/guard.ts";
+import { createSseTap, END_EVENT } from '../_shared/sseTap.ts';
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -14,6 +15,7 @@ const corsHeaders = {
 };
 
 const MATCH_COUNT = 8;
+const MODEL = 'gemini-3.8-flash';
 // Retrieval must never hold the answer back for long: past this, answer without it.
 const EMBED_TIMEOUT_MS = 8_000;
 
@@ -144,6 +146,7 @@ Rules:
 - Be short and concrete: two to six sentences or a tight bullet list. Give step names as they appear in the app ("Plan Trip", "Day-by-Day", "AI Plan", "Trip Co-Pilot").
 - Use ₹ for money. For Arunachal, Nagaland, Mizoram and Manipur always mention the Inner Line Permit when the traveller is heading there.
 - Never ask the traveller to edit files, code or settings outside the app.
+- For stay or homestay questions, name the verified stays in the KNOWLEDGE for the place the traveller means (or along their trip), with the village and the ₹ range when known, and call open_page with that stay's page. If none match, say Ridgeloom has no verified stay there yet and offer /stays. Never invent a stay, price or phone number.
 - For riding questions, point to the app's own tools: Ride Mode (/road/ride) for the riding screen, Ride Together for group rides (start from a saved trip or join with a code), "Save offline" and Offline trips (/offline) for no signal, and convoys on festival pages for riding to a festival. Navigation always hands off to Google Maps; never claim the app gives turn-by-turn directions.
 
 The traveller is currently on: ${currentPath || 'unknown page'}.
@@ -173,24 +176,78 @@ ${knowledge}`;
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        model: 'gemini-3.8-flash',
+        model: MODEL,
         messages: chatMessages,
         stream: true,
         tools: [NAVIGATE_TOOL],
       }),
     });
 
+    // The model sometimes answers with only the open_page tool call and no words
+    // (R1.20: "can you find some good homestays too" got "I could not answer that
+    // one"). The tap holds back the stream's end; if no text came, ask once more
+    // for the text alone, without tools, and stream it after the button.
+    const tap = createSseTap();
+    const describe = (status: number) =>
+      status === 429
+        ? 'Too many questions at once. Please wait a moment and try again.'
+        : status === 402
+        ? 'AI credits are exhausted. Please try again later.'
+        : status === 403
+        ? 'AI access is blocked. Check the API key configuration.'
+        : `The guide could not answer right now (${status}).`;
+
     return keepAliveSSE(
       aiResponse,
       { ...corsHeaders, 'X-TW-Sources': encodeURIComponent(JSON.stringify(sources)) },
-      (status) =>
-        status === 429
-          ? 'Too many questions at once. Please wait a moment and try again.'
-          : status === 402
-          ? 'AI credits are exhausted. Please try again later.'
-          : status === 403
-          ? 'AI access is blocked. Check the API key configuration.'
-          : `The guide could not answer right now (${status}).`,
+      describe,
+      {
+        tap,
+        onFinish: async (send) => {
+          try {
+            if (!tap.sawText) {
+              let shown = '';
+              const call = tap.toolCalls().find((c) => c.name === 'open_page');
+              try {
+                const a = call ? JSON.parse(call.args) : null;
+                if (a?.label) shown = `The traveller has already been shown a "${a.label}" button (${a.path}). `;
+              } catch { /* malformed args: ask without the note */ }
+              console.warn('assistant-chat: no text in the answer; asking again for text only');
+              const res = await aiFetch({
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  model: MODEL,
+                  stream: true,
+                  messages: [
+                    ...chatMessages,
+                    { role: 'system', content: `${shown}Now write the text answer to the traveller's last message, following the rules above. Do not only point at a page.` },
+                  ],
+                }),
+              });
+              if (res.ok && res.body) {
+                const again = createSseTap();
+                const reader = res.body.getReader();
+                const dec = new TextDecoder();
+                while (true) {
+                  const { done, value } = await reader.read();
+                  if (done) break;
+                  const out = again.push(dec.decode(value, { stream: true }));
+                  if (out) send(out);
+                }
+                const rest = again.push(dec.decode()) + again.flush();
+                if (rest) send(rest);
+              } else {
+                console.error('assistant-chat follow-up failed:', res.status, (await res.text().catch(() => '')).slice(0, 500));
+              }
+            }
+          } catch (err) {
+            console.error('assistant-chat follow-up failed:', err);
+          } finally {
+            send(END_EVENT);
+          }
+        },
+      },
     );
   } catch (error) {
     console.error('assistant-chat failed:', error);
