@@ -829,6 +829,10 @@
     - The list came from mappingmemories.in, a tour operator. Use it as a checklist only, never copy it. Source every date from tourism departments, organisers or news, and keep the confirmed/usual/expected labels honest.
     - Same pipeline as the last five festivals: a review sheet (dates, sources, Commons photos), owner approval, one `INSERT … ON CONFLICT DO NOTHING` migration applied after deploy, the bundled seed (`src/data/northeastEvents.ts`, `src/data/festivalPhotos.ts`) and `festivalSeed.test.ts`.
     - This runs beside the beta, not ahead of it.
+- [x] **Photos for places that had none (a data fix, 2026-11-25).** Done 2026-11-25. 11 of 49 destinations had no photo. I checked each on Wikimedia Commons and the owner approved a review sheet.
+  - **Added (3):** Dambuk (the Sisseri River at Dambuk, Jyoti Chiring, CC BY 4.0), Wari Chora (a still from Wann Majaw's video of the canyon, CC BY 4.0), Nongkhnum Island (Weinia Falls at Nongkhnum, Gitartha.bordoloi, CC BY-SA 4.0). Each is a 1024 px WebP in `public/images/destinations/` with metadata stripped, and a credit on every photo. Migration `20261222120000_destination_photos_commons_2.sql` only fills rows that still have no photo. Apply it after deploy.
+  - **Left out:** Longwa (only a small, watermarked shot of nearby hills; the other Commons photos are portraits) and Mathanguri (the file names no author or source, so it can't be credited).
+  - **Nothing on Commons:** Saramati, Dzuleke, Benreu, Kyllang Rock, Mawryngkhang, Mt Sielkal. These 8 places go to the beta riders: a credited photo ask in `docs/BETA.md`.
 - [ ] **→ M1 Honest Beta:** invite 20–50 real riders and hosts and collect feedback.
   - **Order to get there (decided 2026-11-17):**
     1. Merge the open PRs (#90–#97).
