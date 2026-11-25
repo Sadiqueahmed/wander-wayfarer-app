@@ -86,7 +86,9 @@ const HomeHero = () => {
             alt="A rider on a winding mountain road in the Northeast"
             className="h-full w-full object-cover"
             loading="eager"
-            fetchPriority="high"
+            // React 18 warns on camelCase fetchPriority; the lowercase spelling
+            // renders the same attribute without the warning.
+            {...{ fetchpriority: "high" }}
             decoding="async"
           />
         </div>

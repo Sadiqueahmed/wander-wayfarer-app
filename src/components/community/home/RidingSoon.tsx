@@ -132,7 +132,7 @@ const NoConvoysCard = ({ festivals }: { festivals: NortheastEvent[] }) => {
         {also ? (
           <span className="text-sm text-muted-foreground">
             Also:{" "}
-            <Link to={festivalPath(also)} className="hover:underline">
+            <Link to={festivalPath(also)} className="-my-3 inline-flex items-center py-3 hover:underline">
               {also.name} · {dateTile(also.start_date).day} {dateTile(also.start_date).month}
             </Link>
           </span>
@@ -155,7 +155,7 @@ const Heading = ({ id, className }: { id: string; className?: string }) => (
     <h2 id={id} className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
       Riding soon
     </h2>
-    <Link to="/community?tab=rides" className="text-sm font-medium text-primary hover:underline">
+    <Link to="/community?tab=rides" className="-my-3 inline-flex items-center py-3 text-sm font-medium text-primary hover:underline">
       See all
     </Link>
   </div>
