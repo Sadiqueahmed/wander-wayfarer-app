@@ -36,7 +36,10 @@ export function useFeaturedPlaces(limit = 6) {
   });
 }
 
-/** Verified stays only. Pending ones never reach the home page. */
+/**
+ * Verified stays only. Pending ones never reach the home page. Stays with a
+ * photo come first, so the home row isn't mostly empty photo bands.
+ */
 export function useVerifiedStays(limit = 3) {
   return useQuery({
     queryKey: ["home", "verified-stays", limit],
@@ -47,12 +50,13 @@ export function useVerifiedStays(limit = 3) {
         .eq("status", "verified")
         .in("listing_type", [...STAY_LISTING_TYPES])
         .order("updated_at", { ascending: false })
-        .limit(limit);
+        .limit(limit * 4);
       if (error) {
         if (error.code === "PGRST205" || error.code === "42P01") return [];
         throw error;
       }
-      return data ?? [];
+      // Stable sort: newest first within each group.
+      return [...(data ?? [])].sort((a, b) => Number(!a.image_url) - Number(!b.image_url)).slice(0, limit);
     },
     staleTime: 10 * 60_000,
   });

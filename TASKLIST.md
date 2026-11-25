@@ -196,12 +196,19 @@
         - **Fuel/ATM (and food, help points) lookups:** the two Overpass servers were tried one after another with 35 s each. Checked 2026-11-25: the main one was often full (fast 502s) while the mirror answered. Now they race: the main one gets a 2.5 s head start, then the mirror is asked too (straight away if the main one fails), the first good answer wins and the other is cancelled. Per-server limit 18 s, query limit 15 s. No third server: the other public mirrors didn't answer from here, so none was added unchecked.
         - **Messages:** when the chat list can't load it says "Couldn't load your chats" with Try again, instead of "No chats yet".
         - **Sign-in page:** one "Welcome back" h1 at every width (the desktop headline is now an h2), no second logo under the header on phones, and room between the header and the page.
-    - [ ] R1.21d The P2 list from the audit, as the owner picks.
+    - [x] R1.21d The P2 list from the audit.
         - [x] First three (owner's pick). **Done 2026-11-25;** no migration.
             - **Hero image priority:** React 18 warned about camelCase `fetchPriority` on the home and festival hero images. It still wrote the attribute (HTML ignores case), so the image was already prioritised; the lowercase spelling stops the warning.
             - **Spinners with reduced motion:** the global reduced-motion rule froze `animate-spin`, so loading looked stuck. Spinners now keep turning; everything else still stops.
             - **Small links:** Community "See all", the "Also: <festival>" link and the convoy meeting-point "Directions" link get a 44px tap area (padding with matching negative margin, so nothing moves).
-        - [ ] Not picked yet: empty photo block on home stays cards; "PRICE" vs "PER NIGHT" labels; tall phone footer and personal gmail as contact; black vs brown primary buttons (404, Offline, Ride Mode sign-in); /me "Past Memor…" tab cut off and "Change Banner" title case; state guides only reachable from the passport; bounce easing, gradient text, side stripe.
+        - [x] The rest. **Done 2026-11-25;** no migration.
+            - **Home stays row:** stays with a photo come first (fetches 12, keeps the newest 3 with photos first), and cards show the short description like /stays. Only one verified stay has a photo today, so the row still shows placeholder bands until hosts add photos.
+            - **Price label:** "Per night" only when there is a price; otherwise "Price / Ask host" (`ListingCard`).
+            - **Phone footer:** link columns two-up and tighter spacing (1,570px to 1,214px at 390px wide). The contact email is unchanged: waiting on the owner for which address to show.
+            - **Primary buttons brown everywhere:** `EmptyState`'s button (Offline, Help nearby sign-in and every other empty state) is now primary, and the 404 and reset-password buttons drop their inline espresso style.
+            - **/me:** the trip tab is "Past" so it fits on phones; "Change banner" in sentence case.
+            - **Design leftovers:** the logo hover uses ease-out-expo instead of an overshoot; unused `--ease-spring` removed; "Day-by-Day Itinerary" is plain text, not gradient; the host-reply box in reviews drops its left stripe.
+            - **Not changed:** "state guides only reachable from the passport" was wrong. Picking a state on /explore already shows a link to its guide.
 - **No action needed:** The home greeting already shows the first name (`pages/Index.tsx`); it says "Ridgeloom" because the owner's profile name is set to that.
 - Folded into **P11.8**: sparkle icons, softer edges, the notifications dropdown, a glove-friendly Ride screen ("Biker mode"), the About page layout. Parked in **Phase 12**: turn-by-turn rerouting for every rider, chat reply/edit/read receipts, CarPlay. Android Auto was un-parked the same day as a copilot (see "Android Auto copilot" below).
 

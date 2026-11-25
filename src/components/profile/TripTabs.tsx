@@ -1,5 +1,5 @@
 /**
- * TripTabs — Upcoming / Active / Past Memories sub-tabs for profile trips.
+ * TripTabs — Upcoming / Active / Past sub-tabs for profile trips.
  */
 import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -79,7 +79,7 @@ const TripTabs = ({ trips, userId, onTripsChange }: TripTabsProps) => {
         </TabsTrigger>
         <TabsTrigger value="past" className="gap-1.5">
           <BookHeart className="h-3.5 w-3.5" />
-          Past Memories ({past.length})
+          Past ({past.length})
         </TabsTrigger>
       </TabsList>
 

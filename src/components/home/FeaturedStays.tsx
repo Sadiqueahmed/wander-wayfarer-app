@@ -3,6 +3,7 @@ import { amenityFeatures } from "@/components/stays/stayDisplay";
 import { EmptyState, ListingCard, ScrollItem, ScrollRow, Section } from "@/components/design";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useVerifiedStays } from "@/hooks/useHome";
+import { cardDescription } from "@/lib/listings/stayRows";
 import { stayLabel } from "@/types/stay";
 
 /** Verified homestays, or an invitation to add the first one. */
@@ -46,6 +47,7 @@ const FeaturedStays = () => {
               price={{ min: s.price_min, max: s.price_max, unit: "night" }}
               host={s.host_name ? { name: s.host_name, note: s.host_community ?? undefined } : undefined}
               features={amenityFeatures(s)}
+              description={cardDescription(s.description)}
               to="/stays"
             />
             </ScrollItem>

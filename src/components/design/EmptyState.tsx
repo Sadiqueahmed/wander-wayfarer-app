@@ -18,7 +18,7 @@ export interface EmptyStateProps {
 }
 
 const actionClass =
-  "inline-flex h-10 items-center gap-1.5 rounded-lg bg-secondary px-4 text-sm font-medium text-secondary-foreground transition-opacity hover:opacity-85";
+  "inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90";
 
 /** A warm, honest placeholder for a section with no real data yet. Never fill the gap with fake content. */
 const EmptyState = ({ icon: Icon, title, description, action, className }: EmptyStateProps) => (
