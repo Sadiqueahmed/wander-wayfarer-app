@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import ReactMarkdown from "react-markdown";
 import { ArrowRight, CalendarDays, Check, FileCheck, Loader2, MapPin, Plus, Route, Scissors, ShieldAlert, TriangleAlert, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -62,10 +63,10 @@ export const AnswerCard = ({ entry, onAddStop, onSplitDay }: AnswerProps) => {
     <div className="space-y-2">
       <Bubble className={cn(entry.status === "failed" && "border-destructive/40 text-destructive")}>
         {entry.text ? (
-          <p className="whitespace-pre-wrap">
-            {entry.text}
-            {entry.status === "stopped" && <span className="text-muted-foreground"> (stopped)</span>}
-          </p>
+          <div className="leading-relaxed [&_a]:underline [&_li]:mb-1 [&_ol]:list-decimal [&_ol]:pl-5 [&_p:last-child]:mb-0 [&_p]:mb-2 [&_strong]:font-semibold [&_ul]:list-disc [&_ul]:pl-5">
+            <ReactMarkdown>{entry.text}</ReactMarkdown>
+            {entry.status === "stopped" && <p className="text-muted-foreground">(stopped)</p>}
+          </div>
         ) : entry.status === "running" ? (
           <Working label="Thinking…" />
         ) : (
