@@ -489,11 +489,11 @@
   - Tests: slugs match the DB check, parsing, summary text, fingerprint, copy link and waypoints, meta injection against the real index.html (escaping, one tag each, site image kept when none), route projection. Edge function: Deno type-check, plus a run with a mocked context (real slug rewritten; unknown, bad and empty slugs untouched).
   - Checked in a browser at 1280 and 375 with a test session and mocked Supabase: share on (one upload, link), reopen (no re-upload unless the trip changed), owner and stranger views, no dates, budget or costs on the page, copy (stops, 4 days, no ₹0), share off ("isn't shared"), bad copy link (toast). No page errors, no sideways scroll.
   - **Follow-ups:** the "Trips with published diary entries are viewable" policy still exposes whole trip rows (fix with P6.6 Stories). Seen live 2026-11-08: the WhatsApp card shows the trip's route image (needed an owner SELECT policy on `trip-share`, PR #31).
-- [ ] **Google sign-in should name Ridgeloom, not the Supabase project.** Parked 2026-11-10; code is ready in PR #59 (draft).
+- [ ] **Google sign-in should name Ridgeloom, not the Supabase project.** Parked 2026-11-10 (PR #59). Code rebuilt on current `main` 2026-11-24 for the beta (PR #59 was 286 commits behind and had Android build files committed); it changes nothing until `VITE_GOOGLE_CLIENT_ID` is set. Tick this once a real Google sign-in shows Ridgeloom.
   - **The problem:** Google's consent screen says "Sign in to kdzydvomvwttkegnpyhb.supabase.co", which looks like phishing to new riders. It isn't a leak: the project address and anon key are public by design, and RLS guards the data.
-  - **The fix in #59:** Google's own sign-in button plus `signInWithIdToken`, falling back to the redirect flow.
+  - **The fix:** Google's own sign-in button plus `signInWithIdToken`, falling back to the redirect flow.
   - **To finish:**
-    1. Add the JavaScript origins to the web OAuth client.
+    1. Add the JavaScript origins (`https://ridgeloom.in`, `https://ridgeloom.netlify.app`, `http://localhost:8080`) to the web OAuth client.
     2. Set `VITE_GOOGLE_CLIENT_ID` in Netlify.
     3. Set up branding (name, logo, privacy and terms from P10.1, the authorised domain verified in Search Console) and submit brand verification.
   - Native Google sign-in in the app can reuse it.
