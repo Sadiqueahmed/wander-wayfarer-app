@@ -8,6 +8,7 @@ import { isNative } from "@/lib/native/platform";
 import BrandMark from "@/components/brand/BrandMark";
 import { feedbackHref } from "@/lib/feedback";
 import { useFabFooterLift } from "@/hooks/useFabFooterLift";
+import { useFooterFloor } from "@/hooks/useFooterFloor";
 
 const WebFooter = () => {
   const [email, setEmail] = useState("");
@@ -15,6 +16,8 @@ const WebFooter = () => {
   const { pathname } = useLocation();
   const footerRef = useRef<HTMLElement>(null);
   useFabFooterLift(footerRef);
+  const floorRef = useRef<HTMLDivElement>(null);
+  useFooterFloor(floorRef);
 
   const quickLinks = [
     { name: "Explore", href: "/explore" },
@@ -56,6 +59,8 @@ const WebFooter = () => {
   };
 
   return (
+    <>
+    <div ref={floorRef} aria-hidden="true" data-footer-floor />
     <footer ref={footerRef} className="relative bg-espresso text-paper/80 overflow-hidden">
       {/* Subtle gradient accent at top */}
       <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent" />
@@ -163,6 +168,7 @@ const WebFooter = () => {
         </div>
       </div>
     </footer>
+    </>
   );
 };
 
