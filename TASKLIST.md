@@ -192,6 +192,11 @@
     - [ ] R1.21b Footer jump while pages load (shared fix).
     - [ ] R1.21c Ride Mode fuel/ATM lookup timeouts, Messages error state, sign-in page layout.
     - [ ] R1.21d The P2 list from the audit, as the owner picks.
+        - [x] First three (owner's pick). **Done 2026-11-25;** no migration.
+            - **Hero image priority:** React 18 warned about camelCase `fetchPriority` on the home and festival hero images. It still wrote the attribute (HTML ignores case), so the image was already prioritised; the lowercase spelling stops the warning.
+            - **Spinners with reduced motion:** the global reduced-motion rule froze `animate-spin`, so loading looked stuck. Spinners now keep turning; everything else still stops.
+            - **Small links:** Community "See all", the "Also: <festival>" link and the convoy meeting-point "Directions" link get a 44px tap area (padding with matching negative margin, so nothing moves).
+        - [ ] Not picked yet: empty photo block on home stays cards; "PRICE" vs "PER NIGHT" labels; tall phone footer and personal gmail as contact; black vs brown primary buttons (404, Offline, Ride Mode sign-in); /me "Past Memor…" tab cut off and "Change Banner" title case; state guides only reachable from the passport; bounce easing, gradient text, side stripe.
 - **No action needed:** The home greeting already shows the first name (`pages/Index.tsx`); it says "Ridgeloom" because the owner's profile name is set to that.
 - Folded into **P11.8**: sparkle icons, softer edges, the notifications dropdown, a glove-friendly Ride screen ("Biker mode"), the About page layout. Parked in **Phase 12**: turn-by-turn rerouting for every rider, chat reply/edit/read receipts, CarPlay. Android Auto was un-parked the same day as a copilot (see "Android Auto copilot" below).
 
