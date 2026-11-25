@@ -12,7 +12,7 @@ If a card expires, a login is lost or a bill jumps, start here.
 
 | Service | What it does for us | Cost today | Owner account | If it stops |
 |---|---|---|---|---|
-| [Supabase](#supabase) | Database, sign-in, file storage, realtime, edge functions | ❓ plan | ❓ | **Everything stops.** The site loads but nothing works. |
+| [Supabase](#supabase) | Database, sign-in, file storage, realtime, edge functions | ❓ plan (no restorable backups; we take our own nightly, see `docs/BACKUPS.md`) | ❓ | **Everything stops.** The site loads but nothing works. |
 | [Netlify](#netlify) | Hosts the website, builds every merge to `main` | ❓ plan | ❓ | The website is down. The installed app keeps its own copy, but its server calls fail if Supabase is down too. |
 | [GitHub](#github) | The code, PRs, CI tests | Free | ❓ | No deploys (Netlify builds from GitHub). The live site keeps running. |
 | [Google AI Studio (Gemini)](#gemini) | All AI: trip plans, the guide chat, translation, road summaries, search embeddings | ❓ | ❓ | AI features show an error. Everything else works. |
