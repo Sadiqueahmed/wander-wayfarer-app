@@ -64,6 +64,14 @@ export function parseAmenities(value: string | null): Amenity[] {
   return AMENITIES.filter((a) => wanted.has(a));
 }
 
+/** True when two id sets hold the same ids, so the page can skip a re-render when nothing changed. */
+export function sameIds(a: ReadonlySet<string> | null, b: ReadonlySet<string> | null): boolean {
+  if (a === b) return true;
+  if (!a || !b || a.size !== b.size) return false;
+  for (const id of a) if (!b.has(id)) return false;
+  return true;
+}
+
 export type StayKind = (typeof STAY_LISTING_TYPES)[number];
 export const isStayKind = (v: string | null): v is StayKind => !!v && (STAY_LISTING_TYPES as readonly string[]).includes(v);
 export const STAY_KIND_LABELS: Record<StayKind, string> = {

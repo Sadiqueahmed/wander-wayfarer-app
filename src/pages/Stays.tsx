@@ -33,6 +33,7 @@ import {
   isStayKind,
   listingPath,
   parseAmenities,
+  sameIds,
   staysView,
   type Amenity,
   type StayKind,
@@ -57,6 +58,8 @@ const Stays = () => {
   const [addOpen, setAddOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [visibleIds, setVisibleIds] = useState<Set<string> | null>(null);
+  // The map reports the stays in view after every move; skip the update when they're the same.
+  const onVisibleChange = useCallback((ids: Set<string>) => setVisibleIds((cur) => (sameIds(cur, ids) ? cur : ids)), []);
   // Set when the person pans or zooms the desktop map: the list then follows the map.
   const [mapMoved, setMapMoved] = useState(false);
 
@@ -65,7 +68,9 @@ const Stays = () => {
   const state = stateParam && NE_STATES.some((s) => s.value === stateParam) ? stateParam : null;
   const kindParam = params.get("kind");
   const kind = isStayKind(kindParam) ? kindParam : null;
-  const amenities = parseAmenities(params.get("has"));
+  // Memoised on the raw param: a new array each render made the filtered list (and the map) churn.
+  const hasParam = params.get("has");
+  const amenities = useMemo(() => parseAmenities(hasParam), [hasParam]);
   const view = params.get("view") === "map" ? "map" : "list";
   const show = staysView(params.get("show"), hash);
 
@@ -409,7 +414,7 @@ const Stays = () => {
               <div className="lg:sticky lg:top-[5.5rem]">
                 {mapShown && (
                   <MapPanel heightClassName="h-[70vh] lg:h-[calc(100vh-7.5rem)]">
-                    <StaysMap stays={filtered} onVisibleChange={setVisibleIds} onUserMove={() => setMapMoved(true)} onOpen={openStay} />
+                    <StaysMap stays={filtered} onVisibleChange={onVisibleChange} onUserMove={() => setMapMoved(true)} onOpen={openStay} />
                   </MapPanel>
                 )}
               </div>

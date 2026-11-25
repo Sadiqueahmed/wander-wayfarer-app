@@ -18,7 +18,6 @@ import {
   Mail, 
   Lock, 
   Chrome,
-  Facebook,
   Loader2
 } from "lucide-react";
 import BrandMark from "@/components/brand/BrandMark";
@@ -236,26 +235,6 @@ const AuthPage = () => {
     }
   };
 
-  const handleFacebookAuth = async () => {
-    try {
-      const redirectPath = searchParams.get('redirect') || '/';
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: 'facebook',
-        options: {
-          redirectTo: `${publicOrigin()}${redirectPath}`,
-        }
-      });
-
-      if (error) throw error;
-    } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Authentication failed",
-        description: error.message || "Could not authenticate with Facebook.",
-      });
-    }
-  };
-
   return (
     <div className="min-h-screen bg-background">
       <Header />
@@ -398,7 +377,7 @@ const AuthPage = () => {
                             </div>
                           </div>
   
-                          <div className="grid grid-cols-2 gap-3">
+                          <div className="grid gap-3">
                             <Button
                               variant="outline"
                               onClick={handleGoogleAuth}
@@ -406,14 +385,6 @@ const AuthPage = () => {
                             >
                               <Chrome className="h-4 w-4 mr-2" />
                               Google
-                            </Button>
-                            <Button
-                              variant="outline"
-                              onClick={handleFacebookAuth}
-                              className="w-full h-11 rounded-xl hover:bg-muted/50 transition-all"
-                            >
-                              <Facebook className="h-4 w-4 mr-2" />
-                              Facebook
                             </Button>
                           </div>
                         </>
@@ -526,7 +497,7 @@ const AuthPage = () => {
                             </div>
                           </div>
   
-                          <div className="grid grid-cols-2 gap-3">
+                          <div className="grid gap-3">
                             <Button
                               variant="outline"
                               onClick={handleGoogleAuth}
@@ -534,14 +505,6 @@ const AuthPage = () => {
                             >
                               <Chrome className="h-4 w-4 mr-2" />
                               Google
-                            </Button>
-                            <Button
-                              variant="outline"
-                              onClick={handleFacebookAuth}
-                              className="w-full h-11 rounded-xl hover:bg-muted/50 transition-all"
-                            >
-                              <Facebook className="h-4 w-4 mr-2" />
-                              Facebook
                             </Button>
                           </div>
                         </>

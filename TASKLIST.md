@@ -185,6 +185,13 @@
     - **Before:** "can you find some good homestays too" got "I could not answer that one" plus an Open Stays button. The model had sent only the button (the `open_page` tool call) with no text. And the Guide's knowledge had no stays at all, only help pages, permits, destinations and guides.
     - **Now:** if an answer comes back with no words, `assistant-chat` asks the model once more for the text only (no tools) and streams it under the button (`_shared/sseTap.ts` holds back the stream's end until then). `kb-ingest` adds every verified listing (stays, rentals, local guides): name, type, village and state, description, ₹ range, bike parking, hot water, fireplace and phone network, linked to its listing page. No phone numbers go in. The Guide is told to name matching verified stays and never invent one.
     - **Checked:** unit tests for the tap (text, tool-only, split chunks, and the client reading the button plus the follow-up text); typecheck, lint, all unit tests, build. Not yet tried against the live model: check after deploy.
+- R1.21 Pre-beta polish pass (audit 2026-11-25, report in `.impeccable/audit/`). Polish only, no layout redesign, one PR per area.
+    - [x] R1.21a The two broken things. **Done 2026-11-25;** no migration.
+        - **/stays desktop map loop:** `parseAmenities` made a new list on every render, so the filtered stays changed every render, the map re-reported the stays in view, and the page re-rendered again (React's update-depth warning 17–20 times per load). The amenities are now memoised on the URL value, and the page skips the update when the ids in view are the same (`sameIds`).
+        - **Facebook sign-in removed:** Facebook isn't switched on in Supabase (only Google and email are), so the button always failed.
+    - [ ] R1.21b Footer jump while pages load (shared fix).
+    - [ ] R1.21c Ride Mode fuel/ATM lookup timeouts, Messages error state, sign-in page layout.
+    - [ ] R1.21d The P2 list from the audit, as the owner picks.
 - **No action needed:** The home greeting already shows the first name (`pages/Index.tsx`); it says "Ridgeloom" because the owner's profile name is set to that.
 - Folded into **P11.8**: sparkle icons, softer edges, the notifications dropdown, a glove-friendly Ride screen ("Biker mode"), the About page layout. Parked in **Phase 12**: turn-by-turn rerouting for every rider, chat reply/edit/read receipts, CarPlay. Android Auto was un-parked the same day as a copilot (see "Android Auto copilot" below).
 

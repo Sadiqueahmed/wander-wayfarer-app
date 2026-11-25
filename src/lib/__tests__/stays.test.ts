@@ -7,6 +7,7 @@ import {
   listingIdFromParam,
   listingPath,
   parseAmenities,
+  sameIds,
   placeLine,
   safeWebsite,
   slugifyName,
@@ -124,5 +125,15 @@ describe("trust and contact", () => {
   it("doesn't repeat the state when the village is the state", () => {
     expect(placeLine({ village: "Dawki", state: "Meghalaya" })).toBe("Dawki, Meghalaya");
     expect(placeLine({ village: "Sikkim", state: "Sikkim" })).toBe("Sikkim");
+  });
+});
+
+describe("sameIds", () => {
+  it("is true for the same ids in any order, false otherwise", () => {
+    expect(sameIds(new Set(["a", "b"]), new Set(["b", "a"]))).toBe(true);
+    expect(sameIds(new Set(["a"]), new Set(["a", "b"]))).toBe(false);
+    expect(sameIds(new Set(["a", "c"]), new Set(["a", "b"]))).toBe(false);
+    expect(sameIds(null, null)).toBe(true);
+    expect(sameIds(null, new Set())).toBe(false);
   });
 });
