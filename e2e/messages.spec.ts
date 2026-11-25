@@ -96,7 +96,8 @@ test.describe("Messages", () => {
     await expect(page).toHaveURL(new RegExp(`chat=${CHAT_T}`));
 
     const thread = page.getByRole("region", { name: "Chat with Tenzin Dorjee" });
-    await expect(thread.getByText("Today")).toBeVisible();
+    // "Yesterday" too: just after midnight IST the seeded messages (3–6 min old) fall on the day before.
+    await expect(thread.getByText(/^(Today|Yesterday)$/).first()).toBeVisible();
     await expect(thread.getByText("Fuel up before Sela")).toBeVisible();
     await expect(thread.getByLabel("Seen")).toBeVisible();
 
