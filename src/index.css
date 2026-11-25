@@ -51,6 +51,11 @@
       transition-duration: 0.001ms !important;
       scroll-behavior: auto !important;
     }
+    /* Spinners show that something is loading; frozen, they look stuck. */
+    .animate-spin {
+      animation-duration: 1s !important;
+      animation-iteration-count: infinite !important;
+    }
   }
 }
 

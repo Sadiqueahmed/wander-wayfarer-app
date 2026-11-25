@@ -207,7 +207,7 @@ function ConvoyView({ convoy: c }: { convoy: ConvoyDetail }) {
             href={meetingDirectionsHref(pin.lat, pin.lng)}
             target="_blank"
             rel="noopener noreferrer"
-            className="ml-2 inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+            className="-my-3 ml-2 inline-flex items-center gap-1 py-3 text-sm font-medium text-primary hover:underline"
           >
             Directions <ExternalLink className="h-3 w-3" aria-hidden="true" />
             <span className="sr-only">(opens Google Maps)</span>

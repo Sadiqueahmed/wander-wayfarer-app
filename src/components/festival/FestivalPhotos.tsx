@@ -64,7 +64,9 @@ export function FestivalGallery({ images, name, state }: GalleryProps) {
             alt={lead.caption ? `${lead.caption}, ${state}` : `${name}, ${state}`}
             className="aspect-[4/3] w-full object-cover sm:aspect-[21/9] lg:max-h-[28rem]"
             decoding="async"
-            fetchPriority="high"
+            // React 18 warns on camelCase fetchPriority; the lowercase spelling
+            // renders the same attribute without the warning.
+            {...{ fetchpriority: "high" }}
           />
           {rest.length > 0 && (
             <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-background/90 px-3 py-1.5 text-xs font-semibold text-foreground shadow-sm">
