@@ -189,7 +189,9 @@
     - [x] R1.21a The two broken things. **Done 2026-11-25;** no migration.
         - **/stays desktop map loop:** `parseAmenities` made a new list on every render, so the filtered stays changed every render, the map re-reported the stays in view, and the page re-rendered again (React's update-depth warning 17–20 times per load). The amenities are now memoised on the URL value, and the page skips the update when the ids in view are the same (`sameIds`).
         - **Facebook sign-in removed:** Facebook isn't switched on in Supabase (only Google and email are), so the button always failed.
-    - [ ] R1.21b Footer jump while pages load (shared fix).
+    - [x] R1.21b Footer jump while pages load (shared fix). **Done 2026-11-25;** no migration.
+        - While a page waited for its data, the short content left the footer mid-screen, and it jumped down when the content arrived. The footer now has an empty spacer above it (`useFooterFloor`) sized so the footer never starts above the bottom of the first screen; when the content grows, the spacer shrinks in the same frame. Long pages get a 0px spacer. Website only (the app has no footer).
+        - Measured in Playwright with slow data: a post page went from the footer 380px into the screen (phone) to fully below it, layout shift 0.008 → 0; convoy phone 0.055 → 0, desktop 0.197 → 0.094 (the rest is the loading box swapping for the result, not the footer). New test `e2e/footer-floor.spec.ts`.
     - [ ] R1.21c Ride Mode fuel/ATM lookup timeouts, Messages error state, sign-in page layout.
     - [ ] R1.21d The P2 list from the audit, as the owner picks.
 - **No action needed:** The home greeting already shows the first name (`pages/Index.tsx`); it says "Ridgeloom" because the owner's profile name is set to that.
