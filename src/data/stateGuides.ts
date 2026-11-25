@@ -112,6 +112,7 @@ export const STATE_GUIDES: StateGuide[] = [
       { name: "Majuli Island", slug: "majuli-island", note: "River island of satras and mask-makers." },
       { name: "Mathanguri", slug: "mathanguri", note: "Manas National Park on the Bhutan border." },
       { name: "Bhairabkunda", slug: "bhairabkunda", note: "Where Bhutan, Arunachal and Assam meet on the river." },
+      { name: "Mt Sielkal (Tumjang)", slug: "mt-sielkal-peak", note: "A Borail range trek in Dima Hasao, near Haflong." },
     ],
   },
   {
@@ -302,7 +303,7 @@ export const STATE_GUIDES: StateGuide[] = [
     mustSees: [
       { name: "Loktak Lake", slug: "loktak-lake", note: "Floating phumdis and Keibul Lamjao, home of the sangai deer." },
       { name: "Ukhrul", slug: "ukhrul", note: "Tangkhul hill country; check the road before you go." },
-      { name: "Mt Sielkal", slug: "mt-sielkal-peak", note: "A ridge trek with long views." },
+      { name: "Kangla Fort", note: "The old seat of Manipur's kings, in the middle of Imphal." },
     ],
   },
   {
