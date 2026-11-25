@@ -204,7 +204,7 @@
         - [x] The rest. **Done 2026-11-25;** no migration.
             - **Home stays row:** stays with a photo come first (fetches 12, keeps the newest 3 with photos first), and cards show the short description like /stays. Only one verified stay has a photo today, so the row still shows placeholder bands until hosts add photos.
             - **Price label:** "Per night" only when there is a price; otherwise "Price / Ask host" (`ListingCard`).
-            - **Phone footer:** link columns two-up and tighter spacing (1,570px to 1,214px at 390px wide). The contact email is unchanged: waiting on the owner for which address to show.
+            - **Phone footer:** link columns two-up and tighter spacing (1,570px to 1,214px at 390px wide). The personal contact email is removed from the footer until there is a Ridgeloom address; the legal pages, delete-account and feedback emails keep `LEGAL_CONTACT_EMAIL` (`src/lib/legal.ts`) until then, since they need a working contact.
             - **Primary buttons brown everywhere:** `EmptyState`'s button (Offline, Help nearby sign-in and every other empty state) is now primary, and the 404 and reset-password buttons drop their inline espresso style.
             - **/me:** the trip tab is "Past" so it fits on phones; "Change banner" in sentence case.
             - **Design leftovers:** the logo hover uses ease-out-expo instead of an overshoot; unused `--ease-spring` removed; "Day-by-Day Itinerary" is plain text, not gradient; the host-reply box in reviews drops its left stripe.

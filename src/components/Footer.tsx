@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Mail, MapPin, Loader2, ArrowUpRight, Sparkles } from "lucide-react";
+import { MapPin, Loader2, ArrowUpRight, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { LEGAL_LINKS } from "@/lib/legal";
@@ -85,10 +85,6 @@ const WebFooter = () => {
             </p>
 
             <div className="space-y-3 text-sm">
-              <a href="mailto:sadiqueahmed40@gmail.com" className="flex min-h-10 items-center gap-3 text-white/70 hover:text-primary transition-colors duration-300">
-                <div className="w-8 h-8 rounded-lg bg-white/[0.05] flex items-center justify-center"><Mail className="h-3.5 w-3.5 text-primary/70" /></div>
-                sadiqueahmed40@gmail.com
-              </a>
               <div className="flex items-center gap-3 text-white/70">
                 <div className="w-8 h-8 rounded-lg bg-white/[0.05] flex items-center justify-center"><MapPin className="h-3.5 w-3.5 text-primary/70" /></div>
                 Guwahati, Assam, India
