@@ -833,6 +833,7 @@
   - **Added (3):** Dambuk (the Sisseri River at Dambuk, Jyoti Chiring, CC BY 4.0), Wari Chora (a still from Wann Majaw's video of the canyon, CC BY 4.0), Nongkhnum Island (Weinia Falls at Nongkhnum, Gitartha.bordoloi, CC BY-SA 4.0). Each is a 1024 px WebP in `public/images/destinations/` with metadata stripped, and a credit on every photo. Migration `20261222120000_destination_photos_commons_2.sql` only fills rows that still have no photo. Apply it after deploy.
   - **Left out:** Longwa (only a small, watermarked shot of nearby hills; the other Commons photos are portraits) and Mathanguri (the file names no author or source, so it can't be credited).
   - **Nothing on Commons:** Saramati, Dzuleke, Benreu, Kyllang Rock, Mawryngkhang, Mt Sielkal. These 8 places go to the beta riders: a credited photo ask in `docs/BETA.md`.
+  - **Round 2 (2026-11-25, the owner asked me to search harder):** Commons categories, alternate spellings and Openverse (which covers Flickr). Dzuleke got 2 photos by Nagarjun on Flickr, CC BY 2.0: the valley and the Khonoma–Dzuleke road. Mathanguri got "Manas River, Assam/Bhutan border" by Dwimalu, CC BY 2.0, which replaces the uncredited file. Migration `20261223120000_destination_photos_commons_3.sql`, applied after deploy. Still nothing that shows the place for **6**: Saramati, Longwa, Benreu, Kyllang Rock, Mawryngkhang and Mt Sielkal.
 - [ ] **→ M1 Honest Beta:** invite 20–50 real riders and hosts and collect feedback.
   - **Order to get there (decided 2026-11-17):**
     1. Merge the open PRs (#90–#97).

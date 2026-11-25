@@ -31,7 +31,7 @@ How we run the closed beta: who we invite, how they get in, what we ask them to 
 - [ ] **Be the first user:** your own club, your rides, your riding friends. An empty community page loses people.
 - **Ask every beta rider:** "Do you use an Android Auto screen on your bike or car?" The answer sets when the Android Auto work starts (TASKLIST, after M3).
 - **Also ask:** "Would you want convoy reminders and SOS alerts on WhatsApp?" The answer decides the parked WhatsApp alerts (TASKLIST, after beta week 1).
-- **Ask for place photos** (2026-11-25): 8 places still have no photo, and Commons has nothing usable for them: Saramati Peak, Dzuleke, Benreu, Longwa (Nagaland), Kyllang Rock, Mawryngkhang (Meghalaya), Mt Sielkal (Manipur), Mathanguri (Assam). Post this in the beta group: "Been to one of these? Send your own photo (the original file, not a screenshot) and the name you want in the credit." Only take photos the rider took themselves. They go through the same pipeline (1024 px WebP, metadata stripped, credited to the rider).
+- **Ask for place photos** (2026-11-25): 6 places still have no photo, and Commons, Flickr and Openverse have nothing usable for them: Saramati Peak, Benreu, Longwa (Nagaland), Kyllang Rock, Mawryngkhang (Meghalaya), Mt Sielkal (Manipur). Post this in the beta group: "Been to one of these? Send your own photo (the original file, not a screenshot) and the name you want in the credit." Only take photos the rider took themselves. They go through the same pipeline (1024 px WebP, metadata stripped, credited to the rider).
 - **Three numbers to watch** (Umami and `/admin`): riders who sign up, Ride Together sessions started, and riders back after 7 days. Sign-ups with no rides means the companion idea needs work.
 
 ## 2. Two doors in
