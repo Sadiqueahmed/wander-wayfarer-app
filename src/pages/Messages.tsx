@@ -68,6 +68,8 @@ const Messages = () => {
               className={cn("flex-1 md:flex md:border-r md:border-border", chatOpen ? "hidden" : "flex")}
               conversations={conversations}
               loading={!me || conversationsQuery.isLoading}
+              error={conversationsQuery.isError && !conversationsQuery.data}
+              onRetry={() => conversationsQuery.refetch()}
               me={me ?? ""}
               activeId={activeId}
               totalUnread={totalUnread}

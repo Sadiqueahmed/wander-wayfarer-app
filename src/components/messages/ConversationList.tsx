@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CheckCircle2, Search, SquarePen } from "lucide-react";
+import { CheckCircle2, RefreshCw, Search, SquarePen, WifiOff } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -10,6 +10,9 @@ import type { Conversation } from "@/hooks/useDirectMessages";
 interface Props {
   conversations: Conversation[];
   loading: boolean;
+  /** The chats couldn't load (and none are cached): say so, don't claim there are none. */
+  error?: boolean;
+  onRetry?: () => void;
   me: string;
   activeId: string | null;
   totalUnread: number;
@@ -19,7 +22,7 @@ interface Props {
 }
 
 /** The inbox: newest chat first, unread in bold with a count. */
-const ConversationList = ({ conversations, loading, me, activeId, totalUnread, onOpen, onNew, className }: Props) => {
+const ConversationList = ({ conversations, loading, error = false, onRetry, me, activeId, totalUnread, onOpen, onNew, className }: Props) => {
   const [term, setTerm] = useState("");
   const q = term.trim().toLowerCase();
   const shown = q ? conversations.filter((c) => c.other_user?.full_name?.toLowerCase().includes(q)) : conversations;
@@ -67,6 +70,17 @@ const ConversationList = ({ conversations, loading, me, activeId, totalUnread, o
                 </div>
               </div>
             ))}
+          </div>
+        ) : error ? (
+          <div className="px-6 py-10 text-center" role="alert">
+            <WifiOff className="mx-auto h-8 w-8 text-muted-foreground" aria-hidden="true" />
+            <p className="mt-3 font-medium text-foreground">Couldn't load your chats</p>
+            <p className="mt-1 text-sm text-muted-foreground">Check your signal and try again.</p>
+            {onRetry && (
+              <Button variant="outline" className="mt-4 rounded-full" onClick={onRetry}>
+                <RefreshCw className="mr-2 h-4 w-4" /> Try again
+              </Button>
+            )}
           </div>
         ) : conversations.length === 0 ? (
           <div className="px-6 py-10 text-center">
