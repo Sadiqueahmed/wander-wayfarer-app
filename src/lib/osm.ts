@@ -35,7 +35,8 @@ export interface OsmPlace {
 /**
  * The main public instance, then a listed public mirror (both answer CORS,
  * checked 2026-11-09). Only the snapped ~5 km grid point is sent, never the
- * rider's exact position.
+ * rider's exact position. On 2026-11-25 the main one was often full (fast
+ * 502s) while the mirror answered, hence the race in `overpass()`.
  */
 export const OSM_ENDPOINTS = [
   "https://overpass-api.de/api/interpreter",
@@ -44,8 +45,10 @@ export const OSM_ENDPOINTS = [
 
 export const OSM_COPYRIGHT_URL = "https://www.openstreetmap.org/copyright";
 
-/** Per-server time limit; the query itself asks Overpass for 25 s. */
-export const OSM_TIMEOUT_MS = 35_000;
+/** Per-server time limit; the query itself asks Overpass for 15 s. */
+export const OSM_TIMEOUT_MS = 18_000;
+/** Head start each server gets before the next one is asked too (R1.21c). */
+export const OSM_HEDGE_MS = 2_500;
 
 /** How far around the search point to look. Fuel can be 50+ km apart in the hills. */
 export const OSM_RADIUS_KM = 40;
@@ -59,7 +62,7 @@ export function snapCenter(p: { lat: number; lng: number }): { lat: number; lng:
 export function overpassQuery(center: { lat: number; lng: number }, radiusKm = OSM_RADIUS_KM): string {
   const around = `(around:${Math.round(radiusKm * 1000)},${center.lat},${center.lng})`;
   return [
-    "[out:json][timeout:25];",
+    "[out:json][timeout:15];",
     "(",
     `node["amenity"="fuel"]${around};`,
     `way["amenity"="fuel"]${around};`,
@@ -155,28 +158,72 @@ async function fetchOverpass(center: { lat: number; lng: number }, signal?: Abor
   return overpass(overpassQuery(center), parseOverpass, signal);
 }
 
+/**
+ * Asks the servers in a staggered race (R1.21c): the first server gets a
+ * short head start; if it hasn't answered by then, or fails sooner, the next
+ * one is asked too. The first good answer wins and the others are cancelled.
+ * Before, each server had 35 s on its own, so a stuck main server held up the
+ * radar for half a minute or more.
+ */
 async function overpass<T>(query: string, parse: (json: unknown) => T[], signal?: AbortSignal): Promise<T[]> {
+  if (signal?.aborted) throw signal.reason ?? new DOMException("Aborted", "AbortError");
   const body = new URLSearchParams({ data: query });
-  let lastError: unknown = null;
-  for (const url of OSM_ENDPOINTS) {
-    // Give up on a busy server after a while and try the next (Overpass queues can hang for minutes).
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), OSM_TIMEOUT_MS);
-    const onAbort = () => ctrl.abort();
-    signal?.addEventListener("abort", onAbort);
-    try {
-      const res = await fetch(url, { method: "POST", body, signal: ctrl.signal });
-      if (!res.ok) throw new Error(`Overpass ${res.status}`);
-      return parse(await res.json());
-    } catch (e) {
-      if (signal?.aborted) throw e;
-      lastError = e;
-    } finally {
-      clearTimeout(timer);
-      signal?.removeEventListener("abort", onAbort);
-    }
+  const controllers: AbortController[] = [];
+  const timers: ReturnType<typeof setTimeout>[] = [];
+  const cancelAll = () => controllers.forEach((c) => c.abort());
+  signal?.addEventListener("abort", cancelAll);
+
+  try {
+    return await new Promise<T[]>((resolve, reject) => {
+      let next = 0;
+      let failed = 0;
+      let done = false;
+      let lastError: unknown = null;
+
+      const launch = () => {
+        if (done || next >= OSM_ENDPOINTS.length) return;
+        const url = OSM_ENDPOINTS[next++];
+        const ctrl = new AbortController();
+        controllers.push(ctrl);
+        timers.push(setTimeout(() => ctrl.abort(), OSM_TIMEOUT_MS));
+        // Not answered yet: ask the next server as well.
+        timers.push(setTimeout(launch, OSM_HEDGE_MS));
+        fetch(url, { method: "POST", body, signal: ctrl.signal })
+          .then(async (res) => {
+            if (!res.ok) throw new Error(`Overpass ${res.status}`);
+            return parse(await res.json());
+          })
+          .then(
+            (rows) => {
+              if (done) return;
+              done = true;
+              resolve(rows);
+            },
+            (e) => {
+              if (done) return;
+              if (signal?.aborted) {
+                done = true;
+                reject(e);
+                return;
+              }
+              lastError = e;
+              failed++;
+              if (failed >= OSM_ENDPOINTS.length) {
+                done = true;
+                reject(lastError ?? new Error("Overpass unavailable"));
+              } else {
+                launch(); // Failed fast: don't wait out the head start.
+              }
+            },
+          );
+      };
+      launch();
+    });
+  } finally {
+    timers.forEach(clearTimeout);
+    cancelAll();
+    signal?.removeEventListener("abort", cancelAll);
   }
-  throw lastError ?? new Error("Overpass unavailable");
 }
 
 /* ------------------------------------------------------------------ */
@@ -206,7 +253,7 @@ export const FOOD_MAX = 400;
 export function foodQuery(center: { lat: number; lng: number }, radiusKm = FOOD_RADIUS_KM): string {
   const around = `(around:${Math.round(radiusKm * 1000)},${center.lat},${center.lng})`;
   return [
-    "[out:json][timeout:25];",
+    "[out:json][timeout:15];",
     "(",
     `node["amenity"~"^(restaurant|fast_food|cafe|food_court)$"]${around};`,
     `way["amenity"~"^(restaurant|fast_food|cafe|food_court)$"]${around};`,

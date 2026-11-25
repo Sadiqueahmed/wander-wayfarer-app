@@ -20,7 +20,6 @@ import {
   Chrome,
   Loader2
 } from "lucide-react";
-import BrandMark from "@/components/brand/BrandMark";
 import { track } from "@/lib/telemetry/analytics";
 
 // Validation schemas
@@ -246,7 +245,7 @@ const AuthPage = () => {
           <div className="planner-hero-grain" />
         </div>
 
-        <div className="container mx-auto px-4 py-16 sm:py-20 lg:py-24 relative z-10">
+        <div className="container mx-auto px-4 pb-16 pt-24 sm:pb-20 sm:pt-28 lg:py-28 relative z-10">
           <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center max-w-6xl mx-auto">
             {/* Left — Editorial Branding */}
             <div className="hidden lg:flex flex-col space-y-8">
@@ -255,11 +254,11 @@ const AuthPage = () => {
                   <span className="h-px w-12 bg-primary/50" />
                   <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-primary">Northeast India</span>
                 </div>
-                <h1 className="text-4xl xl:text-5xl font-display font-bold tracking-tight text-foreground leading-[1.15]">
+                <h2 className="text-4xl xl:text-5xl font-display font-bold tracking-tight text-foreground leading-[1.15]">
                   Eight states most people
                   <br />
                   never <em className="text-primary font-display italic">think</em> to visit.
-                </h1>
+                </h2>
                 <p className="text-lg text-muted-foreground max-w-md leading-relaxed">
                   A riding companion for the Northeast: plan the route, find a homestay, check your permits, and ride with your group.
                 </p>
@@ -285,22 +284,10 @@ const AuthPage = () => {
 
             {/* Right — Auth Card */}
             <div className="max-w-md mx-auto w-full lg:mx-0 lg:ml-auto">
-              {/* Mobile logo */}
-              <div className="text-center mb-8 lg:hidden">
-                <div className="mb-4 flex items-center justify-center gap-2" aria-hidden="true">
-                  <BrandMark className="h-10" />
-                  <span className="font-brand text-[1.6rem] text-foreground">ridgeloom</span>
-                </div>
-                <h1 className="text-2xl font-bold font-display mb-2">Welcome back</h1>
-                <p className="text-muted-foreground">
-                  Sign in to save your trips, ride with your group and send SOS.
-                </p>
-              </div>
-
-              {/* Desktop heading above card */}
-              <div className="hidden lg:block mb-6">
-                <h2 className="text-2xl font-bold font-display tracking-tight">Welcome back</h2>
-                <p className="text-sm text-muted-foreground mt-1">Sign in to save your trips, ride with your group and send SOS.</p>
+              {/* One page heading at every width. The header already shows the logo (R1.21c). */}
+              <div className="mb-6 text-center lg:text-left">
+                <h1 className="text-2xl font-bold font-display tracking-tight">Welcome back</h1>
+                <p className="mt-1 text-muted-foreground lg:text-sm">Sign in to save your trips, ride with your group and send SOS.</p>
               </div>
 
               <Card className="premium-card shadow-lg">

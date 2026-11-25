@@ -192,7 +192,10 @@
     - [x] R1.21b Footer jump while pages load (shared fix). **Done 2026-11-25;** no migration.
         - While a page waited for its data, the short content left the footer mid-screen, and it jumped down when the content arrived. The footer now has an empty spacer above it (`useFooterFloor`) sized so the footer never starts above the bottom of the first screen; when the content grows, the spacer shrinks in the same frame. Long pages get a 0px spacer. Website only (the app has no footer).
         - Measured in Playwright with slow data: a post page went from the footer 380px into the screen (phone) to fully below it, layout shift 0.008 → 0; convoy phone 0.055 → 0, desktop 0.197 → 0.094 (the rest is the loading box swapping for the result, not the footer). New test `e2e/footer-floor.spec.ts`.
-    - [ ] R1.21c Ride Mode fuel/ATM lookup timeouts, Messages error state, sign-in page layout.
+    - [x] R1.21c Ride Mode fuel/ATM lookup timeouts, Messages error state, sign-in page layout. **Done 2026-11-25;** no migration.
+        - **Fuel/ATM (and food, help points) lookups:** the two Overpass servers were tried one after another with 35 s each. Checked 2026-11-25: the main one was often full (fast 502s) while the mirror answered. Now they race: the main one gets a 2.5 s head start, then the mirror is asked too (straight away if the main one fails), the first good answer wins and the other is cancelled. Per-server limit 18 s, query limit 15 s. No third server: the other public mirrors didn't answer from here, so none was added unchecked.
+        - **Messages:** when the chat list can't load it says "Couldn't load your chats" with Try again, instead of "No chats yet".
+        - **Sign-in page:** one "Welcome back" h1 at every width (the desktop headline is now an h2), no second logo under the header on phones, and room between the header and the page.
     - [ ] R1.21d The P2 list from the audit, as the owner picks.
         - [x] First three (owner's pick). **Done 2026-11-25;** no migration.
             - **Hero image priority:** React 18 warned about camelCase `fetchPriority` on the home and festival hero images. It still wrote the attribute (HTML ignores case), so the image was already prioritised; the lowercase spelling stops the warning.

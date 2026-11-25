@@ -148,3 +148,40 @@ test.describe("Messages", () => {
     await expect(dialog.getByRole("button", { name: /Tenzin Dorjee/ })).toBeVisible();
   });
 });
+
+test.describe("Messages when chats can't load", () => {
+  test("says so and offers Try again instead of claiming there are no chats", async ({ page, context, api }) => {
+    await signIn(context, api);
+    let down = true;
+    api.rpc("my_conversations", () =>
+      down
+        ? { status: 503, json: { message: "upstream timeout" } }
+        : [
+            {
+              id: CHAT_T,
+              participant_1: RIDER.id,
+              participant_2: TENZIN,
+              created_at: minutesAgo(5000),
+              last_message_at: minutesAgo(3),
+              other_user_id: TENZIN,
+              last_message: "See you at Dirang",
+              last_sender_id: RIDER.id,
+              last_is_read: true,
+              last_created_at: minutesAgo(3),
+              unread_count: 0,
+            },
+          ],
+    );
+    api.rest("GET", "profiles", () => [{ id: TENZIN, full_name: "Tenzin Dorjee", avatar_url: null, is_verified: false }]);
+
+    await page.goto("/messages");
+    const chats = page.getByRole("region", { name: "Chats" });
+    await expect(chats.getByText("Couldn't load your chats")).toBeVisible({ timeout: 15_000 });
+    await expect(chats.getByText("No chats yet")).toHaveCount(0);
+
+    down = false;
+    await chats.getByRole("button", { name: "Try again" }).click();
+    await expect(chats.getByText("See you at Dirang")).toBeVisible();
+    await expect(chats.getByText("Couldn't load your chats")).toHaveCount(0);
+  });
+});
