@@ -152,7 +152,7 @@ const ProfileHeader = ({ user, profile, trips, diaryCount, onProfileUpdate }: Pr
             disabled={uploadingBanner}
           >
             {uploadingBanner ? <Loader2 className="h-4 w-4 animate-spin mr-1.5" /> : <ImagePlus className="h-4 w-4 mr-1.5" />}
-            {uploadingBanner ? "Uploading…" : "Change Banner"}
+            {uploadingBanner ? "Uploading…" : "Change banner"}
           </Button>
         </div>
         <div className="absolute bottom-3 right-4 flex gap-2">

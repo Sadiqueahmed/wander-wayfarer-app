@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Mail, MapPin, Loader2, ArrowUpRight, Sparkles } from "lucide-react";
+import { MapPin, Loader2, ArrowUpRight, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { LEGAL_LINKS } from "@/lib/legal";
@@ -68,10 +68,11 @@ const WebFooter = () => {
       {/* Ambient glow */}
       <div className="absolute top-0 left-1/4 w-[500px] h-[300px] bg-gradient-to-b from-primary/[0.04] to-transparent rounded-full blur-3xl pointer-events-none" />
 
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-10 relative z-10">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-8 mb-14">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 pb-10 relative z-10">
+        {/* Phones: the link columns sit two-up, so the footer isn't a long single column. */}
+        <div className="grid grid-cols-2 lg:grid-cols-12 gap-x-6 gap-y-8 sm:gap-10 lg:gap-8 mb-10 sm:mb-14">
           {/* Brand */}
-          <div className="lg:col-span-4">
+          <div className="col-span-2 md:col-span-1 lg:col-span-4">
             <Link to="/" className="inline-flex min-h-10 items-center gap-2.5 mb-6 group">
               <BrandMark className="h-10" />
               <span className="font-brand text-[1.4rem] text-white group-hover:text-primary transition-colors duration-300">
@@ -79,15 +80,11 @@ const WebFooter = () => {
               </span>
             </Link>
 
-            <p className="text-white/70 text-sm leading-relaxed mb-7 max-w-xs">
+            <p className="text-white/70 text-sm leading-relaxed mb-5 sm:mb-7 max-w-xs">
               A riding companion for Northeast India: plan the route, find a homestay, and ride with your group.
             </p>
 
             <div className="space-y-3 text-sm">
-              <a href="mailto:sadiqueahmed40@gmail.com" className="flex min-h-10 items-center gap-3 text-white/70 hover:text-primary transition-colors duration-300">
-                <div className="w-8 h-8 rounded-lg bg-white/[0.05] flex items-center justify-center"><Mail className="h-3.5 w-3.5 text-primary/70" /></div>
-                sadiqueahmed40@gmail.com
-              </a>
               <div className="flex items-center gap-3 text-white/70">
                 <div className="w-8 h-8 rounded-lg bg-white/[0.05] flex items-center justify-center"><MapPin className="h-3.5 w-3.5 text-primary/70" /></div>
                 Guwahati, Assam, India
@@ -102,7 +99,7 @@ const WebFooter = () => {
             { title: "Company", items: company },
           ].map((section) => (
             <div key={section.title} className="lg:col-span-2">
-              <h4 className="text-[11px] font-semibold tracking-[0.2em] uppercase text-white/60 mb-5">
+              <h4 className="text-[11px] font-semibold tracking-[0.2em] uppercase text-white/60 mb-3 sm:mb-5">
                 {section.title}
               </h4>
               <ul className="space-y-0 desk:space-y-3">
@@ -122,7 +119,7 @@ const WebFooter = () => {
           ))}
 
           {/* Newsletter */}
-          <div className="lg:col-span-2">
+          <div className="col-span-2 md:col-span-1 lg:col-span-2">
             <h4 className="text-[11px] font-semibold tracking-[0.2em] uppercase text-white/60 mb-5">
               Newsletter
             </h4>

@@ -143,7 +143,7 @@ const ListingCard = ({
         )}
         <div className="mt-auto flex items-center justify-between gap-2 pt-1 sm:items-end sm:gap-3 sm:border-t sm:border-border sm:pt-3">
           <div className="min-w-0">
-            <p className="text-[11px] uppercase tracking-wider text-muted-foreground">{price ? `Per ${price.unit}` : "Price"}</p>
+            <p className="text-[11px] uppercase tracking-wider text-muted-foreground">{priceText ? `Per ${price!.unit}` : "Price"}</p>
             <p className="whitespace-nowrap text-sm font-semibold tabular-nums text-foreground">{priceText ?? priceFallback}</p>
           </div>
           {/* Phones: the contact buttons share the price row. */}

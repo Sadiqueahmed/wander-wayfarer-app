@@ -232,7 +232,7 @@ function ReviewItem({
       {r.body && <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-foreground/90">{r.body}</p>}
 
       {r.host_reply && !replying && (
-        <div className="mt-4 rounded-lg border-l-2 border-primary/40 bg-muted/50 px-4 py-3 text-sm">
+        <div className="mt-4 rounded-lg bg-muted/60 px-4 py-3 text-sm">
           <p className="mb-1 text-xs font-semibold text-foreground">
             Reply from the host
             {r.host_replied_at && <span className="font-normal text-muted-foreground"> · {fmt(r.host_replied_at)}</span>}

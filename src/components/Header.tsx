@@ -137,7 +137,7 @@ const WebHeader = () => {
           {/* With large system text on a narrow phone, the name wraps onto a hidden
               second line so SOS and the menu always fit; the mark stays. */}
           <Link to="/" className="flex h-10 desk:h-9 min-w-0 flex-wrap content-start items-center gap-x-2.5 overflow-hidden group" aria-label="Ridgeloom home">
-            <BrandMark className="h-9 transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:-translate-y-0.5" />
+            <BrandMark className="h-9 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-0.5" />
             <span className="font-brand text-[1.4rem] leading-9 text-foreground transition-colors duration-300 group-hover:text-primary">
               ridgeloom
             </span>

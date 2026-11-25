@@ -202,11 +202,6 @@ const ResetPassword = () => {
                   <Button
                     type="submit"
                     className="w-full h-11 rounded-xl font-semibold border-0"
-                    style={{
-                      background: "linear-gradient(135deg, hsl(var(--espresso)), hsl(var(--espresso)))",
-                      color: "hsl(var(--paper))",
-                      boxShadow: "0 4px 14px hsl(var(--espresso) / 0.25)",
-                    }}
                     disabled={loading}
                   >
                     {loading ? (

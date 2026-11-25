@@ -332,7 +332,7 @@ const DayByDay: React.FC<DayByDayProps> = ({ waypoints, routeData, durationMin, 
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-2xl font-bold bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
+          <h2 className="text-2xl font-bold text-foreground">
             Day-by-Day Itinerary
           </h2>
           <p className="text-sm text-muted-foreground mt-1">
