@@ -12,6 +12,10 @@
  * to a ~5 km grid and cached for hours. Results outside India are dropped.
  */
 import { loadInIndia } from "@/lib/geo/india";
+import { foodQuery, overpassQuery, type OsmQueryKind } from "../../supabase/functions/_shared/osmQuery";
+
+// The query text is shared with the osm-overpass edge function.
+export { FOOD_MAX, FOOD_RADIUS_KM, foodQuery, OSM_RADIUS_KM, overpassQuery, snapCenter } from "../../supabase/functions/_shared/osmQuery";
 
 export type SupplyKind = "fuel" | "atm";
 /** Matches help point kinds, so OSM places sit in the same lists. */
@@ -33,8 +37,9 @@ export interface OsmPlace {
 }
 
 /**
- * The main public instance, then a listed public mirror (both answer CORS,
- * checked 2026-11-09). Only the snapped ~5 km grid point is sent, never the
+ * The browser's fallback when the osm-overpass edge function can't answer
+ * (R1.23): the main public instance, then a listed public mirror (both answer
+ * CORS, checked 2026-11-09). Only the snapped ~5 km grid point is sent, never the
  * rider's exact position. On 2026-11-25 the main one was often full (fast
  * 502s) while the mirror answered, hence the race in `overpass()`.
  */
@@ -49,33 +54,6 @@ export const OSM_COPYRIGHT_URL = "https://www.openstreetmap.org/copyright";
 export const OSM_TIMEOUT_MS = 18_000;
 /** Head start each server gets before the next one is asked too (R1.21c). */
 export const OSM_HEDGE_MS = 2_500;
-
-/** How far around the search point to look. Fuel can be 50+ km apart in the hills. */
-export const OSM_RADIUS_KM = 40;
-
-/** Snap to a 0.05° grid (~5 km) so nearby riders share one cached query. */
-export function snapCenter(p: { lat: number; lng: number }): { lat: number; lng: number } {
-  const snap = (n: number) => Math.round(n * 20) / 20;
-  return { lat: snap(p.lat), lng: snap(p.lng) };
-}
-
-export function overpassQuery(center: { lat: number; lng: number }, radiusKm = OSM_RADIUS_KM): string {
-  const around = `(around:${Math.round(radiusKm * 1000)},${center.lat},${center.lng})`;
-  return [
-    "[out:json][timeout:15];",
-    "(",
-    `node["amenity"="fuel"]${around};`,
-    `way["amenity"="fuel"]${around};`,
-    `node["amenity"="atm"]${around};`,
-    `node["amenity"="bank"]["atm"="yes"]${around};`,
-    `node["amenity"~"^(hospital|clinic)$"]${around};`,
-    `way["amenity"~"^(hospital|clinic)$"]${around};`,
-    `node["shop"~"^(motorcycle_repair|car_repair|tyres)$"]${around};`,
-    `way["shop"~"^(motorcycle_repair|car_repair|tyres)$"]${around};`,
-    ");",
-    "out center tags;",
-  ].join("\n");
-}
 
 interface OverpassElement {
   type: string;
@@ -155,7 +133,54 @@ export async function fetchOsmPlaces(center: { lat: number; lng: number }, signa
 }
 
 async function fetchOverpass(center: { lat: number; lng: number }, signal?: AbortSignal): Promise<OsmPlace[]> {
-  return overpass(overpassQuery(center), parseOverpass, signal);
+  return overpass("radar", center, parseOverpass, signal);
+}
+
+/** How long the edge function gets before the browser asks the servers itself. */
+export const OSM_PROXY_TIMEOUT_MS = 24_000;
+
+/**
+ * Asks the osm-overpass edge function first (R1.23): it names Ridgeloom to
+ * Overpass (browsers can't set a User-Agent, and overpass-api.de started
+ * refusing them with 406 on 2026-11-30), tries more mirrors and keeps answers
+ * in memory. If it fails, the browser asks the servers itself.
+ */
+async function overpass<T>(
+  kind: OsmQueryKind,
+  center: { lat: number; lng: number },
+  parse: (json: unknown) => T[],
+  signal?: AbortSignal,
+): Promise<T[]> {
+  if (signal?.aborted) throw signal.reason ?? new DOMException("Aborted", "AbortError");
+  try {
+    return parse(await viaProxy(kind, center, signal));
+  } catch (e) {
+    if (signal?.aborted) throw e;
+  }
+  const query = kind === "food" ? foodQuery(center) : overpassQuery(center);
+  return overpassDirect(query, parse, signal);
+}
+
+async function viaProxy(kind: OsmQueryKind, center: { lat: number; lng: number }, signal?: AbortSignal): Promise<unknown> {
+  const { supabase } = await import("@/integrations/supabase/client");
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let onAbort: (() => void) | undefined;
+  const stop = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error("osm-overpass timed out")), OSM_PROXY_TIMEOUT_MS);
+    onAbort = () => reject(signal?.reason ?? new DOMException("Aborted", "AbortError"));
+    if (signal?.aborted) onAbort();
+    else signal?.addEventListener("abort", onAbort);
+  });
+  try {
+    const call = supabase.functions.invoke("osm-overpass", { body: { kind, lat: center.lat, lng: center.lng } });
+    const { data, error } = await Promise.race([call, stop]);
+    if (error) throw error;
+    if (!Array.isArray((data as { elements?: unknown } | null)?.elements)) throw new Error("osm-overpass bad answer");
+    return data;
+  } finally {
+    clearTimeout(timer);
+    if (onAbort) signal?.removeEventListener("abort", onAbort);
+  }
 }
 
 /**
@@ -165,7 +190,7 @@ async function fetchOverpass(center: { lat: number; lng: number }, signal?: Abor
  * Before, each server had 35 s on its own, so a stuck main server held up the
  * radar for half a minute or more.
  */
-async function overpass<T>(query: string, parse: (json: unknown) => T[], signal?: AbortSignal): Promise<T[]> {
+async function overpassDirect<T>(query: string, parse: (json: unknown) => T[], signal?: AbortSignal): Promise<T[]> {
   if (signal?.aborted) throw signal.reason ?? new DOMException("Aborted", "AbortError");
   const body = new URLSearchParams({ data: query });
   const controllers: AbortController[] = [];
@@ -245,23 +270,6 @@ export interface FoodPlace {
   open24h: boolean;
 }
 
-/** Closer than the radar: food is everywhere a road goes, and this keeps the answer small. */
-export const FOOD_RADIUS_KM = 25;
-/** The most places one query returns (nearest aren't guaranteed, so the radius stays small). */
-export const FOOD_MAX = 400;
-
-export function foodQuery(center: { lat: number; lng: number }, radiusKm = FOOD_RADIUS_KM): string {
-  const around = `(around:${Math.round(radiusKm * 1000)},${center.lat},${center.lng})`;
-  return [
-    "[out:json][timeout:15];",
-    "(",
-    `node["amenity"~"^(restaurant|fast_food|cafe|food_court)$"]${around};`,
-    `way["amenity"~"^(restaurant|fast_food|cafe|food_court)$"]${around};`,
-    ");",
-    `out center tags ${FOOD_MAX};`,
-  ].join("\n");
-}
-
 const DHABA_RE = /\bdhaba\b/i;
 
 function foodDetail(tags: Record<string, string>): string {
@@ -295,6 +303,6 @@ export function parseFood(json: unknown): FoodPlace[] {
 
 /** Places to eat around a point, only those in India. */
 export async function fetchOsmFood(center: { lat: number; lng: number }, signal?: AbortSignal): Promise<FoodPlace[]> {
-  const [places, inIndia] = await Promise.all([overpass(foodQuery(center), parseFood, signal), loadInIndia()]);
+  const [places, inIndia] = await Promise.all([overpass("food", center, parseFood, signal), loadInIndia()]);
   return places.filter(inIndia);
 }

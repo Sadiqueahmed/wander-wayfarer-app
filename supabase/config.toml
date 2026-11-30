@@ -74,6 +74,9 @@ verify_jwt = false
 [functions.places-nearby]
 verify_jwt = false
 
+[functions.osm-overpass]
+verify_jwt = false
+
 [functions.road-traffic]
 verify_jwt = false
 

@@ -53,7 +53,7 @@ Free, keyless services we call: **Open-Meteo** (weather), **OpenStreetMap** (map
   | `GLOBAL_DAILY_CAPS` | all paid functions (optional) | Overrides the site-wide daily limits; see `docs/spend-caps.md` |
   | `ALLOWED_ORIGINS` | all functions (optional) | Extra websites allowed to call the functions |
 
-- **Edge functions:** ai-itinerary, ai-copilot, ai-budget-breakdown, ai-recommend-destinations, assistant-chat, translate, kb-ingest (Gemini) · geocoding, places-autocomplete, places-nearby, compute-routes (Mapbox) · road-scrape (Firecrawl + Gemini), road-traffic · send-sos-push, send-ride-alert, send-friend-push, vapid-public-key (push) · delete-account.
+- **Edge functions:** ai-itinerary, ai-copilot, ai-budget-breakdown, ai-recommend-destinations, assistant-chat, translate, kb-ingest (Gemini) · geocoding, places-autocomplete, places-nearby, compute-routes (Mapbox) · road-scrape (Firecrawl + Gemini), road-traffic · osm-overpass (OpenStreetMap Overpass, keyless) · send-sos-push, send-ride-alert, send-friend-push, vapid-public-key (push) · delete-account.
 - **Careful:** never run `supabase db push` (the migration history has drifted). Apply migrations one at a time with `db query`. See `docs/RUNBOOK.md` once it exists.
 
 ## Netlify
