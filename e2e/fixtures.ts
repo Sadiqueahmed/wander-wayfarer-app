@@ -176,7 +176,7 @@ export async function signIn(context: BrowserContext, api: Api, user = RIDER) {
 /** Text of known, harmless headless noise. Keep this list short. */
 const IGNORED_ERRORS = [/WebGL/i, /Failed to initialize WebGL/i];
 
-type Fixtures = { api: Api; pageErrors: string[] };
+type Fixtures = { api: Api; pageErrors: string[]; cspViolations: string[] };
 
 export const test = base.extend<Fixtures>({
   api: async ({ context }, use) => {
@@ -194,6 +194,20 @@ export const test = base.extend<Fixtures>({
       });
       await use(errors);
       expect(errors, "uncaught errors on the page").toEqual([]);
+    },
+    { auto: true },
+  ],
+  // The preview server sends the site's real CSP (dist/_headers). Anything it
+  // would block (Report-Only included) fails the test: a new third-party host
+  // must be added in src/lib/security/headers.ts first.
+  cspViolations: [
+    async ({ page }, use) => {
+      const violations: string[] = [];
+      page.on("console", (msg) => {
+        if (/Content Security Policy/i.test(msg.text())) violations.push(msg.text());
+      });
+      await use(violations);
+      expect(violations, "CSP violations").toEqual([]);
     },
     { auto: true },
   ],

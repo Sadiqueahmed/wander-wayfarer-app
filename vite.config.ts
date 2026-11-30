@@ -1,9 +1,18 @@
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { VitePWA } from "vite-plugin-pwa";
 import { sentryVitePlugin } from "@sentry/vite-plugin";
 import { execSync } from "child_process";
+import { createHash } from "crypto";
+import { existsSync, readFileSync, writeFileSync } from "fs";
+import {
+  inlineScripts,
+  netlifyHeadersFile,
+  parseNetlifyHeadersFile,
+  securityHeaders,
+  type HeaderEnv,
+} from "./src/lib/security/headers";
 
 // Crash reports name the build by its git commit (P10.2). Netlify gives
 // COMMIT_REF; locally (the Android build) it comes from git.
@@ -21,6 +30,36 @@ const RELEASE = gitCommit();
 // deleted from the output afterwards so they aren't published.
 const uploadSourceMaps = !!(process.env.SENTRY_AUTH_TOKEN && process.env.SENTRY_ORG && process.env.SENTRY_PROJECT);
 
+// Writes dist/_headers (security headers and the CSP) after the build, and
+// serves the same headers from `vite preview`, so the e2e tests run under them.
+function securityHeadersPlugin(mode: string): Plugin {
+  let outDir = "dist";
+  return {
+    name: "ridgeloom-security-headers",
+    configResolved(config) {
+      outDir = path.resolve(config.root, config.build.outDir);
+    },
+    closeBundle() {
+      const indexPath = path.join(outDir, "index.html");
+      if (!existsSync(indexPath)) return;
+      const hashes = inlineScripts(readFileSync(indexPath, "utf8")).map(
+        (body) => `sha256-${createHash("sha256").update(body, "utf8").digest("base64")}`,
+      );
+      const env = loadEnv(mode, process.cwd(), "VITE_") as HeaderEnv;
+      writeFileSync(path.join(outDir, "_headers"), netlifyHeadersFile(securityHeaders(env, hashes)));
+    },
+    configurePreviewServer(server) {
+      const file = path.join(server.config.root, server.config.build.outDir, "_headers");
+      if (!existsSync(file)) return;
+      const headers = parseNetlifyHeadersFile(readFileSync(file, "utf8"));
+      server.middlewares.use((_req, res, next) => {
+        for (const [k, v] of Object.entries(headers)) res.setHeader(k, v);
+        next();
+      });
+    },
+  };
+}
+
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
   define: {
@@ -33,6 +72,7 @@ export default defineConfig(({ mode }) => ({
   },
   plugins: [
     react(),
+    securityHeadersPlugin(mode),
     VitePWA({
       // "prompt": a new version waits until AppUpdater applies it at a safe
       // moment (Reload, or the next page change), never mid-screen (R1.17).

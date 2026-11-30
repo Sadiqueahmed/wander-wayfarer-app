@@ -46,6 +46,8 @@ test("…", async ({ page, context, api }) => {
 
 `api.rest` follows PostgREST's rule. A `.single()` or `.maybeSingle()` call gets one object: the first row of an array, or "no rows" when it's empty. Any other call gets an array.
 
+**CSP guard.** `vite preview` sends the site's real security headers (`dist/_headers`, written by the build from `src/lib/security/headers.ts`). Any CSP message in the console fails the test, Report-Only included. If a change adds a third-party host (a new API, script or font), add it to `headers.ts` in the same PR.
+
 Find things by what a rider sees: roles, labels and visible text. Avoid CSS classes. If a test only fails at one width, the flow really differs there. For example, on phones Save is an icon button labelled "Save trip".
 
 ## What's covered
