@@ -36,7 +36,7 @@ describe("makeNonce", () => {
     const a = await makeNonce();
     const b = await makeNonce();
     expect(a.hashed).toBe(createHash("sha256").update(a.raw).digest("hex"));
-    expect(a.raw).toMatch(/^[A-Za-z0-9]{40,}$/);
+    expect(a.raw).toMatch(/^[0-9a-f]{64}$/);
     expect(a.raw).not.toBe(b.raw);
   });
 });
