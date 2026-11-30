@@ -13,16 +13,29 @@ interface TripInviteChatProps {
 }
 
 const TripInviteChat = ({ tripInviteId, organizerName }: TripInviteChatProps) => {
-  const { messages, isLoading, sendMessage } = useTripInviteChat(tripInviteId);
+  const { messages, isLoading, sendMessage, hasEarlier, loadingEarlier, loadEarlier } = useTripInviteChat(tripInviteId);
   const [text, setText] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
+  // Distance from the bottom when "Show earlier" was tapped, to keep your place.
+  const keepFromBottom = useRef<number | null>(null);
 
-  // Auto-scroll on new messages
+  // Auto-scroll on new messages; stay put after loading earlier ones.
   useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    const el = scrollRef.current;
+    if (!el) return;
+    if (keepFromBottom.current !== null) {
+      el.scrollTop = el.scrollHeight - keepFromBottom.current;
+      keepFromBottom.current = null;
+      return;
     }
+    el.scrollTop = el.scrollHeight;
   }, [messages.length]);
+
+  const showEarlier = () => {
+    const el = scrollRef.current;
+    if (el) keepFromBottom.current = el.scrollHeight - el.scrollTop;
+    loadEarlier();
+  };
 
   const handleSend = () => {
     const trimmed = text.trim();
@@ -72,7 +85,15 @@ const TripInviteChat = ({ tripInviteId, organizerName }: TripInviteChatProps) =>
             <p className="text-xs">Start the conversation!</p>
           </div>
         ) : (
-          messages.map((msg) => (
+          <>
+          {hasEarlier && (
+            <div className="flex justify-center">
+              <Button variant="ghost" size="sm" className="min-h-11 text-muted-foreground" disabled={loadingEarlier} onClick={showEarlier}>
+                {loadingEarlier ? "Loading…" : "Show earlier messages"}
+              </Button>
+            </div>
+          )}
+          {messages.map((msg) => (
             <div key={msg.id} className="flex items-start gap-2 animate-in fade-in-0 slide-in-from-bottom-2 duration-200">
               <Avatar className="h-7 w-7 shrink-0">
                 <AvatarImage src={msg.sender?.avatar_url || "/placeholder.svg"} />
@@ -102,7 +123,8 @@ const TripInviteChat = ({ tripInviteId, organizerName }: TripInviteChatProps) =>
                 </div>
               </div>
             </div>
-          ))
+          ))}
+          </>
         )}
       </div>
 

@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { chronological, mayHaveEarlier } from "@/lib/threadPage";
+import { useRefetchOnGrow, useThreadLimit } from "@/hooks/useThreadLimit";
 
 export interface TripChatMessage {
   id: string;
@@ -16,6 +18,7 @@ export function useTripInviteChat(tripInviteId: string | null) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [realtimeMessages, setRealtimeMessages] = useState<TripChatMessage[]>([]);
+  const { limit, limitRef, loadEarlier } = useThreadLimit(tripInviteId);
 
   // Fetch existing messages
   const messagesQuery = useQuery({
@@ -26,23 +29,27 @@ export function useTripInviteChat(tripInviteId: string | null) {
         .from("trip_invite_messages")
         .select("*")
         .eq("trip_invite_id", tripInviteId)
-        .order("created_at", { ascending: true });
+        // Newest first, so a long chat keeps its latest messages.
+        .order("created_at", { ascending: false })
+        .limit(limitRef.current);
       if (error) throw error;
+      const rows = chronological<any>(data);
 
       // Enrich with profiles
-      const senderIds = [...new Set((data || []).map((m: any) => m.sender_id))] as string[];
+      const senderIds = [...new Set(rows.map((m: any) => m.sender_id))] as string[];
       const { data: profiles } = senderIds.length
         ? await supabase.from("profiles").select("user_id, full_name, avatar_url").in("user_id", senderIds)
         : { data: [] };
       const profileMap = new Map((profiles || []).map((p) => [p.user_id, p]));
 
-      return (data || []).map((m: any) => ({
+      return rows.map((m: any) => ({
         ...m,
         sender: profileMap.get(m.sender_id) || null,
       })) as TripChatMessage[];
     },
     enabled: !!tripInviteId,
   });
+  useRefetchOnGrow(limit, messagesQuery.refetch);
 
   // A refetch (e.g. after a block or a removal) already holds every message
   // the reader may see, so drop the live copies rather than keep stale ones.
@@ -121,5 +128,8 @@ export function useTripInviteChat(tripInviteId: string | null) {
     messages: allMessages(),
     isLoading: messagesQuery.isLoading,
     sendMessage,
+    hasEarlier: mayHaveEarlier(messagesQuery.data?.length ?? 0, limit),
+    loadingEarlier: messagesQuery.isFetching && !messagesQuery.isLoading,
+    loadEarlier,
   };
 }

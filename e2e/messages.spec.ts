@@ -10,6 +10,14 @@ const CHAT_A = "22222222-2222-4222-8222-222222222222";
 
 const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
 
+/** Like PostgREST: `order=created_at.desc` and `limit`. */
+const pageOf = <T extends { created_at: string }>(rows: T[], url: URL) => {
+  const sorted = [...rows].sort((a, b) => a.created_at.localeCompare(b.created_at));
+  if (url.searchParams.get("order") === "created_at.desc") sorted.reverse();
+  const limit = Number(url.searchParams.get("limit") ?? Infinity);
+  return sorted.slice(0, limit);
+};
+
 const headerBottom = (page: Page) =>
   page.locator("header").first().evaluate((el) => el.getBoundingClientRect().bottom);
 
@@ -58,7 +66,7 @@ test.describe("Messages", () => {
       { id: "m3", conversation_id: CHAT_T, sender_id: RIDER.id, content: "See you at Dirang", is_read: true, created_at: minutesAgo(3) },
     ];
     api.rest("GET", "direct_messages", ({ url }) =>
-      url.searchParams.get("conversation_id") === `eq.${CHAT_T}` ? thread : [],
+      url.searchParams.get("conversation_id") === `eq.${CHAT_T}` ? pageOf(thread, url) : [],
     );
     api.rest("PATCH", "direct_messages", () => []);
     api.rest("POST", "direct_messages", ({ body }) => {
@@ -126,6 +134,35 @@ test.describe("Messages", () => {
       // Desktop keeps the list beside the chat.
       await expect(page.getByRole("region", { name: "Chats" })).toBeVisible();
     }
+  });
+
+  test("a long chat opens on its newest messages, and Show earlier keeps your place", async ({ page, api }) => {
+    // 250 messages, more than one page (200): the oldest 50 wait behind the button.
+    const long = Array.from({ length: 250 }, (_, i) => ({
+      id: `l${i + 1}`,
+      conversation_id: CHAT_A,
+      sender_id: i % 2 ? RIDER.id : ASHA,
+      content: `Message ${i + 1}`,
+      is_read: true,
+      created_at: minutesAgo(3000 + 250 - i),
+    }));
+    api.rest("GET", "direct_messages", ({ url }) =>
+      url.searchParams.get("conversation_id") === `eq.${CHAT_A}` ? pageOf(long, url) : [],
+    );
+    await page.goto(`/messages?chat=${CHAT_A}`);
+    const thread = page.getByRole("region", { name: "Chat with Asha Rai" });
+    await expect(thread.getByText("Message 250", { exact: true })).toBeInViewport();
+    await expect(thread.getByText("Message 51", { exact: true })).toHaveCount(1);
+    await expect(thread.getByText("Message 50", { exact: true })).toHaveCount(0);
+
+    const earlier = thread.getByRole("button", { name: "Show earlier messages" });
+    await earlier.scrollIntoViewIfNeeded();
+    await earlier.click();
+    await expect(thread.getByText("Message 1", { exact: true })).toHaveCount(1);
+    // Everything is loaded, so the button goes; you stay where you were, not at the bottom.
+    await expect(earlier).toHaveCount(0);
+    await expect(thread.getByText("Message 51", { exact: true })).toBeInViewport();
+    await expect(thread.getByText("Message 250", { exact: true })).not.toBeInViewport();
   });
 
   test("Shift+Enter adds a line instead of sending", async ({ page, api, isMobile }) => {

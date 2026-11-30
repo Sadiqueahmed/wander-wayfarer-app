@@ -33,7 +33,7 @@ const ReceiptIcon = ({ receipt }: { receipt: Receipt }) =>
 /** One chat: header, messages grouped by day and sender, and the composer. */
 const MessageThread = ({ conversationId, conversation, me, onBack }: Props) => {
   const navigate = useNavigate();
-  const { messagesQuery, sendMessage } = useDirectMessages(conversationId, me);
+  const { messagesQuery, sendMessage, hasEarlier, loadEarlier } = useDirectMessages(conversationId, me);
   const messages = useMemo(() => messagesQuery.data ?? [], [messagesQuery.data]);
   const items = useMemo(() => threadItems(messages, me), [messages, me]);
 
@@ -46,6 +46,8 @@ const MessageThread = ({ conversationId, conversation, me, onBack }: Props) => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [atBottom, setAtBottom] = useState(true);
   const lastCount = useRef(0);
+  // Distance from the bottom when "Show earlier" was tapped, to keep your place.
+  const keepFromBottom = useRef<number | null>(null);
 
   // Open at the latest message; follow new ones while you're at the bottom
   // or when you sent them.
@@ -56,6 +58,11 @@ const MessageThread = ({ conversationId, conversation, me, onBack }: Props) => {
     const first = lastCount.current === 0;
     lastCount.current = messages.length;
     if (!grew) return;
+    if (keepFromBottom.current !== null) {
+      el.scrollTop = el.scrollHeight - keepFromBottom.current;
+      keepFromBottom.current = null;
+      return;
+    }
     const mineLast = messages[messages.length - 1]?.sender_id === me;
     if (first || atBottom || mineLast) el.scrollTop = el.scrollHeight;
   }, [messages, me, atBottom]);
@@ -63,6 +70,12 @@ const MessageThread = ({ conversationId, conversation, me, onBack }: Props) => {
   const onScroll = () => {
     const el = scrollRef.current;
     if (el) setAtBottom(el.scrollHeight - el.scrollTop - el.clientHeight < NEAR_BOTTOM);
+  };
+
+  const showEarlier = () => {
+    const el = scrollRef.current;
+    if (el) keepFromBottom.current = el.scrollHeight - el.scrollTop;
+    loadEarlier();
   };
 
   const toLatest = () => scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
@@ -145,6 +158,19 @@ const MessageThread = ({ conversationId, conversation, me, onBack }: Props) => {
             </div>
           ) : (
             <ol className="mx-auto flex max-w-3xl flex-col">
+              {hasEarlier && (
+                <li className="mb-3 flex justify-center">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="min-h-11 rounded-full text-muted-foreground"
+                    disabled={messagesQuery.isFetching}
+                    onClick={showEarlier}
+                  >
+                    {messagesQuery.isFetching ? "Loading…" : "Show earlier messages"}
+                  </Button>
+                </li>
+              )}
               {items.map((item) => {
                 if (item.kind === "day") {
                   return (

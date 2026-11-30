@@ -7,6 +7,8 @@ import { useToast } from "@/hooks/use-toast";
 import { track } from "@/lib/telemetry/analytics";
 import { freshRoadFeedFilter } from "@/hooks/useRoadUpdates";
 import { postImagePath } from "@/lib/community/ownPost";
+import { chronological, mayHaveEarlier } from "@/lib/threadPage";
+import { useRefetchOnGrow, useThreadLimit } from "@/hooks/useThreadLimit";
 export { wasEdited } from "@/lib/community/ownPost";
 
 export interface CommunityPost {
@@ -359,29 +361,41 @@ export function useOwnPost() {
 
 
 export function usePostComments(postId: string) {
-  return useQuery({
+  const { limit, limitRef, loadEarlier } = useThreadLimit(postId);
+  const query = useQuery({
     queryKey: ["post-comments", postId],
     queryFn: async () => {
-      const { data: comments, error } = await (supabase as any)
+      // Newest first, so a long thread keeps its latest comments. A reply
+      // whose parent is older than the page shows at the top level.
+      const { data, error } = await (supabase as any)
         .from("post_comments")
         .select("*")
         .eq("post_id", postId)
-        .order("created_at", { ascending: true });
+        .order("created_at", { ascending: false })
+        .limit(limitRef.current);
       if (error) throw error;
+      const comments = chronological<any>(data);
 
-      const userIds = [...new Set((comments || []).map((c: any) => c.user_id))] as string[];
+      const userIds = [...new Set(comments.map((c: any) => c.user_id))] as string[];
       const { data: profiles } = userIds.length
         ? await supabase.from("profiles").select("user_id, full_name, avatar_url").in("user_id", userIds)
         : { data: [] };
       const profileMap = new Map((profiles || []).map((p) => [p.user_id, p]));
 
-      return (comments || []).map((c: any) => ({
+      return comments.map((c: any) => ({
         ...c,
         profiles: profileMap.get(c.user_id) || null,
       }));
     },
     enabled: !!postId,
   });
+  useRefetchOnGrow(limit, query.refetch);
+  return {
+    ...query,
+    hasEarlier: mayHaveEarlier(query.data?.length ?? 0, limit),
+    loadingEarlier: query.isFetching && !query.isLoading,
+    loadEarlier,
+  };
 }
 
 export function useCommunityStats() {
