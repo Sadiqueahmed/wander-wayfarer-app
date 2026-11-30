@@ -226,6 +226,32 @@
     - **Checked:** unit tests; e2e (`ride-reroute.spec.ts`: start from here, keep, on-the-line leader isn't asked; phone and desktop).
 - **No action needed:** The home greeting already shows the first name (`pages/Index.tsx`); it says "Ridgeloom" because the owner's profile name is set to that.
 - Folded into **P11.8**: sparkle icons, softer edges, the notifications dropdown, a glove-friendly Ride screen ("Biker mode"), the About page layout. Parked in **Phase 12**: turn-by-turn rerouting for every rider, chat reply/edit/read receipts, CarPlay. Android Auto was un-parked the same day as a copilot (see "Android Auto copilot" below).
+- [ ] R1.26 Launch checklist (the owner's 56-point pre-launch PDF, checked against the code, the live site and git history on 2026-11-30: 24 done, 20 partly done, 10 not done, 2 to judge by eye). This takes in steps 3–6 of the pre-beta security list. One item at a time, in this order.
+    - **(a) Owner, in dashboards (no code, about 15 minutes)**
+        - [ ] **Google Cloud:** delete the old Google Maps API key (`AIza…`). `.env` was committed 6 times (2025-08 to 2026-10) with that key in it. The Supabase anon key in the same commits is public by design, so it needs nothing.
+        - [ ] **Mapbox:** add URL restrictions to the web token. Today the token works from any website (live test: a request with `Referer: https://evil.example.com` got 200). The Android app may need its own token; test the app after the change.
+        - [ ] **Netlify env:** set `VITE_SENTRY_DSN` and `VITE_UMAMI_WEBSITE_ID`, then redeploy. Both are off on the live site (neither is in the bundle or the CSP), so beta crashes and visits would go unseen.
+        - [ ] **Supabase Auth → URL configuration:** keep redirect URLs exact, with no broad `**` patterns.
+    - **(b) Code before the beta, one PR each**
+        - [ ] 1. **Auth redirect:** the Google redirect flow passes `?redirect=` to `redirectTo` unchecked (`pages/AuthPage.tsx`, `handleGoogleAuth`). The signed-in redirect effect checks it, but `/\evil.com` gets past that check (the open react-router 6 advisory). One shared `safeRedirect()` for both, with a unit test.
+        - [ ] 2. **Turn the CSP on:** flip `CSP_REPORT_ONLY` after the owner's console check (R1.22).
+        - [ ] 3. **Database audit, as a read-only report first:** `SECURITY DEFINER` functions without a fixed `search_path`, loose policies, who can see live locations, unbounded reads. Fixes go in a separate PR with migrations. (RLS is already on for all 95 tables in the migrations.)
+        - [ ] 4. **Public `/delete-account` page** that works signed out (the Play Store needs this URL), plus one clickwrap line at sign-up: "By continuing you confirm you're 18+ and agree to the Terms and Privacy Policy". Point `docs/play-store.md` at the new page.
+        - [ ] 5. **Secret scan:** gitleaks over the whole history, report only; rotate anything it finds; then add it to CI.
+        - [ ] 6. **Spam guard on anonymous writes** (feedback, newsletter): a daily cap or cooldown in the database. No captcha yet.
+        - [ ] 7. **Image weight:** the home hero `public/images/biker_himalayas.jpg` is 871 KB and loads first (`components/home/HomeHero.tsx`); `biker_meghalaya.jpg` (Welcome) is 950 KB. Convert both to WebP at 200 KB or less, with width and height. Recompress the 12 WebPs over 200 KB in `public/images/`.
+        - [ ] 8. **Cleanup:** remove the unused `"*"` `corsHeaders` in 11 edge functions. `guarded()` (`_shared/guard.ts`) already replaces them with the allow-list, so nothing changes for users.
+        - [ ] 9. **Newsletter:** the footer form stores emails, but nothing sends to them and there is no unsubscribe. Decide: hide the form, or add unsubscribe before the first email.
+    - **(c) After beta week 1, or once ridgeloom.in is bought** (search work on the netlify.app address would be redone after the move)
+        - [ ] R1.25b dev-tool upgrades (vite, vitest, vite-plugin-pwa).
+        - [ ] `sitemap.xml`, prerendering of public pages, `Organization` JSON-LD, BreadcrumbList, and a real 404 status for unknown URLs (today every URL returns 200).
+        - [ ] Google Search Console and Bing Webmaster Tools on ridgeloom.in, with the sitemap.
+        - [ ] PageSpeed Insights on mobile; fix only what's red.
+        - [ ] An automated broken-link check in CI.
+        - [ ] By eye: are all profile fields needed (data minimisation); is there one clear main button on the home hero.
+        - [ ] Play Store listing (P11.6, needs the owner's Play account).
+    - **Already done (don't redo):** secrets kept off the client, `.env` ignored, admin checked in the database, RLS, Supabase password hashing, no unsafe HTML, CORS allow-list, security headers (R1.22), debug output stripped, no `.env` or source maps served (checked live), size limits on storage buckets, Privacy (lists the outside services), Terms, cookies section, grievance contact (`LEGAL_CONTACT_EMAIL`), in-app account deletion, social preview image, per-page titles and canonicals, lazy-loaded routes, app icons, branded 404, real-phone test.
+    - **Decided not to do:** a refund page (no payments; the Terms already say listing is free and bookings are made with hosts directly), a cookie banner (Umami sets no cookies and the site uses no tracking cookies), a consent checkbox (the clickwrap line in item 4 instead), Turnstile or another captcha (until the public launch), Trustpilot and launch directories (too early for a closed beta).
 
 **Order (changed 2026-11-09):** Phase 7 → **Phase 11 (Android riding app)** → Phases 8, 9, 10. Phase 11 keeps its IDs (code comments refer to P11.2) but is built straight after Phase 7, because the riding features only work properly in the app.
 
