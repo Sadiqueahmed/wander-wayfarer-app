@@ -47,7 +47,7 @@ const ResetPassword = () => {
     try {
       passwordSchema.parse(password);
     } catch (error) {
-      if (error instanceof z.ZodError) nextErrors.password = error.errors[0].message;
+      if (error instanceof z.ZodError) nextErrors.password = error.issues[0].message;
     }
 
     if (password !== confirmPassword) {
