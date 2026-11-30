@@ -87,7 +87,7 @@ const toHex = (buf: ArrayBuffer) => Array.from(new Uint8Array(buf), (b) => b.toS
 /** A fresh nonce: `raw` goes to Supabase, `hashed` (SHA-256, hex) to Google. */
 export async function makeNonce(): Promise<{ raw: string; hashed: string }> {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
-  const raw = btoa(String.fromCharCode(...bytes)).replace(/[+/=]/g, "");
+  const raw = toHex(bytes.buffer); // always 64 chars
   const hashed = toHex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw)));
   return { raw, hashed };
 }
