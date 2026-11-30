@@ -25,8 +25,9 @@ Read-only check of the **live** database (project `kdzydvomvwttkegnpyhb`) on 202
 
 `user_follows` and `friend_requests` reads are per user and small, so I left them alone.
 
-## Suggested fix PRs
+## Fixes
 
-1. **#1 alone:** client only, no migration, so it can ship any time.
-2. **#2 + #3 + #4 + #5:** one migration of grants and policies, after checking the signed-out pages. It goes through `db query` per the usual apply steps.
-3. **#6:** the sweep migration. Optional before the beta.
+1. **#1:** fixed in the app (newest 200 first, with "Show earlier"). No migration.
+2. **#2–#4:** migration `20261225120000_anon_read_limits.sql`, plus app changes that must be live first.
+3. **#5:** moved into R1.26 b6 (spam guard), which puts a cap on anonymous writes and view counters together.
+4. **#6:** the sweep migration. Left for after the beta (low risk).

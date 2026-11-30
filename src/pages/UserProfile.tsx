@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
+import { PUBLIC_PROFILE_COLUMNS } from "@/lib/profileColumns";
 import {
   MapPin, Calendar, CheckCircle2, Users, UserPlus, UserCheck, Star,
   Heart, MessageSquare, ImageIcon, UserMinus, Clock, Send
@@ -89,18 +90,20 @@ const UserProfile = () => {
 
   const fetchAll = async () => {
     setLoading(true);
-    const [profileRes, followersRes, followingRes, badgesRes, tripsRes, postsRes] = await Promise.all([
-      supabase.from("profiles").select("*").eq("user_id", userId!).single(),
-      supabase.from("user_follows").select("id", { count: "exact", head: true }).eq("following_id", userId!),
-      supabase.from("user_follows").select("id", { count: "exact", head: true }).eq("follower_id", userId!),
+    const [profileRes, followRes, badgesRes, tripsRes, postsRes] = await Promise.all([
+      // Public columns only: this page works signed out.
+      supabase.from("profiles").select(PUBLIC_PROFILE_COLUMNS).eq("user_id", userId!).single(),
+      // Counts through a function: signed-out visitors can't read follows themselves.
+      (supabase as any).rpc("follow_counts", { p_user: userId! }),
       supabase.from("user_badges").select("*, biker_badges(name, icon, color)").eq("user_id", userId!),
       supabase.rpc("shared_trip_count", { p_user: userId! }),
       (supabase as any).from("community_posts").select("*, post_images(id, image_url), post_likes(id), post_comments(id)").eq("user_id", userId!).order("created_at", { ascending: false }).limit(20),
     ]);
 
     if (profileRes.data) setProfile(profileRes.data as any);
-    setFollowersCount(followersRes.count || 0);
-    setFollowingCount(followingRes.count || 0);
+    const counts = (followRes.data as { followers: number; following: number }[] | null)?.[0];
+    setFollowersCount(counts?.followers ?? 0);
+    setFollowingCount(counts?.following ?? 0);
     setTripsCount(typeof tripsRes.data === "number" ? tripsRes.data : 0);
 
     if (postsRes.data) {
