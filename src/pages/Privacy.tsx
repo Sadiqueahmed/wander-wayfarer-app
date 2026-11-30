@@ -302,7 +302,12 @@ const sections: LegalSection[] = [
         </p>
         <p>
           Public contributions that other travellers rely on (places, help points, road reports) stay without your
-          name. Stays you host stay listed and can be claimed again, and hosts keep the enquiries you sent them.
+          name. Stays you host stay listed and can be claimed again, and hosts keep the enquiries you sent them. Our
+          encrypted nightly database backups are kept for 14 days, so a deleted account is gone from them within 14
+          days too.
+        </p>
+        <p>
+          The same steps, without signing in first, are on <Link to="/delete-account">Delete your account</Link>.
         </p>
         <p>
           You can also email {mail} from the address on your account with the subject "Delete my account". We confirm
