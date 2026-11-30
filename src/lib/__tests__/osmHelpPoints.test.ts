@@ -6,6 +6,11 @@ import { countHelpKinds, helpList, type HelpPoint } from "@/lib/helpPoints";
 import { fetchOsmPlaces, overpassQuery, parseOverpass, type OsmPlace } from "@/lib/osm";
 import { fixedByKind } from "@/lib/sos";
 
+// The osm-overpass edge function isn't reachable here, so the browser race answers.
+vi.mock("@/integrations/supabase/client", () => ({
+  supabase: { functions: { invoke: async () => ({ data: null, error: new Error("not deployed") }) } },
+}));
+
 describe("India border", () => {
   const inIndia = makeInside(INDIA_BORDER);
 

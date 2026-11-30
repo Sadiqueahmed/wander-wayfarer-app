@@ -1,5 +1,13 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchOsmFood, OSM_ENDPOINTS, OSM_HEDGE_MS } from "@/lib/osm";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fetchOsmFood, fetchOsmPlaces, OSM_ENDPOINTS, OSM_HEDGE_MS } from "@/lib/osm";
+
+// R1.23: the osm-overpass edge function is asked first; the browser race is the fallback.
+const invoke = vi.fn();
+vi.mock("@/integrations/supabase/client", () => ({ supabase: { functions: { invoke: (...a: unknown[]) => invoke(...a) } } }));
+beforeEach(() => {
+  invoke.mockReset();
+  invoke.mockResolvedValue({ data: null, error: new Error("not deployed") });
+});
 
 // R1.21c: the Overpass servers are asked in a staggered race, not one by one.
 const ok = (name: string) => ({
@@ -64,5 +72,45 @@ describe("Overpass race", () => {
     const pending = fetchOsmFood(at, ctrl.signal);
     ctrl.abort();
     await expect(pending).rejects.toThrow();
+  });
+});
+
+describe("osm-overpass edge function", () => {
+  it("uses the function's answer without asking the servers from the browser", async () => {
+    invoke.mockResolvedValue({
+      data: { elements: [{ type: "node", id: 7, lat: 27.589, lon: 91.8646, tags: { amenity: "fuel", name: "Proxy Fuel" } }] },
+      error: null,
+    });
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const places = await fetchOsmPlaces(at);
+    expect(places.map((p) => p.name)).toEqual(["Proxy Fuel"]);
+    expect(invoke).toHaveBeenCalledWith("osm-overpass", { body: { kind: "radar", lat: 27.6, lng: 91.85 } });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("asks for food with kind 'food'", async () => {
+    invoke.mockResolvedValue({ data: { elements: [] }, error: null });
+    vi.stubGlobal("fetch", vi.fn());
+    await fetchOsmFood(at);
+    expect(invoke.mock.calls[0][1]).toEqual({ body: { kind: "food", lat: 27.6, lng: 91.85 } });
+  });
+
+  it("falls back to the browser race when the function's answer is malformed", async () => {
+    invoke.mockResolvedValue({ data: { error: "nope" }, error: null });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(ok("Direct Dhaba")));
+    expect((await fetchOsmFood(at)).map((p) => p.name)).toEqual(["Direct Dhaba"]);
+  });
+
+  it("doesn't fall back when the caller cancels during the function call", async () => {
+    invoke.mockReturnValue(new Promise(() => {}));
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const ctrl = new AbortController();
+    const pending = fetchOsmFood(at, ctrl.signal);
+    await Promise.resolve();
+    ctrl.abort();
+    await expect(pending).rejects.toThrow();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
