@@ -122,3 +122,57 @@ test.describe("Ride together: the route follows the leader (R2.0)", () => {
     await expect(banner).toBeHidden();
   });
 });
+
+test.describe("Ride together: start the route from here (R1.24)", () => {
+  // ~5 km east of the line's start: the leader starts the ride from somewhere else.
+  const AWAY = { latitude: 27.586, longitude: 91.91 };
+
+  test("the leader starts away from the route and shares a line from where they are", async ({ page, context, api }) => {
+    await signIn(context, api);
+    await context.setGeolocation(AWAY);
+    mockRide(api, {});
+    api.rpc("update_live_ride_route", () => ({ json: 2 }));
+    api.fn("send-ride-alert", () => ({ sent: 1 }));
+
+    await page.goto("/road/ride");
+    await expect(page.getByText("Tawang to Bum La")).toBeVisible();
+    const offer = page.getByRole("status").filter({ hasText: "from the route. Start it from where you are?" });
+    await expect(offer).toBeVisible();
+    await offer.getByRole("button", { name: "Start from here" }).click();
+
+    await expect.poll(() => api.sent("POST", "/rpc/update_live_ride_route").length).toBe(1);
+    const body = api.sent("POST", "/rpc/update_live_ride_route")[0].body as {
+      p_version: number;
+      p_route: { lat: number; lng: number }[];
+    };
+    expect(body.p_version).toBe(1);
+    // The road from the leader (the Mapbox mock), then the rest of the line to Bum La.
+    expect(body.p_route.at(-1)).toEqual({ lat: 27.786, lng: 91.859 });
+    expect(body.p_route.length).toBeGreaterThan(LINE.length - 1);
+    await expect(offer).toBeHidden();
+  });
+
+  test("the leader keeps the planned route: nothing goes to the group", async ({ page, context, api }) => {
+    await signIn(context, api);
+    await context.setGeolocation(AWAY);
+    mockRide(api, {});
+    api.rpc("update_live_ride_route", () => ({ json: 2 }));
+
+    await page.goto("/road/ride");
+    const offer = page.getByRole("status").filter({ hasText: "from the route. Start it from where you are?" });
+    await offer.getByRole("button", { name: "Keep the route" }).click();
+    await expect(offer).toBeHidden();
+    expect(api.sent("POST", "/rpc/update_live_ride_route")).toHaveLength(0);
+  });
+
+  test("a leader who starts on the line isn't asked", async ({ page, context, api }) => {
+    await signIn(context, api);
+    await context.setGeolocation({ latitude: 27.596, longitude: 91.859 });
+    mockRide(api, {});
+
+    await page.goto("/road/ride");
+    await expect(page.getByText(/^Following you/)).toBeVisible();
+    await expect(page.getByText("Start it from where you are?")).toBeHidden();
+  });
+});
+

@@ -15,9 +15,13 @@ import type { Json } from "@/integrations/supabase/types";
 import type { Fix } from "@/lib/ride";
 import {
   isSketchRoute,
+  joinIndex,
   NO_REROUTE,
+  REROUTE_OFF_KM,
   REROUTE_HOLD_MS,
+  routeFromHere,
   SEND_EVERY_MS,
+  startGapKm,
   shouldSend,
   stopsInOrder,
   thinRoute,
@@ -29,6 +33,7 @@ import {
 } from "@/lib/liveRide";
 import { getRouteOptions } from "@/lib/mapbox/directions";
 import { ensureTripRoadLine, planRoadLine } from "@/lib/routeRepair";
+import { projectOntoRoute } from "@/lib/geo/corridor";
 import { insertStop, placeKey, StopError } from "@/lib/rideStops";
 import type { LatLng } from "@/types";
 import { track } from "@/lib/telemetry/analytics";
@@ -368,6 +373,20 @@ export function useRideAlertReporter(rideId: string | null, alerts: readonly Pus
   }, [rideId, alerts, online]);
 }
 
+/** Sends the leader's new line to the group, and the "The lead changed the route" push. */
+async function shareRoute(rideId: string, route: LatLng[], version: number) {
+  const { data, error } = await supabase.rpc("update_live_ride_route", {
+    p_ride: rideId,
+    p_route: route as unknown as Json,
+    p_version: version,
+  });
+  if (error) throw error;
+  // The group's phones get a push; the server checks it and sends it once.
+  void supabase.functions
+    .invoke("send-ride-alert", { body: { ride_id: rideId, kind: "route_changed", subject: String(data) } })
+    .catch(() => undefined);
+}
+
 /** A new route the leader's app has planned and holds for 30 s before the group gets it. */
 export interface PendingRoute {
   route: LatLng[];
@@ -437,18 +456,9 @@ export function useLeaderReroute(ride: LiveRide | null | undefined, fix: Fix | n
     setSharing(true);
     setError(null);
     try {
-      const { data, error: rpcError } = await supabase.rpc("update_live_ride_route", {
-        p_ride: rideId,
-        p_route: pending.route as unknown as Json,
-        p_version: pending.version,
-      });
-      if (rpcError) throw rpcError;
+      await shareRoute(rideId, pending.route, pending.version);
       track("ride_rerouted", {});
       void qc.invalidateQueries({ queryKey: liveKeys.ride(rideId) });
-      // The group's phones get a push; the server checks it and sends it once.
-      void supabase.functions
-        .invoke("send-ride-alert", { body: { ride_id: rideId, kind: "route_changed", subject: String(data) } })
-        .catch(() => undefined);
     } catch (e) {
       setError(e);
     } finally {
@@ -552,4 +562,62 @@ export function useSuggestRideStop(rideId: string | null) {
       return data as { sent?: number; duplicate?: boolean };
     },
   });
+}
+
+/**
+ * R1.24, on the leader's phone only: the ride's line is the trip as planned,
+ * from its saved start. A leader who starts the ride somewhere else (home, a
+ * hotel) is offered once, until they first reach the line: "Start the route
+ * from here". Yes plans the road from where they are to the nearest point of
+ * the line and shares that plus the rest of the line with the group. The R2.0
+ * reroute doesn't cover this: it waits until the leader has been on the line.
+ */
+export function useStartFromHere(ride: LiveRide | null | undefined, fix: Fix | null, isLeader: boolean) {
+  const qc = useQueryClient();
+  const [joinedRide, setJoinedRide] = useState<string | null>(null);
+  const [dismissedRide, setDismissedRide] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const rideId = ride?.id ?? null;
+
+  const usable = Boolean(ride && isLeader && fix && !isSketchRoute(ride.route));
+  const onLine =
+    usable && fix!.accuracy <= 100 && (projectOntoRoute(fix!, [...ride!.route])?.distanceKm ?? Infinity) <= REROUTE_OFF_KM;
+  // Once the leader has reached the line, the offer is over for this ride.
+  useEffect(() => {
+    if (onLine && rideId) setJoinedRide(rideId);
+  }, [onLine, rideId]);
+
+  const gapKm =
+    usable && rideId !== joinedRide && rideId !== dismissedRide ? startGapKm(fix!, ride!.route) : null;
+
+  const start = useCallback(async () => {
+    if (!ride || !fix || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const join = joinIndex(fix, ride.route);
+      const to = ride.route[join];
+      const roads = await getRouteOptions([
+        [fix.lng, fix.lat],
+        [to.lng, to.lat],
+      ]);
+      const lead = roads[0]?.coordinates ?? [];
+      if (lead.length < 2) {
+        throw Object.assign(new Error("Couldn't find a road from here to the route. Try again in a minute."), { code: "22023" });
+      }
+      await shareRoute(ride.id, routeFromHere(lead, ride.route, join), ride.routeVersion);
+      track("ride_rerouted", { from: "start" });
+      setJoinedRide(ride.id);
+      void qc.invalidateQueries({ queryKey: liveKeys.ride(ride.id) });
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  }, [ride, fix, busy, qc]);
+
+  const keep = useCallback(() => setDismissedRide(rideId), [rideId]);
+
+  return { gapKm, busy, error, start, keep };
 }

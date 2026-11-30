@@ -34,6 +34,7 @@ import {
   useLiveRide,
   useRideAlertReporter,
   useRideableTrips,
+  useStartFromHere,
   useStartLiveRide,
   useUpdateLiveRide,
 } from "@/hooks/useLiveRide";
@@ -272,12 +273,16 @@ const InRide = ({
   useLivePublisher(ride.data ? rideId : null, fix, online, tracking);
   const isOwner = ride.data?.ownerId === userId;
   const reroute = useLeaderReroute(ride.data, fix, online, isOwner);
+  const fromHere = useStartFromHere(ride.data, fix, isOwner);
   useRepairSketchRoute(ride.data, isOwner, online);
   const [dismissedVersion, setDismissedVersion] = useState<number | null>(null);
 
   useEffect(() => {
     if (reroute.error) toast.error(liveRideErrorMessage(reroute.error));
   }, [reroute.error]);
+  useEffect(() => {
+    if (fromHere.error) toast.error(liveRideErrorMessage(fromHere.error));
+  }, [fromHere.error]);
 
   // Ages ("last seen 6 min ago") tick without new data.
   useEffect(() => {
@@ -401,6 +406,26 @@ const InRide = ({
             </li>
           ))}
         </ul>
+      )}
+
+      {isOwner && fromHere.gapKm !== null && online && !reroute.pending && (
+        <div role="status" className="space-y-3 rounded-2xl border border-primary/40 bg-primary/10 p-3">
+          <p className="flex items-start gap-2 text-base font-medium text-foreground">
+            <Route className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+            <span>
+              You're {kmText(fromHere.gapKm)} from the route. Start it from where you are? The group gets the new line.
+            </span>
+          </p>
+          <div className="flex gap-2">
+            <Button type="button" variant="outline" className="h-12 flex-1 text-base" onClick={fromHere.keep} disabled={fromHere.busy}>
+              Keep the route
+            </Button>
+            <Button type="button" className="h-12 flex-1 text-base" onClick={() => void fromHere.start()} disabled={fromHere.busy}>
+              {fromHere.busy && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />}
+              Start from here
+            </Button>
+          </div>
+        </div>
       )}
 
       {isOwner && reroute.pending && (
