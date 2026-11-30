@@ -106,7 +106,7 @@ export function securityHeaders(env: HeaderEnv, inlineScriptHashes: string[]): R
     // Share and watch links carry tokens in the path: other sites get our origin only.
     "Referrer-Policy": "strict-origin-when-cross-origin",
     // Location for Ride Together, SOS and the planner; nothing else is used.
-    "Permissions-Policy": "geolocation=(self), camera=(), microphone=(), payment=(), usb=(), browsing-topics=()",
+    "Permissions-Policy": "geolocation=(self), camera=(), microphone=(), payment=(), usb=()",
     // Google sign-in may open a popup that has to talk back to the page.
     "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
     [CSP_REPORT_ONLY ? "Content-Security-Policy-Report-Only" : "Content-Security-Policy"]: contentSecurityPolicy(

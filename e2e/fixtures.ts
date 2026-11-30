@@ -199,12 +199,13 @@ export const test = base.extend<Fixtures>({
   ],
   // The preview server sends the site's real CSP (dist/_headers). Anything it
   // would block (Report-Only included) fails the test: a new third-party host
-  // must be added in src/lib/security/headers.ts first.
+  // must be added in src/lib/security/headers.ts first. A Permissions-Policy
+  // feature the browser doesn't know fails it too.
   cspViolations: [
     async ({ page }, use) => {
       const violations: string[] = [];
       page.on("console", (msg) => {
-        if (/Content Security Policy/i.test(msg.text())) violations.push(msg.text());
+        if (/Content Security Policy|Permissions-Policy/i.test(msg.text())) violations.push(msg.text());
       });
       await use(violations);
       expect(violations, "CSP violations").toEqual([]);
