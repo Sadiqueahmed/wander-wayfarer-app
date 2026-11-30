@@ -1,0 +1,28 @@
+# Known findings from before 2026-12-01, kept so CI only fails on new ones (R1.26 b5).
+# Each line is commit:file:rule:line, never the secret itself. See docs/SECRET-SCAN.md.
+05eab76dd4d4e58c23c458e7154a4d4af67995ae:src/components/InteractiveMap.tsx:gcp-api-key:70
+05eab76dd4d4e58c23c458e7154a4d4af67995ae:src/pages/PlanTrip.tsx:gcp-api-key:87
+22ca9d693d6387f257e4afe6388a72e65becea4e:.env:gcp-api-key:6
+22ca9d693d6387f257e4afe6388a72e65becea4e:src/config/googleMaps.ts:gcp-api-key:15
+4ef6a3723725358ef0b0fce19ac8c465a71b90f3:src/pages/Campendium.tsx:generic-api-key:74
+58fe4771a4393d3d09d76b06c4089139f1face74:src/components/InteractiveMap.tsx:generic-api-key:12
+5ff3be85f2babd486ad199870b5bd9db81102c66:src/config/googleMaps.ts:gcp-api-key:24
+96811d3dad80bd8057cdff3108fa6d39d0eab09f:android/app/build/intermediates/assets/debug/mergeDebugAssets/public/assets/AssistantWidget-DHDorskk.js:jwt:19
+96811d3dad80bd8057cdff3108fa6d39d0eab09f:android/app/build/intermediates/assets/debug/mergeDebugAssets/public/assets/aiAuth-C1ePkha_.js:jwt:1
+96811d3dad80bd8057cdff3108fa6d39d0eab09f:android/app/build/intermediates/assets/debug/mergeDebugAssets/public/assets/index-BiUUP1Z0.js:jwt:345
+96811d3dad80bd8057cdff3108fa6d39d0eab09f:android/app/src/main/assets/public/assets/AssistantWidget-DHDorskk.js:jwt:19
+96811d3dad80bd8057cdff3108fa6d39d0eab09f:android/app/src/main/assets/public/assets/aiAuth-C1ePkha_.js:jwt:1
+96811d3dad80bd8057cdff3108fa6d39d0eab09f:android/app/src/main/assets/public/assets/index-BiUUP1Z0.js:jwt:345
+a345f55c1d9d98f997bb7b5df49c854f1dd2cb55:.env:gcp-api-key:1
+a345f55c1d9d98f997bb7b5df49c854f1dd2cb55:.env:gcp-api-key:2
+b04a2d6b42334cfd5191ab54a677a654a39b484a:.env:jwt:2
+b1e81fa4cd707cde9d1a1b9a1c9158ec4fca8f17:.env:gcp-api-key:4
+d09f2eaa3d2a3e8f8f10968b7570d1986b4d7137:.env:jwt:1
+db230d15e833d5a735d650abbb9dcf96f6909b38:src/pages/Campendium.tsx:gcp-api-key:546
+db230d15e833d5a735d650abbb9dcf96f6909b38:src/pages/Northeast.tsx:gcp-api-key:156
+ef230580c6da04782680e7921b05a3745f591357:.env:gcp-api-key:4
+f00c02bb2078970013a006565707cc64328afb83:src/components/InteractiveMap.tsx:gcp-api-key:58
+f00c02bb2078970013a006565707cc64328afb83:src/pages/Campendium.tsx:gcp-api-key:76
+f754aee5ed451b88b2a251283be64c7aff9b9a8e:.lovable/plan.md:gcp-api-key:19
+f754aee5ed451b88b2a251283be64c7aff9b9a8e:.lovable/plan.md:gcp-api-key:6
+f77b46290916b1734655d4b32236d14a12c8f6af:src/integrations/supabase/client.ts:jwt:6
