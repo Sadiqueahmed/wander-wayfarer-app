@@ -69,13 +69,13 @@ const AuthPage = () => {
     try {
       emailSchema.parse(loginForm.email);
     } catch (error) {
-      if (error instanceof z.ZodError) newErrors.email = error.errors[0].message;
+      if (error instanceof z.ZodError) newErrors.email = error.issues[0].message;
     }
 
     try {
       passwordSchema.parse(loginForm.password);
     } catch (error) {
-      if (error instanceof z.ZodError) newErrors.password = error.errors[0].message;
+      if (error instanceof z.ZodError) newErrors.password = error.issues[0].message;
     }
 
     setErrors(newErrors);
@@ -126,19 +126,19 @@ const AuthPage = () => {
     try {
       nameSchema.parse(signupForm.name);
     } catch (error) {
-      if (error instanceof z.ZodError) newErrors.name = error.errors[0].message;
+      if (error instanceof z.ZodError) newErrors.name = error.issues[0].message;
     }
 
     try {
       emailSchema.parse(signupForm.email);
     } catch (error) {
-      if (error instanceof z.ZodError) newErrors.email = error.errors[0].message;
+      if (error instanceof z.ZodError) newErrors.email = error.issues[0].message;
     }
 
     try {
       passwordSchema.parse(signupForm.password);
     } catch (error) {
-      if (error instanceof z.ZodError) newErrors.password = error.errors[0].message;
+      if (error instanceof z.ZodError) newErrors.password = error.issues[0].message;
     }
 
     if (signupForm.password !== signupForm.confirmPassword) {
