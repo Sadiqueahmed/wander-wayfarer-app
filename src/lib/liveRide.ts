@@ -323,6 +323,41 @@ export function watchLeader(
   return { watch: next, due };
 }
 
+/* ─── R1.24: start the route from where the leader is ─── */
+
+/**
+ * How far the leader is from the group's line, when that's worth offering
+ * "Start the route from here": more than OFF_ROUTE_KM away, with a good fix,
+ * and not already at the destination. Null otherwise. The caller shows it
+ * only until the leader first reaches the line (see `RerouteWatch.joined`).
+ */
+export function startGapKm(fix: { lat: number; lng: number; accuracy: number }, route: readonly LatLng[]): number | null {
+  if (route.length < 2 || !(fix.accuracy <= REROUTE_MAX_ACCURACY_M)) return null;
+  if (haversineKm(fix, route[route.length - 1]) <= REROUTE_NEAR_END_KM) return null;
+  const hit = projectOntoRoute(fix, [...route]);
+  if (!hit || hit.distanceKm <= OFF_ROUTE_KM) return null;
+  return hit.distanceKm;
+}
+
+/** The route point closest to `p`: where a road from the leader joins the line. */
+export function joinIndex(p: LatLng, route: readonly LatLng[]): number {
+  let best = 0;
+  let bestKm = Infinity;
+  route.forEach((q, i) => {
+    const km = haversineKm(p, q);
+    if (km < bestKm) {
+      best = i;
+      bestKm = km;
+    }
+  });
+  return best;
+}
+
+/** The road from the leader to the line, then the rest of the line from where it joins. */
+export function routeFromHere(lead: readonly LatLng[], route: readonly LatLng[], join: number): LatLng[] {
+  return thinRoute([...lead, ...route.slice(join + 1)]);
+}
+
 /** Every step-th point plus the last, rounded to ~1 m, so a route fits the server's limit. */
 export function thinRoute(points: readonly LatLng[], max = MAX_ROUTE_POINTS): LatLng[] {
   const step = Math.max(1, Math.ceil(points.length / (max - 1)));

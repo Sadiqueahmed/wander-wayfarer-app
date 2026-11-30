@@ -7,6 +7,9 @@ import {
   REROUTE_AFTER_MS,
   REROUTE_EVERY_MS,
   navigateHref,
+  joinIndex,
+  routeFromHere,
+  startGapKm,
   thinRoute,
   watchLeader,
   durationText,
@@ -272,5 +275,36 @@ describe("thinRoute and navigateHref", () => {
   it("navigates to the end of the route in Google Maps", () => {
     expect(navigateHref(ROUTE)).toBe("https://www.google.com/maps/dir/?api=1&destination=27.60000,92.80000&travelmode=driving");
     expect(navigateHref([])).toBeNull();
+  });
+});
+
+describe("start the route from here (R1.24)", () => {
+  // ROUTE runs north along lng 92.8 from lat 26.6 to 27.6.
+  const fix = (lat: number, lng: number, accuracy = 10) => ({ lat, lng, accuracy });
+
+  it("offers it when the leader is more than 1 km from the line", () => {
+    const km = startGapKm(fix(26.6, 92.85), ROUTE); // ~5 km east of the start
+    expect(km).not.toBeNull();
+    expect(km!).toBeGreaterThan(4);
+    expect(km!).toBeLessThan(6);
+  });
+
+  it("doesn't offer it on or near the line, with a poor fix, or at the destination", () => {
+    expect(startGapKm(fix(26.65, 92.8), ROUTE)).toBeNull();
+    expect(startGapKm(fix(26.65, 92.805), ROUTE)).toBeNull(); // ~500 m off
+    expect(startGapKm(fix(26.6, 92.85, 500), ROUTE)).toBeNull();
+    expect(startGapKm(fix(27.6, 92.805), ROUTE)).toBeNull();
+    expect(startGapKm(fix(26.6, 92.85), ROUTE.slice(0, 1))).toBeNull();
+  });
+
+  it("joins the line at its nearest point and keeps the rest of it", () => {
+    const at = fix(26.95, 92.85);
+    const join = joinIndex(at, ROUTE);
+    expect(join).toBe(35);
+    const lead = [{ lat: 26.95, lng: 92.85 }, { lat: 26.95, lng: 92.825 }, ROUTE[35]];
+    const out = routeFromHere(lead, ROUTE, join);
+    expect(out[0]).toEqual({ lat: 26.95, lng: 92.85 });
+    expect(out).toHaveLength(3 + (ROUTE.length - 36));
+    expect(out[out.length - 1]).toEqual(ROUTE[ROUTE.length - 1]);
   });
 });
