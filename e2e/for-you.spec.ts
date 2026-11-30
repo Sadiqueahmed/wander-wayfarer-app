@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { test, expect, signIn } from "./fixtures";
+import { test, expect, signIn, localDate } from "./fixtures";
 
 /** "For you": suggestions with a reason on every card, "Not interested", and "Good in {Month}" when signed out. */
 
@@ -93,7 +93,8 @@ test.describe("For you", () => {
 
   test("signed out, it's what's good this month", async ({ page }) => {
     await page.goto("/");
-    const month = MONTHS[new Date().getMonth()];
+    // India time, like the browser: CI runs in UTC, a month behind on the 1st before 05:30 IST.
+    const month = MONTHS[Number(localDate(new Date()).slice(5, 7)) - 1];
     await expect(page.getByRole("heading", { name: `Good in ${month}` })).toBeVisible();
     const cards = page.getByTestId("for-you-card");
     await expect(cards.first().getByText(`Good in ${month}`)).toBeVisible();
