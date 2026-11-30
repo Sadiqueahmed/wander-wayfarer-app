@@ -21,6 +21,7 @@ import {
   Loader2
 } from "lucide-react";
 import { track } from "@/lib/telemetry/analytics";
+import { safeRedirect } from "@/lib/security/safeRedirect";
 
 // Validation schemas
 const emailSchema = z.string().email("Please enter a valid email address").max(255);
@@ -57,10 +58,7 @@ const AuthPage = () => {
   // Redirect signed-in users (profile creation is handled by AuthProvider).
   useEffect(() => {
     if (authLoading || !isAuthenticated) return;
-    const raw = searchParams.get('redirect');
-    // Only allow same-origin relative paths to prevent open redirects.
-    const target = raw && raw.startsWith('/') && !raw.startsWith('//') ? raw : '/';
-    navigate(target, { replace: true });
+    navigate(safeRedirect(searchParams.get('redirect')), { replace: true });
   }, [authLoading, isAuthenticated, navigate, searchParams]);
 
   const validateLogin = () => {
@@ -220,7 +218,7 @@ const AuthPage = () => {
   /** The redirect flow, used when Google's own button can't be shown (GoogleSignInButton). */
   const handleGoogleAuth = async () => {
     try {
-      const redirectPath = searchParams.get('redirect') || '/';
+      const redirectPath = safeRedirect(searchParams.get('redirect'));
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
