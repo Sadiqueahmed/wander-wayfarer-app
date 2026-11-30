@@ -186,7 +186,7 @@ const CommentNode = ({
 const CommentSection = ({ postId }: CommentSectionProps) => {
   const [text, setText] = useState("");
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
-  const { data: comments, isLoading } = usePostComments(postId);
+  const { data: comments, isLoading, hasEarlier, loadingEarlier, loadEarlier } = usePostComments(postId);
   const { addComment } = usePostInteractions();
 
   const tree = useMemo(() => buildTree(comments || []), [comments]);
@@ -215,12 +215,19 @@ const CommentSection = ({ postId }: CommentSectionProps) => {
           <Skeleton className="h-10 w-3/4" />
         </div>
       ) : (
-        tree.map((node) => (
+        <>
+        {hasEarlier && (
+          <Button variant="ghost" size="sm" className="min-h-11 text-muted-foreground" disabled={loadingEarlier} onClick={loadEarlier}>
+            {loadingEarlier ? "Loading…" : "Show earlier comments"}
+          </Button>
+        )}
+        {tree.map((node) => (
           <CommentNode
             key={node.id} node={node} postId={postId} depth={0}
             onReply={handleReply} replyingTo={replyingTo} setReplyingTo={setReplyingTo}
           />
-        ))
+        ))}
+        </>
       )}
 
       <div className="flex gap-2">

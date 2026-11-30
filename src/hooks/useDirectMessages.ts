@@ -1,6 +1,8 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useEffect } from "react";
+import { chronological, mayHaveEarlier } from "@/lib/threadPage";
+import { useRefetchOnGrow, useThreadLimit } from "@/hooks/useThreadLimit";
 
 export interface Conversation {
   id: string;
@@ -131,20 +133,25 @@ export function useConversations(userId?: string | null) {
 
 export function useDirectMessages(conversationId: string | null, userId?: string | null) {
   const queryClient = useQueryClient();
+  const { limit, limitRef, loadEarlier } = useThreadLimit(conversationId);
 
   const messagesQuery = useQuery({
     queryKey: ["direct-messages", conversationId],
     queryFn: async () => {
+      // Newest first, so a long chat keeps its latest messages.
       const { data, error } = await (supabase as any)
         .from("direct_messages")
         .select("*")
         .eq("conversation_id", conversationId!)
-        .order("created_at", { ascending: true });
+        .order("created_at", { ascending: false })
+        .limit(limitRef.current);
       if (error) throw error;
-      return (data || []) as DirectMessage[];
+      return chronological(data as DirectMessage[] | null);
     },
     enabled: !!conversationId,
   });
+  useRefetchOnGrow(limit, messagesQuery.refetch);
+  const hasEarlier = mayHaveEarlier(messagesQuery.data?.length ?? 0, limit);
 
   // Realtime subscription — cache patching instead of full refetch
   useEffect(() => {
@@ -298,7 +305,7 @@ export function useDirectMessages(conversationId: string | null, userId?: string
     },
   });
 
-  return { messagesQuery, sendMessage };
+  return { messagesQuery, sendMessage, hasEarlier, loadEarlier };
 }
 
 export function useGetOrCreateConversation(userId?: string | null) {
