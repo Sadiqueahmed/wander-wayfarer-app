@@ -2,12 +2,6 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { aiFetch, getAIKey, AI_KEY_MISSING_MESSAGE } from "../_shared/ai.ts";
 
 import { guarded } from "../_shared/guard.ts";
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
-};
-
 /**
  * Translate edge function — now powered by Gemini (via the shared AI client)
  * instead of Google Cloud Translation API. This removes the dependency on
@@ -21,10 +15,6 @@ const corsHeaders = {
  *   { translatedText: string, detectedSourceLanguage?: string }
  */
 serve(guarded({ fn: 'translate', auth: 'user', dailyLimit: 100 }, async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
-
   try {
     const key = getAIKey();
     if (!key) {
@@ -35,7 +25,7 @@ serve(guarded({ fn: 'translate', auth: 'user', dailyLimit: 100 }, async (req) =>
     if (!text || typeof text !== "string" || text.length > 5000) {
       return new Response(
         JSON.stringify({ error: "Invalid text (max 5000 chars)" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+        { status: 400, headers: { "Content-Type": "application/json" } },
       );
     }
 
@@ -77,7 +67,7 @@ serve(guarded({ fn: 'translate', auth: 'user', dailyLimit: 100 }, async (req) =>
     if (!targetName) {
       return new Response(
         JSON.stringify({ error: "Unsupported target language" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+        { status: 400, headers: { "Content-Type": "application/json" } },
       );
     }
 
@@ -128,14 +118,14 @@ serve(guarded({ fn: 'translate', auth: 'user', dailyLimit: 100 }, async (req) =>
         translatedText: parsed.translatedText ?? rawContent.trim(),
         detectedSourceLanguage: parsed.detectedSourceLanguage ?? null,
       }),
-      { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      { headers: { "Content-Type": "application/json" } },
     );
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : "Unknown error";
     console.error("Translate error:", msg);
     return new Response(
       JSON.stringify({ error: msg }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      { status: 500, headers: { "Content-Type": "application/json" } },
     );
   }
 }));

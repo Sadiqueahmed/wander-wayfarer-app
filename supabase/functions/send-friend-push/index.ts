@@ -1,12 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { guarded } from "../_shared/guard.ts";
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-};
-
 function base64UrlDecode(str: string): Uint8Array {
   const padding = "=".repeat((4 - (str.length % 4)) % 4);
   const base64 = (str + padding).replace(/-/g, "+").replace(/_/g, "/");
@@ -142,10 +136,6 @@ async function sendWebPush(
 }
 
 Deno.serve(guarded({ fn: 'send-friend-push', auth: 'user', dailyLimit: 50 }, async (req, ctx) => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
-
   try {
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
     const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -155,7 +145,7 @@ Deno.serve(guarded({ fn: 'send-friend-push', auth: 'user', dailyLimit: 50 }, asy
     if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) {
       return new Response(
         JSON.stringify({ error: "VAPID keys not configured" }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { status: 500, headers: { "Content-Type": "application/json" } }
       );
     }
 
@@ -166,7 +156,7 @@ Deno.serve(guarded({ fn: 'send-friend-push', auth: 'user', dailyLimit: 50 }, asy
     if (typeof target_user_id !== "string" || (type !== "friend-request" && type !== "friend-accepted")) {
       return new Response(
         JSON.stringify({ error: "target_user_id and a valid type are required" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { status: 400, headers: { "Content-Type": "application/json" } }
       );
     }
 
@@ -190,7 +180,7 @@ Deno.serve(guarded({ fn: 'send-friend-push', auth: 'user', dailyLimit: 50 }, asy
     if (!request) {
       return new Response(
         JSON.stringify({ error: "No matching friend request" }),
-        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { status: 403, headers: { "Content-Type": "application/json" } }
       );
     }
 
@@ -214,7 +204,7 @@ Deno.serve(guarded({ fn: 'send-friend-push', auth: 'user', dailyLimit: 50 }, asy
     if (!subscriptions?.length) {
       return new Response(
         JSON.stringify({ sent: 0, message: "No push subscriptions for target user" }),
-        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { status: 200, headers: { "Content-Type": "application/json" } }
       );
     }
 
@@ -233,7 +223,7 @@ Deno.serve(guarded({ fn: 'send-friend-push', auth: 'user', dailyLimit: 50 }, asy
     } else {
       return new Response(JSON.stringify({ error: "Unsupported type" }), {
         status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json" },
       });
     }
 
@@ -256,13 +246,13 @@ Deno.serve(guarded({ fn: 'send-friend-push', auth: 'user', dailyLimit: 50 }, asy
 
     return new Response(
       JSON.stringify({ sent, failed, total: subscriptions.length }),
-      { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      { status: 200, headers: { "Content-Type": "application/json" } }
     );
   } catch (err) {
     console.error("send-friend-push error:", err);
     return new Response(
       JSON.stringify({ error: "Could not send notification" }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      { status: 500, headers: { "Content-Type": "application/json" } }
     );
   }
 }));

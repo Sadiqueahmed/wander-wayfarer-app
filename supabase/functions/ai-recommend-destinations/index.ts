@@ -3,16 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.56.0";
 import { aiFetch, aiErrorMessage, getAIKey, AI_KEY_MISSING_MESSAGE } from '../_shared/ai.ts';
 
 import { guarded } from "../_shared/guard.ts";
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
-
 serve(guarded({ fn: 'ai-recommend-destinations', auth: 'user', dailyLimit: 20 }, async (req) => {
-  if (req.method === 'OPTIONS') {
-    return new Response(null, { headers: corsHeaders });
-  }
-
   try {
     const { preferences = {} } = await req.json();
     // The trip's own stops (from the planner), so ideas fit the route and aren't repeats.
@@ -118,7 +109,7 @@ Provide 6-8 personalized destination recommendations, prioritizing unexplored No
       const errorText = await aiResponse.text();
       console.error('AI API error:', aiResponse.status, errorText);
       return new Response(JSON.stringify({ error: aiErrorMessage(aiResponse.status) }),
-        { status: aiResponse.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+        { status: aiResponse.status, headers: { 'Content-Type': 'application/json' } });
     }
 
     const aiData = await aiResponse.json();
@@ -128,12 +119,12 @@ Provide 6-8 personalized destination recommendations, prioritizing unexplored No
     const recommendations = JSON.parse(toolCall.function.arguments);
 
     return new Response(JSON.stringify(recommendations),
-      { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+      { status: 200, headers: { 'Content-Type': 'application/json' } });
 
   } catch (error) {
     console.error('Error in ai-recommend-destinations:', error);
     return new Response(
       JSON.stringify({ error: error instanceof Error ? error.message : 'Unknown error' }),
-      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+      { status: 500, headers: { 'Content-Type': 'application/json' } });
   }
 }));

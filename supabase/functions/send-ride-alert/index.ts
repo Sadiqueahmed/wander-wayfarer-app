@@ -33,11 +33,6 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { guarded } from "../_shared/guard.ts";
 import { pushToUsers } from "../_shared/fcm.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
-
 // Same thresholds as pushAlerts in src/lib/liveRide.ts.
 const GAP_KM = 5;
 const STOPPED_PUSH_MIN = 15;
@@ -71,7 +66,7 @@ const KINDS = new Set<Kind>(["gap", "stopped", "no_signal", "regroup", "convoy_s
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function json(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 }
 
 function haversineKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
@@ -95,7 +90,6 @@ function duration(min: number): string {
 const firstName = (full: string | null | undefined) => (full || "").trim().split(/\s+/)[0] || "A rider";
 
 Deno.serve(guarded({ fn: "send-ride-alert", auth: "public" }, async (req) => {
-  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   try {

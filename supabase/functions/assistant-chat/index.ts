@@ -8,12 +8,6 @@ import { aiFetch, aiEmbed, getAIKey, keepAliveSSE, AI_KEY_MISSING_MESSAGE } from
 
 import { guarded } from "../_shared/guard.ts";
 import { createSseTap, END_EVENT } from '../_shared/sseTap.ts';
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Expose-Headers': 'X-TW-Sources',
-};
-
 const MATCH_COUNT = 8;
 const MODEL = 'gemini-3.8-flash';
 // Retrieval must never hold the answer back for long: past this, answer without it.
@@ -52,12 +46,10 @@ async function embedQuery(text: string): Promise<number[]> {
 }
 
 serve(guarded({ fn: 'assistant-chat', auth: 'user', dailyLimit: 60 }, async (req) => {
-  if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders });
-
   const fail = (status: number, error: string) =>
     new Response(JSON.stringify({ error }), {
       status,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json' },
     });
 
   try {
@@ -199,7 +191,7 @@ ${knowledge}`;
 
     return keepAliveSSE(
       aiResponse,
-      { ...corsHeaders, 'X-TW-Sources': encodeURIComponent(JSON.stringify(sources)) },
+      { 'Access-Control-Expose-Headers': 'X-TW-Sources', 'X-TW-Sources': encodeURIComponent(JSON.stringify(sources)) },
       describe,
       {
         tap,

@@ -10,11 +10,6 @@ import { HELP_ARTICLES } from "./content.ts";
 import { ARUNACHAL_GATES_TEXT, NAGALAND_GATES_TEXT } from "./ilpGates.ts";
 
 import { guarded } from "../_shared/guard.ts";
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
-
 const MAX_CHUNK_CHARS = 1400;
 const EMBED_BATCH = 50;
 
@@ -98,15 +93,13 @@ async function embedBatch(inputs: string[]): Promise<number[][]> {
 }
 
 serve(guarded({ fn: 'kb-ingest', auth: 'public' }, async (req) => {
-  if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders });
-
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const aiKey = getAIKey();
     if (!aiKey) {
       return new Response(JSON.stringify({ error: AI_KEY_MISSING_MESSAGE }), {
-        status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 500, headers: { 'Content-Type': 'application/json' },
       });
     }
 
@@ -124,7 +117,7 @@ serve(guarded({ fn: 'kb-ingest', auth: 'public' }, async (req) => {
     // Only the service key or an admin may (re)build: every run pays for embeddings.
     if (!authorized) {
       return new Response(JSON.stringify({ error: 'Not authorized to rebuild the knowledge base.' }), {
-        status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 403, headers: { 'Content-Type': 'application/json' },
       });
     }
     const maxDocs = Number(new URL(req.url).searchParams.get('max_docs') || 40);
@@ -326,13 +319,13 @@ serve(guarded({ fn: 'kb-ingest', auth: 'public' }, async (req) => {
 
     return new Response(
       JSON.stringify({ documents: docs.length, updated, skipped, pending, chunks: chunksWritten, removed: stale.length }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+      { headers: { 'Content-Type': 'application/json' } },
     );
   } catch (error) {
     console.error('kb-ingest failed:', error);
     return new Response(
       JSON.stringify({ error: error instanceof Error ? error.message : 'Unknown error' }),
-      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+      { status: 500, headers: { 'Content-Type': 'application/json' } },
     );
   }
 }));
