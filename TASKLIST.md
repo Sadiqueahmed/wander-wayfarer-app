@@ -251,7 +251,8 @@
         - [ ] 6. **Spam guard on anonymous writes** (feedback, newsletter, testimonials) **and anonymous view counters** (`count_story_view`, `record_listing_view`; DB-AUDIT #5): a daily cap or cooldown in the database. No captcha yet.
         - [ ] 7. **Image weight:** the home hero `public/images/biker_himalayas.jpg` is 871 KB and loads first (`components/home/HomeHero.tsx`); `biker_meghalaya.jpg` (Welcome) is 950 KB. Convert both to WebP at 200 KB or less, with width and height. Recompress the 12 WebPs over 200 KB in `public/images/`.
         - [ ] 8. **Cleanup:** remove the unused `"*"` `corsHeaders` in 11 edge functions. `guarded()` (`_shared/guard.ts`) already replaces them with the allow-list, so nothing changes for users.
-        - [ ] 9. **Newsletter:** the footer form stores emails, but nothing sends to them and there is no unsubscribe. Decide: hide the form, or add unsubscribe before the first email.
+        - [x] 9. **Newsletter:** the footer form stores emails, but nothing sends to them and there is no unsubscribe. Decide: hide the form, or add unsubscribe before the first email.
+            - **Done:** form hidden (removed from `Footer.tsx`; the brand column takes its space). Privacy now says sign-up is closed and earlier subscribers can ask to be removed. The `newsletter_subscribers` table stays. Bring the form back only together with an unsubscribe link and a first real send.
     - **(c) After beta week 1, or once ridgeloom.in is bought** (search work on the netlify.app address would be redone after the move)
         - [ ] R1.25b dev-tool upgrades (vite, vitest, vite-plugin-pwa).
         - [ ] `sitemap.xml`, prerendering of public pages, `Organization` JSON-LD, BreadcrumbList, and a real 404 status for unknown URLs (today every URL returns 200).
