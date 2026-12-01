@@ -1,5 +1,4 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
-import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { mapboxHeaders, mapboxUrl, providerError } from '../_shared/mapboxGateway.ts'
 
 import { guarded } from "../_shared/guard.ts";
@@ -17,10 +16,6 @@ const CATEGORY_MAP: Record<string, string> = {
 }
 
 serve(guarded({ fn: 'places-nearby', auth: 'optional', dailyLimit: 200, guestDailyLimit: 50 }, async (req) => {
-  if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders })
-  }
-
   try {
     const body = await req.json().catch(() => ({}))
     const location = body.location // "lat,lng"
@@ -29,7 +24,7 @@ serve(guarded({ fn: 'places-nearby', auth: 'optional', dailyLimit: 200, guestDai
     if (!location) {
       return new Response(
         JSON.stringify({ error: 'location is required' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        { status: 400, headers: { 'Content-Type': 'application/json' } }
       )
     }
 
@@ -37,7 +32,7 @@ serve(guarded({ fn: 'places-nearby', auth: 'optional', dailyLimit: 200, guestDai
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
       return new Response(
         JSON.stringify({ error: 'location must be "lat,lng"' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        { status: 400, headers: { 'Content-Type': 'application/json' } }
       )
     }
 
@@ -67,13 +62,13 @@ serve(guarded({ fn: 'places-nearby', auth: 'optional', dailyLimit: 200, guestDai
 
     return new Response(
       JSON.stringify({ results }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      { headers: { 'Content-Type': 'application/json' } }
     )
   } catch (error) {
     console.error('Error in places-nearby function:', error)
     return new Response(
       JSON.stringify({ error: error instanceof Error ? error.message : 'Internal server error' }),
-      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      { status: 500, headers: { 'Content-Type': 'application/json' } }
     )
   }
 }));

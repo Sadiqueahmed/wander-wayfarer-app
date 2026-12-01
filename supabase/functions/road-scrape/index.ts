@@ -8,11 +8,6 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.56.0";
 // visitor, so it is computed at most once per CACHE_MS and shared.
 const CACHE_MS = 3 * 60 * 60 * 1000; // 3 hours
 const REFRESH_LEASE_MS = 5 * 60 * 1000; // one refresh at a time
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
-}
-
 // BRO and NHAI related URLs to scrape for road condition updates
 const SCRAPE_TARGETS = [
   { url: 'https://bro.gov.in', name: 'BRO Official', search: 'road condition advisory' },
@@ -27,7 +22,7 @@ async function scrapeFresh(): Promise<Response> {
     if (!firecrawlApiKey) {
       return new Response(
         JSON.stringify({ success: false, error: 'Firecrawl API key not configured' }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        { status: 500, headers: { 'Content-Type': 'application/json' } }
       )
     }
 
@@ -35,7 +30,7 @@ async function scrapeFresh(): Promise<Response> {
     if (!aiApiKey) {
       return new Response(
         JSON.stringify({ success: false, error: AI_KEY_MISSING_MESSAGE }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        { status: 500, headers: { 'Content-Type': 'application/json' } }
       )
     }
 
@@ -63,7 +58,7 @@ async function scrapeFresh(): Promise<Response> {
       console.error('Firecrawl search error:', searchData)
       return new Response(
         JSON.stringify({ success: false, error: 'Failed to search for road conditions' }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        { status: 500, headers: { 'Content-Type': 'application/json' } }
       )
     }
 
@@ -80,7 +75,7 @@ async function scrapeFresh(): Promise<Response> {
           message: 'No road condition updates found from BRO/NHAI sources',
           updatedAt: new Date().toISOString()
         }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        { headers: { 'Content-Type': 'application/json' } }
       )
     }
 
@@ -129,7 +124,7 @@ Return ONLY the JSON array, no other text.`
           rawResults: searchData.data?.length || 0,
           updatedAt: new Date().toISOString()
         }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        { headers: { 'Content-Type': 'application/json' } }
       )
     }
 
@@ -153,19 +148,19 @@ Return ONLY the JSON array, no other text.`
         rawResultsCount: searchData.data?.length || 0,
         updatedAt: new Date().toISOString()
       }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      { headers: { 'Content-Type': 'application/json' } }
     )
   } catch (error) {
     console.error('Error in road-scrape:', error)
     return new Response(
       JSON.stringify({ success: false, error: 'Internal server error' }),
-      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      { status: 500, headers: { 'Content-Type': 'application/json' } }
     )
   }
 }
 
 const json = (body: unknown) =>
-  new Response(JSON.stringify(body), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+  new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } })
 
 serve(guarded({ fn: 'road-scrape', auth: 'public' }, async () => {
   const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)

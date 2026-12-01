@@ -1,25 +1,20 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { mapboxHeaders, mapboxUrl, providerError } from '../_shared/mapboxGateway.ts';
 
 import { guarded } from "../_shared/guard.ts";
 serve(guarded({ fn: 'compute-routes', auth: 'user', dailyLimit: 100 }, async (req) => {
-  if (req.method === 'OPTIONS') {
-    return new Response(null, { headers: corsHeaders });
-  }
-
   try {
     const { origin, destination, intermediates } = await req.json();
     if (!origin || !destination || !Number.isFinite(origin.lat) || !Number.isFinite(origin.lng) || !Number.isFinite(destination.lat) || !Number.isFinite(destination.lng)) {
       return new Response(JSON.stringify({ error: 'Valid origin and destination coordinates are required' }), {
-        status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        status: 400, headers: { 'Content-Type': 'application/json' }
       });
     }
 
     // Mapbox Directions takes at most 25 coordinates: origin + 23 stops + destination.
     if (intermediates != null && (!Array.isArray(intermediates) || intermediates.length > 23)) {
       return new Response(JSON.stringify({ error: 'At most 23 stops between origin and destination' }), {
-        status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        status: 400, headers: { 'Content-Type': 'application/json' }
       });
     }
 
@@ -55,13 +50,13 @@ serve(guarded({ fn: 'compute-routes', auth: 'user', dailyLimit: 100 }, async (re
           duration: `${Math.round(leg.duration)}s`,
         })),
       }),
-      { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      { status: 200, headers: { "Content-Type": "application/json" } }
     );
   } catch (error) {
     console.error("compute-routes error:", error);
     return new Response(
       JSON.stringify({ error: error instanceof Error ? error.message : "Unknown error" }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      { status: 500, headers: { "Content-Type": "application/json" } }
     );
   }
 }));

@@ -1,5 +1,4 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
-import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { mapboxHeaders, mapboxUrl, providerError } from '../_shared/mapboxGateway.ts'
 
 import { guarded } from "../_shared/guard.ts";
@@ -7,10 +6,6 @@ import { guarded } from "../_shared/guard.ts";
 const PROXIMITY = '92.5,26.2'
 
 serve(guarded({ fn: 'places-autocomplete', auth: 'optional', dailyLimit: 1000, guestDailyLimit: 300 }, async (req) => {
-  if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders })
-  }
-
   try {
     const body = await req.json().catch(() => ({}))
     const input = (body.input ?? '').trim()
@@ -18,7 +13,7 @@ serve(guarded({ fn: 'places-autocomplete', auth: 'optional', dailyLimit: 1000, g
     if (!input) {
       return new Response(
         JSON.stringify({ error: 'input is required' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        { status: 400, headers: { 'Content-Type': 'application/json' } }
       )
     }
 
@@ -44,13 +39,13 @@ serve(guarded({ fn: 'places-autocomplete', auth: 'optional', dailyLimit: 1000, g
 
     return new Response(
       JSON.stringify({ suggestions }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      { headers: { 'Content-Type': 'application/json' } }
     )
   } catch (error) {
     console.error('Error in places-autocomplete function:', error)
     return new Response(
       JSON.stringify({ error: error instanceof Error ? error.message : 'Internal server error' }),
-      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      { status: 500, headers: { 'Content-Type': 'application/json' } }
     )
   }
 }));

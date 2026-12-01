@@ -1,5 +1,4 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
-import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { mapboxHeaders, mapboxUrl, providerError } from '../_shared/mapboxGateway.ts'
 
 import { guarded } from "../_shared/guard.ts";
@@ -19,10 +18,6 @@ function toLegacyResults(features: any[]) {
 }
 
 serve(guarded({ fn: 'geocoding', auth: 'optional', dailyLimit: 500, guestDailyLimit: 150 }, async (req) => {
-  if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders })
-  }
-
   try {
     let address;
     let placeId;
@@ -43,7 +38,7 @@ serve(guarded({ fn: 'geocoding', auth: 'optional', dailyLimit: 500, guestDailyLi
     if (!address && !placeId && !latlng) {
       return new Response(
         JSON.stringify({ error: 'address, placeId or latlng is required' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        { status: 400, headers: { 'Content-Type': 'application/json' } }
       )
     }
 
@@ -67,13 +62,13 @@ serve(guarded({ fn: 'geocoding', auth: 'optional', dailyLimit: 500, guestDailyLi
 
     return new Response(
       JSON.stringify({ results: toLegacyResults(data.features), status: 'OK' }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      { headers: { 'Content-Type': 'application/json' } }
     )
   } catch (error) {
     console.error('Error in geocoding function:', error)
     return new Response(
       JSON.stringify({ error: error instanceof Error ? error.message : 'Internal server error' }),
-      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      { status: 500, headers: { 'Content-Type': 'application/json' } }
     )
   }
 }));

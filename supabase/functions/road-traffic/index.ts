@@ -1,5 +1,4 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
-import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { mapboxHeaders, mapboxUrl, providerError } from '../_shared/mapboxGateway.ts'
 
 import { guarded } from "../_shared/guard.ts";
@@ -102,10 +101,6 @@ async function fetchRouteTraffic(route: { id: string; name: string; origin: stri
 }
 
 serve(guarded({ fn: 'road-traffic', auth: 'optional', dailyLimit: 200, guestDailyLimit: 50 }, async (req) => {
-  if (req.method === 'OPTIONS') {
-    return new Response(null, { headers: corsHeaders })
-  }
-
   try {
     let routeIds: string[] | undefined
     let includeHighways = false
@@ -154,13 +149,13 @@ serve(guarded({ fn: 'road-traffic', auth: 'optional', dailyLimit: 200, guestDail
 
     return new Response(
       JSON.stringify({ success: true, data: trafficData, highways, updatedAt: new Date().toISOString() }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      { headers: { 'Content-Type': 'application/json' } }
     )
   } catch (error) {
     console.error('Error fetching traffic data:', error)
     return new Response(
       JSON.stringify({ error: error instanceof Error ? error.message : 'Internal server error' }),
-      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      { status: 500, headers: { 'Content-Type': 'application/json' } }
     )
   }
 }));

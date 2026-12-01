@@ -2,11 +2,6 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { aiFetch, getAIKey, AI_KEY_MISSING_MESSAGE } from '../_shared/ai.ts';
 
 import { guarded } from "../_shared/guard.ts";
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
-
 interface Waypoint {
   id: string;
   name: string;
@@ -14,17 +9,13 @@ interface Waypoint {
 }
 
 serve(guarded({ fn: 'ai-budget-breakdown', auth: 'user', dailyLimit: 20 }, async (req) => {
-  if (req.method === 'OPTIONS') {
-    return new Response(null, { headers: corsHeaders });
-  }
-
   try {
     const { waypoints, tripData } = await req.json();
     
     if (!waypoints || waypoints.length < 1) {
       return new Response(
         JSON.stringify({ error: 'At least 1 waypoint required' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        { status: 400, headers: { 'Content-Type': 'application/json' } }
       );
     }
 
@@ -197,7 +188,7 @@ Provide a comprehensive budget breakdown with realistic estimates.`;
       if (aiResponse.status === 429) {
         return new Response(
           JSON.stringify({ error: 'Rate limit exceeded. Please try again later.' }),
-          { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          { status: 429, headers: { 'Content-Type': 'application/json' } }
         );
       }
       
@@ -218,7 +209,7 @@ Provide a comprehensive budget breakdown with realistic estimates.`;
       JSON.stringify(budgetBreakdown),
       { 
         status: 200,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        headers: { 'Content-Type': 'application/json' }
       }
     );
 
@@ -230,7 +221,7 @@ Provide a comprehensive budget breakdown with realistic estimates.`;
       }),
       { 
         status: 500,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        headers: { 'Content-Type': 'application/json' }
       }
     );
   }

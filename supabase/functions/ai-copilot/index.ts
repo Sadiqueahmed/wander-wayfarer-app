@@ -2,11 +2,6 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { aiFetch, aiErrorMessage, getAIKey, AI_KEY_MISSING_MESSAGE } from '../_shared/ai.ts';
 
 import { guarded } from "../_shared/guard.ts";
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
-};
-
 interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
@@ -89,17 +84,13 @@ ${dayLines ? `CURRENT DAY PLANS\n${dayLines}` : 'No day plans built yet.'}`;
 }
 
 serve(guarded({ fn: 'ai-copilot', auth: 'user', dailyLimit: 60 }, async (req) => {
-  if (req.method === 'OPTIONS') {
-    return new Response(null, { headers: corsHeaders });
-  }
-
   try {
     const { messages, tripContext } = await req.json();
 
     if (!Array.isArray(messages) || messages.length === 0) {
       return new Response(JSON.stringify({ error: 'messages are required' }), {
         status: 400,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json' },
       });
     }
 
@@ -107,7 +98,7 @@ serve(guarded({ fn: 'ai-copilot', auth: 'user', dailyLimit: 60 }, async (req) =>
     if (!AI_API_KEY) {
       return new Response(JSON.stringify({ error: AI_KEY_MISSING_MESSAGE }), {
         status: 500,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json' },
       });
     }
 
@@ -152,13 +143,12 @@ ${buildContext(tripContext)}`;
       console.error('AI API error:', aiResponse.status, errorText);
       return new Response(JSON.stringify({ error: aiErrorMessage(aiResponse.status) }), {
         status: aiResponse.status,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json' },
       });
     }
 
     return new Response(aiResponse.body, {
       headers: {
-        ...corsHeaders,
         'Content-Type': 'text/event-stream',
         'Cache-Control': 'no-cache',
         Connection: 'keep-alive',
@@ -168,7 +158,7 @@ ${buildContext(tripContext)}`;
     console.error('Error in ai-copilot:', error);
     return new Response(
       JSON.stringify({ error: error instanceof Error ? error.message : 'Unknown error occurred' }),
-      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+      { status: 500, headers: { 'Content-Type': 'application/json' } },
     );
   }
 }));
