@@ -47,6 +47,7 @@ describe("formatEventDates", () => {
     expect(formatEventDates(ev("a", "2027-02-26", "2027-02-26"))).toBe("Feb 26, 2027");
     expect(formatEventDates(ev("b", "2026-12-01", "2026-12-10"))).toBe("Dec 1–10, 2026");
     expect(formatEventDates(ev("c", "2026-11-30", "2026-12-02"))).toBe("Nov 30 – Dec 2, 2026");
+    expect(formatEventDates(ev("d", "2026-12-30", "2027-01-01"))).toBe("Dec 30, 2026 – Jan 1, 2027");
   });
 });
 
