@@ -1086,5 +1086,91 @@ export const FESTIVAL_PHOTOS: Record<string, { gallery: Json; crafts: Json }> = 
       }
     ],
     "crafts": []
+  },
+  "dong-sunrise-2026": {
+    "gallery": [
+      {
+        "src": "/images/festivals/dong-sunrise-2026/g1.webp",
+        "caption": "The Lohit river, which the road to Walong follows",
+        "credit": {
+          "author": "Kanishk2811",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:The_Lohit_river,_Arunachal_Pradesh.jpg"
+        }
+      },
+      {
+        "src": "/images/festivals/dong-sunrise-2026/g2.webp",
+        "caption": "Kibithu, India's easternmost village, past Walong",
+        "credit": {
+          "author": "Arunachal Pradesh Government",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kibithu1.jpg"
+        }
+      },
+      {
+        "src": "/images/festivals/dong-sunrise-2026/g3.webp",
+        "caption": "A Meyor (Zakhring) elder at Kibithu",
+        "credit": {
+          "author": "Mkchakravorty",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Meyor_woman_-_Photo_by_M_K_Chakravorty.jpg"
+        }
+      },
+      {
+        "src": "/images/festivals/dong-sunrise-2026/g4.webp",
+        "caption": "Miju Mishmi women of Anjaw in traditional dress",
+        "credit": {
+          "author": "RIWATCH",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Miju_Mishmi_women_from_Anjaw_district_in_their_traditional_attire.jpg"
+        }
+      },
+      {
+        "src": "/images/festivals/dong-sunrise-2026/g5.webp",
+        "caption": "Clouds over the Anjaw hills at Taflagam",
+        "credit": {
+          "author": "2006nishan178713",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mountains_and_vegetation_in_Taflagam,_Arunachal_Pradesh_01.jpg"
+        }
+      },
+      {
+        "src": "/images/festivals/dong-sunrise-2026/g6.webp",
+        "caption": "Helmet Top memorial to the 1962 Battle of Walong",
+        "credit": {
+          "author": "शंतनू",
+          "license": "CC BY-SA 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Helmet_Top_Walong_Memorial_Arunachal_Pradesh.jpg"
+        }
+      }
+    ],
+    "crafts": [
+      {
+        "src": "/images/festivals/dong-sunrise-2026/c1.webp",
+        "caption": "Tiyuh, the Miju Mishmi cane hat",
+        "credit": {
+          "author": "Ananya Taye",
+          "license": "CC0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tiyuh_Mishmi_hat.png"
+        }
+      },
+      {
+        "src": "/images/festivals/dong-sunrise-2026/c2.webp",
+        "caption": "Tepooh, a Miju Mishmi priest's bell, Anjaw",
+        "credit": {
+          "author": "RIWATCH",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tepooh,_Miju_Mishmi_tribe,_Anjaw_district-_RIWATCH_Museum.jpg"
+        }
+      }
+    ]
   }
 };
