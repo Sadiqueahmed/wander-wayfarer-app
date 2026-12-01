@@ -110,7 +110,7 @@ Screenshots to take on a phone, in this order: the planner with a route, Ride Mo
 | Health | None |
 | Data safety | Section 5 |
 | Foreground service permissions | Section 6 |
-| Account deletion | In the app: **Me → Settings → Profile → Delete your account**. Web link: <https://ridgeloom.netlify.app/privacy#delete> |
+| Account deletion | In the app: **Me → Settings → Profile → Delete your account**. Web link (works signed out): <https://ridgeloom.netlify.app/delete-account> |
 
 ## 5. Data safety form
 
@@ -118,7 +118,7 @@ Play counts data as **collected** when it leaves the phone. Data sent to service
 
 - Does the app collect or share user data? **Yes**
 - Is all user data encrypted in transit? **Yes** (HTTPS everywhere)
-- Can users ask for their data to be deleted? **Yes** (in-app link and `/privacy#delete`)
+- Can users ask for their data to be deleted? **Yes** (in-app, and on the web at `/delete-account`)
 
 | Data type | Collected | Shared | Optional? | Purposes |
 |---|---|---|---|---|

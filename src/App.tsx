@@ -33,6 +33,7 @@ const About = lazy(() => import("./pages/About"));
 const Feedback = lazy(() => import("./pages/Feedback"));
 const Privacy = lazy(() => import("./pages/Privacy"));
 const Terms = lazy(() => import("./pages/Terms"));
+const DeleteAccount = lazy(() => import("./pages/DeleteAccount"));
 const Guidelines = lazy(() => import("./pages/Guidelines"));
 const Explore = lazy(() => import("./pages/Explore"));
 const Place = lazy(() => import("./pages/Place"));
@@ -150,6 +151,7 @@ const App = () => {
               <Route path="/welcome" element={<Welcome />} />
               <Route path="/privacy" element={<Privacy />} />
               <Route path="/terms" element={<Terms />} />
+              <Route path="/delete-account" element={<DeleteAccount />} />
               <Route path="/guidelines" element={<Guidelines />} />
               <Route path="/cookies" element={<Navigate to="/privacy#cookies" replace />} />
               <Route path="/explore" element={<Explore />} />

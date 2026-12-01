@@ -484,18 +484,30 @@ const AuthPage = () => {
                           </div>
                         </>
                       )}
+
+                      {/* Clickwrap (R1.26 b4): shown with both ways to create an account. */}
+                      <p className="text-center text-xs text-muted-foreground">
+                        By continuing you confirm you're 18+ and agree to the{" "}
+                        <Link to="/terms" className="underline underline-offset-2 hover:text-foreground">Terms</Link>,{" "}
+                        <Link to="/guidelines" className="underline underline-offset-2 hover:text-foreground">Community guidelines</Link>{" "}
+                        and{" "}
+                        <Link to="/privacy" className="underline underline-offset-2 hover:text-foreground">Privacy Policy</Link>.
+                      </p>
                     </TabsContent>
                   </Tabs>
                 </CardContent>
               </Card>
 
-              <p className="text-center mt-6 text-xs text-muted-foreground">
-                By continuing, you agree to our{" "}
-                <Link to="/terms" className="underline underline-offset-2 hover:text-foreground">Terms</Link>,{" "}
-                <Link to="/guidelines" className="underline underline-offset-2 hover:text-foreground">Community guidelines</Link>{" "}
-                and{" "}
-                <Link to="/privacy" className="underline underline-offset-2 hover:text-foreground">Privacy policy</Link>.
-              </p>
+              {/* Google on Sign in can also create an account, so this tab says it too. */}
+              {tab === "login" && (
+                <p className="text-center mt-6 text-xs text-muted-foreground">
+                  By continuing you confirm you're 18+ and agree to our{" "}
+                  <Link to="/terms" className="underline underline-offset-2 hover:text-foreground">Terms</Link>,{" "}
+                  <Link to="/guidelines" className="underline underline-offset-2 hover:text-foreground">Community guidelines</Link>{" "}
+                  and{" "}
+                  <Link to="/privacy" className="underline underline-offset-2 hover:text-foreground">Privacy policy</Link>.
+                </p>
+              )}
             </div>
           </div>
         </div>
