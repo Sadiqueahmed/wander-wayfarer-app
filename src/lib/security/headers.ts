@@ -12,11 +12,12 @@
  */
 
 /**
- * The CSP ships as Report-Only first: the browser logs what it would block
- * but blocks nothing. Flip to false once a few days of real use show no
- * violations in the console (Chrome DevTools → Console, "[Report Only]").
+ * The CSP shipped as Report-Only first (R1.22). The owner's console check on
+ * 2026-12-01 (signed in, maps, planner, Ride Together, Community, profile,
+ * stays) showed no violations, so it is enforced now. Set back to true only
+ * to debug a new third-party host; add hosts in contentSecurityPolicy().
  */
-export const CSP_REPORT_ONLY = true;
+export const CSP_REPORT_ONLY = false;
 
 export interface HeaderEnv {
   VITE_SUPABASE_URL?: string;
