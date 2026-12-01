@@ -82,7 +82,9 @@ const HomeHero = () => {
 
         <div className="relative aspect-video overflow-hidden rounded-2xl bg-espresso sm:aspect-[4/3] sm:rounded-3xl lg:aspect-[4/5]">
           <img
-            src="/images/biker_himalayas.jpg"
+            src="/images/biker_himalayas.webp"
+            width={1376}
+            height={768}
             alt="A rider on a winding mountain road in the Northeast"
             className="h-full w-full object-cover"
             loading="eager"

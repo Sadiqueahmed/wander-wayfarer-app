@@ -54,7 +54,7 @@ const Welcome = () => {
       <SEO title="Welcome — Ridgeloom" description="Ridgeloom: plan the road, ride together, SOS to your group first." noindex />
 
       <div className="relative h-[38dvh] shrink-0 overflow-hidden">
-        <img src="/images/biker_himalayas.jpg" alt="" className="h-full w-full object-cover" decoding="async" />
+        <img src="/images/biker_himalayas.webp" width={1376} height={768} alt="" className="h-full w-full object-cover" decoding="async" />
         <div className="absolute inset-0 bg-gradient-to-b from-espresso/10 via-transparent to-background" />
         <button
           type="button"
