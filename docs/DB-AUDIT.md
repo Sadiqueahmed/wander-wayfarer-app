@@ -29,5 +29,5 @@ Read-only check of the **live** database (project `kdzydvomvwttkegnpyhb`) on 202
 
 1. **#1:** fixed in the app (newest 200 first, with "Show earlier"). No migration.
 2. **#2–#4:** migration `20261225120000_anon_read_limits.sql`, plus app changes that must be live first.
-3. **#5:** moved into R1.26 b6 (spam guard), which puts a cap on anonymous writes and view counters together.
+3. **#5:** fixed in R1.26 b6, migration `20261226120000_spam_guard.sql`: daily caps on newsletter sign-ups, no public testimonial writes, and view counters count each person once per item per day (300 a day at most).
 4. **#6:** the sweep migration. Left for after the beta (low risk).
