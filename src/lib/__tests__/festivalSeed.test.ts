@@ -6,7 +6,7 @@ import { NE_STATES } from "@/lib/places";
 import { creditText, isIllustration } from "@/data/placePhotos";
 
 /** Festivals live before their photos; remove a slug once its photos land. */
-const PHOTOS_PENDING = new Set(["dong-sunrise-2026"]);
+const PHOTOS_PENDING = new Set<string>([]);
 
 describe("bundled festival calendar", () => {
   it("keeps the photos-pending list short and real", () => {
