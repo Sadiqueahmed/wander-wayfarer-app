@@ -35,6 +35,8 @@ export function formatEventDates(e: Pick<NortheastEvent, "start_date" | "end_dat
   if (s.getUTCMonth() === t.getUTCMonth() && s.getUTCFullYear() === t.getUTCFullYear()) {
     return `${mon(s)} ${day(s)}–${day(t)}, ${year}`;
   }
+  // Across New Year both years show, or "Dec 30 – Jan 1, 2027" reads as Dec 2027.
+  if (s.getUTCFullYear() !== year) return `${mon(s)} ${day(s)}, ${s.getUTCFullYear()} – ${mon(t)} ${day(t)}, ${year}`;
   return `${mon(s)} ${day(s)} – ${mon(t)} ${day(t)}, ${year}`;
 }
 

@@ -58,7 +58,7 @@ const SEED: Seed[] = [
     community: "All Naga tribes",
     summary: "Nagaland's 'festival of festivals': all major Naga tribes, morungs, warrior dances and night music.",
     travel_notes:
-      "Kohima stays book out weeks ahead. Foreign nationals need a Protected Area Permit; Indian visitors from outside Nagaland need an ILP.",
+      "Kohima stays book out weeks ahead. Foreign nationals need a Protected Area Permit; Indian visitors from outside Nagaland need an ILP. Riding on east after Hornbill? The Sunrise Festival at Dong starts 30 Dec.",
     ticket_url: null,
     image_url: null, // the first gallery photo (src/data/festivalPhotos.ts)
     image_credit: null,
@@ -294,6 +294,31 @@ const SEED: Seed[] = [
     travel_notes: "Indian visitors don't need a permit for Gangtok; foreign nationals need a Restricted Area Permit. North Sikkim and Nathula need separate permits. December nights are near freezing.",
     ticket_url: null,
     image_url: null, // the first gallery photo (src/data/festivalPhotos.ts)
+    image_credit: null,
+  },
+  // Added 2026-12-02: dates confirmed by sunrisefestival.in and the Sentinel (Assam).
+  // Photos follow after a review sheet (PHOTOS_PENDING in festivalSeed.test.ts).
+  {
+    slug: "dong-sunrise-2026",
+    name: "Sunrise Festival, Dong",
+    edition_year: 2026,
+    start_date: "2026-12-30",
+    end_date: "2027-01-01",
+    date_status: "confirmed",
+    source_url: "https://sunrisefestival.in/",
+    state: "Arunachal Pradesh",
+    venue: "Dong Valley, about 7 km from Walong, Anjaw district",
+    plan_destination: "Walong, Arunachal Pradesh",
+    latitude: 28.172,
+    longitude: 97.037,
+    match_radius_km: 15,
+    community: "Meyor and Mishmi",
+    summary:
+      "New Year at Dong, where India sees its first sunrise: a dawn walk to the viewpoint, live music, Meyor and Mishmi culture, food and craft stalls, and eco-camping in the Lohit valley.",
+    travel_notes:
+      "Indian visitors need an Arunachal ILP; foreign nationals need a Protected Area Permit. From Dibrugarh or Tinsukia it's about 300–360 km of mountain road via Tezu and Hayuliang, so plan two days and fill up at Tezu or Hayuliang, as pumps are scarce after that. The pre-dawn walk is near freezing. Walong has few rooms, so book early or camp. Passes are ₹3,000 for three days (₹600 for Anjaw locals); stays and treks cost extra. After the first edition, visitors complained about the fees and stall prices. Ridgeloom isn't the organiser.",
+    ticket_url: "https://sunrisefestival.in/tickets/",
+    image_url: null,
     image_credit: null,
   },
   {

@@ -5,7 +5,17 @@ import { festivalCrafts, festivalGallery, festivalPhoto } from "@/lib/events/cal
 import { NE_STATES } from "@/lib/places";
 import { creditText, isIllustration } from "@/data/placePhotos";
 
+/** Festivals live before their photos; remove a slug once its photos land. */
+const PHOTOS_PENDING = new Set(["dong-sunrise-2026"]);
+
 describe("bundled festival calendar", () => {
+  it("keeps the photos-pending list short and real", () => {
+    for (const slug of PHOTOS_PENDING) {
+      expect(SEED_EVENTS.some((e) => e.slug === slug), slug).toBe(true);
+      expect(FESTIVAL_PHOTOS[slug], `${slug} has photos now; drop it from PHOTOS_PENDING`).toBeUndefined();
+    }
+  });
+
   it("has at least one festival in every Northeast state", () => {
     for (const s of NE_STATES) expect(SEED_EVENTS.some((e) => e.state === s.value), s.value).toBe(true);
   });
@@ -15,6 +25,8 @@ describe("bundled festival calendar", () => {
       const photos = FESTIVAL_PHOTOS[e.slug];
       // A riders' meet may have no pictures yet; its page then falls back to contour lines.
       if (e.kind === "riders_meet" && !photos) continue;
+      // Shipped text-first while its photos go through a review sheet.
+      if (PHOTOS_PENDING.has(e.slug) && !photos) continue;
       expect(photos, e.slug).toBeDefined();
       const raw = [...(photos.gallery as unknown[]), ...(photos.crafts as unknown[])];
       // festivalImages drops anything without a readable credit, so equal counts mean all are credited.
