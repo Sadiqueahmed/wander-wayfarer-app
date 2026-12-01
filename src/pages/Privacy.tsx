@@ -168,7 +168,7 @@ const sections: LegalSection[] = [
           <li>Trips and maps you save for offline stay on your phone until you delete them.</li>
         </ul>
         <h3>Newsletter</h3>
-        <p>If you subscribe, we keep your email address to send it.</p>
+        <p>The newsletter sign-up is closed for now. If you signed up earlier, we keep your email address only to send it, and you can ask us to remove it at any time.</p>
 
         <h3>Technical data</h3>
         <p>

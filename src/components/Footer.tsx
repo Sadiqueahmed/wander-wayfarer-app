@@ -1,8 +1,6 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Mail, MapPin, Loader2, ArrowUpRight, Sparkles } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
-import { toast } from "@/hooks/use-toast";
+import { Mail, MapPin, ArrowUpRight, Sparkles } from "lucide-react";
 import { LEGAL_CONTACT_EMAIL, LEGAL_LINKS } from "@/lib/legal";
 import { isNative } from "@/lib/native/platform";
 import BrandMark from "@/components/brand/BrandMark";
@@ -11,8 +9,6 @@ import { useFabFooterLift } from "@/hooks/useFabFooterLift";
 import { useFooterFloor } from "@/hooks/useFooterFloor";
 
 const WebFooter = () => {
-  const [email, setEmail] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
   const { pathname } = useLocation();
   const footerRef = useRef<HTMLElement>(null);
   useFabFooterLift(footerRef);
@@ -43,21 +39,6 @@ const WebFooter = () => {
     { name: "Profile", href: "/me" },
   ];
 
-  const handleNewsletterSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email) return;
-    setIsLoading(true);
-    try {
-      const { error } = await supabase.from("newsletter_subscribers" as any).insert({ email: email.trim().toLowerCase() } as any);
-      if (error) {
-        if (error.code === "23505") toast({ title: "You're already on the list" });
-        else throw error;
-      } else toast({ title: "You're on the list", description: "We'll email you when there's something worth riding for." });
-      setEmail("");
-    } catch { toast({ title: "Couldn't add you", description: "Please try again.", variant: "destructive" }); }
-    finally { setIsLoading(false); }
-  };
-
   return (
     <>
     <div ref={floorRef} aria-hidden="true" data-footer-floor />
@@ -72,7 +53,7 @@ const WebFooter = () => {
         {/* Phones: the link columns sit two-up, so the footer isn't a long single column. */}
         <div className="grid grid-cols-2 lg:grid-cols-12 gap-x-6 gap-y-8 sm:gap-10 lg:gap-8 mb-10 sm:mb-14">
           {/* Brand */}
-          <div className="col-span-2 md:col-span-1 lg:col-span-4">
+          <div className="col-span-2 md:col-span-1 lg:col-span-6">
             <Link to="/" className="inline-flex min-h-10 items-center gap-2.5 mb-6 group">
               <BrandMark className="h-10" />
               <span className="font-brand text-[1.4rem] text-white group-hover:text-primary transition-colors duration-300">
@@ -121,32 +102,6 @@ const WebFooter = () => {
               </ul>
             </div>
           ))}
-
-          {/* Newsletter */}
-          <div className="col-span-2 md:col-span-1 lg:col-span-2">
-            <h4 className="text-[11px] font-semibold tracking-[0.2em] uppercase text-white/60 mb-5">
-              Newsletter
-            </h4>
-            <p className="text-sm text-white/70 mb-4 leading-relaxed">New routes, stays and festival dates in the Northeast, now and then. No spam.</p>
-            <form onSubmit={handleNewsletterSubmit} className="space-y-2.5">
-              <input
-                type="email"
-                placeholder="you@email.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.06] text-white text-base desk:text-sm placeholder-white/20 focus:outline-none focus:ring-1 focus:ring-primary/40 focus:border-primary/25 transition-all duration-300"
-              />
-              <button
-                type="submit"
-                disabled={isLoading}
-                className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-primary to-primary/90 text-primary-foreground text-sm font-medium transition-all duration-300 disabled:opacity-50 hover:shadow-glow btn-shimmer"
-              >
-                {isLoading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                {isLoading ? "Subscribing..." : "Subscribe"}
-              </button>
-            </form>
-          </div>
         </div>
 
         {/* Bottom bar */}
@@ -174,6 +129,9 @@ const WebFooter = () => {
 };
 
 /**
+ * No newsletter form for now (R1.26 b9): nothing sent to the list and there was
+ * no unsubscribe. Bring it back together with an unsubscribe link.
+ *
  * The website footer. The Android app has none (P11.7): its links and the
  * legal pages live in the account sheet of the app bar.
  */
