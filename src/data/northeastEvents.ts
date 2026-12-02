@@ -316,7 +316,7 @@ const SEED: Seed[] = [
     summary:
       "New Year at Dong, where India sees its first sunrise: a dawn walk to the viewpoint, live music, Meyor and Mishmi culture, food and craft stalls, and eco-camping in the Lohit valley.",
     travel_notes:
-      "Indian visitors need an Arunachal ILP; foreign nationals need a Protected Area Permit. From Dibrugarh or Tinsukia it's about 300–360 km of mountain road via Tezu and Hayuliang, so plan two days and fill up at Tezu or Hayuliang, as pumps are scarce after that. The pre-dawn walk is near freezing. Walong has few rooms, so book early or camp. Passes are ₹3,000 for three days (₹600 for Anjaw locals); stays and treks cost extra. After the first edition, visitors complained about the fees and stall prices. Ridgeloom isn't the organiser.",
+      "Indian visitors need an Arunachal ILP; foreign nationals need a Protected Area Permit. From Dibrugarh or Tinsukia it's about 300–360 km of mountain road via Tezu and Hayuliang, so plan two days and fill up at Tezu or Hayuliang, as pumps are scarce after that. Tezu also has the nearest airport. The pre-dawn walk is near freezing. Walong has few rooms and the official stays are base-camp tents near Dong, so book early. Passes are ₹4,000 for three days or ₹1,500 a day (₹800 or ₹300 for Anjaw locals with ID) and cover entry only; stays and treks cost extra. After the first edition, visitors complained about the fees and stall prices. The festival helpline, +91 91811 19010, is open 27 Dec – 2 Jan only. Ridgeloom isn't the organiser.",
     ticket_url: "https://sunrisefestival.in/tickets/",
     image_url: null,
     image_credit: null,
