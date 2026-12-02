@@ -228,7 +228,10 @@
     - [x] (a) Code that ships to riders. **Done 2026-11-30;** no migration, no function deploy. Web and app.
         - `jspdf` 3 → 4.2.1 (critical) and `zod` 3 → 4.6.7 (high); `typescript-eslint` patch. Zod 4 drops `ZodError.errors`, so the sign-in, sign-up and reset-password forms read `.issues`.
         - **Checked:** typecheck, lint, unit tests, auth e2e (`signup`, `auth-layout`). A one-off run built the trip PDF on jsPDF 3 and on 4: same output size, so nothing changed. (The trip PDF is ~10 MB with no map image; worth a look later, not new.)
-    - [ ] (b) Dev and build tools only, nothing that reaches riders: `vite` 5 → 8 (high: dev-server issues), `vitest` 2 → 5 (critical, via tinypool), `vite-plugin-pwa`, `@sentry/vite-plugin` 5 → 11. Big jumps that touch the build, service worker, Sentry upload and the `_headers` plugin; own PR, full e2e. Can follow the beta start.
+    - [x] (b) Dev and build tools only, nothing that reaches riders: `vite` 5 → 8 (high: dev-server issues), `vitest` 2 → 5 (critical, via tinypool), `vite-plugin-pwa`, `@sentry/vite-plugin` 5 → 11. **Done 2026-12-02;** no migration, no function deploy. Web and app (the app is built from the same `dist`).
+        - Also `vite-plugin-pwa` 1 → 2, `@vitejs/plugin-react-swc` 3 → 4, and `npm audit fix` for lockfile-only bumps. `npm audit`: 19 → 7 (0 critical). Left: `react-router` (deferred, below); `glob`/`minimatch` inside `workbox-build` and `tar` inside the Capacitor CLI (build-time only, no upstream fix yet).
+        - Vite 8 bundles with Rolldown: the console.log drop moved from `esbuild.pure` to `rolldownOptions.treeshake.manualPureFunctions`; `manualChunks` moved to `codeSplitting.groups`, plus an `app` group (`$initial` tag) so the first load stays a few files (without it Rolldown made ~70, one per icon). First load: 6 files, 341 KB gz (was 5 files, 353 KB). Config uses `import.meta.dirname` and a `.ts` import extension (Vite's native config loader).
+        - **Checked:** typecheck, lint (0 errors), 880 unit tests, full e2e 197 passed / 1 skipped (incl. security headers + CSP), build output (vendor chunks, `_headers` with the CSP hash, `sw.js` with `sw-push.js`, no `console.log`, no source maps), dev server.
     - **Deferred:** `react-router-dom` 6 → 7 (moderate, 138 files); too much routing risk right before beta.
 - **No action needed:** The home greeting already shows the first name (`pages/Index.tsx`); it says "Ridgeloom" because the owner's profile name is set to that.
 - Folded into **P11.8**: sparkle icons, softer edges, the notifications dropdown, a glove-friendly Ride screen ("Biker mode"), the About page layout. Parked in **Phase 12**: turn-by-turn rerouting for every rider, chat reply/edit/read receipts, CarPlay. Android Auto was un-parked the same day as a copilot (see "Android Auto copilot" below).
@@ -261,7 +264,7 @@
         - [x] 9. **Newsletter:** the footer form stores emails, but nothing sends to them and there is no unsubscribe. Decide: hide the form, or add unsubscribe before the first email.
             - **Done:** form hidden (removed from `Footer.tsx`; the brand column takes its space). Privacy now says sign-up is closed and earlier subscribers can ask to be removed. The `newsletter_subscribers` table stays. Bring the form back only together with an unsubscribe link and a first real send.
     - **(c) After beta week 1, or once ridgeloom.in is bought** (search work on the netlify.app address would be redone after the move)
-        - [ ] R1.25b dev-tool upgrades (vite, vitest, vite-plugin-pwa).
+        - [x] R1.25b dev-tool upgrades (vite, vitest, vite-plugin-pwa). Done 2026-12-02.
         - [ ] `sitemap.xml`, prerendering of public pages, `Organization` JSON-LD, BreadcrumbList, and a real 404 status for unknown URLs (today every URL returns 200).
         - [ ] Google Search Console and Bing Webmaster Tools on ridgeloom.in, with the sitemap.
         - [ ] PageSpeed Insights on mobile; fix only what's red.

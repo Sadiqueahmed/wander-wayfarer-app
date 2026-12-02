@@ -5,7 +5,7 @@ import path from "path";
 export default defineConfig({
   define: { __APP_RELEASE__: '"test"', __BUILD_CONTEXT__: '"test"' },
   resolve: {
-    alias: { "@": path.resolve(__dirname, "./src") },
+    alias: { "@": path.resolve(import.meta.dirname, "./src") },
   },
   test: {
     include: ["src/**/*.test.ts", "src/**/*.test.tsx"],

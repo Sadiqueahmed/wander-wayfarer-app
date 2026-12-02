@@ -12,7 +12,7 @@ import {
   parseNetlifyHeadersFile,
   securityHeaders,
   type HeaderEnv,
-} from "./src/lib/security/headers";
+} from "./src/lib/security/headers.ts";
 
 // Crash reports name the build by its git commit (P10.2). Netlify gives
 // COMMIT_REF; locally (the Android build) it comes from git.
@@ -217,35 +217,48 @@ export default defineConfig(({ mode }) => ({
         telemetry: false,
       }),
   ].filter(Boolean),
-  // Production builds drop console.log/debug/info calls (warn and error stay).
-  esbuild: mode === "production" ? { pure: ["console.log", "console.debug", "console.info"] } : undefined,
   build: {
     // "hidden": maps are made for Sentry, and no file points browsers at them.
     sourcemap: uploadSourceMaps ? "hidden" : false,
-    rollupOptions: {
+    rolldownOptions: {
+      // Production builds drop console.log/debug/info calls (warn and error stay).
+      treeshake:
+        mode === "production" ? { manualPureFunctions: ["console.log", "console.debug", "console.info"] } : undefined,
       output: {
-        // Long-lived vendor chunks: they change rarely, so browsers keep them
-        // cached across app deploys. Mapbox stays in its own chunk and only
-        // loads with the pages that show a map.
-        manualChunks(id: string) {
-          if (!id.includes("node_modules")) return undefined;
-          // react-dom/server is only used to draw map marker icons; keep it out of the up-front react chunk.
-          if (/node_modules\/react-dom\/(server|cjs\/react-dom-server)/.test(id)) return undefined;
-          if (/node_modules\/(react|react-dom|scheduler|react-router|react-router-dom|@remix-run)\//.test(id)) return "react";
-          if (id.includes("node_modules/@supabase/")) return "supabase";
-          if (/node_modules\/(framer-motion|motion-dom|motion-utils)\//.test(id)) return "motion";
-          if (id.includes("node_modules/mapbox-gl/")) return "mapbox";
-          // fflate is shared by pmtiles and jsPDF: on its own, so a PDF doesn't load the map.
-          if (id.includes("node_modules/fflate/")) return "fflate";
-          if (/node_modules\/(maplibre-gl|@maplibre|pmtiles|@protomaps)\//.test(id)) return "maplibre";
-          return undefined;
+        codeSplitting: {
+          groups: [
+            {
+              // Long-lived vendor chunks: they change rarely, so browsers keep them
+              // cached across app deploys. Mapbox stays in its own chunk and only
+              // loads with the pages that show a map.
+              debugName: "vendor",
+              priority: 10,
+              name(id: string) {
+                if (!id.includes("node_modules")) return null;
+                // react-dom/server is only used to draw map marker icons; keep it out of the up-front react chunk.
+                if (/node_modules\/react-dom\/(server|cjs\/react-dom-server)/.test(id)) return null;
+                if (/node_modules\/(react|react-dom|scheduler|react-router|react-router-dom|@remix-run)\//.test(id)) return "react";
+                if (id.includes("node_modules/@supabase/")) return "supabase";
+                if (/node_modules\/(framer-motion|motion-dom|motion-utils)\//.test(id)) return "motion";
+                if (id.includes("node_modules/mapbox-gl/")) return "mapbox";
+                // fflate is shared by pmtiles and jsPDF: on its own, so a PDF doesn't load the map.
+                if (id.includes("node_modules/fflate/")) return "fflate";
+                if (/node_modules\/(maplibre-gl|@maplibre|pmtiles|@protomaps)\//.test(id)) return "maplibre";
+                return null;
+              },
+            },
+            // Everything else the first page needs goes in one chunk. Without this,
+            // Rolldown (Vite 8) makes ~65 tiny first-load files (one per icon),
+            // which is slow on a weak mobile signal.
+            { name: "app", tags: ["$initial"] },
+          ],
         },
       },
     },
   },
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "./src"),
+      "@": path.resolve(import.meta.dirname, "./src"),
     },
   },
 }));
