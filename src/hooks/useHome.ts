@@ -68,35 +68,53 @@ export interface PostPreview {
   location: string | null;
   created_at: string;
   author: string | null;
+  /** The author's own photo, or null (the list draws initials then). */
+  authorAvatar: string | null;
   community: string | null;
+  /** The club's cover image, when the post is in a club that has one. */
+  communityCover: string | null;
+  /** The post's first photo, when it has any. */
+  image: string | null;
 }
 
-async function withAuthorsAndClubs(
-  posts: Pick<Tables<"community_posts">, "id" | "content" | "location" | "created_at" | "user_id" | "community_id">[],
-): Promise<PostPreview[]> {
+type PostRow = Pick<Tables<"community_posts">, "id" | "content" | "location" | "created_at" | "user_id" | "community_id"> & {
+  post_images: Pick<Tables<"post_images">, "image_url" | "display_order">[] | null;
+};
+
+async function withAuthorsAndClubs(posts: PostRow[]): Promise<PostPreview[]> {
   const userIds = [...new Set(posts.map((p) => p.user_id))];
   const clubIds = [...new Set(posts.map((p) => p.community_id).filter((id): id is string => !!id))];
+  type ProfileRow = { user_id: string; full_name: string | null; avatar_url: string | null };
+  type ClubRow = { id: string; name: string; cover_image_url: string | null };
   const [profiles, clubs] = await Promise.all([
     userIds.length
-      ? supabase.from("profiles").select("user_id, full_name").in("user_id", userIds)
-      : Promise.resolve({ data: [] as { user_id: string; full_name: string | null }[] }),
+      ? supabase.from("profiles").select("user_id, full_name, avatar_url").in("user_id", userIds)
+      : Promise.resolve({ data: [] as ProfileRow[] }),
     clubIds.length
-      ? supabase.from("communities").select("id, name").in("id", clubIds)
-      : Promise.resolve({ data: [] as { id: string; name: string }[] }),
+      ? supabase.from("communities").select("id, name, cover_image_url").in("id", clubIds)
+      : Promise.resolve({ data: [] as ClubRow[] }),
   ]);
-  const names = new Map((profiles.data ?? []).map((p) => [p.user_id, p.full_name]));
-  const clubNames = new Map((clubs.data ?? []).map((c) => [c.id, c.name]));
-  return posts.map((p) => ({
-    id: p.id,
-    content: p.content,
-    location: p.location,
-    created_at: p.created_at,
-    author: names.get(p.user_id) ?? null,
-    community: p.community_id ? clubNames.get(p.community_id) ?? null : null,
-  }));
+  const people = new Map((profiles.data ?? []).map((p) => [p.user_id, p]));
+  const clubMap = new Map((clubs.data ?? []).map((c) => [c.id, c]));
+  return posts.map((p) => {
+    const person = people.get(p.user_id);
+    const club = p.community_id ? clubMap.get(p.community_id) : undefined;
+    const first = [...(p.post_images ?? [])].sort((a, b) => a.display_order - b.display_order)[0];
+    return {
+      id: p.id,
+      content: p.content,
+      location: p.location,
+      created_at: p.created_at,
+      author: person?.full_name ?? null,
+      authorAvatar: person?.avatar_url || null,
+      community: club?.name ?? null,
+      communityCover: club?.cover_image_url || null,
+      image: first?.image_url ?? null,
+    };
+  });
 }
 
-const POST_COLUMNS = "id, content, location, created_at, user_id, community_id";
+const POST_COLUMNS = "id, content, location, created_at, user_id, community_id, post_images(image_url, display_order)";
 
 /** The latest public posts about a place (location set), for the guest community teaser. */
 export function useLatestPosts(limit = 3) {
@@ -111,7 +129,7 @@ export function useLatestPosts(limit = 3) {
         .order("created_at", { ascending: false })
         .limit(limit);
       if (error) throw error;
-      return withAuthorsAndClubs(data ?? []);
+      return withAuthorsAndClubs((data ?? []) as PostRow[]);
     },
     staleTime: 5 * 60_000,
   });
@@ -216,7 +234,7 @@ export function useClubActivity(userId: string) {
       ]);
       return {
         clubCount: clubIds.length,
-        posts: await withAuthorsAndClubs(posts.data ?? []),
+        posts: await withAuthorsAndClubs((posts.data ?? []) as PostRow[]),
         events: events.data ?? [],
       };
     },
