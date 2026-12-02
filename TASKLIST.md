@@ -943,7 +943,7 @@
     3. Finish Google sign-in (#59, the owner's console steps).
     4. ~~Spend caps and usage alerts on Mapbox, the AI itinerary and Supabase, so growth can't bring a surprise bill.~~ Done in code 2026-11-17; the owner's provider steps are in `docs/spend-caps.md`.
     5. ~~**The website finishing pass**~~ Closed 2026-11-18; the beta finds the rest.
-    - **The playbook:** `docs/BETA.md` (2026-11-18): the owner's to-dos before inviting, the two doors (web now, Play closed test), who to invite (NERM, 20–22 Nov, first), the invite messages, the daily and weekly feedback routine, and when M1 is over.
+    - **The playbook:** `docs/BETA.md` (2026-11-18): the owner's to-dos before inviting, the two doors (web now, Play closed test), who to invite (NERM, 20–22 Nov, first), the invite messages, the daily and weekly feedback routine, and when M1 is over. **Refreshed 2026-12-02:** section 1 now shows the state as of today (Google sign-in live, the security and backup work, 18 festivals, domain not yet bought) and the owner's remaining to-dos; the past NERM-week items are reworded.
     - **Feature freeze (2026-11-19):** no new features from here. Only bug fixes, data fixes and the P11.8 redesign until the beta riders tell us what's missing.
     6. The closed beta itself, on the web and on the Play closed testing track (invite-only, no public launch). The Play track gets the current app. Its native redesign (P11.8) starts after the first beta week, not before.
     7. Fix what the beta riders and hosts tell us. Bug fixes always come before redesign work.
