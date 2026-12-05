@@ -46,12 +46,13 @@ const SignedInHome = ({ user }: { user: User }) => {
               {firstName ? `Welcome back, ${firstName}` : "Welcome back"}
             </h1>
           </div>
-          <nav aria-label="Quick links" className="flex flex-wrap gap-2">
+          {/* Phones: three equal tiles (icon over label) so no link wraps onto a line of its own. */}
+          <nav aria-label="Quick links" className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
             {QUICK_LINKS.map(({ to, label, icon: Icon }) => (
               <Link
                 key={to}
                 to={to}
-                className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+                className="flex h-16 flex-col items-center justify-center gap-1 rounded-lg border border-border bg-card px-1 text-center text-sm font-medium text-foreground transition-colors hover:bg-muted sm:inline-flex sm:h-10 sm:flex-row sm:gap-1.5 sm:px-3"
               >
                 <Icon className="h-4 w-4 text-primary" aria-hidden="true" />
                 {label}
