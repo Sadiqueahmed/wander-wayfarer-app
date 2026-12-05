@@ -10,7 +10,7 @@ import type { PermitNeed, Traveller } from "@/data/permits";
 import type { PermitRecord } from "@/hooks/usePermitTracker";
 import { inr, type NextAction, type PermitFit, type TripDetails } from "@/lib/permitFit";
 import { cn } from "@/lib/utils";
-import { CARDS_ID, NEED_DOT, NEED_SHORT, cardId, scrollToId, shortPermitName, tripLine } from "./needs";
+import { CARDS_ID, NEED_DOT, NEED_SHORT, PERMIT_STATUS_STYLE, cardId, scrollToId, shortPermitName, tripLine } from "./needs";
 
 export interface TripSummary {
   needs: PermitNeed[];
@@ -23,13 +23,6 @@ export interface TripSummary {
   total: { known: number; someUnknown: boolean };
   next: NextAction | null;
 }
-
-const STATUS_PILL: Record<string, { label: string; className: string }> = {
-  received: { label: "Got it", className: "bg-safe text-white" },
-  applied: { label: "Applied", className: "bg-brand text-espresso" },
-  expired: { label: "Expired", className: "bg-destructive text-white" },
-  not_applied: { label: "To do", className: "bg-background/15 text-background" },
-};
 
 const unknownFeeStates = (s: TripSummary) =>
   s.needs.filter((n, i) => n.need !== "none" && s.fits[i]?.total === undefined).map((n) => n.guide.state);
@@ -88,7 +81,8 @@ export const TripPanel = ({ summary: s, className }: { summary: TripSummary; cla
           const rec = s.records.get(n.guide.state);
           const fee = s.traveller === "indian" && s.fits[i]?.each !== undefined ? inr(s.fits[i].total ?? s.fits[i].each!) : undefined;
           const name = n.need === "none" ? NEED_SHORT.none : shortPermitName(n.guide.state, s.traveller);
-          const pill = n.need === "none" || s.traveller === "foreign" ? undefined : rec ? STATUS_PILL[rec.status] : s.progress.tracked > 0 ? STATUS_PILL.not_applied : undefined;
+          const status = n.need === "none" || s.traveller === "foreign" ? undefined : (rec?.status ?? (s.progress.tracked > 0 ? "not_applied" : undefined));
+          const pill = status && PERMIT_STATUS_STYLE[status];
           return (
             <li key={n.guide.state}>
               <button
@@ -99,15 +93,15 @@ export const TripPanel = ({ summary: s, className }: { summary: TripSummary; cla
                 <span aria-hidden="true" className={cn("h-2.5 w-2.5 shrink-0 rounded-[3px]", NEED_DOT[n.need])} />
                 <span className="min-w-0 flex-1">
                   <span className="block font-semibold leading-tight">{n.guide.state}</span>
-                  <span className="text-xs text-background/70">
+                  <span className="text-xs tabular-nums text-background/70">
                     {name}
                     {n.need === "areas" && s.traveller === "indian" && " · some areas"}
                     {fee && ` · ${fee}`}
                   </span>
                 </span>
                 {pill && (
-                  <span className={cn("inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold", pill.className)}>
-                    {rec?.status === "received" && <Check className="h-3 w-3" strokeWidth={3} aria-hidden="true" />}
+                  <span className={cn("inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold", pill.dark)}>
+                    {status === "received" && <Check className="h-3 w-3" strokeWidth={3} aria-hidden="true" />}
                     {pill.label}
                   </span>
                 )}
@@ -132,7 +126,7 @@ export const TripPanel = ({ summary: s, className }: { summary: TripSummary; cla
           )}
         >
           {s.next.tone === "warn" ? (
-            <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
+            <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-travel-warning" aria-hidden="true" />
           ) : s.next.tone === "done" ? (
             <CircleCheck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           ) : (

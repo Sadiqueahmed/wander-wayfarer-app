@@ -4,8 +4,9 @@
  * summary plus one pass-style card per state.
  */
 import { useState } from "react";
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, MapPin } from "lucide-react";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PERMIT_STATES, permitsFor, type Traveller } from "@/data/permits";
@@ -29,6 +30,9 @@ interface Props {
   /** Scroll to the check-gate map, opened on this state. */
   onShowGates: (state: string) => void;
 }
+
+/** Number boxes without the browser's up/down arrows. */
+const NO_SPIN = "[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none";
 
 const segment = (on: boolean) =>
   cn(
@@ -147,6 +151,7 @@ const PermitWizard = ({ states, traveller, trip, onStatesChange, onTravellerChan
                     min={1}
                     max={MAX_TRIP_DAYS}
                     placeholder="e.g. 7"
+                    className={NO_SPIN}
                     value={trip.days ?? ""}
                     onChange={(e) => onTripChange({ ...trip, days: num(e.target.value) })}
                   />
@@ -162,6 +167,7 @@ const PermitWizard = ({ states, traveller, trip, onStatesChange, onTravellerChan
                     min={1}
                     max={MAX_RIDERS}
                     placeholder="1"
+                    className={NO_SPIN}
                     value={trip.riders ?? ""}
                     onChange={(e) => onTripChange({ ...trip, riders: num(e.target.value) })}
                   />
@@ -173,18 +179,17 @@ const PermitWizard = ({ states, traveller, trip, onStatesChange, onTravellerChan
 
         <div className="min-w-0 lg:sticky lg:top-24">
           {states.length === 0 ? (
-            <div className="space-y-3 rounded-3xl bg-muted p-5">
-              <p className="text-sm">
+            <div className="space-y-4 rounded-3xl bg-muted p-5 sm:p-6">
+              <span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary">
+                <MapPin className="h-5 w-5" />
+              </span>
+              <p className="text-sm leading-relaxed">
                 <strong className="font-semibold">Pick the states on your trip.</strong> We'll show which permits you need, what they cost and where to apply.
               </p>
               {trackedStates.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => onStatesChange(trackedStates)}
-                  className="min-h-11 w-full rounded-xl bg-foreground px-4 text-sm font-semibold text-background"
-                >
+                <Button type="button" className="min-h-11 w-full" onClick={() => onStatesChange(trackedStates)}>
                   {trackedStates.length === 1 ? "Show the permit I'm tracking" : `Show the ${trackedStates.length} permits I'm tracking`}
-                </button>
+                </Button>
               )}
             </div>
           ) : (

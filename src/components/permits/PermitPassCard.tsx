@@ -5,7 +5,7 @@
  */
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { Check, ChevronDown, ExternalLink, FileCheck, MapPin, Plus, ShieldCheck, TriangleAlert } from "lucide-react";
+import { ArrowRight, BadgeCheck, Check, ChevronDown, ExternalLink, FileCheck, MapPin, Plus, ShieldCheck, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { PermitNeed, Traveller } from "@/data/permits";
 import { formatCheckedOn, stateGuidePath } from "@/data/stateGuides";
@@ -13,7 +13,7 @@ import type { PermitRecord, usePermitTracker } from "@/hooks/usePermitTracker";
 import { inr, type PermitFit, type TripDetails } from "@/lib/permitFit";
 import { cn } from "@/lib/utils";
 import PermitStatusControls from "./PermitStatusControls";
-import { NEED_LABEL, NEED_SOLID, cardId } from "./needs";
+import { NEED_LABEL, NEED_SOLID, PERMIT_STATUS_STYLE, WARN_BOX, WARN_ICON, cardId } from "./needs";
 
 /** States whose ILP check gates are on the map at the end of the page. */
 const GATE_STATES = new Set(["Arunachal Pradesh", "Nagaland"]);
@@ -21,12 +21,9 @@ const GATE_STATES = new Set(["Arunachal Pradesh", "Nagaland"]);
 /** Season and festival notes are worth a callout; the rest go under "Good to know". */
 const CALLOUT = /festival|rush/i;
 
-const STATUS_CHIP: Record<PermitRecord["status"], { label: string; className: string }> = {
-  not_applied: { label: "Not applied", className: "text-muted-foreground" },
-  applied: { label: "Applied", className: "text-primary" },
-  received: { label: "Got it", className: "text-safe" },
-  expired: { label: "Expired", className: "text-destructive" },
-};
+/** A standalone link on the card: coloured text and an icon, underlined on hover. */
+const QUIET_LINK =
+  "inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:underline";
 
 type StepState = "done" | "current" | "todo";
 
@@ -55,8 +52,8 @@ const Step = ({ n, title, state, last, children }: { n: number; title: string; s
 
 const Fact = ({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) => (
   <div className="min-w-0 rounded-xl bg-muted p-2.5 sm:rounded-2xl sm:p-4">
-    <dt className="text-xs text-muted-foreground">{label}</dt>
-    <dd className="mt-0.5 text-sm font-semibold leading-snug sm:text-lg">{value}</dd>
+    <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</dt>
+    <dd className="mt-1 text-sm font-semibold leading-snug tabular-nums sm:text-lg">{value}</dd>
     {sub && <dd className="mt-0.5 hidden text-xs text-muted-foreground sm:block">{sub}</dd>}
   </div>
 );
@@ -151,14 +148,17 @@ const PermitPassCard = ({ p, fit, trip, traveller, userId, record, tracker, onTr
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1.5 text-right">
           {indian && record ? (
-            <span className={cn("inline-flex items-center gap-1 rounded-full bg-card px-2.5 py-1 text-xs font-bold", STATUS_CHIP[record.status].className)}>
+            <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold shadow-sm", PERMIT_STATUS_STYLE[record.status].chip)}>
               {got && <Check className="h-3 w-3" strokeWidth={3.5} aria-hidden="true" />}
-              {STATUS_CHIP[record.status].label}
+              {PERMIT_STATUS_STYLE[record.status].label}
             </span>
           ) : (
             p.need === "areas" && <span className="rounded-full bg-white/15 px-2.5 py-1 text-xs font-semibold">{NEED_LABEL.areas}</span>
           )}
-          <span className="text-xs opacity-90">Checked {formatCheckedOn(guide.checkedOn)}</span>
+          <span className="inline-flex items-center gap-1 text-xs opacity-90">
+            <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            Checked {formatCheckedOn(guide.checkedOn)}
+          </span>
         </div>
       </div>
 
@@ -181,8 +181,8 @@ const PermitPassCard = ({ p, fit, trip, traveller, userId, record, tracker, onTr
             </dl>
 
             {[fit.tooShort?.text, ...callouts].filter(Boolean).map((t) => (
-              <p key={t} role="note" className="mt-3 flex items-start gap-2 rounded-xl bg-primary/10 p-3 text-sm">
-                <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+              <p key={t} role="note" className={cn("mt-3 flex items-start gap-2.5 rounded-xl p-3 text-sm", WARN_BOX)}>
+                <TriangleAlert className={cn("mt-0.5 h-4 w-4 shrink-0", WARN_ICON)} aria-hidden="true" />
                 {t}
               </p>
             ))}
@@ -208,9 +208,9 @@ const PermitPassCard = ({ p, fit, trip, traveller, userId, record, tracker, onTr
                         Track this permit
                       </Button>
                     ) : (
-                      <Link to="/auth?redirect=%2Fpermits" className="inline-flex min-h-11 items-center justify-center text-sm text-primary underline underline-offset-2">
-                        Sign in to track it
-                      </Link>
+                      <Button asChild size="sm" variant="outline" className="w-full sm:w-auto">
+                        <Link to="/auth?redirect=%2Fpermits">Sign in to track it</Link>
+                      </Button>
                     ))}
                 </div>
                 {record && (
@@ -223,11 +223,7 @@ const PermitPassCard = ({ p, fit, trip, traveller, userId, record, tracker, onTr
               <Step n={3} title="Carry it" state={states[2]} last>
                 <p className="text-sm">Keep it with your photo ID for the whole trip.</p>
                 {GATE_STATES.has(guide.state) && (
-                  <button
-                    type="button"
-                    onClick={() => onShowGates(guide.state)}
-                    className="mt-1 inline-flex min-h-11 items-center gap-1 text-sm text-primary underline underline-offset-2"
-                  >
+                  <button type="button" onClick={() => onShowGates(guide.state)} className={cn(QUIET_LINK, "mt-1")}>
                     <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
                     Where it's checked
                   </button>
@@ -253,8 +249,9 @@ const PermitPassCard = ({ p, fit, trip, traveller, userId, record, tracker, onTr
           ) : (
             <span />
           )}
-          <Link to={guideLink} className="inline-flex min-h-11 items-center text-sm text-primary underline underline-offset-2">
+          <Link to={guideLink} className={QUIET_LINK}>
             Sources and the full {guide.state} guide
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         </div>
       </div>
