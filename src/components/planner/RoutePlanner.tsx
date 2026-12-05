@@ -583,13 +583,14 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
 
       {/* Empty State Helper */}
       {waypoints.filter(wp => wp.lat !== 0 && wp.lng !== 0).length === 0 && (
-        // One box level (R1.31b): a short hint, then the picks at full width, not cards inside a dashed card.
+        // One box level (R1.31b): a centred hint with no box, then the picks at full width.
         <div>
+          {/* Centred welcome, but no box around it: the picks below keep the full width. */}
           <EmptyState
-            compact
             icon={MapPin}
             title="No destinations added yet"
-            description="Type where you start and where you're going above, or pick a destination below."
+            description="Type where you start and where you're going, or pick one below."
+            className="border-0 bg-transparent px-4 py-6 sm:py-8"
           />
           {/* Same as choosing the place in the destination box. */}
           <ForYouPicks
