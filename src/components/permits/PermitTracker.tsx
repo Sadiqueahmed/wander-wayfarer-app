@@ -1,20 +1,32 @@
-import { ShieldCheck } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ArrowRight, ShieldCheck } from "lucide-react";
 import { EmptyState } from "@/components/design";
-import { PERMIT_DATA } from "@/data/permits";
+import { PERMIT_DATA, permitsLink } from "@/data/permits";
+import { guideForState } from "@/data/stateGuides";
 import { usePermitTracker, type PermitRecord } from "@/hooks/usePermitTracker";
+import { byUrgency } from "@/lib/permitReminder";
 import PermitStatusControls, { PermitStatusPill } from "./PermitStatusControls";
+import { cardId } from "./needs";
 
 const permitName = (state: string) => PERMIT_DATA[state]?.permitType.split(" (")[0] ?? "Permit";
 
 interface ListProps {
   permits: PermitRecord[];
   tracker: ReturnType<typeof usePermitTracker>;
+  /** Link each card to its state's card on /permits (fee, steps, where to apply). Off on /permits itself. */
+  guideLinks?: boolean;
 }
 
-/** Tracked permits as cards, each with its status and the buttons to move it along. */
-export const TrackedPermitList = ({ permits, tracker }: ListProps) => (
+/** That state's card on /permits, with the state picked. */
+const guideLink = (state: string) => {
+  const slug = guideForState(state)?.slug;
+  return slug ? permitsLink([state], undefined, cardId(slug)) : null;
+};
+
+/** Tracked permits as cards, ones needing action first, each with its status and the buttons to move it along. */
+export const TrackedPermitList = ({ permits, tracker, guideLinks }: ListProps) => (
   <ul className="grid gap-3 sm:grid-cols-2">
-    {permits.map((p) => (
+    {byUrgency(permits).map((p) => (
       <li key={p.id} className="rounded-xl border border-border bg-card p-4">
         <div className="mb-2 flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -24,6 +36,15 @@ export const TrackedPermitList = ({ permits, tracker }: ListProps) => (
           <PermitStatusPill status={p.status} />
         </div>
         <PermitStatusControls p={p} tracker={tracker} />
+        {guideLinks && guideLink(p.state) && (
+          <Link
+            to={guideLink(p.state)!}
+            className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:underline"
+          >
+            Fees, steps and where to apply
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+        )}
       </li>
     ))}
   </ul>
@@ -46,7 +67,7 @@ const PermitTracker = ({ userId }: { userId: string }) => {
         action={{ label: "Check permits", to: "/permits" }}
       />
     );
-  return <TrackedPermitList permits={tracker.permits} tracker={tracker} />;
+  return <TrackedPermitList permits={tracker.permits} tracker={tracker} guideLinks />;
 };
 
 export default PermitTracker;

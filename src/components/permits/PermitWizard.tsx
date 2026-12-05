@@ -75,7 +75,7 @@ const PermitWizard = ({ states, traveller, trip, onStatesChange, onTravellerChan
       {
         onSuccess: () =>
           toast.success(`Tracking your ${state} permit`, {
-            description: trip.from ? "We'll flag it if it isn't sorted the week before your trip." : "Tick it off on its card as you apply.",
+            description: trip.from ? "If it isn't sorted the week before your trip, we'll flag it here and on your profile." : "Tick it off on its card as you apply.",
           }),
         onError: () => toast.error("Couldn't add that permit. Try again."),
       },

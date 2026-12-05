@@ -188,14 +188,14 @@ export function permitsFor(states: string[], traveller: Traveller): PermitNeed[]
 
 /* ---- links into the wizard --------------------------------------- */
 
-/** `/permits?states=arunachal-pradesh,nagaland` (the wizard, pre-filled). */
-export function permitsLink(states: string[], traveller?: Traveller): string {
+/** `/permits?states=arunachal-pradesh,nagaland` (the wizard, pre-filled), landing on `#hash`. */
+export function permitsLink(states: string[], traveller?: Traveller, hash = "check"): string {
   const slugs = states.map((s) => guideForState(s)?.slug).filter((s): s is string => !!s);
   const p = new URLSearchParams();
   if (slugs.length) p.set("states", slugs.join(","));
   if (traveller === "foreign") p.set("who", "foreign");
   const q = p.toString();
-  return `/permits${q ? `?${q}` : ""}#check`;
+  return `/permits${q ? `?${q}` : ""}#${hash}`;
 }
 
 /** Read the wizard's state list back from `?states=` (slugs or names). */

@@ -34,3 +34,9 @@ export function permitReminder(p: PermitRecord, now = new Date()): { tone: "warn
   }
   return null;
 }
+
+/** Permits that need doing first (expired, then due soon), otherwise newest first as given. */
+export function byUrgency<T extends PermitRecord>(permits: T[], now = new Date()): T[] {
+  const rank = (p: T) => ({ bad: 0, warn: 1 })[permitReminder(p, now)?.tone ?? ""] ?? 2;
+  return permits.map((p, i) => ({ p, i, r: rank(p) })).sort((a, b) => a.r - b.r || a.i - b.i).map((x) => x.p);
+}
