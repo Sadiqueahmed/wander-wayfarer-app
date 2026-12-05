@@ -56,7 +56,7 @@ const CommunityLinks = ({ current, className }: { current?: string; className?: 
       <li key={c.slug}>
         <Link
           to={communityPath(c)}
-          className="inline-flex h-9 items-center rounded-full border border-border bg-card px-3.5 text-sm font-medium text-foreground hover:border-foreground/30"
+          className="inline-flex h-11 items-center rounded-full border border-border bg-card px-3.5 desk:h-9 text-sm font-medium text-foreground hover:border-foreground/30"
         >
           {c.name}
         </Link>
