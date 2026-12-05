@@ -102,3 +102,30 @@ export function permitProgress(
     sorted: toApply.filter((n) => byState.get(n.state) === "received").length,
   };
 }
+
+export interface NextAction {
+  state: string;
+  text: string;
+  tone: "warn" | "info" | "done";
+}
+
+/**
+ * The one thing the trip panel should nudge next (R1.39), in trip order:
+ * a permit that doesn't cover the trip, then the first permit not applied for,
+ * then the first one applied for but not in hand. `done` once every permit is in hand.
+ */
+export function nextAction(
+  items: { state: string; need: "permit" | "areas" | "none"; how?: string; tooShort?: string }[],
+  records: { state: string; status: string }[],
+): NextAction | null {
+  const toApply = items.filter((i) => i.need !== "none");
+  if (!toApply.length) return null;
+  const short = toApply.find((i) => i.tooShort);
+  if (short) return { state: short.state, text: short.tooShort!, tone: "warn" };
+  const status = new Map(records.map((r) => [r.state, r.status]));
+  const notApplied = toApply.find((i) => !["applied", "received"].includes(status.get(i.state) ?? ""));
+  if (notApplied) return { state: notApplied.state, text: notApplied.how ?? "Apply on the official site.", tone: "info" };
+  const waiting = toApply.find((i) => status.get(i.state) === "applied");
+  if (waiting) return { state: waiting.state, text: "Applied. Tap “I've got it” when the permit comes through.", tone: "info" };
+  return { state: "", text: "Every permit for this trip is in hand. Ride safe.", tone: "done" };
+}

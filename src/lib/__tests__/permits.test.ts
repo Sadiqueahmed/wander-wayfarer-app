@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { PERMIT_DATA, PERMIT_STATES, detectPermitStates, permitsFor, permitsLink, readPermitStates } from "@/data/permits";
 import { STATE_GUIDES } from "@/data/stateGuides";
 import { permitReminder } from "@/lib/permitReminder";
-import { permitFit, permitProgress, readTripDetails, tripPermitTotal } from "@/lib/permitFit";
+import { nextAction, permitFit, permitProgress, readTripDetails, tripPermitTotal } from "@/lib/permitFit";
 
 describe("permit data", () => {
   it("has an entry for every state whose guide says a permit is needed", () => {
@@ -141,5 +141,29 @@ describe("permitProgress", () => {
   it("is all zeros when nothing is tracked or nothing is needed", () => {
     expect(permitProgress(needs, [])).toEqual({ sorted: 0, total: 3, tracked: 0 });
     expect(permitProgress([{ state: "Assam", need: "none" }], [{ state: "Assam", status: "received" }])).toEqual({ sorted: 0, total: 0, tracked: 0 });
+  });
+});
+
+describe("nextAction", () => {
+  const items = [
+    { state: "Assam", need: "none" as const },
+    { state: "Arunachal Pradesh", need: "permit" as const, how: "Online" },
+    { state: "Sikkim", need: "areas" as const, how: "Apply at least a day ahead" },
+  ];
+
+  it("flags a permit that doesn't cover the trip first", () => {
+    const withShort = [...items, { state: "Mizoram", need: "permit" as const, tooShort: "Your trip is 20 days; this permit covers up to 15." }];
+    expect(nextAction(withShort, [])).toMatchObject({ state: "Mizoram", tone: "warn" });
+  });
+
+  it("then the first permit not applied for, in trip order", () => {
+    expect(nextAction(items, [])).toEqual({ state: "Arunachal Pradesh", text: "Online", tone: "info" });
+    expect(nextAction(items, [{ state: "Arunachal Pradesh", status: "received" }])).toMatchObject({ state: "Sikkim", text: "Apply at least a day ahead" });
+  });
+
+  it("then one waiting to come through, then done; nothing when no permit is needed", () => {
+    expect(nextAction(items, [{ state: "Arunachal Pradesh", status: "received" }, { state: "Sikkim", status: "applied" }])).toMatchObject({ state: "Sikkim", tone: "info" });
+    expect(nextAction(items, [{ state: "Arunachal Pradesh", status: "received" }, { state: "Sikkim", status: "received" }])?.tone).toBe("done");
+    expect(nextAction([{ state: "Assam", need: "none" }], [])).toBeNull();
   });
 });
