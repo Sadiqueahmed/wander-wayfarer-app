@@ -28,8 +28,9 @@ const RoadConditions = lazy(() => import("@/components/road/RoadConditions"));
 const FuelCashSignal = lazy(() => import("@/components/road/FuelCashSignal"));
 
 /** In-page shortcuts, in page order. */
+// No "SOS" chip: the red SOS button sits in the header on every page, and
+// "Get help now" is the first section anyway (R1.31d).
 const JUMPS = [
-  { id: "sos", label: "SOS" },
   { id: "help-nearby", label: "Riders who need help" },
   { id: "report", label: "Report a problem" },
   { id: "conditions", label: "Road conditions" },
@@ -69,17 +70,17 @@ const Road = () => (
         title="Ride safe in the Northeast"
         description="Get help fast, help other riders, and warn travellers about the road ahead. Safety tools are always free."
       >
-        <nav aria-label="On this page" className="-mx-4 mt-6 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+        {/* One row that scrolls sideways on phones; the right edge fades so riders see there's more (R1.31d). */}
+        <nav
+          aria-label="On this page"
+          className="no-scrollbar -mx-4 mt-6 overflow-x-auto px-4 pr-8 [mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)] sm:mx-0 sm:px-0 sm:[mask-image:none]"
+        >
           <ul className="flex w-max gap-2 sm:w-auto sm:flex-wrap">
             {JUMPS.map(({ id, label }) => (
               <li key={id}>
                 <a
                   href={`#${id}`}
-                  className={
-                    id === "sos"
-                      ? "inline-flex min-h-12 items-center rounded-full bg-danger desk:min-h-9 px-3.5 text-sm font-semibold text-danger-foreground"
-                      : "inline-flex min-h-12 items-center whitespace-nowrap rounded-full desk:min-h-9 border border-border bg-card px-3.5 text-sm text-foreground hover:border-primary/40"
-                  }
+                  className="inline-flex min-h-12 items-center whitespace-nowrap rounded-full desk:min-h-9 border border-border bg-card px-3.5 text-sm text-foreground hover:border-primary/40"
                 >
                   {label}
                 </a>
@@ -163,9 +164,13 @@ const Road = () => (
       </Section>
 
       {/* Moved from /northeast in P3.1. */}
-      <div id="pit-stops">
+      <Section
+        id="pit-stops"
+        title="Chai & Maggi pit stops"
+        description="The best part of a Northeast ride is the roadside stalls. Pin your favourites and check how busy they are right now."
+      >
         <PitStopLayer />
-      </div>
+      </Section>
 
       <Section id="tools" title="Before you ride" tone="muted">
         <div className="grid gap-3 sm:grid-cols-2">

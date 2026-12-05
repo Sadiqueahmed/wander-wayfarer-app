@@ -109,25 +109,14 @@ const PitStopLayer = () => {
   };
 
   return (
-    <section className="py-16">
-      <div className="container mx-auto px-4">
-        <div className="text-center mb-10">
-          <div className="inline-flex items-center gap-2 mb-4">
-            <div className="w-10 h-10 rounded-full bg-brand/10 flex items-center justify-center">
-              <Coffee className="h-5 w-5 text-primary" />
-            </div>
-            <h2 className="text-3xl font-bold">Chai & Maggi Pit-Stop Map</h2>
-          </div>
-          <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-            The best part of a Northeast road trip is the roadside stalls. Pin your favorites and check real-time crowd status.
-          </p>
-        </div>
-
-        <div className="flex justify-center mb-6">
+    // The heading comes from the page's Section, so it lines up with the rest of /road (R1.31d).
+    <div>
+      <div>
+        <div className="mb-6">
           <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
             <DialogTrigger asChild>
               <Button className="gap-2">
-                <Plus className="h-4 w-4" /> Pin a Pit Stop
+                <Plus className="h-4 w-4" /> Pin a pit stop
               </Button>
             </DialogTrigger>
             <DialogContent className="max-w-md">
@@ -167,7 +156,7 @@ const PitStopLayer = () => {
             <p className="text-sm">Be the first to share your favorite roadside stall!</p>
           </div>
         ) : (
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4 max-w-5xl mx-auto">
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
             {stops.map((stop: any) => {
               const cat = CATEGORIES.find(c => c.key === stop.category);
               const crowd = CROWD_OPTIONS.find(c => c.key === stop.crowd_status);
@@ -224,12 +213,16 @@ const PitStopLayer = () => {
                             key={opt.key}
                             variant="ghost"
                             size="sm"
-                            className={`h-6 w-6 p-0 text-xs ${stop.crowd_status === opt.key ? "ring-1 ring-primary" : ""}`}
+                            className="h-11 w-11 p-0 text-xs desk:h-7 desk:w-7"
                             title={`Mark as ${opt.label}`}
                             aria-label={`Mark as ${opt.label}`}
                             onClick={() => voteCrowd.mutate({ pitStopId: stop.id, status: opt.key })}
                           >
-                            <span className={`h-2.5 w-2.5 rounded-full ${opt.dot}`} aria-hidden="true" />
+                            {/* 44px tap target; the ring marks the current status on the dot itself (R1.31d). */}
+                            <span
+                              className={`h-3 w-3 rounded-full ${opt.dot} ${stop.crowd_status === opt.key ? "ring-2 ring-primary ring-offset-2 ring-offset-card" : ""}`}
+                              aria-hidden="true"
+                            />
                           </Button>
                         ))}
                       </div>
@@ -241,7 +234,7 @@ const PitStopLayer = () => {
           </div>
         )}
       </div>
-    </section>
+    </div>
   );
 };
 

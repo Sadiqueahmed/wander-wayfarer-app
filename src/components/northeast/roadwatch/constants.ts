@@ -97,7 +97,7 @@ export const MAJOR_HIGHWAYS: TypicalHighway[] = [
     from: "Guwahati",
     to: "Imphal",
     typical: "A long day. Mostly good road, with slow stretches through towns.",
-    recommendation: "Drive — 12-14 hrs. Rental car recommended with buffer day.",
+    recommendation: "12–14 hrs in the saddle. Keep a buffer day.",
   },
   {
     id: "nh-13",
@@ -105,7 +105,7 @@ export const MAJOR_HIGHWAYS: TypicalHighway[] = [
     from: "Tezpur",
     to: "Tawang",
     typical: "Landslide-prone in the monsoon. Sela Pass can close for snow in winter.",
-    recommendation: "Drive only Oct–May. Fly to Tezpur/Guwahati, then drive 2 days.",
+    recommendation: "Best Oct–May. Plan 2 days from Tezpur.",
   },
   {
     id: "nh-6",
@@ -113,7 +113,7 @@ export const MAJOR_HIGHWAYS: TypicalHighway[] = [
     from: "Guwahati",
     to: "Shillong",
     typical: "Four-lane most of the way. Usually an easy drive.",
-    recommendation: "Drive — 2.5 hrs easy drive. Rental car ideal. Shared taxis available.",
+    recommendation: "About 2.5 hrs. An easy ride.",
   },
   {
     id: "nh-44",
@@ -121,7 +121,7 @@ export const MAJOR_HIGHWAYS: TypicalHighway[] = [
     from: "Shillong",
     to: "Silchar",
     typical: "Narrow, single-lane stretches. Slow in rain.",
-    recommendation: "Consider flying Guwahati–Silchar. Drive adds 10+ hrs with delays.",
+    recommendation: "Slow going: allow 10+ hrs with delays.",
   },
   {
     id: "nh-29",
@@ -129,7 +129,7 @@ export const MAJOR_HIGHWAYS: TypicalHighway[] = [
     from: "Dimapur",
     to: "Kohima",
     typical: "Usually good, but slow and slippery in heavy rain.",
-    recommendation: "Drive — 3 hrs from Dimapur. Train to Dimapur, then drive up.",
+    recommendation: "About 3 hrs from Dimapur.",
   },
   {
     id: "nh-10",
@@ -137,7 +137,7 @@ export const MAJOR_HIGHWAYS: TypicalHighway[] = [
     from: "Siliguri",
     to: "Gangtok",
     typical: "Follows the Teesta river. Landslides are common in the monsoon.",
-    recommendation: "Drive — 4.5 hrs. Shared jeeps frequent. Helicopter service available.",
+    recommendation: "About 4.5 hrs.",
   },
 ];
 

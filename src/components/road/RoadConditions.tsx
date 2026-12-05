@@ -11,13 +11,12 @@ import { Link, useLocation } from "react-router-dom";
 import {
   AlertOctagon,
   AlertTriangle,
-  Car,
+  Bike,
   CheckCircle2,
   Clock,
   ExternalLink,
   Landmark,
   Navigation,
-  Plane,
   Radio,
   ThumbsUp,
 } from "lucide-react";
@@ -177,6 +176,7 @@ const RiderReports = ({ compact }: { compact?: boolean }) => {
         <p className="text-sm text-muted-foreground">Couldn't load rider reports. Check your connection and refresh.</p>
       ) : live.length === 0 ? (
         <EmptyState
+          compact
           icon={Radio}
           title="No live reports right now"
           description="No rider has reported a problem recently. That doesn't mean every road is clear, so check the notices and typical conditions below."
@@ -275,11 +275,7 @@ const TypicalConditions = ({ compact }: { compact?: boolean }) => {
               </p>
               <p className="mt-1 text-sm text-muted-foreground">{hw.typical}</p>
               <p className="mt-1.5 flex items-start gap-1.5 text-xs font-medium text-primary">
-                {hw.recommendation.toLowerCase().includes("fly") ? (
-                  <Plane className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
-                ) : (
-                  <Car className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
-                )}
+                <Bike className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
                 {hw.recommendation}
               </p>
               {now && (
@@ -306,7 +302,7 @@ const TypicalConditions = ({ compact }: { compact?: boolean }) => {
         )}
       </div>
 
-      <div className="mt-6 rounded-2xl border border-border bg-card p-4">
+      <div className="mt-6">
         <SeasonalOutlookTab />
       </div>
     </div>
