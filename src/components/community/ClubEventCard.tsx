@@ -54,7 +54,7 @@ const ClubEventCard = ({ event, userId, onSignIn, canManage, busy, onRsvp, onEdi
           className="flex h-16 w-14 shrink-0 flex-col items-center justify-center rounded-xl bg-primary/10 text-primary"
           aria-hidden="true"
         >
-          <span className="text-[11px] font-semibold uppercase tracking-wider">
+          <span className="text-xs font-semibold uppercase tracking-wider">
             {start.toLocaleDateString("en-IN", { month: "short" })}
           </span>
           <span className="font-display text-2xl leading-none">{start.getDate()}</span>
@@ -62,7 +62,7 @@ const ClubEventCard = ({ event, userId, onSignIn, canManage, busy, onRsvp, onEdi
 
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
-          <p className="mb-1 inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
+          <p className="mb-1 inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.14em] text-primary">
             {(event.event_type === "ride" || event.event_type === "convoy") && <Bike className="h-3 w-3" aria-hidden="true" />}
             {eventTypeLabel(event.event_type)}
             {over && <span className="text-muted-foreground"> · Over</span>}

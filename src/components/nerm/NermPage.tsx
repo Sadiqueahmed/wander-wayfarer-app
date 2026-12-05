@@ -101,7 +101,7 @@ export default function NermPage({ festival: e }: { festival: NortheastEvent }) 
           <NermBackdrop photo={photo} side="left" />
           <div className="grid max-w-2xl gap-2 p-6 sm:p-8">
             {leadIsIllustration && <AiChip corner />}
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-amber-400">{edLabel} · since 2009</p>
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-amber-400">{edLabel} · since 2009</p>
             <h1 id="nerm-title" className="font-display text-6xl leading-[0.9] sm:text-8xl">
               NERM <span className="text-amber-400">{e.edition_year}</span>
             </h1>
@@ -172,7 +172,7 @@ export default function NermPage({ festival: e }: { festival: NortheastEvent }) 
         <FestivalConvoys festival={e} ended={ended} column />
 
         <section aria-labelledby="nerm-prep" className="min-w-0">
-          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">Plan your ride</p>
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">Plan your ride</p>
           <h2 id="nerm-prep" className="mt-1 text-3xl text-foreground">
             Before you ride
           </h2>
@@ -214,7 +214,7 @@ export default function NermPage({ festival: e }: { festival: NortheastEvent }) 
       <NermYears current={e.edition_year} />
 
       <section aria-labelledby="nerm-moments" className="mx-auto w-full max-w-6xl px-4 pb-4 sm:px-6">
-        <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">From the ride</p>
+        <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">From the ride</p>
         <h2 id="nerm-moments" className="mt-1 text-3xl text-foreground">
           NERM moments
         </h2>
@@ -230,7 +230,7 @@ export default function NermPage({ festival: e }: { festival: NortheastEvent }) 
       <FestivalRideStories festivalName={e.name} />
 
       <section aria-labelledby="nerm-org" className="mx-auto w-full max-w-6xl px-4 pb-16 pt-8 sm:px-6">
-        <p id="nerm-org" className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">
+        <p id="nerm-org" className="text-xs font-bold uppercase tracking-[0.16em] text-primary">
           From the organisers
         </p>
         <ul className="mt-2 grid gap-1 text-sm text-foreground">
@@ -309,7 +309,7 @@ function NermYears({ current }: { current: number }) {
   const known = NERM_EDITIONS.filter((x) => x.riders !== null || x.year === current);
   return (
     <section aria-labelledby="nerm-years" className="mx-auto w-full max-w-6xl px-4 pb-12 sm:px-6">
-      <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">Since 2009</p>
+      <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">Since 2009</p>
       <h2 id="nerm-years" className="mt-1 text-3xl text-foreground">
         {NERM_EDITIONS.length} editions of NERM
       </h2>
@@ -323,7 +323,7 @@ function NermYears({ current }: { current: number }) {
             const pct = x.riders ? Math.max(4, Math.round((x.riders / NERM_PEAK) * 100)) : 100;
             return (
               <li key={x.year} className="relative flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
-                <span className={cn("text-[11px] font-bold tabular-nums", now ? "text-primary" : "text-foreground")}>
+                <span className={cn("text-xs font-bold tabular-nums", now ? "text-primary" : "text-foreground")}>
                   {now ? "You?" : `${x.riders!.toLocaleString("en-IN")}${x.plus ? "+" : ""}`}
                 </span>
                 <span
@@ -336,8 +336,8 @@ function NermYears({ current }: { current: number }) {
                       : "bg-gradient-to-b from-amber-400 to-brand",
                   )}
                 />
-                <span className="text-[11px] tabular-nums text-muted-foreground">{x.year}</span>
-                <span className="w-full truncate text-center text-[10px] text-muted-foreground" title={x.venue}>
+                <span className="text-xs tabular-nums text-muted-foreground">{x.year}</span>
+                <span className="w-full truncate text-center text-xs text-muted-foreground" title={x.venue}>
                   {x.venue.split(",")[0]}
                 </span>
                 <span className="sr-only">

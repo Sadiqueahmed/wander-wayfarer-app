@@ -28,7 +28,7 @@ export const GoingFaces = ({
           {faces.map((r) => (
             <Avatar key={r.user_id} className="h-7 w-7 border-2 border-card">
               {r.profile?.avatar_url && <AvatarImage src={r.profile.avatar_url} alt="" />}
-              <AvatarFallback className="bg-primary/10 text-[11px] font-semibold text-primary">
+              <AvatarFallback className="bg-primary/10 text-xs font-semibold text-primary">
                 {(r.profile?.full_name?.trim() || "R").charAt(0).toUpperCase()}
               </AvatarFallback>
             </Avatar>

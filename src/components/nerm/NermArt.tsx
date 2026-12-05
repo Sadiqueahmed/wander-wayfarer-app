@@ -86,7 +86,7 @@ export function NermCountdown({ startDate, now, className }: { startDate: string
       {parts.map((p, i) => (
         <div key={p.l} className={cn("grid gap-0.5 px-4 sm:px-6", i === 0 ? "pl-0 sm:pl-0" : "border-l border-white/15")} aria-hidden="true">
           <span className="font-sans text-4xl font-light leading-none tracking-tighter tabular-nums sm:text-6xl">{p.v}</span>
-          <span className="text-[11px] uppercase tracking-[0.16em] text-white/60">{p.l}</span>
+          <span className="text-xs uppercase tracking-[0.16em] text-white/60">{p.l}</span>
         </div>
       ))}
     </div>

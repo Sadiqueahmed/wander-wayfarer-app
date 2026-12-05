@@ -122,7 +122,7 @@ const Festivals = () => {
           ))}
 
           <aside aria-labelledby="dates-key-title" className="rounded-2xl border border-border bg-muted/50 p-5">
-            <h2 id="dates-key-title" className="mb-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+            <h2 id="dates-key-title" className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
               How sure are the dates?
             </h2>
             <ul className="grid gap-3 text-sm sm:grid-cols-3">

@@ -13,7 +13,7 @@ const CommunityTeaser = () => {
     <Section id="community-teaser" tone="inverse">
       <div className={hasPosts ? "grid gap-10 lg:grid-cols-2 lg:items-center" : "max-w-2xl"}>
         <div>
-          <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-brand">Community</p>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-brand">Community</p>
           <h2 id="community-teaser-title" className="font-display text-2xl leading-tight sm:text-4xl">
             Ride with people who know these roads.
           </h2>

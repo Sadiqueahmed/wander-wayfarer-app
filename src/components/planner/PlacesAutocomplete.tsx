@@ -295,13 +295,13 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
                     <div className="flex items-center gap-2">
                       <span className="font-medium text-sm truncate">{prediction.name}</span>
                       {isGaz && prediction.meta.altitude && (
-                        <span className="flex-shrink-0 text-[11px] font-mono tabular-nums font-semibold text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded">
+                        <span className="flex-shrink-0 text-xs font-mono tabular-nums font-semibold text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded">
                           {prediction.meta.altitude.toLocaleString()} ft
                         </span>
                       )}
                       {permitStyle && (
                         <span className={cn(
-                          'flex-shrink-0 text-[11px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded',
+                          'flex-shrink-0 text-xs font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded',
                           permitStyle
                         )}>
                           {isGaz && prediction.meta.permitRequired}
@@ -312,7 +312,7 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
                       {prediction.address}
                     </div>
                     {isGaz && prediction.meta.note && (
-                      <div className="text-[11px] text-muted-foreground truncate mt-0.5 italic">
+                      <div className="text-xs text-muted-foreground truncate mt-0.5 italic">
                         {prediction.meta.note}
                       </div>
                     )}

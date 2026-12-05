@@ -67,7 +67,7 @@ const TripCard = ({
           aspect="wide"
           topLeft={
             status ? (
-              <span className={cn("rounded-full px-2.5 py-1 text-[11px] font-semibold", STATUS[status].className)}>
+              <span className={cn("rounded-full px-2.5 py-1 text-xs font-semibold", STATUS[status].className)}>
                 {STATUS[status].label}
               </span>
             ) : undefined
@@ -86,7 +86,7 @@ const TripCard = ({
             )}
           </h3>
           {status && image === undefined && (
-            <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold", STATUS[status].className)}>
+            <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold", STATUS[status].className)}>
               {STATUS[status].label}
             </span>
           )}

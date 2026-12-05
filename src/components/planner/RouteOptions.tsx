@@ -51,7 +51,7 @@ const RouteOptions = ({ options, selectedIndex, onSelect, durationFactor, startD
           {options.length} ways to get there
         </h3>
         {loadingElev && (
-          <span className="flex items-center gap-1 text-[11px]" style={{ color: MUTED }}>
+          <span className="flex items-center gap-1 text-xs" style={{ color: MUTED }}>
             <Loader2 className="h-3 w-3 animate-spin" /> Comparing terrain…
           </span>
         )}
@@ -83,7 +83,7 @@ const RouteOptions = ({ options, selectedIndex, onSelect, durationFactor, startD
                       style={{ background: active ? ACTIVE_ROUTE_COLOR : ALT_ROUTE_COLOR }}
                       aria-hidden="true"
                     />
-                    <span className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: MUTED }}>
+                    <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: MUTED }}>
                       Route {String.fromCharCode(65 + i)}
                       {i === 0 && " · recommended"}
                     </span>
@@ -94,13 +94,13 @@ const RouteOptions = ({ options, selectedIndex, onSelect, durationFactor, startD
                 </div>
                 {active ? (
                   <span
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold shrink-0"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold shrink-0"
                     style={{ background: ACTIVE_ROUTE_COLOR, color: "#FFFFFF" }}
                   >
                     <Check className="h-3 w-3" /> Active
                   </span>
                 ) : (
-                  <span className="text-[11px] shrink-0 underline-offset-2" style={{ color: MUTED }}>
+                  <span className="text-xs shrink-0 underline-offset-2" style={{ color: MUTED }}>
                     Use this
                   </span>
                 )}
@@ -108,15 +108,15 @@ const RouteOptions = ({ options, selectedIndex, onSelect, durationFactor, startD
 
               <dl className="grid grid-cols-3 gap-2 font-mono tabular-nums text-xs">
                 <div>
-                  <dt className="text-[11px] font-sans uppercase tracking-wider" style={{ color: MUTED }}>Distance</dt>
+                  <dt className="text-xs font-sans uppercase tracking-wider" style={{ color: MUTED }}>Distance</dt>
                   <dd style={{ color: INK }}>{Math.round(m.distanceKm).toLocaleString("en-IN")} km</dd>
                 </div>
                 <div>
-                  <dt className="text-[11px] font-sans uppercase tracking-wider" style={{ color: MUTED }}>Drive</dt>
+                  <dt className="text-xs font-sans uppercase tracking-wider" style={{ color: MUTED }}>Drive</dt>
                   <dd style={{ color: INK }}>{fmtDur(m.durationMin)}</dd>
                 </div>
                 <div>
-                  <dt className="text-[11px] font-sans uppercase tracking-wider" style={{ color: MUTED }}>Highest</dt>
+                  <dt className="text-xs font-sans uppercase tracking-wider" style={{ color: MUTED }}>Highest</dt>
                   <dd style={{ color: INK }}>{m.peakM != null ? `${Math.round(m.peakM).toLocaleString("en-IN")} m` : "…"}</dd>
                 </div>
               </dl>
@@ -139,7 +139,7 @@ const RouteOptions = ({ options, selectedIndex, onSelect, durationFactor, startD
               )}
 
               {m.roads && v.distinctVia.length > 0 && v.distinctVia[0] !== m.roads && (
-                <p className="flex items-center gap-1 text-[11px] truncate" style={{ color: MUTED }}>
+                <p className="flex items-center gap-1 text-xs truncate" style={{ color: MUTED }}>
                   <RouteIcon className="h-3 w-3 shrink-0" /> {m.roads}
                 </p>
               )}
@@ -147,7 +147,7 @@ const RouteOptions = ({ options, selectedIndex, onSelect, durationFactor, startD
           );
         })}
       </div>
-      <p className="text-[11px]" style={{ color: MUTED }}>
+      <p className="text-xs" style={{ color: MUTED }}>
         Pick a route before adding stops. Alternatives are only available between a start and an end.
       </p>
     </section>

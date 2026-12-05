@@ -346,7 +346,7 @@ const UserProfile = () => {
                       <Link key={f.user_id} to={`/user/${f.user_id}`}>
                         <Avatar className="h-7 w-7 border-2 border-background">
                           <AvatarImage src={f.avatar_url || undefined} />
-                          <AvatarFallback className="text-[11px] bg-muted">{(f.full_name || "U")[0]}</AvatarFallback>
+                          <AvatarFallback className="text-xs bg-muted">{(f.full_name || "U")[0]}</AvatarFallback>
                         </Avatar>
                       </Link>
                     ))}

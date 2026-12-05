@@ -79,7 +79,7 @@ const StoriesRing = () => {
                 <Plus className="h-3 w-3" aria-hidden="true" />
               </button>
             </div>
-            <span className="text-[11px] text-muted-foreground truncate w-full text-center">You</span>
+            <span className="text-xs text-muted-foreground truncate w-full text-center">You</span>
           </div>
         )}
         {authors.map(([userId, list]) => {
@@ -93,7 +93,7 @@ const StoriesRing = () => {
                   <AvatarFallback>{name.substring(0, 2).toUpperCase()}</AvatarFallback>
                 </Avatar>
               </MomentRing>
-              <span className="text-[11px] truncate w-full text-center">{name.split(" ")[0]}</span>
+              <span className="text-xs truncate w-full text-center">{name.split(" ")[0]}</span>
             </div>
           );
         })}
@@ -107,7 +107,7 @@ const StoriesRing = () => {
               <Plus className="h-5 w-5" aria-hidden="true" />
               <span className="sr-only">Add moment</span>
             </button>
-            <span className="whitespace-nowrap text-center text-[11px] font-medium text-primary" aria-hidden="true">
+            <span className="whitespace-nowrap text-center text-xs font-medium text-primary" aria-hidden="true">
               Add moment
             </span>
           </div>

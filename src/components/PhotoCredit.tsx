@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
  * `light` is for placement over a dark photo/banner.
  */
 const PhotoCredit = ({ photo, className, light = false }: { photo: PhotoCreditInfo; className?: string; light?: boolean }) => {
-  const tone = cn("text-[11px] leading-tight truncate", light ? "text-white/80" : "text-muted-foreground", className);
+  const tone = cn("text-xs leading-tight truncate", light ? "text-white/80" : "text-muted-foreground", className);
   if (isIllustration(photo)) return <p className={tone}>{creditText(photo)}</p>;
   return (
     <p className={tone}>

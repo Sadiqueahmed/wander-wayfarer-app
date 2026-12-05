@@ -55,7 +55,7 @@ export const FestivalRow = ({ festival: e, className }: FestivalRowProps) => {
           )}
           aria-hidden="true"
         >
-          <span className="text-[11px] font-semibold uppercase tracking-wider">{month}</span>
+          <span className="text-xs font-semibold uppercase tracking-wider">{month}</span>
           <span className="font-display text-2xl leading-none">{start.getUTCDate()}</span>
         </div>
       )}

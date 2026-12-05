@@ -18,7 +18,7 @@ interface Props {
 }
 
 const Featured = () => (
-  <span className="inline-flex items-center gap-1 rounded-full bg-paper/95 px-2.5 py-1 text-[11px] font-semibold text-espresso">
+  <span className="inline-flex items-center gap-1 rounded-full bg-paper/95 px-2.5 py-1 text-xs font-semibold text-espresso">
     <Star className="h-3 w-3" aria-hidden="true" /> Featured
   </span>
 );
@@ -74,7 +74,7 @@ const StoryCard = ({ story: s, lead = false }: Props) => {
       )}
 
       <div className={cn("flex flex-1 flex-col gap-2 p-4", lead && "sm:p-6 lg:justify-center lg:p-8")}>
-        {eyebrow && <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-primary">{eyebrow}</p>}
+        {eyebrow && <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">{eyebrow}</p>}
         <h3 className={cn("font-display leading-snug text-foreground text-balance [overflow-wrap:anywhere]", lead ? "text-2xl sm:text-4xl" : "text-xl")}>
           <Link to={`/stories/${s.slug}`} className="after:absolute after:inset-0 focus-visible:outline-none">
             {s.title}

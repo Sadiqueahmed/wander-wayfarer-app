@@ -36,7 +36,7 @@ const LegalPage = ({ path, title, seoTitle, description, intro, sections }: Lega
 
       <div className="mx-auto w-full max-w-3xl px-4 pb-20 sm:px-6">
         <nav aria-label="On this page" className="mb-10 rounded-2xl border border-border bg-muted/50 p-5">
-          <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">On this page</p>
+          <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">On this page</p>
           <ol className="grid gap-1.5 text-sm sm:grid-cols-2">
             {sections.map((s, i) => (
               <li key={s.id}>

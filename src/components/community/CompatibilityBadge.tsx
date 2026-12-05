@@ -58,7 +58,7 @@ const CompatibilityBadge = ({ authorId }: CompatibilityBadgeProps) => {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Badge variant="outline" className={`text-[11px] gap-0.5 cursor-help ${color}`}>
+        <Badge variant="outline" className={`text-xs gap-0.5 cursor-help ${color}`}>
           <Sparkles className="h-2.5 w-2.5" />
           {score}% Match
         </Badge>
