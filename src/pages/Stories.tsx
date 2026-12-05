@@ -62,6 +62,7 @@ const Stories = () => {
             value={category}
             onChange={setCategory}
             search={{ value: search, onChange: setSearch, placeholder: "Search stories" }}
+            trailingBesideSearch
             trailing={
               <select
                 aria-label="Filter by state"

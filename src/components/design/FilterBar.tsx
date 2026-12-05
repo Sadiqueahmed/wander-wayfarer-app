@@ -19,6 +19,8 @@ interface BaseProps {
   trailing?: ReactNode;
   /** Left of the chips, e.g. a "Filters" button (P5.8). */
   leading?: ReactNode;
+  /** On phones, put `trailing` beside the search box instead of on its own line below the chips (desktop unchanged). */
+  trailingBesideSearch?: boolean;
   /** Hide options with a count of 0 (kept when selected), so no chip leads to an empty list. */
   hideEmpty?: boolean;
   className?: string;
@@ -40,7 +42,7 @@ export type FilterBarProps = SingleProps | MultiProps;
 
 /** A search box plus a row of filter chips that scrolls sideways on phones instead of wrapping. */
 const FilterBar = (props: FilterBarProps) => {
-  const { label, search, trailing, leading, hideEmpty, className } = props;
+  const { label, search, trailing, leading, hideEmpty, trailingBesideSearch, className } = props;
   const isActive = (v: string) => (props.multiple ? props.value.includes(v) : props.value === v);
   const toggle = (v: string) => {
     if (props.multiple) {
@@ -51,11 +53,17 @@ const FilterBar = (props: FilterBarProps) => {
   };
 
   const options = hideEmpty ? nonEmptyOptions(props.options, isActive) : props.options;
+  const pairTrailing = !!(trailingBesideSearch && search && trailing);
+  const trailingNode = trailing && (
+    <div className={cn("flex shrink-0 items-center gap-2", pairTrailing && "sm:order-last")}>{trailing}</div>
+  );
 
   return (
     <div className={cn("flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3", className)}>
+      {/* sm:contents drops this phone row on desktop, so its children rejoin the outer row. */}
+      <div className={pairTrailing ? "flex gap-2 sm:contents" : "contents"}>
       {search && (
-        <div className="relative sm:w-64 sm:shrink-0">
+        <div className={cn("relative sm:w-64 sm:shrink-0", pairTrailing && "min-w-0 flex-1 sm:flex-none")}>
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <input
             type="search"
@@ -77,7 +85,10 @@ const FilterBar = (props: FilterBarProps) => {
           )}
         </div>
       )}
-      <div role="group" aria-label={label} className="scroll-x no-scrollbar -mx-4 flex min-w-0 flex-1 gap-2 px-4 sm:mx-0 sm:px-0">
+      {pairTrailing && trailingNode}
+      </div>
+      {/* Phones: the row scrolls sideways and fades at the right edge (R1.31 rule 1). */}
+      <div role="group" aria-label={label} className="scroll-x no-scrollbar -mx-4 flex min-w-0 flex-1 gap-2 px-4 pr-8 [mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)] sm:mx-0 sm:px-0 sm:[mask-image:none]">
         {leading}
         {options.map(({ value, label: text, icon: Icon, count }) => {
           const active = isActive(value);
@@ -105,7 +116,7 @@ const FilterBar = (props: FilterBarProps) => {
           );
         })}
       </div>
-      {trailing && <div className="flex shrink-0 items-center gap-2">{trailing}</div>}
+      {!pairTrailing && trailingNode}
     </div>
   );
 };
