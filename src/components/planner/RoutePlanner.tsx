@@ -38,11 +38,20 @@ interface RoutePlannerProps {
   selectedRouteIndex?: number;
 }
 
-const LOCATION_COLORS = {
-  start: 'bg-travel-success',
-  end: 'bg-destructive',
-  waypoint: 'bg-travel-info'
-} as const;
+/**
+ * Route markers, as map apps draw them: a ring where you start, a pin where
+ * you're going, numbered dots for stops. Same shapes as the planner map.
+ */
+const RouteMarker = ({ type, stopNumber }: { type: 'start' | 'end' | 'waypoint'; stopNumber?: number }) =>
+  type === 'start' ? (
+    <span className="h-5 w-5 shrink-0 rounded-full border-[3px] border-travel-success bg-card" aria-hidden="true" />
+  ) : type === 'end' ? (
+    <MapPin className="h-6 w-6 shrink-0 fill-primary text-primary [&>circle]:fill-card" aria-hidden="true" />
+  ) : (
+    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-travel-info text-[11px] font-bold text-white" aria-hidden="true">
+      {stopNumber}
+    </span>
+  );
 
 // Route planner - uses Mapbox APIs for geocoding and driving directions
 const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypoints, selectedRouteIndex }) => {
@@ -430,11 +439,12 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
                             </div>
                           )}
                           
-                           <div className={`w-6 h-6 shrink-0 rounded-full flex items-center justify-center text-xs font-bold text-primary-foreground ${LOCATION_COLORS[waypoint.type]}`}>
-                            {waypoint.type === 'start' ? 'S' : 
-                             waypoint.type === 'end' ? 'E' : 
-                             String.fromCharCode(65 + waypoints.filter((wp, i) => i < index && wp.type === 'waypoint').length)}
-                          </div>
+                           <span className="flex w-6 shrink-0 justify-center">
+                            <RouteMarker
+                              type={waypoint.type}
+                              stopNumber={waypoints.filter((wp, i) => i < index && wp.type === 'waypoint').length + 1}
+                            />
+                          </span>
                           
                            <div className="flex-1 min-w-0 relative">
                              {hasValidCoordinates(waypoint) && waypoint.name.trim() && editingWaypointId !== waypoint.id && resolvingWaypointId !== waypoint.id ? (
@@ -460,6 +470,7 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
                              <PlacesAutocomplete
                                value={waypoint.name}
                                  onChange={(newName) => handleWaypointInputChange(waypoint.id, newName)}
+                               leadingIcon={false}
                                onPlaceSelect={(place) => {
                                  // Validate coordinates before updating waypoint
                                  if (!isValidCoordinate(place.lat, place.lng)) {
@@ -520,9 +531,7 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
                                   <div className="w-2 h-2 bg-travel-success rounded-full"></div>
                                ) : waypoint.name.trim() ? (
                                   <div className="w-2 h-2 bg-travel-warning rounded-full animate-pulse"></div>
-                               ) : (
-                                  <div className="w-2 h-2 bg-muted-foreground/30 rounded-full"></div>
-                               )}
+                               ) : null}
                              </div>
                              
                              </>

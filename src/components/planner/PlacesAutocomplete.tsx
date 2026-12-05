@@ -33,6 +33,8 @@ interface PlacesAutocompleteProps {
   onBlurDone?: () => void;
   /** Phones open a full-screen search. Turn off inside dialogs (focus is trapped there). Default true. */
   phoneFullscreen?: boolean;
+  /** Show the magnifier in the box (default). The route boxes have their own marker. Spinner/config icons still show. */
+  leadingIcon?: boolean;
   /** Phones: a "Your location" row at the top of the full-screen search (e.g. the trip's start). */
   onUseMyLocation?: () => void;
   /** Shows a spinner on the "Your location" row while finding the rider. */
@@ -83,6 +85,7 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
   phoneFullscreen = true,
   onUseMyLocation,
   locating = false,
+  leadingIcon = true,
 }) => {
   const [predictions, setPredictions] = useState<SearchHit[]>([]);
   /** Mapbox couldn't be reached; say so rather than showing an empty list. */
@@ -539,7 +542,7 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
   return (
     <div className="relative">
       <div className="relative">
-        {leadIcon('absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2')}
+        {(leadingIcon || isLoading || isMissingConfig) && leadIcon('absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2')}
         <Input
           ref={inputRef}
           id={inputId}
@@ -547,7 +550,7 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
           onFocus={handleFocus}
           onBlur={handleBlur}
           autoFocus={autoFocus}
-          className={cn('pl-10', isPhone && 'text-base', isLoading && 'pr-8 animate-pulse', locating && 'pr-9', className)}
+          className={cn(leadingIcon || isLoading || isMissingConfig ? 'pl-10' : 'pl-3', isPhone && 'text-base', isLoading && 'pr-8 animate-pulse', locating && 'pr-9', className)}
           aria-expanded={isPhone ? phoneOpen : listOpen}
         />
         {/* The phone search closes when "Your location" is tapped, so show progress in the field itself. */}

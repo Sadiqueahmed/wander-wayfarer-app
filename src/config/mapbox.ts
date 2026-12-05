@@ -56,7 +56,7 @@ export const SEARCH_COUNTRY = 'in';
 /** Brand colours used on the map. */
 export const MAP_COLORS = {
   start: EARTH.forest,
-  end: EARTH.danger,
+  end: EARTH.clay, // destination in the brand rust, not the SOS red
   waypoint: EARTH.river,
   route: EARTH.amber, // the active route
   routeCasing: '#7C2D12', // dark clay outline under the amber route
