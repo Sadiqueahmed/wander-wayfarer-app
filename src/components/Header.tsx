@@ -122,8 +122,8 @@ const WebHeader = () => {
     <header
       className={cn(
         'fixed inset-x-0 top-0 z-50 transition-[background-color,box-shadow,backdrop-filter,border-color] duration-500 ease-out border-b',
-        // Phones: solid when scrolled, so text under it doesn't bleed behind the logo and SOS.
-        scrolled ? 'glass shadow-glass border-border/40 max-md:bg-background' : 'bg-transparent border-transparent'
+        // Solid when scrolled on every screen size, so page content doesn't show through the logo, links and SOS.
+        scrolled ? 'bg-background/95 shadow-glass border-border/40' : 'bg-transparent border-transparent'
       )}
     >
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">

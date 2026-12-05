@@ -17,7 +17,6 @@ import { locateErrorMessage, locateOrWhy } from '@/lib/planner/locate';
 import MapPickerModal from './MapPickerModal';
 import PlacesAutocomplete from './PlacesAutocomplete';
 import { ForYouPicks } from '@/components/home/ForYouRow';
-import EmptyState from '@/components/design/EmptyState';
 import { isValidCoordinate, isMapboxConfigured } from '@/config/mapbox';
 import { resolvePlace } from '@/lib/mapbox/geocoding';
 import { getRouteOptions } from '@/lib/mapbox/directions';
@@ -582,37 +581,30 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
         </Droppable>
       </DragDropContext>
 
-      {/* Empty State Helper */}
+      {/* Empty state: the route boxes already say what to do, so only the picks show (no extra hint block). */}
       {waypoints.filter(wp => wp.lat !== 0 && wp.lng !== 0).length === 0 && (
-        // One box level (R1.31b): a centred hint with no box, then the picks at full width.
-        <div>
-          {/* Centred welcome, but no box around it: the picks below keep the full width. */}
-          <EmptyState
-            icon={MapPin}
-            title="No destinations added yet"
-            description="Type where you start and where you're going, or pick one below."
-            className="border-0 bg-transparent px-4 py-6 sm:py-8"
-          />
-          {/* Same as choosing the place in the destination box. */}
-          <ForYouPicks
-            onPick={({ name, lat, lng }) =>
-              setWaypoints(prev => prev.map(wp =>
-                wp.type === 'end' ? { ...wp, name, address: name, lat, lng, placeId: undefined } : wp
-              ))
-            }
-          />
-        </div>
+        // Same as choosing the place in the destination box.
+        <ForYouPicks
+          onPick={({ name, lat, lng }) =>
+            setWaypoints(prev => prev.map(wp =>
+              wp.type === 'end' ? { ...wp, name, address: name, lat, lng, placeId: undefined } : wp
+            ))
+          }
+        />
       )}
 
-      {/* Add Waypoint Button */}
-      <Button
-        onClick={addWaypoint}
-        variant="outline"
-        className="w-full h-16 border-dashed"
-      >
-        <Plus className="h-5 w-5 mr-2" />
-        Add Stop ({waypoints.filter(wp => wp.type === 'waypoint').length}/10)
-      </Button>
+      {/* Add a stop only once there's a route (start and end set), or stops already exist. */}
+      {(waypoints.some(wp => wp.type === 'waypoint') ||
+        (['start', 'end'] as const).every(t => waypoints.some(wp => wp.type === t && wp.lat !== 0 && wp.lng !== 0))) && (
+        <Button
+          onClick={addWaypoint}
+          variant="outline"
+          className="w-full h-16 border-dashed"
+        >
+          <Plus className="h-5 w-5 mr-2" />
+          Add Stop ({waypoints.filter(wp => wp.type === 'waypoint').length}/10)
+        </Button>
+      )}
 
       {/* Map Picker Modal */}
       {showMapPicker && (

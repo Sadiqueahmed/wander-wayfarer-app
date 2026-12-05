@@ -79,8 +79,10 @@ const PlaceCard = ({
           </p>
         )}
         {description && !row && <p className="line-clamp-2 text-sm leading-relaxed text-muted-foreground">{description}</p>}
-        {/* Rows show tags as one plain line (e.g. a suggestion's reason), not wrapping pills. */}
-        {row && tags && tags.length > 0 && <p className="truncate text-xs text-muted-foreground">{tags.join(" · ")}</p>}
+        {/* Rows show the first tag (e.g. a suggestion's reason) as one green pill on one line, not wrapping pills. */}
+        {row && tags && tags.length > 0 && (
+          <span className="max-w-full self-start truncate rounded-full bg-forest/10 px-2 py-0.5 text-xs font-medium text-forest">{tags[0]}</span>
+        )}
         {(trust || season || (!row && tags && tags.length > 0)) && (
           <div className="flex flex-wrap items-center gap-1.5">
             {trust && <TrustBadge status={trust} />}
