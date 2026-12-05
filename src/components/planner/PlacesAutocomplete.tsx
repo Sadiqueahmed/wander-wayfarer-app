@@ -434,7 +434,8 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
     value,
     onChange: handleInputChange,
     onKeyDown: handleKeyDown,
-    placeholder: isMissingConfig ? 'Mapbox token needed in .env' : placeholder,
+    placeholder: isMissingConfig ? 'Mapbox token needed in .env' : locating ? 'Finding you…' : placeholder,
+    'aria-busy': locating || undefined,
     role: 'combobox' as const,
     'aria-autocomplete': 'list' as const,
     'aria-controls': 'autocomplete-listbox',
@@ -546,9 +547,13 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
           onFocus={handleFocus}
           onBlur={handleBlur}
           autoFocus={autoFocus}
-          className={cn('pl-10', isPhone && 'text-base', isLoading && 'pr-8 animate-pulse', className)}
+          className={cn('pl-10', isPhone && 'text-base', isLoading && 'pr-8 animate-pulse', locating && 'pr-9', className)}
           aria-expanded={isPhone ? phoneOpen : listOpen}
         />
+        {/* The phone search closes when "Your location" is tapped, so show progress in the field itself. */}
+        {locating && (
+          <Loader2 className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-primary" aria-hidden="true" />
+        )}
       </div>
 
       {!phoneOpen && failedNote}
