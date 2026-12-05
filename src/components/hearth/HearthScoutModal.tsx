@@ -377,7 +377,7 @@ const HearthScoutModal = ({ isOpen, onClose }: HearthScoutModalProps) => {
                         onPlaceSelect={(pl) => setPlace({ lat: pl.lat, lng: pl.lng, address: pl.address })}
                         placeholder="Search a place, e.g. Nongriat, Meghalaya"
                       />
-                      <p className="mt-1 text-[11px]" style={{ color: place ? "hsl(var(--safe))" : "hsl(var(--muted-foreground))" }}>
+                      <p className="mt-1 text-xs" style={{ color: place ? "hsl(var(--safe))" : "hsl(var(--muted-foreground))" }}>
                         {place
                           ? `Pinned at ${place.lat.toFixed(4)}, ${place.lng.toFixed(4)}`
                           : category.id === "waterfall"

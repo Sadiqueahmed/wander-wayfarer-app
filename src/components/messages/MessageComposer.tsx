@@ -62,7 +62,7 @@ const MessageComposer = ({ onSend, placeholder }: Props) => {
           className="block max-h-[140px] min-h-11 w-full resize-none rounded-3xl border border-border bg-background px-4 py-2.5 text-base leading-6 text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring desk:text-sm"
         />
         {text.length >= COUNT_FROM && (
-          <p className="mt-1 px-4 text-right text-[11px] tabular-nums text-muted-foreground">
+          <p className="mt-1 px-4 text-right text-xs tabular-nums text-muted-foreground">
             {text.length}/{MAX}
           </p>
         )}

@@ -131,7 +131,7 @@ const ConversationList = ({ conversations, loading, error = false, onRetry, me, 
                         </span>
                         {unread && (
                           <span
-                            className="flex h-5 min-w-5 flex-shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold tabular-nums text-primary-foreground"
+                            className="flex h-5 min-w-5 flex-shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-semibold tabular-nums text-primary-foreground"
                             aria-label={`${c.unread_count} unread`}
                           >
                             {c.unread_count}

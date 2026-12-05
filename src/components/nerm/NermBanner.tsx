@@ -55,7 +55,7 @@ const NermBanner = ({ compact = false, className }: Props) => {
       <NermBackdrop photo={lead?.src} focus="object-[center_70%]" />
       <div className="grid max-w-2xl gap-1.5">
         {isIllustration(lead?.credit) && <AiChip corner={!compact} />}
-        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-amber-400">
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-amber-400">
           {edition ? `${ordinal(edition.edition)} ` : ""}North East Riders Meet
         </p>
         <h2 className={cn("font-display leading-tight", compact ? "text-2xl" : "text-3xl sm:text-4xl")}>

@@ -147,7 +147,7 @@ const PlanTrip = () => {
   const fuelCost = tp.routeData.distance ? tp.calculateFuelCost() : 0;
   const routeSummary = tp.routeData.distance
     ? `${tp.routeData.distance.toFixed(0)} km · ${tp.adjustedDuration ? hoursMinutes(tp.adjustedDuration) : "—"} · ${stops.length} stops`
-    : "Add a start and destination to plan your route";
+    : "Add a start and a destination";
 
   const renderMap = (variant: "card" | "fill") => (
     <MapTabPanel
@@ -219,7 +219,7 @@ const PlanTrip = () => {
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <h1 className="truncate font-display text-base font-bold tracking-tight">{tripTitle(tp.tripData.title, tp.waypoints) || "Untitled trip"}</h1>
-                <p className="truncate font-mono text-xs tabular-nums text-muted-foreground">{routeSummary}</p>
+                <p className="line-clamp-2 text-[13px] leading-snug tabular-nums text-muted-foreground">{routeSummary}</p>
               </div>
               <div className="flex shrink-0 items-center gap-1.5">
                 {/* Road incident reporting lives in the sheet header: always reachable, never covering the map. */}
@@ -259,7 +259,7 @@ const PlanTrip = () => {
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <Compass className="h-4 w-4 text-primary" aria-hidden="true" />
-              <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-primary">Trip planner</span>
+              <span className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Trip planner</span>
             </div>
             <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl lg:text-4xl">
               {tripTitle(tp.tripData.title, tp.waypoints) || "Untitled trip"}
@@ -290,7 +290,7 @@ const PlanTrip = () => {
                 </div>
                 <div className="min-w-0 text-center">
                   <p className="text-xl font-bold leading-none tracking-tight text-foreground tabular-nums sm:text-2xl">{s.value}</p>
-                  <p className="mt-0.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground sm:text-xs">{s.label}</p>
+                  <p className="mt-0.5 text-xs font-medium uppercase tracking-wider text-muted-foreground sm:text-xs">{s.label}</p>
                 </div>
               </div>
             ))}

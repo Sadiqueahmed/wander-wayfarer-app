@@ -57,7 +57,7 @@ export default function ScenicStops({ isLoading, error, spots }: { isLoading: bo
                   <p className="text-xs font-medium truncate" style={{ color: INK }}>
                     {s.name}
                   </p>
-                  <p className="text-[11px]" style={{ color: MUTED }}>
+                  <p className="text-xs" style={{ color: MUTED }}>
                     {SCENIC_LABELS[s.kind]}
                     {place ? ` · ${place}` : ""}
                     {s.source === "community" && (
@@ -68,7 +68,7 @@ export default function ScenicStops({ isLoading, error, spots }: { isLoading: bo
                     )}
                   </p>
                 </div>
-                <span className="text-[11px] font-mono tabular-nums shrink-0 pt-0.5" style={{ color: MUTED }}>
+                <span className="text-xs font-mono tabular-nums shrink-0 pt-0.5" style={{ color: MUTED }}>
                   km {Math.round(s.alongKm)}
                 </span>
               </li>
@@ -84,7 +84,7 @@ export default function ScenicStops({ isLoading, error, spots }: { isLoading: bo
       )}
 
       {spots && spots.length > 0 && (
-        <p className="text-[11px] leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>
+        <p className="text-xs leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>
           From Mapbox place listings within 1.5 km of the road, plus waterfalls added by riders. Pull fully off the road to
           stop, and avoid halting on blind bends or below loose slopes.
         </p>

@@ -37,7 +37,7 @@ const HelicopterCard = ({ service = TAWANG_HELICOPTER, title, intro, className }
       ))}
     </ul>
 
-    <h3 className="mt-4 text-[11px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">Booking desks</h3>
+    <h3 className="mt-4 text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">Booking desks</h3>
     <dl className="mt-1 grid grid-cols-[6.5rem_1fr] gap-x-2 gap-y-1.5 text-sm sm:gap-y-1">
       {service.desks.map((d) => (
         <div key={d.place} className="contents">

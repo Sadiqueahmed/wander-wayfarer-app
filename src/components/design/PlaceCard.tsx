@@ -67,7 +67,7 @@ const PlaceCard = ({
         fallbackIcon={Mountain}
         aspect={row ? "square" : "video"}
         className={row ? "w-24 shrink-0 sm:w-32" : undefined}
-        topLeft={!row && kind ? <span className="rounded-full bg-paper/90 px-2.5 py-1 text-[11px] font-medium text-espresso">{kind}</span> : undefined}
+        topLeft={!row && kind ? <span className="rounded-full bg-paper/90 px-2.5 py-1 text-xs font-medium text-espresso">{kind}</span> : undefined}
       />
       <div className={cn("flex min-w-0 flex-1 flex-col", row ? "gap-1 p-3" : "gap-1.5 p-3 sm:gap-2 sm:p-4")}>
         {title}
@@ -82,12 +82,12 @@ const PlaceCard = ({
           <div className="flex flex-wrap items-center gap-1.5">
             {trust && <TrustBadge status={trust} />}
             {season && (
-              <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+              <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
                 Best {season}
               </span>
             )}
             {tags?.map((tag) => (
-              <span key={tag} className="rounded-full bg-forest/10 px-2 py-0.5 text-[11px] font-medium text-forest">
+              <span key={tag} className="rounded-full bg-forest/10 px-2 py-0.5 text-xs font-medium text-forest">
                 {tag}
               </span>
             ))}

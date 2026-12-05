@@ -254,7 +254,7 @@ const AuthPage = () => {
               <div className="space-y-4">
                 <div className="flex items-center gap-2">
                   <span className="h-px w-12 bg-primary/50" />
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-primary">Northeast India</span>
+                  <span className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Northeast India</span>
                 </div>
                 <h2 className="text-4xl xl:text-5xl font-display font-bold tracking-tight text-foreground leading-[1.15]">
                   Eight states most people

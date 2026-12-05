@@ -21,7 +21,7 @@ const LANE = 26;
 /** The hover tooltip names a landmark or gate this close to the pointer. */
 const HOVER_NEAR_KM = 4;
 
-const labelCls = "absolute text-[11px] font-mono tabular-nums leading-none whitespace-nowrap pointer-events-none";
+const labelCls = "absolute text-xs font-mono tabular-nums leading-none whitespace-nowrap pointer-events-none";
 
 function Dot({ leftPct, top, size }: { leftPct: number; top: number; size: number }) {
   return (
@@ -215,7 +215,7 @@ export default function ElevationProfile({ profile, days, marks }: Props) {
             return (
               <span
                 key={`fuel-${b.fromKm}`}
-                className="absolute inset-y-0 flex items-center justify-center overflow-hidden rounded text-[11px] font-medium whitespace-nowrap"
+                className="absolute inset-y-0 flex items-center justify-center overflow-hidden rounded text-xs font-medium whitespace-nowrap"
                 style={{ left: `${left}%`, width: `${width}%`, color: toneOf(b), ...band(toneOf(b)) }}
               >
                 {px > 100 ? <>No fuel · {fmtKm(b.lengthKm)}</> : px > 52 ? "No fuel" : null}
@@ -227,7 +227,7 @@ export default function ElevationProfile({ profile, days, marks }: Props) {
             return (
               <span
                 key={`gate-${g.name}`}
-                className="absolute inset-y-0 flex items-center rounded px-1 text-[11px] font-semibold leading-none"
+                className="absolute inset-y-0 flex items-center rounded px-1 text-xs font-semibold leading-none"
                 style={{ left: `${p}%`, transform: shift(p), background: INK, color: "hsl(var(--paper))" }}
               >
                 ILP
@@ -247,7 +247,7 @@ export default function ElevationProfile({ profile, days, marks }: Props) {
         <>
           <Dot leftPct={pct(hp.alongKm)} top={y(hp.elevM)} size={9} />
           <div
-            className="absolute pointer-events-none rounded-md px-2 py-1 text-[11px] font-mono tabular-nums whitespace-nowrap shadow-sm"
+            className="absolute pointer-events-none rounded-md px-2 py-1 text-xs font-mono tabular-nums whitespace-nowrap shadow-sm"
             style={{
               left: `${pct(hp.alongKm)}%`,
               top: 0,
@@ -266,7 +266,7 @@ export default function ElevationProfile({ profile, days, marks }: Props) {
       )}
     </div>
     {hasLane && (
-      <ul className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[11px]" style={{ color: MUTED }} aria-hidden="true">
+      <ul className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs" style={{ color: MUTED }} aria-hidden="true">
         {gates.map((g) => (
           <li key={`gate-${g.name}`} className="inline-flex items-center gap-1.5">
             <span className="rounded px-1 font-semibold leading-tight" style={{ background: INK, color: "hsl(var(--paper))" }}>

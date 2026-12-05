@@ -74,7 +74,7 @@ const ListingCard = ({
         fallbackIcon={TypeIcon}
         topLeft={
           <span className="flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-paper/90 px-2.5 py-1 text-[11px] font-medium text-espresso">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-paper/90 px-2.5 py-1 text-xs font-medium text-espresso">
               <TypeIcon className="h-3 w-3" aria-hidden="true" />
               {typeLabel}
             </span>
@@ -123,7 +123,7 @@ const ListingCard = ({
               <li
                 key={label}
                 className={cn(
-                  "shrink-0 items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium",
+                  "shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-medium",
                   // Phones show the first 2 and a "+N"; the listing page has them all.
                   i < PHONE_FEATURES ? "inline-flex" : "hidden sm:inline-flex",
                   available ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground line-through",
@@ -134,7 +134,7 @@ const ListingCard = ({
               </li>
             ))}
             {features.length > PHONE_FEATURES && (
-              <li className="inline-flex shrink-0 items-center rounded-md bg-muted px-2 py-1 text-[11px] font-medium text-muted-foreground sm:hidden">
+              <li className="inline-flex shrink-0 items-center rounded-md bg-muted px-2 py-1 text-xs font-medium text-muted-foreground sm:hidden">
                 +{features.length - PHONE_FEATURES}
                 <span className="sr-only"> more on the listing</span>
               </li>
@@ -143,7 +143,7 @@ const ListingCard = ({
         )}
         <div className="mt-auto flex items-center justify-between gap-2 pt-1 sm:items-end sm:gap-3 sm:border-t sm:border-border sm:pt-3">
           <div className="min-w-0">
-            <p className="text-[11px] uppercase tracking-wider text-muted-foreground">{priceText ? `Per ${price!.unit}` : "Price"}</p>
+            <p className="text-xs uppercase tracking-wider text-muted-foreground">{priceText ? `Per ${price!.unit}` : "Price"}</p>
             <p className="whitespace-nowrap text-sm font-semibold tabular-nums text-foreground">{priceText ?? priceFallback}</p>
           </div>
           {/* Phones: the contact buttons share the price row. */}
@@ -151,12 +151,12 @@ const ListingCard = ({
           {host && (
             <div className="hidden min-w-0 text-right sm:block">
               {host.verified ? (
-                <p className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-forest">
+                <p className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-forest">
                   <ShieldCheck className="h-3 w-3" aria-hidden="true" />
                   Verified host
                 </p>
               ) : (
-                <p className="text-[11px] uppercase tracking-wider text-muted-foreground">{host.note ?? "Host"}</p>
+                <p className="text-xs uppercase tracking-wider text-muted-foreground">{host.note ?? "Host"}</p>
               )}
               <p className="truncate text-sm text-foreground">{host.name}</p>
             </div>

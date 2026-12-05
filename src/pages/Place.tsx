@@ -404,7 +404,7 @@ function PlaceView({ place, photos, onOpenPhoto, onShare, around }: ViewProps) {
           )}
 
           <div className="rounded-2xl border border-border bg-card p-5">
-            <h2 className="mb-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">Quick facts</h2>
+            <h2 className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">Quick facts</h2>
             <dl className="divide-y divide-border text-sm">
               {[
                 ["Type", kind],

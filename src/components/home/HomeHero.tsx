@@ -30,7 +30,7 @@ const HomeHero = () => {
     <section aria-labelledby="home-hero-title" className="bg-background text-foreground">
       <div className="mx-auto grid w-full max-w-6xl gap-6 px-4 pb-8 pt-20 sm:gap-10 sm:px-6 sm:pb-14 sm:pt-28 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-center lg:pb-20 lg:pt-32">
         <div className="min-w-0">
-          <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-primary sm:mb-4">
+          <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-primary sm:mb-4">
             Northeast India · eight states · by road
           </p>
           <h1 id="home-hero-title" className="font-display text-4xl leading-[0.98] sm:text-6xl lg:text-7xl">

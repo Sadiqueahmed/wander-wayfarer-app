@@ -161,7 +161,7 @@ const Story = () => {
               Draft: only you can see this. Edit it and choose Publish when it's ready.
             </p>
           )}
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-primary">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">
             {story.is_featured && (
               <span className="mr-2 inline-flex items-center gap-1">
                 <Star className="h-3 w-3" aria-hidden="true" /> Featured ·

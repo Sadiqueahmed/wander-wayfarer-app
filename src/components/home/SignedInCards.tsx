@@ -100,8 +100,8 @@ export const RoadAlertsPanel = ({ trip }: { trip: ActiveTrip | null | undefined 
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="text-sm font-medium text-foreground">{a.route_name}</p>
-                      <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", sev.className)}>{sev.label}</span>
-                      {a.onRoute && <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-semibold text-secondary-foreground">On your route</span>}
+                      <span className={cn("rounded-full px-2 py-0.5 text-xs font-semibold", sev.className)}>{sev.label}</span>
+                      {a.onRoute && <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold text-secondary-foreground">On your route</span>}
                     </div>
                     <p className="text-xs text-muted-foreground">
                       {a.location} · {formatDistanceToNowStrict(new Date(a.created_at), { addSuffix: true })}
