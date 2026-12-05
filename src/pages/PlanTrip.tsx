@@ -13,7 +13,6 @@ import { Clock, Compass, Fuel, Loader2, Navigation, Route, Save, SlidersHorizont
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
-import IncidentReporter from "@/components/northeast/IncidentReporter";
 import PlannerBottomSheet from "@/components/planner/PlannerBottomSheet";
 import { MapTabPanel } from "@/components/planner/panels";
 import CoPilotSheet from "@/components/planner/layout/CoPilotSheet";
@@ -143,7 +142,6 @@ const PlanTrip = () => {
   };
 
   const stops = placedStops(tp);
-  const startName = tp.waypoints.find((wp) => wp.type === "start")?.name;
   const fuelCost = tp.routeData.distance ? tp.calculateFuelCost() : 0;
   const routeSummary = tp.routeData.distance
     ? `${tp.routeData.distance.toFixed(0)} km · ${tp.adjustedDuration ? hoursMinutes(tp.adjustedDuration) : "—"} · ${stops.length} stops`
@@ -222,8 +220,7 @@ const PlanTrip = () => {
                 <p className="truncate font-mono text-xs tabular-nums text-muted-foreground">{routeSummary}</p>
               </div>
               <div className="flex shrink-0 items-center gap-1.5">
-                {/* Road incident reporting lives in the sheet header: always reachable, never covering the map. */}
-                <IncidentReporter currentLocation={startName} buttonClassName="h-10 w-10 [&_svg]:h-5 [&_svg]:w-5" />
+                {/* No road-report button here: a red "+" read as "add a stop". Reports live on /road and in Ride Mode. */}
                 <Button size="sm" variant="outline" className={iconButton} onClick={() => setCopilotOpen(true)} aria-label="Co-pilot">
                   <Sparkles className="h-4 w-4" />
                 </Button>
@@ -315,7 +312,6 @@ const PlanTrip = () => {
             </div>
           </div>
         </div>
-        <IncidentReporter currentLocation={startName} />
         {sheets}
         <Footer />
       </div>
@@ -329,7 +325,6 @@ const PlanTrip = () => {
       <Header />
       {hero}
       <div className="container mx-auto px-4 py-6 sm:px-6">{tabs(true)}</div>
-      <IncidentReporter currentLocation={startName} />
       {sheets}
       <Footer />
     </div>
