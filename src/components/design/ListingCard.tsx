@@ -123,14 +123,15 @@ const ListingCard = ({
               <li
                 key={label}
                 className={cn(
-                  "shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-medium",
+                  // Phones: chips shrink and truncate so the "+N" chip is never cut (R1.31d-3).
+                  "min-w-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-medium sm:shrink-0",
                   // Phones show the first 2 and a "+N"; the listing page has them all.
                   i < PHONE_FEATURES ? "inline-flex" : "hidden sm:inline-flex",
                   available ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground line-through",
                 )}
               >
-                <Icon className="h-3 w-3" aria-hidden="true" />
-                <span>{available ? label : <><span className="sr-only">No </span>{label}</>}</span>
+                <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
+                <span className="truncate">{available ? label : <><span className="sr-only">No </span>{label}</>}</span>
               </li>
             ))}
             {features.length > PHONE_FEATURES && (
