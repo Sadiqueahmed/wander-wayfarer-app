@@ -1,6 +1,9 @@
 import { test, expect, signIn, RIDER, type Api } from "./fixtures";
 
-/** R1.38: a permit is tracked and ticked off on its own card; nothing shows twice; the gate map follows the picks. */
+/**
+ * R1.38: a permit is tracked and ticked off on its own card; nothing shows twice; the gate map follows the picks.
+ * R1.39: states are picked on a tile map; "Your trip" panel (desktop) / trip bar (phone); pass-style cards.
+ */
 
 type Row = { id: string; user_id: string; state: string; status: string; applied_date: string | null; received_date: string | null; expiry_date: string | null; trip_date: string | null; created_at: string };
 
@@ -43,14 +46,22 @@ test.describe("Permits in one place", () => {
     await card.getByRole("button", { name: "Track this permit" }).click();
 
     await expect(card.getByText("Your permit")).toBeVisible();
-    await expect(page.getByText("0 of 3")).toBeVisible();
     await card.getByRole("button", { name: "I've applied" }).click();
     await expect(card.getByText("Applied", { exact: true }).first()).toBeVisible();
 
     await card.getByRole("button", { name: "I've got it" }).click();
     await card.getByLabel("Valid until (as printed on the permit)").fill("2026-12-30");
     await card.getByRole("button", { name: "Save" }).click();
-    await expect(page.getByText("1 of 3")).toBeVisible();
+    await expect(card.getByText("Got it", { exact: true })).toBeVisible();
+    // Apply and Carry it are ticked off on the card's steps.
+    await expect(card.getByLabel("Done")).toHaveCount(3);
+
+    if (test.info().project.name === "desktop") {
+      const panel = page.getByRole("complementary", { name: "Your trip at a glance" });
+      await expect(panel.getByText("You need 3 permits")).toBeVisible();
+      await expect(panel.getByText("1 of 3")).toBeVisible();
+      await expect(panel.getByText("Next:")).toContainText("Nagaland");
+    }
 
     // The Arunachal permit isn't repeated below; Mizoram (not picked) is.
     const others = page.locator("#mine");
@@ -81,5 +92,32 @@ test.describe("Permits in one place", () => {
     await expect(page.locator("#ilp-gates")).toHaveCount(0);
     // Signed out: a card offers sign-in instead of tracking.
     await expect(page.locator("#permit-sikkim").getByRole("link", { name: "Sign in to track it" })).toBeVisible();
+  });
+
+  test("pick states on the tile map; foreign nationals see the map recolour", async ({ page, api }) => {
+    api.rest("GET", "permit_status", () => []);
+    await page.goto("/permits");
+    await page.getByRole("button", { name: "Nagaland, permit needed" }).click();
+    await page.getByRole("button", { name: "Sikkim, some areas only" }).click();
+    await expect(page).toHaveURL(/states=nagaland%2Csikkim|states=nagaland,sikkim/);
+    await expect(page.getByRole("heading", { name: "Your 2 permits" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Nagaland, permit needed" })).toHaveAttribute("aria-pressed", "true");
+
+    await page.getByRole("button", { name: "Foreign nationals" }).click();
+    await expect(page.getByRole("button", { name: "Sikkim, RAP needed" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Assam, no permit" })).toBeVisible();
+    await expect(page.locator("#permit-sikkim").getByRole("link", { name: /Apply on e-FRRO/ })).toBeVisible();
+  });
+
+  test("phone: the trip bar sums up the trip and steps aside at the cards", async ({ page, api }) => {
+    test.skip(test.info().project.name !== "phone", "phone only");
+    api.rest("GET", "permit_status", () => []);
+    await page.goto("/permits?states=arunachal-pradesh,nagaland&days=6");
+    const bar = page.getByRole("button", { name: "2 permits for this trip. Show them." });
+    await expect(bar).toBeVisible();
+    await expect(bar).toContainText("₹700");
+    await bar.click();
+    await expect(bar).toBeHidden();
+    await expect(page.locator("#permit-arunachal-pradesh")).toBeInViewport();
   });
 });

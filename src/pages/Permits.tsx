@@ -83,10 +83,10 @@ const Permits = () => {
         <PageHeader
           eyebrow="Plan"
           title="Permits"
-          description="Arunachal Pradesh, Nagaland, Mizoram and Manipur need an Inner Line Permit for Indian visitors, and parts of Sikkim need a permit too. Foreign nationals need more. Check what your trip needs, apply on the official portals, and keep track here."
+          description="Which permits your Northeast trip needs, what they cost and where to apply. Checked against the official portals."
         />
 
-        <Section id="check" title="Which permits does my trip need?" width="narrow" className="scroll-mt-16 lg:scroll-mt-[4.5rem]">
+        <Section id="check" className="scroll-mt-16 pt-2 sm:pt-4 lg:scroll-mt-[4.5rem]">
           <PermitWizard
             states={states}
             traveller={traveller}
@@ -101,7 +101,7 @@ const Permits = () => {
         </Section>
 
         {!user ? (
-          <Section id="mine" title="My permits" tone="muted" width="narrow">
+          <Section id="mine" title="My permits" tone="muted">
             <EmptyState
               compact
               icon={LogIn}
@@ -117,7 +117,6 @@ const Permits = () => {
               title={onCards.size ? "Other permits you're tracking" : "Permits you're tracking"}
               description="We flag any that aren't sorted in the week before your trip, and any about to run out."
               tone="muted"
-              width="narrow"
             >
               <TrackedPermitList permits={otherTracked} tracker={tracker} />
             </Section>
