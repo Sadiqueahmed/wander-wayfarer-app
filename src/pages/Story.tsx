@@ -143,7 +143,7 @@ const Story = () => {
 
       <article className="pb-16 pt-16 lg:pt-[4.5rem]">
         <div className="mx-auto w-full max-w-5xl px-4 pt-6 sm:px-6 sm:pt-8">
-          <Link to="/stories" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+          <Link to="/stories" className="-ml-1 inline-flex min-h-11 items-center gap-1.5 px-1 text-sm text-muted-foreground hover:text-foreground">
             ← All stories
           </Link>
         </div>
