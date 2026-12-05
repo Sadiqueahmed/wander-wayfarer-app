@@ -45,6 +45,8 @@ export interface ExportModel {
   durationText: string | null;
   aiBudget?: any;
   fuelCost: number;
+  /** The rider left mileage empty, so tripData.mileage is a typical value (R1.32). */
+  mileageTypical: boolean;
   /** Permits for the permit states on the route (same data as the state guides). */
   permits: PermitInfo[];
   emergency: { groups: ContactGroup[]; detectedStates: string[] };
@@ -72,6 +74,7 @@ export function buildExportModel(input: ExportInput, edits: { title: string; des
     durationText: routeData.duration ? hoursMinutes(ridingMinutes(routeData.duration, isHillRoute(waypoints))) : null,
     aiBudget,
     fuelCost,
+    mileageTypical: !(tripData.mileage > 0),
     permits: detectPermitStates(names).map((s) => PERMIT_DATA[s]),
     emergency: buildEmergencyContacts(waypoints),
   };

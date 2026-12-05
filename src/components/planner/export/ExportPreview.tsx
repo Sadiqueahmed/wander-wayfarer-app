@@ -76,7 +76,7 @@ interface ExportPreviewProps {
 }
 
 const ExportPreview = ({ model, editingField, onEdit, onTitleChange, onDescChange }: ExportPreviewProps) => {
-  const { title, desc, tripData, mapUrl, routeData, durationText, fuelCost, validWps, unifiedDays, aiBudget, permits, emergency } = model;
+  const { title, desc, tripData, mapUrl, routeData, durationText, fuelCost, mileageTypical, validWps, unifiedDays, aiBudget, permits, emergency } = model;
   return (
   <div className="bg-background rounded-xl shadow-xl border overflow-hidden">
 
@@ -124,7 +124,7 @@ const ExportPreview = ({ model, editingField, onEdit, onTitleChange, onDescChang
             { icon: <Users className="h-4 w-4" />, label: 'Travelers', value: `${tripData.travelers}` },
             { icon: <DollarSign className="h-4 w-4" />, label: 'Budget', value: fmt(tripData.budget) },
             { icon: <Car className="h-4 w-4" />, label: 'Vehicle', value: `${tripData.vehicleType} (${tripData.fuelType})` },
-            { icon: <Fuel className="h-4 w-4" />, label: 'Mileage', value: `${tripData.mileage} km/l` },
+            { icon: <Fuel className="h-4 w-4" />, label: 'Mileage', value: `${tripData.mileage} km/l${mileageTypical ? ' (typical)' : ''}` },
             routeData.distance && { icon: <Route className="h-4 w-4" />, label: 'Distance', value: `${routeData.distance.toFixed(1)} km` },
             durationText && { icon: <Clock className="h-4 w-4" />, label: 'Est. Time', value: durationText },
             fuelCost > 0 && { icon: <Fuel className="h-4 w-4" />, label: 'Fuel Cost', value: fmt(fuelCost) },

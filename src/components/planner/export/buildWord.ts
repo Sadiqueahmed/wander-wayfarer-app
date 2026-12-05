@@ -9,7 +9,7 @@ const e = (v: unknown): string =>
   String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
 export function downloadTripWord(x: ExportModel): void {
-  const { title, desc, tripData, mapUrl, routeData, durationText, fuelCost, validWps, unifiedDays, aiBudget, permits, emergency } = x;
+  const { title, desc, tripData, mapUrl, routeData, durationText, fuelCost, mileageTypical, validWps, unifiedDays, aiBudget, permits, emergency } = x;
   let h = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
 <head><meta charset="utf-8"><title>${e(title)}</title>
 <style>
@@ -41,7 +41,7 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
   if (tripData.startDate && tripData.endDate) h += `<tr><td class="label">Dates</td><td>${e(tripData.startDate)} → ${e(tripData.endDate)}</td></tr>`;
   h += `<tr><td class="label">Travelers</td><td>${tripData.travelers}</td></tr>`;
   h += `<tr><td class="label">Budget</td><td>${fmt(tripData.budget)}</td></tr>`;
-  h += `<tr><td class="label">Vehicle</td><td>${e(tripData.vehicleType)} (${e(tripData.fuelType)}, ${tripData.mileage} km/l)</td></tr>`;
+  h += `<tr><td class="label">Vehicle</td><td>${e(tripData.vehicleType)} (${e(tripData.fuelType)}, ${tripData.mileage} km/l${mileageTypical ? ' (typical)' : ''})</td></tr>`;
   if (routeData.distance) h += `<tr><td class="label">Distance</td><td>${routeData.distance.toFixed(1)} km</td></tr>`;
   if (durationText) h += `<tr><td class="label">Est. Time</td><td>${durationText}</td></tr>`;
   if (fuelCost) h += `<tr><td class="label">Fuel</td><td>${fmt(fuelCost)}</td></tr>`;
