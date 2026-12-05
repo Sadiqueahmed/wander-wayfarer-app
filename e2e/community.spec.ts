@@ -170,15 +170,17 @@ test.describe("Community home", () => {
     const tip = page.getByRole("button", { name: "Share a tip" });
     const guide = page.getByRole("button", { name: "Open the Ridgeloom guide" });
     await expect(tip).toBeVisible();
-    await expect(guide).toBeVisible();
     const tipLabel = tip.getByText("Share a tip");
     const width = async () => (await tipLabel.locator("..").boundingBox())?.width ?? 0; // the clipping box, not the text
 
     if (info.project.name === "phone") {
-      // Phones are always icon-only.
+      // Phones are always icon-only, and the guide button steps aside so the
+      // two don't stack over the posts (R1.30c).
       await expect(tipLabel).toBeHidden();
+      await expect(guide).toBeHidden();
       return;
     }
+    await expect(guide).toBeVisible();
 
     await expect.poll(width).toBeGreaterThan(40);
     await page.mouse.move(10, 400); // keep the pointer off the buttons

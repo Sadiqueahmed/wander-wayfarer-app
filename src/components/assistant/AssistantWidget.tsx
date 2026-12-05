@@ -40,9 +40,13 @@ const AssistantWidget: React.FC = () => {
   const [open, setOpen] = useState(false);
   // On phones, /plan is a full-screen map with a bottom sheet (which has its own
   // Co-Pilot chat); the floating launcher would cover the sheet.
-  const isMobilePlanner = useIsMobile() && location.pathname.startsWith('/plan');
+  const isMobile = useIsMobile();
+  const isMobilePlanner = isMobile && location.pathname.startsWith('/plan');
+  // Community on phones has its own "+" button; two stacked buttons covered
+  // the posts' Save action (impeccable critique, R1.30c).
+  const isMobileCommunity = isMobile && location.pathname.startsWith('/community');
   // Messages is a full-height chat: the launcher would sit on the Send button.
-  const hideLauncher = isMobilePlanner || location.pathname.startsWith('/messages');
+  const hideLauncher = isMobilePlanner || isMobileCommunity || location.pathname.startsWith('/messages');
   const [entries, setEntries] = useState<Entry[]>([]);
   const [input, setInput] = useState('');
   const [streaming, setStreaming] = useState(false);
@@ -153,7 +157,7 @@ const AssistantWidget: React.FC = () => {
         <button
           onClick={() => setOpen(true)}
           aria-label="Open the Ridgeloom guide"
-          className="group fixed fab-offset right-4 md:right-6 z-40 flex items-center rounded-full bg-primary text-primary-foreground shadow-lg p-2 hover:opacity-90 transition-opacity tap-target"
+          className="group fixed fab-offset right-4 md:right-6 z-40 flex items-center rounded-full bg-primary text-primary-foreground shadow-lg p-1.5 md:p-2 hover:opacity-90 transition-opacity tap-target"
         >
           <img src={guideMark} alt="" width={512} height={512} loading="lazy" className="h-8 w-8 shrink-0 rounded-full bg-background/90 p-0.5" />
           <FabLabel className="pl-2 pr-2">Ask the guide</FabLabel>
