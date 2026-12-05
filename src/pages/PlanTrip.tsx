@@ -147,7 +147,7 @@ const PlanTrip = () => {
   const fuelCost = tp.routeData.distance ? tp.calculateFuelCost() : 0;
   const routeSummary = tp.routeData.distance
     ? `${tp.routeData.distance.toFixed(0)} km · ${tp.adjustedDuration ? hoursMinutes(tp.adjustedDuration) : "—"} · ${stops.length} stops`
-    : "Add a start and destination to plan your route";
+    : "Add a start and a destination";
 
   const renderMap = (variant: "card" | "fill") => (
     <MapTabPanel
@@ -219,7 +219,7 @@ const PlanTrip = () => {
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <h1 className="truncate font-display text-base font-bold tracking-tight">{tripTitle(tp.tripData.title, tp.waypoints) || "Untitled trip"}</h1>
-                <p className="truncate font-mono text-xs tabular-nums text-muted-foreground">{routeSummary}</p>
+                <p className="line-clamp-2 text-[13px] leading-snug tabular-nums text-muted-foreground">{routeSummary}</p>
               </div>
               <div className="flex shrink-0 items-center gap-1.5">
                 {/* Road incident reporting lives in the sheet header: always reachable, never covering the map. */}
