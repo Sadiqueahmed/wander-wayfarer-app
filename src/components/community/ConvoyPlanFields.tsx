@@ -36,7 +36,7 @@ const ConvoyPlanFields = ({ draft, set, hasRoute }: Props) => {
 
   return (
     <div className="space-y-4 rounded-2xl border border-border bg-muted/40 p-4">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">The plan</p>
+      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">The plan</p>
 
       <div className="space-y-1.5">
         <Label>Meeting point on the map</Label>

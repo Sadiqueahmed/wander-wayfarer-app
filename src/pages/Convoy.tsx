@@ -381,7 +381,7 @@ function ConvoyView({ convoy: c }: { convoy: ConvoyDetail }) {
           )}
 
           <div className="rounded-2xl border border-border bg-card p-5">
-            <h2 className="mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+            <h2 className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
               <MessageCircle className="h-4 w-4" aria-hidden="true" />
               Group chat
             </h2>

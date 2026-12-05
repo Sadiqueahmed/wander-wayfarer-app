@@ -259,7 +259,7 @@ const PlanTrip = () => {
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <Compass className="h-4 w-4 text-primary" aria-hidden="true" />
-              <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-primary">Trip planner</span>
+              <span className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Trip planner</span>
             </div>
             <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl lg:text-4xl">
               {tripTitle(tp.tripData.title, tp.waypoints) || "Untitled trip"}
@@ -290,7 +290,7 @@ const PlanTrip = () => {
                 </div>
                 <div className="min-w-0 text-center">
                   <p className="text-xl font-bold leading-none tracking-tight text-foreground tabular-nums sm:text-2xl">{s.value}</p>
-                  <p className="mt-0.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground sm:text-xs">{s.label}</p>
+                  <p className="mt-0.5 text-xs font-medium uppercase tracking-wider text-muted-foreground sm:text-xs">{s.label}</p>
                 </div>
               </div>
             ))}

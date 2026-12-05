@@ -65,7 +65,7 @@ const NotificationItem = ({ n, onOpen, actions, compact }: Props) => {
             {n.body}
           </span>
         )}
-        <span className="mt-0.5 block text-[11px] text-muted-foreground">{timeAgo(n.created_at)}</span>
+        <span className="mt-0.5 block text-xs text-muted-foreground">{timeAgo(n.created_at)}</span>
       </span>
     </>
   );

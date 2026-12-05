@@ -225,7 +225,7 @@ const WeatherWidget = ({ lat, lng, locationName }: WeatherWidgetProps) => {
                       <Badge
                         key={i}
                         variant="outline"
-                        className="text-[11px] py-1 gap-1 bg-muted/50 border-border"
+                        className="text-xs py-1 gap-1 bg-muted/50 border-border"
                         title={s.reason}
                       >
                         <s.icon className="inline h-3.5 w-3.5 mr-1.5 text-primary" aria-hidden="true" />{s.item}
@@ -235,7 +235,7 @@ const WeatherWidget = ({ lat, lng, locationName }: WeatherWidgetProps) => {
                 </div>
               );
             })()}
-            <p className="text-[11px] text-muted-foreground text-center pt-1">
+            <p className="text-xs text-muted-foreground text-center pt-1">
               Powered by Open-Meteo • No API key required
             </p>
           </div>

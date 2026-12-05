@@ -201,7 +201,7 @@ const MessageThread = ({ conversationId, conversation, me, onBack }: Props) => {
                       {last && (
                         <p
                           className={cn(
-                            "mt-1 flex items-center justify-end gap-1 text-[11px] tabular-nums",
+                            "mt-1 flex items-center justify-end gap-1 text-xs tabular-nums",
                             mine ? "text-primary-foreground/80" : "text-muted-foreground",
                           )}
                         >

@@ -54,7 +54,7 @@ const PlacePopupCard = ({ place, onClose, className }: Props) => {
       <div className="space-y-2 p-3">
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[11px] font-semibold uppercase tracking-wider text-primary">{info.meta}</p>
+            <p className="truncate text-xs font-semibold uppercase tracking-wider text-primary">{info.meta}</p>
             <p className="font-display text-base font-semibold leading-snug [overflow-wrap:anywhere]">{place.name}</p>
           </div>
           <SaveButton kind="place" id={place.id} name={place.name} className="shrink-0 border border-border bg-card" />

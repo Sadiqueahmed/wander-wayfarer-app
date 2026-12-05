@@ -27,7 +27,7 @@ export const DateTile = ({ value }: { value: string }) => {
   const { month, day } = dateTile(value);
   return (
     <span aria-hidden="true" className="flex h-14 w-12 shrink-0 flex-col items-center justify-center rounded-lg bg-primary/10 leading-none">
-      <span className="text-[11px] font-semibold uppercase tracking-wide text-primary">{month}</span>
+      <span className="text-xs font-semibold uppercase tracking-wide text-primary">{month}</span>
       <span className="mt-1 font-display text-xl text-primary">{day}</span>
     </span>
   );

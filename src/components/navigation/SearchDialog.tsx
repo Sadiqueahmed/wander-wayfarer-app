@@ -202,7 +202,7 @@ const SearchDialog = ({ open, onOpenChange }: SearchDialogProps) => {
             className="h-12 flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
           />
           {isFetching && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" aria-label="Searching" />}
-          <kbd className="hidden rounded border border-border px-1.5 text-[11px] text-muted-foreground sm:inline">Esc</kbd>
+          <kbd className="hidden rounded border border-border px-1.5 text-xs text-muted-foreground sm:inline">Esc</kbd>
         </div>
         <ul ref={listRef} id={listId} role="listbox" aria-label="Results" className="max-h-[50vh] overflow-y-auto p-2">
           {results.map((r, i) => {
@@ -212,7 +212,7 @@ const SearchDialog = ({ open, onOpenChange }: SearchDialogProps) => {
             return (
               <li key={r.id} role="presentation">
                 {header && (
-                  <p className="px-2 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground" aria-hidden="true">
+                  <p className="px-2 pb-1 pt-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground" aria-hidden="true">
                     {header}
                   </p>
                 )}
