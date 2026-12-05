@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { PERMIT_DATA, PERMIT_STATES, detectPermitStates, permitsFor, permitsLink, readPermitStates } from "@/data/permits";
 import { STATE_GUIDES } from "@/data/stateGuides";
 import { permitReminder } from "@/lib/permitReminder";
-import { permitFit, readTripDetails, tripPermitTotal } from "@/lib/permitFit";
+import { permitFit, permitProgress, readTripDetails, tripPermitTotal } from "@/lib/permitFit";
 
 describe("permit data", () => {
   it("has an entry for every state whose guide says a permit is needed", () => {
@@ -118,5 +118,28 @@ describe("permitFit", () => {
     expect(readTripDetails(new URLSearchParams("from=2026-12-20&days=18&riders=3"))).toEqual({ from: "2026-12-20", days: 18, riders: 3 });
     expect(readTripDetails(new URLSearchParams("from=soon&days=-2&riders=abc"))).toEqual({ from: undefined, days: undefined, riders: undefined });
     expect(readTripDetails(new URLSearchParams("days=500")).days).toBe(90);
+  });
+});
+
+describe("permitProgress", () => {
+  const needs = [
+    { state: "Assam", need: "none" as const },
+    { state: "Arunachal Pradesh", need: "permit" as const },
+    { state: "Nagaland", need: "permit" as const },
+    { state: "Sikkim", need: "areas" as const },
+  ];
+
+  it("counts only states that need a permit, and only 'Got it' as sorted", () => {
+    const records = [
+      { state: "Arunachal Pradesh", status: "received" },
+      { state: "Nagaland", status: "applied" },
+      { state: "Mizoram", status: "received" },
+    ];
+    expect(permitProgress(needs, records)).toEqual({ sorted: 1, total: 3, tracked: 2 });
+  });
+
+  it("is all zeros when nothing is tracked or nothing is needed", () => {
+    expect(permitProgress(needs, [])).toEqual({ sorted: 0, total: 3, tracked: 0 });
+    expect(permitProgress([{ state: "Assam", need: "none" }], [{ state: "Assam", status: "received" }])).toEqual({ sorted: 0, total: 0, tracked: 0 });
   });
 });

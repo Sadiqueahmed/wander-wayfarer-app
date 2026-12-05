@@ -4,7 +4,7 @@
  * (`?states=arunachal-pradesh,nagaland`, plus `who=foreign`). Trip details
  * (`from`, `days`, `riders`) live in the URL too, so a shared link keeps them.
  */
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { LogIn } from "lucide-react";
 import Header from "@/components/Header";
@@ -13,13 +13,18 @@ import SEO from "@/components/SEO";
 import { EmptyState, PageHeader, Section } from "@/components/design";
 import { Skeleton } from "@/components/ui/skeleton";
 import PermitWizard from "@/components/permits/PermitWizard";
-import PermitTracker from "@/components/permits/PermitTracker";
+import { TrackedPermitList } from "@/components/permits/PermitTracker";
+import type { GateStateKey } from "@/components/northeast/IlpCheckGateMap";
 import { readPermitStates, type Traveller } from "@/data/permits";
 import { guideForState } from "@/data/stateGuides";
 import { useAuth } from "@/hooks/useAuth";
+import { usePermitTracker } from "@/hooks/usePermitTracker";
 import { readTripDetails, type TripDetails } from "@/lib/permitFit";
 
 const IlpCheckGateMap = lazy(() => import("@/components/northeast/IlpCheckGateMap"));
+
+/** The states with check gates on the map, and the map's key for each. */
+const GATE_KEY: Record<string, GateStateKey> = { "Arunachal Pradesh": "arunachal", Nagaland: "nagaland" };
 
 const Permits = () => {
   const { user } = useAuth();
@@ -27,6 +32,25 @@ const Permits = () => {
   const states = readPermitStates(params.get("states"));
   const traveller: Traveller = params.get("who") === "foreign" ? "foreign" : "indian";
   const trip = readTripDetails(params);
+  const tracker = usePermitTracker(user?.id);
+  // A card's "Where it's checked" wins over the picks until the picks change.
+  const [gateFocus, setGateFocus] = useState<{ key: GateStateKey; picks: string } | null>(null);
+
+  const pickedGate = states.map((s) => GATE_KEY[s]).find(Boolean);
+  const picksKey = states.join(",");
+  const gateState = gateFocus?.picks === picksKey ? gateFocus.key : pickedGate;
+  // No map for a trip that crosses no check gate (Sikkim, Mizoram, Manipur only...).
+  const showGates = states.length === 0 || !!pickedGate;
+
+  // Permits for picked states live on their cards; the rest are listed below.
+  const onCards = new Set(traveller === "indian" ? states : []);
+  const otherTracked = tracker.permits.filter((p) => !onCards.has(p.state));
+
+  const showGatesFor = (state: string) => {
+    const key = GATE_KEY[state];
+    if (key) setGateFocus({ key, picks: picksKey });
+    document.getElementById("ilp-gates")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   // Keep the picks in the URL so the page can be shared or bookmarked.
   const update = (next: { states?: string[]; traveller?: Traveller; trip?: TripDetails }) => {
@@ -71,19 +95,13 @@ const Permits = () => {
             onTravellerChange={(t) => update({ traveller: t })}
             onTripChange={(t) => update({ trip: t })}
             userId={user?.id}
+            tracker={tracker}
+            onShowGates={showGatesFor}
           />
         </Section>
 
-        <Section
-          id="mine"
-          title="My permits"
-          description="Tick permits off as you apply and receive them. We flag any that aren't sorted in the week before your trip, and any about to run out."
-          tone="muted"
-          width="narrow"
-        >
-          {user ? (
-            <PermitTracker userId={user.id} />
-          ) : (
+        {!user ? (
+          <Section id="mine" title="My permits" tone="muted" width="narrow">
             <EmptyState
               compact
               icon={LogIn}
@@ -91,18 +109,32 @@ const Permits = () => {
               description="Tick your permits off as you apply, and get a nudge before your trip."
               action={{ label: "Sign in", to: "/auth?redirect=%2Fpermits" }}
             />
-          )}
-        </Section>
+          </Section>
+        ) : (
+          otherTracked.length > 0 && (
+            <Section
+              id="mine"
+              title={onCards.size ? "Other permits you're tracking" : "Permits you're tracking"}
+              description="We flag any that aren't sorted in the week before your trip, and any about to run out."
+              tone="muted"
+              width="narrow"
+            >
+              <TrackedPermitList permits={otherTracked} tracker={tracker} />
+            </Section>
+          )
+        )}
 
-        <Section
-          id="ilp-gates"
-          title="ILP check gates"
-          description="Every Inner Line Permit check gate in Arunachal Pradesh and Nagaland, the towns each gate opens up and the offices that issue permits."
-        >
-          <Suspense fallback={<Skeleton className="h-[480px] w-full rounded-2xl" />}>
-            <IlpCheckGateMap />
-          </Suspense>
-        </Section>
+        {showGates && (
+          <Section
+            id="ilp-gates"
+            title="ILP check gates"
+            description="Every Inner Line Permit check gate in Arunachal Pradesh and Nagaland, the towns each gate opens up and the offices that issue permits."
+          >
+            <Suspense fallback={<Skeleton className="h-[480px] w-full rounded-2xl" />}>
+              <IlpCheckGateMap initialState={gateState} />
+            </Suspense>
+          </Section>
+        )}
       </div>
       <Footer />
     </div>

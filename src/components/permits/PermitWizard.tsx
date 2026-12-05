@@ -8,9 +8,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PERMIT_STATES, permitsFor, type PermitNeed, type Traveller } from "@/data/permits";
 import { formatCheckedOn, stateGuidePath } from "@/data/stateGuides";
-import { usePermitTracker } from "@/hooks/usePermitTracker";
-import { MAX_RIDERS, MAX_TRIP_DAYS, inr, permitFit, tripPermitTotal, type PermitFit, type TripDetails } from "@/lib/permitFit";
+import type { PermitRecord, usePermitTracker } from "@/hooks/usePermitTracker";
+import { MAX_RIDERS, MAX_TRIP_DAYS, inr, permitFit, permitProgress, tripPermitTotal, type PermitFit, type TripDetails } from "@/lib/permitFit";
 import { cn } from "@/lib/utils";
+import PermitStatusControls, { PermitStatusPill } from "./PermitStatusControls";
 
 const NEED_LABEL: Record<PermitNeed["need"], string> = {
   permit: "Permit needed",
@@ -63,12 +64,14 @@ interface CardProps {
   trip: TripDetails;
   traveller: Traveller;
   userId?: string;
-  tracked: boolean;
+  /** This state's row in the rider's permit checklist, once they track it. */
+  record?: PermitRecord;
+  tracker: ReturnType<typeof usePermitTracker>;
   onTrack: () => void;
-  tracking: boolean;
+  onShowGates: (state: string) => void;
 }
 
-const NeedCard = ({ p, fit, trip, traveller, userId, tracked, onTrack, tracking }: CardProps) => {
+const NeedCard = ({ p, fit, trip, traveller, userId, record, tracker, onTrack, onShowGates }: CardProps) => {
   const { guide, info } = p;
   const guideLink = `${stateGuidePath(guide)}#permits`;
 
@@ -113,12 +116,11 @@ const NeedCard = ({ p, fit, trip, traveller, userId, tracked, onTrack, tracking 
           </a>
         </Button>
       ))}
-      {traveller === "indian" &&
-        info &&
+      {!record &&
         (userId ? (
-          <Button size="sm" variant="outline" className="w-full sm:w-auto" disabled={tracked || tracking} onClick={onTrack}>
-            {tracked ? <Check className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" /> : <Plus className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />}
-            {tracked ? "Tracking" : "Track this permit"}
+          <Button size="sm" variant="outline" className="w-full sm:w-auto" disabled={tracker.add.isPending} onClick={onTrack}>
+            <Plus className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+            Track this permit
           </Button>
         ) : (
           <Link to="/auth?redirect=%2Fpermits" className="inline-flex min-h-10 items-center justify-center text-sm text-primary underline underline-offset-2">
@@ -136,7 +138,10 @@ const NeedCard = ({ p, fit, trip, traveller, userId, tracked, onTrack, tracking 
           {p.name && <p className="text-sm text-muted-foreground">{p.name}</p>}
           <CheckedBadge iso={guide.checkedOn} />
         </div>
-        <span className={cn("rounded-full px-2.5 py-1 text-xs font-medium", NEED_PILL[p.need])}>{NEED_LABEL[p.need]}</span>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className={cn("rounded-full px-2.5 py-1 text-xs font-medium", NEED_PILL[p.need])}>{NEED_LABEL[p.need]}</span>
+          {traveller === "indian" && record && <PermitStatusPill status={record.status} />}
+        </div>
       </div>
 
       {traveller === "indian" && info ? (
@@ -177,13 +182,19 @@ const NeedCard = ({ p, fit, trip, traveller, userId, tracked, onTrack, tracking 
             </Step>
             <Step n={2} title="Apply on the official site">
               {applyButtons}
+              {record && (
+                <div className="mt-3 rounded-lg bg-muted/50 p-3">
+                  <p className="mb-2 text-xs font-medium text-muted-foreground">Your permit</p>
+                  <PermitStatusControls p={record} tracker={tracker} />
+                </div>
+              )}
             </Step>
             <Step n={3} title="Carry it">
               <p className="text-sm">Keep the permit with your photo ID for the whole trip.</p>
               {GATE_STATES.has(guide.state) && (
                 <button
                   type="button"
-                  onClick={() => scrollTo("ilp-gates")}
+                  onClick={() => onShowGates(guide.state)}
                   className="mt-1 inline-flex min-h-10 items-center gap-1 text-sm text-primary underline underline-offset-2"
                 >
                   <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
@@ -207,7 +218,18 @@ const NeedCard = ({ p, fit, trip, traveller, userId, tracked, onTrack, tracking 
       ) : (
         <>
           <p className="mt-3 text-sm">{guide.permits.foreigners}</p>
-          <div className="mt-4">{applyButtons}</div>
+          {p.apply?.length ? (
+            <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+              {p.apply.map((a) => (
+                <Button key={a.url} asChild size="sm" className="w-full sm:w-auto">
+                  <a href={a.url} target="_blank" rel="noopener noreferrer">
+                    {a.label}
+                    <ExternalLink className="ml-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                  </a>
+                </Button>
+              ))}
+            </div>
+          ) : null}
         </>
       )}
 
@@ -221,7 +243,9 @@ const NeedCard = ({ p, fit, trip, traveller, userId, tracked, onTrack, tracking 
 };
 
 /** One tile per picked state: the whole answer at a glance. Tapping jumps to its card. */
-const SummaryStrip = ({ needs, fits }: { needs: PermitNeed[]; fits: PermitFit[] }) => (
+const TILE_STATUS: Partial<Record<PermitRecord["status"], string>> = { applied: "Applied", received: "Got it", expired: "Expired" };
+
+const SummaryStrip = ({ needs, fits, records }: { needs: PermitNeed[]; fits: PermitFit[]; records: Map<string, PermitRecord> }) => (
   <ul className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
     {needs.map((p, i) => (
       <li key={p.guide.state}>
@@ -235,6 +259,12 @@ const SummaryStrip = ({ needs, fits }: { needs: PermitNeed[]; fits: PermitFit[] 
             {fits[i].tooShort && <TriangleAlert className="h-3 w-3" aria-label="Trip is longer than this permit covers" />}
             {NEED_LABEL[p.need]}
           </span>
+          {records.get(p.guide.state) && TILE_STATUS[records.get(p.guide.state)!.status] && (
+            <span className={cn("inline-flex items-center gap-1 text-xs", records.get(p.guide.state)!.status === "received" ? "text-safe" : "text-muted-foreground")}>
+              {records.get(p.guide.state)!.status === "received" && <Check className="h-3 w-3" aria-hidden="true" />}
+              {TILE_STATUS[records.get(p.guide.state)!.status]}
+            </span>
+          )}
         </button>
       </li>
     ))}
@@ -249,12 +279,15 @@ interface Props {
   onTravellerChange: (t: Traveller) => void;
   onTripChange: (trip: TripDetails) => void;
   userId?: string;
+  tracker: ReturnType<typeof usePermitTracker>;
+  /** Scroll to the check-gate map, opened on this state. */
+  onShowGates: (state: string) => void;
 }
 
 /** "Which permits does my trip need?": pick states, who's travelling and the trip, get what to apply for. */
-const PermitWizard = ({ states, traveller, trip, onStatesChange, onTravellerChange, onTripChange, userId }: Props) => {
-  const tracker = usePermitTracker(userId);
-  const tracked = new Set(tracker.permits.map((p) => p.state));
+const PermitWizard = ({ states, traveller, trip, onStatesChange, onTravellerChange, onTripChange, userId, tracker, onShowGates }: Props) => {
+  // Tracking is for Indian visitors' permits (foreign permits go through e-FRRO).
+  const records = new Map(traveller === "indian" ? tracker.permits.map((p) => [p.state, p] as const) : []);
   const needs = permitsFor(states, traveller);
   const toApply = needs.filter((n) => n.need !== "none");
   // Fees are only known for Indian visitors (foreign permits go through e-FRRO).
@@ -262,6 +295,11 @@ const PermitWizard = ({ states, traveller, trip, onStatesChange, onTravellerChan
   const feeFits = needs.flatMap((n, i) => (traveller === "indian" && n.info ? [fits[i]] : []));
   const total = tripPermitTotal(feeFits);
   const riders = trip.riders ?? 1;
+  const progress = permitProgress(
+    needs.map((n) => ({ state: n.guide.state, need: n.need })),
+    [...records.values()],
+  );
+  const trackedStates = PERMIT_STATES.filter((s) => tracker.permits.some((p) => p.state === s));
 
   const toggle = (s: string) => onStatesChange(states.includes(s) ? states.filter((x) => x !== s) : PERMIT_STATES.filter((x) => x === s || states.includes(x)));
 
@@ -362,7 +400,17 @@ const PermitWizard = ({ states, traveller, trip, onStatesChange, onTravellerChan
 
       <div aria-live="polite">
         {states.length === 0 ? (
-          <EmptyState compact icon={MapPin} title="Pick the states on your trip" description="We'll show which permits you need, what they cost and where to apply." />
+          <EmptyState
+            compact
+            icon={MapPin}
+            title="Pick the states on your trip"
+            description="We'll show which permits you need, what they cost and where to apply."
+            action={
+              trackedStates.length > 0
+                ? { label: trackedStates.length === 1 ? "Show the permit I'm tracking" : `Show the ${trackedStates.length} permits I'm tracking`, onClick: () => onStatesChange(trackedStates) }
+                : undefined
+            }
+          />
         ) : (
           <>
             <p className="mb-3 flex items-start gap-2 font-medium">
@@ -382,7 +430,16 @@ const PermitWizard = ({ states, traveller, trip, onStatesChange, onTravellerChan
               )}
             </p>
 
-            {needs.length > 1 && <SummaryStrip needs={needs} fits={fits} />}
+            {progress.tracked > 0 && (
+              <p className="-mt-1 mb-3 text-sm text-muted-foreground">
+                <span className="font-semibold tabular-nums text-foreground">
+                  {progress.sorted} of {progress.total}
+                </span>{" "}
+                sorted
+              </p>
+            )}
+
+            {needs.length > 1 && <SummaryStrip needs={needs} fits={fits} records={records} />}
 
             {total.known > 0 && (
               <p className="mb-4 rounded-xl bg-muted/50 px-4 py-3 text-sm">
@@ -402,9 +459,10 @@ const PermitWizard = ({ states, traveller, trip, onStatesChange, onTravellerChan
                   trip={trip}
                   traveller={traveller}
                   userId={userId}
-                  tracked={tracked.has(p.guide.state)}
-                  tracking={tracker.add.isPending}
+                  record={records.get(p.guide.state)}
+                  tracker={tracker}
                   onTrack={() => track(p.guide.state)}
+                  onShowGates={onShowGates}
                 />
               ))}
             </ul>

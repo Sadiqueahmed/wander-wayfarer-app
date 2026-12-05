@@ -72,20 +72,35 @@ const ILP_STATES = {
   },
 } as const;
 
-type StateKey = keyof typeof ILP_STATES;
+export type GateStateKey = keyof typeof ILP_STATES;
+type StateKey = GateStateKey;
 
-export default function IlpCheckGateMap({ className = "" }: { className?: string }) {
+interface Props {
+  className?: string;
+  /** Which state the map opens on; following it when it changes (e.g. the trip's picks). */
+  initialState?: GateStateKey;
+}
+
+export default function IlpCheckGateMap({ className = "", initialState }: Props) {
   const { isLoaded, error, mapboxgl } = useMapbox();
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const markersRef = useRef<mapboxgl.Marker[]>([]);
   const popupRef = useRef<mapboxgl.Popup | null>(null);
 
-  const [stateKey, setStateKey] = useState<StateKey>("arunachal");
+  const [stateKey, setStateKey] = useState<StateKey>(initialState ?? "arunachal");
   const [query, setQuery] = useState("");
   const [district, setDistrict] = useState<string>("all");
   const [showPlaces, setShowPlaces] = useState(true);
   const [selected, setSelected] = useState<IlpCheckGate | null>(null);
+
+  // Follow the page when it asks for another state (trip picks, "Where it's checked").
+  useEffect(() => {
+    if (!initialState) return;
+    setStateKey(initialState);
+    setDistrict("all");
+    setSelected(null);
+  }, [initialState]);
 
   const active = ILP_STATES[stateKey];
 
@@ -204,6 +219,7 @@ export default function IlpCheckGateMap({ className = "" }: { className?: string
             key={key}
             size="sm"
             variant={stateKey === key ? "default" : "ghost"}
+            aria-pressed={stateKey === key}
             className="text-xs sm:text-sm"
             onClick={() => {
               setStateKey(key);
