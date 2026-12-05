@@ -8,6 +8,8 @@ import { getStaticMapUrl } from '@/lib/mapbox/staticMap';
 import { buildEmergencyContacts, type ContactGroup } from './exportData';
 import { buildUnifiedDays } from './tripDays';
 import { tripTitle } from '@/lib/planner/tripTitle';
+import { effectiveMileage, effectiveTravelers } from '@/lib/planner/tripDefaults';
+import { VEHICLE_LABELS, type VehicleKind } from '@/lib/route-intel/vehicle';
 
 export interface ExportTripData {
   title: string;
@@ -43,6 +45,8 @@ export interface ExportModel {
   durationText: string | null;
   aiBudget?: any;
   fuelCost: number;
+  /** The rider left mileage empty, so tripData.mileage is a typical value (R1.32). */
+  mileageTypical: boolean;
   /** Permits for the permit states on the route (same data as the state guides). */
   permits: PermitInfo[];
   emergency: { groups: ContactGroup[]; detectedStates: string[] };
@@ -55,7 +59,13 @@ export function buildExportModel(input: ExportInput, edits: { title: string; des
   return {
     title: edits.title || tripTitle(tripData.title ?? '', waypoints) || 'Trip Itinerary',
     desc: edits.desc || tripData.description,
-    tripData,
+    // Empty settings read as "not set", never as 0 (R1.32).
+    tripData: {
+      ...tripData,
+      travelers: effectiveTravelers(tripData),
+      mileage: effectiveMileage(tripData),
+      vehicleType: VEHICLE_LABELS[tripData.vehicleType as VehicleKind] ?? (tripData.vehicleType || '—'),
+    },
     routeData,
     validWps,
     mapUrl: getStaticMapUrl({ waypoints: validWps, width: 640, height: 320 }) || null,
@@ -64,6 +74,7 @@ export function buildExportModel(input: ExportInput, edits: { title: string; des
     durationText: routeData.duration ? hoursMinutes(ridingMinutes(routeData.duration, isHillRoute(waypoints))) : null,
     aiBudget,
     fuelCost,
+    mileageTypical: !(tripData.mileage > 0),
     permits: detectPermitStates(names).map((s) => PERMIT_DATA[s]),
     emergency: buildEmergencyContacts(waypoints),
   };

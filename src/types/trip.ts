@@ -127,12 +127,14 @@ export const DEFAULT_TRIP_DATA: TripData = {
   endLocation: '',
   startDate: '',
   endDate: '',
-  travelers: 2,
-  budget: 50000,
-  vehicleType: 'car',
+  // 0 / '' = not set (R1.32): nothing pre-filled as if the rider chose it.
+  // The fuel estimate falls back to typical values (lib/planner/tripDefaults.ts).
+  travelers: 0,
+  budget: 0,
+  vehicleType: '',
   fuelType: 'petrol',
-  mileage: 15,
-  fuelPrice: 110,
+  mileage: 0,
+  fuelPrice: 0,
 };
 
 /* ------------------------------------------------------------------ */

@@ -28,8 +28,8 @@ serve(guarded({ fn: 'ai-budget-breakdown', auth: 'user', dailyLimit: 20 }, async
       `${idx + 1}. ${wp.name}`
     ).join('\n');
 
-    const systemPrompt = `You are a financial expert specializing in travel budgeting. Provide realistic, detailed budget breakdowns for road trips and RV travel. Consider:
-- Accommodation costs (campgrounds, RV parks, hotels)
+    const systemPrompt = `You are a financial expert specializing in travel budgeting. Provide realistic, detailed budget breakdowns for road trips in Northeast India, in Indian rupees (₹). Consider:
+- Accommodation costs (homestays, guesthouses, hotels)
 - Food and dining expenses
 - Fuel costs based on vehicle type and distance
 - Activity and attraction fees
@@ -43,12 +43,12 @@ ${waypointsList}
 
 TRIP DETAILS:
 - Duration: ${tripData.start_date} to ${tripData.end_date}
-- Total Budget: $${tripData.budget || 'Not specified'}
+- Total Budget: ${tripData.budget ? `₹${tripData.budget}` : 'Not specified'}
 - Travelers: ${tripData.travelers || 1} people
-- Vehicle: ${tripData.vehicle_type || 'RV'}
-- Fuel Type: ${tripData.fuel_type || 'Gasoline'}
-- Estimated Distance: ${tripData.total_distance || 'Unknown'} miles
-- Vehicle Mileage: ${tripData.mileage || 10} MPG
+- Vehicle: ${tripData.vehicle_type || 'Not specified'}
+- Fuel Type: ${tripData.fuel_type || 'Petrol'}
+- Estimated Distance: ${tripData.total_distance ? `${Math.round(tripData.total_distance)} km` : 'Unknown'}
+- Vehicle Mileage: ${tripData.mileage ? `${tripData.mileage} km/l` : 'Unknown'}
 
 Provide a comprehensive budget breakdown with realistic estimates.`;
 

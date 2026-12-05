@@ -1,6 +1,7 @@
 import { Fuel } from "lucide-react";
 import { BudgetTabPanel } from "@/components/planner/panels";
 import type { Planner } from "./types";
+import { effectiveFuelPrice, effectiveMileage } from "@/lib/planner/tripDefaults";
 
 const inr = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
 
@@ -9,6 +10,8 @@ const BudgetTab = ({ tp, onOpenTools }: { tp: Planner; onOpenTools: () => void }
   const km = tp.routeData.distance;
   const fuel = km ? tp.calculateFuelCost() : 0;
   const { mileage, fuelPrice, fuelType, budget } = tp.tripData;
+  // Empty fields use typical values; say so (R1.32).
+  const typical = (n: number) => (n > 0 ? "" : " (typical)");
 
   return (
     <div className="space-y-4">
@@ -21,7 +24,7 @@ const BudgetTab = ({ tp, onOpenTools }: { tp: Planner; onOpenTools: () => void }
           <>
             <p className="mt-2 text-3xl font-semibold tabular-nums text-foreground">{inr(fuel)}</p>
             <p className="mt-1 text-sm text-muted-foreground">
-              {Math.round(km).toLocaleString("en-IN")} km at {mileage} km/l, {fuelType} at ₹{fuelPrice}/l.
+              {Math.round(km).toLocaleString("en-IN")} km at {effectiveMileage(tp.tripData)} km/l{typical(mileage)}, {fuelType} at ₹{effectiveFuelPrice(tp.tripData)}/l{typical(fuelPrice)}.
               {budget > 0 && fuel > 0 && ` That's ${Math.round((fuel / budget) * 100)}% of your ${inr(budget)} budget.`}
             </p>
           </>

@@ -6,6 +6,7 @@ import type { TripState } from '@/hooks/useTripState';
 import type { AIItinerary, AIRecommendations, AIBudget } from '@/types';
 import type { TripContext } from '@/lib/streamCopilot';
 import { tripTitle } from '@/lib/planner/tripTitle';
+import { aiTripSettings } from '@/lib/planner/tripDefaults';
 
 /* ------------------------------------------------------------------ */
 /*  AI features: itinerary generation, stop ideas, budget              */
@@ -50,9 +51,7 @@ export function useTripAI(state: TripState) {
       {
         start_date: state.tripData.startDate,
         end_date: state.tripData.endDate,
-        budget: state.tripData.budget,
-        travelers: state.tripData.travelers,
-        vehicle_type: state.tripData.vehicleType,
+        ...aiTripSettings(state.tripData),
       },
       {
         signal: controller.signal,
@@ -87,14 +86,14 @@ export function useTripAI(state: TripState) {
     const { startDate, endDate } = state.tripData;
     const data = await invokeUserFunction<AIRecommendations>('ai-recommend-destinations', {
       preferences: {
-        travelStyle: state.tripData.vehicleType,
-        budget: state.tripData.budget,
-        travelers: state.tripData.travelers,
+        travelStyle: state.tripData.vehicleType || undefined,
+        budget: aiTripSettings(state.tripData).budget,
+        travelers: aiTripSettings(state.tripData).travelers,
         duration:
           startDate && endDate
             ? Math.ceil((new Date(endDate).getTime() - new Date(startDate).getTime()) / (1000 * 60 * 60 * 24))
             : undefined,
-        vehicleType: state.tripData.vehicleType,
+        vehicleType: state.tripData.vehicleType || undefined,
         interests:
           'Northeast India unexplored hidden gems, biking, trekking, cultural heritage, tribal villages',
         season: startDate ? new Date(startDate).toLocaleString('en', { month: 'long' }) : undefined,
@@ -128,12 +127,9 @@ export function useTripAI(state: TripState) {
             tripData: {
               start_date: state.tripData.startDate,
               end_date: state.tripData.endDate,
-              budget: state.tripData.budget,
-              travelers: state.tripData.travelers,
-              vehicle_type: state.tripData.vehicleType,
+              ...aiTripSettings(state.tripData),
               fuel_type: state.tripData.fuelType,
               total_distance: state.routeData.distance,
-              mileage: state.tripData.mileage,
             },
           }
       );
@@ -165,11 +161,8 @@ export function useTripAI(state: TripState) {
     title: tripTitle(state.tripData.title, state.waypoints),
     start_date: state.tripData.startDate || undefined,
     end_date: state.tripData.endDate || undefined,
-    travelers: state.tripData.travelers,
-    budget: state.tripData.budget,
-    vehicle_type: state.tripData.vehicleType,
+    ...aiTripSettings(state.tripData),
     fuel_type: state.tripData.fuelType,
-    mileage: state.tripData.mileage,
     total_distance: state.routeData.distance,
     total_duration: state.routeData.duration,
     is_hill_route: state.isHillRoute,

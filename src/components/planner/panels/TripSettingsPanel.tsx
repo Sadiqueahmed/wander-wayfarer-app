@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Settings, Fuel, Save, Loader2, Zap } from "lucide-react";
 import type { TripData } from "@/hooks/useTripPlanner";
 import NumberField from './NumberField';
+import { TYPICAL_FUEL_PRICE, typicalMileage, usesTypicalFuel } from '@/lib/planner/tripDefaults';
 
 interface TripSettingsPanelProps {
   user: any;
@@ -96,7 +97,8 @@ export default function TripSettingsPanel({
             value={tripData.budget}
             onChange={(budget) => setTripData(prev => ({ ...prev, budget }))}
             min={0}
-            placeholder="50000"
+            optional
+            placeholder="Not set, e.g. 25000"
             aria-label="Budget in rupees"
             className="rounded-xl bg-muted/30 border-border/40"
           />
@@ -110,16 +112,17 @@ export default function TripSettingsPanel({
               value={tripData.travelers}
               onChange={(travelers) => setTripData(prev => ({ ...prev, travelers }))}
               min={1}
-              placeholder="2"
+              optional
+              placeholder="1"
               aria-label="Travelers"
               className="rounded-xl bg-muted/30 border-border/40"
             />
           </div>
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Vehicle</label>
-            <Select value={tripData.vehicleType} onValueChange={(value) => setTripData(prev => ({ ...prev, vehicleType: value }))}>
-              <SelectTrigger className="rounded-xl bg-muted/30 border-border/40">
-                <SelectValue />
+            <Select value={tripData.vehicleType || undefined} onValueChange={(value) => setTripData(prev => ({ ...prev, vehicleType: value }))}>
+              <SelectTrigger className="rounded-xl bg-muted/30 border-border/40 data-[placeholder]:text-muted-foreground/80" aria-label="Vehicle">
+                <SelectValue placeholder="Choose" />
               </SelectTrigger>
               <SelectContent className="rounded-xl">
                 {(Object.keys(VEHICLE_LABELS) as VehicleKind[]).map((k) => (
@@ -161,6 +164,8 @@ export default function TripSettingsPanel({
                 onChange={(fuelPrice) => setTripData(prev => ({ ...prev, fuelPrice }))}
                 min={0}
                 decimals
+                optional
+                placeholder={`${TYPICAL_FUEL_PRICE} (typical)`}
                 aria-label="Fuel price per litre"
                 className="rounded-xl bg-muted/30 border-border/40 text-sm"
               />
@@ -174,6 +179,8 @@ export default function TripSettingsPanel({
               onChange={(mileage) => setTripData(prev => ({ ...prev, mileage }))}
               min={1}
               decimals
+              optional
+              placeholder={`${typicalMileage(tripData)} (typical)`}
               aria-label="Mileage in km per litre"
               className="rounded-xl bg-muted/30 border-border/40 text-sm"
             />
@@ -186,10 +193,17 @@ export default function TripSettingsPanel({
                 <Zap className="h-3 w-3 text-safe" />
                 Estimated Fuel
               </span>
-              <span className="font-bold text-river text-lg tabular-nums">
-                ₹{calculateFuelCost().toLocaleString()}
-              </span>
+              {routeDistance ? (
+                <span className="font-bold text-river text-lg tabular-nums">
+                  ₹{calculateFuelCost().toLocaleString('en-IN')}
+                </span>
+              ) : (
+                <span className="text-xs text-muted-foreground">Add a route first</span>
+              )}
             </div>
+            {routeDistance && usesTypicalFuel(tripData) ? (
+              <p className="mt-1.5 text-xs text-muted-foreground">Using typical mileage and price. Enter yours for a closer figure.</p>
+            ) : null}
           </div>
         </div>
 

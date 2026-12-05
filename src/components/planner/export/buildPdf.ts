@@ -57,7 +57,7 @@ const pdfDivider = (pdf: jsPDF, y: number, m: number) => {
 };
 
 export async function downloadTripPdf(x: ExportModel): Promise<void> {
-  const { title, desc, tripData, mapUrl, routeData, durationText, fuelCost, validWps, unifiedDays, aiBudget, permits, emergency } = x;
+  const { title, desc, tripData, mapUrl, routeData, durationText, fuelCost, mileageTypical, validWps, unifiedDays, aiBudget, permits, emergency } = x;
   const pdf = await createSafePdf();
   const m = 18;
   const pw = pdf.internal.pageSize.getWidth();
@@ -107,7 +107,7 @@ export async function downloadTripPdf(x: ExportModel): Promise<void> {
   y = pdfKV(pdf, 'Travelers', `${tripData.travelers}`, y, m, pw);
   y = pdfKV(pdf, 'Budget', fmt(tripData.budget), y, m, pw);
   y = pdfKV(pdf, 'Vehicle', `${tripData.vehicleType} (${tripData.fuelType})`, y, m, pw);
-  y = pdfKV(pdf, 'Mileage', `${tripData.mileage} km/l`, y, m, pw);
+  y = pdfKV(pdf, 'Mileage', `${tripData.mileage} km/l${mileageTypical ? ' (typical)' : ''}`, y, m, pw);
   if (routeData.distance) y = pdfKV(pdf, 'Distance', `${routeData.distance.toFixed(1)} km`, y, m, pw);
   if (durationText) y = pdfKV(pdf, 'Est. Time', durationText, y, m, pw);
   if (fuelCost) y = pdfKV(pdf, 'Fuel Cost', fmt(fuelCost), y, m, pw);
