@@ -7,7 +7,13 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { isMapboxConfigured, MAPBOX_NOT_CONFIGURED_MESSAGE } from '@/config/mapbox';
-import { searchPlaces, type GeocodeResult } from '@/lib/mapbox/geocoding';
+import {
+  suggestPlaces,
+  retrievePlace,
+  newSearchSession,
+  isSuggestion,
+  type SearchHit,
+} from '@/lib/mapbox/geocoding';
 import { isGazetteerResult } from '@/lib/mapbox/northeast-gazetteer';
 
 interface PlacesAutocompleteProps {
@@ -67,7 +73,14 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
   autoFocus,
   onBlurDone,
 }) => {
-  const [predictions, setPredictions] = useState<GeocodeResult[]>([]);
+  const [predictions, setPredictions] = useState<SearchHit[]>([]);
+  /** Mapbox couldn't be reached; say so rather than showing an empty list. */
+  const [searchFailed, setSearchFailed] = useState(false);
+  const [retrieving, setRetrieving] = useState(false);
+  /** One Search Box billing session per pick (see newSearchSession). */
+  const sessionRef = useRef(newSearchSession());
+  /** Only the newest search may update the list (typing fast can reorder replies). */
+  const requestRef = useRef(0);
   const [showPredictions, setShowPredictions] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(-1);
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
@@ -98,15 +111,19 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
 
   const fetchPredictions = useCallback(async (query: string) => {
     const q = query.trim();
+    const request = ++requestRef.current;
+    setSearchFailed(false);
     if (q.length < 2) {
       setPredictions([]);
       setSearching(false);
       return;
     }
 
-    if (!isMapboxConfigured) {
-      // Even without Mapbox, search the local gazetteer
+    // Two letters, or no Mapbox: our own NE list only. Search Box (billed per
+    // session) starts from the third letter.
+    if (!isMapboxConfigured || q.length < 3) {
       const { searchGazetteer } = await import('@/lib/mapbox/northeast-gazetteer');
+      if (request !== requestRef.current) return;
       const local = searchGazetteer(q, 6);
       setPredictions(local);
       setShowPredictions(local.length > 0);
@@ -117,15 +134,19 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
 
     setSearching(true);
     try {
-      const results = await searchPlaces(q);
-      setPredictions(results);
-      setShowPredictions(results.length > 0);
+      const { hits, failed } = await suggestPlaces(q, { sessionToken: sessionRef.current });
+      if (request !== requestRef.current) return;
+      setPredictions(hits);
+      setSearchFailed(failed);
+      setShowPredictions(hits.length > 0);
       setSelectedIndex(-1);
     } catch (err) {
+      if (request !== requestRef.current) return;
       console.error('[PlacesAutocomplete] search error:', err);
       setPredictions([]);
+      setSearchFailed(true);
     } finally {
-      setSearching(false);
+      if (request === requestRef.current) setSearching(false);
     }
   }, []);
 
@@ -140,12 +161,30 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
         fetchPredictions(newValue);
       }, 250);
     } else {
+      requestRef.current++;
       setPredictions([]);
       setShowPredictions(false);
+      setSearchFailed(false);
     }
   };
 
-  const handleSelectResult = (result: GeocodeResult) => {
+  const handleSelectResult = async (hit: SearchHit) => {
+    let result = hit;
+    if (isSuggestion(hit)) {
+      setRetrieving(true);
+      const got = await retrievePlace(hit, sessionRef.current);
+      setRetrieving(false);
+      if (!got) {
+        setSearchFailed(true);
+        return;
+      }
+      result = got;
+    }
+    if (isSuggestion(result)) return;
+    // The pick ends this billing session; the next search starts a new one.
+    sessionRef.current = newSearchSession();
+    requestRef.current++;
+    setSearchFailed(false);
     onChange(result.address || result.name);
     onPlaceSelect({
       placeId: result.id,
@@ -226,7 +265,7 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
     }, 200);
   };
 
-  const isLoading = searching || isGeocoding;
+  const isLoading = searching || retrieving || isGeocoding;
   const isMissingConfig = !isMapboxConfigured;
 
   return (
@@ -259,6 +298,13 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
         />
       </div>
 
+      {searchFailed && (
+        <p role="status" className="mt-1 flex items-center gap-1.5 text-xs text-destructive">
+          <AlertCircle className="h-3.5 w-3.5 flex-shrink-0" aria-hidden="true" />
+          Search isn’t working right now. Check your signal and try again.
+        </p>
+      )}
+
       {showPredictions && (predictions.length > 0 || recentSearches.length > 0) && (
         <div
           ref={listRef}
@@ -268,7 +314,7 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
         >
           {predictions.length > 0 ? (
             predictions.map((prediction, index) => {
-              const isGaz = isGazetteerResult(prediction);
+              const isGaz = !isSuggestion(prediction) && isGazetteerResult(prediction);
               const Icon = isGaz ? getTypeIcon(prediction.meta.type) : MapPin;
               const permitStyle = isGaz ? getPermitBadgeStyle(prediction.meta.permitRequired) : null;
 

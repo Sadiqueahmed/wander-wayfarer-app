@@ -1,5 +1,6 @@
 import { MAPBOX_TOKEN, isMapboxConfigured, SEARCH_COUNTRY, NORTHEAST_CENTER } from '@/config/mapbox';
 import { searchGazetteer } from './northeast-gazetteer';
+import { lastKnownFix } from '@/lib/native/geo';
 
 export interface MapboxGeocodeFeature {
   id: string;
@@ -125,6 +126,165 @@ export async function searchPlaces(
 }
 
 /** Every feature type except 'postcode', so a spot is never named by its pin code. */
+/* ------------------------------------------------------------------ */
+/*  Mapbox Search Box: search-as-you-type for the place boxes (R1.28a) */
+/* ------------------------------------------------------------------ */
+
+const SEARCH_BOX_URL = 'https://api.mapbox.com/search/searchbox/v1';
+
+/**
+ * A Search Box suggestion. It has no coordinates until `retrievePlace` is
+ * called for it, which also closes the billing session.
+ */
+export interface PlaceSuggestion {
+  id: string;
+  name: string;
+  address: string;
+  mapboxId: string;
+}
+
+/** A row in a place dropdown: a gazetteer hit (has coordinates) or a Search Box suggestion. */
+export type SearchHit = GeocodeResult | PlaceSuggestion;
+
+export const isSuggestion = (hit: SearchHit): hit is PlaceSuggestion =>
+  typeof (hit as PlaceSuggestion).mapboxId === 'string';
+
+/**
+ * One billing session: the suggest calls for one box, ended by one retrieve.
+ * Search Box bills per session, so start a new one after each pick.
+ */
+export const newSearchSession = (): string =>
+  typeof crypto !== 'undefined' && 'randomUUID' in crypto
+    ? crypto.randomUUID()
+    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+
+/** Bias toward the rider if we already know where they are; else the NE centre. */
+export function searchProximity(): [number, number] {
+  const fix = lastKnownFix();
+  return fix ? [fix.lng, fix.lat] : NORTHEAST_CENTER;
+}
+
+/** Shortest readable address line for a suggestion. */
+const suggestionAddress = (s: { full_address?: string; place_formatted?: string; name: string }) =>
+  s.full_address || s.place_formatted || s.name;
+
+const NOT_A_PLACE = new Set(['category', 'brand']);
+
+/**
+ * Search Box's full_address leaves out a POI's own name ("NH13, Dirang, …"
+ * for Dirang Dzong). The planner names a stop from the address, so put the
+ * name first, the way Geocoding v5's place_name did.
+ */
+export const withPlaceName = (name: string, address: string) =>
+  !address ? name : address.toLowerCase().startsWith(name.trim().toLowerCase()) ? address : `${name}, ${address}`;
+
+const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/**
+ * Gazetteer hits first, then Search Box suggestions. `failed` is true when
+ * Mapbox couldn't be reached, so the box can say so instead of showing nothing.
+ */
+export async function suggestPlaces(
+  query: string,
+  options: { sessionToken: string; limit?: number; signal?: AbortSignal },
+): Promise<{ hits: SearchHit[]; failed: boolean }> {
+  const q = query.trim();
+  if (!q) return { hits: [], failed: false };
+
+  const local = searchGazetteer(q, 3);
+  if (!isMapboxConfigured) return { hits: local, failed: false };
+
+  const [lng, lat] = searchProximity();
+  const url = new URL(`${SEARCH_BOX_URL}/suggest`);
+  url.searchParams.set('q', q);
+  url.searchParams.set('access_token', MAPBOX_TOKEN);
+  url.searchParams.set('session_token', options.sessionToken);
+  url.searchParams.set('country', SEARCH_COUNTRY.toUpperCase());
+  url.searchParams.set('language', 'en');
+  url.searchParams.set('limit', String(options.limit ?? 6));
+  url.searchParams.set('proximity', `${lng},${lat}`);
+
+  let remote: PlaceSuggestion[] = [];
+  let failed = false;
+  try {
+    const res = await fetch(url.toString(), { signal: options.signal });
+    if (res.ok) {
+      const data = await res.json();
+      const raw: Array<{
+        mapbox_id: string;
+        name: string;
+        feature_type?: string;
+        full_address?: string;
+        place_formatted?: string;
+      }> = data.suggestions || [];
+      remote = raw
+        // "category" and "brand" rows ("Surf Spot") are searches, not places.
+        .filter((s) => s.mapbox_id && s.name && !NOT_A_PLACE.has(s.feature_type ?? ''))
+        .map((s) => ({ id: s.mapbox_id, mapboxId: s.mapbox_id, name: s.name, address: suggestionAddress(s) }));
+    } else {
+      failed = true;
+      console.error('[Mapbox Search Box] suggest error:', res.status, await res.text());
+    }
+  } catch (err) {
+    if ((err as Error)?.name === 'AbortError') throw err;
+    failed = true;
+    console.error('[Mapbox Search Box] network error:', err);
+  }
+
+  // The gazetteer's names win: drop a suggestion that repeats one.
+  const hits: SearchHit[] = [...local, ...remote.filter((r) => !local.some((l) => sameName(l.name, r.name)))];
+  return { hits, failed: failed && local.length === 0 };
+}
+
+/** Coordinates for a picked suggestion. Ends the session. Null if Mapbox can't say. */
+export async function retrievePlace(
+  suggestion: PlaceSuggestion,
+  sessionToken: string,
+): Promise<GeocodeResult | null> {
+  if (!isMapboxConfigured) return null;
+  const url = new URL(`${SEARCH_BOX_URL}/retrieve/${encodeURIComponent(suggestion.mapboxId)}`);
+  url.searchParams.set('access_token', MAPBOX_TOKEN);
+  url.searchParams.set('session_token', sessionToken);
+  try {
+    const res = await fetch(url.toString());
+    if (!res.ok) {
+      console.error('[Mapbox Search Box] retrieve error:', res.status, await res.text());
+      return null;
+    }
+    const data = await res.json();
+    const f = data.features?.[0];
+    const [lng, lat] = f?.geometry?.coordinates ?? [];
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+    const name: string = f.properties?.name || suggestion.name;
+    return {
+      id: suggestion.mapboxId,
+      name,
+      address: withPlaceName(name, f.properties?.full_address || f.properties?.place_formatted || suggestion.address),
+      lat,
+      lng,
+    };
+  } catch (err) {
+    console.error('[Mapbox Search Box] retrieve network error:', err);
+    return null;
+  }
+}
+
+/**
+ * The best single match for typed text (Enter without picking a row):
+ * the top Search Box suggestion, retrieved; else the old Geocoding path.
+ */
+export async function resolvePlace(query: string): Promise<GeocodeResult | null> {
+  const session = newSearchSession();
+  const { hits } = await suggestPlaces(query, { sessionToken: session, limit: 1 }).catch(() => ({ hits: [] as SearchHit[] }));
+  const top = hits[0];
+  if (top && !isSuggestion(top)) return top;
+  if (top && isSuggestion(top)) {
+    const got = await retrievePlace(top, session);
+    if (got) return got;
+  }
+  return (await searchPlaces(query, { limit: 1 }))[0] ?? null;
+}
+
 export const REVERSE_TYPES = 'address,poi,neighborhood,locality,place,district,region,country';
 
 /**
