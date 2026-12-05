@@ -4,23 +4,20 @@
  * "other permits you're tracking" list, so a permit is managed in one place.
  */
 import { useState } from "react";
-import { CalendarDays, CheckCircle2, Clock, TriangleAlert, X } from "lucide-react";
+import { CalendarDays, Check, CheckCircle2, Clock, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { permitReminder, type PermitRecord, type PermitStatusValue, type usePermitTracker } from "@/hooks/usePermitTracker";
 import { cn } from "@/lib/utils";
-
-const PERMIT_STATUS: Record<PermitStatusValue, { label: string; className: string }> = {
-  not_applied: { label: "Not applied", className: "bg-muted text-muted-foreground" },
-  applied: { label: "Applied", className: "bg-brand/15 text-primary" },
-  received: { label: "Got it", className: "bg-safe/15 text-safe" },
-  expired: { label: "Expired", className: "bg-destructive/15 text-destructive" },
-};
+import { PERMIT_STATUS_STYLE, WARN_ICON } from "./needs";
 
 export const PermitStatusPill = ({ status }: { status: PermitStatusValue }) => (
-  <span className={cn("rounded-full px-2.5 py-1 text-xs font-medium", PERMIT_STATUS[status].className)}>{PERMIT_STATUS[status].label}</span>
+  <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold", PERMIT_STATUS_STYLE[status].tint)}>
+    {status === "received" && <Check className="h-3 w-3" strokeWidth={3.5} aria-hidden="true" />}
+    {PERMIT_STATUS_STYLE[status].label}
+  </span>
 );
 
 const shortDate = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
@@ -55,11 +52,11 @@ const PermitStatusControls = ({ p, tracker }: Props) => {
 
   return (
     <div>
-      {dates.length > 0 && <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">{dates}</p>}
+      {dates.length > 0 && <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs tabular-nums text-muted-foreground">{dates}</p>}
 
       {reminder && (
-        <p className={cn("mt-2 flex items-start gap-1.5 text-xs font-medium", reminder.tone === "bad" ? "text-destructive" : "text-primary")}>
-          <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <p className={cn("mt-2 flex items-start gap-1.5 text-xs font-medium", reminder.tone === "bad" ? "text-destructive" : "text-foreground")}>
+          <TriangleAlert className={cn("mt-0.5 h-3.5 w-3.5 shrink-0", reminder.tone !== "bad" && WARN_ICON)} aria-hidden="true" />
           {reminder.text}
         </p>
       )}
@@ -105,17 +102,15 @@ const PermitStatusControls = ({ p, tracker }: Props) => {
               Start again
             </Button>
           )}
-          <Button
-            size="sm"
-            variant="ghost"
-            className="text-muted-foreground hover:text-destructive"
+          <button
+            type="button"
+            className="ml-auto inline-flex min-h-11 items-center px-1 text-xs text-muted-foreground transition-colors hover:text-destructive disabled:opacity-50 motion-reduce:transition-none"
             aria-label={`Stop tracking the ${p.state} permit`}
             disabled={busy}
             onClick={remove}
           >
-            <X className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
             Stop tracking
-          </Button>
+          </button>
         </div>
       )}
     </div>
