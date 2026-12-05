@@ -9,7 +9,7 @@ vi.mock("@/config/mapbox", () => ({
 const lastKnownFix = vi.fn();
 vi.mock("@/lib/native/geo", () => ({ lastKnownFix: () => lastKnownFix() }));
 
-import { isSuggestion, resolvePlace, retrievePlace, suggestPlaces } from "@/lib/mapbox/geocoding";
+import { isSuggestion, looksLikeQuery, resolvePlace, retrievePlace, suggestPlaces } from "@/lib/mapbox/geocoding";
 
 const fetchMock = vi.fn();
 const json = (body: unknown, ok = true, status = 200) =>
@@ -62,7 +62,7 @@ describe("suggestPlaces", () => {
     fetchMock.mockReturnValueOnce(
       json({ suggestions: [{ mapbox_id: "c1", name: "Surf Spot", feature_type: "category" }, { ...suggestion, feature_type: "poi" }] }),
     );
-    const { hits } = await suggestPlaces("qwxzk surf", { sessionToken: "s1" });
+    const { hits } = await suggestPlaces("dirang surf", { sessionToken: "s1" });
     expect(hits.map((h) => h.name)).toEqual(["Dirang Dzong"]);
   });
 
@@ -87,7 +87,8 @@ describe("suggestPlaces", () => {
     const [a, b] = fetchMock.mock.calls.map((c) => new URL(c[0]));
     expect(b.searchParams.get("q")).toBe("qwxzk");
     expect(b.searchParams.get("session_token")).toBe(a.searchParams.get("session_token"));
-    expect(hits.map((h) => h.name)).toEqual(["Qwxzk Amphitheatre", "KINAMAD NEAR KV"]);
+    // KINAMAD shares no word with "qwxzk", so it is hidden as junk.
+    expect(hits.map((h) => h.name)).toEqual(["Qwxzk Amphitheatre"]);
   });
 
   it("finds Kisama from our own list", async () => {
@@ -95,6 +96,14 @@ describe("suggestPlaces", () => {
     const { hits } = await suggestPlaces("kisama", { sessionToken: "s1" });
     expect(hits[0]).toMatchObject({ name: "Kisama Heritage Village" });
     expect(isSuggestion(hits[0])).toBe(false);
+  });
+
+  it("hides loose matches that share no word with what was typed", async () => {
+    fetchMock.mockReturnValue(
+      json({ suggestions: [{ mapbox_id: "k", name: "Park Street Area", full_address: "Kolkata, Kolkata, West Bengal, India" }] }),
+    );
+    const { hits } = await suggestPlaces("Kapamodzü Peak", { sessionToken: "s1" });
+    expect(hits).toEqual([]);
   });
 
   it("reports a failure when Mapbox is down and nothing local matched", async () => {
@@ -130,5 +139,23 @@ describe("resolvePlace", () => {
     const [a, b] = fetchMock.mock.calls.map((c) => new URL(c[0]));
     expect(a.searchParams.get("session_token")).toBe(b.searchParams.get("session_token"));
     expect(got).toMatchObject({ lat: 27.36, lng: 92.24 });
+  });
+});
+
+describe("looksLikeQuery", () => {
+  const row = (name: string, address = "India") => ({ name, address });
+  it("keeps close spellings and matches by address", () => {
+    expect(looksLikeQuery("twang", row("Tawang"))).toBe(true);
+    expect(looksLikeQuery("cherapunji", row("Cherrapunji"))).toBe(true);
+    expect(looksLikeQuery("kisama n", row("Kisama Heritage Village", "797006, India"))).toBe(true);
+    expect(looksLikeQuery("petrol pump bomdila", row("Indian Oil", "Bomdila, 790001, India"))).toBe(true);
+    expect(looksLikeQuery("pfütsero", row("Pfutsero Lake"))).toBe(true);
+  });
+  it("drops rows that share nothing with the query", () => {
+    expect(looksLikeQuery("kapamodzu peak", row("Park Road", "Silchar, 788003, India"))).toBe(false);
+    expect(looksLikeQuery("kapamodzü peak", row("Park Street Area", "Kolkata, West Bengal, India"))).toBe(false);
+  });
+  it("lets very short queries through", () => {
+    expect(looksLikeQuery("ab", row("Anything"))).toBe(true);
   });
 });

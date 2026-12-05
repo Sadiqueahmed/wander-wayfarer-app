@@ -195,6 +195,45 @@ const northeastFirst = (list: PlaceSuggestion[]) => [
   ...list.filter((s) => !isNortheastAddress(s.address)),
 ];
 
+/** Lowercase, accents stripped ("Kapamodzü" -> "kapamodzu"), split into words. */
+const words = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+
+const bigrams = (w: string) => {
+  const out = new Set<string>();
+  for (let i = 0; i < w.length - 1; i++) out.add(w.slice(i, i + 2));
+  return out;
+};
+
+/** Two words are close: one starts the other, or same first letter and most letter pairs shared ("twang" ~ "tawang"). */
+const closeWords = (a: string, b: string) => {
+  if (a.startsWith(b) || b.startsWith(a)) return true;
+  if (a[0] !== b[0]) return false;
+  const x = bigrams(a);
+  const y = bigrams(b);
+  let shared = 0;
+  x.forEach((g) => { if (y.has(g)) shared++; });
+  return (2 * shared) / (x.size + y.size) >= 0.4;
+};
+
+/**
+ * Search Box fills an empty answer with loose matches ("Park Street Area,
+ * Kolkata" for "Kapamodzü Peak"). Keep a suggestion only if some typed word of
+ * 3+ letters is close to a word in its name or address. A wrong row is worse
+ * than none: the rider can still use Pick.
+ */
+export function looksLikeQuery(query: string, s: { name: string; address: string }): boolean {
+  const typed = words(query).filter((w) => w.length >= 3);
+  if (typed.length === 0) return true;
+  const found = words(`${s.name} ${s.address}`);
+  return typed.some((t) => found.some((f) => f.length >= 2 && closeWords(t, f)));
+}
+
 async function fetchSuggestions(
   q: string,
   options: { sessionToken: string; limit?: number; signal?: AbortSignal },
@@ -226,7 +265,8 @@ async function fetchSuggestions(
     const remote = raw
       // "category" and "brand" rows ("Surf Spot") are searches, not places.
       .filter((s) => s.mapbox_id && s.name && !NOT_A_PLACE.has(s.feature_type ?? ''))
-      .map((s) => ({ id: s.mapbox_id, mapboxId: s.mapbox_id, name: s.name, address: suggestionAddress(s) }));
+      .map((s) => ({ id: s.mapbox_id, mapboxId: s.mapbox_id, name: s.name, address: suggestionAddress(s) }))
+      .filter((s) => looksLikeQuery(q, s));
     return { remote, failed: false };
   } catch (err) {
     if ((err as Error)?.name === 'AbortError') throw err;
