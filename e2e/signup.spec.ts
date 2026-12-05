@@ -44,4 +44,10 @@ test.describe("Create account", () => {
     await expect(page.getByText(/at least 8 characters/i).first()).toBeVisible();
     expect(api.sent("POST", "/auth/v1/signup")).toHaveLength(0);
   });
+
+  test("an invite link with ?tab=signup opens on Create account", async ({ page }) => {
+    await page.goto("/auth?tab=signup");
+    await expect(page.getByRole("tab", { name: "Create account" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByLabel("Your name")).toBeVisible();
+  });
 });
