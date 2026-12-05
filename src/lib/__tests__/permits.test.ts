@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PERMIT_DATA, PERMIT_STATES, detectPermitStates, permitsFor, permitsLink, readPermitStates } from "@/data/permits";
 import { STATE_GUIDES } from "@/data/stateGuides";
-import { permitReminder } from "@/lib/permitReminder";
+import { byUrgency, permitReminder, type PermitRecord } from "@/lib/permitReminder";
 import { nextAction, permitFit, permitProgress, readTripDetails, tripPermitTotal } from "@/lib/permitFit";
 
 describe("permit data", () => {
@@ -56,6 +56,10 @@ describe("permit links", () => {
     expect(link).toBe("/permits?states=arunachal-pradesh%2Cnagaland#check");
     const states = new URLSearchParams(link.split("?")[1].split("#")[0]).get("states");
     expect(readPermitStates(states)).toEqual(["Arunachal Pradesh", "Nagaland"]);
+  });
+
+  it("can land on a state's card instead of the top", () => {
+    expect(permitsLink(["Nagaland"], undefined, "permit-nagaland")).toBe("/permits?states=nagaland#permit-nagaland");
   });
 
   it("accepts state names, ignores junk and repeats", () => {
@@ -165,5 +169,14 @@ describe("nextAction", () => {
     expect(nextAction(items, [{ state: "Arunachal Pradesh", status: "received" }, { state: "Sikkim", status: "applied" }])).toMatchObject({ state: "Sikkim", tone: "info" });
     expect(nextAction(items, [{ state: "Arunachal Pradesh", status: "received" }, { state: "Sikkim", status: "received" }])?.tone).toBe("done");
     expect(nextAction([{ state: "Assam", need: "none" }], [])).toBeNull();
+  });
+});
+
+describe("byUrgency", () => {
+  const now = new Date("2026-12-01T10:00:00Z");
+  const row = (id: string, extra: Partial<PermitRecord>): PermitRecord => ({ id, state: "Nagaland", status: "not_applied", applied_date: null, received_date: null, expiry_date: null, trip_date: null, ...extra });
+  it("puts expired first, then due soon, and keeps the rest in order", () => {
+    const list = [row("calm1", {}), row("soon", { trip_date: "2026-12-04" }), row("calm2", { status: "applied" }), row("gone", { status: "expired" })];
+    expect(byUrgency(list, now).map((p) => p.id)).toEqual(["gone", "soon", "calm1", "calm2"]);
   });
 });
