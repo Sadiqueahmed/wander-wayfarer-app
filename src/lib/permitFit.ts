@@ -84,3 +84,21 @@ export function tripPermitTotal(fits: PermitFit[]): { known: number; someUnknown
     someUnknown: fits.some((f) => f.total === undefined),
   };
 }
+
+/**
+ * How many of the trip's permits the rider has in hand (R1.38). Only states
+ * that need a permit count; "sorted" means the tracker says "Got it".
+ * `tracked` is 0 when none of them are being tracked yet.
+ */
+export function permitProgress(
+  needs: { state: string; need: "permit" | "areas" | "none" }[],
+  records: { state: string; status: string }[],
+): { sorted: number; total: number; tracked: number } {
+  const byState = new Map(records.map((r) => [r.state, r.status]));
+  const toApply = needs.filter((n) => n.need !== "none");
+  return {
+    total: toApply.length,
+    tracked: toApply.filter((n) => byState.has(n.state)).length,
+    sorted: toApply.filter((n) => byState.get(n.state) === "received").length,
+  };
+}
