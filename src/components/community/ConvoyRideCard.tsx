@@ -134,7 +134,7 @@ export default function ConvoyRideCard({ convoy: c, userId, canManage, going, ha
 
   return (
     <div className="rounded-2xl border border-border bg-card p-5" aria-live="polite">
-      <h2 className="mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+      <h2 className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
         <Radio className={`h-4 w-4 ${ride ? "text-primary" : ""}`} aria-hidden="true" />
         {ride ? "On the road now" : "Ride day"}
       </h2>

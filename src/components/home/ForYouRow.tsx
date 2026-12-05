@@ -18,7 +18,7 @@ const NotInterested = ({ name, onClick }: { name: string; onClick: () => void })
     type="button"
     onClick={onClick}
     aria-label={`Not interested in ${name}`}
-    className="inline-flex h-9 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+    className="inline-flex h-11 items-center gap-1.5 rounded-md px-2 text-xs desk:h-9 font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
   >
     <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
     Not interested
@@ -109,7 +109,7 @@ export const ForYouRow = ({ fallback = null, tone }: { fallback?: ReactNode; ton
 
 /** Bookmark and ×: a matched pair of small dark-glass buttons, quiet on the photo. */
 const glassBtn =
-  "h-9 w-9 desk:h-8 desk:w-8 bg-espresso/45 text-white shadow-none backdrop-blur-sm hover:bg-espresso/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80";
+  "h-11 w-11 desk:h-8 desk:w-8 bg-espresso/45 text-white shadow-none backdrop-blur-sm hover:bg-espresso/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80";
 const roundBtn = cn("flex items-center justify-center rounded-full transition-colors", glassBtn);
 
 const SuggestionCard = ({
@@ -213,7 +213,7 @@ export const ForYouPicks = ({ onPick }: { onPick: (p: { name: string; lat: numbe
                       const [lng, lat] = s.place.lngLat!;
                       onPick({ name: s.place.name, lat, lng });
                     }}
-                    className="inline-flex h-9 items-center rounded-md border border-input bg-background px-3 text-xs font-semibold text-foreground transition-colors hover:bg-muted"
+                    className="inline-flex h-11 items-center rounded-md border border-input bg-background px-3 text-xs desk:h-9 font-semibold text-foreground transition-colors hover:bg-muted"
                   >
                     Go here
                   </button>

@@ -72,12 +72,12 @@ export const MobileBottomNav = () => {
                         // Signed in, "Me" shows your photo: the app's one profile entry.
                         <Avatar className={cn("h-[22px] w-[22px] ring-2", active ? "ring-primary" : "ring-transparent")} aria-hidden="true">
                           <AvatarImage src={profile?.avatar_url ?? undefined} alt="" />
-                          <AvatarFallback className="bg-primary/15 text-[11px] font-semibold text-primary">{initial}</AvatarFallback>
+                          <AvatarFallback className="bg-primary/15 text-xs font-semibold text-primary">{initial}</AvatarFallback>
                         </Avatar>
                       ) : (
                         <Icon className="h-[22px] w-[22px]" strokeWidth={active ? 2.2 : 1.8} aria-hidden="true" />
                       )}
-                      <span className="text-[11px] font-semibold leading-tight">{tab.label}</span>
+                      <span className="text-xs font-semibold leading-tight">{tab.label}</span>
                     </Link>
                   </li>
                 );

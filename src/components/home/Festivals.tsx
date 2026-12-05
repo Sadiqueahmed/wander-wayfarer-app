@@ -55,7 +55,7 @@ export const FestivalRow = ({ festival: e, className }: FestivalRowProps) => {
           )}
           aria-hidden="true"
         >
-          <span className="text-[11px] font-semibold uppercase tracking-wider">{month}</span>
+          <span className="text-xs font-semibold uppercase tracking-wider">{month}</span>
           <span className="font-display text-2xl leading-none">{start.getUTCDate()}</span>
         </div>
       )}
@@ -72,9 +72,10 @@ export const FestivalRow = ({ festival: e, className }: FestivalRowProps) => {
             {e.name}
           </Link>
         </h3>
-        <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
-          <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" />
-          <span className="truncate">
+        <p className="mt-0.5 flex items-start gap-1 text-xs leading-snug text-muted-foreground">
+          <MapPin className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
+          {/* Two lines, not cut off: "Kisama Heritage Village, near Kohima" is the useful part. */}
+          <span className="line-clamp-2">
             {e.venue}, {e.state}
           </span>
         </p>
@@ -91,7 +92,7 @@ export const FestivalRow = ({ festival: e, className }: FestivalRowProps) => {
         )}
         <Link
           to={planAroundHref(e)}
-          className="relative z-10 -ml-1 mt-1 inline-flex min-h-10 items-center px-1 text-sm font-medium text-primary underline-offset-4 hover:underline desk:ml-0 desk:mt-2 desk:min-h-0 desk:px-0"
+          className="relative z-10 -ml-1 mt-1 inline-flex min-h-11 items-center px-1 text-sm font-medium text-primary underline-offset-4 hover:underline desk:ml-0 desk:mt-2 desk:min-h-0 desk:px-0"
         >
           Plan a trip around this<span className="sr-only">: {e.name}</span>
         </Link>

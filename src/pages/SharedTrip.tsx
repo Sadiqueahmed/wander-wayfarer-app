@@ -181,7 +181,7 @@ function TripView({ trip }: { trip: Shared }) {
           <p className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
             <Avatar className="h-7 w-7">
               {trip.author.avatar_url && <AvatarImage src={trip.author.avatar_url} alt="" />}
-              <AvatarFallback className="text-[11px]">{initials(trip.author.name)}</AvatarFallback>
+              <AvatarFallback className="text-xs">{initials(trip.author.name)}</AvatarFallback>
             </Avatar>
             <span>
               Shared by{" "}
@@ -204,7 +204,7 @@ function TripView({ trip }: { trip: Shared }) {
             {(loop ? trip.stops.slice(0, -1) : trip.stops).map((s, i, all) => (
               <li key={`${s.name}-${i}`} className="flex items-start gap-3 text-sm">
                 <span
-                  className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold text-paper ${
+                  className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-paper ${
                     i === 0 ? "bg-forest" : i === all.length - 1 && !loop ? "bg-clay" : "bg-primary"
                   }`}
                   aria-hidden="true"

@@ -1,13 +1,21 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { createPortal, flushSync } from 'react-dom';
 import { Input } from '@/components/ui/input';
 import {
   MapPin, Search, Clock, Loader2, AlertCircle,
   MountainSnow, ShieldCheck, Tent, TreePine, Droplets, Landmark,
-  ArrowUpRight, Waves, Route
+  ArrowUpRight, Waves, Route, ArrowLeft, XCircle
 } from 'lucide-react';
+import { useBreakpoint } from '@/hooks/useBreakpoint';
 import { cn } from '@/lib/utils';
 import { isMapboxConfigured, MAPBOX_NOT_CONFIGURED_MESSAGE } from '@/config/mapbox';
-import { searchPlaces, type GeocodeResult } from '@/lib/mapbox/geocoding';
+import {
+  suggestPlaces,
+  retrievePlace,
+  newSearchSession,
+  isSuggestion,
+  type SearchHit,
+} from '@/lib/mapbox/geocoding';
 import { isGazetteerResult } from '@/lib/mapbox/northeast-gazetteer';
 
 interface PlacesAutocompleteProps {
@@ -23,6 +31,8 @@ interface PlacesAutocompleteProps {
   autoFocus?: boolean;
   /** Called once the input has lost focus and the suggestions have closed. */
   onBlurDone?: () => void;
+  /** Phones open a full-screen search. Turn off inside dialogs (focus is trapped there). Default true. */
+  phoneFullscreen?: boolean;
 }
 
 /**
@@ -66,13 +76,26 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
   isGeocoding = false,
   autoFocus,
   onBlurDone,
+  phoneFullscreen = true,
 }) => {
-  const [predictions, setPredictions] = useState<GeocodeResult[]>([]);
+  const [predictions, setPredictions] = useState<SearchHit[]>([]);
+  /** Mapbox couldn't be reached; say so rather than showing an empty list. */
+  const [searchFailed, setSearchFailed] = useState(false);
+  const [retrieving, setRetrieving] = useState(false);
+  /** One Search Box billing session per pick (see newSearchSession). */
+  const sessionRef = useRef(newSearchSession());
+  /** Only the newest search may update the list (typing fast can reorder replies). */
+  const requestRef = useRef(0);
   const [showPredictions, setShowPredictions] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(-1);
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const [searching, setSearching] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const phoneInputRef = useRef<HTMLInputElement>(null);
+  /** Phones get a full-screen search (like Google Maps); a dropdown under a narrow box cuts names off. */
+  const isPhone = useBreakpoint() === 'mobile' && phoneFullscreen;
+  const [phoneOpen, setPhoneOpen] = useState(false);
+  const closePhoneRef = useRef<() => void>(() => {});
   const listRef = useRef<HTMLDivElement>(null);
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -98,15 +121,19 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
 
   const fetchPredictions = useCallback(async (query: string) => {
     const q = query.trim();
+    const request = ++requestRef.current;
+    setSearchFailed(false);
     if (q.length < 2) {
       setPredictions([]);
       setSearching(false);
       return;
     }
 
-    if (!isMapboxConfigured) {
-      // Even without Mapbox, search the local gazetteer
+    // Two letters, or no Mapbox: our own NE list only. Search Box (billed per
+    // session) starts from the third letter.
+    if (!isMapboxConfigured || q.length < 3) {
       const { searchGazetteer } = await import('@/lib/mapbox/northeast-gazetteer');
+      if (request !== requestRef.current) return;
       const local = searchGazetteer(q, 6);
       setPredictions(local);
       setShowPredictions(local.length > 0);
@@ -117,15 +144,19 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
 
     setSearching(true);
     try {
-      const results = await searchPlaces(q);
-      setPredictions(results);
-      setShowPredictions(results.length > 0);
+      const { hits, failed } = await suggestPlaces(q, { sessionToken: sessionRef.current });
+      if (request !== requestRef.current) return;
+      setPredictions(hits);
+      setSearchFailed(failed);
+      setShowPredictions(hits.length > 0);
       setSelectedIndex(-1);
     } catch (err) {
+      if (request !== requestRef.current) return;
       console.error('[PlacesAutocomplete] search error:', err);
       setPredictions([]);
+      setSearchFailed(true);
     } finally {
-      setSearching(false);
+      if (request === requestRef.current) setSearching(false);
     }
   }, []);
 
@@ -140,12 +171,30 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
         fetchPredictions(newValue);
       }, 250);
     } else {
+      requestRef.current++;
       setPredictions([]);
       setShowPredictions(false);
+      setSearchFailed(false);
     }
   };
 
-  const handleSelectResult = (result: GeocodeResult) => {
+  const handleSelectResult = async (hit: SearchHit) => {
+    let result = hit;
+    if (isSuggestion(hit)) {
+      setRetrieving(true);
+      const got = await retrievePlace(hit, sessionRef.current);
+      setRetrieving(false);
+      if (!got) {
+        setSearchFailed(true);
+        return;
+      }
+      result = got;
+    }
+    if (isSuggestion(result)) return;
+    // The pick ends this billing session; the next search starts a new one.
+    sessionRef.current = newSearchSession();
+    requestRef.current++;
+    setSearchFailed(false);
     onChange(result.address || result.name);
     onPlaceSelect({
       placeId: result.id,
@@ -156,9 +205,15 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
     saveRecentSearch(result.address || result.name);
     setShowPredictions(false);
     setPredictions([]);
+    if (phoneOpen) closePhoneRef.current();
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (phoneOpen && e.key === 'Escape') {
+      e.preventDefault();
+      closePhone();
+      return;
+    }
     if (!showPredictions) {
       if (e.key === 'Enter' && value.trim()) {
         e.preventDefault();
@@ -206,12 +261,41 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
     items[index]?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   };
 
+  const closePhone = useCallback(() => {
+    setPhoneOpen(false);
+    setShowPredictions(false);
+    setSelectedIndex(-1);
+    onBlurDone?.();
+  }, [onBlurDone]);
+
+  // While the layer is open: page behind can't scroll, Escape goes back.
+  useEffect(() => {
+    if (!phoneOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [phoneOpen]);
+
+  // Leaving phone width (rotate, resize) closes the layer.
+  useEffect(() => {
+    if (!isPhone && phoneOpen) closePhone();
+  }, [isPhone, phoneOpen, closePhone]);
+
+  closePhoneRef.current = closePhone;
+
   const handleRecentSearchClick = (search: string) => {
     onChange(search);
     fetchPredictions(search);
   };
 
   const handleFocus = () => {
+    if (isPhone) {
+      // Hand off to the full-screen layer, inside this tap so the keyboard opens.
+      flushSync(() => setPhoneOpen(true));
+      phoneInputRef.current?.focus();
+    }
     if (value.trim()) {
       fetchPredictions(value);
     } else if (recentSearches.length > 0) {
@@ -220,130 +304,237 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
   };
 
   const handleBlur = () => {
+    // On phones the full-screen layer owns focus; it closes with Back or a pick.
+    if (isPhone) return;
     setTimeout(() => {
       setShowPredictions(false);
       onBlurDone?.();
     }, 200);
   };
 
-  const isLoading = searching || isGeocoding;
+  const isLoading = searching || retrieving || isGeocoding;
   const isMissingConfig = !isMapboxConfigured;
+  const listOpen = showPredictions && (predictions.length > 0 || recentSearches.length > 0);
+
+  const renderRows = (large: boolean) =>
+    predictions.length > 0 ? (
+      predictions.map((prediction, index) => {
+        const isGaz = !isSuggestion(prediction) && isGazetteerResult(prediction);
+        const Icon = isGaz ? getTypeIcon(prediction.meta.type) : MapPin;
+        const permitStyle = isGaz ? getPermitBadgeStyle(prediction.meta.permitRequired) : null;
+        const altitude = isGaz ? prediction.meta.altitude : undefined;
+        const note = isGaz ? prediction.meta.note : undefined;
+
+        return (
+          <button
+            key={prediction.id}
+            type="button"
+            data-autocomplete-item
+            role="option"
+            aria-selected={selectedIndex === index}
+            // Keep focus in the box, so a tap picks before blur closes the list.
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => handleSelectResult(prediction)}
+            className={cn(
+              'flex w-full items-start gap-3 border-b border-border/40 text-left transition-colors last:border-b-0 hover:bg-muted/70',
+              large ? 'min-h-[64px] px-4 py-3' : 'px-4 py-3',
+              selectedIndex === index && 'bg-muted/70'
+            )}
+          >
+            <div
+              className={cn(
+                'flex flex-shrink-0 items-center justify-center rounded-full',
+                large ? 'mt-0.5 h-9 w-9' : 'mt-0.5 h-7 w-7',
+                isGaz ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'
+              )}
+            >
+              <Icon className={large ? 'h-[18px] w-[18px]' : 'h-4 w-4'} aria-hidden="true" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className={cn('line-clamp-2 break-words font-medium leading-snug text-foreground', large ? 'text-base' : 'text-sm')}>
+                {prediction.name}
+              </div>
+              {prediction.address && prediction.address !== prediction.name && (
+                <div className={cn('mt-0.5 truncate text-muted-foreground', large ? 'text-sm' : 'text-xs')}>
+                  {prediction.address}
+                </div>
+              )}
+              {(altitude || permitStyle || note) && (
+                <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                  {permitStyle && (
+                    <span className={cn('rounded px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wider', permitStyle)}>
+                      {isGaz && prediction.meta.permitRequired}
+                    </span>
+                  )}
+                  {altitude && (
+                    <span className="rounded bg-muted/60 px-1.5 py-0.5 font-mono text-xs font-semibold tabular-nums text-muted-foreground">
+                      {altitude.toLocaleString()} ft
+                    </span>
+                  )}
+                  {note && <span className="line-clamp-2 basis-full text-xs leading-snug text-muted-foreground">{note}</span>}
+                </div>
+              )}
+            </div>
+            <ArrowUpRight
+              className={cn('mt-1 flex-shrink-0 text-muted-foreground', large ? 'h-5 w-5' : 'h-3.5 w-3.5', !large && !isGaz && 'invisible')}
+              aria-hidden="true"
+            />
+          </button>
+        );
+      })
+    ) : recentSearches.length > 0 ? (
+      <>
+        <div className="border-b border-border/30 px-4 py-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+          Recent searches
+        </div>
+        {recentSearches.map((search, index) => (
+          <button
+            key={index}
+            type="button"
+            data-autocomplete-item
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => handleRecentSearchClick(search)}
+            className={cn(
+              'flex w-full items-center gap-3 border-b border-border/40 px-4 text-left transition-colors last:border-b-0 hover:bg-muted/70',
+              large ? 'min-h-[56px] py-3' : 'py-3'
+            )}
+          >
+            <Clock className={cn('flex-shrink-0 text-muted-foreground', large ? 'h-5 w-5' : 'h-4 w-4')} aria-hidden="true" />
+            <div className={cn('line-clamp-2 flex-1 break-words', large ? 'text-base' : 'text-sm')}>{search}</div>
+          </button>
+        ))}
+      </>
+    ) : null;
+
+  const failedNote = searchFailed && (
+    <p role="status" className="mt-1 flex items-center gap-1.5 px-1 text-sm text-destructive">
+      <AlertCircle className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+      Search isn’t working right now. Check your signal and try again.
+    </p>
+  );
+
+  const leadIcon = (cls: string) =>
+    isLoading ? (
+      <Loader2 className={cn(cls, 'text-primary animate-spin')} aria-hidden="true" />
+    ) : isMissingConfig ? (
+      <span title={MAPBOX_NOT_CONFIGURED_MESSAGE}>
+        <AlertCircle className={cn(cls, 'text-primary')} aria-hidden="true" />
+      </span>
+    ) : (
+      <Search className={cn(cls, 'text-muted-foreground')} aria-hidden="true" />
+    );
+
+  const fieldProps = {
+    value,
+    onChange: handleInputChange,
+    onKeyDown: handleKeyDown,
+    placeholder: isMissingConfig ? 'Mapbox token needed in .env' : placeholder,
+    role: 'combobox' as const,
+    'aria-autocomplete': 'list' as const,
+    'aria-controls': 'autocomplete-listbox',
+    autoComplete: 'off',
+    enterKeyHint: 'search' as const,
+  };
+
+  // ─── Phone: Google-Maps-style full-screen search ───
+  const phoneLayer =
+    phoneOpen &&
+    createPortal(
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={placeholder}
+        className="fixed inset-0 z-[100] flex flex-col bg-background pt-[env(safe-area-inset-top)]"
+      >
+        <div className="flex items-center gap-1 border-b border-border/60 px-2 py-2">
+          <button
+            type="button"
+            onClick={closePhone}
+            aria-label="Back"
+            className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </button>
+          <div className="relative min-w-0 flex-1">
+            <input
+              ref={phoneInputRef}
+              {...fieldProps}
+              aria-expanded={listOpen}
+              className="h-12 w-full rounded-full bg-muted/70 pl-4 pr-11 text-base text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-primary/40"
+            />
+            <div className="pointer-events-none absolute right-11 top-1/2 -translate-y-1/2">
+              {isLoading && <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden="true" />}
+            </div>
+            {value && (
+              <button
+                type="button"
+                onClick={() => {
+                  handleInputChange({ target: { value: '' } } as React.ChangeEvent<HTMLInputElement>);
+                  phoneInputRef.current?.focus();
+                }}
+                aria-label="Clear"
+                className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground"
+              >
+                <XCircle className="h-5 w-5" />
+              </button>
+            )}
+          </div>
+        </div>
+        {searchFailed && <div className="px-4 pt-2">{failedNote}</div>}
+        <div ref={listRef} id="autocomplete-listbox" role="listbox" className="flex-1 overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]">
+          {(predictions.length > 0 || !value.trim()) && renderRows(true)}
+          {onManualResolve && value.trim().length >= 2 && !isLoading && (
+            <button
+              type="button"
+              onClick={() => {
+                closePhone();
+                onManualResolve();
+              }}
+              className="flex min-h-[56px] w-full items-center gap-3 border-t border-border/40 px-4 py-3 text-left hover:bg-muted/70"
+            >
+              <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                <Search className="h-[18px] w-[18px]" aria-hidden="true" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="line-clamp-2 break-words text-base font-medium">Use “{value.trim()}”</div>
+                <div className="text-sm text-muted-foreground">Find it from the text as typed</div>
+              </div>
+            </button>
+          )}
+        </div>
+      </div>,
+      document.body
+    );
 
   return (
     <div className="relative">
       <div className="relative">
-        {isLoading ? (
-          <Loader2 className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-primary animate-spin" />
-        ) : isMissingConfig ? (
-          <span title={MAPBOX_NOT_CONFIGURED_MESSAGE}>
-            <AlertCircle className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-primary" />
-          </span>
-        ) : (
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        )}
+        {leadIcon('absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2')}
         <Input
           ref={inputRef}
           id={inputId}
-          value={value}
-          onChange={handleInputChange}
-          onKeyDown={handleKeyDown}
+          {...fieldProps}
           onFocus={handleFocus}
           onBlur={handleBlur}
           autoFocus={autoFocus}
-          placeholder={isMissingConfig ? 'Mapbox token needed in .env' : placeholder}
-          className={cn('pl-10', isLoading && 'pr-8 animate-pulse', className)}
-          role="combobox"
-          aria-expanded={showPredictions}
-          aria-autocomplete="list"
-          aria-controls="autocomplete-listbox"
+          className={cn('pl-10', isPhone && 'text-base', isLoading && 'pr-8 animate-pulse', className)}
+          aria-expanded={isPhone ? phoneOpen : listOpen}
         />
       </div>
 
-      {showPredictions && (predictions.length > 0 || recentSearches.length > 0) && (
+      {!phoneOpen && failedNote}
+
+      {!isPhone && listOpen && (
         <div
           ref={listRef}
           id="autocomplete-listbox"
           role="listbox"
-          className="absolute top-full left-0 right-0 z-50 mt-1 bg-background border border-border/60 rounded-lg shadow-xl max-h-72 overflow-y-auto backdrop-blur-sm"
+          className="absolute top-full left-0 right-0 z-50 mt-1 max-h-80 overflow-y-auto rounded-lg border border-border/60 bg-background shadow-xl backdrop-blur-sm"
         >
-          {predictions.length > 0 ? (
-            predictions.map((prediction, index) => {
-              const isGaz = isGazetteerResult(prediction);
-              const Icon = isGaz ? getTypeIcon(prediction.meta.type) : MapPin;
-              const permitStyle = isGaz ? getPermitBadgeStyle(prediction.meta.permitRequired) : null;
-
-              return (
-                <button
-                  key={prediction.id}
-                  type="button"
-                  data-autocomplete-item
-                  role="option"
-                  aria-selected={selectedIndex === index}
-                  onClick={() => handleSelectResult(prediction)}
-                  className={cn(
-                    'w-full text-left px-4 py-3 hover:bg-muted/70 transition-colors flex items-start gap-3 border-b border-border/20 last:border-b-0',
-                    selectedIndex === index && 'bg-muted/70'
-                  )}
-                >
-                  <div className={cn(
-                    'mt-0.5 flex-shrink-0 rounded-md p-1.5',
-                    isGaz ? 'bg-primary/10 text-primary' : 'text-muted-foreground'
-                  )}>
-                    <Icon className="h-4 w-4" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="font-medium text-sm truncate">{prediction.name}</span>
-                      {isGaz && prediction.meta.altitude && (
-                        <span className="flex-shrink-0 text-[11px] font-mono tabular-nums font-semibold text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded">
-                          {prediction.meta.altitude.toLocaleString()} ft
-                        </span>
-                      )}
-                      {permitStyle && (
-                        <span className={cn(
-                          'flex-shrink-0 text-[11px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded',
-                          permitStyle
-                        )}>
-                          {isGaz && prediction.meta.permitRequired}
-                        </span>
-                      )}
-                    </div>
-                    <div className="text-xs text-muted-foreground truncate mt-0.5">
-                      {prediction.address}
-                    </div>
-                    {isGaz && prediction.meta.note && (
-                      <div className="text-[11px] text-muted-foreground truncate mt-0.5 italic">
-                        {prediction.meta.note}
-                      </div>
-                    )}
-                  </div>
-                  {isGaz && (
-                    <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0 mt-1" />
-                  )}
-                </button>
-              );
-            })
-          ) : recentSearches.length > 0 ? (
-            <>
-              <div className="px-4 py-2 text-xs font-medium text-muted-foreground border-b border-border/30 uppercase tracking-wider">
-                Recent Searches
-              </div>
-              {recentSearches.map((search, index) => (
-                <button
-                  key={index}
-                  type="button"
-                  data-autocomplete-item
-                  onClick={() => handleRecentSearchClick(search)}
-                  className="w-full text-left px-4 py-3 hover:bg-muted/70 transition-colors flex items-center gap-3"
-                >
-                  <Clock className="h-4 w-4 text-muted-foreground flex-shrink-0" />
-                  <div className="flex-1 text-sm truncate">{search}</div>
-                </button>
-              ))}
-            </>
-          ) : null}
+          {renderRows(false)}
         </div>
       )}
+      {phoneLayer}
     </div>
   );
 };

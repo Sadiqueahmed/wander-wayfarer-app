@@ -13,7 +13,7 @@ export default function FuelCashRadar({ isLoading, error, result }: { isLoading:
           Fuel &amp; cash
         </h4>
         {result && (
-          <p className="text-[11px] font-mono tabular-nums" style={{ color: MUTED }}>
+          <p className="text-xs font-mono tabular-nums" style={{ color: MUTED }}>
             {result.fuelCount} pumps · {result.atmCount} ATMs within 2 km
           </p>
         )}
@@ -49,7 +49,7 @@ export default function FuelCashRadar({ isLoading, error, result }: { isLoading:
         ))}
 
       {result && (
-        <p className="text-[11px] leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>
+        <p className="text-xs leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>
           From Mapbox place listings within 2 km of the road. Small pumps and ATMs can be missing, and pumps in remote
           areas sometimes run dry, so top up whenever you can.
         </p>

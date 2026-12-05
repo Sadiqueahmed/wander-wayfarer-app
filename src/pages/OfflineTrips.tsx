@@ -111,7 +111,7 @@ function PackView({ pack, onDelete }: { pack: OfflinePack; onDelete: () => void 
           {fmtKm(pack.distanceKm)} · {fmtDur(pack.durationMin)} driving · {pack.vehicle}
           {pack.roads && ` · ${pack.roads}`}
         </p>
-        <p className="text-[11px]" style={{ color: MUTED }}>Saved {fmtSaved(pack.savedAt)}</p>
+        <p className="text-xs" style={{ color: MUTED }}>Saved {fmtSaved(pack.savedAt)}</p>
       </header>
 
       {/* Emergency first: it's what you need when things go wrong. */}
@@ -126,7 +126,7 @@ function PackView({ pack, onDelete }: { pack: OfflinePack; onDelete: () => void 
             <span className="flex items-center gap-1.5 text-lg font-bold font-mono">
               <Phone className="h-4 w-4" /> {e.number}
             </span>
-            <span className="text-[11px] leading-tight opacity-90">{e.label}</span>
+            <span className="text-xs leading-tight opacity-90">{e.label}</span>
           </a>
         ))}
       </div>
@@ -138,9 +138,9 @@ function PackView({ pack, onDelete }: { pack: OfflinePack; onDelete: () => void 
         <ol className="rounded-xl bg-card text-sm" style={{ border: `1px solid ${FAINT}` }}>
           {pack.stops.map((s, i) => (
             <li key={i} className="flex items-center gap-2 px-3 py-2" style={{ borderTop: i ? `1px solid ${FAINT}` : undefined }}>
-              {s.kind === "night_halt" ? <Moon className="h-3.5 w-3.5 shrink-0" style={{ color: AMBER }} /> : <span className="w-3.5 text-center text-[11px] font-mono" style={{ color: MUTED }}>{i + 1}</span>}
+              {s.kind === "night_halt" ? <Moon className="h-3.5 w-3.5 shrink-0" style={{ color: AMBER }} /> : <span className="w-3.5 text-center text-xs font-mono" style={{ color: MUTED }}>{i + 1}</span>}
               <span style={{ color: INK }}>{s.name}</span>
-              <span className="ml-auto text-[11px] font-mono tabular-nums" style={{ color: MUTED }}>
+              <span className="ml-auto text-xs font-mono tabular-nums" style={{ color: MUTED }}>
                 {s.lat.toFixed(4)}, {s.lng.toFixed(4)}
               </span>
             </li>
@@ -170,7 +170,7 @@ function PackView({ pack, onDelete }: { pack: OfflinePack; onDelete: () => void 
         <Section title="Day plan" icon={Sunset}>
           <table className="w-full text-xs bg-card rounded-xl overflow-hidden" style={{ border: `1px solid ${FAINT}` }}>
             <thead>
-              <tr className="text-[11px] uppercase tracking-wider" style={{ color: MUTED }}>
+              <tr className="text-xs uppercase tracking-wider" style={{ color: MUTED }}>
                 <th className="text-left font-medium px-3 py-2">Day</th>
                 <th className="text-right font-medium px-2 py-2">Drive</th>
                 <th className="text-right font-medium px-2 py-2">Sleep at</th>
@@ -182,7 +182,7 @@ function PackView({ pack, onDelete }: { pack: OfflinePack; onDelete: () => void 
                 <tr key={d.day} style={{ borderTop: `1px solid ${FAINT}`, color: d.flagged ? "hsl(var(--danger))" : INK }}>
                   <td className="px-3 py-2">
                     Day {d.day}
-                    <div className="text-[11px]" style={{ color: MUTED }}>km {d.fromKm}–{d.toKm}</div>
+                    <div className="text-xs" style={{ color: MUTED }}>km {d.fromKm}–{d.toKm}</div>
                   </td>
                   <td className="text-right px-2 py-2">{fmtDur(d.driveMin)}</td>
                   <td className="text-right px-2 py-2">{d.sleepElevM.toLocaleString("en-IN")} m</td>
@@ -211,7 +211,7 @@ function PackView({ pack, onDelete }: { pack: OfflinePack; onDelete: () => void 
               <li key={i} className="rounded-xl bg-card p-3 flex items-center gap-3" style={{ border: `1px solid ${FAINT}` }}>
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium truncate" style={{ color: INK }}>{c.name}</p>
-                  <p className="text-[11px] truncate" style={{ color: MUTED }}>{[c.place, c.note].filter(Boolean).join(" · ")}</p>
+                  <p className="text-xs truncate" style={{ color: MUTED }}>{[c.place, c.note].filter(Boolean).join(" · ")}</p>
                 </div>
                 {c.phone && (
                   <a href={`tel:${telDigits(c.phone)}`} className="h-9 w-9 rounded-lg flex items-center justify-center" style={{ background: INK, color: "hsl(var(--paper))" }} aria-label={`Call ${c.name}`}>
@@ -343,7 +343,7 @@ const OfflineTrips = () => {
             <h1 className="text-2xl" style={{ fontFamily: "'DM Serif Display', serif", color: INK }}>Offline trips</h1>
           )}
           <span
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium"
             style={online ? { background: "hsl(var(--safe) / 0.1)", color: "hsl(var(--safe))" } : { background: "hsl(var(--danger) / 0.1)", color: "hsl(var(--danger))" }}
           >
             {online ? <Wifi className="h-3 w-3" /> : <WifiOff className="h-3 w-3" />} {online ? "Online" : "No signal: showing saved data"}
@@ -385,7 +385,7 @@ const OfflineTrips = () => {
                 >
                   <p className="font-semibold text-sm" style={{ color: INK }}>{p.title}</p>
                   <p className="text-xs mt-0.5" style={{ color: MUTED }}>{p.from} → {p.to}</p>
-                  <p className="text-[11px] font-mono tabular-nums mt-1.5" style={{ color: MUTED }}>
+                  <p className="text-xs font-mono tabular-nums mt-1.5" style={{ color: MUTED }}>
                     {fmtKm(p.distanceKm)} · {fmtDur(p.durationMin)} · saved {fmtSaved(p.savedAt)}
                   </p>
                 </button>

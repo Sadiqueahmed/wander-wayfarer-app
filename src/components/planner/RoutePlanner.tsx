@@ -18,7 +18,7 @@ import MapPickerModal from './MapPickerModal';
 import PlacesAutocomplete from './PlacesAutocomplete';
 import { ForYouPicks } from '@/components/home/ForYouRow';
 import { isValidCoordinate, isMapboxConfigured } from '@/config/mapbox';
-import { searchPlaces } from '@/lib/mapbox/geocoding';
+import { resolvePlace } from '@/lib/mapbox/geocoding';
 import { getRouteOptions } from '@/lib/mapbox/directions';
 import { hoursMinutes, isHillRoute, ridingMinutes } from '@/lib/planner/ridingTime';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
@@ -83,7 +83,8 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
     setResolvingWaypointId(waypointId);
 
     try {
-      const results = await searchPlaces(query, { limit: 1 });
+      const hit = await resolvePlace(query);
+      const results = hit ? [hit] : [];
 
       if (geocodeRequestRef.current[waypointId] !== requestId) {
         setResolvingWaypointId((c) => (c === waypointId ? null : c));
@@ -501,7 +502,8 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
                                   >
                                     {resolvingWaypointId === waypoint.id ? 'Resolving…' : 'Use typed location'}
                                   </Button>
-                                  <span className="text-xs text-muted-foreground">
+                                  {/* Phones: too narrow beside the button; the full-screen search offers "Use typed" instead. */}
+                                  <span className="hidden text-xs text-muted-foreground sm:inline">
                                     Press Enter or resolve this text if suggestions don’t appear.
                                   </span>
                                 </div>

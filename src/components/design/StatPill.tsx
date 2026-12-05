@@ -45,7 +45,7 @@ const StatPill = ({ value, label, icon: Icon, tone = "default", size = "md", cla
       <span className={cn("block font-semibold tabular-nums leading-tight text-foreground", size === "sm" ? "text-sm" : "text-base")}>
         {value}
       </span>
-      <span className="block truncate text-[11px] uppercase tracking-wider text-muted-foreground">{label}</span>
+      <span className="block truncate text-xs uppercase tracking-wider text-muted-foreground">{label}</span>
     </span>
   </div>
 );

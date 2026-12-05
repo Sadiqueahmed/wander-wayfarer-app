@@ -167,7 +167,7 @@ const NightHaltDrawer = ({ waypoints, routeData, onAdd }: Props) => {
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-[11px] uppercase tracking-wider" style={{ color: "hsl(var(--primary))" }}>
+                      <p className="text-xs uppercase tracking-wider" style={{ color: "hsl(var(--primary))" }}>
                         {stayLabel(s)}
                       </p>
                       <p className="text-sm font-semibold truncate" style={{ color: "hsl(var(--foreground))" }}>
@@ -177,7 +177,7 @@ const NightHaltDrawer = ({ waypoints, routeData, onAdd }: Props) => {
                         {s.village}, {s.state}
                       </p>
                     </div>
-                    <div className="text-right shrink-0 font-mono tabular-nums text-[11px] leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>
+                    <div className="text-right shrink-0 font-mono tabular-nums text-xs leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>
                       <div className="flex items-center justify-end gap-1">
                         <Route className="h-3 w-3" /> km {Math.round(alongKm)}
                       </div>
@@ -252,13 +252,13 @@ const DestinationCard = ({ stay: s, distanceKm, added, onAdd }: { stay: Stay; di
     <div className="rounded-xl p-4" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--foreground) / 0.08)" }}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[11px] uppercase tracking-wider" style={{ color: "hsl(var(--primary))" }}>
+          <p className="text-xs uppercase tracking-wider" style={{ color: "hsl(var(--primary))" }}>
             {stayLabel(s)}
           </p>
           <p className="text-sm font-semibold truncate" style={{ color: "hsl(var(--foreground))" }}>{s.name}</p>
           <p className="text-xs" style={{ color: "hsl(var(--muted-foreground))" }}>{s.village}, {s.state}</p>
         </div>
-        <div className="text-right shrink-0 font-mono tabular-nums text-[11px]" style={{ color: "hsl(var(--muted-foreground))" }}>
+        <div className="text-right shrink-0 font-mono tabular-nums text-xs" style={{ color: "hsl(var(--muted-foreground))" }}>
           {distanceKm < 1 ? "<1" : distanceKm.toFixed(1)} km away
         </div>
       </div>
@@ -289,7 +289,7 @@ const DestinationCard = ({ stay: s, distanceKm, added, onAdd }: { stay: Stay; di
             )}
           </>
         ) : (
-          <span className="text-[11px]" style={{ color: "hsl(var(--muted-foreground))" }}>
+          <span className="text-xs" style={{ color: "hsl(var(--muted-foreground))" }}>
             {s.status === "verified" ? "No contact listed" : "Contact after admin verifies"}
           </span>
         )}

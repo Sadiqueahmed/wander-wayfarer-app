@@ -69,7 +69,7 @@ const CollaboratorsLayer = ({ tripKey, containerRef }: Props) => {
             <TooltipTrigger asChild>
               <div className="flex items-center gap-1">
                 <Users className="h-3.5 w-3.5 text-muted-foreground" />
-                <Badge variant="secondary" className="h-5 px-1.5 text-[11px]">
+                <Badge variant="secondary" className="h-5 px-1.5 text-xs">
                   {viewers.length + 1}
                 </Badge>
               </div>
@@ -85,7 +85,7 @@ const CollaboratorsLayer = ({ tripKey, containerRef }: Props) => {
         <div className="flex -space-x-2">
           <Avatar className="h-6 w-6 ring-2 ring-background" style={{ outline: `2px solid ${me.color}` }}>
             <AvatarImage src={me.avatar_url || undefined} />
-            <AvatarFallback className="text-[11px]">{me.name.slice(0, 2).toUpperCase()}</AvatarFallback>
+            <AvatarFallback className="text-xs">{me.name.slice(0, 2).toUpperCase()}</AvatarFallback>
           </Avatar>
           {viewers.slice(0, 4).map((v) => (
             <TooltipProvider key={v.user_id} delayDuration={100}>
@@ -93,7 +93,7 @@ const CollaboratorsLayer = ({ tripKey, containerRef }: Props) => {
                 <TooltipTrigger asChild>
                   <Avatar className="h-6 w-6 ring-2 ring-background" style={{ outline: `2px solid ${v.color}` }}>
                     <AvatarImage src={v.avatar_url || undefined} />
-                    <AvatarFallback className="text-[11px]">{v.name.slice(0, 2).toUpperCase()}</AvatarFallback>
+                    <AvatarFallback className="text-xs">{v.name.slice(0, 2).toUpperCase()}</AvatarFallback>
                   </Avatar>
                 </TooltipTrigger>
                 <TooltipContent side="bottom">{v.name}</TooltipContent>
@@ -101,7 +101,7 @@ const CollaboratorsLayer = ({ tripKey, containerRef }: Props) => {
             </TooltipProvider>
           ))}
           {viewers.length > 4 && (
-            <div className="h-6 w-6 rounded-full bg-muted ring-2 ring-background flex items-center justify-center text-[11px] font-medium">
+            <div className="h-6 w-6 rounded-full bg-muted ring-2 ring-background flex items-center justify-center text-xs font-medium">
               +{viewers.length - 4}
             </div>
           )}
@@ -125,7 +125,7 @@ const CollaboratorsLayer = ({ tripKey, containerRef }: Props) => {
               style={{ color: c.color, fill: c.color }}
             />
             <span
-              className="ml-3 -mt-1 inline-block whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-medium text-white shadow"
+              className="ml-3 -mt-1 inline-block whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-medium text-white shadow"
               style={{ backgroundColor: c.color }}
             >
               {c.name}

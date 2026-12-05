@@ -62,7 +62,7 @@ const Section = ({
               {eyebrow && (
                 <p
                   className={cn(
-                    "mb-2 text-[11px] font-semibold uppercase tracking-[0.2em]",
+                    "mb-2 text-xs font-semibold uppercase tracking-[0.2em]",
                     inverse ? "text-primary" : "text-primary",
                     compactHeader && "hidden sm:block",
                   )}
