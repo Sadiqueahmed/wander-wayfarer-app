@@ -65,13 +65,13 @@ const Festivals = () => {
           title="Festival calendar"
           description="Plan the ride around a festival. Dates come from the organisers where they've announced them, and we say so when they haven't."
         >
-          <FilterBar label="Filter by state" options={options} value={state} onChange={setState} />
+          <FilterBar label="Filter by state" options={options} value={state} onChange={setState} hideEmpty />
         </PageHeader>
 
         <div className="mx-auto w-full max-w-6xl space-y-10 px-4 pb-16 sm:px-6">
           <NermSlot compact />
           {months.length > 1 && (
-            <nav aria-label="Jump to month" className="scroll-x no-scrollbar -mx-4 flex gap-2 px-4 sm:mx-0 sm:flex-wrap sm:px-0">
+            <nav aria-label="Jump to month" className="scroll-x no-scrollbar -mx-4 flex gap-2 px-4 pr-8 [mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)] sm:mx-0 sm:flex-wrap sm:px-0 sm:[mask-image:none]">
               {months.map((m) => (
                 <a
                   key={m.key}
