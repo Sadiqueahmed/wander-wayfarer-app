@@ -66,7 +66,8 @@ const PlaceCard = ({
         image={image}
         fallbackIcon={Mountain}
         aspect={row ? "square" : "video"}
-        className={row ? "w-24 shrink-0 sm:w-32" : undefined}
+        // Rows: a fixed-width strip inset with soft corners that fills the card height (photo cropped, never squashed).
+        className={row ? "m-3 mr-0 h-auto w-24 shrink-0 self-stretch rounded-xl aspect-auto sm:aspect-auto sm:h-auto sm:w-28" : undefined}
         topLeft={!row && kind ? <span className="rounded-full bg-paper/90 px-2.5 py-1 text-xs font-medium text-espresso">{kind}</span> : undefined}
       />
       <div className={cn("flex min-w-0 flex-1 flex-col", row ? "gap-1 p-3" : "gap-1.5 p-3 sm:gap-2 sm:p-4")}>
@@ -78,7 +79,11 @@ const PlaceCard = ({
           </p>
         )}
         {description && !row && <p className="line-clamp-2 text-sm leading-relaxed text-muted-foreground">{description}</p>}
-        {(trust || season || (tags && tags.length > 0)) && (
+        {/* Rows show the first tag (e.g. a suggestion's reason) as one green pill on one line, not wrapping pills. */}
+        {row && tags && tags.length > 0 && (
+          <span className="max-w-full self-start truncate rounded-full bg-forest/10 px-2 py-0.5 text-xs font-medium text-forest">{tags[0]}</span>
+        )}
+        {(trust || season || (!row && tags && tags.length > 0)) && (
           <div className="flex flex-wrap items-center gap-1.5">
             {trust && <TrustBadge status={trust} />}
             {season && (
@@ -86,14 +91,16 @@ const PlaceCard = ({
                 Best {season}
               </span>
             )}
-            {tags?.map((tag) => (
+            {!row && tags?.map((tag) => (
               <span key={tag} className="rounded-full bg-forest/10 px-2 py-0.5 text-xs font-medium text-forest">
                 {tag}
               </span>
             ))}
           </div>
         )}
-        {actions && <div className="relative z-10 mt-auto flex flex-wrap gap-2 pt-1 sm:pt-2">{actions}</div>}
+        {actions && (
+          <div className={cn("relative z-10 mt-auto flex gap-2 pt-1 sm:pt-2", row ? "flex-nowrap items-center" : "flex-wrap")}>{actions}</div>
+        )}
       </div>
     </article>
   );

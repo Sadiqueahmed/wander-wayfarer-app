@@ -9,9 +9,7 @@ import {
   Plus, 
   GripVertical, 
   Trash2, 
-  Navigation,
-  LocateFixed,
-  Loader2
+  Navigation
 } from 'lucide-react';
 import { locateErrorMessage, locateOrWhy } from '@/lib/planner/locate';
 import MapPickerModal from './MapPickerModal';
@@ -37,11 +35,20 @@ interface RoutePlannerProps {
   selectedRouteIndex?: number;
 }
 
-const LOCATION_COLORS = {
-  start: 'bg-travel-success',
-  end: 'bg-destructive',
-  waypoint: 'bg-travel-info'
-} as const;
+/**
+ * Route markers, as map apps draw them: a ring where you start, a pin where
+ * you're going, numbered dots for stops. Same shapes as the planner map.
+ */
+const RouteMarker = ({ type, stopNumber }: { type: 'start' | 'end' | 'waypoint'; stopNumber?: number }) =>
+  type === 'start' ? (
+    <span className="h-5 w-5 shrink-0 rounded-full border-[3px] border-travel-success bg-card" aria-hidden="true" />
+  ) : type === 'end' ? (
+    <MapPin className="h-6 w-6 shrink-0 fill-primary text-primary [&>circle]:fill-card" aria-hidden="true" />
+  ) : (
+    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-travel-info text-[11px] font-bold text-white" aria-hidden="true">
+      {stopNumber}
+    </span>
+  );
 
 // Route planner - uses Mapbox APIs for geocoding and driving directions
 const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypoints, selectedRouteIndex }) => {
@@ -372,14 +379,6 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
 
   return (
     <div className="space-y-4">
-      {/* Quick Action Buttons */}
-      <div className="flex flex-wrap items-center gap-2 p-3 bg-primary/5 rounded-lg border border-primary/10">
-        <div className="min-w-[10rem] flex-1">
-          <p className="text-sm font-medium mb-1">Quick Start</p>
-          <p className="text-xs text-muted-foreground">Add destinations using search or map picker below</p>
-        </div>
-      </div>
-
       {/* Route Summary */}
       {routeData.distance && (
         <Card>
@@ -429,11 +428,12 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
                             </div>
                           )}
                           
-                           <div className={`w-6 h-6 shrink-0 rounded-full flex items-center justify-center text-xs font-bold text-primary-foreground ${LOCATION_COLORS[waypoint.type]}`}>
-                            {waypoint.type === 'start' ? 'S' : 
-                             waypoint.type === 'end' ? 'E' : 
-                             String.fromCharCode(65 + waypoints.filter((wp, i) => i < index && wp.type === 'waypoint').length)}
-                          </div>
+                           <span className="flex w-6 shrink-0 justify-center">
+                            <RouteMarker
+                              type={waypoint.type}
+                              stopNumber={waypoints.filter((wp, i) => i < index && wp.type === 'waypoint').length + 1}
+                            />
+                          </span>
                           
                            <div className="flex-1 min-w-0 relative">
                              {hasValidCoordinates(waypoint) && waypoint.name.trim() && editingWaypointId !== waypoint.id && resolvingWaypointId !== waypoint.id ? (
@@ -459,6 +459,7 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
                              <PlacesAutocomplete
                                value={waypoint.name}
                                  onChange={(newName) => handleWaypointInputChange(waypoint.id, newName)}
+                               leadingIcon={false}
                                onPlaceSelect={(place) => {
                                  // Validate coordinates before updating waypoint
                                  if (!isValidCoordinate(place.lat, place.lng)) {
@@ -479,10 +480,12 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
                                  ));
                                }}
                                 onManualResolve={() => handleManualResolve(waypoint)}
+                                onUseMyLocation={waypoint.type === 'start' ? useMyLocationAsStart : undefined}
+                                locating={waypoint.type === 'start' && locatingStart}
                                 placeholder={
-                                  waypoint.type === 'start' ? 'Starting location (e.g., Delhi)' :
-                                  waypoint.type === 'end' ? 'End location (e.g., Shillong)' :
-                                  'Stop location'
+                                  waypoint.type === 'start' ? 'Where from?' :
+                                  waypoint.type === 'end' ? 'Where to?' :
+                                  'Add a stop'
                                 }
                                 className="border-0 bg-transparent focus:bg-background transition-colors pr-7"
                                  isGeocoding={resolvingWaypointId === waypoint.id}
@@ -517,30 +520,15 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
                                   <div className="w-2 h-2 bg-travel-success rounded-full"></div>
                                ) : waypoint.name.trim() ? (
                                   <div className="w-2 h-2 bg-travel-warning rounded-full animate-pulse"></div>
-                               ) : (
-                                  <div className="w-2 h-2 bg-muted-foreground/30 rounded-full"></div>
-                               )}
+                               ) : null}
                              </div>
                              
                              </>
                              )}
                            </div>
                           
-                          {/* Stacked on phones, so the name keeps the width. */}
+                          {/* Stacked on phones, so the name keeps the width. "Your location" is the first row of the start box's suggestions. */}
                           <div className="flex shrink-0 flex-col items-center gap-1 sm:flex-row">
-                          {waypoint.type === 'start' && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={useMyLocationAsStart}
-                              disabled={locatingStart}
-                              className="h-10 w-10 p-0 sm:h-8 sm:w-8 text-primary hover:text-primary/80 hover:bg-primary/10"
-                              title="Start from my current location"
-                              aria-label="Start from my current location"
-                            >
-                              {locatingStart ? <Loader2 className="h-4 w-4 animate-spin" /> : <LocateFixed className="h-4 w-4" />}
-                            </Button>
-                          )}
                           <Button
                             variant="ghost"
                             size="sm"
@@ -577,36 +565,30 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
         </Droppable>
       </DragDropContext>
 
-      {/* Empty State Helper */}
+      {/* Empty state: the route boxes already say what to do, so only the picks show (no extra hint block). */}
       {waypoints.filter(wp => wp.lat !== 0 && wp.lng !== 0).length === 0 && (
-        <Card className="border-dashed">
-          <CardContent className="p-6 text-center">
-            <MapPin className="h-12 w-12 mx-auto mb-3 text-muted-foreground" />
-            <h3 className="font-medium mb-2">No destinations added yet</h3>
-            <p className="text-sm text-muted-foreground mb-4">
-              Type where you start and where you're going above, or pick a destination below.
-            </p>
-            {/* Same as choosing the place in the destination box. */}
-            <ForYouPicks
-              onPick={({ name, lat, lng }) =>
-                setWaypoints(prev => prev.map(wp =>
-                  wp.type === 'end' ? { ...wp, name, address: name, lat, lng, placeId: undefined } : wp
-                ))
-              }
-            />
-          </CardContent>
-        </Card>
+        // Same as choosing the place in the destination box.
+        <ForYouPicks
+          onPick={({ name, lat, lng }) =>
+            setWaypoints(prev => prev.map(wp =>
+              wp.type === 'end' ? { ...wp, name, address: name, lat, lng, placeId: undefined } : wp
+            ))
+          }
+        />
       )}
 
-      {/* Add Waypoint Button */}
-      <Button
-        onClick={addWaypoint}
-        variant="outline"
-        className="w-full h-16 border-dashed"
-      >
-        <Plus className="h-5 w-5 mr-2" />
-        Add Stop ({waypoints.filter(wp => wp.type === 'waypoint').length}/10)
-      </Button>
+      {/* Add a stop only once there's a route (start and end set), or stops already exist. */}
+      {(waypoints.some(wp => wp.type === 'waypoint') ||
+        (['start', 'end'] as const).every(t => waypoints.some(wp => wp.type === t && wp.lat !== 0 && wp.lng !== 0))) && (
+        <Button
+          onClick={addWaypoint}
+          variant="outline"
+          className="w-full h-16 border-dashed"
+        >
+          <Plus className="h-5 w-5 mr-2" />
+          Add Stop ({waypoints.filter(wp => wp.type === 'waypoint').length}/10)
+        </Button>
+      )}
 
       {/* Map Picker Modal */}
       {showMapPicker && (

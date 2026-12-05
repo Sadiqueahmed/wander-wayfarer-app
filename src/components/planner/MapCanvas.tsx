@@ -100,6 +100,7 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
   const markersRef = useRef<{ [id: string]: mapboxgl.Marker }>({});
+  const markerLabelsRef = useRef<{ [id: string]: string }>({});
   const pickerMarkerRef = useRef<mapboxgl.Marker | null>(null);
   const scenicMarkersRef = useRef<mapboxgl.Marker[]>([]);
   const [showScenic, setShowScenic] = useState(true);
@@ -214,18 +215,20 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
     const el = document.createElement('div');
     el.className = 'group relative cursor-pointer flex flex-col items-center';
 
+    // Same shapes as the route list: ring = start, pin = destination, numbered dot = stop.
     const pin = document.createElement('div');
-    const bgColor =
-      waypoint.type === 'start'
-        ? MAP_COLORS.start
-        : waypoint.type === 'end'
-        ? MAP_COLORS.end
-        : MAP_COLORS.waypoint;
-
-    pin.style.backgroundColor = bgColor;
-    pin.className =
-      'w-8 h-8 rounded-full border-2 border-white shadow-lg flex items-center justify-center text-white text-xs font-bold transition-transform group-hover:scale-110';
-    pin.textContent = labelText;
+    if (waypoint.type === 'start') {
+      pin.className = 'w-6 h-6 rounded-full bg-white shadow-lg transition-transform group-hover:scale-110';
+      pin.style.border = `5px solid ${MAP_COLORS.start}`;
+    } else if (waypoint.type === 'end') {
+      pin.className = 'w-8 h-8 drop-shadow-lg transition-transform group-hover:scale-110';
+      pin.innerHTML = `<svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true"><path d="M12 2a8 8 0 0 0-8 8c0 5.4 6.6 11.2 7.3 11.8a1 1 0 0 0 1.4 0C13.4 21.2 20 15.4 20 10a8 8 0 0 0-8-8z" fill="${MAP_COLORS.end}" stroke="white" stroke-width="1.5"/><circle cx="12" cy="10" r="3" fill="white"/></svg>`;
+    } else {
+      pin.style.backgroundColor = MAP_COLORS.waypoint;
+      pin.className =
+        'w-7 h-7 rounded-full border-2 border-white shadow-lg flex items-center justify-center text-white text-xs font-bold transition-transform group-hover:scale-110';
+      pin.textContent = labelText;
+    }
 
     const tooltip = document.createElement('div');
     tooltip.className =
@@ -255,19 +258,19 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
       }
     });
 
-    let waypointLetterIdx = 0;
+    let stopNumber = 0;
 
     // Add or update markers
     validWaypoints.forEach((wp) => {
-      let label = '•';
-      if (wp.type === 'start') {
-        label = 'S';
-      } else if (wp.type === 'end') {
-        label = 'E';
-      } else {
-        label = String.fromCharCode(65 + waypointLetterIdx);
-        waypointLetterIdx++;
+      // Stops are numbered 1, 2, 3 in route order; start and end have no number.
+      const label = wp.type === 'waypoint' ? String(++stopNumber) : wp.type;
+
+      // A reordered stop gets a new number: rebuild its marker so the label isn't stale.
+      if (markersRef.current[wp.id] && markerLabelsRef.current[wp.id] !== label) {
+        markersRef.current[wp.id].remove();
+        delete markersRef.current[wp.id];
       }
+      markerLabelsRef.current[wp.id] = label;
 
       if (markersRef.current[wp.id]) {
         // Update position

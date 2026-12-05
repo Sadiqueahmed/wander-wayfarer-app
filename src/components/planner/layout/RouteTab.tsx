@@ -11,7 +11,8 @@ import type { Planner } from "./types";
 /** Route tab: stops, route choices, night halts and what the road holds. */
 const RouteTab = ({ tp }: { tp: Planner }) => (
   <div className="space-y-4">
-    <section className="rounded-2xl border border-border bg-card p-4 sm:p-5">
+    {/* Phones: flat, so the route fields and picks use the sheet's full width (one box level, R1.31b). */}
+    <section className="sm:rounded-2xl sm:border sm:border-border sm:bg-card sm:p-5">
       <h2 className="font-display text-xl text-foreground">Your route</h2>
       <p className="mb-4 mt-1 text-sm text-muted-foreground">Set where you start and where you're going, then add stops on the way.</p>
       <RoutePlanner onRouteChange={tp.handleRouteChange} initialWaypoints={tp.waypoints} selectedRouteIndex={tp.selectedRouteIndex} />
