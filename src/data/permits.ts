@@ -19,6 +19,12 @@ export interface PermitInfo {
   processingTime: string;
   cost: string;
   notes: string[];
+  /** Longest stay the standard permit covers, when the portal publishes it. */
+  maxDays?: number;
+  /** Fee per person by trip length (ascending), only where the portal publishes amounts. */
+  fees?: { upToDays: number; inr: number }[];
+  /** What to do when the trip is longer than maxDays, if the portal says. */
+  longerTrip?: string;
 }
 
 // Checked against the official portals on 2026-11-08; the state guides
@@ -37,6 +43,12 @@ export const PERMIT_DATA: Record<string, PermitInfo> = {
     officialLink: "https://eilp.arunachal.gov.in/",
     processingTime: "Online",
     cost: "₹300 (up to 3 days) / ₹500 (4–14 days)",
+    maxDays: 14,
+    fees: [
+      { upToDays: 3, inr: 300 },
+      { upToDays: 14, inr: 500 },
+    ],
+    longerTrip: "Apply for a provisional eILP instead (up to 30 days).",
     notes: [
       "Children under 14 don't need their own eILP but must travel with an adult.",
       "The fee isn't refunded once paid.",
@@ -53,6 +65,8 @@ export const PERMIT_DATA: Record<string, PermitInfo> = {
     officialLink: "https://ilp.nagaland.gov.in/",
     processingTime: "Online, often the same day",
     cost: "₹200 per person (domestic tourist)",
+    maxDays: 30,
+    fees: [{ upToDays: 30, inr: 200 }],
     notes: [
       "Also required in Dimapur, Chumoukedima and Niuland.",
       "Hornbill Festival week (1–10 December) brings a rush of applications. Apply early.",
@@ -64,6 +78,7 @@ export const PERMIT_DATA: Record<string, PermitInfo> = {
     permitType: "Inner Line Pass (Temporary ILP)",
     issuedBy: "Government of Mizoram",
     validFor: "Up to 15 days",
+    maxDays: 15,
     requirements: ["Valid government-issued photo ID", "Recent photo"],
     officialLink: "https://ilp.mizoram.gov.in/",
     processingTime: "Online, or on arrival at Lengpui Airport",
@@ -78,6 +93,8 @@ export const PERMIT_DATA: Record<string, PermitInfo> = {
     permitType: "Inner Line Permit (Temporary Permit)",
     issuedBy: "Government of Manipur",
     validFor: "Up to 30 days",
+    maxDays: 30,
+    longerTrip: "The Temporary Permit can't be renewed, so check the portal before you plan a longer stay.",
     requirements: ["Valid government-issued photo ID (Aadhaar gives the fastest approval)", "Mobile number for OTP"],
     officialLink: "https://manipurilponline.mn.gov.in/",
     processingTime: "Online",
