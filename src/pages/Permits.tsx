@@ -1,7 +1,8 @@
 /**
  * /permits (P4.3): which permits a trip needs, the rider's own permit
  * checklist, and the ILP check gates. Opens pre-filled from the planner
- * (`?states=arunachal-pradesh,nagaland`, plus `who=foreign`).
+ * (`?states=arunachal-pradesh,nagaland`, plus `who=foreign`). Trip details
+ * (`from`, `days`, `riders`) live in the URL too, so a shared link keeps them.
  */
 import { lazy, Suspense } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -16,6 +17,7 @@ import PermitTracker from "@/components/permits/PermitTracker";
 import { readPermitStates, type Traveller } from "@/data/permits";
 import { guideForState } from "@/data/stateGuides";
 import { useAuth } from "@/hooks/useAuth";
+import { readTripDetails, type TripDetails } from "@/lib/permitFit";
 
 const IlpCheckGateMap = lazy(() => import("@/components/northeast/IlpCheckGateMap"));
 
@@ -24,9 +26,10 @@ const Permits = () => {
   const [params, setParams] = useSearchParams();
   const states = readPermitStates(params.get("states"));
   const traveller: Traveller = params.get("who") === "foreign" ? "foreign" : "indian";
+  const trip = readTripDetails(params);
 
   // Keep the picks in the URL so the page can be shared or bookmarked.
-  const update = (next: { states?: string[]; traveller?: Traveller }) => {
+  const update = (next: { states?: string[]; traveller?: Traveller; trip?: TripDetails }) => {
     const p = new URLSearchParams(params);
     const s = next.states ?? states;
     const t = next.traveller ?? traveller;
@@ -35,6 +38,13 @@ const Permits = () => {
     else p.delete("states");
     if (t === "foreign") p.set("who", "foreign");
     else p.delete("who");
+    if (next.trip) {
+      for (const k of ["from", "days", "riders"] as const) {
+        const v = next.trip[k];
+        if (v === undefined || v === "") p.delete(k);
+        else p.set(k, String(v));
+      }
+    }
     setParams(p, { replace: true, preventScrollReset: true });
   };
 
@@ -56,8 +66,10 @@ const Permits = () => {
           <PermitWizard
             states={states}
             traveller={traveller}
+            trip={trip}
             onStatesChange={(s) => update({ states: s })}
             onTravellerChange={(t) => update({ traveller: t })}
+            onTripChange={(t) => update({ trip: t })}
             userId={user?.id}
           />
         </Section>

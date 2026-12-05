@@ -1,11 +1,15 @@
+import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { Check, CheckCircle2, ExternalLink, FileCheck, MapPin, Plus, ShieldAlert, ShieldCheck } from "lucide-react";
+import { CalendarCheck, Check, CheckCircle2, ExternalLink, FileCheck, MapPin, Plus, ShieldAlert, ShieldCheck, TriangleAlert } from "lucide-react";
 import { EmptyState } from "@/components/design";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { PERMIT_STATES, permitsFor, type PermitNeed, type Traveller } from "@/data/permits";
 import { formatCheckedOn, stateGuidePath } from "@/data/stateGuides";
 import { usePermitTracker } from "@/hooks/usePermitTracker";
+import { MAX_RIDERS, MAX_TRIP_DAYS, inr, permitFit, tripPermitTotal, type PermitFit, type TripDetails } from "@/lib/permitFit";
 import { cn } from "@/lib/utils";
 
 const NEED_LABEL: Record<PermitNeed["need"], string> = {
@@ -14,14 +18,49 @@ const NEED_LABEL: Record<PermitNeed["need"], string> = {
   none: "No permit",
 };
 
+const NEED_PILL: Record<PermitNeed["need"], string> = {
+  permit: "bg-primary/10 text-primary",
+  areas: "bg-river/10 text-river",
+  none: "bg-forest/10 text-forest",
+};
+
+/** States whose ILP check gates are on the map below. */
+const GATE_STATES = new Set(["Arunachal Pradesh", "Nagaland"]);
+
 const chip = (on: boolean) =>
   cn(
     "inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm transition-colors",
     on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:border-foreground/30",
   );
 
+const cardId = (p: PermitNeed) => `permit-${p.guide.slug}`;
+
+const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+
+const Step = ({ n, title, children }: { n: number; title: string; children: ReactNode }) => (
+  <li className="relative pl-9">
+    <span
+      aria-hidden="true"
+      className="absolute left-0 top-0 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-xs font-semibold tabular-nums text-primary-foreground"
+    >
+      {n}
+    </span>
+    <h4 className="text-sm font-semibold leading-6">{title}</h4>
+    <div className="mt-1.5">{children}</div>
+  </li>
+);
+
+const CheckedBadge = ({ iso }: { iso: string }) => (
+  <p className="mt-1 inline-flex items-center gap-1 text-xs text-muted-foreground">
+    <CalendarCheck className="h-3.5 w-3.5" aria-hidden="true" />
+    Checked {formatCheckedOn(iso)}
+  </p>
+);
+
 interface CardProps {
   p: PermitNeed;
+  fit: PermitFit;
+  trip: TripDetails;
   traveller: Traveller;
   userId?: string;
   tracked: boolean;
@@ -29,13 +68,13 @@ interface CardProps {
   tracking: boolean;
 }
 
-const NeedCard = ({ p, traveller, userId, tracked, onTrack, tracking }: CardProps) => {
+const NeedCard = ({ p, fit, trip, traveller, userId, tracked, onTrack, tracking }: CardProps) => {
   const { guide, info } = p;
   const guideLink = `${stateGuidePath(guide)}#permits`;
 
   if (p.need === "none") {
     return (
-      <li className="flex items-start gap-3 rounded-xl border border-border bg-card p-4">
+      <li id={cardId(p)} className="flex scroll-mt-24 items-start gap-3 rounded-xl border border-border bg-card p-4">
         <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-forest" aria-hidden="true" />
         <div className="min-w-0 text-sm">
           <p className="font-medium">
@@ -47,16 +86,57 @@ const NeedCard = ({ p, traveller, userId, tracked, onTrack, tracking }: CardProp
     );
   }
 
+  const riders = trip.riders ?? 1;
+  // Step 3 already says to carry the permit with photo ID.
+  const notes = info?.notes.filter((n) => !/^Carry the permit/i.test(n)) ?? [];
+  const fee =
+    fit.each !== undefined ? (
+      <>
+        {inr(fit.each)} each{fit.tier && <span className="font-normal text-muted-foreground"> · {fit.tier}</span>}
+        {riders > 1 && fit.total !== undefined && (
+          <span className="block text-xs font-normal text-muted-foreground">
+            {inr(fit.total)} for {riders}
+          </span>
+        )}
+      </>
+    ) : (
+      info?.cost
+    );
+
+  const applyButtons = (
+    <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+      {p.apply?.map((a) => (
+        <Button key={a.url} asChild size="sm" className="w-full sm:w-auto">
+          <a href={a.url} target="_blank" rel="noopener noreferrer">
+            {a.label}
+            <ExternalLink className="ml-1.5 h-3.5 w-3.5" aria-hidden="true" />
+          </a>
+        </Button>
+      ))}
+      {traveller === "indian" &&
+        info &&
+        (userId ? (
+          <Button size="sm" variant="outline" className="w-full sm:w-auto" disabled={tracked || tracking} onClick={onTrack}>
+            {tracked ? <Check className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" /> : <Plus className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />}
+            {tracked ? "Tracking" : "Track this permit"}
+          </Button>
+        ) : (
+          <Link to="/auth?redirect=%2Fpermits" className="inline-flex min-h-10 items-center justify-center text-sm text-primary underline underline-offset-2">
+            Sign in to track it
+          </Link>
+        ))}
+    </div>
+  );
+
   return (
-    <li className="rounded-2xl border border-border bg-card p-4 sm:p-5">
+    <li id={cardId(p)} className="scroll-mt-24 rounded-2xl border border-border bg-card p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
+        <div className="min-w-0">
           <h3 className="font-display text-xl">{guide.state}</h3>
           {p.name && <p className="text-sm text-muted-foreground">{p.name}</p>}
+          <CheckedBadge iso={guide.checkedOn} />
         </div>
-        <span className={cn("rounded-full px-2.5 py-1 text-xs font-medium", p.need === "permit" ? "bg-primary/10 text-primary" : "bg-river/10 text-river")}>
-          {NEED_LABEL[p.need]}
-        </span>
+        <span className={cn("rounded-full px-2.5 py-1 text-xs font-medium", NEED_PILL[p.need])}>{NEED_LABEL[p.need]}</span>
       </div>
 
       {traveller === "indian" && info ? (
@@ -65,7 +145,7 @@ const NeedCard = ({ p, traveller, userId, tracked, onTrack, tracking }: CardProp
           <dl className="mt-4 divide-y divide-border rounded-lg bg-muted/50 text-sm sm:grid sm:grid-cols-3 sm:gap-3 sm:divide-y-0 sm:bg-transparent">
             {(
               [
-                ["Fee", info.cost],
+                ["Fee", fee],
                 ["Valid for", info.validFor],
                 ["How", info.processingTime],
               ] as const
@@ -77,54 +157,61 @@ const NeedCard = ({ p, traveller, userId, tracked, onTrack, tracking }: CardProp
             ))}
           </dl>
 
-          <h4 className="mt-4 text-sm font-semibold">Have these ready</h4>
-          <ul className="mt-1.5 space-y-1 text-sm">
-            {info.requirements.map((r) => (
-              <li key={r} className="flex gap-2">
-                <FileCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                {r}
-              </li>
-            ))}
-          </ul>
+          {fit.tooShort && (
+            <p role="note" className="mt-3 flex items-start gap-2 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">
+              <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+              {fit.tooShort.text}
+            </p>
+          )}
 
-          {info.notes.length > 0 && (
-            <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-              {info.notes.map((n) => (
-                <li key={n}>{n}</li>
-              ))}
-            </ul>
+          <ol className="mt-5 space-y-5">
+            <Step n={1} title="Get these ready">
+              <ul className="space-y-1 text-sm">
+                {info.requirements.map((r) => (
+                  <li key={r} className="flex gap-2">
+                    <FileCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                    {r}
+                  </li>
+                ))}
+              </ul>
+            </Step>
+            <Step n={2} title="Apply on the official site">
+              {applyButtons}
+            </Step>
+            <Step n={3} title="Carry it">
+              <p className="text-sm">Keep the permit with your photo ID for the whole trip.</p>
+              {GATE_STATES.has(guide.state) && (
+                <button
+                  type="button"
+                  onClick={() => scrollTo("ilp-gates")}
+                  className="mt-1 inline-flex min-h-10 items-center gap-1 text-sm text-primary underline underline-offset-2"
+                >
+                  <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                  Where it's checked
+                </button>
+              )}
+            </Step>
+          </ol>
+
+          {notes.length > 0 && (
+            <div className="mt-5 border-t border-border pt-4">
+              <h4 className="text-sm font-semibold">Good to know</h4>
+              <ul className="mt-1.5 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+                {notes.map((n) => (
+                  <li key={n}>{n}</li>
+                ))}
+              </ul>
+            </div>
           )}
         </>
       ) : (
-        <p className="mt-3 text-sm">{guide.permits.foreigners}</p>
+        <>
+          <p className="mt-3 text-sm">{guide.permits.foreigners}</p>
+          <div className="mt-4">{applyButtons}</div>
+        </>
       )}
 
-      {/* Phone: full-width actions, one per line (labels are too long for two columns at 360px). */}
-      <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-        {p.apply?.map((a) => (
-          <Button key={a.url} asChild size="sm" className="w-full sm:w-auto">
-            <a href={a.url} target="_blank" rel="noopener noreferrer">
-              {a.label}
-              <ExternalLink className="ml-1.5 h-3.5 w-3.5" aria-hidden="true" />
-            </a>
-          </Button>
-        ))}
-        {traveller === "indian" &&
-          info &&
-          (userId ? (
-            <Button size="sm" variant="outline" className="w-full sm:w-auto" disabled={tracked || tracking} onClick={onTrack}>
-              {tracked ? <Check className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" /> : <Plus className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />}
-              {tracked ? "Tracking" : "Track this permit"}
-            </Button>
-          ) : (
-            <Link to="/auth?redirect=%2Fpermits" className="inline-flex min-h-10 items-center justify-center text-sm text-primary underline underline-offset-2">
-              Sign in to track it
-            </Link>
-          ))}
-      </div>
-
       <p className="mt-4 text-xs text-muted-foreground">
-        Checked {formatCheckedOn(guide.checkedOn)} against the official portals.{" "}
         <Link to={guideLink} className="text-primary underline underline-offset-2">
           Sources and the full {guide.state} guide
         </Link>
@@ -133,31 +220,64 @@ const NeedCard = ({ p, traveller, userId, tracked, onTrack, tracking }: CardProp
   );
 };
 
+/** One tile per picked state: the whole answer at a glance. Tapping jumps to its card. */
+const SummaryStrip = ({ needs, fits }: { needs: PermitNeed[]; fits: PermitFit[] }) => (
+  <ul className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+    {needs.map((p, i) => (
+      <li key={p.guide.state}>
+        <button
+          type="button"
+          onClick={() => scrollTo(cardId(p))}
+          className="flex h-full w-full flex-col items-start gap-1.5 rounded-xl border border-border bg-card p-3 text-left transition-colors hover:border-foreground/30"
+        >
+          <span className="text-sm font-medium leading-tight">{p.guide.state}</span>
+          <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium", NEED_PILL[p.need])}>
+            {fits[i].tooShort && <TriangleAlert className="h-3 w-3" aria-label="Trip is longer than this permit covers" />}
+            {NEED_LABEL[p.need]}
+          </span>
+        </button>
+      </li>
+    ))}
+  </ul>
+);
+
 interface Props {
   states: string[];
   traveller: Traveller;
+  trip: TripDetails;
   onStatesChange: (states: string[]) => void;
   onTravellerChange: (t: Traveller) => void;
+  onTripChange: (trip: TripDetails) => void;
   userId?: string;
 }
 
-/** "Which permits does my trip need?": pick states and who's travelling, get what to apply for. */
-const PermitWizard = ({ states, traveller, onStatesChange, onTravellerChange, userId }: Props) => {
+/** "Which permits does my trip need?": pick states, who's travelling and the trip, get what to apply for. */
+const PermitWizard = ({ states, traveller, trip, onStatesChange, onTravellerChange, onTripChange, userId }: Props) => {
   const tracker = usePermitTracker(userId);
   const tracked = new Set(tracker.permits.map((p) => p.state));
   const needs = permitsFor(states, traveller);
   const toApply = needs.filter((n) => n.need !== "none");
+  // Fees are only known for Indian visitors (foreign permits go through e-FRRO).
+  const fits = needs.map((n) => (traveller === "indian" && n.info ? permitFit(n.info, trip) : {}));
+  const feeFits = needs.flatMap((n, i) => (traveller === "indian" && n.info ? [fits[i]] : []));
+  const total = tripPermitTotal(feeFits);
+  const riders = trip.riders ?? 1;
 
   const toggle = (s: string) => onStatesChange(states.includes(s) ? states.filter((x) => x !== s) : PERMIT_STATES.filter((x) => x === s || states.includes(x)));
 
   const track = (state: string) =>
     tracker.add.mutate(
-      { state },
+      { state, tripDate: trip.from },
       {
-        onSuccess: () => toast.success(`Tracking your ${state} permit`, { description: "Tick it off below as you apply." }),
+        onSuccess: () =>
+          toast.success(`Tracking your ${state} permit`, {
+            description: trip.from ? "We'll flag it if it isn't sorted the week before your trip." : "Tick it off below as you apply.",
+          }),
         onError: () => toast.error("Couldn't add that permit. Try again."),
       },
     );
+
+  const num = (v: string) => (v === "" ? undefined : Number.parseInt(v, 10) || undefined);
 
   return (
     <div className="space-y-8">
@@ -195,12 +315,57 @@ const PermitWizard = ({ states, traveller, onStatesChange, onTravellerChange, us
         )}
       </fieldset>
 
+      <fieldset>
+        <legend className="mb-1 text-sm font-semibold">
+          3. Your trip <span className="font-normal text-muted-foreground">(optional)</span>
+        </legend>
+        <p className="mb-3 text-xs text-muted-foreground">For the right fee, a check that the permit covers your trip, and a reminder the week before.</p>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-[minmax(0,12rem)_6rem_6rem]">
+          <div className="col-span-2 space-y-1 sm:col-span-1">
+            <Label htmlFor="trip-from" className="text-xs">
+              Trip starts
+            </Label>
+            <Input id="trip-from" type="date" value={trip.from ?? ""} onChange={(e) => onTripChange({ ...trip, from: e.target.value || undefined })} />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="trip-days" className="text-xs">
+              Days
+            </Label>
+            <Input
+              id="trip-days"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={MAX_TRIP_DAYS}
+              placeholder="e.g. 7"
+              value={trip.days ?? ""}
+              onChange={(e) => onTripChange({ ...trip, days: num(e.target.value) })}
+            />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="trip-riders" className="text-xs">
+              People
+            </Label>
+            <Input
+              id="trip-riders"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={MAX_RIDERS}
+              placeholder="1"
+              value={trip.riders ?? ""}
+              onChange={(e) => onTripChange({ ...trip, riders: num(e.target.value) })}
+            />
+          </div>
+        </div>
+      </fieldset>
+
       <div aria-live="polite">
         {states.length === 0 ? (
           <EmptyState compact icon={MapPin} title="Pick the states on your trip" description="We'll show which permits you need, what they cost and where to apply." />
         ) : (
           <>
-            <p className="mb-4 flex items-start gap-2 font-medium">
+            <p className="mb-3 flex items-start gap-2 font-medium">
               {toApply.length ? (
                 <>
                   <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
@@ -216,11 +381,25 @@ const PermitWizard = ({ states, traveller, onStatesChange, onTravellerChange, us
                 </>
               )}
             </p>
+
+            {needs.length > 1 && <SummaryStrip needs={needs} fits={fits} />}
+
+            {total.known > 0 && (
+              <p className="mb-4 rounded-xl bg-muted/50 px-4 py-3 text-sm">
+                Permit fees for this trip:{" "}
+                <span className="font-semibold tabular-nums">{inr(total.known)}</span>
+                {riders > 1 && <span className="text-muted-foreground"> for {riders} people</span>}
+                {total.someUnknown && <span className="text-muted-foreground">, plus fees shown when you apply</span>}
+              </p>
+            )}
+
             <ul className="space-y-3">
-              {needs.map((p) => (
+              {needs.map((p, i) => (
                 <NeedCard
                   key={p.guide.state}
                   p={p}
+                  fit={fits[i]}
+                  trip={trip}
                   traveller={traveller}
                   userId={userId}
                   tracked={tracked.has(p.guide.state)}

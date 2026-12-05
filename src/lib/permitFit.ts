@@ -1,0 +1,86 @@
+/**
+ * Permit trip fit (R1.36): given a permit and the trip (days, riders), the fee
+ * tier, the group total and whether the permit covers the whole trip. Uses only
+ * the structured facts in PERMIT_DATA; anything the portal doesn't publish
+ * stays unknown rather than guessed.
+ */
+import type { PermitInfo } from "@/data/permits";
+
+export interface TripDetails {
+  /** Trip start, YYYY-MM-DD. */
+  from?: string;
+  /** Trip length in days. */
+  days?: number;
+  /** People who each need a permit. */
+  riders?: number;
+}
+
+export interface PermitFit {
+  /** Fee per person for this trip length, when known. */
+  each?: number;
+  /** each × riders, when known. */
+  total?: number;
+  /** "Up to 3 days" / "4–14 days": the tier the trip falls in. */
+  tier?: string;
+  /** Set when the trip runs past what the permit covers. */
+  tooShort?: { maxDays: number; text: string };
+}
+
+export const MAX_TRIP_DAYS = 90;
+export const MAX_RIDERS = 30;
+
+const clampInt = (v: unknown, min: number, max: number): number | undefined => {
+  const n = typeof v === "number" ? v : Number.parseInt(String(v ?? ""), 10);
+  if (!Number.isFinite(n) || n < min) return undefined;
+  return Math.min(Math.floor(n), max);
+};
+
+/** Read trip details back from the URL (`from`, `days`, `riders`), dropping junk. */
+export function readTripDetails(params: URLSearchParams): TripDetails {
+  const from = params.get("from") ?? undefined;
+  return {
+    from: from && /^\d{4}-\d{2}-\d{2}$/.test(from) && !Number.isNaN(Date.parse(from)) ? from : undefined,
+    days: clampInt(params.get("days"), 1, MAX_TRIP_DAYS),
+    riders: clampInt(params.get("riders"), 1, MAX_RIDERS),
+  };
+}
+
+export const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
+
+/** How this trip sits against one permit. Empty when the trip details don't change anything. */
+export function permitFit(info: PermitInfo, trip: TripDetails): PermitFit {
+  const riders = trip.riders ?? 1;
+  const { days } = trip;
+  const fit: PermitFit = {};
+
+  if (days && info.maxDays && days > info.maxDays) {
+    fit.tooShort = {
+      maxDays: info.maxDays,
+      text: `Your trip is ${days} days; this permit covers up to ${info.maxDays}.${info.longerTrip ? ` ${info.longerTrip}` : ""}`,
+    };
+    return fit;
+  }
+
+  const fees = info.fees;
+  if (!fees?.length) return fit;
+  // Without a trip length, a single flat fee is still known; tiered fees aren't.
+  const idx = days ? fees.findIndex((f) => days <= f.upToDays) : fees.length === 1 ? 0 : -1;
+  if (idx < 0) return fit;
+
+  const f = fees[idx];
+  fit.each = f.inr;
+  fit.total = f.inr * riders;
+  if (fees.length > 1) {
+    const lo = idx === 0 ? 1 : fees[idx - 1].upToDays + 1;
+    fit.tier = lo === 1 ? `Up to ${f.upToDays} days` : `${lo}–${f.upToDays} days`;
+  }
+  return fit;
+}
+
+/** The trip's known permit total, and whether some fees are only shown when you apply. */
+export function tripPermitTotal(fits: PermitFit[]): { known: number; someUnknown: boolean } {
+  return {
+    known: fits.reduce((sum, f) => sum + (f.total ?? 0), 0),
+    someUnknown: fits.some((f) => f.total === undefined),
+  };
+}

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { PERMIT_DATA, PERMIT_STATES, detectPermitStates, permitsFor, permitsLink, readPermitStates } from "@/data/permits";
 import { STATE_GUIDES } from "@/data/stateGuides";
 import { permitReminder } from "@/lib/permitReminder";
+import { permitFit, readTripDetails, tripPermitTotal } from "@/lib/permitFit";
 
 describe("permit data", () => {
   it("has an entry for every state whose guide says a permit is needed", () => {
@@ -84,5 +85,38 @@ describe("permitReminder", () => {
     expect(permitReminder({ ...base, status: "received", expiry_date: "2026-12-02" }, now)).toEqual({ tone: "warn", text: "Expires in 1 day." });
     expect(permitReminder({ ...base, status: "received", expiry_date: "2026-11-30" }, now)?.tone).toBe("bad");
     expect(permitReminder({ ...base, status: "received", expiry_date: "2027-01-30" }, now)).toBeNull();
+  });
+});
+
+describe("permitFit", () => {
+  const arunachal = PERMIT_DATA["Arunachal Pradesh"];
+  const nagaland = PERMIT_DATA["Nagaland"];
+
+  it("picks the Arunachal fee tier by trip length and totals it for the group", () => {
+    expect(permitFit(arunachal, { days: 3, riders: 2 })).toEqual({ each: 300, total: 600, tier: "Up to 3 days" });
+    expect(permitFit(arunachal, { days: 10, riders: 3 })).toEqual({ each: 500, total: 1500, tier: "4–14 days" });
+  });
+
+  it("flags a trip longer than the permit covers, with what to do", () => {
+    const fit = permitFit(arunachal, { days: 18 });
+    expect(fit.each).toBeUndefined();
+    expect(fit.tooShort?.maxDays).toBe(14);
+    expect(fit.tooShort?.text).toMatch(/18 days; this permit covers up to 14\. Apply for a provisional eILP/);
+  });
+
+  it("knows a flat fee without a trip length, but not a tiered one", () => {
+    expect(permitFit(nagaland, { riders: 4 })).toEqual({ each: 200, total: 800 });
+    expect(permitFit(arunachal, { riders: 4 })).toEqual({});
+  });
+
+  it("leaves fees unknown where the portal shows them only when you apply", () => {
+    expect(permitFit(PERMIT_DATA["Mizoram"], { days: 5, riders: 2 })).toEqual({});
+    expect(tripPermitTotal([permitFit(nagaland, { days: 5, riders: 2 }), permitFit(PERMIT_DATA["Mizoram"], { days: 5 })])).toEqual({ known: 400, someUnknown: true });
+  });
+
+  it("reads trip details from the URL and drops junk", () => {
+    expect(readTripDetails(new URLSearchParams("from=2026-12-20&days=18&riders=3"))).toEqual({ from: "2026-12-20", days: 18, riders: 3 });
+    expect(readTripDetails(new URLSearchParams("from=soon&days=-2&riders=abc"))).toEqual({ from: undefined, days: undefined, riders: undefined });
+    expect(readTripDetails(new URLSearchParams("days=500")).days).toBe(90);
   });
 });
