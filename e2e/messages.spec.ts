@@ -98,6 +98,31 @@ test.describe("Messages", () => {
     await expect(page.getByRole("button", { name: /Ask the guide/i })).toHaveCount(0);
   });
 
+  test("a long name and preview never push the inbox or the chat past the screen edge", async ({ page, api }) => {
+    const LONG = "Tenzin Dorjee Wangchuk Thongdok Lhamo";
+    api.rest("GET", "profiles", () => [
+      { user_id: TENZIN, full_name: LONG, avatar_url: null, is_verified: true },
+      { user_id: ASHA, full_name: "Asha Rai", avatar_url: null, is_verified: false },
+    ]);
+    const width = page.viewportSize()!.width;
+    const rightEdge = async (loc: ReturnType<Page["locator"]>) => {
+      const b = (await loc.boundingBox())!;
+      return b.x + b.width;
+    };
+
+    await page.goto("/messages");
+    const chats = page.getByRole("region", { name: "Chats" });
+    await expect(chats.getByRole("button", { name: new RegExp(LONG) })).toBeVisible();
+    // The page clips sideways overflow, so check edges, not scrollWidth.
+    expect(await rightEdge(chats.getByRole("searchbox"))).toBeLessThanOrEqual(width);
+    expect(await rightEdge(chats.getByLabel("2 unread").last())).toBeLessThanOrEqual(width);
+
+    await chats.getByRole("button", { name: new RegExp(LONG) }).click();
+    const thread = page.getByRole("region", { name: `Chat with ${LONG}` });
+    expect(await rightEdge(thread.getByRole("textbox", { name: "Message" }))).toBeLessThanOrEqual(width);
+    expect(await rightEdge(thread.getByText("See you at Dirang").last())).toBeLessThanOrEqual(width);
+  });
+
   test("open a chat: day divider, seen tick, send with Enter, back to the list", async ({ page, api, isMobile }) => {
     await page.goto("/messages");
     await page.getByRole("button", { name: /Tenzin Dorjee/ }).click();

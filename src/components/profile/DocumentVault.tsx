@@ -172,8 +172,8 @@ const DocumentVault = ({ userId }: DocumentVaultProps) => {
 
         {/* Document list */}
         {documents.length === 0 ? (
-          <div className="text-center py-8 text-muted-foreground text-sm">
-            <FileText className="h-10 w-10 mx-auto mb-2 opacity-40" />
+          <div className="flex items-center gap-3 rounded-xl bg-muted/40 p-4 text-sm text-muted-foreground sm:flex-col sm:gap-2 sm:bg-transparent sm:py-8">
+            <FileText className="h-5 w-5 shrink-0 opacity-50 sm:h-10 sm:w-10 sm:opacity-40" aria-hidden="true" />
             No documents uploaded yet.
           </div>
         ) : (

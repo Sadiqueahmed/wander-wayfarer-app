@@ -96,7 +96,7 @@ const MessageThread = ({ conversationId, conversation, me, onBack }: Props) => {
     });
 
   return (
-    <section aria-label={`Chat with ${name}`} className="flex min-h-0 flex-1 flex-col bg-background">
+    <section aria-label={`Chat with ${name}`} className="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
       {/* Header: one row, never wraps */}
       <header className="flex min-w-0 items-center gap-1 border-b border-border bg-card px-2 py-2 sm:px-3">
         <Button variant="ghost" size="icon" className="h-10 w-10 flex-shrink-0 rounded-full md:hidden" aria-label="Back to chats" onClick={onBack}>
@@ -217,7 +217,7 @@ const MessageThread = ({ conversationId, conversation, me, onBack }: Props) => {
                         ownerId={m.sender_id}
                         ownerName={name}
                         allowBlock={false}
-                        className="h-7 w-7 opacity-60 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100"
+                        className="h-11 w-11 desk:h-7 desk:w-7 opacity-60 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100"
                         label="Report this message"
                       />
                     )}

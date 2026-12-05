@@ -158,12 +158,13 @@ const MyGarage = ({ userId }: MyGarageProps) => {
             </div>
           )}
 
-          <div className="flex items-end gap-2 pt-2 border-t">
-            <div className="flex-1">
+          {/* Phones: name on its own line, then type + Add. One row from sm up. */}
+          <div className="grid grid-cols-[1fr_auto] items-end gap-2 pt-2 border-t sm:flex">
+            <div className="col-span-2 sm:col-span-1 sm:flex-1">
               <Label className="text-xs">Bike Name</Label>
               <Input value={newBikeName} onChange={e => setNewBikeName(e.target.value)} placeholder="e.g., RE Himalayan 450" />
             </div>
-            <div className="w-36">
+            <div className="sm:w-36">
               <Label className="text-xs">Type</Label>
               <select value={newBikeType} onChange={e => setNewBikeType(e.target.value)}
                 className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">

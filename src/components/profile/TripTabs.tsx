@@ -4,8 +4,7 @@
 import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Plane, Navigation, BookHeart, MapPin } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { EmptyState as DesignEmptyState } from "@/components/design";
 import TripCard from "./TripCard";
 import type { Trip } from "@/hooks/useTrips";
 
@@ -40,27 +39,21 @@ function categorizeTrips(trips: Trip[]) {
   return { upcoming, active, past };
 }
 
+const EMPTY: Record<string, { title: string; description: string }> = {
+  upcoming: { title: "No upcoming trips", description: "Plan your next Northeast adventure!" },
+  active: { title: "No active trips", description: "You'll see your ongoing trips here." },
+  past: { title: "No past memories yet", description: "Complete a trip to start your digital diary." },
+};
+
+/** A short row on phones, the centred card from sm up. */
 const EmptyState = ({ type }: { type: string }) => (
-  <Card>
-    <CardContent className="py-12 text-center">
-      <MapPin className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-      <h3 className="text-lg font-semibold mb-2">
-        {type === "upcoming" ? "No upcoming trips" : type === "active" ? "No active trips" : "No past memories yet"}
-      </h3>
-      <p className="text-muted-foreground mb-4">
-        {type === "upcoming"
-          ? "Plan your next Northeast adventure!"
-          : type === "active"
-          ? "You'll see your ongoing trips here."
-          : "Complete a trip to start your digital diary."}
-      </p>
-      {type === "upcoming" && (
-        <Button className="bg-primary text-primary-foreground border-0" asChild>
-          <a href="/plan">Plan Your Trip</a>
-        </Button>
-      )}
-    </CardContent>
-  </Card>
+  <DesignEmptyState
+    icon={MapPin}
+    compact
+    title={EMPTY[type].title}
+    description={EMPTY[type].description}
+    action={type === "upcoming" ? { label: "Plan your trip", to: "/plan" } : undefined}
+  />
 );
 
 const TripTabs = ({ trips, userId, onTripsChange }: TripTabsProps) => {
