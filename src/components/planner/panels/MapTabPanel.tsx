@@ -3,7 +3,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { MapPin, Bike, Fuel } from "lucide-react";
+import { MapPin, Bike } from "lucide-react";
 import MapCanvas from "@/components/planner/MapCanvas";
 import CollaboratorsLayer from "@/components/planner/CollaboratorsLayer";
 import InteractiveMap from "@/components/InteractiveMap";
@@ -18,10 +18,6 @@ interface MapTabPanelProps {
   setBikerMapMode: (v: boolean) => void;
   isPickerMode: boolean;
   pickingFor: 'start' | 'end' | 'waypoint' | null;
-  showPOIs: boolean;
-  setShowPOIs: (v: boolean) => void;
-  poiFilters: { fuel: boolean; food: boolean };
-  setPoiFilters: React.Dispatch<React.SetStateAction<{ fuel: boolean; food: boolean }>>;
   onEnablePickerMode: (type: 'start' | 'end' | 'waypoint') => void;
   onCancelPicker: () => void;
   onWaypointDrag: (id: string, lat: number, lng: number) => void;
@@ -42,10 +38,6 @@ export default function MapTabPanel({
   setBikerMapMode,
   isPickerMode,
   pickingFor,
-  showPOIs,
-  setShowPOIs,
-  poiFilters,
-  setPoiFilters,
   onEnablePickerMode,
   onCancelPicker,
   onWaypointDrag,
@@ -65,7 +57,7 @@ export default function MapTabPanel({
         <div className={fill ? "space-y-2 shrink-0" : "space-y-4"}>
           <div className={`flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 ${fill ? "sm:gap-2" : ""}`}>
             <h3 className={fill ? "sr-only" : "text-lg font-semibold"}>Interactive Route Map</h3>
-            {/* Phones: tighter padding so all three fit one row at 360px. */}
+            {/* Phones: tighter padding so the toggle and button fit one row at 360px. */}
             <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
               {/* Biker Mode toggle */}
               <div className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-lg border bg-muted/50">
@@ -91,16 +83,6 @@ export default function MapTabPanel({
                         <MapPin className="hidden sm:inline-block h-4 w-4 mr-1" />
                         <span className="hidden sm:inline">Add Location on Map</span>
                         <span className="sm:hidden">Add on Map</span>
-                      </Button>
-                      <Button
-                        variant={showPOIs ? "default" : "outline"}
-                        size="sm"
-                        onClick={() => setShowPOIs(!showPOIs)}
-                        className="px-3"
-                      >
-                        <MapPin className="h-4 w-4 mr-1" />
-                        <span className="hidden sm:inline">Points of Interest</span>
-                        <span className="sm:hidden">POIs</span>
                       </Button>
                     </>
                   ) : (
@@ -132,27 +114,6 @@ export default function MapTabPanel({
               </Button>
             </div>
           )}
-
-          {!bikerMapMode && showPOIs && (
-            <div className="flex gap-2 p-3 bg-muted rounded-lg">
-              <span className="text-sm font-medium">Show:</span>
-              <Button
-                variant={poiFilters.fuel ? "default" : "outline"}
-                size="sm"
-                onClick={() => setPoiFilters(prev => ({ ...prev, fuel: !prev.fuel }))}
-              >
-                <Fuel className="h-4 w-4 mr-1" />
-                Fuel Stations
-              </Button>
-              <Button
-                variant={poiFilters.food ? "default" : "outline"}
-                size="sm"
-                onClick={() => setPoiFilters(prev => ({ ...prev, food: !prev.food }))}
-              >
-                Restaurants
-              </Button>
-            </div>
-          )}
         </div>
 
         <div
@@ -175,8 +136,6 @@ export default function MapTabPanel({
               routeData={routeData}
               isPickerMode={isPickerMode}
               onWaypointDrag={onWaypointDrag}
-              showPOIs={showPOIs}
-              poiFilters={poiFilters}
               onLocationSelect={onLocationSelect}
               routeOptions={routeOptions}
               selectedRouteIndex={selectedRouteIndex}

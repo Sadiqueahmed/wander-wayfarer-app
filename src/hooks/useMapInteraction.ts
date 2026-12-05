@@ -13,8 +13,6 @@ export function useMapInteraction(state: TripState) {
   const { updateWaypoints } = useItineraryStore();
 
   /* ---- local state ----------------------------------------------- */
-  const [showPOIs, setShowPOIs] = useState(false);
-  const [poiFilters, setPoiFilters] = useState({ fuel: false, food: false });
   const [bikerMapMode, setBikerMapMode] = useState(false);
   const [isPickerMode, setIsPickerMode] = useState(false);
   const [pickingFor, setPickingFor] = useState<'start' | 'end' | 'waypoint' | null>(null);
@@ -146,11 +144,7 @@ export function useMapInteraction(state: TripState) {
   );
 
   return {
-    // POI / biker mode
-    showPOIs,
-    setShowPOIs,
-    poiFilters,
-    setPoiFilters,
+    // Biker mode
     bikerMapMode,
     setBikerMapMode,
 

@@ -34,7 +34,7 @@ import {
   setStayVisibility,
   staysToGeoJSON,
 } from '@/components/planner/stayLayer';
-import type { POI, Waypoint, RouteData } from '@/types';
+import type { Waypoint, RouteData } from '@/types';
 import type { Stay } from '@/types/stay';
 
 /** The planner's style button: street map, satellite, terrain (hills and passes), night. */
@@ -45,8 +45,6 @@ interface MapCanvasProps {
   routeData: RouteData;
   onWaypointDrag?: (waypointId: string, lat: number, lng: number) => void;
   onLocationSelect?: (lat: number, lng: number, address: string) => void;
-  showPOIs?: boolean;
-  poiFilters?: { fuel: boolean; food: boolean };
   isPickerMode?: boolean;
   className?: string;
   /** All route options (recommended + alternatives); non-selected ones are drawn muted. */
@@ -74,8 +72,6 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
   routeData,
   onWaypointDrag,
   onLocationSelect,
-  showPOIs = false,
-  poiFilters = { fuel: false, food: false },
   isPickerMode = false,
   className = '',
   routeOptions = [],
@@ -110,7 +106,6 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
   const [isMapLoaded, setIsMapLoaded] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
   const [deviceMapError, setDeviceMapError] = useState(false);
-  const [selectedPOI, setSelectedPOI] = useState<POI | null>(null);
   const [currentStyle, setCurrentStyle] = useState<keyof typeof MAP_STYLES>(DEFAULT_MAP_STYLE);
 
   // Initialize Mapbox map

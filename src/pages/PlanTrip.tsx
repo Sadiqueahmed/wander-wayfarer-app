@@ -156,10 +156,6 @@ const PlanTrip = () => {
       setBikerMapMode={tp.setBikerMapMode}
       isPickerMode={tp.isPickerMode}
       pickingFor={tp.pickingFor}
-      showPOIs={tp.showPOIs}
-      setShowPOIs={tp.setShowPOIs}
-      poiFilters={tp.poiFilters}
-      setPoiFilters={tp.setPoiFilters}
       onEnablePickerMode={tp.enablePickerMode}
       onCancelPicker={tp.cancelPicker}
       onWaypointDrag={tp.handleWaypointDrag}
