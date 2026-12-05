@@ -31,7 +31,10 @@ const Explore = () => {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const { data: places = [], isLoading, isError, refetch } = useExplorePlaces();
-  const desktop = useBreakpoint() === "desktop";
+  const breakpoint = useBreakpoint();
+  const desktop = breakpoint === "desktop";
+  // Phones get a short row card (thumbnail beside the text) so 49 places isn't a 19,000px scroll.
+  const phone = breakpoint === "mobile";
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const q = params.get("q") ?? "";
@@ -135,11 +138,12 @@ const Explore = () => {
       />
     )
   ) : (
-    <ul className="grid gap-4 sm:grid-cols-2">
+    <ul className={cn("grid sm:grid-cols-2", phone ? "gap-3" : "gap-4")}>
       {filtered.map((p) => (
         <li key={p.id} className="flex">
           <PlaceCard
             className="w-full"
+            layout={phone ? "row" : "grid"}
             name={p.name}
             region={p.state ?? p.location}
             kind={placeTypeLabel(p.category)}
@@ -177,10 +181,8 @@ const Explore = () => {
           title="Places across the Northeast"
           compact={{
             title: "Explore",
-            summary:
-              places.length > 0
-                ? `${places.length} places · Filter by month and how you ride.`
-                : "Places across the eight states.",
+            // The live count sits right above the list, so it isn't repeated here.
+            summary: "Filter by month and how you ride.",
           }}
           description={
             places.length > 0
