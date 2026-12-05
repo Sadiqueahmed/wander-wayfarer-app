@@ -27,7 +27,7 @@ How we run the closed beta: who we invite, how they get in, what we ask them to 
 
 **The first invites:**
 
-- [ ] **QR card or link** that opens the sign-up page, plus the invite message from section 4.
+- [ ] **QR card or link** that opens the sign-up page, plus the invite message from section 4. The link is `ridgeloom.netlify.app/auth?tab=signup`: it opens on "Create account", not Sign in. Move it to the domain once it's bought.
 - [ ] **Your own open convoy, with Ride Together on the ride.** It's the real test of live tracking, gap alerts and SOS on hill roads with patchy signal. Note where the signal dropped and what the app did.
 - [ ] **Start the Play closed test now**, even with a few testers. The 12-tester, 14-day clock starts only when they join.
 - [ ] **The real domain** (ridgeloom.in, not bought yet) before links spread in WhatsApp groups. Then check that convoy and festival links show a photo, title and dates in the WhatsApp preview, and move the contact email to the domain.
@@ -63,7 +63,7 @@ Short, on WhatsApp. Change the first line per group.
 
 > Hi! I'm building **Ridgeloom**, a free app for riding and road trips in the Northeast: route planning with fuel and permits, group rides with live tracking and SOS, homestays you can call directly (no commission), and festivals.
 >
-> It's in a closed beta and I'd love you to try it: **ridgeloom.netlify.app**
+> It's in a closed beta and I'd love you to try it: **ridgeloom.netlify.app/auth?tab=signup**
 >
 > Plan one real trip or ride with it. When something is wrong, confusing or missing, tap **Send feedback** in the menu. Honest is better than polite.
 >

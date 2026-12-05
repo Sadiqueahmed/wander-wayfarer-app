@@ -40,7 +40,10 @@ const AuthPage = () => {
   const { isAuthenticated, loading: authLoading } = useAuth();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
-  const [tab, setTab] = useState<"login" | "signup">("login");
+  // ?tab=signup opens "Create account" first (beta invite links and QR cards).
+  const [tab, setTab] = useState<"login" | "signup">(
+    searchParams.get("tab") === "signup" ? "signup" : "login",
+  );
   const [errors, setErrors] = useState<{ email?: string; password?: string; name?: string; confirmPassword?: string }>({});
   
   const [loginForm, setLoginForm] = useState({
