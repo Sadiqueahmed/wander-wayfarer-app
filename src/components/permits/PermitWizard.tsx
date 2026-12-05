@@ -113,11 +113,11 @@ const PermitWizard = ({ states, traveller, trip, onStatesChange, onTravellerChan
                 ))}
               </div>
               {traveller === "foreign" && (
-                <p className="mt-2 max-w-sm text-xs text-muted-foreground">Travelling in a mixed group? Each person needs the permit for their own passport.</p>
+                <p className="mt-2 w-0 min-w-full text-xs text-muted-foreground">Travelling in a mixed group? Each person needs the permit for their own passport.</p>
               )}
             </fieldset>
 
-            <fieldset className="min-w-0 flex-1">
+            <fieldset className="min-w-0 flex-1 lg:min-w-[22rem]">
               <legend className="mb-2.5 hidden text-base font-semibold lg:block">
                 Your trip <span className="font-normal text-muted-foreground">(optional)</span>
               </legend>
@@ -132,10 +132,10 @@ const PermitWizard = ({ states, traveller, trip, onStatesChange, onTravellerChan
                 <span className="min-w-0 flex-1 truncate text-sm font-semibold">{line || "Add dates & people"}</span>
                 <span className="text-sm text-primary">{tripOpen ? "Done" : line ? "Edit" : "Add"}</span>
               </button>
-              <div id="trip-fields" className={cn("mt-3 grid-cols-2 gap-3 sm:grid-cols-[minmax(0,12rem)_6rem_6rem] lg:mt-0 lg:grid", tripOpen ? "grid" : "hidden")}>
+              <div id="trip-fields" className={cn("mt-3 grid-cols-2 gap-3 sm:grid-cols-[minmax(9.5rem,12rem)_5.5rem_5.5rem] lg:mt-0 lg:grid", tripOpen ? "grid" : "hidden")}>
                 <p className="col-span-2 text-xs text-muted-foreground sm:col-span-3">For the right fee, a check that the permit covers your trip, and a reminder the week before.</p>
                 <div className="col-span-2 space-y-1 sm:col-span-1">
-                  <Label htmlFor="trip-from" className="text-xs">
+                  <Label htmlFor="trip-from" className="whitespace-nowrap text-xs">
                     Trip starts
                   </Label>
                   <Input id="trip-from" type="date" value={trip.from ?? ""} onChange={(e) => onTripChange({ ...trip, from: e.target.value || undefined })} />
