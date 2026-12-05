@@ -29,6 +29,7 @@ import RidersOnRouteCard from "@/components/community/home/RidersOnRoute";
 import { useAuth } from "@/hooks/useAuth";
 import { useUpcomingConvoys } from "@/hooks/useConvoys";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { useIsMobile } from "@/hooks/use-mobile";
 import {
   COMMUNITY_TABS,
   communityTabSearch,
@@ -130,6 +131,8 @@ const Community = () => {
   const rawTab = params.get("tab");
   const tab = readCommunityTab(rawTab);
   const desktop = useMediaQuery("(min-width: 1024px)");
+  // Phones: "Share a tip" sits in the title row, not floating over posts (R1.31c).
+  const phone = useIsMobile();
   const { user } = useAuth();
   const { data: convoys = [] } = useUpcomingConvoys();
   const [scoutOpen, setScoutOpen] = useState(false);
@@ -148,7 +151,18 @@ const Community = () => {
 
   const title = (
     <div>
-      <h1 className="font-display text-3xl leading-tight text-foreground lg:text-4xl">Community</h1>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="font-display text-3xl leading-tight text-foreground lg:text-4xl">Community</h1>
+        {phone && (
+          <button
+            type="button"
+            onClick={() => setScoutOpen(true)}
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-border px-4 text-sm font-medium text-foreground hover:bg-muted"
+          >
+            <Plus className="h-4 w-4 text-primary" aria-hidden="true" /> Share a tip
+          </button>
+        )}
+      </div>
       <p className="mt-1 text-sm text-primary" aria-label="Hello in the languages of the Northeast">
         {GREETINGS.join(" · ")}
       </p>
@@ -229,21 +243,23 @@ const Community = () => {
         )}
       </main>
 
-      {/* Share a tip about a place (Northeast Scout). */}
-      <motion.button
-        type="button"
-        onClick={() => setScoutOpen(true)}
-        aria-label="Share a tip"
-        className="group fixed fab-offset-2 right-4 z-40 flex h-12 min-w-12 items-center justify-center rounded-full bg-primary px-4 text-primary-foreground shadow-lg transition-shadow hover:shadow-xl md:right-6"
-        initial={{ opacity: 0, scale: 0.8, y: 20 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ delay: 0.6, duration: 0.5, ease: EASE }}
-        whileHover={{ scale: 1.04 }}
-        whileTap={{ scale: 0.96 }}
-      >
-        <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-        <FabLabel className="pl-2 pr-1">Share a tip</FabLabel>
-      </motion.button>
+      {/* Share a tip about a place (Northeast Scout). Phones get it in the title row instead. */}
+      {!phone && (
+        <motion.button
+          type="button"
+          onClick={() => setScoutOpen(true)}
+          aria-label="Share a tip"
+          className="group fixed fab-offset-2 right-4 z-40 flex h-12 min-w-12 items-center justify-center rounded-full bg-primary px-4 text-primary-foreground shadow-lg transition-shadow hover:shadow-xl md:right-6"
+          initial={{ opacity: 0, scale: 0.8, y: 20 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          transition={{ delay: 0.6, duration: 0.5, ease: EASE }}
+          whileHover={{ scale: 1.04 }}
+          whileTap={{ scale: 0.96 }}
+        >
+          <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <FabLabel className="pl-2 pr-1">Share a tip</FabLabel>
+        </motion.button>
+      )}
 
       <HearthScoutModal isOpen={scoutOpen} onClose={() => setScoutOpen(false)} />
 
