@@ -19,15 +19,16 @@ const SeasonalOutlookTab = () => {
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <p className="text-sm font-semibold text-foreground">Typical for the month, by region</p>
         <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-          <SelectTrigger className="w-24 h-7 text-xs" aria-label="Month">
-            <SelectValue />
+          <SelectTrigger className="h-11 w-24 shrink-0 text-sm desk:h-8" aria-label="Month">
+            {/* Just the month: the "← now" marker belongs in the list, and cut it off here (R1.31d). */}
+            <SelectValue>{selectedMonth}</SelectValue>
           </SelectTrigger>
           <SelectContent>
             {ALL_MONTHS.map((m, i) => (
-              <SelectItem key={m} value={m} className="text-xs">
+              <SelectItem key={m} value={m}>
                 {m} {i === currentMonthIdx && "← now"}
               </SelectItem>
             ))}
@@ -35,29 +36,28 @@ const SeasonalOutlookTab = () => {
         </Select>
       </div>
 
-      {outlook.map((item) => {
-        const cfg = INTENSITY_CONFIG[item.intensity];
-        const Icon = cfg.icon;
-        return (
-          <div key={item.id} className="rounded-lg border border-border p-3 hover:bg-muted/30 transition-colors">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div className="flex items-start gap-2 flex-1 min-w-[12rem]">
-                <Icon className={`h-4 w-4 mt-0.5 flex-shrink-0 ${cfg.colorClass}`} />
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold">{item.region}</p>
-                  <p className="text-xs font-medium mt-0.5">{item.advice}</p>
-                  <p className="text-xs text-muted-foreground mt-1">{item.details}</p>
-                </div>
+      {/* One box with rows, not a card per region inside a card (R1.31d). */}
+      <ul className="divide-y divide-border rounded-2xl border border-border bg-card">
+        {outlook.map((item) => {
+          const cfg = INTENSITY_CONFIG[item.intensity];
+          const Icon = cfg.icon;
+          return (
+            <li key={item.id} className="flex items-start gap-2 p-3">
+              <Icon className={`mt-0.5 h-4 w-4 flex-shrink-0 ${cfg.colorClass}`} aria-hidden="true" />
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold text-foreground">{item.region}</p>
+                <p className="mt-0.5 text-xs font-medium text-foreground">{item.advice}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{item.details}</p>
               </div>
-              <Badge variant="outline" className={`text-xs flex-shrink-0 ${cfg.badgeClass}`}>
+              <Badge variant="outline" className={`flex-shrink-0 text-xs ${cfg.badgeClass}`}>
                 {cfg.label}
               </Badge>
-            </div>
-          </div>
-        );
-      })}
+            </li>
+          );
+        })}
+      </ul>
 
-      <p className="text-xs text-muted-foreground text-center pt-1">
+      <p className="text-xs text-muted-foreground">
         Usual weather and road patterns, not a forecast. Pick a month to plan ahead.
       </p>
     </div>

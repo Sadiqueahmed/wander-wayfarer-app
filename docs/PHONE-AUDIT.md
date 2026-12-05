@@ -21,5 +21,26 @@ Most riders use Ridgeloom on a phone, in the browser or the app (same code). Eve
 
 Not changed: the Mapbox attribution control (third-party). Festival-name links measured at 25px tall are fine, because the whole card is the tap target.
 
+## Phone tidy-up rules (R1.31, 2026-12-05)
+Applied below 640px; tablet and desktop stay as they are.
+1. **Action rows never wrap.** 2–4 actions: an equal-width grid. More: one row that scrolls sideways with a right-edge fade (`no-scrollbar pr-8 [mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)] sm:[mask-image:none]`).
+2. **Small empty states.** `<EmptyState compact />`: one short row, not a tall dashed card. No second "add" button when one sits right above.
+3. **Row cards have a fixed thumbnail** (88px square, `self-start`).
+4. **One box level.** No card inside a card inside a section; use rows with dividers in one box.
+5. **Floating buttons never cover content.**
+6. **One spacing scale:** 16px sides, 12px inside cards, 24px between sections.
+
+### R1.31d: the rest of the app at 360px
+| Page | Finding (rule) | Status |
+|---|---|---|
+| Road | 112/108 below the sign-in box; sign-in box inside the SOS card (4); number tiles uneven heights; duplicate SOS chip; jump and help-kind rows cut with no fade (1); report button in SOS red; tall empty states (2) and a second "Add a help point"; car and flight copy on highways; month picker cut to "Dec ←…"; region cards inside a card (4); pit stops with their own centred heading; 24px crowd dots | Fixed in R1.31d-1 |
+| Explore | Every place is a ~360px card, so 49 places is a ~19,000px page; "49 places" shown twice; zero-count state chips; "Asia first green village" typo | Next (R1.31d-2). Grouping by state stays in P11.8 |
+| Stays | "+2" amenity chip cut at the card edge; host links in a dashed box holding two rows (4) | To do |
+| Festivals | Month row has no fade (1); "Meghalaya 0" chips | To do |
+| Stories | Category row has no fade (1); the state picker sits alone on its own line | To do |
+| Permits | Empty result is a dashed box (2) | To do |
+| Cultures | Fine | — |
+| Me, Messages | Need a signed-in look (e2e mocks) | To do |
+
 ## Re-running the audit
 The CI guard covers overflow. For a full look, open the pages in Chrome DevTools at 360px with **zoom 100%** (not "Fit to window", which shrinks the page and makes text look soft), then check on a real phone.

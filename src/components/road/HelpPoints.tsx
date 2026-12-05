@@ -241,7 +241,12 @@ const HelpPoints = () => {
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div role="group" aria-label="Kind of help" className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+        {/* One row that scrolls sideways on phones, with a fade at the right edge (R1.31d). */}
+        <div
+          role="group"
+          aria-label="Kind of help"
+          className="no-scrollbar -mx-4 overflow-x-auto px-4 pr-8 [mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)] sm:mx-0 sm:px-0 sm:[mask-image:none]"
+        >
           <ul className="flex w-max gap-2 sm:w-auto sm:flex-wrap">
             {[{ value: ALL, label: "All" } as const, ...HELP_KINDS].map((k) => {
               const active = kind === k.value;
@@ -300,11 +305,12 @@ const HelpPoints = () => {
       ) : list.length === 0 && here && osm.isLoading ? (
         <Skeleton className="h-40 w-full rounded-2xl" />
       ) : list.length === 0 ? (
+        // Compact, and no second "Add a help point": that button sits right above (R1.31d).
         <EmptyState
+          compact
           icon={kindInfo ? KIND_ICONS[kindInfo.value as HelpKind] : Wrench}
           title={kindInfo ? `No ${kindInfo.plural} listed yet` : "No help points listed yet"}
           description="Riders add the mechanics, puncture shops, fuel stations, ATMs and hospitals they've used. Know a good one? Add it so the next rider finds it."
-          action={{ label: "Add a help point", to: addHref }}
         />
       ) : (
         <>

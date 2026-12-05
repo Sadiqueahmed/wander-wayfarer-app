@@ -99,6 +99,7 @@ const SignedInList = ({ me }: { me: string }) => {
   if (list.length === 0)
     return (
       <EmptyState
+        compact
         icon={HandHelping}
         title="Nobody needs help right now"
         description="When a rider sends an SOS, it shows here and riders nearby get an alert."
@@ -142,6 +143,7 @@ const HelpNearby = () => {
   if (!user)
     return (
       <EmptyState
+        compact
         icon={HandHelping}
         title="Sign in to see riders who need help"
         description="Live SOS alerts include a rider's exact location, so they're shown only to signed-in riders."

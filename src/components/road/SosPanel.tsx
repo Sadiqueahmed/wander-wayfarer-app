@@ -42,7 +42,7 @@ export const EmergencyNumbers = ({ compact = false }: { compact?: boolean }) => 
       <li key={number}>
         <a
           href={`tel:${number}`}
-          className="flex min-h-11 items-center gap-3 rounded-xl border border-border bg-card p-3 transition-shadow hover:shadow-[var(--shadow-md)]"
+          className="flex h-full min-h-11 items-center gap-3 rounded-xl border border-border bg-card p-3 transition-shadow hover:shadow-[var(--shadow-md)]"
         >
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-danger/10 text-danger">
             <Phone className="h-4 w-4" aria-hidden="true" />
@@ -138,7 +138,7 @@ const SosPanel = ({ active = true, className }: SosPanelProps) => {
       )}
 
       {/* Live SOS */}
-      {user && mine ? (
+      {user && mine && (
         <div className="space-y-4 rounded-2xl border border-danger/30 bg-danger/5 p-4">
           <div className="flex items-start gap-3">
             <span className="relative mt-1 flex h-3 w-3 shrink-0" aria-hidden="true">
@@ -176,7 +176,15 @@ const SosPanel = ({ active = true, className }: SosPanelProps) => {
             I'm safe now, close my SOS
           </Button>
         </div>
-      ) : user ? (
+      )}
+
+      {/* The numbers come first: if you're hurt, call 112 before anything else (R1.31d). */}
+      <div>
+        <p className="mb-2 text-sm font-medium text-foreground">Call for help</p>
+        <EmergencyNumbers compact />
+      </div>
+
+      {user && mine ? null : user ? (
         /* Send */
         <div className="space-y-4">
           {fixed && (
@@ -253,20 +261,16 @@ const SosPanel = ({ active = true, className }: SosPanelProps) => {
           {locateError && <p className="text-sm text-danger" role="alert">{locateError}</p>}
         </div>
       ) : !loading ? (
-        <div className="rounded-2xl border border-border bg-card p-4">
-          <p className="text-sm text-foreground">
-            To alert riders nearby with your location, you need to be signed in. Emergency numbers work without an account.
+        <div>
+          <p className="mb-2 text-sm font-medium text-foreground">Alert riders nearby</p>
+          <p className="text-sm text-muted-foreground">
+            Sign in to send riders nearby your exact location. The numbers above work without an account.
           </p>
           <Button asChild variant="outline" className="mt-3 h-11 w-full">
             <Link to={`/auth?redirect=${encodeURIComponent(pathname)}`}>Sign in to use SOS alerts</Link>
           </Button>
         </div>
       ) : null}
-
-      <div>
-        <p className="mb-2 text-sm font-medium text-foreground">Call for help</p>
-        <EmergencyNumbers compact />
-      </div>
 
       <div>
         <p className="mb-2 text-sm font-medium text-foreground">No data? Text someone your location</p>
