@@ -221,7 +221,7 @@ const Community = () => {
             <div className="pb-2 pt-5 sm:pt-8">{title}</div>
             <CommunitySearch desktop={false} className="mb-4" />
             <NermSlot compact className="mb-4" />
-            <div className="sticky top-16 z-20 -mx-4 mb-5 border-b border-border bg-background/95 px-4 backdrop-blur sm:-mx-6 sm:px-6">
+            <div className="sticky top-16 z-20 -mx-4 mb-5 border-b border-border bg-background px-4 sm:-mx-6 sm:px-6">
               {tabs}
             </div>
             {panel}
