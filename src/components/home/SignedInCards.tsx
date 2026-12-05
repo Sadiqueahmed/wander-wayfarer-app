@@ -46,6 +46,7 @@ export const ActiveTripPanel = ({ trip, isLoading }: { trip: ActiveTrip | null |
     ) : (
       <EmptyState
         icon={Route}
+        compact
         title="No trip planned yet"
         description="Pick a start and an end. We'll work out the route, permits and fuel stops."
         action={{ label: "Plan a trip", to: "/plan" }}
@@ -73,12 +74,13 @@ export const RoadAlertsPanel = ({ trip }: { trip: ActiveTrip | null | undefined 
         <Skeleton className="h-32 rounded-2xl" />
       ) : isError || !alerts || alerts.length === 0 ? (
         <EmptyState
+          compact
           icon={ShieldCheck}
           title={isError ? "Road alerts didn't load" : "No active road alerts"}
           description={
             isError
               ? "Check your connection. Emergency numbers are on the Road page and work offline."
-              : "Nobody has reported a blockage or landslide. Seen one? Report it so the next rider knows."
+              : "Nobody has reported a blockage or landslide. Seen one? Report it for the next rider."
           }
           action={{ label: "Report a road problem", to: "/road" }}
         />
@@ -141,6 +143,7 @@ export const ClubActivityPanel = ({ userId }: { userId: string }) => {
         <Skeleton className="h-32 rounded-2xl" />
       ) : !data || data.clubCount === 0 ? (
         <EmptyState
+          compact
           icon={Users}
           title="You haven't joined a club yet"
           description="Riding clubs and travel groups post rides, meet-ups and road news here."
@@ -148,6 +151,7 @@ export const ClubActivityPanel = ({ userId }: { userId: string }) => {
         />
       ) : data.posts.length === 0 && data.events.length === 0 ? (
         <EmptyState
+          compact
           icon={Users}
           title="Quiet in your clubs"
           description={`Nothing new in your ${data.clubCount === 1 ? "club" : `${data.clubCount} clubs`} yet. Start the conversation.`}
