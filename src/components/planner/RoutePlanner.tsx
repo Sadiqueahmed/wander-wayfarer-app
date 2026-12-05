@@ -480,6 +480,8 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
                                  ));
                                }}
                                 onManualResolve={() => handleManualResolve(waypoint)}
+                                onUseMyLocation={waypoint.type === 'start' ? useMyLocationAsStart : undefined}
+                                locating={waypoint.type === 'start' && locatingStart}
                                 placeholder={
                                   waypoint.type === 'start' ? 'Starting location (e.g., Delhi)' :
                                   waypoint.type === 'end' ? 'End location (e.g., Shillong)' :
@@ -535,7 +537,8 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
                               size="sm"
                               onClick={useMyLocationAsStart}
                               disabled={locatingStart}
-                              className="h-10 w-10 p-0 sm:h-8 sm:w-8 text-primary hover:text-primary/80 hover:bg-primary/10"
+                              // Phones: "Your location" is the first row of the full-screen search instead.
+                              className="hidden h-10 w-10 p-0 sm:inline-flex sm:h-8 sm:w-8 text-primary hover:text-primary/80 hover:bg-primary/10"
                               title="Start from my current location"
                               aria-label="Start from my current location"
                             >

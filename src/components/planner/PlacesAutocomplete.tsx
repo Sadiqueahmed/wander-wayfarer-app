@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/input';
 import {
   MapPin, Search, Clock, Loader2, AlertCircle,
   MountainSnow, ShieldCheck, Tent, TreePine, Droplets, Landmark,
-  ArrowUpRight, Waves, Route, ArrowLeft, XCircle
+  ArrowUpRight, Waves, Route, ArrowLeft, XCircle, LocateFixed
 } from 'lucide-react';
 import { useBreakpoint } from '@/hooks/useBreakpoint';
 import { cn } from '@/lib/utils';
@@ -33,6 +33,10 @@ interface PlacesAutocompleteProps {
   onBlurDone?: () => void;
   /** Phones open a full-screen search. Turn off inside dialogs (focus is trapped there). Default true. */
   phoneFullscreen?: boolean;
+  /** Phones: a "Your location" row at the top of the full-screen search (e.g. the trip's start). */
+  onUseMyLocation?: () => void;
+  /** Shows a spinner on the "Your location" row while finding the rider. */
+  locating?: boolean;
 }
 
 /**
@@ -77,6 +81,8 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
   autoFocus,
   onBlurDone,
   phoneFullscreen = true,
+  onUseMyLocation,
+  locating = false,
 }) => {
   const [predictions, setPredictions] = useState<SearchHit[]>([]);
   /** Mapbox couldn't be reached; say so rather than showing an empty list. */
@@ -482,6 +488,29 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
         </div>
         {searchFailed && <div className="px-4 pt-2">{failedNote}</div>}
         <div ref={listRef} id="autocomplete-listbox" role="listbox" className="flex-1 overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]">
+          {onUseMyLocation && (
+            <button
+              type="button"
+              disabled={locating}
+              onClick={() => {
+                closePhone();
+                onUseMyLocation();
+              }}
+              className="flex min-h-[56px] w-full items-center gap-3 border-b border-border/40 px-4 py-3 text-left hover:bg-muted/70 disabled:opacity-60"
+            >
+              <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                {locating ? (
+                  <Loader2 className="h-[18px] w-[18px] animate-spin" aria-hidden="true" />
+                ) : (
+                  <LocateFixed className="h-[18px] w-[18px]" aria-hidden="true" />
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="text-base font-medium text-foreground">Your location</div>
+                <div className="text-sm text-muted-foreground">Start from where you are now</div>
+              </div>
+            </button>
+          )}
           {(predictions.length > 0 || !value.trim()) && renderRows(true)}
           {onManualResolve && value.trim().length >= 2 && !isLoading && (
             <button

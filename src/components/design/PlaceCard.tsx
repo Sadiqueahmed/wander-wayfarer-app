@@ -66,8 +66,8 @@ const PlaceCard = ({
         image={image}
         fallbackIcon={Mountain}
         aspect={row ? "square" : "video"}
-        // Rows: a fixed square at the top, so the photo never stretches to a tall card's height.
-        className={row ? "h-[88px] w-[88px] shrink-0 self-start sm:h-32 sm:w-32" : undefined}
+        // Rows: a fixed square inset at the top with soft corners, so the photo never stretches to a tall card's height.
+        className={row ? "m-3 mr-0 h-20 w-20 shrink-0 self-start rounded-xl sm:h-28 sm:w-28" : undefined}
         topLeft={!row && kind ? <span className="rounded-full bg-paper/90 px-2.5 py-1 text-xs font-medium text-espresso">{kind}</span> : undefined}
       />
       <div className={cn("flex min-w-0 flex-1 flex-col", row ? "gap-1 p-3" : "gap-1.5 p-3 sm:gap-2 sm:p-4")}>
