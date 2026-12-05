@@ -387,7 +387,7 @@ function ListingView({ stay }: { stay: Stay }) {
           )}
 
           <div className="rounded-2xl border border-border bg-card p-5">
-            <h2 className="mb-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">Quick facts</h2>
+            <h2 className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">Quick facts</h2>
             <dl className="divide-y divide-border text-sm">
               {facts.map(([label, value]) => (
                 <div key={label} className="flex justify-between gap-4 py-2">

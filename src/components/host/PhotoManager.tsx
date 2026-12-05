@@ -50,7 +50,7 @@ const PhotoManager = ({ listing }: { listing: Pick<Stay, "id" | "name" | "photos
               decoding="async"
             />
             {i === 0 && (
-              <span className="absolute left-2 top-2 rounded-full bg-background/90 px-2 py-0.5 text-[11px] font-semibold text-foreground">
+              <span className="absolute left-2 top-2 rounded-full bg-background/90 px-2 py-0.5 text-xs font-semibold text-foreground">
                 Cover
               </span>
             )}

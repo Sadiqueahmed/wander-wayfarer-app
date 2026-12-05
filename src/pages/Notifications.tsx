@@ -113,7 +113,7 @@ const Notifications = () => {
                 <section key={group.label} aria-labelledby={`group-${group.label}`}>
                   <h2
                     id={`group-${group.label}`}
-                    className="mb-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-muted-foreground"
+                    className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground"
                   >
                     {group.label}
                   </h2>

@@ -1230,27 +1230,27 @@ const Admin = () => {
             >
               <Icon className="h-4 w-4" /> {label}
               {key === "flags" && !!openReports && (
-                <span className="ml-1 rounded-full px-1.5 text-[11px] font-mono tabular-nums text-white" style={{ background: "hsl(var(--danger))" }}>
+                <span className="ml-1 rounded-full px-1.5 text-xs font-mono tabular-nums text-white" style={{ background: "hsl(var(--danger))" }}>
                   {openReports}
                 </span>
               )}
               {key === "feedback" && !!openFeedback && (
-                <span className="ml-1 rounded-full px-1.5 text-[11px] font-mono tabular-nums text-white" style={{ background: "hsl(var(--brand))" }}>
+                <span className="ml-1 rounded-full px-1.5 text-xs font-mono tabular-nums text-white" style={{ background: "hsl(var(--brand))" }}>
                   {openFeedback}
                 </span>
               )}
               {key === "places" && !!unverifiedPlaces && (
-                <span className="ml-1 rounded-full px-1.5 text-[11px] font-mono tabular-nums text-white" style={{ background: "hsl(var(--brand))" }}>
+                <span className="ml-1 rounded-full px-1.5 text-xs font-mono tabular-nums text-white" style={{ background: "hsl(var(--brand))" }}>
                   {unverifiedPlaces}
                 </span>
               )}
               {key === "help" && !!pendingHelpPhones && (
-                <span className="ml-1 rounded-full px-1.5 text-[11px] font-mono tabular-nums text-white" style={{ background: "hsl(var(--brand))" }}>
+                <span className="ml-1 rounded-full px-1.5 text-xs font-mono tabular-nums text-white" style={{ background: "hsl(var(--brand))" }}>
                   {pendingHelpPhones}
                 </span>
               )}
               {key === "stays" && !!pending && (
-                <span className="ml-1 rounded-full px-1.5 text-[11px] font-mono tabular-nums text-white" style={{ background: "hsl(var(--brand))" }}>
+                <span className="ml-1 rounded-full px-1.5 text-xs font-mono tabular-nums text-white" style={{ background: "hsl(var(--brand))" }}>
                   {pending}
                 </span>
               )}

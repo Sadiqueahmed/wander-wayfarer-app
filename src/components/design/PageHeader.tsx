@@ -41,7 +41,7 @@ const PageHeader = ({ title, eyebrow, description, actions, back, children, comp
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           {eyebrow && (
-            <p className={cn("mb-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-primary", compact && "hidden sm:block")}>
+            <p className={cn("mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-primary", compact && "hidden sm:block")}>
               {eyebrow}
             </p>
           )}

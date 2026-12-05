@@ -58,7 +58,7 @@ const DiagnosticsPanel = () => {
           </SheetTitle>
           <SheetDescription>
             Local Web Vitals + error log. Toggle with{" "}
-            <kbd className="px-1.5 py-0.5 rounded border text-[11px]">⌘/Ctrl + Shift + D</kbd>
+            <kbd className="px-1.5 py-0.5 rounded border text-xs">⌘/Ctrl + Shift + D</kbd>
           </SheetDescription>
         </SheetHeader>
 
@@ -81,7 +81,7 @@ const DiagnosticsPanel = () => {
                 </div>
                 <div className="text-right">
                   <div className="text-sm tabular-nums">{m.value}{m.name === "CLS" ? "" : "ms"}</div>
-                  <Badge className={`text-[11px] ${ratingColor[m.rating] || ""}`} variant="secondary">
+                  <Badge className={`text-xs ${ratingColor[m.rating] || ""}`} variant="secondary">
                     {m.rating}
                   </Badge>
                 </div>
@@ -99,9 +99,9 @@ const DiagnosticsPanel = () => {
                   <AlertTriangle className="h-3.5 w-3.5 text-destructive" />
                   <span className="truncate">{e.message}</span>
                 </div>
-                <div className="text-[11px] text-muted-foreground mt-1">{e.url} · {e.at}</div>
+                <div className="text-xs text-muted-foreground mt-1">{e.url} · {e.at}</div>
                 {e.stack && (
-                  <pre className="mt-2 text-[11px] bg-muted rounded p-2 overflow-auto max-h-32">{e.stack}</pre>
+                  <pre className="mt-2 text-xs bg-muted rounded p-2 overflow-auto max-h-32">{e.stack}</pre>
                 )}
               </div>
             ))}
@@ -121,7 +121,7 @@ const DiagnosticsPanel = () => {
               <div key={i} className="rounded-md border p-2 text-xs flex items-center justify-between">
                 <span className="font-mono truncate">{r.channel}</span>
                 <span className="flex items-center gap-2">
-                  <Badge variant="secondary" className="text-[11px]">{r.status}</Badge>
+                  <Badge variant="secondary" className="text-xs">{r.status}</Badge>
                   <span className="text-muted-foreground">{new Date(r.at).toLocaleTimeString()}</span>
                 </span>
               </div>

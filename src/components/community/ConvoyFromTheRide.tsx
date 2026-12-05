@@ -130,7 +130,7 @@ const ConvoyFromTheRide = ({ convoy: c, userId, rider }: Props) => {
 
       {storyList.length > 0 && (
         <div className="space-y-3 pt-2">
-          <h3 className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+          <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
             <BookOpen className="h-4 w-4" aria-hidden="true" /> Stories from this ride
           </h3>
           <ul className="grid gap-4 sm:grid-cols-2">

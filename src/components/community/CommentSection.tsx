@@ -142,7 +142,7 @@ const CommentNode = ({
           </div>
           {depth < maxDepth && (
             <button
-              className="-my-1.5 inline-flex min-h-10 items-center gap-1 pr-3 text-xs text-muted-foreground hover:text-foreground desk:my-0 desk:mt-1 desk:min-h-0 sm:text-[11px]"
+              className="-my-1.5 inline-flex min-h-10 items-center gap-1 pr-3 text-xs text-muted-foreground hover:text-foreground desk:my-0 desk:mt-1 desk:min-h-0 sm:text-xs"
               onClick={() => setReplyingTo(replyingTo === node.id ? null : node.id)}
             >
               <CornerDownRight className="h-3 w-3" /> Reply

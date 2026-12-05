@@ -84,7 +84,7 @@ const WebFooter = () => {
             { title: "Company", items: company },
           ].map((section) => (
             <div key={section.title} className="lg:col-span-2">
-              <h4 className="text-[11px] font-semibold tracking-[0.2em] uppercase text-white/60 mb-3 sm:mb-5">
+              <h4 className="text-xs font-semibold tracking-[0.2em] uppercase text-white/60 mb-3 sm:mb-5">
                 {section.title}
               </h4>
               <ul className="space-y-0 desk:space-y-3">

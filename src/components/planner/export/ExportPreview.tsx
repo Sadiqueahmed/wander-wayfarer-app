@@ -367,7 +367,7 @@ const ExportPreview = ({ model, editingField, onEdit, onTitleChange, onDescChang
                 </div>
               ))}
             </div>
-            <p className="mt-3 text-[11px] text-muted-foreground">Rules and fees change. Confirm on the official portal before you travel.</p>
+            <p className="mt-3 text-xs text-muted-foreground">Rules and fees change. Confirm on the official portal before you travel.</p>
           </section>
           <Separator />
         </>

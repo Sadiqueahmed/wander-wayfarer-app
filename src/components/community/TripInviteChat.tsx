@@ -97,14 +97,14 @@ const TripInviteChat = ({ tripInviteId, organizerName }: TripInviteChatProps) =>
             <div key={msg.id} className="flex items-start gap-2 animate-in fade-in-0 slide-in-from-bottom-2 duration-200">
               <Avatar className="h-7 w-7 shrink-0">
                 <AvatarImage src={msg.sender?.avatar_url || "/placeholder.svg"} />
-                <AvatarFallback className="text-[11px]">
+                <AvatarFallback className="text-xs">
                   {(msg.sender?.full_name || "?").substring(0, 2).toUpperCase()}
                 </AvatarFallback>
               </Avatar>
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline gap-2">
                   <span className="text-xs font-medium">{msg.sender?.full_name || "Anonymous"}</span>
-                  <span className="text-[11px] text-muted-foreground">
+                  <span className="text-xs text-muted-foreground">
                     {new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                   </span>
                 </div>

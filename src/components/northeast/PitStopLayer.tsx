@@ -190,7 +190,7 @@ const PitStopLayer = () => {
                         </div>
                       </div>
                       {stop.is_verified && (
-                        <Badge variant="outline" className="text-[11px] gap-0.5 text-safe border-safe/20">
+                        <Badge variant="outline" className="text-xs gap-0.5 text-safe border-safe/20">
                           <Star className="h-2.5 w-2.5" /> Verified
                         </Badge>
                       )}
@@ -213,7 +213,7 @@ const PitStopLayer = () => {
                           {crowd ? crowd.label : "Status unknown"}
                         </span>
                         {stop.crowd_updated_at && (
-                          <span className="text-[11px] text-muted-foreground ml-1">
+                          <span className="text-xs text-muted-foreground ml-1">
                             <Clock className="h-2.5 w-2.5 inline" /> {new Date(stop.crowd_updated_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                           </span>
                         )}
