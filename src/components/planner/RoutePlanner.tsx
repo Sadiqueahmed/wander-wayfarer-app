@@ -9,9 +9,7 @@ import {
   Plus, 
   GripVertical, 
   Trash2, 
-  Navigation,
-  LocateFixed,
-  Loader2
+  Navigation
 } from 'lucide-react';
 import { locateErrorMessage, locateOrWhy } from '@/lib/planner/locate';
 import MapPickerModal from './MapPickerModal';
@@ -529,22 +527,8 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
                              )}
                            </div>
                           
-                          {/* Stacked on phones, so the name keeps the width. */}
+                          {/* Stacked on phones, so the name keeps the width. "Your location" is the first row of the start box's suggestions. */}
                           <div className="flex shrink-0 flex-col items-center gap-1 sm:flex-row">
-                          {waypoint.type === 'start' && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={useMyLocationAsStart}
-                              disabled={locatingStart}
-                              // Phones: "Your location" is the first row of the full-screen search instead.
-                              className="hidden h-10 w-10 p-0 sm:inline-flex sm:h-8 sm:w-8 text-primary hover:text-primary/80 hover:bg-primary/10"
-                              title="Start from my current location"
-                              aria-label="Start from my current location"
-                            >
-                              {locatingStart ? <Loader2 className="h-4 w-4 animate-spin" /> : <LocateFixed className="h-4 w-4" />}
-                            </Button>
-                          )}
                           <Button
                             variant="ghost"
                             size="sm"

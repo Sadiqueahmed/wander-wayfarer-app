@@ -35,7 +35,7 @@ interface PlacesAutocompleteProps {
   phoneFullscreen?: boolean;
   /** Show the magnifier in the box (default). The route boxes have their own marker. Spinner/config icons still show. */
   leadingIcon?: boolean;
-  /** Phones: a "Your location" row at the top of the full-screen search (e.g. the trip's start). */
+  /** A "Your location" row at the top of the suggestions (e.g. the trip's start): full-screen search on phones, dropdown on desktop. */
   onUseMyLocation?: () => void;
   /** Shows a spinner on the "Your location" row while finding the rider. */
   locating?: boolean;
@@ -217,6 +217,15 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
     if (phoneOpen) closePhoneRef.current();
   };
 
+  // "Your location" is keyboard item 0 when shown; search results follow it.
+  const locOffset = onUseMyLocation ? 1 : 0;
+  const pickMyLocation = () => {
+    setShowPredictions(false);
+    setSelectedIndex(-1);
+    if (phoneOpen) closePhoneRef.current();
+    onUseMyLocation?.();
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (phoneOpen && e.key === 'Escape') {
       e.preventDefault();
@@ -235,7 +244,7 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
       case 'ArrowDown':
         e.preventDefault();
         setSelectedIndex((prev) => {
-          const next = prev < predictions.length - 1 ? prev + 1 : prev;
+          const next = prev < predictions.length - 1 + locOffset ? prev + 1 : prev;
           scrollToIndex(next);
           return next;
         });
@@ -250,8 +259,10 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
         break;
       case 'Enter':
         e.preventDefault();
-        if (selectedIndex >= 0 && predictions[selectedIndex]) {
-          handleSelectResult(predictions[selectedIndex]);
+        if (locOffset && selectedIndex === 0) {
+          pickMyLocation();
+        } else if (selectedIndex >= locOffset && predictions[selectedIndex - locOffset]) {
+          handleSelectResult(predictions[selectedIndex - locOffset]);
         } else if (value.trim()) {
           onManualResolve?.();
         }
@@ -307,7 +318,7 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
     }
     if (value.trim()) {
       fetchPredictions(value);
-    } else if (recentSearches.length > 0) {
+    } else if (recentSearches.length > 0 || onUseMyLocation) {
       setShowPredictions(true);
     }
   };
@@ -323,7 +334,7 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
 
   const isLoading = searching || retrieving || isGeocoding;
   const isMissingConfig = !isMapboxConfigured;
-  const listOpen = showPredictions && (predictions.length > 0 || recentSearches.length > 0);
+  const listOpen = showPredictions && (!!onUseMyLocation || predictions.length > 0 || recentSearches.length > 0);
 
   const renderRows = (large: boolean) =>
     predictions.length > 0 ? (
@@ -340,14 +351,14 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
             type="button"
             data-autocomplete-item
             role="option"
-            aria-selected={selectedIndex === index}
+            aria-selected={selectedIndex === index + locOffset}
             // Keep focus in the box, so a tap picks before blur closes the list.
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => handleSelectResult(prediction)}
             className={cn(
               'flex w-full items-start gap-3 border-b border-border/40 text-left transition-colors last:border-b-0 hover:bg-muted/70',
               large ? 'min-h-[64px] px-4 py-3' : 'px-4 py-3',
-              selectedIndex === index && 'bg-muted/70'
+              selectedIndex === index + locOffset && 'bg-muted/70'
             )}
           >
             <div
@@ -568,6 +579,34 @@ const PlacesAutocomplete: React.FC<PlacesAutocompleteProps> = ({
           role="listbox"
           className="absolute top-full left-0 right-0 z-50 mt-1 max-h-80 overflow-y-auto rounded-lg border border-border/60 bg-background shadow-xl backdrop-blur-sm"
         >
+          {onUseMyLocation && (
+            <button
+              type="button"
+              data-autocomplete-item
+              role="option"
+              aria-selected={selectedIndex === 0}
+              disabled={locating}
+              // Keep focus in the box, so a click picks before blur closes the list.
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={pickMyLocation}
+              className={cn(
+                'flex w-full items-center gap-3 border-b border-border/40 px-4 py-2.5 text-left transition-colors hover:bg-muted/70 disabled:opacity-60',
+                selectedIndex === 0 && 'bg-muted/70'
+              )}
+            >
+              <div className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                {locating ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <LocateFixed className="h-4 w-4" aria-hidden="true" />
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="text-sm font-medium text-foreground">Your location</div>
+                {!value.trim() && <div className="text-xs text-muted-foreground">Start from where you are now</div>}
+              </div>
+            </button>
+          )}
           {renderRows(false)}
         </div>
       )}

@@ -31,6 +31,24 @@ test.describe("Plan and save a trip", () => {
     await expect(page.getByRole("button", { name: /^(update|update trip)$/i }).filter({ visible: true }).first()).toBeVisible();
   });
 
+  test("desktop: 'Your location' is the first suggestion in the start box", async ({ page, isMobile }) => {
+    test.skip(isMobile, "Phones show it in the full-screen search.");
+    await page.goto("/plan");
+    const from = page.getByPlaceholder("Where from?").filter({ visible: true }).first();
+    await from.click();
+    const mine = page.getByRole("option", { name: /your location/i });
+    await expect(mine).toBeVisible();
+    await page.keyboard.press("ArrowDown");
+    await expect(mine).toHaveAttribute("aria-selected", "true");
+    await page.keyboard.press("Enter");
+    // Playwright's GPS is Tawang; the start box becomes the filled stop and the list closes.
+    await expect(page.getByRole("button", { name: /my location\. tap to change/i })).toBeVisible();
+    await expect(mine).toBeHidden();
+    // The destination box has no such row.
+    await page.getByPlaceholder("Where to?").filter({ visible: true }).first().click();
+    await expect(page.getByRole("option", { name: /your location/i })).toHaveCount(0);
+  });
+
   test("a signed-out rider is sent to sign in, then back to the planner", async ({ page, api }) => {
     await page.goto("/plan?template=tawang-sela");
     const save = page.getByRole("button", { name: "Sign in to save" }).filter({ visible: true }).first();
