@@ -4,11 +4,12 @@
  * (`?states=arunachal-pradesh,nagaland`, plus `who=foreign`).
  */
 import { lazy, Suspense } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
+import { LogIn } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
-import { PageHeader, Section } from "@/components/design";
+import { EmptyState, PageHeader, Section } from "@/components/design";
 import { Skeleton } from "@/components/ui/skeleton";
 import PermitWizard from "@/components/permits/PermitWizard";
 import PermitTracker from "@/components/permits/PermitTracker";
@@ -71,12 +72,13 @@ const Permits = () => {
           {user ? (
             <PermitTracker userId={user.id} />
           ) : (
-            <p className="rounded-xl border border-dashed border-border bg-card p-6 text-center text-sm text-muted-foreground">
-              <Link to="/auth" className="text-primary underline underline-offset-2">
-                Sign in
-              </Link>{" "}
-              to keep a checklist of your permits.
-            </p>
+            <EmptyState
+              compact
+              icon={LogIn}
+              title="Sign in to keep a checklist"
+              description="Tick your permits off as you apply, and get a nudge before your trip."
+              action={{ label: "Sign in", to: "/auth?redirect=%2Fpermits" }}
+            />
           )}
         </Section>
 

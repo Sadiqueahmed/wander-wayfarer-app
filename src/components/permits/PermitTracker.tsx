@@ -145,6 +145,7 @@ const PermitTracker = ({ userId }: Props) => {
     <div className="space-y-3">
       {tracker.permits.length === 0 && !tracker.loading && !adding && (
         <EmptyState
+          compact
           icon={ShieldCheck}
           title="No permits tracked yet"
           description="Add the permits for your trip and tick them off as you apply. We'll flag any that aren't sorted a week before you go."
