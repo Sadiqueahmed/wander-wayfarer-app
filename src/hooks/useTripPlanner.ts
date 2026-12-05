@@ -17,7 +17,7 @@ import { searchPlaces } from '@/lib/mapbox/geocoding';
 /*  Sub-hooks:                                                         */
 /*    useTripState       — core state + derived values                 */
 /*    useTripPrefill     — URL search-param prefill                    */
-/*    useMapInteraction  — picker mode, POI, biker mode, waypoint drag */
+/*    useMapInteraction  — picker mode, biker mode, waypoint drag */
 /*    useTripAI          — AI itinerary, stop ideas, budget            */
 /*    useTripPersistence — save/load/share/export, auto-save           */
 /* ------------------------------------------------------------------ */
@@ -146,10 +146,6 @@ export function useTripPlanner() {
     calculateFuelCost: state.calculateFuelCost,
 
     // ---- Map interaction (from useMapInteraction) ----
-    showPOIs: map.showPOIs,
-    setShowPOIs: map.setShowPOIs,
-    poiFilters: map.poiFilters,
-    setPoiFilters: map.setPoiFilters,
     bikerMapMode: map.bikerMapMode,
     setBikerMapMode: map.setBikerMapMode,
     isPickerMode: map.isPickerMode,
