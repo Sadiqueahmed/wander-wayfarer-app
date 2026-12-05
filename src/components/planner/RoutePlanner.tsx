@@ -502,7 +502,8 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
                                   >
                                     {resolvingWaypointId === waypoint.id ? 'Resolving…' : 'Use typed location'}
                                   </Button>
-                                  <span className="text-xs text-muted-foreground">
+                                  {/* Phones: too narrow beside the button; the full-screen search offers "Use typed" instead. */}
+                                  <span className="hidden text-xs text-muted-foreground sm:inline">
                                     Press Enter or resolve this text if suggestions don’t appear.
                                   </span>
                                 </div>
