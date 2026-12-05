@@ -122,14 +122,16 @@ const WebHeader = () => {
     <header
       className={cn(
         'fixed inset-x-0 top-0 z-50 transition-[background-color,box-shadow,backdrop-filter,border-color] duration-500 ease-out border-b',
-        scrolled ? 'glass shadow-glass border-border/40' : 'bg-transparent border-transparent'
+        // Phones: solid when scrolled, so text under it doesn't bleed behind the logo and SOS.
+        scrolled ? 'glass shadow-glass border-border/40 max-md:bg-background' : 'bg-transparent border-transparent'
       )}
     >
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div
           className={cn(
             'flex items-center justify-between gap-2 transition-[height] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]',
-            scrolled ? 'h-14 lg:h-16' : 'h-16 lg:h-[4.5rem]'
+            // Same 64px on phones scrolled or not: sticky bars sit at top-16 and a shrink left an 8px gap.
+            scrolled ? 'h-16' : 'h-16 lg:h-[4.5rem]'
           )}
         >
 

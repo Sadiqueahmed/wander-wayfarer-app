@@ -20,8 +20,8 @@ const EASE: [number, number, number, number] = [0.25, 0.46, 0.45, 0.94];
 const TABS = isNative() ? APP_TABS : MOBILE_TABS;
 /** The website hides the tabs on wide screens (the header has the links); the app never does. */
 const WIDE = isNative() ? "" : "md:hidden";
-/** Solid in the app: the WebView's blur is weak, so text showed through the tabs (P11.7). */
-const BAR = isNative() ? "bg-background" : "bg-background/95 backdrop-blur-xl";
+/** Solid everywhere: in the WebView the blur is weak (P11.7), and on phone browsers scrolled text still bled through at 95% (R1.30b). */
+const BAR = "bg-background";
 
 export const MobileBottomNav = () => {
   const { pathname, search } = useLocation();
