@@ -24,7 +24,7 @@ function Seal({ code, stamp }: { code: string; stamp?: StateStamp }) {
       aria-hidden="true"
     >
       <span className="font-serif text-xl font-bold leading-none">{code}</span>
-      {stamp && <span className="mt-1 font-mono text-[11px] uppercase tracking-tight">{fmtDate(stamp.date)}</span>}
+      {stamp && <span className="mt-1 font-mono text-xs uppercase tracking-tight">{fmtDate(stamp.date)}</span>}
     </div>
   );
 }
@@ -102,11 +102,11 @@ export const ExplorerPassport = ({ trips }: { trips: PassportTrip[] }) => {
                 {earned}
                 <span className="text-sm font-normal text-white/60"> / 8</span>
               </p>
-              <p className="text-[11px] uppercase tracking-wider text-white/60">States</p>
+              <p className="text-xs uppercase tracking-wider text-white/60">States</p>
             </div>
             <div>
               <p className="text-2xl font-bold text-primary">{places}</p>
-              <p className="text-[11px] uppercase tracking-wider text-white/60">Places</p>
+              <p className="text-xs uppercase tracking-wider text-white/60">Places</p>
             </div>
           </div>
         </div>

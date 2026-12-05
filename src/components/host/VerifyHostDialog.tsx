@@ -59,7 +59,7 @@ const VerifyHostDialog = ({ listing, onOpenChange }: Props) => {
           {STEPS.map((s, i) => (
             <li key={i} className="flex gap-2">
               <span
-                className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[11px] font-semibold text-primary"
+                className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary"
                 aria-hidden="true"
               >
                 {i + 1}

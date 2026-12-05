@@ -229,7 +229,7 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
 
     const tooltip = document.createElement('div');
     tooltip.className =
-      'hidden group-hover:block absolute bottom-9 px-2 py-1 bg-espresso/80 text-white text-[11px] rounded shadow-md whitespace-nowrap pointer-events-none z-50';
+      'hidden group-hover:block absolute bottom-9 px-2 py-1 bg-espresso/80 text-white text-xs rounded shadow-md whitespace-nowrap pointer-events-none z-50';
     tooltip.textContent = waypoint.name || waypoint.address || 'Stop';
 
     el.appendChild(tooltip);

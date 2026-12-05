@@ -244,7 +244,7 @@ const TransportRentals = () => {
                   <AlertTriangle className="h-4 w-4 text-[hsl(var(--permit-alert))] mt-0.5 shrink-0" />
                   <div>
                     <p className="text-xs font-semibold text-[hsl(var(--permit-foreground))]">Taxi Union Advisory</p>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       Local unions in <strong>{destination}</strong> require hiring local taxis for sightseeing routes.
                     </p>
                   </div>
@@ -299,7 +299,7 @@ const TransportRentals = () => {
                   Download enquiry summary ({lastBooking.bookingId})
                 </Button>
               )}
-              <p className="text-[11px] text-center text-muted-foreground">
+              <p className="text-xs text-center text-muted-foreground">
                 {!chosenAgency
                   ? "Pick an agency to message them."
                   : agencyWhatsApp
