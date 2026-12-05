@@ -266,6 +266,16 @@ export const NORTHEAST_GAZETTEER: GazetteerEntry[] = [
     note: 'Capital of Nagaland. WWII War Cemetery. Gateway to Dzükou Valley.',
   },
   {
+    name: 'Kisama Heritage Village',
+    address: 'Kisama, Kohima District, Nagaland',
+    lat: 25.6163, lng: 94.1144,
+    state: 'Nagaland',
+    aliases: ['kisama', 'kisama heritage village', 'naga heritage village', 'hornbill festival', 'hornbill'],
+    type: 'village',
+    permitRequired: 'ILP',
+    note: 'Hornbill Festival ground, 1–10 Dec. 12 km south of Kohima on NH2.',
+  },
+  {
     name: 'Mon (Konyak Country)',
     address: 'Mon, Mon District, Nagaland',
     lat: 26.7200, lng: 94.9200,
