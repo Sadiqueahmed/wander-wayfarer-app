@@ -43,10 +43,11 @@ export function useTripPersistence(state: TripState) {
     }
     if (state.tripData.budget && state.tripData.budget < 0)
       errors.push('Budget cannot be negative');
-    if (state.tripData.travelers < 1)
-      errors.push('At least 1 traveler is required');
-    if (state.tripData.mileage <= 0)
-      errors.push('Vehicle mileage must be greater than 0');
+    // Travelers and mileage may be left empty (0); the estimate uses typical values (R1.32).
+    if (state.tripData.travelers < 0)
+      errors.push('Travelers cannot be negative');
+    if (state.tripData.mileage < 0)
+      errors.push('Vehicle mileage cannot be negative');
     return errors;
   }, [state.tripData, state.waypoints]);
 
@@ -139,12 +140,13 @@ export function useTripPersistence(state: TripState) {
           state.tripData.endLocation,
         start_date: state.tripData.startDate || null,
         end_date: state.tripData.endDate || null,
+        // Unset stays unset (null), not a made-up number (R1.32).
         travelers: state.tripData.travelers || 1,
-        budget: state.tripData.budget || 0,
-        vehicle_type: state.tripData.vehicleType || 'car',
+        budget: state.tripData.budget || null,
+        vehicle_type: state.tripData.vehicleType || null,
         fuel_type: state.tripData.fuelType || 'petrol',
-        mileage: state.tripData.mileage || 15,
-        fuel_price: state.tripData.fuelPrice || 110,
+        mileage: state.tripData.mileage || null,
+        fuel_price: state.tripData.fuelPrice || null,
         total_distance: state.routeData.distance || 0,
         estimated_fuel_cost: state.calculateFuelCost(),
         // No status here: saving must not undo "We made it" (P8.2). New trips start as drafts below.
@@ -236,12 +238,12 @@ export function useTripPersistence(state: TripState) {
         endLocation: trip.end_location,
         startDate: trip.start_date || '',
         endDate: trip.end_date || '',
-        travelers: trip.travelers,
-        budget: trip.budget || 50000,
-        vehicleType: trip.vehicle_type || 'car',
+        travelers: trip.travelers || 0,
+        budget: trip.budget || 0,
+        vehicleType: trip.vehicle_type || '',
         fuelType: trip.fuel_type || 'petrol',
-        mileage: trip.mileage || 15,
-        fuelPrice: trip.fuel_price || 110,
+        mileage: trip.mileage || 0,
+        fuelPrice: trip.fuel_price || 0,
       });
 
       if (trip.trip_data) {

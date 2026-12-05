@@ -3,6 +3,7 @@ import { detectPermitStates } from '@/data/permits';
 import type { Waypoint, RouteData, TripData, DayPlan, DEFAULT_TRIP_DATA } from '@/types';
 import { DEFAULT_TRIP_DATA as DEFAULTS } from '@/types';
 import { isHillRoute as hillRoute, ridingMinutes } from '@/lib/planner/ridingTime';
+import { fuelCost } from '@/lib/planner/tripDefaults';
 
 /* ------------------------------------------------------------------ */
 /*  Core trip state + derived values                                   */
@@ -31,12 +32,11 @@ export function useTripState() {
     return ridingMinutes(routeData.duration, isHillRoute);
   }, [routeData.duration, isHillRoute]);
 
-  const calculateFuelCost = useCallback(() => {
-    const totalDistance = routeData.distance || 0;
-    if (!tripData.mileage || tripData.mileage <= 0) return 0;
-    const fuelNeeded = totalDistance / tripData.mileage;
-    return Math.round(fuelNeeded * tripData.fuelPrice);
-  }, [routeData.distance, tripData.mileage, tripData.fuelPrice]);
+  // Typical mileage/price stand in for empty fields (R1.32).
+  const calculateFuelCost = useCallback(
+    () => fuelCost(routeData.distance, tripData),
+    [routeData.distance, tripData],
+  );
 
   return {
     // State + setters

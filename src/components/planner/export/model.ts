@@ -8,6 +8,8 @@ import { getStaticMapUrl } from '@/lib/mapbox/staticMap';
 import { buildEmergencyContacts, type ContactGroup } from './exportData';
 import { buildUnifiedDays } from './tripDays';
 import { tripTitle } from '@/lib/planner/tripTitle';
+import { effectiveMileage, effectiveTravelers } from '@/lib/planner/tripDefaults';
+import { VEHICLE_LABELS, type VehicleKind } from '@/lib/route-intel/vehicle';
 
 export interface ExportTripData {
   title: string;
@@ -55,7 +57,13 @@ export function buildExportModel(input: ExportInput, edits: { title: string; des
   return {
     title: edits.title || tripTitle(tripData.title ?? '', waypoints) || 'Trip Itinerary',
     desc: edits.desc || tripData.description,
-    tripData,
+    // Empty settings read as "not set", never as 0 (R1.32).
+    tripData: {
+      ...tripData,
+      travelers: effectiveTravelers(tripData),
+      mileage: effectiveMileage(tripData),
+      vehicleType: VEHICLE_LABELS[tripData.vehicleType as VehicleKind] ?? (tripData.vehicleType || '—'),
+    },
     routeData,
     validWps,
     mapUrl: getStaticMapUrl({ waypoints: validWps, width: 640, height: 320 }) || null,
