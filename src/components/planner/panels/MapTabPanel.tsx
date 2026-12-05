@@ -65,9 +65,10 @@ export default function MapTabPanel({
         <div className={fill ? "space-y-2 shrink-0" : "space-y-4"}>
           <div className={`flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 ${fill ? "sm:gap-2" : ""}`}>
             <h3 className={fill ? "sr-only" : "text-lg font-semibold"}>Interactive Route Map</h3>
-            <div className="flex items-center gap-2 flex-wrap">
+            {/* Phones: tighter padding so all three fit one row at 360px. */}
+            <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
               {/* Biker Mode toggle */}
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg border bg-muted/50">
+              <div className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-lg border bg-muted/50">
                 <Bike className="h-4 w-4 text-primary" />
                 <Label className="text-xs font-medium cursor-pointer" htmlFor="plan-biker-mode">Biker</Label>
                 <Switch
@@ -85,9 +86,9 @@ export default function MapTabPanel({
                         variant="default"
                         size="sm"
                         onClick={() => onEnablePickerMode('waypoint')}
-                        className="bg-primary text-primary-foreground border-0"
+                        className="bg-primary text-primary-foreground border-0 px-3"
                       >
-                        <MapPin className="h-4 w-4 mr-1" />
+                        <MapPin className="hidden sm:inline-block h-4 w-4 mr-1" />
                         <span className="hidden sm:inline">Add Location on Map</span>
                         <span className="sm:hidden">Add on Map</span>
                       </Button>
@@ -95,6 +96,7 @@ export default function MapTabPanel({
                         variant={showPOIs ? "default" : "outline"}
                         size="sm"
                         onClick={() => setShowPOIs(!showPOIs)}
+                        className="px-3"
                       >
                         <MapPin className="h-4 w-4 mr-1" />
                         <span className="hidden sm:inline">Points of Interest</span>
@@ -104,7 +106,7 @@ export default function MapTabPanel({
                   ) : (
                     <>
                       <div className="flex items-center gap-2 px-3 py-1 bg-primary/10 rounded-md text-xs sm:text-sm font-medium">
-                        Click map to select {pickingFor === 'start' ? 'start' : pickingFor === 'end' ? 'end' : 'stop'}
+                        <span className="sm:hidden">Tap</span><span className="hidden sm:inline">Click</span> map to select {pickingFor === 'start' ? 'start' : pickingFor === 'end' ? 'end' : 'stop'}
                       </div>
                       <Button variant="outline" size="sm" onClick={onCancelPicker}>
                         Cancel
