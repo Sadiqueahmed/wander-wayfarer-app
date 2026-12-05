@@ -304,8 +304,8 @@ const Stays = () => {
 
   /* The two host actions, at the end of the list rather than above it. */
   const forHosts = (
-    <aside aria-label="For hosts" className="mt-6 grid gap-3 rounded-2xl border border-dashed border-border p-4 sm:grid-cols-2">
-      <Link to="/host" className="group flex items-center gap-3 rounded-xl p-2 hover:bg-muted">
+    <aside aria-label="For hosts" className="mt-6 grid divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+      <Link to="/host" className="group flex min-h-16 items-center gap-3 p-3 hover:bg-muted">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
           <Home className="h-5 w-5" aria-hidden="true" />
         </span>
@@ -315,7 +315,7 @@ const Stays = () => {
         </span>
         <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
       </Link>
-      <button type="button" onClick={() => setAddOpen(true)} className="group flex items-center gap-3 rounded-xl p-2 text-left hover:bg-muted">
+      <button type="button" onClick={() => setAddOpen(true)} className="group flex min-h-16 items-center gap-3 p-3 text-left hover:bg-muted">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
           <Plus className="h-5 w-5" aria-hidden="true" />
         </span>
