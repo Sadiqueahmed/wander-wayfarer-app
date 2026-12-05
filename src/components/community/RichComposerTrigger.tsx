@@ -85,7 +85,8 @@ const RichComposerTrigger = ({ composerInitialText, onComposerClear }: Props) =>
           </Dialog>
         </div>
 
-        <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto pt-1">
+        {/* One row that scrolls sideways; the right edge fades so riders see there's more (R1.31c). */}
+        <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto pt-1 pr-8 [mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)] sm:pr-0 sm:[mask-image:none]">
           <QuickAction road icon={<Signpost className="h-4 w-4" aria-hidden="true" />} label="Road update" onClick={() => setRoadOpen(true)} />
           <QuickAction icon={<ImageIcon className="h-4 w-4 text-safe" aria-hidden="true" />} label="Photo" onClick={() => openWith("photo")} />
           <QuickAction icon={<BarChart3 className="h-4 w-4 text-primary" aria-hidden="true" />} label="Poll" onClick={() => openWith("poll")} />

@@ -174,10 +174,13 @@ test.describe("Community home", () => {
     const width = async () => (await tipLabel.locator("..").boundingBox())?.width ?? 0; // the clipping box, not the text
 
     if (info.project.name === "phone") {
-      // Phones are always icon-only, and the guide button steps aside so the
-      // two don't stack over the posts (R1.30c).
-      await expect(tipLabel).toBeHidden();
+      // Phones: no floating buttons over the posts. "Share a tip" sits in the
+      // title row (R1.31c) and the guide button steps aside (R1.30c).
+      await expect(tipLabel).toBeVisible();
+      expect(await tip.evaluate((el) => getComputedStyle(el).position)).not.toBe("fixed");
       await expect(guide).toBeHidden();
+      await tip.click();
+      await expect(page.getByRole("dialog")).toBeVisible();
       return;
     }
     await expect(guide).toBeVisible();
