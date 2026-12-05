@@ -66,6 +66,37 @@ describe("suggestPlaces", () => {
     expect(hits.map((h) => h.name)).toEqual(["Dirang Dzong"]);
   });
 
+  it("lists Northeast suggestions before the rest of India", async () => {
+    fetchMock.mockReturnValueOnce(
+      json({
+        suggestions: [
+          { mapbox_id: "wb", name: "Kisamat karala", full_address: "736168, India" },
+          { mapbox_id: "ng", name: "Kisama Amphitheatre", full_address: "797006, India" },
+        ],
+      }),
+    );
+    const { hits } = await suggestPlaces("kisama amph", { sessionToken: "s1" });
+    expect(hits.map((h) => h.name)).toEqual(["Kisama Amphitheatre", "Kisamat karala"]);
+  });
+
+  it("asks again without a half-typed last word when nothing in the Northeast came back", async () => {
+    fetchMock
+      .mockReturnValueOnce(json({ suggestions: [{ mapbox_id: "jh", name: "KINAMAD NEAR KV", full_address: "Latehar, 829206, India" }] }))
+      .mockReturnValueOnce(json({ suggestions: [{ mapbox_id: "ng", name: "Qwxzk Amphitheatre", full_address: "797006, India" }] }));
+    const { hits } = await suggestPlaces("qwxzk n", { sessionToken: "s1" });
+    const [a, b] = fetchMock.mock.calls.map((c) => new URL(c[0]));
+    expect(b.searchParams.get("q")).toBe("qwxzk");
+    expect(b.searchParams.get("session_token")).toBe(a.searchParams.get("session_token"));
+    expect(hits.map((h) => h.name)).toEqual(["Qwxzk Amphitheatre", "KINAMAD NEAR KV"]);
+  });
+
+  it("finds Kisama from our own list", async () => {
+    fetchMock.mockReturnValueOnce(json({ suggestions: [] }));
+    const { hits } = await suggestPlaces("kisama", { sessionToken: "s1" });
+    expect(hits[0]).toMatchObject({ name: "Kisama Heritage Village" });
+    expect(isSuggestion(hits[0])).toBe(false);
+  });
+
   it("reports a failure when Mapbox is down and nothing local matched", async () => {
     fetchMock.mockReturnValueOnce(json({ message: "nope" }, false, 500));
     const { hits, failed } = await suggestPlaces("qwxzk", { sessionToken: "s1" });

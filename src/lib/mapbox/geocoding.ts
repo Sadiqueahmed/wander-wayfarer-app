@@ -181,8 +181,68 @@ export const withPlaceName = (name: string, address: string) =>
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /**
- * Gazetteer hits first, then Search Box suggestions. `failed` is true when
- * Mapbox couldn't be reached, so the box can say so instead of showing nothing.
+ * True when a suggestion's address is in the Northeast: by PIN (78xxxx,
+ * 79xxxx; Sikkim 737xxx) or by state name. Search Box's proximity bias is
+ * weak, so "kisama" otherwise lists West Bengal's "Kisamat" first.
+ */
+const NE_PIN = /\b(?:7[89]\d|737)\d{3}\b/;
+const NE_STATE = /\b(assam|arunachal|meghalaya|nagaland|manipur|mizoram|tripura|sikkim)\b/i;
+export const isNortheastAddress = (address: string) => NE_PIN.test(address) || NE_STATE.test(address);
+
+/** Northeast suggestions first; order is otherwise kept. */
+const northeastFirst = (list: PlaceSuggestion[]) => [
+  ...list.filter((s) => isNortheastAddress(s.address)),
+  ...list.filter((s) => !isNortheastAddress(s.address)),
+];
+
+async function fetchSuggestions(
+  q: string,
+  options: { sessionToken: string; limit?: number; signal?: AbortSignal },
+): Promise<{ remote: PlaceSuggestion[]; failed: boolean }> {
+  const [lng, lat] = searchProximity();
+  const url = new URL(`${SEARCH_BOX_URL}/suggest`);
+  url.searchParams.set('q', q);
+  url.searchParams.set('access_token', MAPBOX_TOKEN);
+  url.searchParams.set('session_token', options.sessionToken);
+  url.searchParams.set('country', SEARCH_COUNTRY.toUpperCase());
+  url.searchParams.set('language', 'en');
+  url.searchParams.set('limit', String(options.limit ?? 6));
+  url.searchParams.set('proximity', `${lng},${lat}`);
+
+  try {
+    const res = await fetch(url.toString(), { signal: options.signal });
+    if (!res.ok) {
+      console.error('[Mapbox Search Box] suggest error:', res.status, await res.text());
+      return { remote: [], failed: true };
+    }
+    const data = await res.json();
+    const raw: Array<{
+      mapbox_id: string;
+      name: string;
+      feature_type?: string;
+      full_address?: string;
+      place_formatted?: string;
+    }> = data.suggestions || [];
+    const remote = raw
+      // "category" and "brand" rows ("Surf Spot") are searches, not places.
+      .filter((s) => s.mapbox_id && s.name && !NOT_A_PLACE.has(s.feature_type ?? ''))
+      .map((s) => ({ id: s.mapbox_id, mapboxId: s.mapbox_id, name: s.name, address: suggestionAddress(s) }));
+    return { remote, failed: false };
+  } catch (err) {
+    if ((err as Error)?.name === 'AbortError') throw err;
+    console.error('[Mapbox Search Box] network error:', err);
+    return { remote: [], failed: true };
+  }
+}
+
+/**
+ * Gazetteer hits first, then Search Box suggestions, Northeast ones first.
+ * `failed` is true when Mapbox couldn't be reached, so the box can say so
+ * instead of showing nothing.
+ *
+ * Search Box drops a place when a half-typed or extra last word follows it
+ * ("kisama n", "kisama nagaland"). If nothing in the Northeast came back,
+ * we ask once more without the last word (same session, so no extra cost).
  */
 export async function suggestPlaces(
   query: string,
@@ -194,42 +254,19 @@ export async function suggestPlaces(
   const local = searchGazetteer(q, 3);
   if (!isMapboxConfigured) return { hits: local, failed: false };
 
-  const [lng, lat] = searchProximity();
-  const url = new URL(`${SEARCH_BOX_URL}/suggest`);
-  url.searchParams.set('q', q);
-  url.searchParams.set('access_token', MAPBOX_TOKEN);
-  url.searchParams.set('session_token', options.sessionToken);
-  url.searchParams.set('country', SEARCH_COUNTRY.toUpperCase());
-  url.searchParams.set('language', 'en');
-  url.searchParams.set('limit', String(options.limit ?? 6));
-  url.searchParams.set('proximity', `${lng},${lat}`);
+  const first = await fetchSuggestions(q, options);
+  const failed = first.failed;
+  let remote = first.remote;
 
-  let remote: PlaceSuggestion[] = [];
-  let failed = false;
-  try {
-    const res = await fetch(url.toString(), { signal: options.signal });
-    if (res.ok) {
-      const data = await res.json();
-      const raw: Array<{
-        mapbox_id: string;
-        name: string;
-        feature_type?: string;
-        full_address?: string;
-        place_formatted?: string;
-      }> = data.suggestions || [];
-      remote = raw
-        // "category" and "brand" rows ("Surf Spot") are searches, not places.
-        .filter((s) => s.mapbox_id && s.name && !NOT_A_PLACE.has(s.feature_type ?? ''))
-        .map((s) => ({ id: s.mapbox_id, mapboxId: s.mapbox_id, name: s.name, address: suggestionAddress(s) }));
-    } else {
-      failed = true;
-      console.error('[Mapbox Search Box] suggest error:', res.status, await res.text());
-    }
-  } catch (err) {
-    if ((err as Error)?.name === 'AbortError') throw err;
-    failed = true;
-    console.error('[Mapbox Search Box] network error:', err);
+  const words = q.split(/\s+/);
+  if (!failed && local.length === 0 && words.length > 1 && !remote.some((s) => isNortheastAddress(s.address))) {
+    const shorter = words.slice(0, -1).join(' ');
+    const retry = await fetchSuggestions(shorter, options);
+    const ne = retry.remote.filter((s) => isNortheastAddress(s.address));
+    if (ne.length) remote = [...ne, ...remote.filter((r) => !ne.some((n) => n.mapboxId === r.mapboxId))];
   }
+
+  remote = northeastFirst(remote).slice(0, options.limit ?? 6);
 
   // The gazetteer's names win: drop a suggestion that repeats one.
   const hits: SearchHit[] = [...local, ...remote.filter((r) => !local.some((l) => sameName(l.name, r.name)))];
@@ -275,7 +312,7 @@ export async function retrievePlace(
  */
 export async function resolvePlace(query: string): Promise<GeocodeResult | null> {
   const session = newSearchSession();
-  const { hits } = await suggestPlaces(query, { sessionToken: session, limit: 1 }).catch(() => ({ hits: [] as SearchHit[] }));
+  const { hits } = await suggestPlaces(query, { sessionToken: session }).catch(() => ({ hits: [] as SearchHit[] }));
   const top = hits[0];
   if (top && !isSuggestion(top)) return top;
   if (top && isSuggestion(top)) {
