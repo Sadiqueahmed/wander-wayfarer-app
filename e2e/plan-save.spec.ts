@@ -58,4 +58,26 @@ test.describe("Plan and save a trip", () => {
     await expect(page).toHaveURL(/\/auth\?redirect=%2Fplan/);
     expect(api.sent("POST", "/rest/v1/trips")).toHaveLength(0);
   });
+
+  test("any place can be dragged, start and end too, and the route reversed", async ({ page }) => {
+    await page.goto("/plan?template=tawang-sela");
+    // Placed rows read "<name>. Tap to change this stop", top to bottom.
+    const names = () =>
+      page
+        .getByRole("button", { name: /\. tap to change this stop$/i })
+        .filter({ visible: true })
+        .evaluateAll((els) => els.map((e) => (e.getAttribute("aria-label") ?? "").split(".")[0]));
+    await expect.poll(names).toEqual(["Guwahati", "Bhalukpong", "Dirang", "Tawang", "Bomdila", "Guwahati"]);
+
+    // Keyboard drag: the start moves down one, so Bhalukpong becomes the start.
+    const grip = page.getByLabel("Drag to reorder start").filter({ visible: true }).first();
+    await grip.focus();
+    await page.keyboard.press("Space");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Space");
+    await expect.poll(names).toEqual(["Bhalukpong", "Guwahati", "Dirang", "Tawang", "Bomdila", "Guwahati"]);
+
+    await page.getByRole("button", { name: "Reverse route" }).filter({ visible: true }).first().click();
+    await expect.poll(names).toEqual(["Guwahati", "Bomdila", "Tawang", "Dirang", "Guwahati", "Bhalukpong"]);
+  });
 });
