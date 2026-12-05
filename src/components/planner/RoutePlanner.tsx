@@ -483,9 +483,9 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
                                 onUseMyLocation={waypoint.type === 'start' ? useMyLocationAsStart : undefined}
                                 locating={waypoint.type === 'start' && locatingStart}
                                 placeholder={
-                                  waypoint.type === 'start' ? 'Starting location (e.g., Delhi)' :
-                                  waypoint.type === 'end' ? 'End location (e.g., Shillong)' :
-                                  'Stop location'
+                                  waypoint.type === 'start' ? 'Where from?' :
+                                  waypoint.type === 'end' ? 'Where to?' :
+                                  'Add a stop'
                                 }
                                 className="border-0 bg-transparent focus:bg-background transition-colors pr-7"
                                  isGeocoding={resolvingWaypointId === waypoint.id}
