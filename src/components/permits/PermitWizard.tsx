@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
-import { Check, CheckCircle2, ExternalLink, FileCheck, Plus, ShieldAlert, ShieldCheck } from "lucide-react";
+import { Check, CheckCircle2, ExternalLink, FileCheck, MapPin, Plus, ShieldAlert, ShieldCheck } from "lucide-react";
+import { EmptyState } from "@/components/design";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { PERMIT_STATES, permitsFor, type PermitNeed, type Traveller } from "@/data/permits";
@@ -47,7 +48,7 @@ const NeedCard = ({ p, traveller, userId, tracked, onTrack, tracking }: CardProp
   }
 
   return (
-    <li className="rounded-2xl border border-border bg-card p-5">
+    <li className="rounded-2xl border border-border bg-card p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h3 className="font-display text-xl">{guide.state}</h3>
@@ -60,19 +61,20 @@ const NeedCard = ({ p, traveller, userId, tracked, onTrack, tracking }: CardProp
 
       {traveller === "indian" && info ? (
         <>
-          <dl className="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
-            <div className="rounded-lg bg-muted/50 p-3">
-              <dt className="text-xs text-muted-foreground">Fee</dt>
-              <dd className="font-medium">{info.cost}</dd>
-            </div>
-            <div className="rounded-lg bg-muted/50 p-3">
-              <dt className="text-xs text-muted-foreground">Valid for</dt>
-              <dd className="font-medium">{info.validFor}</dd>
-            </div>
-            <div className="rounded-lg bg-muted/50 p-3">
-              <dt className="text-xs text-muted-foreground">How</dt>
-              <dd className="font-medium">{info.processingTime}</dd>
-            </div>
+          {/* Phone: one muted box with divided rows (no box-in-box). sm+: three boxes in a row. */}
+          <dl className="mt-4 divide-y divide-border rounded-lg bg-muted/50 text-sm sm:grid sm:grid-cols-3 sm:gap-3 sm:divide-y-0 sm:bg-transparent">
+            {(
+              [
+                ["Fee", info.cost],
+                ["Valid for", info.validFor],
+                ["How", info.processingTime],
+              ] as const
+            ).map(([k, v]) => (
+              <div key={k} className="grid grid-cols-[4.5rem_1fr] items-baseline gap-3 px-3 py-2.5 sm:block sm:rounded-lg sm:bg-muted/50 sm:p-3">
+                <dt className="text-xs text-muted-foreground">{k}</dt>
+                <dd className="font-medium">{v}</dd>
+              </div>
+            ))}
           </dl>
 
           <h4 className="mt-4 text-sm font-semibold">Have these ready</h4>
@@ -97,9 +99,10 @@ const NeedCard = ({ p, traveller, userId, tracked, onTrack, tracking }: CardProp
         <p className="mt-3 text-sm">{guide.permits.foreigners}</p>
       )}
 
-      <div className="mt-4 flex flex-wrap items-center gap-2">
+      {/* Phone: full-width actions, one per line (labels are too long for two columns at 360px). */}
+      <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
         {p.apply?.map((a) => (
-          <Button key={a.url} asChild size="sm">
+          <Button key={a.url} asChild size="sm" className="w-full sm:w-auto">
             <a href={a.url} target="_blank" rel="noopener noreferrer">
               {a.label}
               <ExternalLink className="ml-1.5 h-3.5 w-3.5" aria-hidden="true" />
@@ -109,12 +112,12 @@ const NeedCard = ({ p, traveller, userId, tracked, onTrack, tracking }: CardProp
         {traveller === "indian" &&
           info &&
           (userId ? (
-            <Button size="sm" variant="outline" disabled={tracked || tracking} onClick={onTrack}>
+            <Button size="sm" variant="outline" className="w-full sm:w-auto" disabled={tracked || tracking} onClick={onTrack}>
               {tracked ? <Check className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" /> : <Plus className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />}
               {tracked ? "Tracking" : "Track this permit"}
             </Button>
           ) : (
-            <Link to="/auth" className="text-sm text-primary underline underline-offset-2">
+            <Link to="/auth?redirect=%2Fpermits" className="inline-flex min-h-10 items-center justify-center text-sm text-primary underline underline-offset-2">
               Sign in to track it
             </Link>
           ))}
@@ -194,19 +197,21 @@ const PermitWizard = ({ states, traveller, onStatesChange, onTravellerChange, us
 
       <div aria-live="polite">
         {states.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">Pick the states on your trip to see what you need.</p>
+          <EmptyState compact icon={MapPin} title="Pick the states on your trip" description="We'll show which permits you need, what they cost and where to apply." />
         ) : (
           <>
-            <p className="mb-4 flex items-center gap-2 font-medium">
+            <p className="mb-4 flex items-start gap-2 font-medium">
               {toApply.length ? (
                 <>
-                  <ShieldAlert className="h-5 w-5 text-primary" aria-hidden="true" />
-                  {toApply.length === 1 ? "You need 1 permit" : `You need ${toApply.length} permits`}
-                  {toApply.some((n) => n.need === "areas") && <span className="font-normal text-muted-foreground">(one only for some areas)</span>}
+                  <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+                  <span>
+                    {toApply.length === 1 ? "You need 1 permit" : `You need ${toApply.length} permits`}
+                    {toApply.some((n) => n.need === "areas") && <span className="font-normal text-muted-foreground"> (one only for some areas)</span>}
+                  </span>
                 </>
               ) : (
                 <>
-                  <CheckCircle2 className="h-5 w-5 text-forest" aria-hidden="true" />
+                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-forest" aria-hidden="true" />
                   No permits needed for these states
                 </>
               )}
