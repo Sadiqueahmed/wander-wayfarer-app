@@ -9,8 +9,10 @@ import {
   Plus, 
   GripVertical, 
   Trash2, 
-  Navigation
+  Navigation,
+  ArrowUpDown
 } from 'lucide-react';
+import { movePlace, reverseRoute } from '@/lib/planner/movePlace';
 import { locateErrorMessage, locateOrWhy } from '@/lib/planner/locate';
 import MapPickerModal from './MapPickerModal';
 import PlacesAutocomplete from './PlacesAutocomplete';
@@ -19,7 +21,7 @@ import { isValidCoordinate, isMapboxConfigured } from '@/config/mapbox';
 import { resolvePlace } from '@/lib/mapbox/geocoding';
 import { getRouteOptions } from '@/lib/mapbox/directions';
 import { hoursMinutes, isHillRoute, ridingMinutes } from '@/lib/planner/ridingTime';
-import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
+import { DragDropContext, Droppable, Draggable, type DropResult } from '@hello-pangea/dnd';
 import type { Waypoint, RouteData } from '@/types';
 
 export interface RouteChoice {
@@ -312,22 +314,17 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
     setActiveWaypoint(null);
   };
 
-  const handleDragEnd = (result: any) => {
+  // Any place can be dragged, start and end too: the top box is always the start, the bottom the end.
+  const handleDragEnd = (result: DropResult) => {
     if (!result.destination || result.destination.index === result.source.index) return;
-
-    // Don't allow reordering start/end waypoints
-    const sourceWaypoint = waypoints[result.source.index];
-    const destIndex = result.destination.index;
-    
-    if (sourceWaypoint.type === 'start' || sourceWaypoint.type === 'end') return;
-    if (destIndex === 0 || destIndex === waypoints.length - 1) return;
-
-    const reorderedWaypoints = Array.from(waypoints);
-    const [removed] = reorderedWaypoints.splice(result.source.index, 1);
-    reorderedWaypoints.splice(result.destination.index, 0, removed);
-
-    setWaypoints(reorderedWaypoints);
+    const { index: from } = result.source;
+    const { index: to } = result.destination;
+    setEditingWaypointId(null);
+    setWaypoints(prev => movePlace(prev, from, to));
   };
+
+  // Two or more places typed in: the route can be flipped for the ride back.
+  const canReverse = waypoints.filter(wp => wp.name.trim()).length >= 2;
 
   // Sync with parent waypoints when they change externally (e.g., from map picker)
   useEffect(() => {
@@ -410,7 +407,6 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
                   key={waypoint.id} 
                   draggableId={waypoint.id} 
                   index={index}
-                  isDragDisabled={waypoint.type === 'start' || waypoint.type === 'end'}
                 >
                   {(provided, snapshot) => (
                     <Card 
@@ -422,11 +418,13 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
                     >
                       <CardContent className="p-3 sm:p-4">
                         <div className="flex items-center gap-2 sm:gap-3">
-                          {waypoint.type === 'waypoint' && (
-                            <div {...provided.dragHandleProps} className="shrink-0">
-                              <GripVertical className="h-4 w-4 text-muted-foreground cursor-move hover:text-primary transition-colors" />
-                            </div>
-                          )}
+                          <div
+                            {...provided.dragHandleProps}
+                            className="shrink-0"
+                            aria-label={`Drag to reorder ${waypoint.type === 'start' ? 'start' : waypoint.type === 'end' ? 'destination' : 'stop'}`}
+                          >
+                            <GripVertical className="h-4 w-4 text-muted-foreground cursor-move hover:text-primary transition-colors" />
+                          </div>
                           
                            <span className="flex w-6 shrink-0 justify-center">
                             <RouteMarker
@@ -540,7 +538,23 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
                             <MapPin className="h-4 w-4 sm:mr-1" />
                             <span className="text-xs hidden sm:inline">Pick</span>
                           </Button>
-                          
+
+                          {waypoint.type === 'end' && canReverse && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => {
+                                setEditingWaypointId(null);
+                                setWaypoints(prev => reverseRoute(prev));
+                              }}
+                              className="h-10 w-10 p-0 desk:h-8 desk:w-8 text-primary hover:text-primary/80 hover:bg-primary/10"
+                              title="Reverse route"
+                              aria-label="Reverse route"
+                            >
+                              <ArrowUpDown className="h-4 w-4" />
+                            </Button>
+                          )}
+
                           {waypoint.type === 'waypoint' && (
                             <Button
                               variant="ghost"
