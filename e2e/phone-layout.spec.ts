@@ -25,7 +25,7 @@ async function sticksOut(page: import("@playwright/test").Page) {
       return false;
     };
     const out: string[] = [];
-    for (const el of document.querySelectorAll("body *")) {
+    for (const el of Array.from(document.querySelectorAll("body *"))) {
       const r = el.getBoundingClientRect();
       if (r.width === 0 || r.right <= vw + 1 || clipped(el)) continue;
       const s = getComputedStyle(el);
