@@ -57,7 +57,7 @@ const VibeScoreBadge = ({ userId, compact = false }: VibeScoreBadgeProps) => {
       {score.top_tags?.length > 0 && (
         <div className="flex gap-1 flex-wrap">
           {score.top_tags.slice(0, 3).map((tag) => (
-            <Badge key={tag} variant="secondary" className="text-[11px]">{tag}</Badge>
+            <Badge key={tag} variant="secondary" className="text-xs">{tag}</Badge>
           ))}
         </div>
       )}

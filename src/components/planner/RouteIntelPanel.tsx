@@ -292,7 +292,7 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
           {/* Overnight stops */}
           {stops.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] uppercase tracking-wider mr-1" style={{ color: MUTED }}>
+              <span className="text-xs uppercase tracking-wider mr-1" style={{ color: MUTED }}>
                 Overnight at
               </span>
               {stops.map((w) => {
@@ -305,7 +305,7 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
                     disabled={locked}
                     onClick={() => toggleOvernight(w.id)}
                     title={locked ? "Added as a night halt" : on ? "Overnight stop" : "Mark as overnight stop"}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium max-w-[200px] disabled:cursor-default"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium max-w-[200px] disabled:cursor-default"
                     style={{
                       background: on ? "hsl(var(--brand) / 0.12)" : "hsl(var(--card))",
                       color: on ? WARNING : MUTED,
@@ -325,7 +325,7 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
             <table className="w-full text-xs">
               <caption className="sr-only">Driving day plan</caption>
               <thead>
-                <tr style={{ color: MUTED }} className="text-[11px] uppercase tracking-wider">
+                <tr style={{ color: MUTED }} className="text-xs uppercase tracking-wider">
                   <th className="text-left font-medium px-3 py-2">Day</th>
                   <th className="text-right font-medium px-2 py-2">Drive</th>
                   <th className="text-right font-medium px-2 py-2 hidden sm:table-cell">Sleep at</th>
@@ -341,7 +341,7 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
                       <td className="px-3 py-2 font-sans" style={{ color: INK }}>
                         <span className="font-semibold">Day {d.index + 1}</span>
                         {dl && <span style={{ color: MUTED }}> · {fmtDate(dl.date)}</span>}
-                        <div className="text-[11px] font-mono" style={{ color: MUTED }}>
+                        <div className="text-xs font-mono" style={{ color: MUTED }}>
                           km {Math.round(d.startKm)}–{Math.round(d.endKm)}
                           {!d.endsAtChosenHalt && d.index < result.days.length - 1 && " · suggested split"}
                         </div>
@@ -351,7 +351,7 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
                       <td className="text-right px-3 py-2" style={{ color: flagged ? SERIOUS : INK }}>
                         {dl ? formatClock(dl.leaveByMin) : "—"}
                         {dl && (
-                          <div className="text-[11px]" style={{ color: MUTED }}>
+                          <div className="text-xs" style={{ color: MUTED }}>
                             arrive {formatClock(dl.arriveByMin)}
                           </div>
                         )}
@@ -389,7 +389,7 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
                         <button
                           key={s.name}
                           onClick={() => addHalt(s)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium bg-card"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-card"
                           style={{ border: `1px solid ${FAINT}`, color: INK }}
                         >
                           <Plus className="h-3 w-3" /> {s.name} <span className="font-mono" style={{ color: MUTED }}>{fmtM(s.elevM)}</span>
@@ -429,7 +429,7 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
             </div>
           )}
 
-          <p className="text-[11px] leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>
+          <p className="text-xs leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>
             Elevation from Open-Meteo (~90 m terrain model), so peaks can read slightly low. Days assume your marked overnight
             stops, otherwise about 8 h of driving a day.
             {result.dateAssumed && " No start date set, so dates and sunset times assume today."} Altitude guidance follows

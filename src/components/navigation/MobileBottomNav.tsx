@@ -20,8 +20,8 @@ const EASE: [number, number, number, number] = [0.25, 0.46, 0.45, 0.94];
 const TABS = isNative() ? APP_TABS : MOBILE_TABS;
 /** The website hides the tabs on wide screens (the header has the links); the app never does. */
 const WIDE = isNative() ? "" : "md:hidden";
-/** Solid in the app: the WebView's blur is weak, so text showed through the tabs (P11.7). */
-const BAR = isNative() ? "bg-background" : "bg-background/95 backdrop-blur-xl";
+/** Solid everywhere: in the WebView the blur is weak (P11.7), and on phone browsers scrolled text still bled through at 95% (R1.30b). */
+const BAR = "bg-background";
 
 export const MobileBottomNav = () => {
   const { pathname, search } = useLocation();
@@ -72,12 +72,12 @@ export const MobileBottomNav = () => {
                         // Signed in, "Me" shows your photo: the app's one profile entry.
                         <Avatar className={cn("h-[22px] w-[22px] ring-2", active ? "ring-primary" : "ring-transparent")} aria-hidden="true">
                           <AvatarImage src={profile?.avatar_url ?? undefined} alt="" />
-                          <AvatarFallback className="bg-primary/15 text-[11px] font-semibold text-primary">{initial}</AvatarFallback>
+                          <AvatarFallback className="bg-primary/15 text-xs font-semibold text-primary">{initial}</AvatarFallback>
                         </Avatar>
                       ) : (
                         <Icon className="h-[22px] w-[22px]" strokeWidth={active ? 2.2 : 1.8} aria-hidden="true" />
                       )}
-                      <span className="text-[11px] font-semibold leading-tight">{tab.label}</span>
+                      <span className="text-xs font-semibold leading-tight">{tab.label}</span>
                     </Link>
                   </li>
                 );

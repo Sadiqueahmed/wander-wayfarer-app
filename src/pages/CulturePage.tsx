@@ -56,7 +56,7 @@ const CommunityLinks = ({ current, className }: { current?: string; className?: 
       <li key={c.slug}>
         <Link
           to={communityPath(c)}
-          className="inline-flex h-9 items-center rounded-full border border-border bg-card px-3.5 text-sm font-medium text-foreground hover:border-foreground/30"
+          className="inline-flex h-11 items-center rounded-full border border-border bg-card px-3.5 desk:h-9 text-sm font-medium text-foreground hover:border-foreground/30"
         >
           {c.name}
         </Link>
@@ -233,7 +233,7 @@ function CommunityView({ c }: { c: Community }) {
 
         <aside className="hidden space-y-6 lg:block" aria-label="On this page">
           <nav className="rounded-2xl border border-border bg-card p-5 lg:sticky lg:top-[5.5rem]" aria-label="Sections">
-            <h2 className="mb-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">On this page</h2>
+            <h2 className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">On this page</h2>
             <ul className="space-y-2 text-sm">
               {toc.map(([href, label]) => (
                 <li key={href}>

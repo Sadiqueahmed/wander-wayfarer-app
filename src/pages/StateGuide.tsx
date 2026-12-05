@@ -287,7 +287,7 @@ function GuideView({ guide: g }: { guide: Guide }) {
 
         <aside className="hidden space-y-6 lg:block" aria-label="On this page">
           <nav className="rounded-2xl border border-border bg-card p-5 lg:sticky lg:top-[5.5rem]" aria-label="Sections">
-            <h2 className="mb-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">On this page</h2>
+            <h2 className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">On this page</h2>
             <ul className="space-y-2 text-sm">
               {[
                 ["#permits", "Permits"],

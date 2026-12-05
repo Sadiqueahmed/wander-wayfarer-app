@@ -141,7 +141,7 @@ const Host = () => {
           )}
 
           <section aria-labelledby="start-title">
-            <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-primary">
+            <p className="mb-1 text-xs font-semibold uppercase tracking-[0.2em] text-primary">
               {hasListings ? "Another place?" : "Get started"}
             </p>
             <h2 id="start-title" className="mb-4 font-display text-2xl text-foreground">

@@ -44,7 +44,7 @@ export default function TripOverviewPanel({
             </div>
             <div className="absolute -left-[0.7rem] top-6 bottom-0 w-[2px] bg-gradient-to-b from-safe/40 to-primary/40" />
             <div>
-              <div className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">Start</div>
+              <div className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Start</div>
               <div className="text-sm font-medium truncate">{startName}</div>
             </div>
           </div>
@@ -53,11 +53,11 @@ export default function TripOverviewPanel({
           {stopCount > 0 && (
             <div className="relative">
               <div className="absolute -left-6 top-0.5 h-5 w-5 rounded-full bg-gradient-to-br from-brand to-brand flex items-center justify-center ring-2 ring-background shadow-sm">
-                <span className="text-[11px] font-bold text-white">{stopCount}</span>
+                <span className="text-xs font-bold text-white">{stopCount}</span>
               </div>
               <div className="absolute -left-[0.7rem] top-6 bottom-0 w-[2px] bg-gradient-to-b from-primary/40 to-clay-light/40" />
               <div>
-                <div className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">Stops</div>
+                <div className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Stops</div>
                 <div className="text-sm font-medium">{stopCount} waypoint{stopCount !== 1 ? 's' : ''}</div>
               </div>
             </div>
@@ -69,7 +69,7 @@ export default function TripOverviewPanel({
               <MapPin className="h-2.5 w-2.5 text-white" />
             </div>
             <div>
-              <div className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">End</div>
+              <div className="text-xs font-medium text-muted-foreground uppercase tracking-wider">End</div>
               <div className="text-sm font-medium truncate">{endName}</div>
             </div>
           </div>
@@ -79,7 +79,7 @@ export default function TripOverviewPanel({
         <div className="grid grid-cols-2 gap-2 pt-2 border-t border-border/30">
           {/* Distance */}
           <div className="p-2.5 rounded-xl bg-muted/30 border border-border/20">
-            <div className="text-[11px] text-muted-foreground uppercase tracking-wider mb-0.5">Distance</div>
+            <div className="text-xs text-muted-foreground uppercase tracking-wider mb-0.5">Distance</div>
             <div className="text-sm font-bold tabular-nums">
               {routeData.distance ? `${routeData.distance.toFixed(0)} km` : '—'}
             </div>
@@ -87,7 +87,7 @@ export default function TripOverviewPanel({
 
           {/* Fuel */}
           <div className="p-2.5 rounded-xl bg-muted/30 border border-border/20">
-            <div className="text-[11px] text-muted-foreground uppercase tracking-wider mb-0.5">Fuel Cost</div>
+            <div className="text-xs text-muted-foreground uppercase tracking-wider mb-0.5">Fuel Cost</div>
             <div className="text-sm font-bold tabular-nums">
               {routeData.distance ? `₹${calculateFuelCost().toLocaleString()}` : '—'}
             </div>
@@ -97,13 +97,13 @@ export default function TripOverviewPanel({
           <div className="p-2.5 rounded-xl bg-muted/30 border border-border/20 col-span-2">
             <div className="flex items-center justify-between">
               <div>
-                <div className="text-[11px] text-muted-foreground uppercase tracking-wider mb-0.5">Travel Time</div>
+                <div className="text-xs text-muted-foreground uppercase tracking-wider mb-0.5">Travel Time</div>
                 <div className="text-sm font-bold tabular-nums">
                   {adjustedDuration ? hoursMinutes(adjustedDuration) : '—'}
                 </div>
               </div>
               {isHillRoute && adjustedDuration && (
-                <div className="flex items-center gap-1 text-[11px] text-primary bg-brand/10 px-2 py-1 rounded-lg">
+                <div className="flex items-center gap-1 text-xs text-primary bg-brand/10 px-2 py-1 rounded-lg">
                   <Mountain className="h-3 w-3" />
                   1.5× Buffer
                 </div>

@@ -26,12 +26,27 @@ export interface GeoOptions {
 }
 
 type Coords = { latitude: number; longitude: number; accuracy: number };
-const toFix = (pos: { coords: Coords; timestamp?: number }): GeoFix => ({
-  lat: pos.coords.latitude,
-  lng: pos.coords.longitude,
-  accuracy: pos.coords.accuracy,
-  t: pos.timestamp || Date.now(),
-});
+
+/** The newest fix this session, kept in memory only (never stored). */
+let lastFix: GeoFix | null = null;
+
+const toFix = (pos: { coords: Coords; timestamp?: number }): GeoFix => {
+  lastFix = {
+    lat: pos.coords.latitude,
+    lng: pos.coords.longitude,
+    accuracy: pos.coords.accuracy,
+    t: pos.timestamp || Date.now(),
+  };
+  return lastFix;
+};
+
+/**
+ * The rider's last known position if we already have one from this session
+ * and it's newer than `maxAgeMs`. Never asks for location.
+ */
+export function lastKnownFix(maxAgeMs = 30 * 60_000): GeoFix | null {
+  return lastFix && Date.now() - lastFix.t <= maxAgeMs ? lastFix : null;
+}
 
 /** Plugin error codes (see the @capacitor/geolocation README) to ours. */
 export function nativeGeoError(err: unknown): GeoError {

@@ -103,7 +103,7 @@ const CommunityClubs = () => {
                 fallbackIcon={Users}
                 topRight={
                   club.is_private ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-paper/90 px-2.5 py-1 text-[11px] font-medium text-espresso">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-paper/90 px-2.5 py-1 text-xs font-medium text-espresso">
                       <Lock className="h-3 w-3" aria-hidden="true" /> Private
                     </span>
                   ) : undefined

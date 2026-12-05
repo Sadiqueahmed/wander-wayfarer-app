@@ -16,7 +16,7 @@ const VerifiedHostBadge = ({ detail, onMedia = false, className }: VerifiedHostB
   <span
     title={detail ?? undefined}
     className={cn(
-      "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold",
+      "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold",
       onMedia ? "bg-paper/95 text-forest" : "bg-forest text-forest-foreground",
       className,
     )}
