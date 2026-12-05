@@ -17,6 +17,7 @@ import { locateErrorMessage, locateOrWhy } from '@/lib/planner/locate';
 import MapPickerModal from './MapPickerModal';
 import PlacesAutocomplete from './PlacesAutocomplete';
 import { ForYouPicks } from '@/components/home/ForYouRow';
+import EmptyState from '@/components/design/EmptyState';
 import { isValidCoordinate, isMapboxConfigured } from '@/config/mapbox';
 import { resolvePlace } from '@/lib/mapbox/geocoding';
 import { getRouteOptions } from '@/lib/mapbox/directions';
@@ -579,23 +580,23 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
 
       {/* Empty State Helper */}
       {waypoints.filter(wp => wp.lat !== 0 && wp.lng !== 0).length === 0 && (
-        <Card className="border-dashed">
-          <CardContent className="p-6 text-center">
-            <MapPin className="h-12 w-12 mx-auto mb-3 text-muted-foreground" />
-            <h3 className="font-medium mb-2">No destinations added yet</h3>
-            <p className="text-sm text-muted-foreground mb-4">
-              Type where you start and where you're going above, or pick a destination below.
-            </p>
-            {/* Same as choosing the place in the destination box. */}
-            <ForYouPicks
-              onPick={({ name, lat, lng }) =>
-                setWaypoints(prev => prev.map(wp =>
-                  wp.type === 'end' ? { ...wp, name, address: name, lat, lng, placeId: undefined } : wp
-                ))
-              }
-            />
-          </CardContent>
-        </Card>
+        // One box level (R1.31b): a short hint, then the picks at full width, not cards inside a dashed card.
+        <div>
+          <EmptyState
+            compact
+            icon={MapPin}
+            title="No destinations added yet"
+            description="Type where you start and where you're going above, or pick a destination below."
+          />
+          {/* Same as choosing the place in the destination box. */}
+          <ForYouPicks
+            onPick={({ name, lat, lng }) =>
+              setWaypoints(prev => prev.map(wp =>
+                wp.type === 'end' ? { ...wp, name, address: name, lat, lng, placeId: undefined } : wp
+              ))
+            }
+          />
+        </div>
       )}
 
       {/* Add Waypoint Button */}

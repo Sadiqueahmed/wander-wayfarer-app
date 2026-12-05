@@ -18,7 +18,7 @@ const NotInterested = ({ name, onClick }: { name: string; onClick: () => void })
     type="button"
     onClick={onClick}
     aria-label={`Not interested in ${name}`}
-    className="inline-flex h-11 items-center gap-1.5 rounded-md px-2 text-xs desk:h-9 font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+    className="inline-flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2 text-xs desk:h-9 font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
   >
     <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
     Not interested
@@ -192,7 +192,7 @@ export const ForYouPicks = ({ onPick }: { onPick: (p: { name: string; lat: numbe
   if (picks.length === 0) return null;
 
   return (
-    <div className="mt-5 text-left" data-testid="for-you-picks">
+    <div className="mt-4 text-left" data-testid="for-you-picks">
       <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Or start with one of these</p>
       <ul className="space-y-2">
         {picks.map((s) => (
@@ -213,7 +213,7 @@ export const ForYouPicks = ({ onPick }: { onPick: (p: { name: string; lat: numbe
                       const [lng, lat] = s.place.lngLat!;
                       onPick({ name: s.place.name, lat, lng });
                     }}
-                    className="inline-flex h-11 items-center rounded-md border border-input bg-background px-3 text-xs desk:h-9 font-semibold text-foreground transition-colors hover:bg-muted"
+                    className="inline-flex h-11 shrink-0 items-center whitespace-nowrap rounded-md border border-input bg-background px-3 text-xs desk:h-9 font-semibold text-foreground transition-colors hover:bg-muted"
                   >
                     Go here
                   </button>

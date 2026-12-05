@@ -66,7 +66,8 @@ const PlaceCard = ({
         image={image}
         fallbackIcon={Mountain}
         aspect={row ? "square" : "video"}
-        className={row ? "w-24 shrink-0 sm:w-32" : undefined}
+        // Rows: a fixed square at the top, so the photo never stretches to a tall card's height.
+        className={row ? "h-[88px] w-[88px] shrink-0 self-start sm:h-32 sm:w-32" : undefined}
         topLeft={!row && kind ? <span className="rounded-full bg-paper/90 px-2.5 py-1 text-xs font-medium text-espresso">{kind}</span> : undefined}
       />
       <div className={cn("flex min-w-0 flex-1 flex-col", row ? "gap-1 p-3" : "gap-1.5 p-3 sm:gap-2 sm:p-4")}>
@@ -78,7 +79,9 @@ const PlaceCard = ({
           </p>
         )}
         {description && !row && <p className="line-clamp-2 text-sm leading-relaxed text-muted-foreground">{description}</p>}
-        {(trust || season || (tags && tags.length > 0)) && (
+        {/* Rows show tags as one plain line (e.g. a suggestion's reason), not wrapping pills. */}
+        {row && tags && tags.length > 0 && <p className="truncate text-xs text-muted-foreground">{tags.join(" · ")}</p>}
+        {(trust || season || (!row && tags && tags.length > 0)) && (
           <div className="flex flex-wrap items-center gap-1.5">
             {trust && <TrustBadge status={trust} />}
             {season && (
@@ -86,14 +89,16 @@ const PlaceCard = ({
                 Best {season}
               </span>
             )}
-            {tags?.map((tag) => (
+            {!row && tags?.map((tag) => (
               <span key={tag} className="rounded-full bg-forest/10 px-2 py-0.5 text-xs font-medium text-forest">
                 {tag}
               </span>
             ))}
           </div>
         )}
-        {actions && <div className="relative z-10 mt-auto flex flex-wrap gap-2 pt-1 sm:pt-2">{actions}</div>}
+        {actions && (
+          <div className={cn("relative z-10 mt-auto flex gap-2 pt-1 sm:pt-2", row ? "flex-nowrap items-center" : "flex-wrap")}>{actions}</div>
+        )}
       </div>
     </article>
   );
