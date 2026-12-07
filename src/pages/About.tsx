@@ -94,23 +94,29 @@ const About = () => {
           />
           <div className="min-w-0">
             <h2 id="founder-title" className="font-display text-3xl leading-tight sm:text-4xl">
-              Why I built this
+              The story behind Ridgeloom
             </h2>
             <div className="mt-5 space-y-4 text-[15px] leading-relaxed text-muted-foreground sm:text-base">
               <p>
-                I'm Sadique, from Guwahati. I started riding in 2020 on a scooty, moved to a bike, and later to a car.
-                Every ride taught me the same thing: the Northeast has the best roads in the country, and they're the
-                hardest to plan.
+                I’m Sadique, based in Guwahati. Since 2020, I’ve explored the Northeast on two wheels and four—starting
+                on a scooter, moving to a motorcycle, and later driving across the region. Every journey reinforced the
+                same reality: Northeast India offers some of the finest roads in the country, yet remains the most
+                difficult region to plan a trip for.
               </p>
               <p>
-                Permits differ in every state. Signal drops out for hours. Half the stays you find online don't pick up
-                the phone. And when something goes wrong on a hill road, you want to know who is riding nearby.
+                Permit requirements vary by state. Mobile connectivity drops for hours at a stretch. Online listings for
+                homestays are frequently outdated or unreachable. And when you run into trouble on a remote mountain
+                road, knowing which riders are nearby matters.
               </p>
               <p>
-                I built Ridgeloom to be the app I wanted before every ride: one place for the route, the permits, the
-                stays, the festivals worth riding to, and the riders around you.
+                I built Ridgeloom to be the companion I wished I had before every trip—a single platform bringing
+                together reliable routes, state-wise permits, verified stays, local festivals, and a community of riders
+                on the road.
               </p>
-              <p>It's early. If something is wrong or missing, tell me. I read every message.</p>
+              <p>
+                We are still in our early stages. If you spot inaccurate information or a missing detail, please reach
+                out—I personally review every message.
+              </p>
             </div>
             <p className="mt-6 text-sm">
               <span className="font-semibold text-foreground">Sadique Ahmed</span>

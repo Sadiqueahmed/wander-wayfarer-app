@@ -8,7 +8,7 @@ test("About page shows the founder story and real links", async ({ page }) => {
   await page.goto("/about");
 
   await expect(page.getByRole("heading", { level: 1, name: "The riding companion for Northeast India" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Why I built this" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "The story behind Ridgeloom" })).toBeVisible();
   await expect(page.getByText("Sadique Ahmed", { exact: true })).toBeVisible();
   await expect(page.getByRole("img", { name: /Sadique Ahmed on his Royal Enfield/ })).toBeVisible();
 
