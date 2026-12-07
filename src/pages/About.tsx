@@ -85,9 +85,9 @@ const About = () => {
         <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] md:items-center md:gap-12">
           <img
             src="/images/about/founder.webp"
-            alt="Sadique Ahmed on his Royal Enfield, clouds over the hills behind"
-            width={860}
-            height={645}
+            alt="Sadique Ahmed on his Royal Enfield, looking out over clouds and hills"
+            width={960}
+            height={720}
             loading="lazy"
             decoding="async"
             className="aspect-[4/3] w-full min-w-0 rounded-2xl object-cover"
