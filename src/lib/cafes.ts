@@ -5,6 +5,9 @@
  * last confirmed it's open, and one not confirmed for a year counts as stale.
  */
 import type { Tables } from "@/integrations/supabase/types";
+import { realImages } from "@/data/placePhotos";
+import { haversineKm } from "@/lib/geo/corridor";
+import { hoursMinutes } from "@/lib/planner/ridingTime";
 
 export type CafeDetails = Tables<"cafe_details">;
 export type CafeStatus = "open" | "closed_for_now" | "closed_for_good";
@@ -94,4 +97,114 @@ export function cafeStatusNote(status: string | null | undefined): string | null
   if (status === "closed_for_now") return "A rider said it's closed for now. Check locally before you ride out.";
   if (status === "closed_for_good") return "This cafe has closed for good.";
   return null;
+}
+
+/* ─── Home "Cafe rides" row (R1.45c) ─── */
+
+/** The row shows only with at least this many real cafes; fewer would look thin and dishonest. */
+export const MIN_HOME_CAFES = 8;
+
+/** Towns riders usually set out from. A rider without a known location gets the nearest one. */
+export const CAFE_HUBS: { name: string; lat: number; lng: number }[] = [
+  { name: "Guwahati", lat: 26.1445, lng: 91.7362 },
+  { name: "Shillong", lat: 25.5788, lng: 91.8933 },
+  { name: "Kohima", lat: 25.6751, lng: 94.1086 },
+  { name: "Imphal", lat: 24.817, lng: 93.9368 },
+  { name: "Aizawl", lat: 23.7271, lng: 92.7176 },
+  { name: "Agartala", lat: 23.8315, lng: 91.2868 },
+  { name: "Itanagar", lat: 27.0844, lng: 93.6053 },
+  { name: "Gangtok", lat: 27.3389, lng: 88.6065 },
+  { name: "Dibrugarh", lat: 27.4728, lng: 94.912 },
+  { name: "Tezpur", lat: 26.6528, lng: 92.7926 },
+];
+
+/** Hill roads wind: road distance is about this much more than a straight line. */
+export const ROAD_FACTOR = 1.35;
+/** A relaxed riding average on Northeast hill roads, stops included. */
+export const CAFE_RIDE_KMH = 30;
+
+export interface RideFrom {
+  /** "you" when measured from the rider's own location. */
+  fromName: string;
+  /** Road km, rounded to 5. */
+  km: number;
+  minutes: number;
+}
+
+/** Rough ride from the rider (when we already know where they are) or the nearest hub town. */
+export function rideFrom(cafe: { lat: number; lng: number }, origin?: { lat: number; lng: number } | null): RideFrom {
+  let fromName = "you";
+  let from = origin ?? null;
+  if (!from) {
+    const hub = CAFE_HUBS.reduce((best, h) => (haversineKm(h, cafe) < haversineKm(best, cafe) ? h : best));
+    fromName = hub.name;
+    from = hub;
+  }
+  const road = haversineKm(from, cafe) * ROAD_FACTOR;
+  const km = Math.max(5, Math.round(road / 5) * 5);
+  // Time from the shown km, so "5 km" never reads as a 5-minute ride.
+  return { fromName, km, minutes: Math.round((km / CAFE_RIDE_KMH) * 60) };
+}
+
+/** "~1h 40m ride", "~25 min ride". */
+export function rideTimeLabel(minutes: number): string {
+  if (minutes < 60) return `~${Math.max(5, Math.round(minutes / 5) * 5)} min ride`;
+  const rounded = Math.round(minutes / 5) * 5;
+  const text = hoursMinutes(rounded);
+  return `~${text.replace(/ 0m$/, "")} ride`;
+}
+
+/** "48 km from Shillong", "15 km from you". */
+export const distanceLine = (r: RideFrom) => `${r.km} km from ${r.fromName}`;
+
+export interface HomeCafePlace {
+  id: string;
+  name: string;
+  images: string[] | null;
+  lngLat: [number, number] | null;
+}
+
+export interface HomeCafe<P extends HomeCafePlace> {
+  place: P;
+  details: CafeDetails;
+  ride: RideFrom;
+}
+
+/**
+ * Cafes worth showing on Home: open, confirmed by a rider within a year, with
+ * a real photo and a map location. With a known rider location the nearest
+ * come first; otherwise the most recently confirmed.
+ */
+export function homeCafes<P extends HomeCafePlace>(
+  places: P[],
+  details: CafeDetails[],
+  now: Date = new Date(),
+  origin?: { lat: number; lng: number } | null,
+): HomeCafe<P>[] {
+  const byId = new Map(details.map((d) => [d.destination_id, d]));
+  const picked = places.flatMap((place): HomeCafe<P>[] => {
+    const d = byId.get(place.id);
+    if (!d || d.status !== "open" || isStale(d.last_confirmed_at, now)) return [];
+    if (!place.lngLat || realImages(place.images).length === 0) return [];
+    const [lng, lat] = place.lngLat;
+    return [{ place, details: d, ride: rideFrom({ lat, lng }, origin) }];
+  });
+  return picked.sort((a, b) =>
+    origin
+      ? a.ride.minutes - b.ride.minutes
+      : new Date(b.details.last_confirmed_at!).getTime() - new Date(a.details.last_confirmed_at!).getTime(),
+  );
+}
+
+/** Thursday to Sunday in India it's about the weekend; other days, any day. */
+export function cafeRowTitle(now: Date = new Date()): string {
+  const day = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: "Asia/Kolkata" }).format(now);
+  return ["Thu", "Fri", "Sat", "Sun"].includes(day) ? "Cafe rides this weekend" : "Worth the ride for a coffee";
+}
+
+/** "opens 7 am · bike parking": the two things a rider checks first. */
+export function cafeCardLine(d: Pick<CafeDetails, "opens_at" | "bike_parking">): string {
+  const opens = formatCafeTime(d.opens_at);
+  const parking = d.bike_parking === "plenty" || d.bike_parking === "few" ? "bike parking" : null;
+  return [opens ? `opens ${opens}` : null, parking].filter(Boolean).join(" · ");
 }

@@ -1,5 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { bikeParkingLabel, cafeHoursLine, cafeStatusNote, confirmedLine, formatCafeTime, isStale } from "@/lib/cafes";
+import {
+  bikeParkingLabel,
+  cafeCardLine,
+  cafeHoursLine,
+  cafeRowTitle,
+  cafeStatusNote,
+  confirmedLine,
+  formatCafeTime,
+  homeCafes,
+  isStale,
+  rideFrom,
+  rideTimeLabel,
+  type CafeDetails,
+} from "@/lib/cafes";
 import { PLACE_TYPES, placeTypeLabel } from "@/lib/places";
 
 const NOW = new Date("2026-12-11T10:00:00+05:30");
@@ -75,5 +88,86 @@ describe("cafeStatusNote", () => {
     expect(cafeStatusNote("open")).toBeNull();
     expect(cafeStatusNote("closed_for_now")).toMatch(/closed for now/);
     expect(cafeStatusNote("closed_for_good")).toMatch(/closed for good/);
+  });
+});
+
+const details = (id: string, over: Partial<CafeDetails> = {}): CafeDetails => ({
+  destination_id: id,
+  opens_at: "07:00:00",
+  closes_at: "18:00:00",
+  closed_day: null,
+  bike_parking: "plenty",
+  road_note: null,
+  status: "open",
+  last_confirmed_at: daysAgo(10),
+  updated_at: daysAgo(10),
+  ...over,
+});
+const cafe = (id: string, lngLat: [number, number] | null = [91.9, 25.5], images: string[] | null = ["/images/places/cafes/x.webp"]) => ({
+  id,
+  name: `Cafe ${id}`,
+  images,
+  lngLat,
+});
+
+describe("rideFrom", () => {
+  it("measures from the nearest hub town when the rider's location isn't known", () => {
+    // Sohra (Cherrapunji) is nearest to Shillong.
+    const r = rideFrom({ lat: 25.27, lng: 91.73 });
+    expect(r.fromName).toBe("Shillong");
+    expect(r.km % 5).toBe(0);
+    expect(r.km).toBeGreaterThanOrEqual(45);
+    expect(r.km).toBeLessThanOrEqual(55);
+    expect(r.minutes).toBeGreaterThan(80);
+  });
+  it("uses the rider's own location when there is one", () => {
+    const r = rideFrom({ lat: 25.27, lng: 91.73 }, { lat: 25.3, lng: 91.75 });
+    expect(r.fromName).toBe("you");
+    expect(r.km).toBe(5);
+  });
+});
+
+describe("rideTimeLabel", () => {
+  it("rounds to five minutes and drops a zero", () => {
+    expect(rideTimeLabel(22)).toBe("~20 min ride");
+    expect(rideTimeLabel(101)).toBe("~1h 40m ride");
+    expect(rideTimeLabel(119)).toBe("~2h ride");
+  });
+});
+
+describe("homeCafes", () => {
+  it("keeps open, recently confirmed cafes with a photo and a map pin", () => {
+    const places = [cafe("a"), cafe("closed"), cafe("stale"), cafe("nophoto", [91.9, 25.5], ["/placeholder.svg"]), cafe("nopin", null), cafe("nodetails")];
+    const ds = [
+      details("a"),
+      details("closed", { status: "closed_for_now" }),
+      details("stale", { last_confirmed_at: daysAgo(400) }),
+      details("nophoto"),
+      details("nopin"),
+    ];
+    expect(homeCafes(places, ds, NOW).map((c) => c.place.id)).toEqual(["a"]);
+  });
+  it("puts the most recently confirmed first, or the nearest when the rider's location is known", () => {
+    const places = [cafe("far", [94.1, 25.67]), cafe("near", [91.9, 25.55])];
+    const ds = [details("far", { last_confirmed_at: daysAgo(1) }), details("near", { last_confirmed_at: daysAgo(30) })];
+    expect(homeCafes(places, ds, NOW).map((c) => c.place.id)).toEqual(["far", "near"]);
+    expect(homeCafes(places, ds, NOW, { lat: 25.57, lng: 91.89 }).map((c) => c.place.id)).toEqual(["near", "far"]);
+  });
+});
+
+describe("cafeRowTitle", () => {
+  it("talks about the weekend from Thursday to Sunday in India", () => {
+    expect(cafeRowTitle(new Date("2026-12-10T12:00:00+05:30"))).toBe("Cafe rides this weekend"); // Thu
+    expect(cafeRowTitle(new Date("2026-12-13T23:00:00+05:30"))).toBe("Cafe rides this weekend"); // Sun
+    expect(cafeRowTitle(new Date("2026-12-14T09:00:00+05:30"))).toBe("Worth the ride for a coffee"); // Mon
+    // 20:00 UTC Wednesday is already Thursday in India.
+    expect(cafeRowTitle(new Date("2026-12-09T20:00:00Z"))).toBe("Cafe rides this weekend");
+  });
+});
+
+describe("cafeCardLine", () => {
+  it("says when it opens and whether bikes can park", () => {
+    expect(cafeCardLine({ opens_at: "07:00:00", bike_parking: "few" })).toBe("opens 7 am · bike parking");
+    expect(cafeCardLine({ opens_at: null, bike_parking: "none" })).toBe("");
   });
 });
