@@ -155,6 +155,85 @@ export type Database = {
         }
         Relationships: []
       }
+      cafe_details: {
+        Row: {
+          bike_parking: string | null
+          closed_day: string | null
+          closes_at: string | null
+          destination_id: string
+          last_confirmed_at: string | null
+          opens_at: string | null
+          road_note: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          bike_parking?: string | null
+          closed_day?: string | null
+          closes_at?: string | null
+          destination_id: string
+          last_confirmed_at?: string | null
+          opens_at?: string | null
+          road_note?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          bike_parking?: string | null
+          closed_day?: string | null
+          closes_at?: string | null
+          destination_id?: string
+          last_confirmed_at?: string | null
+          opens_at?: string | null
+          road_note?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cafe_details_destination_id_fkey"
+            columns: ["destination_id"]
+            isOneToOne: true
+            referencedRelation: "destinations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cafe_reports: {
+        Row: {
+          answer: string
+          changes: string[]
+          created_at: string
+          destination_id: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          answer: string
+          changes?: string[]
+          created_at?: string
+          destination_id: string
+          id?: string
+          user_id?: string
+        }
+        Update: {
+          answer?: string
+          changes?: string[]
+          created_at?: string
+          destination_id?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cafe_reports_destination_id_fkey"
+            columns: ["destination_id"]
+            isOneToOne: false
+            referencedRelation: "destinations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       convoy_links: {
         Row: {
           event_id: string
