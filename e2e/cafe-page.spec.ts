@@ -1,7 +1,7 @@
 import { test, expect, signIn, RIDER } from "./fixtures";
 
 /**
- * Cafe page (R1.45g, mockup screen 2): "Cafe stop" label, how far the ride is,
+ * Cafe page (R1.45g, redesigned R1.45j): the ride, open-on-arrival, the facts,
  * and Add as stop into a saved trip in route order.
  */
 
@@ -82,15 +82,24 @@ const stopNames = (page: import("@playwright/test").Page) =>
     .evaluateAll((els) => els.map((e) => (e.getAttribute("aria-label") ?? "").split(".")[0]));
 
 test.describe("Cafe page", () => {
-  test("shows the cafe label, the ride and a new-trip button when signed out", async ({ page, api }) => {
+  test("shows the cafe, the ride, the facts and a new-trip button when signed out", async ({ page, api }) => {
     mockCafe(api);
     await page.goto(`/explore/${CAFE.slug}`);
-    await expect(page.getByText("Cafe stop", { exact: true })).toBeVisible();
-    await expect(page.getByText(/km from (Guwahati|Tezpur|Itanagar|you)/)).toBeVisible();
-    await expect(page.getByText(/About .*ride\. Last 3 km narrow/)).toBeVisible();
-    await expect(page.getByText("7 am – 6 pm · closed Tue")).toBeVisible();
-    const plan = page.getByRole("link", { name: "Plan a ride here" });
-    await expect(plan).toHaveAttribute("href", /\/plan\?to=Pine\+Window\+Cafe/);
+    const shown = (l: import("@playwright/test").Locator) => l.filter({ visible: true }).first();
+    await expect(shown(page.getByRole("heading", { level: 1, name: "Pine Window Cafe" }))).toBeVisible();
+    await expect(shown(page.getByText("Cafe stop · Near Sohra, Meghalaya"))).toBeVisible();
+    await expect(shown(page.getByText(/^\d+ km from (Guwahati|Tezpur|Itanagar|you)$/))).toBeVisible();
+    await expect(shown(page.getByText(/^\d+(h|m)( \d+m)? ride$/))).toBeVisible();
+    await expect(shown(page.getByText(/Last 3 km narrow\./))).toBeVisible();
+    await expect(shown(page.getByText("7 am – 6 pm"))).toBeVisible();
+    await expect(shown(page.getByText("Tuesdays", { exact: true }))).toBeVisible();
+    await expect(shown(page.getByText("Confirmed open by riders"))).toBeVisible();
+    await expect(shown(page.getByRole("link", { name: "Sign in to say if it's open" }))).toBeVisible();
+    await expect(shown(page.getByRole("link", { name: /^Plan a ride( here)?$/ }))).toHaveAttribute("href", /\/plan\?to=Pine\+Window\+Cafe/);
+    // When you leave changes when you arrive; the choice is kept in the URL.
+    await shown(page.getByRole("radio", { name: /7 am$/ })).click();
+    await expect(page).toHaveURL(/leave=(tomorrow|sat|sun)/);
+    await expect(shown(page.getByText(/^Open on arrival$|^Opens 7 am$|^Closed Tuesdays$/))).toBeVisible();
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   });
 
@@ -100,7 +109,7 @@ test.describe("Cafe page", () => {
     api.rest("GET", "trips", () => ({ json: [TRIP] }));
     await page.goto(`/explore/${CAFE.slug}`);
 
-    await page.getByRole("button", { name: "Add as stop" }).click();
+    await page.getByRole("button", { name: /^Add as stop/ }).filter({ visible: true }).first().click();
     await page.getByRole("menuitem", { name: "Tezpur to Tawang" }).click();
     await expect(page).toHaveURL(/\/plan/);
     await expect.poll(() => stopNames(page)).toEqual(["Tezpur", "Pine Window Cafe", "Tawang"]);
