@@ -51,7 +51,7 @@ const CafeRidesRow = ({ tone }: { tone?: "default" | "muted" }) => {
       title={cafeRowTitle()}
       action={
         <Link
-          to="/explore?type=cafe"
+          to="/cafes"
           className="hidden items-center gap-1 text-sm font-medium text-primary hover:underline sm:inline-flex"
         >
           {seeAll} <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -73,7 +73,7 @@ const CafeRidesRow = ({ tone }: { tone?: "default" | "muted" }) => {
         </ol>
       </div>
       <Link
-        to="/explore?type=cafe"
+        to="/cafes"
         className="mt-3 flex min-h-11 items-center justify-center gap-1 text-sm font-medium text-primary hover:underline sm:hidden"
       >
         {seeAll} <ArrowRight className="h-4 w-4" aria-hidden="true" />

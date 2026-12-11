@@ -133,8 +133,12 @@ export interface RideFrom {
 }
 
 /** Rough ride from the rider (when we already know where they are) or the nearest hub town. */
-export function rideFrom(cafe: { lat: number; lng: number }, origin?: { lat: number; lng: number } | null): RideFrom {
-  let fromName = "you";
+export function rideFrom(
+  cafe: { lat: number; lng: number },
+  origin?: { lat: number; lng: number } | null,
+  originName = "you",
+): RideFrom {
+  let fromName = originName;
   let from = origin ?? null;
   if (!from) {
     const hub = CAFE_HUBS.reduce((best, h) => (haversineKm(h, cafe) < haversineKm(best, cafe) ? h : best));
@@ -181,6 +185,7 @@ export function homeCafes<P extends HomeCafePlace>(
   details: CafeDetails[],
   now: Date = new Date(),
   origin?: { lat: number; lng: number } | null,
+  originName?: string,
 ): HomeCafe<P>[] {
   const byId = new Map(details.map((d) => [d.destination_id, d]));
   const picked = places.flatMap((place): HomeCafe<P>[] => {
@@ -188,7 +193,7 @@ export function homeCafes<P extends HomeCafePlace>(
     if (!d || d.status !== "open" || isStale(d.last_confirmed_at, now)) return [];
     if (!place.lngLat || realImages(place.images).length === 0) return [];
     const [lng, lat] = place.lngLat;
-    return [{ place, details: d, ride: rideFrom({ lat, lng }, origin) }];
+    return [{ place, details: d, ride: rideFrom({ lat, lng }, origin, originName) }];
   });
   return picked.sort((a, b) =>
     origin
@@ -330,3 +335,157 @@ export function writeCafeHintDismissed(tripKey: string, cafeId: string): void {
     /* private window or blocked storage: it still hides for this visit */
   }
 }
+
+/* ─── Coffee rides page (R1.45i) ─── */
+
+const IST_OFFSET_MS = 330 * 60_000;
+const DAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
+const DAY_PLURAL: Record<string, string> = {
+  mon: "Mondays", tue: "Tuesdays", wed: "Wednesdays", thu: "Thursdays", fri: "Fridays", sat: "Saturdays", sun: "Sundays",
+};
+
+/** Day of the week (0 = Sun) and minutes past midnight in India for an instant. India has no DST. */
+function istClock(at: Date): { day: number; minutes: number } {
+  const s = new Date(at.getTime() + IST_OFFSET_MS);
+  return { day: s.getUTCDay(), minutes: s.getUTCHours() * 60 + s.getUTCMinutes() };
+}
+
+/** "07:30:00" → 450. Null when unreadable. */
+function clockMinutes(value: string | null | undefined): number | null {
+  const m = value?.match(/^(\d{1,2}):(\d{2})/);
+  if (!m) return null;
+  const h = Number(m[1]);
+  const min = Number(m[2]);
+  return h > 23 || min > 59 ? null : h * 60 + min;
+}
+
+/** When the rider sets out. Morning rides leave at 7 am, the usual start for a coffee ride. */
+export type LeaveChoice = "now" | "tomorrow" | "sat" | "sun";
+export const LEAVE_CHOICES: LeaveChoice[] = ["now", "tomorrow", "sat", "sun"];
+export const RIDE_START_MINUTES = 7 * 60;
+
+export const isLeaveChoice = (v: string | null | undefined): v is LeaveChoice => LEAVE_CHOICES.includes(v as LeaveChoice);
+
+/** The instant a leave choice means: now, or 7 am IST on tomorrow / the next Saturday / the next Sunday. */
+export function leaveTime(choice: LeaveChoice, now: Date = new Date()): Date {
+  if (choice === "now") return now;
+  const { day, minutes } = istClock(now);
+  const shifted = new Date(now.getTime() + IST_OFFSET_MS);
+  const midnight = Date.UTC(shifted.getUTCFullYear(), shifted.getUTCMonth(), shifted.getUTCDate()) - IST_OFFSET_MS;
+  let offset = 1;
+  if (choice === "sat" || choice === "sun") {
+    const target = choice === "sat" ? 6 : 0;
+    offset = (target - day + 7) % 7;
+    // Today, if it's that day and 7 am hasn't come yet; otherwise next week.
+    if (offset === 0 && minutes >= RIDE_START_MINUTES) offset = 7;
+  }
+  return new Date(midnight + offset * DAY_MS + RIDE_START_MINUTES * 60_000);
+}
+
+/** "Now", "Tomorrow 7 am", "Sat 7 am", "Today 7 am". */
+export function leaveLabel(choice: LeaveChoice, now: Date = new Date()): string {
+  if (choice === "now") return "Now";
+  const at = leaveTime(choice, now);
+  const days = Math.round((istMidnight(at) - istMidnight(now)) / DAY_MS);
+  const day = days === 0 ? "Today" : days === 1 ? "Tomorrow" : choice === "sat" ? "Sat" : "Sun";
+  return `${day} 7 am`;
+}
+
+function istMidnight(at: Date): number {
+  const s = new Date(at.getTime() + IST_OFFSET_MS);
+  return Date.UTC(s.getUTCFullYear(), s.getUTCMonth(), s.getUTCDate());
+}
+
+/** The choices worth showing: a Saturday that is also "tomorrow" is shown once. */
+export function leaveOptions(now: Date = new Date()): { value: LeaveChoice; label: string }[] {
+  const seen = new Set<number>();
+  return LEAVE_CHOICES.flatMap((value) => {
+    const t = value === "now" ? -1 : leaveTime(value, now).getTime();
+    if (seen.has(t)) return [];
+    seen.add(t);
+    return [{ value, label: leaveLabel(value, now) }];
+  });
+}
+
+/** "8:40 am" in India time. */
+export function istTimeLabel(at: Date): string {
+  const { minutes } = istClock(at);
+  const hh = String(Math.floor(minutes / 60)).padStart(2, "0");
+  const mm = String(minutes % 60).padStart(2, "0");
+  return formatCafeTime(`${hh}:${mm}`) ?? "";
+}
+
+export type ArrivalState = "open" | "opens_later" | "closed_day" | "closed_by_then" | "unknown";
+
+export interface Arrival {
+  arrive: Date;
+  state: ArrivalState;
+  /** "Open on arrival", "Opens 8 am", "Closed Sundays", "Closed by then", "Hours not known". */
+  label: string;
+}
+
+/**
+ * Will the cafe be open when the rider gets there? Apple and Airbnb answer
+ * "open now", which is wrong for a two-hour ride: this checks the hours at the
+ * arrival time (India time), from when the rider leaves plus the ride.
+ */
+export function openOnArrival(
+  d: Pick<CafeDetails, "opens_at" | "closes_at" | "closed_day">,
+  leave: Date,
+  rideMinutes: number,
+): Arrival {
+  const arrive = new Date(leave.getTime() + Math.max(0, rideMinutes) * 60_000);
+  const { day, minutes } = istClock(arrive);
+  if (d.closed_day && d.closed_day === DAY_KEYS[day]) {
+    return { arrive, state: "closed_day", label: `Closed ${DAY_PLURAL[d.closed_day]}` };
+  }
+  const opens = clockMinutes(d.opens_at);
+  const closes = clockMinutes(d.closes_at);
+  if (opens == null && closes == null) return { arrive, state: "unknown", label: "Hours not known" };
+  if (opens != null && minutes < opens) {
+    return { arrive, state: "opens_later", label: `Opens ${formatCafeTime(d.opens_at)}` };
+  }
+  // A closing time at or before opening (e.g. midnight) means "late"; don't call it closed.
+  if (closes != null && closes > (opens ?? 0) && minutes >= closes) {
+    return { arrive, state: "closed_by_then", label: "Closed by then" };
+  }
+  return { arrive, state: "open", label: "Open on arrival" };
+}
+
+/** Guides: ready-made collections, worked out from ride time and hours (no curation table yet). */
+export type CafeGuideId = "breakfast" | "near" | "long";
+
+export const CAFE_GUIDES: { id: CafeGuideId; title: string; blurb: string }[] = [
+  { id: "breakfast", title: "Breakfast rides", blurb: "Open by 8 · under 2 hours away" },
+  { id: "near", title: "Under an hour away", blurb: "A quick ride for a coffee" },
+  { id: "long", title: "Worth the long ride", blurb: "2–5 hours · make a day of it" },
+];
+
+/** A guide shows only with at least this many cafes. */
+export const MIN_GUIDE_CAFES = 2;
+
+export const isCafeGuide = (v: string | null | undefined): v is CafeGuideId => CAFE_GUIDES.some((g) => g.id === v);
+
+export function inCafeGuide(id: CafeGuideId, rideMinutes: number, d: Pick<CafeDetails, "opens_at">): boolean {
+  if (id === "near") return rideMinutes <= 60;
+  if (id === "long") return rideMinutes > 120 && rideMinutes <= 300;
+  const opens = clockMinutes(d.opens_at);
+  return rideMinutes <= 120 && opens != null && opens <= 8 * 60;
+}
+
+/** The ride a list shows by default when we don't know where the rider is: the hub with most cafes within 3 hours. */
+export function busiestHub(cafes: { lat: number; lng: number }[]): (typeof CAFE_HUBS)[number] {
+  let best = CAFE_HUBS[0];
+  let bestCount = -1;
+  for (const hub of CAFE_HUBS) {
+    const count = cafes.filter((c) => rideFrom(c, hub, hub.name).minutes <= 180).length;
+    if (count > bestCount) {
+      best = hub;
+      bestCount = count;
+    }
+  }
+  return best;
+}
+
+export const hubSlug = (name: string) => name.toLowerCase();
+export const hubBySlug = (slug: string | null | undefined) => CAFE_HUBS.find((h) => hubSlug(h.name) === slug) ?? null;
