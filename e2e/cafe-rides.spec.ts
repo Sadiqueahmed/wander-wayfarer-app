@@ -59,49 +59,70 @@ const mockCafes = (api: { rest: (m: string, t: string, fn: (c: { url: URL }) => 
 const noSideScroll = (page: Page) =>
   expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 
+const section = (page: Page) => page.locator("#cafe-rides");
+
 test.describe("Cafe rides", () => {
-  test("nine good cafes make a row with ride times, hours and when a rider confirmed them", async ({ page, api }) => {
-    mockCafes(api, CAFES.map((c) => details(c)));
+  test("nine good cafes: one pick and ride tickets with the ride drawn, hours and when a rider confirmed them", async ({ page, api, isMobile }) => {
+    mockCafes(api, CAFES.map((c, i) => details(c, { last_confirmed_at: daysAgo(i) })));
     await page.goto("/");
 
     const heading = page.getByRole("heading", { name: /Cafe rides this weekend|Worth the ride for a coffee/ });
     await expect(heading).toBeVisible();
-    const cards = page.getByTestId("cafe-card");
-    await expect(cards).toHaveCount(9);
 
-    const pine = cards.filter({ has: page.getByRole("link", { name: "Pine Window Cafe" }) });
-    await expect(pine.getByTestId("ride-time")).toHaveText(/^~.+ ride$/);
-    await expect(pine.getByText(/^\d+ km from Shillong$/)).toBeVisible();
-    await expect(pine.getByText("Opens 7 am · bike parking")).toBeVisible();
-    await expect(pine.getByText("Rider confirmed · 10 days ago")).toBeVisible();
-    await expect(pine.getByRole("link", { name: "Pine Window Cafe" })).toHaveAttribute("href", "/explore/pine-window-cafe");
-    // A Nagaland cafe is measured from Kohima, not Shillong.
-    const kohima = cards.filter({ has: page.getByRole("link", { name: "Kohima Hilltop Roasters" }) });
-    await expect(kohima.getByText(/km from Kohima/)).toBeVisible();
+    // The most recently confirmed cafe is the pick.
+    const pick = page.getByTestId("cafe-pick");
+    await expect(pick).toBeVisible();
+    await expect(pick.getByText(/^(This weekend's pick|Worth the ride)$/)).toBeVisible();
+    await expect(pick.getByRole("link", { name: "Pine Window Cafe" })).toHaveAttribute("href", "/explore/pine-window-cafe");
+    await expect(pick.getByLabel(/^\d+ km from Shillong$/)).toBeVisible();
+    await expect(pick.getByText(/ride · opens 7 am · bike parking$/)).toBeVisible();
+    await expect(pick.getByText("Rider confirmed · today")).toBeVisible();
 
-    await expect(page.getByRole("link", { name: "See all cafes" })).toHaveAttribute("href", "/explore?type=cafe");
+    // Tickets: 4 on wide screens, 3 on phones.
+    const tickets = page.getByTestId("cafe-ticket").filter({ visible: true });
+    await expect(tickets).toHaveCount(isMobile ? 3 : 4);
+    const cloud = tickets.filter({ hasText: "Cloud Nine Brews" });
+    await expect(cloud).toHaveAttribute("href", "/explore/cloud-nine-brews");
+    await expect(cloud.getByLabel(/^\d+ km from Shillong$/)).toBeVisible();
+    await expect(cloud.getByText(/yesterday · opens 7 am/)).toBeVisible();
+    await expect(cloud.getByText(/^\d+m$|^\d+h( \d+m)?$/)).toBeVisible();
+
+    await expect(section(page).getByRole("link", { name: /See all 9 cafes/ }).filter({ visible: true })).toHaveAttribute(
+      "href",
+      "/explore?type=cafe",
+    );
     await noSideScroll(page);
   });
 
-  test("closed, stale and unconfirmed cafes stay off Home, and fewer than eight hide the row", async ({ page, api }) => {
+  test("a Nagaland cafe is measured from Kohima", async ({ page, api }) => {
+    // Kohima's cafe confirmed most recently, so it's the pick.
+    mockCafes(api, CAFES.map((c) => details(c, { last_confirmed_at: c.name.startsWith("Kohima") ? daysAgo(0) : daysAgo(20) })));
+    await page.goto("/");
+    await expect(page.getByTestId("cafe-pick").getByLabel(/km from Kohima$/)).toBeVisible();
+  });
+
+  test("closed, stale and unconfirmed cafes stay off Home, and fewer than eight hide the section", async ({ page, api }) => {
     mockCafes(api, [
       ...CAFES.slice(0, 7).map((c) => details(c)),
       details(CAFES[7], { status: "closed_for_now" }),
       details(CAFES[8], { last_confirmed_at: daysAgo(400) }),
     ]);
     await page.goto("/");
-    // Nine cafes, so the row asks for their details; only seven qualify, so it stays hidden.
+    // Nine cafes, so the section asks for their details; only seven qualify, so it stays hidden.
     await expect
       .poll(() => api.calls.some((c) => c.url.pathname === "/rest/v1/cafe_details" && !c.url.searchParams.has("status")))
       .toBe(true);
-    await expect(page.getByTestId("cafe-card")).toHaveCount(0);
+    await expect(page.getByTestId("cafe-pick")).toHaveCount(0);
     await expect(page.getByRole("heading", { name: /Cafe rides this weekend|Worth the ride for a coffee/ })).toHaveCount(0);
   });
 
   test("a cafe an admin closed for good disappears from Home", async ({ page, api }) => {
-    mockCafes(api, [...CAFES.slice(0, 8).map((c) => details(c)), details(CAFES[8], { status: "closed_for_good" })]);
+    mockCafes(api, [
+      ...CAFES.slice(0, 8).map((c) => details(c)),
+      details(CAFES[8], { status: "closed_for_good", last_confirmed_at: daysAgo(0) }),
+    ]);
     await page.goto("/");
-    await expect(page.getByTestId("cafe-card")).toHaveCount(8);
-    await expect(page.getByRole("link", { name: "Mawphlang Grove Tea" })).toHaveCount(0);
+    await expect(section(page).getByRole("link", { name: /See all 8 cafes/ }).filter({ visible: true })).toBeVisible();
+    await expect(page.getByText("Mawphlang Grove Tea")).toHaveCount(0);
   });
 });

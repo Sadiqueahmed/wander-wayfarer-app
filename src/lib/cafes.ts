@@ -203,6 +203,26 @@ export function cafeRowTitle(now: Date = new Date()): string {
   return ["Thu", "Fri", "Sat", "Sun"].includes(day) ? "Cafe rides this weekend" : "Worth the ride for a coffee";
 }
 
+/** The label on Home's featured cafe: about the weekend Thursday to Sunday (IST). */
+export function cafePickLabel(now: Date = new Date()): string {
+  return cafeRowTitle(now) === "Cafe rides this weekend" ? "This weekend's pick" : "Worth the ride";
+}
+
+/** "today", "5 days ago", "3 wk ago": the short form for ticket rows. */
+export function confirmedShort(lastConfirmedAt: string | null | undefined, now: Date = new Date()): string | null {
+  if (!lastConfirmedAt) return null;
+  return confirmedLine(lastConfirmedAt, now).replace(/^Rider confirmed · /, "");
+}
+
+/** "1h 40m", "30m": a compact ride time for ticket rows, rounded to 5 minutes. */
+export function rideTimeShort(minutes: number): string {
+  const m = Math.max(5, Math.round(minutes / 5) * 5);
+  if (m < 60) return `${m}m`;
+  const h = Math.floor(m / 60);
+  const rest = m % 60;
+  return rest ? `${h}h ${rest}m` : `${h}h`;
+}
+
 /** "opens 7 am · bike parking": the two things a rider checks first. */
 export function cafeCardLine(d: Pick<CafeDetails, "opens_at" | "bike_parking">): string {
   const opens = formatCafeTime(d.opens_at);
