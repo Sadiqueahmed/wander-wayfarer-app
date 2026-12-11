@@ -94,6 +94,20 @@ export function useTripPlanner() {
     [setWaypoints, routeData.coordinates],
   );
 
+  /** Add a cafe as a daytime stop in route order (R1.45e). Not an overnight halt. */
+  const addCafeStop = useCallback(
+    (cafe: { id: string; name: string; address: string; lat: number; lng: number }) => {
+      setWaypoints((prev) =>
+        insertNightHalt(
+          prev,
+          { id: `cafe-${cafe.id}-${Date.now()}`, name: cafe.name, address: cafe.address, lat: cafe.lat, lng: cafe.lng, type: 'waypoint' as const },
+          routeData.coordinates,
+        ),
+      );
+    },
+    [setWaypoints, routeData.coordinates],
+  );
+
   /** Stops the rider marked as overnight. The Route overview and the Days tab both split on them. */
   const [overnightIds, setOvernightIds] = useState<ReadonlySet<string>>(() => new Set());
   const toggleOvernight = useCallback((id: string) => {
@@ -169,6 +183,7 @@ export function useTripPlanner() {
     addStopByName,
     addStayAsNightHalt,
     addNightHalt,
+    addCafeStop,
     overnightIds,
     toggleOvernight,
 
