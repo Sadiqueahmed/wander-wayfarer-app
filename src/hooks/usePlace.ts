@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { haversineKm } from "@/lib/geo/corridor";
 import { isUuid, parsePoint } from "@/lib/places";
+import { fetchClosedCafeIds } from "@/hooks/useCafe";
 
 export interface Place extends Omit<Tables<"destinations">, "coordinates"> {
   /** [lng, lat], or null when the place isn't on the map yet. */
@@ -58,25 +59,26 @@ export function useNearbyPlaces(place: Place | null | undefined) {
     enabled: !!place,
     queryFn: async (): Promise<{ nearby: NearbyPlace[]; sameState: Place[] }> => {
       const p = place!;
-      const [nearbyRes, stateRes] = await Promise.all([
+      const [nearbyRes, stateRes, closed] = await Promise.all([
         p.lngLat
           ? supabase.rpc("nearby_destinations", { _destination_id: p.id, _radius_km: NEARBY_KM })
           : Promise.resolve({ data: [] as Tables<"destinations">[], error: null }),
         p.state
           ? supabase.from("destinations").select("*").eq("state", p.state).neq("id", p.id).order("name").limit(12)
           : Promise.resolve({ data: [] as Tables<"destinations">[], error: null }),
+        fetchClosedCafeIds(),
       ]);
       if (nearbyRes.error) throw nearbyRes.error;
       if (stateRes.error) throw stateRes.error;
       const here = p.lngLat;
-      const nearby = (nearbyRes.data ?? []).map((row): NearbyPlace => {
+      const nearby = (nearbyRes.data ?? []).filter((row) => !closed.has(row.id)).map((row): NearbyPlace => {
         const n = toPlace(row);
         const distanceKm =
           here && n.lngLat ? haversineKm({ lng: here[0], lat: here[1] }, { lng: n.lngLat[0], lat: n.lngLat[1] }) : null;
         return { ...n, distanceKm };
       });
       const shown = new Set(nearby.map((n) => n.id));
-      const sameState = (stateRes.data ?? []).map(toPlace).filter((s) => !shown.has(s.id)).slice(0, 4);
+      const sameState = (stateRes.data ?? []).map(toPlace).filter((s) => !shown.has(s.id) && !closed.has(s.id)).slice(0, 4);
       return { nearby, sameState };
     },
     staleTime: 10 * 60_000,
