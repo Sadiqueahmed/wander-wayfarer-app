@@ -8,7 +8,8 @@
  *
  * Params: to, toLat, toLng, from, fromLat, fromLng, start, end (YYYY-MM-DD),
  * title, travelers, trip (a saved trip id), template (a trip template id, P4.4),
- * shared (a shared trip's slug to copy, P4.5).
+ * shared (a shared trip's slug to copy, P4.5), via + viaLat + viaLng (+ viaId):
+ * a stop to add to the opened trip in route order (a cafe's "Add as stop", R1.45g).
  * `date` is the old name for `start`.
  */
 import type { Waypoint } from "@/types";
@@ -31,6 +32,15 @@ export interface PlanLinkOptions {
   title?: string;
 }
 
+/** A stop to add to the trip the link opens. */
+export interface ViaStop {
+  name: string;
+  lat: number;
+  lng: number;
+  /** The place's id, when it comes from one. */
+  id?: string;
+}
+
 export interface Prefill {
   to?: PlanTarget;
   from?: PlanTarget;
@@ -44,6 +54,8 @@ export interface Prefill {
   templateId?: string;
   /** A shared trip to copy (its /t/<slug>). */
   sharedSlug?: string;
+  /** A stop to add to the opened trip, in route order. */
+  via?: ViaStop;
   /** Use the rider's location as the start: true when a destination came without a start. */
   locate: boolean;
 }
@@ -81,6 +93,22 @@ function target(params: URLSearchParams, key: "to" | "from"): PlanTarget | undef
   return isCoord(lat, 90) && isCoord(lng, 180) ? { name, lat, lng } : { name };
 }
 
+/** `/plan?trip=<id>&via=…`: open a saved trip and add this stop to it. */
+export function addStopLink(tripId: string, stop: ViaStop): string {
+  const p = new URLSearchParams({ trip: tripId, via: stop.name, viaLat: stop.lat.toFixed(5), viaLng: stop.lng.toFixed(5) });
+  if (stop.id) p.set("viaId", stop.id);
+  return `/plan?${p.toString()}`;
+}
+
+function viaStop(params: URLSearchParams): ViaStop | undefined {
+  const name = params.get("via")?.trim();
+  const lat = Number(params.get("viaLat"));
+  const lng = Number(params.get("viaLng"));
+  if (!name || !isCoord(lat, 90) || !isCoord(lng, 180)) return undefined;
+  const id = params.get("viaId")?.trim() || undefined;
+  return id ? { name, lat, lng, id } : { name, lat, lng };
+}
+
 /** What a planner URL asks for, or null when it asks for nothing. */
 export function readPrefill(params: URLSearchParams): Prefill | null {
   const to = target(params, "to");
@@ -98,6 +126,7 @@ export function readPrefill(params: URLSearchParams): Prefill | null {
     tripId,
     templateId,
     sharedSlug,
+    via: viaStop(params),
     startDate: start && ISO_DATE.test(start) ? start : undefined,
     endDate: end && ISO_DATE.test(end) ? end : undefined,
     title: params.get("title")?.trim() || undefined,

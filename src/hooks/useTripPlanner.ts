@@ -24,7 +24,7 @@ import { searchPlaces } from '@/lib/mapbox/geocoding';
 
 export function useTripPlanner() {
   const state = useTripState();
-  const { tripId: linkedTripId, template, shared } = useTripPrefill(state);
+  const { tripId: linkedTripId, template, shared, via } = useTripPrefill(state);
   const map = useMapInteraction(state);
   const ai = useTripAI(state);
   const persist = useTripPersistence(state);
@@ -107,6 +107,20 @@ export function useTripPlanner() {
     },
     [setWaypoints, routeData.coordinates],
   );
+
+  /*
+   * /plan?trip=<id>&via=… (a cafe's "Add as stop", R1.45g): once that trip is
+   * open and its route has drawn, add the stop in route order, once.
+   */
+  const addedVia = useRef(false);
+  const tripOpen = !!linkedTripId && persist.currentTripId === linkedTripId;
+  const viaLine = routeData.coordinates;
+  useEffect(() => {
+    if (!via || addedVia.current || !tripOpen || !viaLine || viaLine.length < 2) return;
+    addedVia.current = true;
+    addCafeStop({ id: via.id ?? 'stop', name: via.name, address: via.name, lat: via.lat, lng: via.lng });
+    toast.success(`Added ${via.name}`, { description: `It's in ${state.tripData.title || 'your trip'}, in route order. Save to keep it.` });
+  }, [via, tripOpen, viaLine, addCafeStop, state.tripData.title]);
 
   /** Stops the rider marked as overnight. The Route overview and the Days tab both split on them. */
   const [overnightIds, setOvernightIds] = useState<ReadonlySet<string>>(() => new Set());
