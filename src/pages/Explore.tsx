@@ -6,7 +6,7 @@
  */
 import { lazy, useCallback, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowRight, Bike, CalendarDays, MapPin, Mountain, Navigation, Plus, SlidersHorizontal, X } from "lucide-react";
+import { ArrowRight, Bike, CalendarDays, Coffee, MapPin, Mountain, Navigation, Plus, SlidersHorizontal, X } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
@@ -90,6 +90,9 @@ const Explore = () => {
     const present = new Set(places.map((p) => p.category));
     return PLACE_TYPES.filter((t) => present.has(t.value) || t.value === type);
   }, [places, type]);
+
+  // Cafes (R1.45d) get their own chip beside the search, so riders notice them at a glance.
+  const hasCafes = typeOptions.some((t) => t.value === "cafe");
 
   const filtersOn = q !== "" || state !== ANY || type !== ANY || month != null || rider;
   // Type, month and rider live in the Filters sheet on phones; this is its badge.
@@ -230,6 +233,20 @@ const Explore = () => {
                     </span>
                   )}
                 </button>
+              }
+              trailingBesideSearch
+              trailing={
+                hasCafes ? (
+                  <button
+                    type="button"
+                    aria-pressed={type === "cafe"}
+                    onClick={() => setParam("type", type === "cafe" ? ANY : "cafe")}
+                    className={chipClass(type === "cafe")}
+                  >
+                    <Coffee className="h-3.5 w-3.5" aria-hidden="true" />
+                    Cafes
+                  </button>
+                ) : undefined
               }
               search={{ value: q, onChange: (v) => setParam("q", v), placeholder: "Search places" }}
             />

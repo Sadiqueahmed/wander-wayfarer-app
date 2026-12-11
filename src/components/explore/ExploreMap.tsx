@@ -16,11 +16,15 @@ import MapUnavailable from "@/components/maps/MapUnavailable";
 import type { ExplorePlace } from "@/hooks/useExplorePlaces";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 import PlacePopupCard from "./PlacePopupCard";
+import { CAFE_PIN, addCafePinImages } from "./cafePin";
 
 const SOURCE_ID = "explore-places";
 
-/** `slug` finds the place for its card. */
-type PinProps = { slug: string; community: boolean };
+/** `slug` finds the place for its card; cafes get a cup pin (R1.45d). */
+type PinProps = { slug: string; community: boolean; cafe: boolean };
+
+/** Layers a tap on a single place can land on. */
+const POINT_LAYERS = ["place-point", "cafe-point"];
 
 function toGeoJSON(places: ExplorePlace[]): FeatureCollection<Point, PinProps> {
   return {
@@ -33,6 +37,7 @@ function toGeoJSON(places: ExplorePlace[]): FeatureCollection<Point, PinProps> {
         properties: {
           slug: p.slug,
           community: p.verification === "community",
+          cafe: p.category === "cafe",
         },
       })),
   };
@@ -109,17 +114,32 @@ const ExploreMap = ({ places }: Props) => {
         },
         paint: { "text-color": EARTH.paper },
       });
+      // Cafes get a cup pin when the canvas can draw it; otherwise they stay plain dots.
+      const cupPins = addCafePinImages(map);
       map.addLayer({
         id: "place-point",
         type: "circle",
         source: SOURCE_ID,
-        filter: ["!", ["has", "point_count"]],
+        filter: cupPins
+          ? ["all", ["!", ["has", "point_count"]], ["!", ["get", "cafe"]]]
+          : ["!", ["has", "point_count"]],
         paint: {
           // Community-added, unverified places get a river-blue pin.
           "circle-color": ["case", ["get", "community"], EARTH.river, EARTH.amber],
           "circle-radius": 7,
           "circle-stroke-width": 2.5,
           "circle-stroke-color": EARTH.paper,
+        },
+      });
+      map.addLayer({
+        id: "cafe-point",
+        type: "symbol",
+        source: SOURCE_ID,
+        filter: cupPins ? ["all", ["!", ["has", "point_count"]], ["get", "cafe"]] : ["==", 1, 0],
+        layout: {
+          "icon-image": ["case", ["get", "community"], CAFE_PIN.community, CAFE_PIN.verified],
+          "icon-allow-overlap": true,
+          "icon-ignore-placement": true,
         },
       });
 
@@ -133,7 +153,7 @@ const ExploreMap = ({ places }: Props) => {
           map.easeTo({ center: (feature.geometry as Point).coordinates as [number, number], zoom });
         });
       });
-      map.on("click", "place-point", (e) => {
+      map.on("click", POINT_LAYERS, (e) => {
         const f = e.features?.[0];
         if (!f) return;
         const place = placesRef.current.find((p) => p.slug === (f.properties as PinProps).slug);
@@ -154,9 +174,9 @@ const ExploreMap = ({ places }: Props) => {
 
       // Phones: a tap on empty map closes the card.
       map.on("click", (e) => {
-        if (!map.queryRenderedFeatures(e.point, { layers: ["place-point"] }).length) setSheetPlace(null);
+        if (!map.queryRenderedFeatures(e.point, { layers: POINT_LAYERS }).length) setSheetPlace(null);
       });
-      for (const layer of ["place-clusters", "place-point"]) {
+      for (const layer of ["place-clusters", ...POINT_LAYERS]) {
         map.on("mouseenter", layer, () => (map.getCanvas().style.cursor = "pointer"));
         map.on("mouseleave", layer, () => (map.getCanvas().style.cursor = ""));
       }
