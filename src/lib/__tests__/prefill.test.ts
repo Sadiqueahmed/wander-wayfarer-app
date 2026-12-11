@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planLink, readPrefill, withLocatedStart, withPrefilledEnds } from "@/lib/planner/prefill";
+import { addStopLink, planLink, readPrefill, withLocatedStart, withPrefilledEnds } from "@/lib/planner/prefill";
 import type { Waypoint } from "@/types";
 
 const read = (url: string) => readPrefill(new URL(url, "https://x.test").searchParams);
@@ -66,5 +66,21 @@ describe("waypoint helpers", () => {
     expect(withLocatedStart([start, end], here)[0]).toMatchObject({ name: "Shillong", lat: 25.57 });
     const typed = [{ ...start, name: "Guwahati" }, end];
     expect(withLocatedStart(typed, here)).toBe(typed);
+  });
+});
+
+describe("via stop (a cafe's Add as stop)", () => {
+  it("round-trips through addStopLink", () => {
+    const link = addStopLink("trip-1", { name: "Pine Window Cafe", lat: 25.27, lng: 91.73, id: "cafe-1" });
+    expect(link.startsWith("/plan?trip=trip-1&")).toBe(true);
+    const p = readPrefill(new URLSearchParams(link.split("?")[1]));
+    expect(p?.tripId).toBe("trip-1");
+    expect(p?.via).toEqual({ name: "Pine Window Cafe", lat: 25.27, lng: 91.73, id: "cafe-1" });
+    expect(p?.locate).toBe(false);
+  });
+
+  it("ignores a via without good coordinates", () => {
+    expect(readPrefill(new URLSearchParams("trip=t&via=Cafe&viaLat=abc&viaLng=91"))?.via).toBeUndefined();
+    expect(readPrefill(new URLSearchParams("trip=t&viaLat=25&viaLng=91"))?.via).toBeUndefined();
   });
 });

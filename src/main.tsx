@@ -1,3 +1,6 @@
+// Localhost only: ?sample-cafes=1 previews the cafe screens (src/dev/sampleCafes.ts).
+// First import, so it's in place before the Supabase client is created.
+import './dev/boot'
 import { createRoot } from 'react-dom/client'
 import App from './App.tsx'
 import './index.css'
