@@ -114,3 +114,53 @@ describe("hubs", () => {
     expect(rideFrom({ lat: 25.6714, lng: 91.8846 }, shillong, "Shillong").fromName).toBe("Shillong");
   });
 });
+
+import { closedDayPlural, nearbyCafes, openNowLabel, sameLeave } from "@/lib/cafes";
+
+describe("leave options order", () => {
+  it("lists choices in time order, with today before tomorrow", () => {
+    // Saturday 1 am: today 7 am comes before tomorrow (Sunday) 7 am.
+    expect(leaveOptions(at("2026-12-12T01:00:00")).map((o) => o.label)).toEqual(["Now", "Today 7 am", "Tomorrow 7 am"]);
+  });
+  it("knows when two choices are the same moment", () => {
+    expect(sameLeave("sat", "tomorrow", FRI)).toBe(true);
+    expect(sameLeave("sun", "tomorrow", FRI)).toBe(false);
+    expect(sameLeave("now", "now", FRI)).toBe(true);
+  });
+});
+
+describe("openNowLabel", () => {
+  const d = { opens_at: "08:00:00", closes_at: "18:00:00", closed_day: "tue" };
+  it("reads the hours right now (IST)", () => {
+    expect(openNowLabel(d, at("2026-12-13T10:00:00"))).toEqual({ open: true, label: "Open till 6 pm" });
+    expect(openNowLabel(d, at("2026-12-13T07:00:00"))).toEqual({ open: false, label: "Opens 8 am" });
+    expect(openNowLabel(d, at("2026-12-13T19:00:00"))).toEqual({ open: false, label: "Closed now · opens 8 am" });
+    expect(openNowLabel(d, at("2026-12-15T10:00:00"))).toEqual({ open: false, label: "Closed today" });
+  });
+  it("says Open now with a late close, and nothing without hours", () => {
+    expect(openNowLabel({ ...d, closes_at: "00:00:00" }, at("2026-12-13T22:00:00"))?.label).toBe("Open now");
+    expect(openNowLabel({ opens_at: null, closes_at: null, closed_day: null })).toBeNull();
+    expect(openNowLabel(null)).toBeNull();
+  });
+  it("names the closed day", () => {
+    expect(closedDayPlural("tue")).toBe("Tuesdays");
+    expect(closedDayPlural(null)).toBeNull();
+  });
+});
+
+describe("nearbyCafes", () => {
+  const self = { id: "a", lngLat: [91.73, 25.27] as [number, number] };
+  it("lists other cafes within reach, nearest first, not itself", () => {
+    const others = [
+      self,
+      { id: "far", lngLat: [94.1, 25.67] as [number, number] },
+      { id: "b", lngLat: [91.94, 25.2] as [number, number] },
+      { id: "c", lngLat: [91.72, 25.3] as [number, number] },
+      { id: "nopin", lngLat: null },
+    ];
+    expect(nearbyCafes(self, others).map((n) => n.place.id)).toEqual(["c", "b"]);
+  });
+  it("is empty without a pin", () => {
+    expect(nearbyCafes({ id: "x", lngLat: null }, [self])).toEqual([]);
+  });
+});
