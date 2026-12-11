@@ -301,6 +301,18 @@ const Explore = () => {
             <h2 id="explore-results" className="mb-4 text-sm text-muted-foreground" aria-live="polite">
               {isLoading ? "Loading places…" : `${filtered.length} ${filtered.length === 1 ? "place" : "places"}`}
             </h2>
+            {type === "cafe" && (
+              <Link
+                to="/cafes"
+                className="group mb-4 flex items-center justify-between gap-4 rounded-2xl border border-border bg-card p-4 hover:border-foreground/30"
+              >
+                <span className="min-w-0">
+                  <span className="block font-display text-lg text-foreground">Coffee rides</span>
+                  <span className="block text-sm text-muted-foreground">Ride time from your town, and whether it's open when you get there</span>
+                </span>
+                <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+              </Link>
+            )}
             {guide && (
               <Link
                 to={stateGuidePath(guide)}
