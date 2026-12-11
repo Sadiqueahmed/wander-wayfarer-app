@@ -6,10 +6,13 @@
  * Same shape as the stays map card (StayPopupCard).
  */
 import { Link } from "react-router-dom";
-import { ArrowRight, CalendarDays, Mountain, Navigation, Users, X } from "lucide-react";
+import { ArrowRight, BadgeCheck, CalendarDays, Clock, Mountain, Navigation, Users, X } from "lucide-react";
 import { SaveButton } from "@/components/design";
 import PhotoCredit from "@/components/PhotoCredit";
+import { useCafeDetails } from "@/hooks/useCafe";
+import { cafeCardLine, confirmedLine, rideFrom, rideTimeLabel } from "@/lib/cafes";
 import { placeCardInfo } from "@/lib/explore/placeCard";
+import { lastKnownFix } from "@/lib/native/geo";
 import { cn } from "@/lib/utils";
 import type { ExplorePlace } from "@/hooks/useExplorePlaces";
 
@@ -59,6 +62,7 @@ const PlacePopupCard = ({ place, onClose, className }: Props) => {
           </div>
           <SaveButton kind="place" id={place.id} name={place.name} className="shrink-0 border border-border bg-card" />
         </div>
+        {place.category === "cafe" && <CafeLines place={place} />}
         {(info.season || info.community) && (
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
             {info.season && (
@@ -86,6 +90,31 @@ const PlacePopupCard = ({ place, onClose, className }: Props) => {
           </Link>
         </div>
       </div>
+    </div>
+  );
+};
+
+/** A cafe's card (R1.45d, mockup screen 3): ride time, opening time and when a rider confirmed it. */
+const CafeLines = ({ place }: { place: ExplorePlace }) => {
+  const { data: details } = useCafeDetails(place.id);
+  const fix = lastKnownFix();
+  const ride = place.lngLat
+    ? rideFrom({ lng: place.lngLat[0], lat: place.lngLat[1] }, fix ? { lat: fix.lat, lng: fix.lng } : null)
+    : null;
+  const hours = details ? cafeCardLine(details) : "";
+  const first = [ride ? rideTimeLabel(ride.minutes) : null, hours || null].filter(Boolean).join(" · ");
+  return (
+    <div className="space-y-1 text-xs text-muted-foreground" data-testid="cafe-lines">
+      {first && (
+        <p className="flex items-center gap-1">
+          <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          {first.charAt(0).toUpperCase() + first.slice(1)}
+        </p>
+      )}
+      <p className="flex items-center gap-1">
+        <BadgeCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        {confirmedLine(details?.last_confirmed_at)}
+      </p>
     </div>
   );
 };
