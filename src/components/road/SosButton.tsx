@@ -37,7 +37,7 @@ export const SosSheet = ({ open, onOpenChange }: { open: boolean; onOpenChange: 
       description="Alert riders nearby with your location, call emergency services, or text someone where you are."
     >
       <Suspense fallback={<Skeleton className="h-64 w-full rounded-2xl" />}>
-        <SosPanel active={open} />
+        <SosPanel active={open} locate />
       </Suspense>
     </Sheet>
   );

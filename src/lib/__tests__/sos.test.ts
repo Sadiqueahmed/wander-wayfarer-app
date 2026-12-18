@@ -119,3 +119,19 @@ describe("SOS location", () => {
     expect(roughLocationNote(18_400)).toContain("18 km");
   });
 });
+
+describe("where you are, for the 112 operator (P11.8 B5c)", () => {
+  it("gives coordinates to about a metre", async () => {
+    const { coordsText } = await import("../sos");
+    expect(coordsText(27.505123, 92.103987)).toBe("27.50512, 92.10399");
+  });
+  it("says how accurate the fix is, and when it's rough", async () => {
+    const { accuracyText } = await import("../sos");
+    expect(accuracyText(7.6)).toBe("accurate to 8 m");
+    expect(accuracyText(0.2)).toBe("accurate to 1 m");
+    expect(accuracyText(820)).toBe("rough, within about 800 m");
+    expect(accuracyText(1240)).toBe("rough, within about 1.2 km");
+    expect(accuracyText(null)).toBeNull();
+    expect(accuracyText(Number.NaN)).toBeNull();
+  });
+});
