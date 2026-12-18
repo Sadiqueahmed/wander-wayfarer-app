@@ -135,6 +135,12 @@ export const firstName = (name: string | null | undefined) => name?.trim().split
 /** "3 members" */
 export const membersLine = (count: number) => `${count} ${count === 1 ? "member" : "members"}`;
 
+/** Chats with more than two people: groups, and convoy chats (R3.2). */
+export const isGroupLike = (kind: string | null | undefined) => kind === "group" || kind === "convoy";
+
+/** A convoy chat's header line: "4 riders going". */
+export const ridersGoingLine = (count: number) => `${count} ${count === 1 ? "rider" : "riders"} going`;
+
 /** A group's inbox line: "You: Ok", "Tenzin: Ok", or a prompt when nobody has written yet. */
 export function groupPreviewLine(
   last: { content: string | null | undefined; sender_id?: string | null } | null | undefined,

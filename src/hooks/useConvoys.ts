@@ -40,6 +40,7 @@ export const convoyKeys = {
   all: ["convoys"] as const,
   one: (id: string) => ["convoys", "one", id] as const,
   link: (id: string, userId: string) => ["convoys", "link", id, userId] as const,
+  chat: (id: string, userId: string) => ["convoys", "chat", id, userId] as const,
   festival: (festivalId: string) => ["convoys", "festival", festivalId] as const,
   cafe: (cafeId: string) => ["convoys", "cafe", cafeId] as const,
   upcoming: ["convoys", "upcoming"] as const,
@@ -130,6 +131,30 @@ export function useConvoyLink(id: string | undefined, userId: string | null | un
       const { data, error } = await supabase.from("convoy_links").select("whatsapp_url").eq("event_id", id!).maybeSingle();
       if (error) throw error;
       return data?.whatsapp_url ?? null;
+    },
+  });
+}
+
+/**
+ * R3.2: the convoy's own chat. `ready` is false until the convoy chats
+ * migration is applied (the page then shows only the WhatsApp link, as
+ * before). `id` is the chat when you're in it, i.e. going; null otherwise,
+ * since only the chat's members can see it.
+ */
+export function useConvoyChat(id: string | undefined, userId: string | null | undefined) {
+  return useQuery({
+    queryKey: convoyKeys.chat(id ?? "", userId ?? ""),
+    enabled: !!id && !!userId,
+    queryFn: async (): Promise<{ ready: boolean; id: string | null }> => {
+      const { data, error } = await (supabase as any)
+        .from("conversations")
+        .select("id")
+        .eq("event_id", id!)
+        .maybeSingle();
+      // No event_id column yet (42703 from Postgres, PGRST204 from PostgREST's cache).
+      if (error && (error.code === "42703" || error.code === "PGRST204")) return { ready: false, id: null };
+      if (error) throw error;
+      return { ready: true, id: (data?.id as string | undefined) ?? null };
     },
   });
 }
