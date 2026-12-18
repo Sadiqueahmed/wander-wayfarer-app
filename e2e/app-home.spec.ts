@@ -32,7 +32,7 @@ test.describe("App Home", () => {
     await expect(trip).toContainText("Guwahati to Tawang");
     await expect(trip).toContainText("1,010 km");
     await expect(trip).toContainText(/Next trip · in \d+ days/);
-    await expect(trip.getByRole("link", { name: "Open trip" })).toHaveAttribute("href", `/plan?trip=${TRIP.id}`);
+    await expect(trip.getByRole("link", { name: "Open trip" })).toHaveAttribute("href", `/trips/${TRIP.id}`);
     // v2.1: no quick tiles, no SOS tile, and no alert line when nothing is reported.
     await expect(page.getByRole("navigation", { name: "Quick links" })).toHaveCount(0);
     await expect(page.getByTestId("home-trip-alert")).toHaveCount(0);

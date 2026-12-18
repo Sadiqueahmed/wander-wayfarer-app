@@ -1,0 +1,129 @@
+import { test, expect, asApp, signIn, RIDER } from "./fixtures";
+
+/** P11.8 B5b: a saved trip's own screen in the app (mockup 11-trip); the website opens the planner. */
+
+const TRIP_ID = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+
+const TRIP = {
+  id: TRIP_ID,
+  user_id: RIDER.id,
+  title: "Over Sela Pass to Tawang",
+  description: null,
+  start_location: "Guwahati, Assam",
+  end_location: "Tawang, Arunachal Pradesh",
+  start_date: "2026-12-20",
+  end_date: "2026-12-25",
+  travelers: 2,
+  total_distance: 1010,
+  status: "planning",
+  is_public: false,
+  created_at: "2026-12-01T00:00:00Z",
+  updated_at: "2026-12-01T00:00:00Z",
+  trip_data: {
+    waypoints: [
+      { id: "w1", name: "Guwahati", address: "Assam", type: "start", lat: 26.14, lng: 91.73 },
+      { id: "w2", name: "Tawang", address: "Arunachal Pradesh", type: "end", lat: 27.58, lng: 91.86 },
+    ],
+    routeData: { distance: 1010, duration: 1200 },
+    dayPlans: [
+      {
+        id: "d1",
+        date: "2026-12-20",
+        items: [
+          { id: "l1", type: "leg", title: "Guwahati to Bhalukpong", distanceKm: 230, durationMin: 360 },
+          { id: "s1", type: "lodging", title: "Find accommodation" },
+        ],
+        summary: { distanceKm: 230, durationMin: 360, estimatedCost: 0 },
+      },
+      {
+        id: "d2",
+        date: "2026-12-21",
+        items: [
+          { id: "l2", type: "leg", title: "Bhalukpong to Dirang", distanceKm: 140, durationMin: 360 },
+          { id: "p2", type: "poi", title: "Tenga valley" },
+          { id: "e2", type: "poi", title: "Explore Dirang" },
+          { id: "s2", type: "lodging", title: "Riverside homestay, Dirang" },
+        ],
+        summary: { distanceKm: 140, durationMin: 360, estimatedCost: 0 },
+      },
+    ],
+  },
+};
+
+test.describe("App Trip", () => {
+  test.beforeEach(async ({ page, context, api, isMobile }) => {
+    test.skip(!isMobile, "The app is a phone.");
+    await asApp(page);
+    await signIn(context, api);
+    api.rest("GET", "trips", () => [TRIP]);
+    api.rest("GET", "profiles", () => [{ user_id: RIDER.id, full_name: "Rahul Das", avatar_url: null }]);
+  });
+
+  test("the photo head, the days the rider saved, and Edit route / Start ride instead of the tabs", async ({ page }) => {
+    await page.goto(`/trips/${TRIP_ID}`);
+    const trip = page.getByTestId("app-trip");
+    await expect(trip.getByRole("heading", { level: 1, name: "Over Sela Pass to Tawang" })).toBeVisible();
+    await expect(trip.getByText("20–25 Dec · 1,010 km · 2 riders")).toBeVisible();
+
+    await expect(page.getByTestId("trip-days")).toContainText("Guwahati → Bhalukpong");
+    await expect(page.getByTestId("trip-days")).toContainText("Sun 20 Dec · 230 km · about 6 h");
+    await expect(page.getByTestId("trip-days")).toContainText("Tenga valley");
+    await expect(page.getByTestId("trip-days")).toContainText("Riverside homestay, Dirang");
+    // The planner's filler isn't shown as if the rider chose it.
+    await expect(page.getByTestId("trip-days")).not.toContainText("Explore Dirang");
+    await expect(page.getByTestId("trip-days")).not.toContainText("Find accommodation");
+    await expect(page.getByTestId("trip-days")).toContainText("No stay picked yet");
+
+    const bar = page.getByTestId("trip-action-bar");
+    await expect(bar.getByRole("link", { name: "Edit route" })).toHaveAttribute("href", `/plan?trip=${TRIP_ID}`);
+    await expect(bar.getByRole("button", { name: "Start ride" })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
+    await expect(page.locator("header").first().getByRole("button", { name: "Export trip as PDF" })).toBeVisible();
+  });
+
+  test("Checklist: the route's permits, and Track adds one to your list", async ({ page, api }) => {
+    let tracked: Record<string, unknown> | null = null;
+    api.rest("GET", "permit_status", () => []);
+    api.rest("POST", "permit_status", ({ body }) => {
+      tracked = body as Record<string, unknown>;
+      return { status: 201, json: [] };
+    });
+    await page.goto(`/trips/${TRIP_ID}`);
+    await page.getByRole("tab", { name: "Checklist" }).click();
+    const list = page.getByTestId("trip-checklist");
+    await expect(list).toContainText("Arunachal Pradesh");
+    await expect(list).toContainText("Not tracked");
+    await list.getByRole("button", { name: "Track" }).click();
+    await expect.poll(() => tracked).toMatchObject({ state: "Arunachal Pradesh", trip_date: "2026-12-20" });
+  });
+
+  test("Riders: you lead, riders who asked to join through your invite", async ({ page, api }) => {
+    api.rest("GET", "trip_invites", () => [{ id: "inv1" }]);
+    api.rest("GET", "trip_join_requests", () => [{ requester_id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" }]);
+    api.rest("GET", "profiles", () => [
+      { user_id: RIDER.id, full_name: "Rahul Das", avatar_url: null },
+      { user_id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", full_name: "Aisha Khan", avatar_url: null },
+    ]);
+    await page.goto(`/trips/${TRIP_ID}`);
+    await page.getByRole("tab", { name: "Riders" }).click();
+    const riders = page.getByTestId("trip-riders");
+    await expect(riders).toContainText("Lead");
+    await expect(riders.getByRole("link", { name: /Aisha Khan/ })).toContainText("Asked to join");
+    await riders.getByRole("button", { name: "Find riders for this trip" }).click();
+    await expect(page.getByRole("dialog").getByPlaceholder("e.g., Guwahati → Shillong → Cherrapunji")).toHaveValue("Guwahati → Tawang");
+  });
+
+  test("no saved days: a way into the planner", async ({ page, api }) => {
+    api.rest("GET", "trips", () => [{ ...TRIP, trip_data: { waypoints: [], routeData: {}, dayPlans: [] } }]);
+    await page.goto(`/trips/${TRIP_ID}`);
+    await expect(page.getByText("No days planned yet")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Plan the days" })).toHaveAttribute("href", `/plan?trip=${TRIP_ID}`);
+  });
+});
+
+test("the website opens a trip link in the planner", async ({ page, context, api }) => {
+  await signIn(context, api);
+  api.rest("GET", "trips", () => []);
+  await page.goto(`/trips/${TRIP_ID}`);
+  await expect(page).toHaveURL(new RegExp(`/plan\\?trip=${TRIP_ID}`));
+});
