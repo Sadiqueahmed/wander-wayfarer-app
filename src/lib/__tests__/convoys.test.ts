@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { convoyCountLabel, convoyCountsByFestival } from "@/lib/community/convoys";
-import { EMPTY_EVENT, EVENT_TYPES, clubErrorMessage, eventDraftError, eventDraftToRow, eventToDraft, eventTypeLabel, toLocalInput } from "@/lib/community/clubs";
+import { convoyCountLabel, convoyCountsByFestival, convoyGoal } from "@/lib/community/convoys";
+import { EMPTY_EVENT, EVENT_TYPES, PACES, clubErrorMessage, eventDraftError, eventDraftToRow, eventToDraft, eventTypeLabel, paceLabel, toLocalInput } from "@/lib/community/clubs";
 
 const now = new Date("2026-11-20T10:00:00+05:30");
 const convoy = { ...EMPTY_EVENT, title: "Guwahati to Hornbill", event_type: "convoy" as const, starts: "2026-11-29T06:00" };
@@ -172,5 +172,46 @@ describe("convoyCountsByFestival", () => {
     expect(counts.get("h")).toBe(2);
     expect(counts.get("s")).toBe(1);
     expect(counts.size).toBe(2);
+  });
+});
+
+describe("cafe rides (R1.45f)", () => {
+  const ride = { ...convoy, title: "Sunday breakfast ride", destination_id: "c1" };
+
+  it("a cafe is enough, no festival needed", () => {
+    expect(eventDraftError(ride, now)).toBeNull();
+  });
+
+  it("rides to the cafe, never to a festival as well (matches the database check)", () => {
+    const row = eventDraftToRow({ ...ride, festival_id: "f1" });
+    expect(row.destination_id).toBe("c1");
+    expect(row.festival_id).toBeNull();
+    expect(eventDraftToRow({ ...convoy, festival_id: "f1" }).destination_id).toBeNull();
+    expect(eventDraftToRow({ ...ride, event_type: "ride" }).destination_id).toBeNull();
+  });
+
+  it("keeps the pace on convoys only, same values as the database", () => {
+    expect(PACES.map((p) => p.value)).toEqual(["easy", "steady", "quick"]);
+    expect(eventDraftToRow({ ...ride, pace: "easy" }).pace).toBe("easy");
+    expect(eventDraftToRow({ ...ride, pace: "" }).pace).toBeNull();
+    expect(eventDraftToRow({ ...ride, event_type: "ride", pace: "easy" }).pace).toBeNull();
+    expect(paceLabel("steady")).toBe("Steady pace");
+    expect(paceLabel("racing")).toBeNull();
+  });
+
+  it("round-trips the cafe and pace into the form, dropping an unknown pace", () => {
+    const base = { title: "T", event_type: "convoy", event_date: "2026-11-29T00:30:00Z", end_date: null, location: null, description: null, max_attendees: null };
+    expect(eventToDraft({ ...base, destination_id: "c1", pace: "quick" })).toMatchObject({ destination_id: "c1", pace: "quick" });
+    expect(eventToDraft({ ...base, destination_id: "c1", pace: "racing" }).pace).toBe("");
+  });
+
+  it("links a convoy to its cafe or festival", () => {
+    expect(convoyGoal({ cafe: { slug: "cafe-x", name: "Cafe X" }, festival: null })).toEqual({ kind: "cafe", name: "Cafe X", to: "/explore/cafe-x" });
+    expect(convoyGoal({ cafe: null, festival: { slug: "hornbill-2026", name: "Hornbill" } })).toEqual({ kind: "festival", name: "Hornbill", to: "/festivals/hornbill-2026" });
+    expect(convoyGoal({ cafe: null, festival: null })).toBeNull();
+  });
+
+  it("explains a ride to a closed cafe", () => {
+    expect(clubErrorMessage({ message: "cafe_closed" }, "x")).toMatch(/cafe has closed/);
   });
 });

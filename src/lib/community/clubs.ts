@@ -112,6 +112,15 @@ export function clubDraftToRow(d: ClubDraft) {
   };
 }
 
+/** How a convoy rides (R1.45f). Shown as a chip on the convoy card. */
+export const PACES = [
+  { value: "easy", label: "Easy pace", hint: "Photo stops, no rush" },
+  { value: "steady", label: "Steady pace", hint: "Regular breaks" },
+  { value: "quick", label: "Quick pace", hint: "Few stops" },
+] as const;
+export type Pace = (typeof PACES)[number]["value"];
+export const paceLabel = (pace: string | null | undefined): string | null => PACES.find((p) => p.value === pace)?.label ?? null;
+
 export interface EventDraft {
   title: string;
   event_type: EventType;
@@ -124,6 +133,10 @@ export interface EventDraft {
   max_attendees: string;
   /** The festival a convoy rides to (`northeast_events.id`); empty for other kinds. */
   festival_id: string;
+  /** The cafe a cafe ride goes to (`destinations.id`, R1.45f); empty otherwise. A convoy has one or the other. */
+  destination_id: string;
+  /** How the convoy rides; empty = not said. */
+  pace: Pace | "";
   /** Convoy plan (step 2). The meeting pin is [lng, lat]. */
   meeting: [number, number] | null;
   night_stop: string;
@@ -145,6 +158,8 @@ export const EMPTY_EVENT: EventDraft = {
   description: "",
   max_attendees: "",
   festival_id: "",
+  destination_id: "",
+  pace: "",
   meeting: null,
   night_stop: "",
   vehicles: [],
@@ -163,6 +178,8 @@ export function eventToDraft(e: {
   description: string | null;
   max_attendees: number | null;
   festival_id?: string | null;
+  destination_id?: string | null;
+  pace?: string | null;
   meeting_lat?: number | null;
   meeting_lng?: number | null;
   night_stop?: string | null;
@@ -179,6 +196,8 @@ export function eventToDraft(e: {
     description: e.description ?? "",
     max_attendees: e.max_attendees ? String(e.max_attendees) : "",
     festival_id: e.festival_id ?? "",
+    destination_id: e.destination_id ?? "",
+    pace: PACES.some((p) => p.value === e.pace) ? (e.pace as Pace) : "",
     meeting: e.meeting_lat != null && e.meeting_lng != null ? [e.meeting_lng, e.meeting_lat] : null,
     night_stop: e.night_stop ?? "",
     vehicles: (e.vehicles ?? []).filter((v): v is Vehicle => VEHICLES.some((x) => x.value === v)),
@@ -194,7 +213,7 @@ export function eventDraftError(d: EventDraft, now: Date = new Date()): string |
   if (title.length < LIMITS.eventTitle[0]) return "Give the event a title (at least 3 characters).";
   if (title.length > LIMITS.eventTitle[1]) return "Keep the title under 120 characters.";
   if (!EVENT_TYPES.some((t) => t.value === d.event_type)) return "Pick what kind of event it is.";
-  if (d.event_type === "convoy" && !d.festival_id) return "Pick the festival this convoy rides to.";
+  if (d.event_type === "convoy" && !d.festival_id && !d.destination_id) return "Pick the festival this convoy rides to.";
   const starts = d.starts ? new Date(d.starts) : null;
   if (!starts || Number.isNaN(starts.getTime())) return "Add a start date and time.";
   if (starts.getTime() <= now.getTime()) return "The start has to be in the future.";
@@ -228,7 +247,10 @@ export function eventDraftToRow(d: EventDraft) {
     location: d.location.trim() || null,
     description: d.description.trim() || null,
     max_attendees: d.max_attendees.trim() ? Number(d.max_attendees) : null,
-    festival_id: d.event_type === "convoy" ? d.festival_id || null : null,
+    // A convoy rides to a cafe or a festival, never both (the cafe wins: it's only set from a cafe page).
+    destination_id: d.event_type === "convoy" ? d.destination_id || null : null,
+    festival_id: d.event_type === "convoy" && !d.destination_id ? d.festival_id || null : null,
+    pace: d.event_type === "convoy" ? d.pace || null : null,
     // The plan only belongs to convoys; other kinds clear it.
     meeting_lat: d.event_type === "convoy" && d.meeting ? d.meeting[1] : null,
     meeting_lng: d.event_type === "convoy" && d.meeting ? d.meeting[0] : null,
@@ -345,6 +367,7 @@ export function clubErrorMessage(error: { code?: string; message?: string } | nu
   if (msg.includes("whatsapp_url_check")) return "Paste a WhatsApp group invite link (it starts with https://chat.whatsapp.com/).";
   if (msg.includes("no route yet")) return "That trip has no route yet. Open it in the planner and save the route first.";
   if (msg.includes("festival_over")) return "That festival is over or no longer listed. Pick one that's still coming up.";
+  if (msg.includes("cafe_closed")) return "This cafe has closed, so a ride can't go there.";
   if (error?.code === "23505") return "That's already done.";
   if (error?.code === "42501") return "You don't have permission to do that here.";
   if (error?.code === "23514") return "Something in the form is too long or not allowed. Check it and try again.";

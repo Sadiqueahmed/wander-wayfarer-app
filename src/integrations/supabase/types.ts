@@ -368,6 +368,7 @@ export type Database = {
           end_date: string | null
           event_date: string
           event_type: string
+          destination_id: string | null
           festival_id: string | null
           id: string
           location: string | null
@@ -375,6 +376,7 @@ export type Database = {
           meeting_lat: number | null
           meeting_lng: number | null
           night_stop: string | null
+          pace: string | null
           pillion_seats: number | null
           route: Json | null
           title: string
@@ -390,6 +392,7 @@ export type Database = {
           end_date?: string | null
           event_date: string
           event_type?: string
+          destination_id?: string | null
           festival_id?: string | null
           id?: string
           location?: string | null
@@ -397,6 +400,7 @@ export type Database = {
           meeting_lat?: number | null
           meeting_lng?: number | null
           night_stop?: string | null
+          pace?: string | null
           pillion_seats?: number | null
           route?: Json | null
           title: string
@@ -412,6 +416,7 @@ export type Database = {
           end_date?: string | null
           event_date?: string
           event_type?: string
+          destination_id?: string | null
           festival_id?: string | null
           id?: string
           location?: string | null
@@ -419,6 +424,7 @@ export type Database = {
           meeting_lat?: number | null
           meeting_lng?: number | null
           night_stop?: string | null
+          pace?: string | null
           pillion_seats?: number | null
           route?: Json | null
           title?: string
@@ -439,6 +445,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "community_events_destination_id_fkey"
+            columns: ["destination_id"]
+            isOneToOne: false
+            referencedRelation: "destinations"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "community_events_festival_id_fkey"

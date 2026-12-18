@@ -64,7 +64,7 @@ const ClubEventCard = ({ event, userId, onSignIn, canManage, busy, onRsvp, onEdi
           <div className="flex items-start justify-between gap-2">
           <p className="mb-1 inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.14em] text-primary">
             {(event.event_type === "ride" || event.event_type === "convoy") && <Bike className="h-3 w-3" aria-hidden="true" />}
-            {eventTypeLabel(event.event_type)}
+            {event.destination_id ? "Cafe ride" : eventTypeLabel(event.event_type)}
             {over && <span className="text-muted-foreground"> · Over</span>}
           </p>
             <ModerationMenu

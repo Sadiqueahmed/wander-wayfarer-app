@@ -1,7 +1,7 @@
 /**
  * Convoy cards with Going / Interested, plus edit and delete for whoever
- * manages one (Ride to the festival, step 1). Used on a festival page and in
- * Community → Rides & Trips.
+ * manages one (Ride to the festival, step 1). Used on a festival page, a cafe
+ * page (cafe rides, R1.45f) and in Community → Rides & Trips.
  */
 import { cn } from "@/lib/utils";
 import { useState } from "react";
@@ -22,12 +22,12 @@ import {
 import { useAuth } from "@/hooks/useAuth";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { convoyExtras, useConvoyLink, useDeleteConvoy, useSaveConvoy, useSetConvoyRsvp, type Convoy } from "@/hooks/useConvoys";
-import { festivalPath } from "@/lib/events/calendar";
-import { eventDraftToRow, eventToDraft, type EventDraft } from "@/lib/community/clubs";
+import { eventDraftToRow, eventToDraft, paceLabel, type EventDraft } from "@/lib/community/clubs";
+import { convoyGoal } from "@/lib/community/convoys";
 
 interface Props {
   convoys: Convoy[];
-  /** Name the festival on each card (off on the festival's own page). */
+  /** Name the festival or cafe on each card (off on its own page). */
   showFestival?: boolean;
   /** One column when the list sits in a half-width column. */
   columns?: 1 | 2;
@@ -52,12 +52,13 @@ const ConvoyList = ({ convoys, showFestival = false, columns = 2 }: Props) => {
 
   const context = (c: Convoy) => {
     const parts = [];
-    if (showFestival && c.festival) {
+    const goal = convoyGoal(c);
+    if (showFestival && goal) {
       parts.push(
         <span key="f">
           To{" "}
-          <Link to={festivalPath(c.festival)} className="font-medium text-primary hover:underline">
-            {c.festival.name}
+          <Link to={goal.to} className="font-medium text-primary hover:underline">
+            {goal.name}
           </Link>
         </span>,
       );
@@ -74,6 +75,8 @@ const ConvoyList = ({ convoys, showFestival = false, columns = 2 }: Props) => {
         <span key="o">{showFestival ? "open to all riders" : "Open to all riders"}</span>
       ),
     );
+    const pace = paceLabel(c.pace);
+    if (pace) parts.push(<span key="p">{showFestival ? pace.toLowerCase() : pace}</span>);
     return parts.reduce<React.ReactNode[]>((acc, p, i) => (i ? [...acc, " · ", p] : [p]), []);
   };
 
@@ -131,6 +134,7 @@ const ConvoyList = ({ convoys, showFestival = false, columns = 2 }: Props) => {
         onSubmit={onSave}
         initial={editing ? eventToDraft(editing, editLink.data ?? "") : undefined}
         fixedFestival={editing?.festival ? { id: editing.festival.id, name: editing.festival.name } : undefined}
+        fixedCafe={editing?.cafe ? { id: editing.cafe.id, name: editing.cafe.name } : undefined}
       />
 
       <AlertDialog open={!!deleting} onOpenChange={(open) => !open && setDeleting(null)}>
