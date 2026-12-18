@@ -882,6 +882,58 @@
   }
 }
 
+/* ─── App bottom sheets (P11.8 A2b) ───
+   Inside the app, every dialog (`.app-sheet`, set by DialogContent and
+   AlertDialogContent) slides up from the bottom with a grab handle, instead of
+   popping in the middle. Outside any @layer with !important, because it has to
+   beat the dialog's own Tailwind position classes. The website never gets it.
+   The slide animates `translate`, not `transform`: an !important transform
+   would win over the animation. */
+html.native .app-sheet {
+  top: auto !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  transform: none !important;
+  width: 100% !important;
+  max-width: none !important;
+  max-height: 90dvh !important;
+  overflow-y: auto;
+  border-width: 1px 0 0 0 !important;
+  border-radius: 1.5rem 1.5rem 0 0 !important;
+  background: hsl(var(--popover)) !important;
+  padding-top: 1.75rem !important;
+  padding-bottom: max(1.25rem, env(safe-area-inset-bottom)) !important;
+  box-shadow: 0 -12px 40px hsl(0 0% 0% / 0.35) !important;
+  animation: app-sheet-in 320ms cubic-bezier(0.32, 0.72, 0, 1) both !important;
+}
+html.native .app-sheet[data-state="closed"] {
+  animation: app-sheet-out 200ms ease-in both !important;
+}
+html.native .app-sheet::before {
+  content: "";
+  position: absolute;
+  top: 0.625rem;
+  left: 50%;
+  width: 2.5rem;
+  height: 0.3125rem;
+  margin-left: -1.25rem;
+  border-radius: 9999px;
+  background: hsl(var(--border));
+}
+@keyframes app-sheet-in {
+  from { translate: 0 100%; }
+  to { translate: 0 0; }
+}
+@keyframes app-sheet-out {
+  from { translate: 0 0; }
+  to { translate: 0 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.native .app-sheet,
+  html.native .app-sheet[data-state="closed"] { animation-duration: 1ms !important; }
+}
+
 /* Map zoom and compass buttons: 40 px on phones and touch tablets (docs/sizing.md).
    Outside any @layer: Tailwind drops layered rules whose classes only Mapbox renders. */
 @media (max-width: 639px), (pointer: coarse) {

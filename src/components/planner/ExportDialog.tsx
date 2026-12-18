@@ -78,7 +78,7 @@ const ExportDialog = ({ disabled, ...input }: ExportDialogProps) => {
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-4xl h-[92vh] p-0 flex flex-col overflow-hidden gap-0">
+        <DialogContent appSheet={false} className="max-w-4xl h-[92vh] p-0 flex flex-col overflow-hidden gap-0">
           {/* ── Top Bar ── */}
           <div className="shrink-0 border-b bg-background px-4 sm:px-6 py-3 flex items-center gap-3">
             <Button variant="ghost" size="sm" onClick={() => setOpen(false)} className="gap-1.5">

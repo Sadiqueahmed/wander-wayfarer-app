@@ -146,7 +146,7 @@ const ImageLightbox = ({ images, initialIndex = 0, open, onOpenChange }: ImageLi
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[95vw] max-h-[95vh] p-0 border-none bg-espresso/95 overflow-hidden [&>button]:hidden">
+      <DialogContent appSheet={false} className="max-w-[95vw] max-h-[95vh] p-0 border-none bg-espresso/95 overflow-hidden [&>button]:hidden">
         {/* Close button */}
         <Button
           size="icon"
