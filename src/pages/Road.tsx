@@ -23,6 +23,7 @@ import IncidentReporter from "@/components/northeast/IncidentReporter";
 import HelpPoints from "@/components/road/HelpPoints";
 import PitStopLayer from "@/components/northeast/PitStopLayer";
 import { Skeleton } from "@/components/ui/skeleton";
+import { isNative } from "@/lib/native/platform";
 
 const RoadConditions = lazy(() => import("@/components/road/RoadConditions"));
 const FuelCashSignal = lazy(() => import("@/components/road/FuelCashSignal"));
@@ -108,7 +109,9 @@ const Road = () => (
       <Section
         id="sos"
         title="Get help now"
-        description="Alert riders nearby with your exact location, call emergency services, or text someone where you are. You can also open this from the red SOS button at the top of any page."
+        description={`Alert riders nearby with your exact location, call emergency services, or text someone where you are. ${
+          isNative() ? "From any screen, press and hold the Ride tab to open this." : "You can also open this from the red SOS button at the top of any page."
+        }`}
         tone="muted"
         width="narrow"
       >

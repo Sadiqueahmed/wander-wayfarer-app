@@ -1,9 +1,10 @@
 /**
- * The Android app's top bar (P11.7), in place of the website header.
- * Tab screens: the title, then SOS, search, notifications and More (a menu
- * icon, not a profile: "Me" in the bottom tabs is the one profile entry).
- * Other screens: a back arrow and the title. No logo strip, hover effects or
- * hamburger; everything the website menu and footer held lives in the account sheet.
+ * The Android app's top bar (P11.7; v2 frame P11.8 A2a), in place of the website header.
+ * Tab screens: a large Manrope title that settles into the bar on scroll, and only
+ * that screen's buttons (Home/Explore: search + notifications; Ride: SOS + search;
+ * Community: search + messages; Me: settings). Other screens: back, title, search.
+ * No hamburger: everything the website menu and footer held lives in the settings
+ * sheet behind the gear on Me (on Home for guests, who can't open Me).
  */
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -18,11 +19,11 @@ import {
   Info,
   LayoutDashboard,
   LogOut,
-  Menu,
   MessageCircle,
   MessageSquareText,
   Route,
   Search,
+  Settings,
   ShieldCheck,
   Users,
   type LucideIcon,
@@ -46,6 +47,19 @@ import SosButton from "@/components/road/SosButton";
 import { ThemeSegmented } from "@/components/navigation/ThemeToggle";
 import { toast } from "sonner";
 import BrandMark from "@/components/brand/BrandMark";
+import { cn } from "@/lib/utils";
+
+/** True once the page has scrolled a little: the large title settles and the bar gets its line. */
+function useScrolled(threshold = 8): boolean {
+  const [scrolled, setScrolled] = useState(() => typeof window !== "undefined" && window.scrollY > threshold);
+  useEffect(() => {
+    const update = () => setScrolled(window.scrollY > threshold);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, [threshold]);
+  return scrolled;
+}
 
 /** Follows document.title, which each page sets through <SEO>. */
 function useDocumentTitle(): string {
@@ -98,6 +112,7 @@ const AppTopBar = () => {
   const { totalUnread } = useConversations(menuOpen ? user?.id : null);
 
   const root = isAppTabRoot(pathname);
+  const scrolled = useScrolled();
   const title = appTitle(pathname, docTitle);
 
   const goBack = () => (historyIndex() > 0 ? navigate(-1) : navigate(parentOf(pathname), { replace: true }));
@@ -111,8 +126,21 @@ const AppTopBar = () => {
     navigate("/", { replace: true });
   };
 
+  const iconBtn = "flex h-11 w-11 items-center justify-center rounded-full text-foreground active:bg-muted";
+  const searchBtn = (
+    <button type="button" onClick={() => setSearchOpen(true)} className={iconBtn} aria-label="Search">
+      <Search className="h-5 w-5" aria-hidden="true" />
+    </button>
+  );
+
   return (
-    <header className="fixed inset-x-0 top-0 z-50 border-b border-border/60 bg-background">
+    <header
+      className={cn(
+        "fixed inset-x-0 top-0 z-50 border-b bg-background transition-colors duration-200",
+        scrolled ? "border-border/60" : "border-transparent",
+      )}
+      data-scrolled={scrolled || undefined}
+    >
       <div className="flex h-14 items-center gap-1 px-2">
         {root ? (
           pathname === "/" ? (
@@ -123,44 +151,47 @@ const AppTopBar = () => {
               </span>
             </span>
           ) : (
-            <h1 className="truncate px-2 text-lg font-semibold tracking-tight text-foreground">{title}</h1>
+            // A large title that settles into the bar once the screen scrolls (v2 mockup).
+            <h1
+              className={cn(
+                "origin-left truncate px-2 font-display leading-none tracking-tight text-foreground transition-[font-size] duration-200 ease-out",
+                scrolled ? "text-xl" : "text-[1.75rem]",
+              )}
+            >
+              {title}
+            </h1>
           )
         ) : (
           <>
-            <button
-              type="button"
-              onClick={goBack}
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-foreground active:bg-muted"
-              aria-label="Back"
-            >
+            <button type="button" onClick={goBack} className={cn(iconBtn, "shrink-0")} aria-label="Back">
               <ArrowLeft className="h-5 w-5" aria-hidden="true" />
             </button>
-            <p className="min-w-0 truncate text-base font-semibold text-foreground" aria-live="polite">
+            <p className="min-w-0 truncate font-display text-lg text-foreground" aria-live="polite">
               {title}
             </p>
           </>
         )}
 
         <div className="ml-auto flex shrink-0 items-center gap-0.5">
-          <SosButton className="mr-1 px-2.5" />
-          <button
-            type="button"
-            onClick={() => setSearchOpen(true)}
-            className="flex h-11 w-11 items-center justify-center rounded-full text-foreground active:bg-muted"
-            aria-label="Search"
-          >
-            <Search className="h-5 w-5" aria-hidden="true" />
-          </button>
-          {user && <NotificationsBell className="text-foreground" />}
-          {root && (
+          {/* SOS lives on the Ride screen and on a long press of the Ride tab (v2.1), not on every bar. */}
+          {pathname === "/road" && <SosButton className="mr-1 px-3" />}
+          {pathname !== "/me" && searchBtn}
+          {pathname === "/community" && user && (
+            <Link to="/messages" className={iconBtn} aria-label="Messages">
+              <MessageCircle className="h-5 w-5" aria-hidden="true" />
+            </Link>
+          )}
+          {user && (pathname === "/" || pathname === "/explore") && <NotificationsBell className="text-foreground" />}
+          {/* Me is for signed-in riders, so guests find settings, About and legal on Home. */}
+          {(pathname === "/me" || (pathname === "/" && !user)) && (
             <button
               type="button"
               onClick={() => setMenuOpen(true)}
-              className="flex h-11 w-11 items-center justify-center rounded-full active:bg-muted"
-              aria-label="More"
+              className={iconBtn}
+              aria-label="Settings and more"
               aria-expanded={menuOpen}
             >
-              <Menu className="h-6 w-6 text-foreground" aria-hidden="true" />
+              <Settings className="h-5 w-5" aria-hidden="true" />
             </button>
           )}
         </div>
@@ -168,7 +199,7 @@ const AppTopBar = () => {
 
       <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
         <SheetContent side="right" className="flex w-[85vw] max-w-sm flex-col overflow-y-auto bg-background p-4 pt-8">
-          <SheetTitle className="sr-only">More</SheetTitle>
+          <SheetTitle className="sr-only">Settings and more</SheetTitle>
           <SheetDescription className="sr-only">Your profile, more of Ridgeloom, theme, and legal pages</SheetDescription>
 
           {user ? (

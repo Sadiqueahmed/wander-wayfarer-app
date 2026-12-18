@@ -1785,7 +1785,20 @@ The website is for planning, discovery, stays and community; the app is the ridi
       - The website is unchanged.
       - New e2e helper `asApp(page)` (`e2e/fixtures.ts`) runs a page as the Android app (Capacitor custom platform), for every redesign screen's tests.
       - **Checked:** `e2e/app-look.spec.ts` (app dark with canvas and fonts; Light kept; website unchanged) on phone and desktop, `theme.test.ts`, full unit suite, full e2e (321 passed; `plan-save` desktop failed once, the known flake, then passed 3 of 3 on rerun), typecheck, lint, build. Screenshots `~/Desktop/ridgeloom-app-a1/`.
-    - [ ] **A2 App building blocks** (`src/components/app/`): a screen frame with a large title that collapses into the bar, bottom sheets instead of centred dialogs, list rows and a settings list, photo cards, chips, a floating action button, pull to refresh, skeletons, empty states, and the v2 tab bar (amber pill on the active tab).
+    - **Rules for the whole redesign (2026-12-18 review):**
+      - **Source of truth:** the v2.1 mockups win where they exist (Home without quick tiles or an SOS tile, the road alert as one line in the trip block, "Checked by Ridgeloom" vs "Listed by host", Ride at night and in Sun mode, Messages offline); the v2 PNGs in `~/Desktop/ridgeloom-app-v2-mockup/` cover the rest.
+      - **Real data only:** copy the mockup's look, not its sample data. Each screen is built for its real states: no trip, no alerts (road reports are empty today), a guest, offline.
+      - **Pages with no mockup** (Permits sub-pages, Cultures, Stories, Host, legal, Admin…) get the frame, the colours and the building blocks, no special design.
+      - **No Play Store or beta build** until the frame, launch/sign-in and Home are done.
+      - Every Phase B PR has phone screenshots next to the matching mockup PNG.
+    - [x] **A2a The app frame (2026-12-18):** done before the building blocks, because the header and tabs are on every screen.
+      - The v2 tab bar (`src/components/app/AppTabBar.tsx`, from `MobileBottomNav`): an amber pill behind the active tab's icon that slides between tabs, a bold label, your photo for Me, and a navigation arrow for Ride.
+      - **SOS (the v2.1 rule):** off the bar of every screen. It's on the Ride screen's bar, in Ride Mode, and a long press (600 ms, with a buzz) on the Ride tab opens it from any screen without leaving it. `SosSheet` was split out of `SosButton` for that. The Ride page says so in the app.
+      - The app bar (`AppTopBar.tsx`): tab screens get a large Manrope title that settles into the bar when you scroll, plus only that screen's buttons (Home/Explore: search + notifications; Ride: SOS + search; Community: search + Messages; Me: a settings gear). Other screens: back, title, search. The line under the bar shows only once you scroll.
+      - **No hamburger:** the old More menu is now "Settings and more" behind the gear on Me. Guests, who can't open Me, get the gear on Home.
+      - The website is unchanged.
+      - **Checked:** `e2e/app-frame.spec.ts` (tabs and pill, large title shrinks, SOS on the Ride bar, a long press opens SOS and stays put, a short tap just opens Ride, the gear on Me and for guests on Home, the website keeps its header SOS), plus `app-look` and `sos` on phone and desktop, full unit suite, full e2e, typecheck, lint, build. Screenshots `~/Desktop/ridgeloom-app-a2/`.
+    - [ ] **A2b App building blocks** (`src/components/app/`): bottom sheets instead of centred dialogs, list rows and a settings list, photo cards, chips, a floating action button, pull to refresh, skeletons, empty states.
     - [ ] **A3 Feel:** page transitions (View Transitions, photo-to-detail), haptics on main actions, a status bar that matches the screen (`@capacitor/status-bar`), the Android back gesture, splash plus the welcome loader, road and navigation icons instead of sparkles.
 - [ ] **→ M3 Play Store**
 
