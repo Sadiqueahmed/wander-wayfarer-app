@@ -48,8 +48,10 @@ import SosButton from "@/components/road/SosButton";
 import { ThemeSegmented } from "@/components/navigation/ThemeToggle";
 import { toast } from "sonner";
 import BrandMark from "@/components/brand/BrandMark";
+import markCream from "@/assets/brand/mark-cream.svg";
 import { ListGroup, ListRow } from "@/components/app/ListRow";
 import { cn } from "@/lib/utils";
+import { greeting } from "@/lib/homeTrip";
 
 /** True once the page has scrolled a little: the large title settles and the bar gets its line. */
 function useScrolled(threshold = 8): boolean {
@@ -99,6 +101,9 @@ const AppTopBar = () => {
 
   const root = isAppTabRoot(pathname);
   const scrolled = useScrolled();
+  // Home (P11.8 B2): the bar floats clear over the photo until you scroll.
+  const overPhoto = pathname === "/" && !scrolled;
+  const firstName = profile?.full_name?.trim().split(/\s+/)[0];
   const title = appTitle(pathname, docTitle);
 
   const goBack = () => (historyIndex() > 0 ? navigate(-1) : navigate(parentOf(pathname), { replace: true }));
@@ -112,7 +117,10 @@ const AppTopBar = () => {
     navigate("/", { replace: true });
   };
 
-  const iconBtn = "flex h-11 w-11 items-center justify-center rounded-full text-foreground active:bg-muted";
+  const iconBtn = cn(
+    "flex h-11 w-11 items-center justify-center rounded-full transition-colors",
+    overPhoto ? "bg-black/35 text-white backdrop-blur-md active:bg-black/50" : "text-foreground active:bg-muted",
+  );
   const searchBtn = (
     <button type="button" onClick={() => setSearchOpen(true)} className={iconBtn} aria-label="Search">
       <Search className="h-5 w-5" aria-hidden="true" />
@@ -122,20 +130,34 @@ const AppTopBar = () => {
   return (
     <header
       className={cn(
-        "fixed inset-x-0 top-0 z-50 border-b bg-background transition-colors duration-200",
+        "fixed inset-x-0 top-0 z-50 border-b transition-colors duration-200",
+        overPhoto ? "bg-transparent" : "bg-background",
         scrolled ? "border-border/60" : "border-transparent",
       )}
       data-scrolled={scrolled || undefined}
+      data-over-photo={overPhoto || undefined}
     >
       <div className="flex h-14 items-center gap-1 px-2">
         {root ? (
           pathname === "/" ? (
-            <span className="flex items-center gap-2 px-2" aria-label="Ridgeloom">
-              <BrandMark className="h-8" />
-              <span className="font-brand text-xl text-foreground" aria-hidden="true">
-                ridgeloom
+            user ? (
+              // 02-home: the greeting and your first name, where the title would be.
+              <p className={cn("min-w-0 px-3 leading-tight", overPhoto ? "text-white" : "text-foreground")} data-testid="home-greeting">
+                <span className={cn("block text-[0.8125rem]", overPhoto ? "text-white/80" : "text-muted-foreground")}>{greeting()}</span>
+                <span className="block truncate font-display text-[1.375rem] leading-tight">{firstName || "Rider"}</span>
+              </p>
+            ) : (
+              <span className="flex items-center gap-2 px-2" aria-label="Ridgeloom">
+                {overPhoto ? (
+                  <img src={markCream} alt="" aria-hidden="true" width={40} height={31} className="h-[25px] w-8" />
+                ) : (
+                  <BrandMark className="h-8" />
+                )}
+                <span className={cn("font-brand text-xl", overPhoto ? "text-white" : "text-foreground")} aria-hidden="true">
+                  ridgeloom
+                </span>
               </span>
-            </span>
+            )
           ) : (
             // A large title that settles into the bar once the screen scrolls (v2 mockup).
             <h1
@@ -161,13 +183,27 @@ const AppTopBar = () => {
         <div className="ml-auto flex shrink-0 items-center gap-0.5">
           {/* SOS lives on the Ride screen and on a long press of the Ride tab (v2.1), not on every bar. */}
           {pathname === "/road" && <SosButton className="mr-1 px-3" />}
-          {pathname !== "/me" && searchBtn}
+          {/* 03-home-guest: a Sign in pill on Home. */}
+          {pathname === "/" && !user && (
+            <Link
+              to="/auth?redirect=%2F"
+              className={cn(
+                "mr-1 inline-flex h-10 items-center rounded-full px-4 text-sm font-semibold",
+                overPhoto ? "bg-black/45 text-white backdrop-blur-md" : "bg-muted text-foreground",
+              )}
+            >
+              Sign in
+            </Link>
+          )}
+          {pathname !== "/me" && !(pathname === "/" && !user) && searchBtn}
           {pathname === "/community" && user && (
             <Link to="/messages" className={iconBtn} aria-label="Messages">
               <MessageCircle className="h-5 w-5" aria-hidden="true" />
             </Link>
           )}
-          {user && (pathname === "/" || pathname === "/explore") && <NotificationsBell className="text-foreground" />}
+          {user && (pathname === "/" || pathname === "/explore") && (
+            <NotificationsBell className={overPhoto ? "h-11 w-11 bg-black/35 text-white backdrop-blur-md hover:bg-black/50 hover:text-white" : "text-foreground"} />
+          )}
           {/* Me is for signed-in riders, so guests find settings, About and legal on Home. */}
           {(pathname === "/me" || (pathname === "/" && !user)) && (
             <button

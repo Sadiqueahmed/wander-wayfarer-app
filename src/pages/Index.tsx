@@ -1,7 +1,7 @@
 import { isNative, publicOrigin } from "@/lib/native/platform";
 import { Link } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
-import { ArrowRight, Home, Route, Siren } from "lucide-react";
+import { Home, Route, Siren } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
@@ -19,12 +19,9 @@ import FeaturedStays from "@/components/home/FeaturedStays";
 import CommunityTeaser from "@/components/home/CommunityTeaser";
 import { FestivalRow } from "@/components/home/Festivals";
 import { useUpcomingFestivals } from "@/hooks/useNortheastEvents";
+import { greeting } from "@/lib/homeTrip";
 import { ActiveTripPanel, ClubActivityPanel, NextFestivalPanel, RoadAlertsPanel } from "@/components/home/SignedInCards";
-
-const greeting = () => {
-  const h = Number(new Date().toLocaleString("en-IN", { hour: "numeric", hour12: false, timeZone: "Asia/Kolkata" }));
-  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
-};
+import { AppGuestHome, AppSignedInHome } from "@/components/app/AppHome";
 
 const QUICK_LINKS = [
   { to: "/plan", label: "Plan a trip", icon: Route },
@@ -105,39 +102,38 @@ const UpcomingFestivals = () => {
   );
 };
 
-/* In the app (P11.7), guests get a short intro instead of the website's marketing hero. */
-const AppGuestIntro = () => (
-  <div className="mx-auto w-full max-w-6xl px-4 pb-2 pt-[4.5rem]">
-    <p className="text-sm text-muted-foreground">{greeting()}</p>
-    <h1 className="font-display text-2xl leading-tight text-foreground">Ride the Northeast</h1>
-    <nav aria-label="Quick links" className="mt-3 grid grid-cols-3 gap-2">
-      {QUICK_LINKS.map(({ to, label, icon: Icon }) => (
-        <Link
-          key={to}
-          to={to}
-          className="flex min-h-[4.5rem] flex-col items-start justify-between gap-2 rounded-2xl border border-border bg-card p-3 text-sm font-semibold text-foreground active:bg-muted"
-        >
-          <Icon className="h-5 w-5 text-primary" aria-hidden="true" />
-          {label}
-        </Link>
-      ))}
-    </nav>
-    <Link
-      to="/auth?redirect=%2F"
-      className="mt-3 flex items-center gap-3 rounded-2xl bg-secondary px-4 py-3 text-secondary-foreground active:opacity-90"
-    >
-      <span className="flex-1">
-        <span className="block font-semibold">Sign in to ride together</span>
-        <span className="block text-sm opacity-80">Save trips, share your ride and send SOS to your group.</span>
-      </span>
-      <ArrowRight className="h-5 w-5 shrink-0" aria-hidden="true" />
-    </Link>
-  </div>
+/* The app's Home below the photo (P11.8 B2): festival, clubs, then the browse rows. */
+const AppSignedInBelow = ({ user, hasTrip }: { user: User; hasTrip: boolean }) => (
+  <>
+    <div className="space-y-8 px-5 pt-6">
+      <NermSlot />
+      <NextFestivalPanel />
+      <ClubActivityPanel userId={user.id} />
+    </div>
+    <ForYouRow />
+    <CafeRidesRow />
+    {!hasTrip && <TripTemplates />}
+  </>
+);
+
+const AppGuestHomePage = () => (
+  <AppGuestHome
+    below={
+      <>
+        <NermSlot className="px-5 pt-8" />
+        <ForYouRow />
+        <CafeRidesRow />
+        <UpcomingFestivals />
+        <FeaturedStays />
+        <CommunityTeaser />
+      </>
+    }
+  />
 );
 
 const GuestHome = () => (
   <>
-    {isNative() ? <AppGuestIntro /> : <HomeHero />}
+    <HomeHero />
     <NermSlot className="mx-auto w-full max-w-6xl px-4 pt-6 sm:px-6 sm:pt-10" />
     <TripTemplates />
     {/* "Good in {Month}" when enough places are in season; the featured places otherwise. */}
@@ -173,6 +169,12 @@ const Index = () => {
             <Skeleton className="h-10 w-64" />
             <Skeleton className="h-48 rounded-2xl" />
           </div>
+        ) : isNative() ? (
+          user ? (
+            <AppSignedInHome user={user} below={(hasTrip) => <AppSignedInBelow user={user} hasTrip={hasTrip} />} />
+          ) : (
+            <AppGuestHomePage />
+          )
         ) : user ? (
           <SignedInHome user={user} />
         ) : (

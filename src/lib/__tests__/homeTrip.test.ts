@@ -1,0 +1,53 @@
+import { describe, expect, it } from "vitest";
+import { placeKeyword, tripEyebrow, tripFacts, tripTitle } from "@/lib/homeTrip";
+
+const NOW = new Date(2026, 11, 18, 21, 0); // 18 Dec 2026, evening
+
+describe("tripEyebrow", () => {
+  it("counts the days to a future start", () => {
+    expect(tripEyebrow({ status: "planning", start_date: "2026-12-31", end_date: null }, NOW)).toBe("Next trip · in 13 days");
+  });
+  it("says tomorrow and today", () => {
+    expect(tripEyebrow({ status: "planning", start_date: "2026-12-19", end_date: null }, NOW)).toBe("Next trip · tomorrow");
+    expect(tripEyebrow({ status: "planning", start_date: "2026-12-18", end_date: null }, NOW)).toBe("Next trip · today");
+  });
+  it("an active trip is on the road", () => {
+    expect(tripEyebrow({ status: "active", start_date: "2026-12-10", end_date: null }, NOW)).toBe("On the road");
+  });
+  it("no dates, or a start already past", () => {
+    expect(tripEyebrow({ status: "planning", start_date: null, end_date: null }, NOW)).toBe("Your next trip");
+    expect(tripEyebrow({ status: "planning", start_date: "2026-12-01", end_date: null }, NOW)).toBe("Your trip");
+  });
+});
+
+describe("tripTitle and tripFacts", () => {
+  const trip = {
+    title: "Over Sela Pass to Tawang",
+    start_location: "Guwahati, Assam",
+    end_location: "Tawang, Arunachal Pradesh",
+    start_date: "2026-12-20",
+    end_date: "2026-12-25",
+    total_distance: 1010,
+  };
+  it("uses the rider's title, else start to end", () => {
+    expect(tripTitle(trip)).toBe("Over Sela Pass to Tawang");
+    expect(tripTitle({ ...trip, title: "  " })).toBe("Guwahati, Assam to Tawang, Arunachal Pradesh");
+  });
+  it("lists the short route, dates without the year, and distance", () => {
+    expect(tripFacts(trip)).toEqual(["Guwahati to Tawang", "20–25 Dec", "1,010 km"]);
+  });
+  it("drops the years across New Year too", () => {
+    expect(tripFacts({ ...trip, start_date: "2026-12-31", end_date: "2027-01-05" })[1]).toBe("31 Dec – 5 Jan");
+  });
+  it("skips the route when the title already is the route, and missing facts", () => {
+    expect(tripFacts({ ...trip, title: "", start_date: null, end_date: null, total_distance: null })).toEqual([]);
+  });
+});
+
+describe("placeKeyword", () => {
+  it("takes the first part of a place", () => {
+    expect(placeKeyword("Tawang, Arunachal Pradesh")).toBe("Tawang");
+    expect(placeKeyword("")).toBeNull();
+    expect(placeKeyword(null)).toBeNull();
+  });
+});
