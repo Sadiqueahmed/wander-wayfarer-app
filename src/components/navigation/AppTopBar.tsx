@@ -181,7 +181,7 @@ const AppTopBar = () => {
               <ArrowLeft className="h-5 w-5" aria-hidden="true" />
             </button>
             {/* Over a photo the screen's own big title shows; the bar's title comes in once it's solid. */}
-            <p className={cn("min-w-0 truncate font-display text-lg text-foreground transition-opacity", overPhoto && "opacity-0")} aria-live="polite">
+            <p className={cn("min-w-0 truncate font-display text-lg text-foreground transition-opacity", (overPhoto || (chrome.largeTitle && !scrolled)) && "opacity-0")} aria-live="polite">
               {title}
             </p>
           </>

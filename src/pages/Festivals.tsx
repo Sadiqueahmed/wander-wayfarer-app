@@ -3,7 +3,8 @@
  * northeast_events, grouped by month, filterable by state. Every festival
  * says how sure its dates are and links to "Plan a trip around this".
  */
-import { publicOrigin } from "@/lib/native/platform";
+import { isNative, publicOrigin } from "@/lib/native/platform";
+import AppFestivals from "@/components/app/AppFestivals";
 import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { CalendarCheck, CalendarClock, CalendarDays, CalendarRange, PartyPopper } from "lucide-react";
@@ -49,6 +50,17 @@ const Festivals = () => {
   const live = shown.filter((e) => eventLifecycle(e) === "live_now");
   const months = groupByMonth(shown.filter((e) => eventLifecycle(e) !== "live_now"));
   const stateLabel = NE_STATES.find((s) => s.value === state)?.label;
+
+  // The app's calendar (P11.8 B4c, 09-festivals): month chips, a lead photo card, rows.
+  if (isNative()) {
+    return (
+      <div className="min-h-screen bg-background">
+        <SEO title="Festival calendar — Northeast India" description="Upcoming festivals across the eight Northeast states." canonical={`${publicOrigin()}/festivals`} />
+        <Header />
+        <AppFestivals events={shown} />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
