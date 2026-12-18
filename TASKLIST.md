@@ -1882,6 +1882,12 @@ The website is for planning, discovery, stays and community; the app is the ridi
       - **Interested** / **I'm going** ("You're going" once you are) in a bottom bar instead of the tabs. The ride card, route, from the ride, map, chat card and organiser tools stay below.
       - **Not from the mockup:** the permit row ("Arunachal ILP needed · Get it"); convoys don't carry a permit yet.
       - **Checked:** `e2e/app-convoy.spec.ts` (cover, title, rows, Lead, the bar sends the RSVP, Share on the bar, You're going, no-photo head, website keeps its buttons), unit 1023, e2e 426, lint 0 errors; phone-size screenshot (no live convoys to open on the phone).
+    - [x] **B7 Me (2026-12-18, mockup `18-me`):** `src/components/app/AppMe.tsx`, used by `src/pages/Profile.tsx` only in the app. The website keeps its tabbed /me.
+      - Your cover photo (or the rider photo) under the floating bar with the gear, your face, name, and "town · first club". Three real counts (Trips, Saved, Clubs) that open their screens.
+      - Rows: My trips ("Next: …" from the active trip), Permits & documents ("N to apply" from `permit_status`), Saved, SOS and emergency. Then Garage, Friends, Profile and account.
+      - Each section is its own screen at `/me/<section>` (new route `/me/:tab`) with a back button and its title on the bar; old `/me?tab=` links redirect there. Profile and account keeps the cover and photo editor.
+      - **Not from the mockup:** "Emergency contacts · 2 people get your SOS". Ridgeloom has no emergency contacts (SOS alerts riders near you), so the row says that and opens Ride.
+      - **Checked:** `e2e/app-me.spec.ts` (hub with real counts, a row opens its screen and Back returns, old `?tab=` links, the website keeps its tabs).
 - [ ] **→ M3 Play Store**
 
 ## Android Auto copilot (bikes and cars)

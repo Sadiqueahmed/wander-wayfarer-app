@@ -25,11 +25,13 @@ export interface ListRowProps {
   danger?: boolean;
   /** A count on the right, e.g. unread messages. */
   badge?: number;
+  /** A short amber note on the right instead of the chevron, e.g. "1 to apply". */
+  tag?: string;
   to?: string;
   onClick?: () => void;
 }
 
-export const ListRow = ({ label, hint, icon: Icon, danger, badge, to, onClick }: ListRowProps) => {
+export const ListRow = ({ label, hint, icon: Icon, danger, badge, tag, to, onClick }: ListRowProps) => {
   const body = (
     <>
       {Icon && (
@@ -39,9 +41,11 @@ export const ListRow = ({ label, hint, icon: Icon, danger, badge, to, onClick }:
       )}
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[0.9375rem] font-semibold text-foreground">{label}</span>
-        {hint && <span className="block truncate text-sm text-muted-foreground">{hint}</span>}
+        {hint && <span className="line-clamp-2 text-sm text-muted-foreground">{hint}</span>}
       </span>
-      {badge ? (
+      {tag ? (
+        <span className="shrink-0 rounded-full bg-primary/15 px-2.5 text-xs font-bold leading-6 text-primary">{tag}</span>
+      ) : badge ? (
         <span className="min-w-6 rounded-full bg-primary/15 px-2 text-center text-xs font-bold leading-6 text-primary">
           {badge > 99 ? "99+" : badge}
           <span className="sr-only"> unread</span>

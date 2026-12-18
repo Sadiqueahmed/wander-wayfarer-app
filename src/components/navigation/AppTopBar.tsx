@@ -171,6 +171,8 @@ const AppTopBar = () => {
               className={cn(
                 "origin-left truncate px-2 font-display leading-none tracking-tight text-foreground transition-[font-size] duration-200 ease-out",
                 scrolled ? "text-xl" : "text-[1.75rem]",
+                // Me (18-me) opens on your cover photo: the title comes in once the bar is solid.
+                overPhoto && "opacity-0",
               )}
             >
               {title}
@@ -273,7 +275,7 @@ const AppTopBar = () => {
             {user && (
               <ListGroup title="You" className="mt-5">
                 <ListRow to="/messages" label="Messages" icon={MessageCircle} badge={totalUnread} onClick={close} />
-                <ListRow to="/me?tab=friends" label="Friends" icon={Users} onClick={close} />
+                <ListRow to="/me/friends" label="Friends" icon={Users} onClick={close} />
                 <ListRow to="/host" label="Host dashboard" icon={LayoutDashboard} onClick={close} />
                 {isAdmin && <ListRow to="/admin" label="Review submissions" icon={ShieldCheck} onClick={close} />}
               </ListGroup>
