@@ -11,10 +11,15 @@ export const DARK_MODE_ENABLED = true;
 export const THEME_STORAGE_KEY = 'tw_theme';
 
 /**
- * Nothing chosen yet: the website follows the phone, the app starts dark
- * (P11.8 v2 look). index.html mirrors this before first paint.
+ * Nothing chosen yet: the website follows the phone. The app is always dark
+ * (P11.8 v2 look, A1b), whatever was saved before. index.html mirrors this
+ * before first paint.
  */
 export const defaultPreference = (native: boolean): ThemePreference => (native ? 'dark' : 'system');
+
+/** The app ignores a saved Light or System choice; only the website offers one. */
+export const effectivePreference = (native: boolean, stored: ThemePreference): ThemePreference =>
+  native ? 'dark' : stored;
 
 export function parsePreference(
   value: string | null | undefined,

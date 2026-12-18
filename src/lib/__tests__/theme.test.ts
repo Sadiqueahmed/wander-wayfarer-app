@@ -37,3 +37,13 @@ describe('app default theme (P11.8)', () => {
     expect(parse('light', defaultPreference(true))).toBe('light');
   });
 });
+
+describe('the app is always dark (A1b)', () => {
+  it('ignores a saved Light or System in the app, keeps it on the website', async () => {
+    const { effectivePreference } = await import('../theme');
+    expect(effectivePreference(true, 'light')).toBe('dark');
+    expect(effectivePreference(true, 'system')).toBe('dark');
+    expect(effectivePreference(false, 'light')).toBe('light');
+    expect(effectivePreference(false, 'system')).toBe('system');
+  });
+});

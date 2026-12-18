@@ -46,7 +46,6 @@ import { feedbackHref } from "@/lib/feedback";
 import NotificationsBell from "@/components/navigation/NotificationsBell";
 import SearchDialog from "@/components/navigation/SearchDialog";
 import SosButton from "@/components/road/SosButton";
-import { ThemeSegmented } from "@/components/navigation/ThemeToggle";
 import { toast } from "sonner";
 import BrandMark from "@/components/brand/BrandMark";
 import markCream from "@/assets/brand/mark-cream.svg";
@@ -279,10 +278,6 @@ const AppTopBar = () => {
             )}
           </nav>
 
-          <div className="mt-5">
-            <p className="mb-2 px-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Theme</p>
-            <ThemeSegmented />
-          </div>
 
           <nav className="mt-5" aria-label="About and legal">
             <ListGroup title="About">
