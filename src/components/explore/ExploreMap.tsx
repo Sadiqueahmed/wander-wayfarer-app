@@ -7,6 +7,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
+import { cn } from "@/lib/utils";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import type { FeatureCollection, Point } from "geojson";
@@ -45,9 +46,20 @@ function toGeoJSON(places: ExplorePlace[]): FeatureCollection<Point, PinProps> {
 
 interface Props {
   places: ExplorePlace[];
+  /**
+   * The app's full-screen map (P11.8 B4a): one finger pans the map (no
+   * cooperative gestures), no zoom buttons behind the sheet, and the tapped
+   * place's card sits below the search and chips.
+   */
+  fullScreen?: boolean;
+  /** Slugs of the places inside the map's view, after each move. */
+  onViewChange?: (slugs: Set<string>) => void;
 }
 
-const ExploreMap = ({ places }: Props) => {
+const ExploreMap = ({ places, fullScreen = false, onViewChange }: Props) => {
+  const fullScreenRef = useRef(fullScreen);
+  const onViewChangeRef = useRef(onViewChange);
+  onViewChangeRef.current = onViewChange;
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -73,14 +85,22 @@ const ExploreMap = ({ places }: Props) => {
         center: NORTHEAST_CENTER,
         zoom: 5.2,
         // On phones the map sits in the page flow, so one finger scrolls the page.
-        cooperativeGestures: window.matchMedia("(max-width: 1023px)").matches,
+        cooperativeGestures: !fullScreenRef.current && window.matchMedia("(max-width: 1023px)").matches,
       });
     } catch (err) {
       console.warn("[ExploreMap] Map could not start:", err);
       setFailed(true);
       return;
     }
-    map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "bottom-right");
+    if (!fullScreenRef.current) map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "bottom-right");
+    // The places in view, for the app's "N places in view" sheet.
+    map.on("moveend", () => {
+      const report = onViewChangeRef.current;
+      if (!report) return;
+      const bounds = map.getBounds();
+      if (!bounds) return;
+      report(new Set(placesRef.current.filter((p) => p.lngLat && bounds.contains(p.lngLat)).map((p) => p.slug)));
+    });
 
     map.on("load", () => {
       map.addSource(SOURCE_ID, {
@@ -237,7 +257,7 @@ const ExploreMap = ({ places }: Props) => {
       <div ref={containerRef} className="h-full w-full" role="region" aria-label="Map of places in Northeast India" />
       {popup && createPortal(<PlacePopupCard place={popup.place} />, popup.node)}
       {sheetPlace && !desktop && (
-        <div className="absolute inset-x-2 top-2 z-10">
+        <div className={cn("absolute inset-x-2 z-10", fullScreen ? "top-[8.25rem]" : "top-2")}>
           <PlacePopupCard
             place={sheetPlace}
             onClose={() => setSheetPlace(null)}

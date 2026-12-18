@@ -22,6 +22,8 @@ import { useExplorePlaces, type ExplorePlace } from "@/hooks/useExplorePlaces";
 import { MONTH_NAMES, NE_STATES, PLACE_TYPES, isGoodInMonth, placePath, placeTypeLabel } from "@/lib/places";
 import { planLink } from "@/lib/planner/prefill";
 import { cn } from "@/lib/utils";
+import { isNative } from "@/lib/native/platform";
+import AppExploreMap from "@/components/app/AppExploreMap";
 
 const ExploreMap = lazy(() => import("@/components/explore/ExploreMap"));
 
@@ -43,7 +45,9 @@ const Explore = () => {
   const monthParam = Number(params.get("month"));
   const month = monthParam >= 1 && monthParam <= 12 ? monthParam - 1 : null;
   const rider = params.get("rider") === "1";
-  const view = params.get("view") === "map" ? "map" : "list";
+  // The app opens on the map (P11.8 B4a, 05-explore); the website opens on the list.
+  const app = isNative();
+  const view = app ? (params.get("view") === "list" ? "list" : "map") : params.get("view") === "map" ? "map" : "list";
   const thisMonth = new Date().getMonth();
 
   const setParam = useCallback(
@@ -111,6 +115,48 @@ const Explore = () => {
   const stateCount = new Set(places.map((p) => p.state).filter(Boolean)).size;
   const guide = state === ANY ? undefined : guideForState(state);
 
+  // Search, Filters, the state chips and Cafes: above the list, or over the app's map.
+  const filterBar = (
+    <FilterBar
+      label="Filter by state"
+      options={stateOptions}
+      value={state}
+      onChange={(v) => setParam("state", v)}
+      hideEmpty
+      leading={
+        <button
+          type="button"
+          onClick={() => setFiltersOpen(true)}
+          aria-label={sheetFilters ? `Filters, ${sheetFilters} on` : "Filters"}
+          className={cn(chipClass(sheetFilters > 0), "lg:hidden")}
+        >
+          <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+          Filters
+          {sheetFilters > 0 && (
+            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs font-bold text-primary-foreground">
+              {sheetFilters}
+            </span>
+          )}
+        </button>
+      }
+      trailingBesideSearch
+      trailing={
+        hasCafes ? (
+          <button
+            type="button"
+            aria-pressed={type === "cafe"}
+            onClick={() => setParam("type", type === "cafe" ? ANY : "cafe")}
+            className={chipClass(type === "cafe")}
+          >
+            <Coffee className="h-3.5 w-3.5" aria-hidden="true" />
+            Cafes
+          </button>
+        ) : undefined
+      }
+      search={{ value: q, onChange: (v) => setParam("q", v), placeholder: "Search places" }}
+    />
+  );
+
   const list = isLoading ? (
     <div className="grid gap-4 sm:grid-cols-2">
       {Array.from({ length: 6 }).map((_, i) => (
@@ -171,12 +217,43 @@ const Explore = () => {
     </ul>
   );
 
+  const seo = (
+    <SEO
+      title="Explore Northeast India — valleys, passes, villages and waterfalls"
+      description="Every place on Ridgeloom across Assam, Meghalaya, Arunachal Pradesh, Nagaland, Manipur, Mizoram, Tripura and Sikkim, on one map. Filter by state, type, season and rider-friendly roads."
+    />
+  );
+  const filterSheet = (
+    <ExploreFilterSheet
+      open={filtersOpen}
+      onOpenChange={setFiltersOpen}
+      types={typeOptions}
+      type={type === ANY ? null : type}
+      onType={(t) => setParam("type", t)}
+      month={month}
+      thisMonth={thisMonth}
+      onMonth={(m) => setParam("month", m == null ? null : String(m + 1))}
+      rider={rider}
+      onRider={(on) => setParam("rider", on ? "1" : null)}
+      resultCount={filtered.length}
+      onClear={clearSheet}
+    />
+  );
+
+  if (app && view === "map") {
+    return (
+      <>
+        {seo}
+        <Header />
+        <AppExploreMap places={filtered} isLoading={isLoading} controls={filterBar} onList={() => setParam("view", "list")} />
+        {filterSheet}
+      </>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background">
-      <SEO
-        title="Explore Northeast India — valleys, passes, villages and waterfalls"
-        description="Every place on Ridgeloom across Assam, Meghalaya, Arunachal Pradesh, Nagaland, Manipur, Mizoram, Tripura and Sikkim, on one map. Filter by state, type, season and rider-friendly roads."
-      />
+      {seo}
       <Header />
       <div className="pt-16 lg:pt-[4.5rem]">
         <PageHeader
@@ -212,44 +289,7 @@ const Explore = () => {
           }
         >
           <div className="flex flex-col gap-3">
-            <FilterBar
-              label="Filter by state"
-              options={stateOptions}
-              value={state}
-              onChange={(v) => setParam("state", v)}
-              hideEmpty
-              leading={
-                <button
-                  type="button"
-                  onClick={() => setFiltersOpen(true)}
-                  aria-label={sheetFilters ? `Filters, ${sheetFilters} on` : "Filters"}
-                  className={cn(chipClass(sheetFilters > 0), "lg:hidden")}
-                >
-                  <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-                  Filters
-                  {sheetFilters > 0 && (
-                    <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs font-bold text-primary-foreground">
-                      {sheetFilters}
-                    </span>
-                  )}
-                </button>
-              }
-              trailingBesideSearch
-              trailing={
-                hasCafes ? (
-                  <button
-                    type="button"
-                    aria-pressed={type === "cafe"}
-                    onClick={() => setParam("type", type === "cafe" ? ANY : "cafe")}
-                    className={chipClass(type === "cafe")}
-                  >
-                    <Coffee className="h-3.5 w-3.5" aria-hidden="true" />
-                    Cafes
-                  </button>
-                ) : undefined
-              }
-              search={{ value: q, onChange: (v) => setParam("q", v), placeholder: "Search places" }}
-            />
+            {filterBar}
             {/* Desktop: the selects fit inline. Phones use the Filters sheet. */}
             <div className="hidden flex-wrap items-center gap-2 lg:flex">
               <Select value={type} onValueChange={(v) => setParam("type", v)}>
@@ -375,23 +415,10 @@ const Explore = () => {
           </aside>
         </div>
       </div>
-      {!desktop && places.length > 0 && (
-        <MapListPill view={view} onToggle={() => setParam("view", view === "map" ? null : "map")} />
+      {(!desktop || app) && places.length > 0 && (
+        <MapListPill view={view} onToggle={() => setParam("view", app ? (view === "list" ? null : "list") : view === "map" ? null : "map")} />
       )}
-      <ExploreFilterSheet
-        open={filtersOpen}
-        onOpenChange={setFiltersOpen}
-        types={typeOptions}
-        type={type === ANY ? null : type}
-        onType={(t) => setParam("type", t)}
-        month={month}
-        thisMonth={thisMonth}
-        onMonth={(m) => setParam("month", m == null ? null : String(m + 1))}
-        rider={rider}
-        onRider={(on) => setParam("rider", on ? "1" : null)}
-        resultCount={filtered.length}
-        onClear={clearSheet}
-      />
+      {filterSheet}
       <Footer />
     </div>
   );

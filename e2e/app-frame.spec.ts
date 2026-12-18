@@ -24,7 +24,8 @@ test.describe("App frame", () => {
 
   test("the large title settles into the bar when the screen scrolls", async ({ page }) => {
     await asApp(page);
-    await page.goto("/explore");
+    // Explore's list scrolls; its map screen (P11.8 B4a) doesn't.
+    await page.goto("/explore?view=list");
     const title = page.locator("header").first().getByRole("heading", { level: 1 });
     const size = () => title.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
     await expect.poll(size).toBeGreaterThan(26);
