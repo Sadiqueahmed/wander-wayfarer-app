@@ -164,3 +164,16 @@ export function groupErrorMessage(err: unknown): string {
   if (m.includes("no_members")) return "Pick at least one friend.";
   return "Something went wrong. Please try again.";
 }
+
+/** What a photo sent without a caption says (the server fills it in too, for older app builds). */
+export const PHOTO_TEXT = "📷 Photo";
+
+/** A photo message's caption: nothing when the text is only the placeholder. */
+export const photoCaption = (content: string | null | undefined) => {
+  const text = (content ?? "").trim();
+  return text === PHOTO_TEXT ? "" : text;
+};
+
+/** Where a chat photo is stored: the chat's folder, then the sender's (R3.3). */
+export const chatPhotoPath = (conversationId: string, senderId: string, id: string) =>
+  `${conversationId}/${senderId}/${id}.jpg`;

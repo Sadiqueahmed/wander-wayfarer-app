@@ -8,10 +8,22 @@ import ModerationMenu from "@/components/moderation/ModerationMenu";
 import MessageComposer from "@/components/messages/MessageComposer";
 import GroupAvatar from "@/components/messages/GroupAvatar";
 import GroupInfoSheet from "@/components/messages/GroupInfoSheet";
+import ChatPhoto from "@/components/messages/ChatPhoto";
+import { usePhotosReady } from "@/hooks/useChatPhotos";
 import { useChatMembers, useProfilesById } from "@/hooks/useGroupChats";
 import { useDirectMessages, type Conversation } from "@/hooks/useDirectMessages";
 import { useBlockUser, useIsBlocked } from "@/hooks/useModeration";
-import { clockTime, firstName, isGroupLike, membersLine, receiptFor, ridersGoingLine, threadItems, type Receipt } from "@/lib/messages";
+import {
+  clockTime,
+  firstName,
+  isGroupLike,
+  membersLine,
+  photoCaption,
+  receiptFor,
+  ridersGoingLine,
+  threadItems,
+  type Receipt,
+} from "@/lib/messages";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -43,6 +55,7 @@ const MessageThread = ({ conversationId, conversation, me, onBack }: Props) => {
   const messages = useMemo(() => messagesQuery.data ?? [], [messagesQuery.data]);
   const items = useMemo(() => threadItems(messages, me), [messages, me]);
   const [infoOpen, setInfoOpen] = useState(false);
+  const photosReady = usePhotosReady().data === true;
 
   // Groups: who wrote each message. People who left still get their name.
   const members = useChatMembers(conversationId, group);
@@ -91,9 +104,21 @@ const MessageThread = ({ conversationId, conversation, me, onBack }: Props) => {
     if (first || atBottom || mineLast) el.scrollTop = el.scrollHeight;
   }, [messages, me, atBottom]);
 
+  // Read without waiting for a render: a photo finishing its load needs it.
+  const atBottomRef = useRef(true);
   const onScroll = () => {
     const el = scrollRef.current;
-    if (el) setAtBottom(el.scrollHeight - el.scrollTop - el.clientHeight < NEAR_BOTTOM);
+    if (!el) return;
+    const near = el.scrollHeight - el.scrollTop - el.clientHeight < NEAR_BOTTOM;
+    atBottomRef.current = near;
+    setAtBottom(near);
+  };
+
+  // Photos load after the chat opens at the bottom and push the latest
+  // message out of view; follow them down if you were at the bottom.
+  const onPhotoLoad = () => {
+    const el = scrollRef.current;
+    if (el && atBottomRef.current) el.scrollTop = el.scrollHeight;
   };
 
   const showEarlier = () => {
@@ -104,9 +129,9 @@ const MessageThread = ({ conversationId, conversation, me, onBack }: Props) => {
 
   const toLatest = () => scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
 
-  const send = (text: string) =>
+  const send = (text: string, photo: File | null) =>
     new Promise<boolean>((resolve) => {
-      sendMessage.mutate(text, {
+      sendMessage.mutate({ text, photo }, {
         onSuccess: () => resolve(true),
         onError: (err) => {
           toast.error(
@@ -116,7 +141,9 @@ const MessageThread = ({ conversationId, conversation, me, onBack }: Props) => {
                 : group
                 ? "This message can't be sent. You may no longer be in this group."
                 : "This message can't be sent. You may no longer be able to message each other."
-              : "Couldn't send. Please try again.",
+              : photo
+                ? "Couldn't send the photo. Check your signal and try again."
+                : "Couldn't send. Please try again.",
           );
           resolve(false);
         },
@@ -238,6 +265,8 @@ const MessageThread = ({ conversationId, conversation, me, onBack }: Props) => {
                 const { message: m, mine, first, last } = item;
                 const time = clockTime(new Date(m.created_at));
                 const from = !mine && group ? senderName(m.sender_id) : null;
+                const hasPhoto = !!(m.image_path || m.local_image_url);
+                const caption = hasPhoto ? photoCaption(m.content) : m.content;
                 return (
                   <li
                     key={item.key}
@@ -246,7 +275,8 @@ const MessageThread = ({ conversationId, conversation, me, onBack }: Props) => {
                     <div
                       title={new Date(m.created_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
                       className={cn(
-                        "max-w-[82%] px-3.5 py-2 text-[15px] leading-snug sm:max-w-[68%]",
+                        "max-w-[82%] text-[15px] leading-snug sm:max-w-[68%]",
+                        hasPhoto ? "p-1" : "px-3.5 py-2",
                         "rounded-2xl",
                         // The sender's side gets tighter corners inside a run, like a stack.
                         mine
@@ -255,13 +285,24 @@ const MessageThread = ({ conversationId, conversation, me, onBack }: Props) => {
                       )}
                     >
                       {group && !mine && first && (
-                        <p className="mb-0.5 truncate text-xs font-semibold text-primary">{from || "Former member"}</p>
+                        <p className={cn("mb-0.5 truncate text-xs font-semibold text-primary", hasPhoto && "px-2.5 pt-1")}>
+                          {from || "Former member"}
+                        </p>
                       )}
-                      <p className="whitespace-pre-wrap break-words">{m.content}</p>
+                      {hasPhoto && (
+                        <ChatPhoto
+                          path={m.image_path}
+                          localUrl={m.local_image_url}
+                          onLoad={onPhotoLoad}
+                          from={mine ? "you" : group ? from || "a rider" : name}
+                        />
+                      )}
+                      {caption && <p className={cn("whitespace-pre-wrap break-words", hasPhoto && "px-2.5 pb-0.5 pt-1.5")}>{caption}</p>}
                       {last && (
                         <p
                           className={cn(
                             "mt-1 flex items-center justify-end gap-1 text-xs tabular-nums",
+                            hasPhoto && "px-2.5 pb-1",
                             mine ? "text-primary-foreground/80" : "text-muted-foreground",
                           )}
                         >
@@ -317,7 +358,12 @@ const MessageThread = ({ conversationId, conversation, me, onBack }: Props) => {
             </Button>
           </div>
         ) : (
-          <MessageComposer key={conversationId} onSend={send} placeholder={group ? `Message ${name}` : `Message ${firstName(name)}`} />
+          <MessageComposer
+            key={conversationId}
+            onSend={send}
+            photos={photosReady}
+            placeholder={group ? `Message ${name}` : `Message ${firstName(name)}`}
+          />
         )}
       </div>
       {group && conversation && (

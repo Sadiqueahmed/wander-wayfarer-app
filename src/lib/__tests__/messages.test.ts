@@ -4,7 +4,9 @@ import {
   dayLabel,
   firstName,
   groupErrorMessage,
+  chatPhotoPath,
   isGroupLike,
+  photoCaption,
   ridersGoingLine,
   groupPreviewLine,
   inOpenChat,
@@ -161,6 +163,13 @@ describe("group chats", () => {
     expect(isGroupLike(undefined)).toBe(false);
     expect(ridersGoingLine(1)).toBe("1 rider going");
     expect(ridersGoingLine(7)).toBe("7 riders going");
+  });
+
+  it("handles photo messages", () => {
+    expect(photoCaption("📷 Photo")).toBe("");
+    expect(photoCaption("  Sela top ")).toBe("Sela top");
+    expect(photoCaption(null)).toBe("");
+    expect(chatPhotoPath("c1", "u1", "p1")).toBe("c1/u1/p1.jpg");
   });
 
   it("turns database refusals into plain words", () => {

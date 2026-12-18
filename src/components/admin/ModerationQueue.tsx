@@ -39,6 +39,7 @@ import {
   type SuspendDays,
 } from "@/lib/moderation";
 import { cn } from "@/lib/utils";
+import ChatPhoto from "@/components/messages/ChatPhoto";
 
 type ReportRow = Tables<"content_reports">;
 type View = "open" | "handled";
@@ -255,7 +256,12 @@ function GroupCard({
           Hidden for everyone (except its author) after {AUTO_HIDE_AFTER}+ reports. Remove it, or Dismiss to show it again.
         </p>
       )}
-      {g.media && (
+      {g.media?.startsWith("chat-photos/") ? (
+        // A reported chat photo (private bucket): admins get a signed link once it's reported.
+        <div className="w-fit">
+          <ChatPhoto path={g.media.slice("chat-photos/".length)} from={`the reported ${what}`} />
+        </div>
+      ) : g.media && (
         /\.(mp4|mov|webm)(\?|$)/i.test(g.media) ? (
           <video src={g.media} controls muted playsInline className="max-h-72 rounded-xl bg-black" />
         ) : (
