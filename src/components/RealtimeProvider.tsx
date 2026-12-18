@@ -174,8 +174,9 @@ export default function RealtimeProvider() {
         () => invalidate("clubs", "club", "community-posts"))
       // A new message moves last_message_at (database trigger), so refetch the
       // inbox: the preview line and unread count come from my_conversations().
+      // A group's members_changed_at moves when someone joins or leaves (R3.1).
       .on("postgres_changes", { event: "*", schema: "public", table: "conversations" },
-        () => invalidate("conversations"))
+        () => invalidate("conversations", "chat-members"))
 
       // ── Planning ───────────────────────────────────────────────────────
       .on("postgres_changes", { event: "*", schema: "public", table: "group_trips" },

@@ -38,6 +38,7 @@ export const EXPORT_SOURCES: ExportSource[] = [
   { table: "event_rsvps", columns: ["user_id"], label: "Events you said you'd go to" },
   { table: "conversations", columns: ["participant_1", "participant_2"], label: "Your chats" },
   { table: "direct_messages", columns: ["sender_id"], label: "Messages you sent" },
+  { table: "conversation_members", columns: ["user_id"], label: "Chats and groups you're in" },
   { table: "friend_requests", columns: ["sender_id", "receiver_id"], label: "Friend requests" },
   { table: "user_follows", columns: ["follower_id", "following_id"], label: "Who you follow and who follows you" },
   { table: "user_blocks", columns: ["blocker_id"], label: "People you blocked" },

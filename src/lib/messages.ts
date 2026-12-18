@@ -114,3 +114,47 @@ export const inOpenChat = (pathname: string, search: string) => {
   const q = new URLSearchParams(search);
   return q.has("chat") || q.has("with");
 };
+
+/* ─── Group chats (R3.1) ─── */
+
+/** People in a group, you included (the database checks it too). */
+export const GROUP_MAX_PEOPLE = 50;
+export const GROUP_TITLE_MAX = 60;
+
+/** One line, no doubled spaces. */
+export const cleanGroupTitle = (title: string) => title.replace(/\s+/g, " ").trim();
+
+export const validGroupTitle = (title: string) => {
+  const t = cleanGroupTitle(title);
+  return t.length >= 1 && t.length <= GROUP_TITLE_MAX;
+};
+
+/** "Tenzin" from "Tenzin Dorjee"; someone with no name is "Rider". */
+export const firstName = (name: string | null | undefined) => name?.trim().split(/\s+/)[0] || "Rider";
+
+/** "3 members" */
+export const membersLine = (count: number) => `${count} ${count === 1 ? "member" : "members"}`;
+
+/** A group's inbox line: "You: Ok", "Tenzin: Ok", or a prompt when nobody has written yet. */
+export function groupPreviewLine(
+  last: { content: string | null | undefined; sender_id?: string | null } | null | undefined,
+  me: string | null,
+  senderName: string | null | undefined,
+): string {
+  const text = last?.content?.replace(/\s+/g, " ").trim();
+  if (!text) return "No messages yet";
+  if (last?.sender_id && last.sender_id === me) return `You: ${text}`;
+  return `${firstName(senderName)}: ${text}`;
+}
+
+/** Plain words for the errors create/rename/add/remove can raise. */
+export function groupErrorMessage(err: unknown): string {
+  const m = (err as { message?: string } | null)?.message ?? "";
+  if (m.includes("not_friends")) return "You can only add riders you're friends with.";
+  if (m.includes("too_many_members")) return `A group can have up to ${GROUP_MAX_PEOPLE} people.`;
+  if (m.includes("rate_limited")) return "You've started a lot of groups today. Try again tomorrow.";
+  if (m.includes("bad_title")) return `Give the group a name (up to ${GROUP_TITLE_MAX} characters).`;
+  if (m.includes("not_admin")) return "Only the group's admins can do that.";
+  if (m.includes("no_members")) return "Pick at least one friend.";
+  return "Something went wrong. Please try again.";
+}
