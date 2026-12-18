@@ -89,7 +89,7 @@ test.describe("Cafe rides", () => {
 
     await expect(section(page).getByRole("link", { name: /See all 9 cafes/ }).filter({ visible: true })).toHaveAttribute(
       "href",
-      "/explore?type=cafe",
+      "/cafes",
     );
     await noSideScroll(page);
   });

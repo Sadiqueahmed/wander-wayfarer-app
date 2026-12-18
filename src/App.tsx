@@ -43,6 +43,7 @@ const JoinRide = lazy(() => import("./pages/JoinRide"));
 const WatchRide = lazy(() => import("./pages/WatchRide"));
 const AddHelpPoint = lazy(() => import("./pages/AddHelpPoint"));
 const Stays = lazy(() => import("./pages/Stays"));
+const Cafes = lazy(() => import("./pages/Cafes"));
 const Host = lazy(() => import("./pages/Host"));
 const HostListingEdit = lazy(() => import("./pages/HostListingEdit"));
 const StayListing = lazy(() => import("./pages/StayListing"));
@@ -167,6 +168,7 @@ const App = () => {
               <Route path="/watch/:token" element={<WatchRide />} />
               <Route path="/campendium" element={<Navigate to="/stays" replace />} />
               <Route path="/stays" element={<Stays />} />
+              <Route path="/cafes" element={<Cafes />} />
               <Route path="/stays/:slug" element={<StayListing />} />
               <Route path="/offline" element={<OfflineTrips />} />
               <Route path="/northeast" element={<NortheastRedirect />} />
