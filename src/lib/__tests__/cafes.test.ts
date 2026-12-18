@@ -14,6 +14,7 @@ import {
   cafeRowTitle,
   cafeStatusNote,
   confirmedLine,
+  isTeamChecked,
   formatCafeTime,
   homeCafes,
   isStale,
@@ -81,6 +82,16 @@ describe("confirmedLine", () => {
     expect(confirmedLine(daysAgo(100), NOW)).toBe("Rider confirmed · 3 mo ago");
     expect(confirmedLine(daysAgo(400), NOW)).toBe("Rider confirmed · over a year ago");
   });
+
+  it("names our team when we checked it, by month (IST)", () => {
+    expect(confirmedLine("2026-12-18T06:00:00Z", NOW, "team")).toBe("Checked by Ridgeloom · Dec 2026");
+    expect(confirmedLine("2026-11-30T20:00:00Z", NOW, "team")).toBe("Checked by Ridgeloom · Dec 2026");
+    expect(confirmedLine(daysAgo(5), NOW, "rider")).toBe("Rider confirmed · 5 days ago");
+    expect(confirmedLine(null, NOW, "team")).toBe("Not confirmed by a rider yet");
+    expect(isTeamChecked("team")).toBe(true);
+    expect(isTeamChecked("rider")).toBe(false);
+    expect(isTeamChecked(undefined)).toBe(false);
+  });
 });
 
 describe("isStale", () => {
@@ -107,6 +118,7 @@ const details = (id: string, over: Partial<CafeDetails> = {}): CafeDetails => ({
   bike_parking: "plenty",
   road_note: null,
   status: "open",
+  confirmed_by: "rider",
   last_confirmed_at: daysAgo(10),
   updated_at: daysAgo(10),
   ...over,
@@ -276,6 +288,7 @@ describe("Home pick + tickets labels", () => {
     expect(confirmedShort(daysAgo(5), NOW)).toBe("5 days ago");
     expect(confirmedShort(daysAgo(21), NOW)).toBe("3 wk ago");
     expect(confirmedShort(null, NOW)).toBeNull();
+    expect(confirmedShort("2026-12-18T06:00:00Z", NOW, "team")).toBe("checked Dec 2026");
   });
   it("writes compact ride times", () => {
     expect(rideTimeShort(28)).toBe("30m");

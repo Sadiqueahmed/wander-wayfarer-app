@@ -67,12 +67,12 @@ const TRIP = {
   },
 };
 
-const mockCafe = (api: import("./fixtures").Api) => {
+const mockCafe = (api: import("./fixtures").Api, cafe: typeof CAFE = CAFE, details: typeof DETAILS & { confirmed_by?: string } = DETAILS) => {
   // Rows go in { json } so a row's own "status" isn't read as the HTTP status.
   api.rest("GET", "destinations", ({ url }) => ({
-    json: url.searchParams.get("slug") || url.searchParams.get("id")?.startsWith("eq.") ? CAFE : [CAFE],
+    json: url.searchParams.get("slug") || url.searchParams.get("id")?.startsWith("eq.") ? cafe : [cafe],
   }));
-  api.rest("GET", "cafe_details", ({ url }) => ({ json: url.searchParams.get("status") ? [] : DETAILS }));
+  api.rest("GET", "cafe_details", ({ url }) => ({ json: url.searchParams.get("status") ? [] : details }));
 };
 
 const stopNames = (page: import("@playwright/test").Page) =>
@@ -101,6 +101,24 @@ test.describe("Cafe page", () => {
     await expect(page).toHaveURL(/leave=(tomorrow|sat|sun)/);
     await expect(shown(page.getByText(/^Open on arrival$|^Opens 7 am$|^Closed Tuesdays$/))).toBeVisible();
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  });
+
+  test("a cafe our team checked, shown with an area photo, says so", async ({ page, api }) => {
+    const areaCredit = {
+      author: "Kingshuk Mondal",
+      license: "CC BY 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by/4.0",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:X.jpg",
+      caption: "Zemithang valley",
+    };
+    mockCafe(api, { ...CAFE, image_credits: [areaCredit] as never[] }, { ...DETAILS, confirmed_by: "team", last_confirmed_at: "2026-12-18T06:30:00Z" });
+    await page.goto(`/explore/${CAFE.slug}`);
+    const shown = (l: import("@playwright/test").Locator) => l.filter({ visible: true }).first();
+    await expect(shown(page.getByText("Checked by Ridgeloom", { exact: true }))).toBeVisible();
+    await expect(shown(page.getByText(/^Checked Dec 2026/))).toBeVisible();
+    await expect(shown(page.getByText("Area photo", { exact: true }))).toBeVisible();
+    await expect(shown(page.getByText(/Zemithang valley · Photo:/))).toBeVisible();
+    await expect(page.getByText("Confirmed open by riders")).toHaveCount(0);
   });
 
   test("Add as stop puts the cafe into a saved trip, in route order", async ({ page, context, api }) => {

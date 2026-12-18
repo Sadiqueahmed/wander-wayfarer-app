@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import { AlertTriangle, ArrowLeft, Check, Clock, Navigation, Share2, ShieldCheck, TriangleAlert, X } from "lucide-react";
 import SEO from "@/components/SEO";
 import PhotoCredit from "@/components/PhotoCredit";
+import AreaPhotoChip from "@/components/cafes/AreaPhotoChip";
 import SaveButton from "@/components/design/SaveButton";
 import ModerationMenu from "@/components/moderation/ModerationMenu";
 import AddCafeStop, { actionTileClass } from "@/components/place/AddCafeStop";
@@ -26,7 +27,7 @@ import { eventDraftToRow, type EventDraft } from "@/lib/community/clubs";
 import { ArrivalChip } from "@/components/cafes/RideStrip";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { PhotoCreditInfo } from "@/data/placePhotos";
-import { realImages } from "@/data/placePhotos";
+import { isAreaPhoto, realImages } from "@/data/placePhotos";
 import { useAuth } from "@/hooks/useAuth";
 import { useCafeDetails } from "@/hooks/useCafe";
 import { useCafeList } from "@/hooks/useHomeCafes";
@@ -36,6 +37,8 @@ import {
   cafeStatusNote,
   closedDayPlural,
   confirmedShort,
+  checkedMonth,
+  isTeamChecked,
   formatCafeTime,
   hubBySlug,
   isLeaveChoice,
@@ -166,7 +169,8 @@ const CafeView = ({ place, photos, onOpenPhoto, onShare }: Props) => {
         onError: (e: Error) => toast.error(e.message),
       },
     );
-  const confirmed = confirmedShort(details?.last_confirmed_at);
+  const confirmed = confirmedShort(details?.last_confirmed_at, undefined, details?.confirmed_by);
+  const team = isTeamChecked(details?.confirmed_by);
   const hours = details?.opens_at && details?.closes_at ? `${formatCafeTime(details.opens_at)} – ${formatCafeTime(details.closes_at)}` : cafeHoursLine(details);
   const nearby = useMemo(() => nearbyCafes(place, cafes), [place, cafes]);
   const directions = place.lngLat ? googleMapsLink(place.lngLat[1], place.lngLat[0]) : null;
@@ -279,9 +283,11 @@ const CafeView = ({ place, photos, onOpenPhoto, onShare }: Props) => {
         <ShieldCheck className="h-5 w-5" aria-hidden="true" />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-bold text-foreground">{confirmed ? "Confirmed open by riders" : "Not confirmed by a rider yet"}</p>
+        <p className="text-sm font-bold text-foreground">
+          {confirmed ? (team ? "Checked by Ridgeloom" : "Confirmed open by riders") : "Not confirmed by a rider yet"}
+        </p>
         <p className="text-xs text-muted-foreground">
-          {confirmed && <>Last checked {confirmed} · </>}
+          {confirmed && (team ? <>Checked {checkedMonth(details!.last_confirmed_at!)} · </> : <>Last checked {confirmed} · </>)}
           {user ? (
             <button type="button" onClick={() => setAsking(true)} className="min-h-6 font-semibold text-foreground underline underline-offset-[3px]">
               Still open?
@@ -303,7 +309,9 @@ const CafeView = ({ place, photos, onOpenPhoto, onShare }: Props) => {
           ["Hours", hours ?? "Not known"],
           ["Closed", closedDayPlural(details.closed_day) ?? "Open all week"],
           ["Bike parking", PARKING_SHORT[details.bike_parking ?? ""] ?? "Not known"],
-          ["Last confirmed", confirmed ?? "Not yet"],
+          team && details.last_confirmed_at
+            ? ["Checked by Ridgeloom", checkedMonth(details.last_confirmed_at)]
+            : ["Last confirmed", confirmed ?? "Not yet"],
         ] as const
       ).map(([k, v], i) => (
         <div key={k} className={cn("min-w-0 px-4 py-3", i >= 2 && "border-t border-border", i % 2 === 0 && "border-r border-border")}>
@@ -418,6 +426,7 @@ const CafeView = ({ place, photos, onOpenPhoto, onShare }: Props) => {
             className={cn("relative h-full w-full overflow-hidden bg-espresso focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring", i === 0 && shown.length > 1 && "row-span-2", shown.length === 2 && i === 1 && "row-span-2")}
           >
             <img src={p.src} alt={i === 0 ? place.name : ""} decoding="async" loading={i === 0 ? "eager" : "lazy"} className="h-full w-full object-cover transition-transform duration-500 hover:scale-[1.02]" />
+            {i === 0 && isAreaPhoto(p.credit) && <AreaPhotoChip className={cn("absolute left-3", desktop ? "bottom-3" : "bottom-8")} />}
           </button>
         ))}
       </div>

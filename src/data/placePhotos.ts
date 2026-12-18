@@ -14,6 +14,13 @@ export interface PhotoCreditInfo {
   licenseUrl: string;
   /** Commons file page — the canonical attribution link. */
   sourceUrl: string;
+  /**
+   * Set when the photo shows the area, not the place itself (a cafe with no
+   * photo of its own yet gets the road or valley it sits on), e.g.
+   * "Zemithang valley". Shown before the credit and as an "Area photo" chip,
+   * so riders never take it for the cafe.
+   */
+  caption?: string;
 }
 
 export interface PlacePhoto extends PhotoCreditInfo {
@@ -33,9 +40,14 @@ export const AI_ILLUSTRATION = "AI illustration";
 
 export const isIllustration = (credit: Pick<PhotoCreditInfo, "license"> | null | undefined): boolean => credit?.license === AI_ILLUSTRATION;
 
+/** A photo of the area around a place, not of the place itself (see `caption`). */
+export const isAreaPhoto = (credit: PhotoCreditInfo | null | undefined): boolean => !!credit?.caption?.trim();
+
 /** The credit as plain text, e.g. for the full-screen viewer's caption. */
 export const creditText = (photo: PhotoCreditInfo) =>
-  isIllustration(photo) ? "AI illustration, not a real photo" : `Photo: ${photo.author} · ${photo.license}`;
+  isIllustration(photo)
+    ? "AI illustration, not a real photo"
+    : `${isAreaPhoto(photo) ? `${photo.caption!.trim()} · ` : ""}Photo: ${photo.author} · ${photo.license}`;
 
 /** Reads the credit for images[index] from a destinations.image_credits value (untyped jsonb). */
 export const creditAt = (credits: unknown, index: number): PhotoCreditInfo | undefined => {

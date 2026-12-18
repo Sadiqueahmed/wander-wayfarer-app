@@ -160,6 +160,7 @@ export type Database = {
           bike_parking: string | null
           closed_day: string | null
           closes_at: string | null
+          confirmed_by: string
           destination_id: string
           last_confirmed_at: string | null
           opens_at: string | null
@@ -171,6 +172,7 @@ export type Database = {
           bike_parking?: string | null
           closed_day?: string | null
           closes_at?: string | null
+          confirmed_by?: string
           destination_id: string
           last_confirmed_at?: string | null
           opens_at?: string | null
@@ -182,6 +184,7 @@ export type Database = {
           bike_parking?: string | null
           closed_day?: string | null
           closes_at?: string | null
+          confirmed_by?: string
           destination_id?: string
           last_confirmed_at?: string | null
           opens_at?: string | null

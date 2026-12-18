@@ -83,6 +83,7 @@ export function sampleDetails(now = Date.now()) {
     bike_parking: s.parking,
     road_note: s.roadNote,
     status: "open",
+    confirmed_by: "rider",
     last_confirmed_at: new Date(now - s.daysAgo * DAY_MS).toISOString(),
     updated_at: new Date(now - s.daysAgo * DAY_MS).toISOString(),
   }));

@@ -73,9 +73,27 @@ export function bikeParkingLabel(value: string | null | undefined): string | nul
 
 const DAY_MS = 86_400_000;
 
-/** "Rider confirmed · 3 wk ago", or "Not confirmed by a rider yet". */
-export function confirmedLine(lastConfirmedAt: string | null | undefined, now: Date = new Date()): string {
+/** Who last said a cafe is open: a rider ("Still open?") or our team (calls, recent posts). */
+export type ConfirmedBy = "rider" | "team";
+
+/** True when the last "open" came from our team, not a rider. A rider's answer takes over. */
+export const isTeamChecked = (confirmedBy: string | null | undefined): boolean => confirmedBy === "team";
+
+/** "Dec 2026" in IST: the month our team checked a cafe. */
+export const checkedMonth = (iso: string): string =>
+  new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric", timeZone: "Asia/Kolkata" }).format(new Date(iso));
+
+/**
+ * "Rider confirmed · 3 wk ago", "Checked by Ridgeloom · Dec 2026" when our
+ * team checked it, or "Not confirmed by a rider yet".
+ */
+export function confirmedLine(
+  lastConfirmedAt: string | null | undefined,
+  now: Date = new Date(),
+  confirmedBy?: string | null,
+): string {
   if (!lastConfirmedAt) return "Not confirmed by a rider yet";
+  if (isTeamChecked(confirmedBy)) return `Checked by Ridgeloom · ${checkedMonth(lastConfirmedAt)}`;
   const days = Math.floor((now.getTime() - new Date(lastConfirmedAt).getTime()) / DAY_MS);
   let when: string;
   if (days <= 0) when = "today";
@@ -213,9 +231,14 @@ export function cafePickLabel(now: Date = new Date()): string {
   return cafeRowTitle(now) === "Cafe rides this weekend" ? "This weekend's pick" : "Worth the ride";
 }
 
-/** "today", "5 days ago", "3 wk ago": the short form for ticket rows. */
-export function confirmedShort(lastConfirmedAt: string | null | undefined, now: Date = new Date()): string | null {
+/** "today", "5 days ago", "3 wk ago" (or "checked Dec 2026" for our team): the short form for ticket rows. */
+export function confirmedShort(
+  lastConfirmedAt: string | null | undefined,
+  now: Date = new Date(),
+  confirmedBy?: string | null,
+): string | null {
   if (!lastConfirmedAt) return null;
+  if (isTeamChecked(confirmedBy)) return `checked ${checkedMonth(lastConfirmedAt)}`;
   return confirmedLine(lastConfirmedAt, now).replace(/^Rider confirmed · /, "");
 }
 

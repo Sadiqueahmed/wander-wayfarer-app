@@ -9,8 +9,9 @@ import { ArrowRight, BadgeCheck, Clock } from "lucide-react";
 import { Section } from "@/components/design";
 import SaveButton from "@/components/design/SaveButton";
 import PhotoCredit from "@/components/PhotoCredit";
+import AreaPhotoChip from "@/components/cafes/AreaPhotoChip";
 import RideLine from "@/components/home/RideLine";
-import { placeImage } from "@/data/placePhotos";
+import { isAreaPhoto, placeImage } from "@/data/placePhotos";
 import type { ExplorePlace } from "@/hooks/useExplorePlaces";
 import { useHomeCafes } from "@/hooks/useHomeCafes";
 import {
@@ -19,6 +20,7 @@ import {
   cafeRowTitle,
   confirmedLine,
   confirmedShort,
+  isTeamChecked,
   formatCafeTime,
   rideTimeLabel,
   rideTimeShort,
@@ -109,6 +111,7 @@ const CafePick = ({ cafe }: { cafe: Cafe }) => {
       <div className="absolute inset-x-0 top-0 z-[2] flex items-start justify-between gap-2 p-3">
         <div className="flex min-w-0 flex-col items-start gap-1.5">
           <span className="rounded-full bg-amber-300 px-2.5 py-1 text-xs font-semibold text-espresso">{cafePickLabel()}</span>
+          {isAreaPhoto(image?.credit) && <AreaPhotoChip />}
           {image?.credit && <PhotoCredit photo={image.credit} light className="max-w-[10rem] drop-shadow" />}
         </div>
         <SaveButton kind="place" id={p.id} name={p.name} className={glassBtn} />
@@ -127,7 +130,7 @@ const CafePick = ({ cafe }: { cafe: Cafe }) => {
         </p>
         <p className="flex items-center gap-1.5 text-xs text-white/70">
           <BadgeCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          {confirmedLine(details.last_confirmed_at)}
+          {confirmedLine(details.last_confirmed_at, undefined, details.confirmed_by)}
         </p>
       </div>
     </article>
@@ -138,7 +141,7 @@ const CafeTicket = ({ cafe }: { cafe: Cafe }) => {
   const { place: p, details, ride } = cafe;
   const image = placeImage(p);
   const opens = formatCafeTime(details.opens_at);
-  const confirmed = confirmedShort(details.last_confirmed_at);
+  const confirmed = confirmedShort(details.last_confirmed_at, undefined, details.confirmed_by);
 
   return (
     <Link
@@ -155,7 +158,7 @@ const CafeTicket = ({ cafe }: { cafe: Cafe }) => {
         <span className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
           {confirmed && <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-forest" aria-hidden="true" />}
           <span className="min-w-0 truncate">
-            {confirmed && <span className="sr-only">Rider confirmed </span>}
+            {confirmed && !isTeamChecked(details.confirmed_by) && <span className="sr-only">Rider confirmed </span>}
             {[confirmed, opens && `opens ${opens}`].filter(Boolean).join(" · ")}
           </span>
         </span>

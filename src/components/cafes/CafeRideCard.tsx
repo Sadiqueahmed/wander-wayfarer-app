@@ -8,9 +8,10 @@ import { Link } from "react-router-dom";
 import { Bike, ShieldCheck } from "lucide-react";
 import PhotoCredit from "@/components/PhotoCredit";
 import RideStrip from "@/components/cafes/RideStrip";
-import { creditAt, realImages } from "@/data/placePhotos";
+import AreaPhotoChip from "@/components/cafes/AreaPhotoChip";
+import { creditAt, isAreaPhoto, realImages } from "@/data/placePhotos";
 import type { ExplorePlace } from "@/hooks/useExplorePlaces";
-import { bikeParkingLabel, confirmedShort, rideTimeShort, type Arrival, type HomeCafe } from "@/lib/cafes";
+import { bikeParkingLabel, confirmedLine, confirmedShort, isTeamChecked, rideTimeShort, type Arrival, type HomeCafe } from "@/lib/cafes";
 import { placePath } from "@/lib/places";
 import { cn } from "@/lib/utils";
 
@@ -33,7 +34,8 @@ const CafeRideCard = ({ cafe, arrival, index, active = false, onHover, search = 
   const [shown, setShown] = useState(0);
   const scroller = useRef<HTMLDivElement>(null);
   const credit = creditAt(p.image_credits, p.images?.indexOf(images[shown]) ?? shown);
-  const confirmed = confirmedShort(details.last_confirmed_at);
+  const confirmed = confirmedShort(details.last_confirmed_at, undefined, details.confirmed_by);
+  const team = isTeamChecked(details.confirmed_by);
   const parking = bikeParkingLabel(details.bike_parking);
   const sub = [p.description?.split(/[.(]/)[0]?.trim(), parking].filter(Boolean).join(" · ");
   const to = placePath(p) + search;
@@ -80,7 +82,7 @@ const CafeRideCard = ({ cafe, arrival, index, active = false, onHover, search = 
           {confirmed ? (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1.5 text-xs font-bold text-espresso shadow-sm">
               <ShieldCheck className="h-3.5 w-3.5 text-forest" strokeWidth={2.4} aria-hidden="true" />
-              Riders confirmed · {confirmed}
+              {team ? confirmedLine(details.last_confirmed_at, undefined, details.confirmed_by) : `Riders confirmed · ${confirmed}`}
             </span>
           ) : (
             <span />
@@ -98,6 +100,7 @@ const CafeRideCard = ({ cafe, arrival, index, active = false, onHover, search = 
             ))}
           </div>
         )}
+        {isAreaPhoto(credit) && <AreaPhotoChip className="absolute bottom-7 left-3" />}
         {credit && <PhotoCredit photo={credit} light className="absolute bottom-2 left-3 max-w-[60%] drop-shadow" />}
       </div>
 
