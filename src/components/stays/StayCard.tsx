@@ -11,8 +11,13 @@ import { contactClass, stayFeatures, stayIcon } from "./stayDisplay";
 import { listingPath, placeLine, trustOf } from "@/lib/listings/stays";
 import { cardDescription } from "@/lib/listings/stayRows";
 import { useContactHost } from "@/hooks/useEnquiries";
+import { isNative } from "@/lib/native/platform";
+import AppStayCard from "@/components/app/AppStayCard";
 
-const StayCard = ({ stay }: { stay: Stay }) => {
+/** In the app, the 07-stays card (P11.8 B4b); the website keeps the ListingCard below. */
+const StayCard = ({ stay }: { stay: Stay }) => (isNative() ? <AppStayCard stay={stay} /> : <WebStayCard stay={stay} />);
+
+const WebStayCard = ({ stay }: { stay: Stay }) => {
   const { phone, whatsapp, openWhatsApp, onCall } = useContactHost(stay);
   return (
     <ListingCard
