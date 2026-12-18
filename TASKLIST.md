@@ -1853,6 +1853,9 @@ The website is for planning, discovery, stays and community; the app is the ridi
       - The month's first festival is a 260 px photo card with its date pill ("On now · till 23 Dec", the dates, or "· usual dates" in amber when they aren't confirmed), the venue with the state's ILP, the convoy count only when there are convoys, and the photo credit. The rest are rows under "Later this month".
       - The state filter (`?state=`) still applies when a link carries it. The website's date key is now one line under the list.
       - **Checked:** `e2e/app-festivals.spec.ts` (On now first with the live festival, a month chip's lead and rows with "usual dates", the website unchanged), full unit suite, full e2e (398), typecheck, lint, build. Screenshots `~/Desktop/ridgeloom-app-b4c/` (from the bundled seed) next to `09-festivals.png`.
+    - [x] **B7a Notifications (2026-12-18, mockup `04-notifications`, pulled ahead of B5 while the phone was away):** in the app, `src/pages/Notifications.tsx` shows a large title (the bar's title comes in on scroll), **Mark all read** on the bar when something is unread, All / Unread, and the day groups as open full-width rows (44 px delete buttons) instead of a boxed card. The website is unchanged.
+      - **Not from the mockup:** its Rides / Permits / Clubs chips; notification types don't split cleanly into those yet. Accept / Decline inline on convoy requests stays on the convoy page.
+      - **Checked:** `e2e/app-notifications.spec.ts` (large title, rows, Mark all read on the bar sends the update, the website unchanged), full unit suite, full e2e (402), typecheck, lint, build. Screenshots `~/Desktop/ridgeloom-app-b7a/`.
 - [ ] **→ M3 Play Store**
 
 ## Android Auto copilot (bikes and cars)
