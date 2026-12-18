@@ -97,6 +97,16 @@ test.describe("App Trip", () => {
     await expect.poll(() => tracked).toMatchObject({ state: "Arunachal Pradesh", trip_date: "2026-12-20" });
   });
 
+  test("Checklist's permit link opens /permits fitted to this trip: start, days and riders", async ({ page, api }) => {
+    api.rest("GET", "permit_status", () => []);
+    await page.goto(`/trips/${TRIP_ID}`);
+    await page.getByRole("tab", { name: "Checklist" }).click();
+    await page.getByRole("link", { name: "How to apply, fees and gates" }).click();
+    await expect(page).toHaveURL(/\/permits\?states=arunachal-pradesh&from=2026-12-20&days=6&riders=2#check$/);
+    // Arunachal's eILP for a 6-day trip is ₹500 each, so ₹1,000 for two riders.
+    await expect(page.locator("#permit-arunachal-pradesh")).toContainText("₹1,000");
+  });
+
   test("Riders: you lead, riders who asked to join through your invite", async ({ page, api }) => {
     api.rest("GET", "trip_invites", () => [{ id: "inv1" }]);
     api.rest("GET", "trip_join_requests", () => [{ requester_id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" }]);

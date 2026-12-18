@@ -5,12 +5,15 @@
 import { Link } from "react-router-dom";
 import { ArrowRight, ShieldAlert } from "lucide-react";
 import { PERMIT_DATA, permitsLink } from "@/data/permits";
+import type { TripDetails } from "@/lib/permitFit";
 
 interface PermitGateProps {
   detectedStates: string[];
+  /** The trip's start, days and riders, so /permits shows this trip's fees and cover (P11.8 B5d). */
+  trip?: TripDetails;
 }
 
-const PermitGate = ({ detectedStates }: PermitGateProps) => {
+const PermitGate = ({ detectedStates, trip }: PermitGateProps) => {
   if (detectedStates.length === 0) return null;
   const names = detectedStates.map((s) => `${s} (${PERMIT_DATA[s]?.permitType.split(" (")[0] ?? "permit"})`);
 
@@ -22,7 +25,7 @@ const PermitGate = ({ detectedStates }: PermitGateProps) => {
           <p className="text-sm font-semibold text-foreground">Permits needed on this route</p>
           <p className="mt-1 text-xs text-muted-foreground">{names.join(" · ")}. Sort them out before you set off.</p>
           <Link
-            to={permitsLink(detectedStates)}
+            to={permitsLink(detectedStates, undefined, "check", trip)}
             className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-permit-alert px-3 py-1.5 text-xs font-semibold text-permit-foreground hover:opacity-90"
           >
             What to apply for and how

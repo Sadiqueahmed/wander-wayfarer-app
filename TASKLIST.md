@@ -1908,6 +1908,11 @@ The website is for planning, discovery, stays and community; the app is the ridi
       - **Ride Mode on a phone:** SOS and Call 112 are pinned to the bottom (thumb reach, never scrolled away). Wider screens keep them at the top. Website and app alike.
       - **Not built:** the map-first layout, a 3-second hold to send (slower in a crisis; it's two taps today), "Near Sela Pass" place names (the bundled gazetteer has 33 places, too few), and Open in Maps on the bar.
       - **Checked:** `e2e/sos.spec.ts` (coordinates and Copy, /road waits for a tap, Ride Mode's pinned bar, SOS from Ride Mode shows the fix, the existing send tests), unit 1036, e2e 449 + new, lint 0 errors. Screenshots `~/Desktop/ridgeloom-app-b5c/`.
+    - [x] **B5d Permits, useful first (2026-12-19, mockup `12-permits`):** /permits already did what the mockup shows since R1.36–R1.41 ("N of M sorted", the next step, fee × riders, cover vs trip days, pass cards with steps, tracking), so it wasn't rebuilt. The gap was that it didn't know your trip. Now opening it from a trip carries the trip's start date, days and riders, so fees, cover and the week-before nudge fit that trip without typing them in again.
+      - `tripDetailsFor` (`src/lib/permitFit.ts`, unit-tested): start date; days = end − start + 1, else the planned riding days; riders. Only what's set. `permitsLink` takes the details.
+      - From the Trip screen's Checklist (`AppTrip`) and the planner's "Permits needed on this route" box (`PermitGate` in Trip tools).
+      - **Not built:** the mockup's own layout (the page has it in substance), the gate name on the steps ("Checked at the Bhalukpong gate"; the gate map shows it), and Permits C (permit ↔ documents vault, offline), still after beta week 1.
+      - **Checked:** `src/lib/__tests__/permitTripDetails.test.ts`; `e2e/app-trip.spec.ts` (the Checklist link opens /permits with start, days and riders, and the card shows ₹1,000 for two riders); unit 1042, full e2e (plan-save desktop flaked once, then passed 16 of 16), lint 0 errors.
 - [ ] **→ M3 Play Store**
 
 ## Android Auto copilot (bikes and cars)

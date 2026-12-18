@@ -29,6 +29,34 @@ export interface PermitFit {
 export const MAX_TRIP_DAYS = 90;
 export const MAX_RIDERS = 30;
 
+/**
+ * A saved or planned trip's details for /permits (P11.8 B5d): start date,
+ * days (end − start + 1, else the planned riding days) and riders. Only what's
+ * set; an impossible range (end before start) leaves days out.
+ */
+export function tripDetailsFor(trip: {
+  startDate?: string | null;
+  endDate?: string | null;
+  travelers?: number | null;
+  plannedDays?: number;
+}): TripDetails {
+  const ymd = (v?: string | null) => (v && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : undefined);
+  const from = ymd(trip.startDate);
+  const to = ymd(trip.endDate);
+  let days: number | undefined;
+  if (from && to) {
+    const span = Math.round((Date.UTC(+to.slice(0, 4), +to.slice(5, 7) - 1, +to.slice(8, 10)) - Date.UTC(+from.slice(0, 4), +from.slice(5, 7) - 1, +from.slice(8, 10))) / 86_400_000) + 1;
+    if (span >= 1) days = span;
+  }
+  if (days === undefined && trip.plannedDays && trip.plannedDays > 0) days = trip.plannedDays;
+  const out: TripDetails = {};
+  if (from) out.from = from;
+  if (days !== undefined) out.days = Math.min(days, MAX_TRIP_DAYS);
+  if (trip.travelers && trip.travelers > 0) out.riders = Math.min(trip.travelers, MAX_RIDERS);
+  return out;
+}
+
+
 const clampInt = (v: unknown, min: number, max: number): number | undefined => {
   const n = typeof v === "number" ? v : Number.parseInt(String(v ?? ""), 10);
   if (!Number.isFinite(n) || n < min) return undefined;

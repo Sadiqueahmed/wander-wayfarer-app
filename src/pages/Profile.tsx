@@ -162,10 +162,10 @@ const Profile = () => {
           )}
 
           {/* Section switcher: scrolls sideways on phones, five equal columns from sm up.
-              Sticks just under the fixed header (its scrolled height), not behind it. */}
+              Sticks just under the fixed header (64px when scrolled, phones included), not behind it. */}
           {!app && (
           <div
-            className="sticky top-14 lg:top-16 z-20 py-2 -mx-4 px-4 sm:mx-0 sm:px-0 bg-[hsl(var(--background)/0.9)] backdrop-blur-[14px] backdrop-saturate-150"
+            className="sticky top-16 z-20 py-2 -mx-4 px-4 sm:mx-0 sm:px-0 bg-[hsl(var(--background)/0.9)] backdrop-blur-[14px] backdrop-saturate-150"
             data-testid="me-sections"
           >
             <div
