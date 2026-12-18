@@ -191,6 +191,7 @@ const App = () => {
               <Route path="/auth" element={<AuthPage />} />
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/me" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+              <Route path="/me/:tab" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
               <Route path="/profile" element={<Redirect to="/me" />} />
               <Route path="/user/:userId" element={<UserProfile />} />
               <Route path="/messages" element={<ProtectedRoute><Messages /></ProtectedRoute>} />

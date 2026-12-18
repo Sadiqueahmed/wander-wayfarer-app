@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -24,6 +24,9 @@ import InterestTagsEditor from "@/components/profile/InterestTagsEditor";
 import ExplorerPassport from "@/components/profile/ExplorerPassport";
 import ContributorCredit from "@/components/profile/ContributorCredit";
 import SavedHub from "@/components/profile/SavedHub";
+import AppMe from "@/components/app/AppMe";
+import { useAuth } from "@/hooks/useAuth";
+import { isNative } from "@/lib/native/platform";
 import { meTabParam, resolveMeTab, type MeSection, type SettingsPane } from "@/lib/meTabs";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 
@@ -47,7 +50,13 @@ const PANES: { id: SettingsPane; label: string }[] = [
 const Profile = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { section, pane } = resolveMeTab(searchParams.get("tab"));
+  const { tab: pathTab } = useParams();
+  const queryTab = searchParams.get("tab");
+  const { section, pane } = resolveMeTab(queryTab ?? pathTab);
+  // The app (P11.8 B7, 18-me): /me is a hub of rows, and each section is its own
+  // screen at /me/<section> with a back button. The website keeps its tab strip.
+  const app = isNative();
+  const { user: authUser } = useAuth();
 
   const [user, setUser] = useState<SupabaseUser | null>(null);
   const [profile, setProfile] = useState<any>(null);
@@ -99,7 +108,26 @@ const Profile = () => {
   };
 
   const go = (next: MeSection, nextPane: SettingsPane = "profile") =>
-    setSearchParams({ tab: meTabParam({ section: next, pane: nextPane }) }, { replace: true });
+    app
+      ? navigate(`/me/${meTabParam({ section: next, pane: nextPane })}`, { replace: true })
+      : setSearchParams({ tab: meTabParam({ section: next, pane: nextPane }) }, { replace: true });
+
+  // Old app links (`/me?tab=friends`, from notifications and the settings sheet) open that screen.
+  if (app && queryTab) {
+    const rest = new URLSearchParams(searchParams);
+    rest.delete("tab");
+    const qs = rest.toString();
+    return <Navigate to={`/me/${meTabParam(resolveMeTab(queryTab))}${qs ? `?${qs}` : ""}`} replace />;
+  }
+
+  if (app && !pathTab && authUser) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Header />
+        <AppMe user={authUser} />
+      </div>
+    );
+  }
 
   if (loading) {
     return (
@@ -115,23 +143,27 @@ const Profile = () => {
       <Header />
 
       {/* Clears the fixed header (h-16, lg 4.5rem) with room to breathe. */}
-      <div className="container mx-auto px-4 pt-20 pb-8 sm:pb-12 lg:pt-24">
+      <div className={app ? "px-4 pt-[4.5rem] pb-8" : "container mx-auto px-4 pt-20 pb-8 sm:pb-12 lg:pt-24"}>
         <motion.div
           className="max-w-5xl mx-auto space-y-6"
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45, ease: EASE }}
         >
-          <ProfileHeader
-            user={user!}
-            profile={profile}
-            trips={trips}
-            diaryCount={diaryCount}
-            onProfileUpdate={() => fetchProfile(user!.id)}
-          />
+          {/* In the app the header lives on the hub; Profile and account keeps it, to change your photos. */}
+          {(!app || section === "settings") && (
+            <ProfileHeader
+              user={user!}
+              profile={profile}
+              trips={trips}
+              diaryCount={diaryCount}
+              onProfileUpdate={() => fetchProfile(user!.id)}
+            />
+          )}
 
           {/* Section switcher: scrolls sideways on phones, five equal columns from sm up.
               Sticks just under the fixed header (its scrolled height), not behind it. */}
+          {!app && (
           <div
             className="sticky top-14 lg:top-16 z-20 py-2 -mx-4 px-4 sm:mx-0 sm:px-0 bg-[hsl(var(--background)/0.9)] backdrop-blur-[14px] backdrop-saturate-150"
             data-testid="me-sections"
@@ -161,6 +193,7 @@ const Profile = () => {
               })}
             </div>
           </div>
+          )}
 
           <motion.div
             key={section}
