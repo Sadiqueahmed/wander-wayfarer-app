@@ -3,6 +3,8 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { STAY_LISTING_TYPES, type Stay } from "@/types/stay";
 import { unexpiredFilter } from "@/lib/roadReports";
+import { placeImage } from "@/data/placePhotos";
+import { placeKeyword } from "@/lib/homeTrip";
 
 /**
  * Read-only queries behind the home page (P2.5). Every section shows an honest
@@ -249,6 +251,33 @@ export function useFirstName(userId: string) {
     queryFn: async () => {
       const { data } = await supabase.from("profiles").select("full_name").eq("user_id", userId).maybeSingle();
       return data?.full_name?.trim().split(/\s+/)[0] || null;
+    },
+    staleTime: 30 * 60_000,
+  });
+}
+
+/**
+ * A real photo of where the trip ends, for the app's Home hero (P11.8 B2):
+ * the first destination whose name starts with the end place's first part.
+ * Null when there's no match or no photo; the hero then uses its own.
+ */
+export function useTripPhoto(endLocation: string | null | undefined) {
+  const key = placeKeyword(endLocation);
+  return useQuery({
+    queryKey: ["home", "trip-photo", key],
+    enabled: !!key,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("destinations")
+        .select("name, images, image_credits")
+        .ilike("name", `${key!.replace(/[%_]/g, "")}%`)
+        .limit(5);
+      if (error) throw error;
+      for (const d of data ?? []) {
+        const img = placeImage(d);
+        if (img) return img;
+      }
+      return null;
     },
     staleTime: 30 * 60_000,
   });
