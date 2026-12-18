@@ -25,6 +25,7 @@ import {
   type Receipt,
 } from "@/lib/messages";
 import { cn } from "@/lib/utils";
+import { isNative } from "@/lib/native/platform";
 
 interface Props {
   conversationId: string;
@@ -48,6 +49,9 @@ const ReceiptIcon = ({ receipt }: { receipt: Receipt }) =>
 /** One chat: header, messages grouped by day and sender, and the composer. */
 const MessageThread = ({ conversationId, conversation, me, onBack }: Props) => {
   const navigate = useNavigate();
+  // The app (P11.8 B6b, 17-messages): this header is the screen's top bar, the other
+  // rider's bubbles have no outline, and the time and "Seen" sit under the last bubble.
+  const app = isNative();
   // Convoy chats (R3.2) work like groups; who's in them follows the convoy's RSVPs.
   const group = isGroupLike(conversation?.kind);
   const convoy = conversation?.kind === "convoy";
@@ -153,8 +157,8 @@ const MessageThread = ({ conversationId, conversation, me, onBack }: Props) => {
   return (
     <section aria-label={`Chat with ${name}`} className="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
       {/* Header: one row, never wraps */}
-      <header className="flex min-w-0 items-center gap-1 border-b border-border bg-card px-2 py-2 sm:px-3">
-        <Button variant="ghost" size="icon" className="h-10 w-10 flex-shrink-0 rounded-full md:hidden" aria-label="Back to chats" onClick={onBack}>
+      <header className={cn("flex min-w-0 items-center gap-1 border-b border-border px-2 sm:px-3", app ? "bg-background py-2.5" : "bg-card py-2")}>
+        <Button variant="ghost" size="icon" className={cn("h-10 w-10 flex-shrink-0 rounded-full", !app && "md:hidden")} aria-label="Back to chats" onClick={onBack}>
           <ArrowLeft className="h-5 w-5" />
         </Button>
         {group && conversation ? (
@@ -267,21 +271,19 @@ const MessageThread = ({ conversationId, conversation, me, onBack }: Props) => {
                 const from = !mine && group ? senderName(m.sender_id) : null;
                 const hasPhoto = !!(m.image_path || m.local_image_url);
                 const caption = hasPhoto ? photoCaption(m.content) : m.content;
-                return (
-                  <li
-                    key={item.key}
-                    className={cn("group flex items-end gap-1", mine ? "justify-end" : "justify-start", first ? "mt-2" : "mt-0.5")}
-                  >
+                const receipt = mine ? (group ? (receiptFor(m) === "sending" ? "sending" : null) : receiptFor(m)) : null;
+                const bubble = (
                     <div
                       title={new Date(m.created_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
                       className={cn(
-                        "max-w-[82%] text-[15px] leading-snug sm:max-w-[68%]",
+                        app ? "max-w-full" : "max-w-[82%] sm:max-w-[68%]",
+                        "text-[15px] leading-snug",
                         hasPhoto ? "p-1" : "px-3.5 py-2",
                         "rounded-2xl",
                         // The sender's side gets tighter corners inside a run, like a stack.
                         mine
                           ? cn("rounded-br-md bg-primary text-primary-foreground", !first && "rounded-tr-md")
-                          : cn("rounded-bl-md border border-border bg-card text-foreground", !first && "rounded-tl-md"),
+                          : cn("rounded-bl-md bg-card text-foreground", !app && "border border-border", !first && "rounded-tl-md"),
                       )}
                     >
                       {group && !mine && first && (
@@ -298,7 +300,7 @@ const MessageThread = ({ conversationId, conversation, me, onBack }: Props) => {
                         />
                       )}
                       {caption && <p className={cn("whitespace-pre-wrap break-words", hasPhoto && "px-2.5 pb-0.5 pt-1.5")}>{caption}</p>}
-                      {last && (
+                      {last && !app && (
                         <p
                           className={cn(
                             "mt-1 flex items-center justify-end gap-1 text-xs tabular-nums",
@@ -307,10 +309,29 @@ const MessageThread = ({ conversationId, conversation, me, onBack }: Props) => {
                           )}
                         >
                           <span>{time}</span>
-                          {mine && (group ? receiptFor(m) === "sending" && <ReceiptIcon receipt="sending" /> : <ReceiptIcon receipt={receiptFor(m)} />)}
+                          {receipt && <ReceiptIcon receipt={receipt} />}
                         </p>
                       )}
                     </div>
+                );
+                return (
+                  <li
+                    key={item.key}
+                    className={cn("group flex items-end gap-1", mine ? "justify-end" : "justify-start", first ? "mt-2" : "mt-0.5")}
+                  >
+                    {app ? (
+                      <div className={cn("flex min-w-0 max-w-[82%] flex-col", mine ? "items-end" : "items-start")}>
+                        {bubble}
+                        {last && (
+                          <p className="mt-1 px-1 text-xs tabular-nums text-muted-foreground" data-testid="message-meta">
+                            {time}
+                            {receipt && ` · ${receipt === "seen" ? "Seen" : receipt === "sending" ? "Sending" : "Sent"}`}
+                          </p>
+                        )}
+                      </div>
+                    ) : (
+                      bubble
+                    )}
                     {!mine && !m.id.startsWith("optimistic-") && (
                       <ModerationMenu
                         targetType="message"

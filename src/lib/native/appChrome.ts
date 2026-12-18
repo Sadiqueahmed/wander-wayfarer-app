@@ -24,6 +24,8 @@ export interface AppChrome {
   title?: string;
   /** The bar's search opens this screen's own search (Community: riders and clubs) instead of the app's. */
   onSearch?: () => void;
+  /** The screen brings its own top bar (an open chat, 17-messages): the app's bar steps aside. */
+  hideBar?: boolean;
 }
 
 let current: AppChrome = {};
@@ -51,15 +53,16 @@ export function useAppChrome(chrome: AppChrome | null): void {
   const barAction = chrome?.barAction;
   const largeTitle = chrome?.largeTitle;
   const onSearch = chrome?.onSearch;
+  const hideBar = chrome?.hideBar;
   const on = chrome !== null;
   useEffect(() => {
     if (!on) return;
-    set({ photoHeader: solidAfter !== undefined ? { solidAfter } : undefined, onShare, hideTabs, title, barAction, largeTitle, onSearch });
+    set({ photoHeader: solidAfter !== undefined ? { solidAfter } : undefined, onShare, hideTabs, title, barAction, largeTitle, onSearch, hideBar });
     // The guide button (`.fab-offset`) clears the screen's action bar instead of the tabs (src/index.css).
     if (hideTabs) document.documentElement.dataset.actionBar = "";
     return () => {
       set({});
       delete document.documentElement.dataset.actionBar;
     };
-  }, [on, solidAfter, onShare, hideTabs, title, barAction, largeTitle, onSearch]);
+  }, [on, solidAfter, onShare, hideTabs, title, barAction, largeTitle, onSearch, hideBar]);
 }
