@@ -7,6 +7,9 @@ import { Button } from "@/components/ui/button";
 import ConversationList from "@/components/messages/ConversationList";
 import MessageThread from "@/components/messages/MessageThread";
 import NewMessageDialog from "@/components/messages/NewMessageDialog";
+import PickFriendsSheet from "@/components/messages/PickFriendsSheet";
+import { useCreateGroup } from "@/hooks/useGroupChats";
+import { groupErrorMessage } from "@/lib/messages";
 import { useAuth } from "@/hooks/useAuth";
 import { useConversations, useGetOrCreateConversation } from "@/hooks/useDirectMessages";
 import { isNative } from "@/lib/native/platform";
@@ -29,8 +32,10 @@ const Messages = () => {
   const activeId = params.get("chat");
   const withUser = params.get("with");
   const [picking, setPicking] = useState(false);
+  const [creatingGroup, setCreatingGroup] = useState(false);
 
-  const { conversationsQuery, totalUnread } = useConversations(me);
+  const { conversationsQuery, totalUnread, groupsReady } = useConversations(me);
+  const createGroup = useCreateGroup();
   const getOrCreate = useGetOrCreateConversation(me);
   const conversations = conversationsQuery.data ?? [];
   const active = conversations.find((c) => c.id === activeId);
@@ -55,6 +60,18 @@ const Messages = () => {
     if (withUser && me && !activeId && !getOrCreate.isPending) startWith(withUser, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run once per ?with= target
   }, [withUser, me, activeId]);
+
+  const startGroup = (members: string[], title: string) =>
+    createGroup.mutate(
+      { title, members },
+      {
+        onSuccess: (id) => {
+          setCreatingGroup(false);
+          openChat(id);
+        },
+        onError: (e) => toast.error(groupErrorMessage(e)),
+      },
+    );
 
   const chatOpen = !!activeId || !!withUser;
 
@@ -99,7 +116,32 @@ const Messages = () => {
         </div>
       </main>
 
-      {me && <NewMessageDialog open={picking} onOpenChange={setPicking} me={me} onPick={(id) => startWith(id)} />}
+      {me && (
+        <NewMessageDialog
+          open={picking}
+          onOpenChange={setPicking}
+          me={me}
+          onPick={(id) => startWith(id)}
+          onNewGroup={
+            groupsReady
+              ? () => {
+                  setPicking(false);
+                  setCreatingGroup(true);
+                }
+              : undefined
+          }
+        />
+      )}
+      {me && groupsReady && (
+        <PickFriendsSheet
+          open={creatingGroup}
+          onOpenChange={setCreatingGroup}
+          me={me}
+          mode="create"
+          pending={createGroup.isPending}
+          onConfirm={startGroup}
+        />
+      )}
     </div>
   );
 };

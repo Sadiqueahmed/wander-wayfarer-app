@@ -4,7 +4,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import { inboxTime, previewLine } from "@/lib/messages";
+import GroupAvatar from "@/components/messages/GroupAvatar";
+import { groupPreviewLine, inboxTime, previewLine } from "@/lib/messages";
 import type { Conversation } from "@/hooks/useDirectMessages";
 
 interface Props {
@@ -25,7 +26,8 @@ interface Props {
 const ConversationList = ({ conversations, loading, error = false, onRetry, me, activeId, totalUnread, onOpen, onNew, className }: Props) => {
   const [term, setTerm] = useState("");
   const q = term.trim().toLowerCase();
-  const shown = q ? conversations.filter((c) => c.other_user?.full_name?.toLowerCase().includes(q)) : conversations;
+  const nameOf = (c: Conversation) => (c.kind === "group" ? c.title || "Group" : c.other_user?.full_name || "Traveller");
+  const shown = q ? conversations.filter((c) => nameOf(c).toLowerCase().includes(q)) : conversations;
 
   return (
     <section aria-label="Chats" className={cn("flex min-h-0 flex-col bg-card", className)}>
@@ -95,7 +97,8 @@ const ConversationList = ({ conversations, loading, error = false, onRetry, me, 
         ) : (
           <ul className="px-2 pb-2">
             {shown.map((c) => {
-              const name = c.other_user?.full_name || "Traveller";
+              const group = c.kind === "group";
+              const name = nameOf(c);
               const unread = c.unread_count > 0;
               const active = c.id === activeId;
               return (
@@ -109,15 +112,19 @@ const ConversationList = ({ conversations, loading, error = false, onRetry, me, 
                       active ? "bg-primary/10" : "hover:bg-muted/70",
                     )}
                   >
-                    <Avatar className="h-12 w-12 flex-shrink-0">
-                      <AvatarImage src={c.other_user?.avatar_url || undefined} alt="" />
-                      <AvatarFallback className="bg-muted font-semibold text-foreground">{name[0]?.toUpperCase()}</AvatarFallback>
-                    </Avatar>
+                    {group ? (
+                      <GroupAvatar className="h-12 w-12" />
+                    ) : (
+                      <Avatar className="h-12 w-12 flex-shrink-0">
+                        <AvatarImage src={c.other_user?.avatar_url || undefined} alt="" />
+                        <AvatarFallback className="bg-muted font-semibold text-foreground">{name[0]?.toUpperCase()}</AvatarFallback>
+                      </Avatar>
+                    )}
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline gap-2">
                         <span className={cn("flex min-w-0 items-center gap-1 text-[15px] text-foreground", unread ? "font-semibold" : "font-medium")}>
                           <span className="truncate">{name}</span>
-                          {c.other_user?.is_verified && (
+                          {!group && c.other_user?.is_verified && (
                             <CheckCircle2 className="h-3.5 w-3.5 flex-shrink-0 text-safe" aria-label="Verified" />
                           )}
                         </span>
@@ -127,7 +134,9 @@ const ConversationList = ({ conversations, loading, error = false, onRetry, me, 
                       </span>
                       <span className="mt-0.5 flex items-center gap-2">
                         <span className={cn("min-w-0 flex-1 truncate text-sm", unread ? "font-medium text-foreground" : "text-muted-foreground")}>
-                          {previewLine({ content: c.last_message, sender_id: c.last_sender_id }, me)}
+                          {group
+                            ? groupPreviewLine({ content: c.last_message, sender_id: c.last_sender_id }, me, c.last_sender_name)
+                            : previewLine({ content: c.last_message, sender_id: c.last_sender_id }, me)}
                         </span>
                         {unread && (
                           <span

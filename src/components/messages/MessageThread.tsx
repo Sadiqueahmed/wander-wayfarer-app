@@ -6,9 +6,12 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import ModerationMenu from "@/components/moderation/ModerationMenu";
 import MessageComposer from "@/components/messages/MessageComposer";
+import GroupAvatar from "@/components/messages/GroupAvatar";
+import GroupInfoSheet from "@/components/messages/GroupInfoSheet";
+import { useChatMembers, useProfilesById } from "@/hooks/useGroupChats";
 import { useDirectMessages, type Conversation } from "@/hooks/useDirectMessages";
 import { useBlockUser, useIsBlocked } from "@/hooks/useModeration";
-import { clockTime, receiptFor, threadItems, type Receipt } from "@/lib/messages";
+import { clockTime, firstName, membersLine, receiptFor, threadItems, type Receipt } from "@/lib/messages";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -33,13 +36,32 @@ const ReceiptIcon = ({ receipt }: { receipt: Receipt }) =>
 /** One chat: header, messages grouped by day and sender, and the composer. */
 const MessageThread = ({ conversationId, conversation, me, onBack }: Props) => {
   const navigate = useNavigate();
-  const { messagesQuery, sendMessage, hasEarlier, loadEarlier } = useDirectMessages(conversationId, me);
+  const group = conversation?.kind === "group";
+  const { messagesQuery, sendMessage, hasEarlier, loadEarlier } = useDirectMessages(conversationId, me, conversation?.kind);
   const messages = useMemo(() => messagesQuery.data ?? [], [messagesQuery.data]);
   const items = useMemo(() => threadItems(messages, me), [messages, me]);
+  const [infoOpen, setInfoOpen] = useState(false);
 
-  const other = conversation?.other_user ?? null;
+  // Groups: who wrote each message. People who left still get their name.
+  const members = useChatMembers(conversationId, group);
+  const memberNames = useMemo(
+    () => new Map((members.data ?? []).map((m) => [m.user_id, m.full_name] as const)),
+    [members.data],
+  );
+  const missingSenders = useMemo(
+    () =>
+      group && members.data
+        ? [...new Set(messages.map((m) => m.sender_id))].filter((id) => id !== me && !memberNames.has(id))
+        : [],
+    [group, members.data, messages, me, memberNames],
+  );
+  const formerMembers = useProfilesById(missingSenders);
+  const senderName = (id: string) =>
+    memberNames.get(id) ?? formerMembers.data?.get(id)?.full_name ?? null;
+
+  const other = group ? null : (conversation?.other_user ?? null);
   const otherId = other?.user_id ?? null;
-  const name = other?.full_name || "Traveller";
+  const name = group ? conversation?.title || "Group" : other?.full_name || "Traveller";
   const iBlocked = useIsBlocked(otherId);
   const unblock = useBlockUser();
 
@@ -87,7 +109,9 @@ const MessageThread = ({ conversationId, conversation, me, onBack }: Props) => {
         onError: (err) => {
           toast.error(
             (err as { code?: string })?.code === "42501"
-              ? "This message can't be sent. You may no longer be able to message each other."
+              ? group
+                ? "This message can't be sent. You may no longer be in this group."
+                : "This message can't be sent. You may no longer be able to message each other."
               : "Couldn't send. Please try again.",
           );
           resolve(false);
@@ -102,7 +126,22 @@ const MessageThread = ({ conversationId, conversation, me, onBack }: Props) => {
         <Button variant="ghost" size="icon" className="h-10 w-10 flex-shrink-0 rounded-full md:hidden" aria-label="Back to chats" onClick={onBack}>
           <ArrowLeft className="h-5 w-5" />
         </Button>
-        {otherId ? (
+        {group && conversation ? (
+          <button
+            type="button"
+            className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-1 py-1 text-left transition-colors hover:bg-muted/60"
+            onClick={() => setInfoOpen(true)}
+            aria-label={`${name}, group info`}
+          >
+            <GroupAvatar className="h-10 w-10" />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-semibold leading-tight text-foreground">{name}</span>
+              <span className="block truncate text-xs text-muted-foreground">
+                {membersLine(members.data?.length ?? conversation.member_count)} · Group info
+              </span>
+            </span>
+          </button>
+        ) : otherId ? (
           <button
             type="button"
             className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-1 py-1 text-left transition-colors hover:bg-muted/60"
@@ -148,6 +187,13 @@ const MessageThread = ({ conversationId, conversation, me, onBack }: Props) => {
           {messagesQuery.isLoading ? (
             <p className="py-10 text-center text-sm text-muted-foreground">Loading messages…</p>
           ) : messages.length === 0 ? (
+            group ? (
+              <div className="flex h-full flex-col items-center justify-center px-6 text-center">
+                <GroupAvatar className="h-16 w-16" />
+                <p className="mt-3 font-semibold text-foreground">{name}</p>
+                <p className="mt-1 text-sm text-muted-foreground">Say hello to the group and plan the next ride.</p>
+              </div>
+            ) : (
             <div className="flex h-full flex-col items-center justify-center px-6 text-center">
               <Avatar className="h-16 w-16">
                 <AvatarImage src={other?.avatar_url || undefined} alt="" />
@@ -156,6 +202,7 @@ const MessageThread = ({ conversationId, conversation, me, onBack }: Props) => {
               <p className="mt-3 font-semibold text-foreground">{name}</p>
               <p className="mt-1 text-sm text-muted-foreground">Say hello and plan your next ride together.</p>
             </div>
+            )
           ) : (
             <ol className="mx-auto flex max-w-3xl flex-col">
               {hasEarlier && (
@@ -181,6 +228,7 @@ const MessageThread = ({ conversationId, conversation, me, onBack }: Props) => {
                 }
                 const { message: m, mine, first, last } = item;
                 const time = clockTime(new Date(m.created_at));
+                const from = !mine && group ? senderName(m.sender_id) : null;
                 return (
                   <li
                     key={item.key}
@@ -197,6 +245,9 @@ const MessageThread = ({ conversationId, conversation, me, onBack }: Props) => {
                           : cn("rounded-bl-md border border-border bg-card text-foreground", !first && "rounded-tl-md"),
                       )}
                     >
+                      {group && !mine && first && (
+                        <p className="mb-0.5 truncate text-xs font-semibold text-primary">{from || "Former member"}</p>
+                      )}
                       <p className="whitespace-pre-wrap break-words">{m.content}</p>
                       {last && (
                         <p
@@ -206,7 +257,7 @@ const MessageThread = ({ conversationId, conversation, me, onBack }: Props) => {
                           )}
                         >
                           <span>{time}</span>
-                          {mine && <ReceiptIcon receipt={receiptFor(m)} />}
+                          {mine && (group ? receiptFor(m) === "sending" && <ReceiptIcon receipt="sending" /> : <ReceiptIcon receipt={receiptFor(m)} />)}
                         </p>
                       )}
                     </div>
@@ -215,7 +266,7 @@ const MessageThread = ({ conversationId, conversation, me, onBack }: Props) => {
                         targetType="message"
                         targetId={m.id}
                         ownerId={m.sender_id}
-                        ownerName={name}
+                        ownerName={group ? from || "Rider" : name}
                         allowBlock={false}
                         className="h-11 w-11 desk:h-7 desk:w-7 opacity-60 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100"
                         label="Report this message"
@@ -242,7 +293,7 @@ const MessageThread = ({ conversationId, conversation, me, onBack }: Props) => {
 
       {/* Composer */}
       <div className="border-t border-border bg-card px-3 pt-2 pb-[max(env(safe-area-inset-bottom,0px),0.5rem)] sm:px-4">
-        {iBlocked ? (
+        {!group && iBlocked ? (
           <div className="flex flex-wrap items-center justify-between gap-2 py-1.5 text-sm text-muted-foreground">
             <span>You blocked {name}. Unblock to message again.</span>
             <Button
@@ -257,9 +308,12 @@ const MessageThread = ({ conversationId, conversation, me, onBack }: Props) => {
             </Button>
           </div>
         ) : (
-          <MessageComposer key={conversationId} onSend={send} placeholder={`Message ${name.split(" ")[0]}`} />
+          <MessageComposer key={conversationId} onSend={send} placeholder={group ? `Message ${name}` : `Message ${firstName(name)}`} />
         )}
       </div>
+      {group && conversation && (
+        <GroupInfoSheet open={infoOpen} onOpenChange={setInfoOpen} conversation={conversation} me={me} onLeft={onBack} />
+      )}
     </section>
   );
 };

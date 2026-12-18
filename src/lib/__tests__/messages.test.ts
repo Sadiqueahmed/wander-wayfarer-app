@@ -1,5 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { dayLabel, inOpenChat, inboxTime, previewLine, receiptFor, sendsOnEnter, threadItems, type ChatMessage } from "@/lib/messages";
+import {
+  cleanGroupTitle,
+  dayLabel,
+  firstName,
+  groupErrorMessage,
+  groupPreviewLine,
+  inOpenChat,
+  inboxTime,
+  membersLine,
+  previewLine,
+  receiptFor,
+  sendsOnEnter,
+  threadItems,
+  validGroupTitle,
+  type ChatMessage,
+} from "@/lib/messages";
 
 // Local times, so the tests don't depend on the machine's time zone.
 const NOW = new Date(2026, 10, 23, 21, 0); // Mon 23 Nov 2026, 9 pm
@@ -112,5 +127,36 @@ describe("inOpenChat", () => {
     expect(inOpenChat("/messages", "?with=u1")).toBe(true);
     expect(inOpenChat("/messages", "")).toBe(false);
     expect(inOpenChat("/community", "?chat=abc")).toBe(false);
+  });
+});
+
+describe("group chats", () => {
+  it("cleans and checks group names", () => {
+    expect(cleanGroupTitle("  Sunday   riders ")).toBe("Sunday riders");
+    expect(validGroupTitle("   ")).toBe(false);
+    expect(validGroupTitle("a".repeat(60))).toBe(true);
+    expect(validGroupTitle("a".repeat(61))).toBe(false);
+  });
+
+  it("names the sender in a group's inbox line", () => {
+    expect(groupPreviewLine({ content: "Leaving at 7", sender_id: "t" }, "me", "Tenzin Dorjee")).toBe("Tenzin: Leaving at 7");
+    expect(groupPreviewLine({ content: "Ok", sender_id: "me" }, "me", "Me")).toBe("You: Ok");
+    expect(groupPreviewLine({ content: "Hi", sender_id: "x" }, "me", null)).toBe("Rider: Hi");
+    expect(groupPreviewLine(null, "me", null)).toBe("No messages yet");
+  });
+
+  it("says how many are in a group", () => {
+    expect(membersLine(1)).toBe("1 member");
+    expect(membersLine(12)).toBe("12 members");
+    expect(firstName("  Asha   Rai ")).toBe("Asha");
+    expect(firstName("")).toBe("Rider");
+  });
+
+  it("turns database refusals into plain words", () => {
+    expect(groupErrorMessage({ message: "not_friends" })).toMatch(/friends with/);
+    expect(groupErrorMessage({ message: "too_many_members" })).toMatch(/up to 50/);
+    expect(groupErrorMessage({ message: "rate_limited" })).toMatch(/tomorrow/);
+    expect(groupErrorMessage({ message: "not_admin" })).toMatch(/admins/);
+    expect(groupErrorMessage(new Error("boom"))).toMatch(/try again/);
   });
 });

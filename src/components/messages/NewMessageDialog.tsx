@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { CheckCircle2, Search } from "lucide-react";
+import { CheckCircle2, Search, Users } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -19,10 +19,12 @@ interface Props {
   onOpenChange: (open: boolean) => void;
   me: string;
   onPick: (userId: string) => void;
+  /** Shown once the database has group chats. */
+  onNewGroup?: () => void;
 }
 
 /** Pick a friend to message. Messages are between friends (the database checks it too). */
-const NewMessageDialog = ({ open, onOpenChange, me, onPick }: Props) => {
+const NewMessageDialog = ({ open, onOpenChange, me, onPick, onNewGroup }: Props) => {
   const { friendsQuery } = useFriendRequests(open ? me : null);
   const [term, setTerm] = useState("");
   const friends = ((friendsQuery.data ?? []) as Friend[])
@@ -53,6 +55,21 @@ const NewMessageDialog = ({ open, onOpenChange, me, onPick }: Props) => {
           </label>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
+          {onNewGroup && (
+            <button
+              type="button"
+              onClick={onNewGroup}
+              className="mb-1 flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors hover:bg-muted/70"
+            >
+              <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary" aria-hidden="true">
+                <Users className="h-5 w-5" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-medium text-foreground">New group</span>
+                <span className="block truncate text-xs text-muted-foreground">Chat with up to 49 friends at once</span>
+              </span>
+            </button>
+          )}
           {friendsQuery.isLoading ? (
             <div className="space-y-1 px-3" aria-busy="true">
               {[0, 1].map((i) => (
