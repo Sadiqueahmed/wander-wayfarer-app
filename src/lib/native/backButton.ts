@@ -33,7 +33,8 @@ export function parentOf(pathname: string): string {
 
 export function decideBack(s: BackState): BackAction {
   if (s.overlayOpen) return { type: "close-overlay" };
-  if (s.pathname === "/") {
+  // The launch screen is the app's root while signed out (B1b).
+  if (s.pathname === "/" || s.pathname === "/welcome") {
     return s.lastHomePressAt !== null && s.now - s.lastHomePressAt < EXIT_WINDOW_MS ? { type: "exit" } : { type: "warn-exit" };
   }
   if (isAppTabRoot(s.pathname)) return { type: "navigate", to: "/" };

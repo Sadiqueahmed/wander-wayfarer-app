@@ -1,4 +1,4 @@
-import { test, expect, asApp } from "./fixtures";
+import { test, expect, asApp, signIn } from "./fixtures";
 import type { Page } from "@playwright/test";
 
 /**
@@ -35,8 +35,9 @@ async function drag(page: Page, x: number, y0: number, y1: number) {
 }
 
 test.describe("App building blocks", () => {
-  test("a dialog slides up from the bottom as a full-width sheet", async ({ page }) => {
+  test("a dialog slides up from the bottom as a full-width sheet", async ({ page, context, api }) => {
     await asApp(page);
+    await signIn(context, api);
     const dialog = await openReport(page);
     await expect(dialog).toBeVisible();
     await expect(dialog).toHaveClass(/app-sheet/);
@@ -57,9 +58,10 @@ test.describe("App building blocks", () => {
     expect(b.y + b.height).toBeLessThan(vp.height - 8);
   });
 
-  test("pulling down at the top of a screen loads it again", async ({ page, api }) => {
+  test("pulling down at the top of a screen loads it again", async ({ page, api, context }) => {
     test.skip(test.info().project.name !== "phone", "touch only");
     await asApp(page);
+    await signIn(context, api);
     // Explore's list: the map screen (P11.8 B4a) never pulls to refresh.
     await page.goto("/explore?view=list");
     await expect(page.locator("header").first().getByRole("heading", { level: 1, name: "Explore" })).toBeVisible();
@@ -70,9 +72,10 @@ test.describe("App building blocks", () => {
     await expect.poll(() => api.sent("GET", "").length).toBeGreaterThan(before);
   });
 
-  test("a short pull does nothing", async ({ page, api }) => {
+  test("a short pull does nothing", async ({ page, api, context }) => {
     test.skip(test.info().project.name !== "phone", "touch only");
     await asApp(page);
+    await signIn(context, api);
     // Explore's list: the map screen (P11.8 B4a) never pulls to refresh.
     await page.goto("/explore?view=list");
     await page.waitForLoadState("networkidle");
@@ -82,10 +85,10 @@ test.describe("App building blocks", () => {
     expect(api.sent("GET", "").length).toBe(before);
   });
 
-  test("Settings shows grouped rows", async ({ page }) => {
+  test("Settings shows grouped rows", async ({ page, context, api }) => {
     await asApp(page);
-    await page.addInitScript(() => localStorage.setItem("rl_welcome_seen", "1"));
-    await page.goto("/");
+    await signIn(context, api);
+    await page.goto("/me");
     await page.getByRole("button", { name: "Settings and more" }).click();
     const sheet = page.getByRole("dialog", { name: "Settings and more" });
     await expect(sheet.getByRole("heading", { name: "Ride and plan" })).toBeVisible();
