@@ -3,6 +3,7 @@
  * grouped by day, 20 at a time. Tapping one opens what it's about and marks it
  * read; each can be deleted.
  */
+import { useCallback, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { AlertTriangle, Bell, CheckCheck, X } from "lucide-react";
@@ -21,6 +22,9 @@ import {
   type AppNotification,
 } from "@/hooks/useNotifications";
 import { groupByDay, unreadLabel } from "@/lib/notifications";
+import { isNative } from "@/lib/native/platform";
+import { useAppChrome } from "@/lib/native/appChrome";
+import { cn } from "@/lib/utils";
 
 const Notifications = () => {
   const [params, setParams] = useSearchParams();
@@ -50,38 +54,66 @@ const Notifications = () => {
       onError: () => toast.error("Couldn't mark them read. Try again."),
     });
 
+  // The app (P11.8 B7a, 04-notifications): a large title, "Mark all read" on the bar, open rows.
+  const app = isNative();
+  const markAllBusy = markAllRead.isPending;
+  const barAction = useCallback(
+    () =>
+      unread > 0 ? (
+        <button type="button" onClick={onMarkAll} disabled={markAllBusy} className="h-11 px-3 text-[0.95rem] font-semibold text-foreground disabled:opacity-50">
+          Mark all read
+        </button>
+      ) : null,
+    // onMarkAll only calls the stable mutation.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [unread, markAllBusy],
+  );
+  const chrome = useMemo(() => ({ largeTitle: true, barAction }), [barAction]);
+  useAppChrome(app ? chrome : null);
+
+  const filterBar = (
+    <FilterBar
+      label="Show"
+      options={[
+        { value: "all", label: "All" },
+        { value: "unread", label: "Unread", count: unread },
+      ]}
+      value={unreadOnly ? "unread" : "all"}
+      onChange={setFilter}
+      trailing={app ? undefined : <span className="text-sm text-muted-foreground">{unreadLabel(unread)}</span>}
+    />
+  );
+
   return (
     <div className="min-h-screen bg-background">
       <SEO title="Notifications — Ridgeloom" description="Replies, friend requests, club news and host updates." />
       <Header />
       <div className="pt-16 lg:pt-[4.5rem]">
-        <PageHeader
-          eyebrow="You"
-          title="Notifications"
-          description="Replies, friend requests, club news and updates on your listings."
-          actions={
-            unread > 0 && (
-              <Button variant="outline" size="sm" onClick={onMarkAll} disabled={markAllRead.isPending}>
-                <CheckCheck className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                Mark all read
-              </Button>
-            )
-          }
-          className="max-w-3xl"
-        >
-          <FilterBar
-            label="Show"
-            options={[
-              { value: "all", label: "All" },
-              { value: "unread", label: "Unread", count: unread },
-            ]}
-            value={unreadOnly ? "unread" : "all"}
-            onChange={setFilter}
-            trailing={<span className="text-sm text-muted-foreground">{unreadLabel(unread)}</span>}
-          />
-        </PageHeader>
+        {app ? (
+          <div className="px-5 pb-4" data-testid="app-notifications">
+            <h1 className="font-display text-[2.125rem] leading-tight text-foreground">Notifications</h1>
+            <div className="mt-3">{filterBar}</div>
+          </div>
+        ) : (
+          <PageHeader
+            eyebrow="You"
+            title="Notifications"
+            description="Replies, friend requests, club news and updates on your listings."
+            actions={
+              unread > 0 && (
+                <Button variant="outline" size="sm" onClick={onMarkAll} disabled={markAllRead.isPending}>
+                  <CheckCheck className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                  Mark all read
+                </Button>
+              )
+            }
+            className="max-w-3xl"
+          >
+            {filterBar}
+          </PageHeader>
+        )}
 
-        <div className="mx-auto w-full max-w-3xl px-4 pb-16 sm:px-6">
+        <div className={cn("mx-auto w-full max-w-3xl pb-16", app ? "px-5" : "px-4 sm:px-6")}>
           <PushPromptCard className="mb-6" />
           {feed.isLoading ? (
             <div className="space-y-3" aria-busy="true" aria-label="Loading notifications">
@@ -117,7 +149,7 @@ const Notifications = () => {
                   >
                     {group.label}
                   </h2>
-                  <ul className="divide-y divide-border/60 overflow-hidden rounded-xl border border-border bg-card">
+                  <ul className={cn("divide-y divide-border/60", app ? "-mx-5 border-y border-border/60" : "overflow-hidden rounded-xl border border-border bg-card")}>
                     {group.items.map((n) => (
                       <li key={n.id}>
                         <NotificationItem
@@ -127,7 +159,7 @@ const Notifications = () => {
                             <button
                               type="button"
                               onClick={() => onDelete(n)}
-                              className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                              className={cn("flex items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground", app ? "h-11 w-11" : "h-8 w-8")}
                               aria-label={`Delete notification: ${n.title}`}
                             >
                               <X className="h-4 w-4" aria-hidden="true" />
