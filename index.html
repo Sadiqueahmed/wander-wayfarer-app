@@ -46,12 +46,12 @@
       // Apply the saved theme before first paint (no light flash). Mirrors src/lib/theme.ts.
       (function () {
         try {
-          // Inside the app (Capacitor's bridge is injected before this runs): mark it, and start dark.
+          // Inside the app (Capacitor's bridge is injected before this runs): mark it. The app is always dark (A1b).
           var C = window.Capacitor;
           var native = !!(C && C.isNativePlatform && C.isNativePlatform());
           if (native) document.documentElement.classList.add("native");
           var p = localStorage.getItem("tw_theme");
-          if (p === null && native) p = "dark";
+          if (native) p = "dark";
           var dark = p === "dark" || ((p === null || p === "system") && window.matchMedia("(prefers-color-scheme: dark)").matches);
           if (dark) document.documentElement.classList.add("dark");
           document.documentElement.style.colorScheme = dark ? "dark" : "light";

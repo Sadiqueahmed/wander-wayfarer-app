@@ -21,9 +21,25 @@ test.describe("App look", () => {
     await expect.poll(() => page.evaluate(() => document.fonts.check('800 16px "Manrope Variable"'))).toBe(true);
   });
 
-  test("a rider who chose Light keeps it in the app", async ({ page, context, api }) => {
+  test("the app is always dark, even with Light saved from before, and offers no theme choice", async ({ page, context, api }) => {
     await asApp(page);
     await signIn(context, api);
+    await page.addInitScript(() => localStorage.setItem("tw_theme", "light"));
+    await page.goto("/festivals/dong-sunrise-2026");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    expect(await html(page)).toMatch(/\bdark\b/);
+    expect(await bg(page)).toBe("rgb(14, 13, 12)");
+    // The saved choice is left for the website.
+    expect(await page.evaluate(() => localStorage.getItem("tw_theme"))).toBe("light");
+    await page.goto("/me");
+    await page.getByRole("button", { name: "Settings and more" }).click();
+    const sheet = page.getByRole("dialog", { name: "Settings and more" });
+    await expect(sheet.getByRole("link", { name: "Permits" })).toBeVisible();
+    await expect(sheet.getByText("Theme", { exact: true })).toHaveCount(0);
+  });
+
+  test("the website keeps a saved Light", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
     await page.addInitScript(() => localStorage.setItem("tw_theme", "light"));
     await page.goto("/festivals/dong-sunrise-2026");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

@@ -4,14 +4,16 @@ import { isNative } from '@/lib/native/platform';
 import {
   THEME_STORAGE_KEY,
   defaultPreference,
+  effectivePreference,
   parsePreference,
   resolveTheme,
   type ThemePreference,
 } from '@/lib/theme';
 
+// The stored value is left alone in the app, so the website on the same phone keeps its choice.
 function readStored(): ThemePreference {
   try {
-    return parsePreference(localStorage.getItem(THEME_STORAGE_KEY), defaultPreference(isNative()));
+    return effectivePreference(isNative(), parsePreference(localStorage.getItem(THEME_STORAGE_KEY), defaultPreference(isNative())));
   } catch {
     return defaultPreference(isNative());
   }
@@ -44,6 +46,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [theme]);
 
   const setPreference = useCallback((next: ThemePreference) => {
+    if (isNative()) return; // The app is always dark (A1b).
     setPreferenceState(next);
     try {
       localStorage.setItem(THEME_STORAGE_KEY, next);
