@@ -1865,6 +1865,13 @@ The website is for planning, discovery, stays and community; the app is the ridi
     - [x] **B7a Notifications (2026-12-18, mockup `04-notifications`, pulled ahead of B5 while the phone was away):** in the app, `src/pages/Notifications.tsx` shows a large title (the bar's title comes in on scroll), **Mark all read** on the bar when something is unread, All / Unread, and the day groups as open full-width rows (44 px delete buttons) instead of a boxed card. The website is unchanged.
       - **Not from the mockup:** its Rides / Permits / Clubs chips; notification types don't split cleanly into those yet. Accept / Decline inline on convoy requests stays on the convoy page.
       - **Checked:** `e2e/app-notifications.spec.ts` (large title, rows, Mark all read on the bar sends the update, the website unchanged), full unit suite, full e2e (402), typecheck, lint, build. Screenshots `~/Desktop/ridgeloom-app-b7a/`.
+    - [x] **B6a Community (2026-12-18, mockup `15-community`):** in the app, `/community` has one title (the bar's, with search and messages), the Feed / Rides / Clubs tabs right under it, and no greeting line, inline search box, "Share a tip" pill or composer card.
+      - **Riding soon:** small sideways convoy cards (date chip, name, who's going), only when a convoy is planned (`AppRidingSoon` in `src/components/app/AppCommunity.tsx`).
+      - **Posts:** open and full-width with the photo inset and rounded (`PostCard variant="app"`). Discover / Following are two small chips. The Moments row shows only when someone else has a moment.
+      - **+ Post** opens one sheet: Post, Photo, Road update, Poll, Trip invite, Moment, Share a tip, Start a convoy (`AppPostButton`).
+      - The bar's search opens Find riders (`onSearch` in the chrome store; `FindRidersSheet` from `FindRiders.tsx`).
+      - **Not from the mockup yet:** the unread badge on the messages icon (the only count today reads every message; a light count comes with B6b).
+      - **Checked:** `e2e/app-community.spec.ts` (one title, tabs, Riding soon card and link, open post, Find riders, every Post option, no empty Riding soon, website unchanged), unit 1023, e2e 414, lint 0 errors, phone.
 - [ ] **→ M3 Play Store**
 
 ## Android Auto copilot (bikes and cars)

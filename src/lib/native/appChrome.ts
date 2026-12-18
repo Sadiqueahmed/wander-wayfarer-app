@@ -22,6 +22,8 @@ export interface AppChrome {
   largeTitle?: boolean;
   /** The bar's title once it's solid, when the page title is too long to use (a place's name). */
   title?: string;
+  /** The bar's search opens this screen's own search (Community: riders and clubs) instead of the app's. */
+  onSearch?: () => void;
 }
 
 let current: AppChrome = {};
@@ -48,15 +50,16 @@ export function useAppChrome(chrome: AppChrome | null): void {
   const title = chrome?.title;
   const barAction = chrome?.barAction;
   const largeTitle = chrome?.largeTitle;
+  const onSearch = chrome?.onSearch;
   const on = chrome !== null;
   useEffect(() => {
     if (!on) return;
-    set({ photoHeader: solidAfter !== undefined ? { solidAfter } : undefined, onShare, hideTabs, title, barAction, largeTitle });
+    set({ photoHeader: solidAfter !== undefined ? { solidAfter } : undefined, onShare, hideTabs, title, barAction, largeTitle, onSearch });
     // The guide button (`.fab-offset`) clears the screen's action bar instead of the tabs (src/index.css).
     if (hideTabs) document.documentElement.dataset.actionBar = "";
     return () => {
       set({});
       delete document.documentElement.dataset.actionBar;
     };
-  }, [on, solidAfter, onShare, hideTabs, title, barAction, largeTitle]);
+  }, [on, solidAfter, onShare, hideTabs, title, barAction, largeTitle, onSearch]);
 }

@@ -10,7 +10,7 @@
  * Old links: `?tab=match` opens Rides with that sheet open, `?tab=stories` goes to /stories.
  */
 import { NermSlot } from "@/components/nerm/NermBanner";
-import { useRef, useState, type KeyboardEvent, type MutableRefObject } from "react";
+import { useCallback, useRef, useState, type KeyboardEvent, type MutableRefObject } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Bookmark, BookOpen, Flag, Newspaper, Plus, Users } from "lucide-react";
@@ -39,6 +39,10 @@ import {
   type CommunityTab,
 } from "@/lib/community/tabs";
 import { cn } from "@/lib/utils";
+import { isNative } from "@/lib/native/platform";
+import { useAppChrome } from "@/lib/native/appChrome";
+import { AppPostButton, AppRidingSoon } from "@/components/app/AppCommunity";
+import { FindRidersSheet } from "@/components/community/FindRiders";
 
 const EASE: [number, number, number, number] = [0.25, 0.46, 0.45, 0.94];
 
@@ -137,6 +141,11 @@ const Community = () => {
   const { data: convoys = [] } = useUpcomingConvoys();
   const [scoutOpen, setScoutOpen] = useState(false);
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  // The app (P11.8 B6a): the bar's search finds riders and clubs.
+  const app = isNative();
+  const [findOpen, setFindOpen] = useState(false);
+  const openFind = useCallback(() => setFindOpen(true), []);
+  useAppChrome(app ? { onSearch: openFind } : null);
 
   const legacy = legacyCommunityRedirect(rawTab);
   if (legacy) return <Navigate to={legacy} replace />;
@@ -181,7 +190,11 @@ const Community = () => {
       className="min-w-0"
     >
       {tab === "feed" ? (
-        <HearthExpeditionFeed afterComposer={desktop ? undefined : <RidingSoonStrip />} />
+        app ? (
+          <HearthExpeditionFeed app afterComposer={<AppRidingSoon />} />
+        ) : (
+          <HearthExpeditionFeed afterComposer={desktop ? undefined : <RidingSoonStrip />} />
+        )
       ) : tab === "rides" ? (
         <HearthRidesHub afterConvoys={desktop ? undefined : <RidersOnRouteCard autoOpen={toMatch} />} />
       ) : (
@@ -200,8 +213,14 @@ const Community = () => {
       />
       <Header />
 
-      <main className="pt-16 lg:pt-[4.5rem]">
-        {desktop ? (
+      <main className={app ? "pt-14" : "pt-16 lg:pt-[4.5rem]"}>
+        {app ? (
+          // 15-community: the bar holds the title, search and messages; the tabs sit right under it.
+          <div className="pb-24">
+            <div className="sticky top-14 z-20 border-b border-border bg-background px-4">{tabs}</div>
+            <div className="px-4 pt-4">{panel}</div>
+          </div>
+        ) : desktop ? (
           <div className="mx-auto grid w-full max-w-7xl grid-cols-[15rem_minmax(0,1fr)_18rem] gap-8 px-6 pb-16 pt-8 xl:grid-cols-[16rem_minmax(0,1fr)_20rem]">
             <aside aria-label="Community menu and your clubs" className="sticky top-[6.5rem] space-y-5 self-start">
               {title}
@@ -243,8 +262,11 @@ const Community = () => {
         )}
       </main>
 
+      {app && <AppPostButton />}
+      {app && <FindRidersSheet open={findOpen} onOpenChange={setFindOpen} />}
+
       {/* Share a tip about a place (Northeast Scout). Phones get it in the title row instead. */}
-      {!phone && (
+      {!phone && !app && (
         <motion.button
           type="button"
           onClick={() => setScoutOpen(true)}

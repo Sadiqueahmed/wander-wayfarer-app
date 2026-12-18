@@ -35,6 +35,8 @@ import { cn } from "@/lib/utils";
 import { needsTranslation } from "@/lib/community/postText";
 
 interface PostCardProps {
+  /** The app's open post (P11.8 B6a, 15-community): no card, the photo inset and rounded, a light action row. */
+  variant?: "card" | "app";
   post: CommunityPost;
   /** Open the comments straight away (the single-post page). */
   defaultShowComments?: boolean;
@@ -83,7 +85,8 @@ const ContextChip = ({ icon, children, to }: { icon?: ReactNode; children: React
   );
 };
 
-const PostCard = ({ post, defaultShowComments = false }: PostCardProps) => {
+const PostCard = ({ post, defaultShowComments = false, variant = "card" }: PostCardProps) => {
+  const app = variant === "app";
   const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -361,10 +364,14 @@ const PostCard = ({ post, defaultShowComments = false }: PostCardProps) => {
     <article
       ref={cardRef}
       aria-label={isRoad ? `Road update: ${post.road_place}` : `Post by ${authorName}`}
-      className={cn("overflow-hidden rounded-2xl border bg-card", isRoad ? "border-accent/25" : "border-border")}
+      className={cn(
+        app ? "py-2" : "overflow-hidden rounded-2xl border bg-card",
+        !app && (isRoad ? "border-accent/25" : "border-border"),
+      )}
+      data-variant={app ? "app" : undefined}
     >
       {isRoad && road ? (
-        <div className="space-y-3 bg-accent/[0.06] p-4 sm:p-5">
+        <div className={cn("space-y-3", app ? "mx-4 rounded-2xl bg-accent/[0.08] p-4" : "bg-accent/[0.06] p-4 sm:p-5")}>
           <RoadUpdateHead place={post.road_place!} status={post.road_status} flags={post.road_flags ?? []} state={road} menu={menu} />
           {body}
         </div>
@@ -377,7 +384,15 @@ const PostCard = ({ post, defaultShowComments = false }: PostCardProps) => {
         </div>
       )}
 
-      <Media images={post.images} />
+      {app ? (
+        post.images?.length ? (
+          <div className="mx-4 overflow-hidden rounded-2xl">
+            <Media images={post.images} />
+          </div>
+        ) : null
+      ) : (
+        <Media images={post.images} />
+      )}
 
       {(chips.length > 0 || (isTripInvite && tripInviteId)) && (
         <div className="flex flex-wrap items-center gap-2 px-4 pt-3 sm:px-5">
@@ -416,7 +431,7 @@ const PostCard = ({ post, defaultShowComments = false }: PostCardProps) => {
         </div>
       )}
 
-      <div className="mx-2 mt-3 grid grid-cols-4 border-t border-border py-1">
+      <div className={cn("mt-3 grid grid-cols-4 py-1", app ? "mx-1" : "mx-2 border-t border-border")}>
         <div className="flex justify-center [&>button]:min-h-11 [&>button]:w-full">
           <ReactionBar postId={post.id} />
         </div>
