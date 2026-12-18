@@ -25,6 +25,7 @@ import {
   Route,
   Search,
   Settings,
+  Share2,
   ShieldCheck,
   Users,
   type LucideIcon,
@@ -52,6 +53,7 @@ import markCream from "@/assets/brand/mark-cream.svg";
 import { ListGroup, ListRow } from "@/components/app/ListRow";
 import { cn } from "@/lib/utils";
 import { greeting } from "@/lib/homeTrip";
+import { useAppChromeState } from "@/lib/native/appChrome";
 
 /** True once the page has scrolled a little: the large title settles and the bar gets its line. */
 function useScrolled(threshold = 8): boolean {
@@ -101,10 +103,14 @@ const AppTopBar = () => {
 
   const root = isAppTabRoot(pathname);
   const scrolled = useScrolled();
-  // Home (P11.8 B2): the bar floats clear over the photo until you scroll.
-  const overPhoto = pathname === "/" && !scrolled;
+  // Screens with a photo header (Home, place and stay pages; P11.8 B2/B3): the bar
+  // floats clear over the photo until you scroll past it.
+  const chrome = useAppChromeState();
+  const pastPhoto = useScrolled(chrome.photoHeader?.solidAfter ?? 8);
+  const overPhoto = !!chrome.photoHeader && !pastPhoto;
+  const title = chrome.title ?? appTitle(pathname, docTitle);
   const firstName = profile?.full_name?.trim().split(/\s+/)[0];
-  const title = appTitle(pathname, docTitle);
+
 
   const goBack = () => (historyIndex() > 0 ? navigate(-1) : navigate(parentOf(pathname), { replace: true }));
   const close = () => setMenuOpen(false);
@@ -174,7 +180,8 @@ const AppTopBar = () => {
             <button type="button" onClick={goBack} className={cn(iconBtn, "shrink-0")} aria-label="Back">
               <ArrowLeft className="h-5 w-5" aria-hidden="true" />
             </button>
-            <p className="min-w-0 truncate font-display text-lg text-foreground" aria-live="polite">
+            {/* Over a photo the screen's own big title shows; the bar's title comes in once it's solid. */}
+            <p className={cn("min-w-0 truncate font-display text-lg text-foreground transition-opacity", overPhoto && "opacity-0")} aria-live="polite">
               {title}
             </p>
           </>
@@ -195,7 +202,13 @@ const AppTopBar = () => {
               Sign in
             </Link>
           )}
-          {pathname !== "/me" && !(pathname === "/" && !user) && searchBtn}
+          {chrome.onShare ? (
+            <button type="button" onClick={chrome.onShare} className={iconBtn} aria-label="Share">
+              <Share2 className="h-5 w-5" aria-hidden="true" />
+            </button>
+          ) : (
+            pathname !== "/me" && !(pathname === "/" && !user) && searchBtn
+          )}
           {pathname === "/community" && user && (
             <Link to="/messages" className={iconBtn} aria-label="Messages">
               <MessageCircle className="h-5 w-5" aria-hidden="true" />

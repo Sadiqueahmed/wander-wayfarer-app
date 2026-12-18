@@ -3,8 +3,8 @@
  * nearby places, real reviews and "Plan a trip here". Old /explore/<id>
  * links resolve and move to the slug URL.
  */
-import { publicOrigin } from "@/lib/native/platform";
-import { lazy, useEffect, useMemo, useState } from "react";
+import { isNative, publicOrigin } from "@/lib/native/platform";
+import { lazy, useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   AlertTriangle,
@@ -43,6 +43,7 @@ import { planLink } from "@/lib/planner/prefill";
 import { guideForState, stateGuidePath } from "@/data/stateGuides";
 import { isTawangPlace } from "@/data/airServices";
 import HelicopterCard from "@/components/guides/HelicopterCard";
+import AppPlaceView from "@/components/app/AppPlaceView";
 
 const PlaceMap = lazy(() => import("@/components/place/PlaceMap"));
 
@@ -87,7 +88,8 @@ const Place = () => {
 
   const photos = useMemo(() => (place ? photosOf(place) : []), [place]);
 
-  const share = async () => {
+  // Stable, so the app bar's share button (P11.8 B3) isn't re-registered every render.
+  const share = useCallback(async () => {
     if (!place) return;
     const url = `${publicOrigin()}${placePath(place)}`;
     try {
@@ -100,8 +102,9 @@ const Place = () => {
     } catch {
       // The share sheet was closed; nothing to do.
     }
-  };
+  }, [place]);
 
+  const appPlace = isNative() && !!place && place.category !== "cafe";
   let content: React.ReactNode;
   if (isLoading) {
     content = <PlaceSkeleton />;
@@ -134,6 +137,8 @@ const Place = () => {
     content =
       place.category === "cafe" ? (
         <CafeView place={place} photos={photos} onOpenPhoto={setLightbox} onShare={share} />
+      ) : isNative() ? (
+        <AppPlaceView place={place} photos={photos} onOpenPhoto={setLightbox} onShare={share} around={around} />
       ) : (
         <PlaceView place={place} photos={photos} onOpenPhoto={setLightbox} onShare={share} around={around} />
       );
@@ -142,7 +147,8 @@ const Place = () => {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <div className="pt-16 lg:pt-[4.5rem]">{content}</div>
+      {/* The app's place screen starts its photo under the floating bar (P11.8 B3). */}
+      <div className={appPlace ? undefined : "pt-16 lg:pt-[4.5rem]"}>{content}</div>
       {photos.length > 0 && (
         <ImageLightbox
           images={photos.map((p, i) => ({
