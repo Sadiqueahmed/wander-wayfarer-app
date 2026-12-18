@@ -113,7 +113,7 @@ const CafeLines = ({ place }: { place: ExplorePlace }) => {
       )}
       <p className="flex items-center gap-1">
         <BadgeCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        {confirmedLine(details?.last_confirmed_at)}
+        {confirmedLine(details?.last_confirmed_at, undefined, details?.confirmed_by)}
       </p>
     </div>
   );
