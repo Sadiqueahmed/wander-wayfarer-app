@@ -3,8 +3,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { useEffect } from "react";
 import { chronological, mayHaveEarlier } from "@/lib/threadPage";
 import { useRefetchOnGrow, useThreadLimit } from "@/hooks/useThreadLimit";
+import { isGroupLike } from "@/lib/messages";
 
-export type ChatKind = "direct" | "group";
+/** "convoy": a convoy's own chat (R3.2); everyone going is in it. */
+export type ChatKind = "direct" | "group" | "convoy";
 
 export interface Conversation {
   id: string;
@@ -12,6 +14,8 @@ export interface Conversation {
   kind: ChatKind;
   /** A group's name; null for 1-to-1 chats. */
   title: string | null;
+  /** Convoy chats: the convoy (community_events id) it belongs to. */
+  event_id: string | null;
   /** Groups: how many people are in it (you included). */
   member_count: number;
   /** Groups: "admin" or "member". */
@@ -60,6 +64,8 @@ type ChatRow = InboxRow & {
   member_count: number;
   my_role: "admin" | "member" | null;
   other_user_id: string | null;
+  /** Missing before the R3.2 migration. */
+  event_id?: string | null;
 };
 
 /**
@@ -87,12 +93,13 @@ async function loadConversations(userId: string): Promise<Conversation[]> {
   if (!chats.error && Array.isArray(chats.data)) {
     groupChatsReady = true;
     const rows = chats.data as ChatRow[];
-    const ids = rows.flatMap((r) => [r.other_user_id, r.kind === "group" ? r.last_sender_id : null]);
+    const ids = rows.flatMap((r) => [r.other_user_id, isGroupLike(r.kind) ? r.last_sender_id : null]);
     const profiles = await profilesFor([...new Set(ids.filter((x): x is string => !!x))]);
     return rows.map((r) => ({
       id: r.id,
       kind: r.kind,
       title: r.title,
+      event_id: r.event_id ?? null,
       member_count: r.member_count ?? 2,
       my_role: r.my_role,
       participant_1: r.participant_1,
@@ -121,6 +128,7 @@ async function loadDirectConversations(userId: string): Promise<Conversation[]> 
       id: r.id,
       kind: "direct" as const,
       title: null,
+      event_id: null,
       member_count: 2,
       my_role: null,
       participant_1: r.participant_1,
@@ -171,6 +179,7 @@ async function loadConversationsSlow(userId: string): Promise<Conversation[]> {
         ...c,
         kind: "direct" as const,
         title: null,
+        event_id: null,
         member_count: 2,
         my_role: null,
         last_message_at: lm?.created_at ?? c.last_message_at,
@@ -243,7 +252,7 @@ export function useDirectMessages(conversationId: string | null, userId?: string
             },
           );
           // Groups: the inbox line names the sender, so refetch it.
-          if (kind === "group") {
+          if (isGroupLike(kind)) {
             queryClient.invalidateQueries({ queryKey: ["conversations", userId] });
             return;
           }
@@ -277,7 +286,7 @@ export function useDirectMessages(conversationId: string | null, userId?: string
         (payload) => {
           const updated = payload.new as unknown as DirectMessage;
           // Groups count unread from conversation_members.last_read_at, not is_read.
-          if (kind === "group") return;
+          if (isGroupLike(kind)) return;
           queryClient.setQueryData<DirectMessage[]>(
             ["direct-messages", conversationId],
             (old) => {
@@ -312,7 +321,7 @@ export function useDirectMessages(conversationId: string | null, userId?: string
   useEffect(() => {
     if (!conversationId || !userId || !kind) return;
     const marking =
-      kind === "group"
+      isGroupLike(kind)
         ? (supabase as any).rpc("mark_chat_read", { p_conversation: conversationId })
         : (supabase as any)
             .from("direct_messages")

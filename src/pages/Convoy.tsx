@@ -2,7 +2,8 @@
  * /convoys/:id (Ride to the festival, step 2): one convoy's plan. When and
  * where to meet, the route (a snapshot of the creator's saved trip, handed off
  * to Google Maps), the night stop, vehicles and seats, who's going, and the
- * WhatsApp group link for riders who are going. On the day (step 3), the
+ * convoy's own chat (R3.2: everyone going is in it), plus the organiser's
+ * WhatsApp group link if they added one. On the day (step 3), the
  * "Ride day" card starts the convoy's Ride Together ride and lets going riders
  * join it with one tap. After the ride (step 4), "From the ride" holds the
  * riders' photos and stories; it moves to the top once the ride is on.
@@ -28,6 +29,7 @@ import {
   Users,
 } from "lucide-react";
 import { toast } from "sonner";
+import { useQueryClient } from "@tanstack/react-query";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
@@ -54,6 +56,7 @@ import { useIsAdmin } from "@/hooks/useIsAdmin";
 import {
   convoyExtras,
   useConvoy,
+  useConvoyChat,
   useConvoyLink,
   useDeleteConvoy,
   useSaveConvoy,
@@ -137,6 +140,8 @@ function ConvoyView({ convoy: c }: { convoy: ConvoyDetail }) {
   const location = useLocation();
   const userId = user?.id ?? null;
   const link = useConvoyLink(c.id, userId);
+  const chat = useConvoyChat(c.id, userId);
+  const queryClient = useQueryClient();
   const setRsvp = useSetConvoyRsvp();
   const save = useSaveConvoy();
   const remove = useDeleteConvoy();
@@ -158,6 +163,11 @@ function ConvoyView({ convoy: c }: { convoy: ConvoyDetail }) {
   const canonical = `${publicOrigin()}/convoys/${c.id}`;
   const signIn = () => navigate(`/auth?redirect=${encodeURIComponent(location.pathname)}`);
   const fail = (e: Error) => toast.error(e.message);
+  // The inbox may not have this chat yet (you just said Going), so refresh it on the way.
+  const openChat = (chatId: string) => {
+    queryClient.invalidateQueries({ queryKey: ["conversations"] });
+    navigate(`/messages?chat=${chatId}`);
+  };
 
   const choose = (next: RsvpStatus) => {
     if (!userId) return signIn();
@@ -287,6 +297,12 @@ function ConvoyView({ convoy: c }: { convoy: ConvoyDetail }) {
                 </Button>
               </>
             )}
+            {chat.data?.id && (
+              <Button variant="outline" onClick={() => openChat(chat.data!.id!)} className="gap-1.5">
+                <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                Chat
+              </Button>
+            )}
             <Button variant="outline" size="icon" onClick={share} aria-label={`Share ${c.title}`}>
               <Share2 className="h-4 w-4" aria-hidden="true" />
             </Button>
@@ -390,33 +406,15 @@ function ConvoyView({ convoy: c }: { convoy: ConvoyDetail }) {
             </MapPanel>
           )}
 
-          <div className="rounded-2xl border border-border bg-card p-5">
-            <h2 className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-              <MessageCircle className="h-4 w-4" aria-hidden="true" />
-              Group chat
-            </h2>
-            {link.data ? (
-              <>
-                <p className="mb-3 text-sm text-muted-foreground">Plans, last-minute changes and where everyone is.</p>
-                <Button asChild className="w-full gap-1.5">
-                  <a href={link.data} target="_blank" rel="noopener noreferrer">
-                    Open the WhatsApp group
-                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                  </a>
-                </Button>
-              </>
-            ) : canManage ? (
-              <p className="text-sm text-muted-foreground">
-                No group link yet. Add one from Edit; only riders who are going will see it.
-              </p>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                {mine === "going"
-                  ? "The organiser hasn't added a group link yet."
-                  : "Say you're going to see the group chat link, if the organiser added one."}
-              </p>
-            )}
-          </div>
+          <ConvoyChatCard
+            ready={!!chat.data?.ready}
+            chatId={chat.data?.id ?? null}
+            whatsapp={link.data ?? null}
+            going={mine === "going"}
+            canManage={canManage}
+            over={over}
+            onOpenChat={openChat}
+          />
 
           {canManage && (
             <div className="flex gap-2">
@@ -471,6 +469,96 @@ function ConvoyView({ convoy: c }: { convoy: ConvoyDetail }) {
         </AlertDialogContent>
       </AlertDialog>
     </>
+  );
+}
+
+/**
+ * The convoy's chat (R3.2): everyone going is in the in-app chat; the
+ * organiser's WhatsApp group, if they added one, stays as a second way in.
+ * Until the convoy chats migration is applied (`ready` false), only the
+ * WhatsApp link shows, as before.
+ */
+function ConvoyChatCard({
+  ready,
+  chatId,
+  whatsapp,
+  going,
+  canManage,
+  over,
+  onOpenChat,
+}: {
+  ready: boolean;
+  chatId: string | null;
+  whatsapp: string | null;
+  going: boolean;
+  canManage: boolean;
+  over: boolean;
+  onOpenChat: (id: string) => void;
+}) {
+  const whatsappButton = whatsapp && (
+    <Button asChild variant={chatId ? "outline" : "default"} className="w-full gap-1.5">
+      <a href={whatsapp} target="_blank" rel="noopener noreferrer">
+        Open the WhatsApp group
+        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+        <span className="sr-only">(opens WhatsApp)</span>
+      </a>
+    </Button>
+  );
+
+  let body: React.ReactNode;
+  if (ready && chatId) {
+    body = (
+      <>
+        <p className="mb-3 text-sm text-muted-foreground">
+          Everyone going is in it: plans, last-minute changes and where everyone is.
+        </p>
+        <div className="space-y-2">
+          <Button className="w-full gap-1.5" onClick={() => onOpenChat(chatId)}>
+            <MessageCircle className="h-4 w-4" aria-hidden="true" />
+            Open the convoy chat
+          </Button>
+          {whatsappButton}
+        </div>
+      </>
+    );
+  } else if (whatsapp) {
+    body = (
+      <>
+        <p className="mb-3 text-sm text-muted-foreground">Plans, last-minute changes and where everyone is.</p>
+        {whatsappButton}
+      </>
+    );
+  } else if (ready) {
+    // Only riders who are going can see the chat, so there's nothing to open yet.
+    body = (
+      <p className="text-sm text-muted-foreground">
+        {over ? "This convoy is over." : "Say you're going to join the convoy chat with everyone else who's going."}
+      </p>
+    );
+  } else if (canManage) {
+    body = (
+      <p className="text-sm text-muted-foreground">
+        No group link yet. Add one from Edit; only riders who are going will see it.
+      </p>
+    );
+  } else {
+    body = (
+      <p className="text-sm text-muted-foreground">
+        {going
+          ? "The organiser hasn't added a group link yet."
+          : "Say you're going to see the group chat link, if the organiser added one."}
+      </p>
+    );
+  }
+
+  return (
+    <div className="rounded-2xl border border-border bg-card p-5">
+      <h2 className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+        <MessageCircle className="h-4 w-4" aria-hidden="true" />
+        {ready ? "Convoy chat" : "Group chat"}
+      </h2>
+      {body}
+    </div>
   );
 }
 

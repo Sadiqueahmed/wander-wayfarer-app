@@ -11,7 +11,7 @@ import GroupInfoSheet from "@/components/messages/GroupInfoSheet";
 import { useChatMembers, useProfilesById } from "@/hooks/useGroupChats";
 import { useDirectMessages, type Conversation } from "@/hooks/useDirectMessages";
 import { useBlockUser, useIsBlocked } from "@/hooks/useModeration";
-import { clockTime, firstName, membersLine, receiptFor, threadItems, type Receipt } from "@/lib/messages";
+import { clockTime, firstName, isGroupLike, membersLine, receiptFor, ridersGoingLine, threadItems, type Receipt } from "@/lib/messages";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -36,7 +36,9 @@ const ReceiptIcon = ({ receipt }: { receipt: Receipt }) =>
 /** One chat: header, messages grouped by day and sender, and the composer. */
 const MessageThread = ({ conversationId, conversation, me, onBack }: Props) => {
   const navigate = useNavigate();
-  const group = conversation?.kind === "group";
+  // Convoy chats (R3.2) work like groups; who's in them follows the convoy's RSVPs.
+  const group = isGroupLike(conversation?.kind);
+  const convoy = conversation?.kind === "convoy";
   const { messagesQuery, sendMessage, hasEarlier, loadEarlier } = useDirectMessages(conversationId, me, conversation?.kind);
   const messages = useMemo(() => messagesQuery.data ?? [], [messagesQuery.data]);
   const items = useMemo(() => threadItems(messages, me), [messages, me]);
@@ -61,7 +63,7 @@ const MessageThread = ({ conversationId, conversation, me, onBack }: Props) => {
 
   const other = group ? null : (conversation?.other_user ?? null);
   const otherId = other?.user_id ?? null;
-  const name = group ? conversation?.title || "Group" : other?.full_name || "Traveller";
+  const name = group ? conversation?.title || (convoy ? "Convoy" : "Group") : other?.full_name || "Traveller";
   const iBlocked = useIsBlocked(otherId);
   const unblock = useBlockUser();
 
@@ -109,7 +111,9 @@ const MessageThread = ({ conversationId, conversation, me, onBack }: Props) => {
         onError: (err) => {
           toast.error(
             (err as { code?: string })?.code === "42501"
-              ? group
+              ? convoy
+                ? "This message can't be sent. Only riders who are going can write here."
+                : group
                 ? "This message can't be sent. You may no longer be in this group."
                 : "This message can't be sent. You may no longer be able to message each other."
               : "Couldn't send. Please try again.",
@@ -131,13 +135,14 @@ const MessageThread = ({ conversationId, conversation, me, onBack }: Props) => {
             type="button"
             className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-1 py-1 text-left transition-colors hover:bg-muted/60"
             onClick={() => setInfoOpen(true)}
-            aria-label={`${name}, group info`}
+            aria-label={`${name}, ${convoy ? "convoy" : "group"} info`}
           >
-            <GroupAvatar className="h-10 w-10" />
+            <GroupAvatar className="h-10 w-10" convoy={convoy} />
             <span className="min-w-0 flex-1">
               <span className="block truncate font-semibold leading-tight text-foreground">{name}</span>
               <span className="block truncate text-xs text-muted-foreground">
-                {membersLine(members.data?.length ?? conversation.member_count)} · Group info
+                {(convoy ? ridersGoingLine : membersLine)(members.data?.length ?? conversation.member_count)} ·{" "}
+                {convoy ? "Convoy info" : "Group info"}
               </span>
             </span>
           </button>
@@ -189,9 +194,13 @@ const MessageThread = ({ conversationId, conversation, me, onBack }: Props) => {
           ) : messages.length === 0 ? (
             group ? (
               <div className="flex h-full flex-col items-center justify-center px-6 text-center">
-                <GroupAvatar className="h-16 w-16" />
+                <GroupAvatar className="h-16 w-16" convoy={convoy} />
                 <p className="mt-3 font-semibold text-foreground">{name}</p>
-                <p className="mt-1 text-sm text-muted-foreground">Say hello to the group and plan the next ride.</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {convoy
+                    ? "Everyone going is here. Sort out the meet-up, and keep each other posted on the day."
+                    : "Say hello to the group and plan the next ride."}
+                </p>
               </div>
             ) : (
             <div className="flex h-full flex-col items-center justify-center px-6 text-center">

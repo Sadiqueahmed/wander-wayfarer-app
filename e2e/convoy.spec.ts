@@ -188,10 +188,12 @@ test.describe("Convoy page", () => {
     await expect(page.getByRole("link", { name: /Other Rider/ })).toBeVisible();
   });
 
-  test("a rider who isn't going is told how to get the group link", async ({ page, context, api }) => {
+  test("a rider who isn't going is told how to get the group link (before convoy chats)", async ({ page, context, api }) => {
     await signIn(context, api);
     api.rest("GET", "community_events", () => [planned({ rsvps: [{ user_id: OTHER, status: "going", profile: null }] })]);
     api.rest("GET", "convoy_links", () => []);
+    // The R3.2 migration isn't applied: conversations has no event_id column yet.
+    api.rest("GET", "conversations", () => ({ status: 400, json: { code: "42703", message: "column conversations.event_id does not exist" } }));
     await page.goto(`/convoys/${convoy().id}`);
     await expect(page.getByText("Say you're going to see the group chat link, if the organiser added one.")).toBeVisible();
     await expect(page.getByRole("link", { name: /WhatsApp/ })).toHaveCount(0);

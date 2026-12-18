@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import GroupAvatar from "@/components/messages/GroupAvatar";
-import { groupPreviewLine, inboxTime, previewLine } from "@/lib/messages";
+import { groupPreviewLine, inboxTime, isGroupLike, previewLine } from "@/lib/messages";
 import type { Conversation } from "@/hooks/useDirectMessages";
 
 interface Props {
@@ -26,7 +26,8 @@ interface Props {
 const ConversationList = ({ conversations, loading, error = false, onRetry, me, activeId, totalUnread, onOpen, onNew, className }: Props) => {
   const [term, setTerm] = useState("");
   const q = term.trim().toLowerCase();
-  const nameOf = (c: Conversation) => (c.kind === "group" ? c.title || "Group" : c.other_user?.full_name || "Traveller");
+  const nameOf = (c: Conversation) =>
+    isGroupLike(c.kind) ? c.title || (c.kind === "convoy" ? "Convoy" : "Group") : c.other_user?.full_name || "Traveller";
   const shown = q ? conversations.filter((c) => nameOf(c).toLowerCase().includes(q)) : conversations;
 
   return (
@@ -97,7 +98,7 @@ const ConversationList = ({ conversations, loading, error = false, onRetry, me, 
         ) : (
           <ul className="px-2 pb-2">
             {shown.map((c) => {
-              const group = c.kind === "group";
+              const group = isGroupLike(c.kind);
               const name = nameOf(c);
               const unread = c.unread_count > 0;
               const active = c.id === activeId;
@@ -113,7 +114,7 @@ const ConversationList = ({ conversations, loading, error = false, onRetry, me, 
                     )}
                   >
                     {group ? (
-                      <GroupAvatar className="h-12 w-12" />
+                      <GroupAvatar className="h-12 w-12" convoy={c.kind === "convoy"} />
                     ) : (
                       <Avatar className="h-12 w-12 flex-shrink-0">
                         <AvatarImage src={c.other_user?.avatar_url || undefined} alt="" />

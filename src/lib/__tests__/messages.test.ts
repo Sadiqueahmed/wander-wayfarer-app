@@ -4,6 +4,8 @@ import {
   dayLabel,
   firstName,
   groupErrorMessage,
+  isGroupLike,
+  ridersGoingLine,
   groupPreviewLine,
   inOpenChat,
   inboxTime,
@@ -150,6 +152,15 @@ describe("group chats", () => {
     expect(membersLine(12)).toBe("12 members");
     expect(firstName("  Asha   Rai ")).toBe("Asha");
     expect(firstName("")).toBe("Rider");
+  });
+
+  it("treats convoy chats like groups", () => {
+    expect(isGroupLike("group")).toBe(true);
+    expect(isGroupLike("convoy")).toBe(true);
+    expect(isGroupLike("direct")).toBe(false);
+    expect(isGroupLike(undefined)).toBe(false);
+    expect(ridersGoingLine(1)).toBe("1 rider going");
+    expect(ridersGoingLine(7)).toBe("7 riders going");
   });
 
   it("turns database refusals into plain words", () => {

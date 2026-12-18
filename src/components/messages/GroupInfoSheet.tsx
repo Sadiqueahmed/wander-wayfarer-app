@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { CheckCircle2, LogOut, Pencil, UserPlus, X } from "lucide-react";
+import { CheckCircle2, Flag, LogOut, Pencil, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -27,7 +27,7 @@ import {
   useRenameGroup,
   type ChatMember,
 } from "@/hooks/useGroupChats";
-import { GROUP_TITLE_MAX, groupErrorMessage, membersLine, validGroupTitle } from "@/lib/messages";
+import { GROUP_TITLE_MAX, groupErrorMessage, membersLine, ridersGoingLine, validGroupTitle } from "@/lib/messages";
 
 interface Props {
   open: boolean;
@@ -40,7 +40,11 @@ interface Props {
 
 type Confirm = { kind: "leave" } | { kind: "remove"; member: ChatMember } | null;
 
-/** A group's details: name, members, and what admins and members can do. */
+/**
+ * A group's details: name, members, and what admins and members can do.
+ * A convoy's chat (R3.2) only lists the riders going: its name and members
+ * follow the convoy, so you join or leave it with your RSVP there.
+ */
 const GroupInfoSheet = ({ open, onOpenChange, conversation, me, onLeft }: Props) => {
   const id = conversation.id;
   const members = useChatMembers(id, open);
@@ -49,7 +53,8 @@ const GroupInfoSheet = ({ open, onOpenChange, conversation, me, onLeft }: Props)
   const remove = useRemoveGroupMember();
   const leave = useLeaveGroup();
 
-  const isAdmin = conversation.my_role === "admin";
+  const convoy = conversation.kind === "convoy";
+  const isAdmin = conversation.my_role === "admin" && !convoy;
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(conversation.title ?? "");
   const [adding, setAdding] = useState(false);
@@ -122,15 +127,30 @@ const GroupInfoSheet = ({ open, onOpenChange, conversation, me, onLeft }: Props)
       <Sheet
         open={open && !adding}
         onOpenChange={onOpenChange}
-        title="Group info"
+        title={convoy ? "Convoy info" : "Group info"}
         footer={
-          <Button variant="outline" className="h-11 w-full text-destructive hover:text-destructive" onClick={() => setConfirm({ kind: "leave" })}>
-            <LogOut className="mr-2 h-4 w-4" /> Leave group
-          </Button>
+          convoy ? (
+            <div className="space-y-2">
+              {conversation.event_id && (
+                <Button asChild variant="outline" className="h-11 w-full">
+                  <Link to={`/convoys/${conversation.event_id}`} onClick={() => onOpenChange(false)}>
+                    <Flag className="mr-2 h-4 w-4" aria-hidden="true" /> Open the convoy
+                  </Link>
+                </Button>
+              )}
+              <p className="text-center text-xs text-muted-foreground">
+                Everyone going is in this chat. To leave it, change your RSVP on the convoy page.
+              </p>
+            </div>
+          ) : (
+            <Button variant="outline" className="h-11 w-full text-destructive hover:text-destructive" onClick={() => setConfirm({ kind: "leave" })}>
+              <LogOut className="mr-2 h-4 w-4" /> Leave group
+            </Button>
+          )
         }
       >
         <div className="flex flex-col items-center text-center">
-          <GroupAvatar className="h-16 w-16" />
+          <GroupAvatar className="h-16 w-16" convoy={convoy} />
           {editing ? (
             <form
               className="mt-3 flex w-full items-center gap-2"
@@ -163,11 +183,11 @@ const GroupInfoSheet = ({ open, onOpenChange, conversation, me, onLeft }: Props)
               )}
             </div>
           )}
-          <p className="text-sm text-muted-foreground">{membersLine(count)}</p>
+          <p className="text-sm text-muted-foreground">{(convoy ? ridersGoingLine : membersLine)(count)}</p>
         </div>
 
         <div className="mt-5 flex items-center justify-between gap-2">
-          <h4 className="text-sm font-medium text-foreground">Members</h4>
+          <h4 className="text-sm font-medium text-foreground">{convoy ? "Riders going" : "Members"}</h4>
           {isAdmin && (
             <Button variant="ghost" size="sm" className="min-h-11 rounded-full" onClick={() => setAdding(true)}>
               <UserPlus className="mr-1.5 h-4 w-4" /> Add people
@@ -187,7 +207,7 @@ const GroupInfoSheet = ({ open, onOpenChange, conversation, me, onLeft }: Props)
         ) : members.isError ? (
           <p className="py-4 text-sm text-muted-foreground">Couldn't load the members. Check your signal and try again.</p>
         ) : (
-          <ul aria-label="Members" className="-mx-2">
+          <ul aria-label={convoy ? "Riders going" : "Members"} className="-mx-2">
             {list.map((m) => {
               const name = m.full_name || "Rider";
               const you = m.user_id === me;
@@ -206,7 +226,9 @@ const GroupInfoSheet = ({ open, onOpenChange, conversation, me, onLeft }: Props)
                       {m.is_verified && !you && <CheckCircle2 className="h-3.5 w-3.5 flex-shrink-0 text-safe" aria-label="Verified" />}
                     </span>
                     {m.role === "admin" && (
-                      <span className="flex-shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">Admin</span>
+                      <span className="flex-shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                        {convoy ? "Organiser" : "Admin"}
+                      </span>
                     )}
                   </Link>
                   {isAdmin && !you && (
