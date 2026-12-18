@@ -25,6 +25,7 @@ import Redirect from "./components/routing/Redirect";
 import NortheastRedirect from "./components/routing/NortheastRedirect";
 
 const PlanTrip = lazy(() => import("./pages/PlanTrip"));
+const TripPage = lazy(() => import("./pages/Trip"));
 const SharedTrip = lazy(() => import("./pages/SharedTrip"));
 const CommunityDetail = lazy(() => import("./pages/CommunityDetail"));
 const CommunityPost = lazy(() => import("./pages/CommunityPost"));
@@ -144,6 +145,7 @@ const App = () => {
               <Routes location={location}>
               <Route path="/" element={<Index />} />
               <Route path="/plan" element={<PlanTrip />} />
+              <Route path="/trips/:id" element={<ProtectedRoute><TripPage /></ProtectedRoute>} />
               <Route path="/t/:slug" element={<SharedTrip />} />
               {/* Retired pages: keep old links working. */}
               <Route path="/ai-planner" element={<AIPlannerRedirect />} />

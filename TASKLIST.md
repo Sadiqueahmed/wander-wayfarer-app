@@ -1894,7 +1894,14 @@ The website is for planning, discovery, stays and community; the app is the ridi
       - The map's Biker toggle and "Add on map" row are gone in the app (every stop field has its own map pick). The style chips and zoom buttons move down clear of the floating buttons (`MapTabPanel` `bare`).
       - **Not from the mockup:** the stop list with "Night 1" labels and the fuel line. The real Route list (drag, map pick, remove) stays as it is, and the design review will judge it. "2 riders" shows only when the trip has travellers set.
       - **Checked:** `e2e/app-plan.spec.ts` (title and tiles, own buttons and no tabs, + Stop adds a stop, Save saves, the empty state, the website's phone planner unchanged). Also checked on the owner's phone (Android, dark map).
-    - [ ] **B5b Trip (mockup `11-trip`):** a saved trip's own screen (photo, Days / Checklist / Riders, Edit route, Start ride). Next.
+    - [x] **B5b Trip (2026-12-19, mockup `11-trip`):** in the app, a saved trip has its own screen at `/trips/:id` (`src/components/app/AppTrip.tsx`, `src/pages/Trip.tsx`). Home's **Open trip** and Me's trip cards open it. On the website, `/trips/:id` opens the planner.
+      - The destination photo with the title and "dates · km (loop) · N riders" (`src/lib/planner/tripScreen.ts`, unit-tested). Export as PDF on the bar.
+      - **Days:** one card per saved day: "A → B", date · km · about N h, places to see, the stay picked (or "No stay picked yet"). Only what the rider saved. The planner's filler ("Explore X", "Find accommodation") is hidden, and with no days saved it links to the planner.
+      - **Checklist:** the route's permits, with each one's status from the rider's permit list; **Track** adds one. Links to the permit guide and to Permits & documents.
+      - **Riders:** you as Lead, and riders who asked to join through this trip's invite. **Find riders for this trip** opens the trip invite, filled in and linked to the trip.
+      - **Edit route** opens the planner. **Start ride** opens Ride with this trip picked when it's saved for offline (Ride reads `?trip=`), otherwise plain Ride.
+      - **Not from the mockup:** the ILP gate note on a day, the per-day road alert (road reports are empty), documents in the checklist (no documents data), and "joined" riders (join requests have no accept step yet, so they show as "Asked to join").
+      - **Checked:** `e2e/app-trip.spec.ts` (head, days without filler, the bar, Checklist Track, Riders and the filled invite, empty days, the website redirect), unit 1034, typecheck, lint 0 errors. Screenshots `~/Desktop/ridgeloom-app-b5b/`.
 - [ ] **→ M3 Play Store**
 
 ## Android Auto copilot (bikes and cars)

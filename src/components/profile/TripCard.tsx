@@ -49,6 +49,7 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { SectionLoader } from "@/components/ui/spinner";
+import { isNative } from "@/lib/native/platform";
 
 interface DiaryEntry {
   id: string;
@@ -330,20 +331,21 @@ const TripCard = ({ trip, variant, userId, onUpdate }: TripCardProps) => {
                 </a>
               </Button>
               <Button size="sm" variant="outline" asChild>
-                <a href={`/plan?trip=${trip.id}`}>
+                {/* The app has the trip's own screen (P11.8 B5b); the website opens the planner. */}
+                <Link to={isNative() ? `/trips/${trip.id}` : `/plan?trip=${trip.id}`}>
                   <Eye className="h-3.5 w-3.5 mr-1.5" />
                   Preview
-                </a>
+                </Link>
               </Button>
             </>
           )}
           {variant === "active" && (
             <>
               <Button size="sm" asChild>
-                <a href={`/plan?trip=${trip.id}`}>
+                <Link to={isNative() ? `/trips/${trip.id}` : `/plan?trip=${trip.id}`}>
                   <Eye className="h-3.5 w-3.5 mr-1.5" />
                   Live View
-                </a>
+                </Link>
               </Button>
               <Badge variant="outline" className="bg-safe/10 text-safe border-safe/30 animate-pulse">
                 In progress

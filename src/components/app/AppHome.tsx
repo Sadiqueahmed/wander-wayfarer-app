@@ -130,7 +130,7 @@ export const AppSignedInHome = ({ user, below }: { user: User; below: (hasTrip: 
               </Link>
             )}
             <Button asChild className="mt-4 h-[3.25rem] w-full gap-2 rounded-2xl text-base font-bold">
-              <Link to={`/plan?trip=${trip.id}`}>
+              <Link to={`/trips/${trip.id}`}>
                 Open trip
                 <ArrowRight className="h-[18px] w-[18px]" aria-hidden="true" />
               </Link>

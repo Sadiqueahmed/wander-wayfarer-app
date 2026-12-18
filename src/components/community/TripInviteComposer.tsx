@@ -10,20 +10,22 @@ import { useTripInvites } from "@/hooks/useTripInvites";
 
 interface TripInviteComposerProps {
   onClose?: () => void;
+  /** Filled in from a saved trip (the app's Trip screen, P11.8 B5b); the invite links to it. */
+  initial?: { tripId: string; routeSummary?: string; location?: string; startDate?: string };
 }
 
-const TripInviteComposer = ({ onClose }: TripInviteComposerProps) => {
+const TripInviteComposer = ({ onClose, initial }: TripInviteComposerProps) => {
   const [content, setContent] = useState("");
-  const [routeSummary, setRouteSummary] = useState("");
+  const [routeSummary, setRouteSummary] = useState(initial?.routeSummary ?? "");
   const [memberLimit, setMemberLimit] = useState(4);
-  const [startDate, setStartDate] = useState("");
-  const [location, setLocation] = useState("");
+  const [startDate, setStartDate] = useState(initial?.startDate ?? "");
+  const [location, setLocation] = useState(initial?.location ?? "");
   const { createTripInvite } = useTripInvites();
 
   const handleSubmit = () => {
     if (!content.trim() || !routeSummary.trim()) return;
     createTripInvite.mutate(
-      { content, routeSummary, memberLimit, startDate: startDate || undefined, location: location || undefined },
+      { content, routeSummary, memberLimit, startDate: startDate || undefined, location: location || undefined, tripId: initial?.tripId },
       { onSuccess: () => onClose?.() }
     );
   };

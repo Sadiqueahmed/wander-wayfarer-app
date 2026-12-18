@@ -246,7 +246,8 @@ const RideMode = () => {
 
   // Trip
   const trips = useSavedTrips();
-  const [tripId, setTripId] = useState<string>(readTrip);
+  // "?trip=<offline pack id>" from a trip's Start ride (P11.8 B5b) picks that trip.
+  const [tripId, setTripId] = useState<string>(() => new URLSearchParams(window.location.search).get("trip") ?? readTrip());
   useEffect(() => {
     // Forget a trip that has since been deleted from /offline.
     if (tripId && trips.data && !trips.data.some((t) => t.id === tripId)) setTripId(NO_TRIP);
