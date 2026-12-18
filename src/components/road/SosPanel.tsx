@@ -9,10 +9,12 @@
  * - Live SOS: who is responding, a chat with them, and "I'm safe now".
  * - No data or no location: call 112, or text your location by SMS.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { Link, useLocation } from "react-router-dom";
 import { formatDistanceToNow } from "date-fns";
-import { Loader2, MapPin, MessageSquareText, Phone, Siren, WifiOff, Wrench, X } from "lucide-react";
+import { Copy, Loader2, MapPin, MessageSquareText, Phone, Siren, WifiOff, Wrench, X } from "lucide-react";
+import { watchPosition } from "@/lib/native/geo";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import SosChatThread from "@/components/SosChatThread";
@@ -24,7 +26,11 @@ import {
   DEFAULT_SOS_TYPE,
   EMERGENCY_NUMBERS,
   LOCATE_ERROR_TEXT,
+  SOS_GOOD_FIX_M,
   SOS_TYPES,
+  accuracyText,
+  betterFix,
+  coordsText,
   fixedByKind,
   locateForSos,
   mapsLink,
@@ -32,6 +38,7 @@ import {
   sosSmsHref,
   sosTypeLabel,
   type LocateError,
+  type SosFix,
 } from "@/lib/sos";
 import { cn } from "@/lib/utils";
 
@@ -58,14 +65,14 @@ export const EmergencyNumbers = ({ compact = false }: { compact?: boolean }) => 
 );
 
 /** Finds the rider's location, then opens the SMS app with it filled in. */
-const TextMyLocation = ({ type }: { type: string }) => {
+const TextMyLocation = ({ type, getFix }: { type: string; getFix: () => Promise<SosFix> }) => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const run = async () => {
     setBusy(true);
     setError(null);
     try {
-      const { lat, lng } = await locateForSos();
+      const { lat, lng } = await getFix();
       window.location.href = sosSmsHref(lat, lng, type);
     } catch (e) {
       setError(LOCATE_ERROR_TEXT[(e as LocateError) ?? "unavailable"] ?? LOCATE_ERROR_TEXT.unavailable);
@@ -84,13 +91,87 @@ const TextMyLocation = ({ type }: { type: string }) => {
   );
 };
 
+/**
+ * The phone's location while the SOS panel shows it (P11.8 B5c, 14-sos). One
+ * watch for the whole panel: a second watch may not get a fix while one runs,
+ * so sending reuses this fix or pauses it (see fixNow in SosPanel).
+ */
+function useHere(on: boolean) {
+  const [fix, setFix] = useState<SosFix | null>(null);
+  const [error, setError] = useState<LocateError | null>(null);
+  useEffect(() => {
+    if (!on) return;
+    setError(null);
+    return watchPosition(
+      (f) => {
+        setError(null);
+        setFix((best) => betterFix(best, { lat: f.lat, lng: f.lng, accuracy: f.accuracy }));
+      },
+      (err) => {
+        if (err === "denied" || err === "off" || err === "unsupported") setError(err);
+      },
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 20_000 },
+    );
+  }, [on]);
+  return { fix, error };
+}
+
+/** Where you are, in numbers to read out to the 112 operator. */
+const WhereYouAre = ({ on, fix, error, onStart }: { on: boolean; fix: SosFix | null; error: LocateError | null; onStart: () => void }) => {
+  const copy = async () => {
+    if (!fix) return;
+    try {
+      await navigator.clipboard.writeText(coordsText(fix.lat, fix.lng));
+      toast.success("Location copied.");
+    } catch {
+      toast.error("Couldn't copy. Read the numbers out instead.");
+    }
+  };
+
+  return (
+    <div className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3" data-testid="sos-where">
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-danger/10 text-danger" aria-hidden="true">
+        <MapPin className="h-5 w-5" />
+      </span>
+      <div className="min-w-0 flex-1" aria-live="polite">
+        <p className="text-sm font-medium text-foreground">Where you are</p>
+        {fix ? (
+          <>
+            <p className="select-all font-display text-lg font-semibold tabular-nums text-foreground">{coordsText(fix.lat, fix.lng)}</p>
+            <p className="text-xs text-muted-foreground">{accuracyText(fix.accuracy) ?? "Accuracy unknown"} · read this out if you call</p>
+          </>
+        ) : !on ? (
+          <button type="button" onClick={onStart} className="min-h-11 text-left text-sm font-semibold text-primary">
+            Show my location
+          </button>
+        ) : error ? (
+          <p className="text-sm text-danger">{LOCATE_ERROR_TEXT[error]}</p>
+        ) : (
+          <p className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Finding you…
+          </p>
+        )}
+      </div>
+      {fix && (
+        <Button type="button" variant="outline" size="icon" className="h-11 w-11 shrink-0 rounded-full" onClick={copy} aria-label="Copy location">
+          <Copy className="h-4 w-4" aria-hidden="true" />
+        </Button>
+      )}
+    </div>
+  );
+};
+
 interface SosPanelProps {
   /** False while the header sheet is closed, so the panel doesn't query in the background. */
   active?: boolean;
+  /** SOS was opened on purpose (a button): find the rider's location at once. */
+  locate?: boolean;
+  /** A fix the screen already has (Ride Mode follows the rider): used first, no second watch needed. */
+  knownFix?: SosFix | null;
   className?: string;
 }
 
-const SosPanel = ({ active = true, className }: SosPanelProps) => {
+const SosPanel = ({ active = true, locate = false, knownFix = null, className }: SosPanelProps) => {
   const { user, loading } = useAuth();
   const { pathname } = useLocation();
   const online = useOnline();
@@ -99,6 +180,22 @@ const SosPanel = ({ active = true, className }: SosPanelProps) => {
   const [note, setNote] = useState("");
   const [locating, setLocating] = useState(false);
   const [locateError, setLocateError] = useState<string | null>(null);
+  // Where you are: starts at once when SOS was opened on purpose, else on a tap.
+  const [hereOn, setHereOn] = useState(locate);
+  const [hereHeld, setHereHeld] = useState(false);
+  // With a fix from the screen (Ride Mode), its watch is enough: a second one may never get a fix.
+  const own = useHere(active && hereOn && !hereHeld && !knownFix);
+  const here = { fix: knownFix ? betterFix(own.fix, knownFix) : own.fix, error: knownFix ? null : own.error };
+  /** A fix to send: the card's when it's good, else a fresh one with the card's watch paused. */
+  const fixNow = async (): Promise<SosFix> => {
+    if (here.fix && here.fix.accuracy <= SOS_GOOD_FIX_M) return here.fix;
+    setHereHeld(true);
+    try {
+      return await locateForSos();
+    } finally {
+      setHereHeld(false);
+    }
+  };
 
   const mine = query.data ?? null;
   useFollowMySos(user ? mine : null, move.mutate);
@@ -114,7 +211,7 @@ const SosPanel = ({ active = true, className }: SosPanelProps) => {
     setLocateError(null);
     setLocating(true);
     try {
-      const fix = await locateForSos();
+      const fix = await fixNow();
       setLocating(false);
       await send.mutateAsync({ ...fix, sos_type: type, message: note });
       buzz("sos");
@@ -182,7 +279,10 @@ const SosPanel = ({ active = true, className }: SosPanelProps) => {
       <div>
         <p className="mb-2 text-sm font-medium text-foreground">Call for help</p>
         <EmergencyNumbers compact />
+        <p className="mt-2 text-xs text-muted-foreground">These numbers work on any network, even with no data.</p>
       </div>
+
+      {active && <WhereYouAre on={hereOn} fix={here.fix} error={here.error} onStart={() => setHereOn(true)} />}
 
       {user && mine ? null : user ? (
         /* Send */
@@ -274,7 +374,7 @@ const SosPanel = ({ active = true, className }: SosPanelProps) => {
 
       <div>
         <p className="mb-2 text-sm font-medium text-foreground">No data? Text someone your location</p>
-        <TextMyLocation type={type} />
+        <TextMyLocation type={type} getFix={fixNow} />
       </div>
     </div>
   );

@@ -70,3 +70,44 @@ test.describe("SOS", () => {
     await expect(sheet.getByRole("button", { name: "Send SOS" })).toHaveCount(0);
   });
 });
+
+test.describe("Where you are, for the 112 operator (P11.8 B5c)", () => {
+  test("SOS opened from the button shows your coordinates and how accurate they are; Copy copies them", async ({ page, context }) => {
+    await context.grantPermissions(["geolocation", "clipboard-read", "clipboard-write"]);
+    const sheet = await openSos(page);
+    const where = sheet.getByTestId("sos-where");
+    await expect(where).toContainText("27.58600, 91.85900");
+    await expect(where).toContainText(/accurate to \d+ m|rough, within about/);
+    await where.getByRole("button", { name: "Copy location" }).click();
+    await expect(toast(page, "Location copied.")).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("27.58600, 91.85900");
+  });
+
+  test("the panel on /road waits for a tap before asking for your location", async ({ page }) => {
+    await page.goto("/road");
+    const where = page.getByTestId("sos-where").first();
+    await expect(where.getByRole("button", { name: "Show my location" })).toBeVisible();
+    await where.getByRole("button", { name: "Show my location" }).click();
+    await expect(where).toContainText("27.58600, 91.85900");
+  });
+});
+
+test("Ride Mode on a phone keeps SOS and Call 112 pinned at the bottom", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "Pinned on phones only.");
+  await page.goto("/road/ride");
+  const bar = page.getByTestId("ride-emergency");
+  await expect(bar.getByRole("link", { name: "Call 112" })).toHaveAttribute("href", "tel:112");
+  await page.mouse.wheel(0, 3000);
+  await expect(bar.getByRole("button", { name: "SOS" })).toBeInViewport();
+  const box = await bar.boundingBox();
+  const vh = page.viewportSize()!.height;
+  expect(box!.y + box!.height).toBeGreaterThan(vh - 2);
+});
+
+test("SOS from Ride Mode uses the location Ride Mode already has (no second watch to wait on)", async ({ page }) => {
+  await page.goto("/road/ride");
+  await expect(page.getByText(/Following you/)).toBeVisible();
+  await page.getByTestId("ride-emergency").getByRole("button", { name: "SOS" }).click();
+  const sheet = page.getByRole("dialog", { name: "Get help now" });
+  await expect(sheet.getByTestId("sos-where")).toContainText("27.58600, 91.85900");
+});

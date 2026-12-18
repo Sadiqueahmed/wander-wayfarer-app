@@ -369,7 +369,7 @@ const RideMode = () => {
   );
 
   return (
-    <div className="ride-size min-h-screen bg-background pb-[env(safe-area-inset-bottom)]">
+    <div className="ride-size min-h-screen bg-background pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] sm:pb-[env(safe-area-inset-bottom)]">
       <SEO title="Ride Mode — Ridgeloom" description="Next fuel, ATM and signal ahead while you ride, with SOS one tap away." />
 
       <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-border bg-background/95 px-4 py-3 backdrop-blur">
@@ -449,20 +449,23 @@ const RideMode = () => {
           </div>
         )}
 
-        {/* Emergency */}
-        <div className="grid grid-cols-2 gap-3">
+        {/* Emergency. On a phone it's pinned to the bottom, in thumb reach and never scrolled away (P11.8 B5c). */}
+        <div
+          className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-2 gap-3 border-t border-border bg-background px-4 pb-[max(env(safe-area-inset-bottom,0px),0.75rem)] pt-3 sm:static sm:border-0 sm:bg-transparent sm:p-0"
+          data-testid="ride-emergency"
+        >
           <Button
             type="button"
             onClick={() => {
               buzz("tap");
               setSosOpen(true);
             }}
-            className="h-20 rounded-3xl bg-danger text-xl font-bold text-danger-foreground hover:bg-danger/90"
+            className="h-16 rounded-3xl bg-danger text-xl font-bold text-danger-foreground hover:bg-danger/90 sm:h-20"
           >
             <Siren className="h-7 w-7" aria-hidden="true" />
             SOS
           </Button>
-          <Button asChild variant="outline" className="h-20 rounded-3xl border-2 border-danger/40 text-xl font-bold text-danger hover:bg-danger/10">
+          <Button asChild variant="outline" className="h-16 rounded-3xl border-2 border-danger/40 bg-background text-xl font-bold text-danger hover:bg-danger/10 sm:h-20">
             <a href="tel:112">
               <Phone className="h-6 w-6" aria-hidden="true" />
               Call 112
@@ -614,7 +617,7 @@ const RideMode = () => {
         description="Alert riders nearby with your location, call emergency services, or text someone where you are."
       >
         <Suspense fallback={<Skeleton className="h-64 w-full rounded-2xl" />}>
-          <SosPanel active={sosOpen} />
+          <SosPanel active={sosOpen} locate knownFix={fix ? { lat: fix.lat, lng: fix.lng, accuracy: fix.accuracy } : null} />
         </Suspense>
       </Sheet>
     </div>

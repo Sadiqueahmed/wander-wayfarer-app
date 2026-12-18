@@ -91,6 +91,19 @@ export function distanceLabel(from: { lat: number; lng: number }, to: { lat: num
   return `${Math.round(km)} km`;
 }
 
+/** "27.50512, 92.10398": what to read out to the 112 operator (5 decimals is about 1 m). */
+export function coordsText(lat: number, lng: number): string {
+  return `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+}
+
+/** "accurate to 8 m" / "rough, within about 1.2 km"; null when the phone gives no accuracy. */
+export function accuracyText(accuracyM: number | null | undefined): string | null {
+  if (accuracyM == null || !Number.isFinite(accuracyM) || accuracyM < 0) return null;
+  if (accuracyM <= SOS_ROUGH_FIX_M) return `accurate to ${Math.max(1, Math.round(accuracyM))} m`;
+  const within = accuracyM < 1000 ? `${Math.round(accuracyM / 100) * 100} m` : `${(Math.round(accuracyM / 100) / 10).toString()} km`;
+  return `rough, within about ${within}`;
+}
+
 export type LocateError = GeoError;
 
 export interface SosFix {

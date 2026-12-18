@@ -1902,6 +1902,12 @@ The website is for planning, discovery, stays and community; the app is the ridi
       - **Edit route** opens the planner. **Start ride** opens Ride with this trip picked when it's saved for offline (Ride reads `?trip=`), otherwise plain Ride.
       - **Not from the mockup:** the ILP gate note on a day, the per-day road alert (road reports are empty), documents in the checklist (no documents data), and "joined" riders (join requests have no accept step yet, so they show as "Asked to join").
       - **Checked:** `e2e/app-trip.spec.ts` (head, days without filler, the bar, Checklist Track, Riders and the filled invite, empty days, the website redirect), unit 1034, typecheck, lint 0 errors. Screenshots `~/Desktop/ridgeloom-app-b5b/`.
+    - [x] **B5c Ride and SOS, useful first (2026-12-19, mockups `13-ride`, `14-sos`):** the owner's call the same day: useful first, prettier second. Ride Mode already had what the mockup shows (gap alerts, next regroup, the group map, Fuel / Dhaba, SOS), so it wasn't rebuilt map-first. Only what helps on the road:
+      - **Where you are** in the SOS panel: your coordinates to about a metre and how accurate they are ("accurate to 8 m" / "rough, within about 1.2 km"), to read out to the 112 operator, with Copy (`coordsText`, `accuracyText` in `src/lib/sos.ts`). It starts at once when SOS is opened from a button. The panel on /road waits for a tap ("Show my location"), so the page doesn't ask for location on load. Under the numbers: "These numbers work on any network, even with no data."
+      - **One location watch:** a second watch may never get a fix while one runs, so Send SOS and Text my location use the card's fix when it's good, otherwise they pause it while they locate. Ride Mode hands the SOS panel the fix it already has (`knownFix`).
+      - **Ride Mode on a phone:** SOS and Call 112 are pinned to the bottom (thumb reach, never scrolled away). Wider screens keep them at the top. Website and app alike.
+      - **Not built:** the map-first layout, a 3-second hold to send (slower in a crisis; it's two taps today), "Near Sela Pass" place names (the bundled gazetteer has 33 places, too few), and Open in Maps on the bar.
+      - **Checked:** `e2e/sos.spec.ts` (coordinates and Copy, /road waits for a tap, Ride Mode's pinned bar, SOS from Ride Mode shows the fix, the existing send tests), unit 1036, e2e 449 + new, lint 0 errors. Screenshots `~/Desktop/ridgeloom-app-b5c/`.
 - [ ] **→ M3 Play Store**
 
 ## Android Auto copilot (bikes and cars)
