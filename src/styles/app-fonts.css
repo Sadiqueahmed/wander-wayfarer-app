@@ -1,0 +1,17 @@
+/* App fonts (P11.8): bundled so the app never waits on the network for them.
+   Latin only; ₹ and other glyphs fall back to the system font. Loaded only
+   inside the app (main.tsx); the website keeps its Google Fonts. */
+@font-face {
+  font-family: "Inter Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2") format("woff2-variations");
+}
+@font-face {
+  font-family: "Manrope Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url("@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2") format("woff2-variations");
+}

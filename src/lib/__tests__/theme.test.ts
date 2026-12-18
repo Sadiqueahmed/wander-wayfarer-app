@@ -27,3 +27,13 @@ describe('resolveTheme', () => {
     expect(resolveTheme('light', true, true)).toBe('light');
   });
 });
+
+describe('app default theme (P11.8)', () => {
+  it('starts the app dark and the website on the phone setting', async () => {
+    const { defaultPreference, parsePreference: parse } = await import('../theme');
+    expect(defaultPreference(true)).toBe('dark');
+    expect(defaultPreference(false)).toBe('system');
+    expect(parse(null, defaultPreference(true))).toBe('dark');
+    expect(parse('light', defaultPreference(true))).toBe('light');
+  });
+});

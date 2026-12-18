@@ -12,7 +12,11 @@ import { initSentry, reportEarlyError } from './lib/telemetry/sentry'
 import { initAnalytics } from './lib/telemetry/analytics'
 
 // Lets CSS tell the Android app from the website (P11.7).
-if (isNative()) document.documentElement.classList.add('native')
+if (isNative()) {
+  document.documentElement.classList.add('native')
+  // The app's own fonts (P11.8), bundled so they work offline.
+  void import('./styles/app-fonts.css')
+}
 
 // The service worker (website only) is registered and kept up to date by
 // components/AppUpdater.tsx.
