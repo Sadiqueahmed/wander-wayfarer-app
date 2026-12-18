@@ -1090,6 +1090,66 @@ export const FESTIVAL_PHOTOS: Record<string, { gallery: Json; crafts: Json }> = 
   "dong-sunrise-2026": {
     "gallery": [
       {
+        "src": "/images/festivals/dong-sunrise-2026/s1.webp",
+        "caption": "First light on the peaks above Dong, Sunrise Festival's first edition",
+        "credit": {
+          "author": "Sunrise Festival, Dong",
+          "license": "Used with permission",
+          "licenseUrl": "https://sunrisefestival.in/gallery/",
+          "sourceUrl": "https://sunrisefestival.in/gallery/"
+        }
+      },
+      {
+        "src": "/images/festivals/dong-sunrise-2026/s2.webp",
+        "caption": "Riders and visitors waiting for India's first sunrise at Dong",
+        "credit": {
+          "author": "Sunrise Festival, Dong",
+          "license": "Used with permission",
+          "licenseUrl": "https://sunrisefestival.in/gallery/",
+          "sourceUrl": "https://sunrisefestival.in/gallery/"
+        }
+      },
+      {
+        "src": "/images/festivals/dong-sunrise-2026/s3.webp",
+        "caption": "A cultural troupe on the festival stage",
+        "credit": {
+          "author": "Sunrise Festival, Dong",
+          "license": "Used with permission",
+          "licenseUrl": "https://sunrisefestival.in/gallery/",
+          "sourceUrl": "https://sunrisefestival.in/gallery/"
+        }
+      },
+      {
+        "src": "/images/festivals/dong-sunrise-2026/s4.webp",
+        "caption": "Music night at the Sunrise Festival",
+        "credit": {
+          "author": "Sunrise Festival, Dong",
+          "license": "Used with permission",
+          "licenseUrl": "https://sunrisefestival.in/gallery/",
+          "sourceUrl": "https://sunrisefestival.in/gallery/"
+        }
+      },
+      {
+        "src": "/images/festivals/dong-sunrise-2026/s5.webp",
+        "caption": "Rafting on the Lohit, one of the festival's adventure activities",
+        "credit": {
+          "author": "Sunrise Festival, Dong",
+          "license": "Used with permission",
+          "licenseUrl": "https://sunrisefestival.in/gallery/",
+          "sourceUrl": "https://sunrisefestival.in/gallery/"
+        }
+      },
+      {
+        "src": "/images/festivals/dong-sunrise-2026/s6.webp",
+        "caption": "Traditional sports on the festival ground",
+        "credit": {
+          "author": "Sunrise Festival, Dong",
+          "license": "Used with permission",
+          "licenseUrl": "https://sunrisefestival.in/gallery/",
+          "sourceUrl": "https://sunrisefestival.in/gallery/"
+        }
+      },
+      {
         "src": "/images/festivals/dong-sunrise-2026/g1.webp",
         "caption": "The Lohit river, which the road to Walong follows",
         "credit": {
