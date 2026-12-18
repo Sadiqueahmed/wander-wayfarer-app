@@ -101,14 +101,16 @@ test.describe("Cafe rides", () => {
     await expect(page.getByTestId("cafe-pick").getByLabel(/km from Kohima$/)).toBeVisible();
   });
 
-  test("closed, stale and unconfirmed cafes stay off Home, and fewer than eight hide the section", async ({ page, api }) => {
+  test("closed, stale and unconfirmed cafes stay off Home, and fewer than six hide the section", async ({ page, api }) => {
     mockCafes(api, [
-      ...CAFES.slice(0, 7).map((c) => details(c)),
-      details(CAFES[7], { status: "closed_for_now" }),
+      ...CAFES.slice(0, 5).map((c) => details(c)),
+      details(CAFES[5], { status: "closed_for_now" }),
+      details(CAFES[6], { status: "closed_for_now" }),
+      details(CAFES[7], { last_confirmed_at: daysAgo(400) }),
       details(CAFES[8], { last_confirmed_at: daysAgo(400) }),
     ]);
     await page.goto("/");
-    // Nine cafes, so the section asks for their details; only seven qualify, so it stays hidden.
+    // Nine cafes, so the section asks for their details; only five qualify, so it stays hidden.
     await expect
       .poll(() => api.calls.some((c) => c.url.pathname === "/rest/v1/cafe_details" && !c.url.searchParams.has("status")))
       .toBe(true);

@@ -120,8 +120,8 @@ export function cafeStatusNote(status: string | null | undefined): string | null
 
 /* ─── Home "Cafe rides" row (R1.45c) ─── */
 
-/** The row shows only with at least this many real cafes; fewer would look thin and dishonest. */
-export const MIN_HOME_CAFES = 8;
+/** The row shows only with at least this many real cafes; fewer would look thin. 6 since 2026-12-18 (owner's call, batch 1 has 7). */
+export const MIN_HOME_CAFES = 6;
 
 /** Towns riders usually set out from. A rider without a known location gets the nearest one. */
 export const CAFE_HUBS: { name: string; lat: number; lng: number }[] = [

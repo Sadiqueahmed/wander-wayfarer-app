@@ -22,8 +22,11 @@
 --   Hilltop Cafe      makemytrip.com tripideas; pin = Bomdila's Hill-Top neighbourhood (OSM)
 --
 -- Depends on 20261231120000_cafe_stops.sql (cafe_details, apply_cafe_report).
--- Additive. Apply AFTER the R1.45b-1 deploy (the photos ship with it), with
--- `db query` (see the migration-history note), never `db push`.
+-- Additive. Photos live in the public `place-photos` bucket (R1.45b-1b,
+-- 20270107120000), so this no longer waits for a website deploy: apply the
+-- bucket migration, upload public/images/places/cafes/*.webp to
+-- place-photos/cafes/, then this, with `db query` (see the migration-history
+-- note), never `db push`.
 
 BEGIN;
 
@@ -81,49 +84,49 @@ INSERT INTO batch_cafes VALUES
 ('ML 05 Cafe',
  'Biker-garage cafe in the Horti Hub compound at 5th Mile, Upper Shillong, on the road to Sohra. Outdoor seats look out over the East Khasi Hills.',
  '5th Mile, Upper Shillong, East Khasi Hills', 'Meghalaya', 91.83801, 25.54476,
- '/images/places/cafes/ml-05-cafe.webp',
+ 'https://kdzydvomvwttkegnpyhb.supabase.co/storage/v1/object/public/place-photos/cafes/ml-05-cafe.webp',
  '{"author":"Arindambasu2","license":"CC BY-SA 4.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/4.0","sourceUrl":"https://commons.wikimedia.org/wiki/File:Elephant_Falls_at_Shillong.jpg","caption":"Elephant Falls, 2 km away"}',
  '10:00', '20:00', NULL, NULL, 'On NH106 towards Sohra, by the Elephant Falls turn.'),
 
 ('Dylan''s Café',
  'A Bob Dylan–themed cafe that has been a Shillong favourite for years: music on every wall and a long comfort-food menu.',
  'Dhankheti, Shillong, East Khasi Hills', 'Meghalaya', 91.89452, 25.56617,
- '/images/places/cafes/dylans-cafe.webp',
+ 'https://kdzydvomvwttkegnpyhb.supabase.co/storage/v1/object/public/place-photos/cafes/dylans-cafe.webp',
  '{"author":"ANKAN","license":"CC BY-SA 4.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/4.0","sourceUrl":"https://commons.wikimedia.org/wiki/File:Shillong_City_View.jpg","caption":"Shillong"}',
  '11:30', NULL, NULL, NULL, NULL),
 
 ('Border Brew Café',
  'Cafe on an old Army Bailey bridge over the Nyamjang Chu, run by Monpa women from Zemithang. Opened in March 2026, near the end of the road past Tawang.',
  'Nyamjang Chu bridge, Zemithang, Tawang district', 'Arunachal Pradesh', 91.72180, 27.63423,
- '/images/places/cafes/border-brew-cafe.webp',
+ 'https://kdzydvomvwttkegnpyhb.supabase.co/storage/v1/object/public/place-photos/cafes/border-brew-cafe.webp',
  '{"author":"Kingshuk Mondal","license":"CC BY 4.0","licenseUrl":"https://creativecommons.org/licenses/by/4.0","sourceUrl":"https://commons.wikimedia.org/wiki/File:View_of_Zemithang_Valley_from_above,_Tawang,_Arunachal_Pradesh,_India.jpg","caption":"Zemithang valley"}',
  NULL, NULL, NULL, NULL, 'About 90 km past Tawang.'),
 
 ('Dharma Coffee House',
  'Coffee house and small library in Tawang''s old market, a warm stop after the climb over Sela.',
  'AIR Gompa Road, Old Market, Tawang', 'Arunachal Pradesh', 91.86108, 27.59422,
- '/images/places/cafes/dharma-coffee-house.webp',
+ 'https://kdzydvomvwttkegnpyhb.supabase.co/storage/v1/object/public/place-photos/cafes/dharma-coffee-house.webp',
  '{"author":"Rumelade","license":"CC BY-SA 4.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/4.0","sourceUrl":"https://commons.wikimedia.org/wiki/File:TawangMonastery.jpg","caption":"Tawang Monastery"}',
  '09:00', '17:00', NULL, NULL, NULL),
 
 ('Été Coffee Roasters',
  'Kohima''s own roastery, pouring Naga-grown coffee since 2016. This is the headquarters cafe on Billy Graham Road.',
  'Billy Graham Road, Kohima', 'Nagaland', 94.11089, 25.68789,
- '/images/places/cafes/ete-coffee-roasters.webp',
+ 'https://kdzydvomvwttkegnpyhb.supabase.co/storage/v1/object/public/place-photos/cafes/ete-coffee-roasters.webp',
  '{"author":"Dameswu","license":"CC BY-SA 4.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/4.0","sourceUrl":"https://commons.wikimedia.org/wiki/File:Early_Dawn_of_Kohima_Town.JPG","caption":"Kohima at dawn"}',
  '10:00', '18:00', 'sun', NULL, NULL),
 
 ('Cafe 13K',
  'Women-run cafe at about 13,000 ft beside the Baba Harbhajan Singh shrine. Momos, Maggi, hot drinks and shya phaley, with Kanchenjunga on a clear day.',
  'Baba Harbhajan Singh shrine, East Sikkim', 'Sikkim', 88.83789, 27.36588,
- '/images/places/cafes/cafe-13k.webp',
+ 'https://kdzydvomvwttkegnpyhb.supabase.co/storage/v1/object/public/place-photos/cafes/cafe-13k.webp',
  '{"author":"Indrajit Das","license":"CC BY-SA 3.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/3.0","sourceUrl":"https://commons.wikimedia.org/wiki/File:Baba_Mandir_-_View_Outside.jpg","caption":"Baba Harbhajan Singh shrine"}',
  NULL, NULL, NULL, NULL, 'Permit area on the Nathu La road: carry your permit.'),
 
 ('Hilltop Cafe',
  'Cafe on the hilltop above Bomdila with views over the town, the halfway stop on the ride to Tawang.',
  'Hill-Top, Bomdila, West Kameng', 'Arunachal Pradesh', 92.42112, 27.26413,
- '/images/places/cafes/hilltop-cafe-bomdila.webp',
+ 'https://kdzydvomvwttkegnpyhb.supabase.co/storage/v1/object/public/place-photos/cafes/hilltop-cafe-bomdila.webp',
  '{"author":"Rohit Sharma","license":"CC BY-SA 4.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/4.0","sourceUrl":"https://commons.wikimedia.org/wiki/File:Bomdila_monastery.jpg","caption":"Bomdila monastery"}',
  NULL, NULL, NULL, NULL, NULL);
 
