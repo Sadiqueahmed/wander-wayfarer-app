@@ -18,6 +18,8 @@ export interface AppChrome {
   hideTabs?: boolean;
   /** One more button on the bar, before share (a stay's Save). Gets the bar's icon-button classes. */
   barAction?: (iconClassName: string) => ReactNode;
+  /** The screen shows its own large title: the bar's title only comes in once you scroll. */
+  largeTitle?: boolean;
   /** The bar's title once it's solid, when the page title is too long to use (a place's name). */
   title?: string;
 }
@@ -45,15 +47,16 @@ export function useAppChrome(chrome: AppChrome | null): void {
   const hideTabs = chrome?.hideTabs;
   const title = chrome?.title;
   const barAction = chrome?.barAction;
+  const largeTitle = chrome?.largeTitle;
   const on = chrome !== null;
   useEffect(() => {
     if (!on) return;
-    set({ photoHeader: solidAfter !== undefined ? { solidAfter } : undefined, onShare, hideTabs, title, barAction });
+    set({ photoHeader: solidAfter !== undefined ? { solidAfter } : undefined, onShare, hideTabs, title, barAction, largeTitle });
     // The guide button (`.fab-offset`) clears the screen's action bar instead of the tabs (src/index.css).
     if (hideTabs) document.documentElement.dataset.actionBar = "";
     return () => {
       set({});
       delete document.documentElement.dataset.actionBar;
     };
-  }, [on, solidAfter, onShare, hideTabs, title, barAction]);
+  }, [on, solidAfter, onShare, hideTabs, title, barAction, largeTitle]);
 }

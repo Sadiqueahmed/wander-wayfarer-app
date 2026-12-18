@@ -1848,6 +1848,11 @@ The website is for planning, discovery, stays and community; the app is the ridi
       - Call and WhatsApp moved to the stay's own screen (B3b), as in the mockup.
       - **Not from the mockup:** its "Dirang · 21 Dec · 1 night · 2 riders" search needs dates and riders the stays list doesn't have, and "km off route" needs a trip. The existing search, Filters and state chips stay.
       - **Checked:** `e2e/app-stays.spec.ts` (trust tags, price or "Ask for prices", only the amenities it has, Save, the link, the website's cards unchanged), full unit suite, full e2e (392), typecheck, lint, build. Screenshots `~/Desktop/ridgeloom-app-b4b/` next to `07-stays.png`, at 390 and 360 px.
+    - [x] **B4c Festival calendar (2026-12-18, mockup `09-festivals`):** `src/components/app/AppFestivals.tsx`, used by `src/pages/Festivals.tsx` only in the app. The website keeps its calendar.
+      - A large "Festivals" title (the bar's own title only comes in once you scroll: `largeTitle` in the chrome store), then month chips with **On now** first while a festival is on.
+      - The month's first festival is a 260 px photo card with its date pill ("On now · till 23 Dec", the dates, or "· usual dates" in amber when they aren't confirmed), the venue with the state's ILP, the convoy count only when there are convoys, and the photo credit. The rest are rows under "Later this month".
+      - The state filter (`?state=`) still applies when a link carries it. The website's date key is now one line under the list.
+      - **Checked:** `e2e/app-festivals.spec.ts` (On now first with the live festival, a month chip's lead and rows with "usual dates", the website unchanged), full unit suite, full e2e (398), typecheck, lint, build. Screenshots `~/Desktop/ridgeloom-app-b4c/` (from the bundled seed) next to `09-festivals.png`.
 - [ ] **→ M3 Play Store**
 
 ## Android Auto copilot (bikes and cars)
