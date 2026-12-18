@@ -16,6 +16,7 @@ import {
   ChevronRight,
   CloudDownload,
   FileCheck2,
+  FileText,
   Info,
   LayoutDashboard,
   LogOut,
@@ -47,6 +48,7 @@ import SosButton from "@/components/road/SosButton";
 import { ThemeSegmented } from "@/components/navigation/ThemeToggle";
 import { toast } from "sonner";
 import BrandMark from "@/components/brand/BrandMark";
+import { ListGroup, ListRow } from "@/components/app/ListRow";
 import { cn } from "@/lib/utils";
 
 /** True once the page has scrolled a little: the large title settles and the bar gets its line. */
@@ -82,22 +84,6 @@ const MORE: { to: string; label: string; icon: LucideIcon }[] = [
   { to: "/stories", label: "Stories", icon: BookOpen },
   { to: "/offline", label: "Offline trips", icon: CloudDownload },
 ];
-
-function Row({ to, label, icon: Icon, badge, onGo }: { to: string; label: string; icon?: LucideIcon; badge?: number; onGo: () => void }) {
-  return (
-    <Link to={to} onClick={onGo} className="flex min-h-12 items-center gap-3 rounded-xl px-3 text-sm font-medium text-foreground active:bg-muted">
-      {Icon && <Icon className="h-5 w-5 text-muted-foreground" aria-hidden="true" />}
-      <span className="flex-1">{label}</span>
-      {!!badge && (
-        <span className="min-w-5 rounded-full bg-primary px-1.5 text-center text-xs font-semibold leading-5 text-primary-foreground">
-          {badge > 99 ? "99+" : badge}
-          <span className="sr-only"> unread</span>
-        </span>
-      )}
-      <ChevronRight className="h-4 w-4 text-muted-foreground/60" aria-hidden="true" />
-    </Link>
-  );
-}
 
 const AppTopBar = () => {
   const navigate = useNavigate();
@@ -226,31 +212,36 @@ const AppTopBar = () => {
             </div>
           )}
 
-          <nav className="mt-4 space-y-0.5" aria-label="More">
-            {MORE.map((m) => (
-              <Row key={m.to} {...m} onGo={close} />
-            ))}
+          {/* Grouped rows, as on the 18-me mockup (P11.8 A2b). */}
+          <nav className="mt-5" aria-label="More">
+            <ListGroup title="Ride and plan">
+              {MORE.map((m) => (
+                <ListRow key={m.to} to={m.to} label={m.label} icon={m.icon} onClick={close} />
+              ))}
+            </ListGroup>
             {user && (
-              <>
-                <Row to="/messages" label="Messages" icon={MessageCircle} badge={totalUnread} onGo={close} />
-                <Row to="/me?tab=friends" label="Friends" icon={Users} onGo={close} />
-                <Row to="/host" label="Host dashboard" icon={LayoutDashboard} onGo={close} />
-              </>
+              <ListGroup title="You" className="mt-5">
+                <ListRow to="/messages" label="Messages" icon={MessageCircle} badge={totalUnread} onClick={close} />
+                <ListRow to="/me?tab=friends" label="Friends" icon={Users} onClick={close} />
+                <ListRow to="/host" label="Host dashboard" icon={LayoutDashboard} onClick={close} />
+                {isAdmin && <ListRow to="/admin" label="Review submissions" icon={ShieldCheck} onClick={close} />}
+              </ListGroup>
             )}
-            {isAdmin && <Row to="/admin" label="Review submissions" icon={ShieldCheck} onGo={close} />}
           </nav>
 
-          <div className="mt-4 border-t pt-4">
-            <p className="mb-2 px-1 text-xs font-medium text-muted-foreground">Theme</p>
+          <div className="mt-5">
+            <p className="mb-2 px-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Theme</p>
             <ThemeSegmented />
           </div>
 
-          <nav className="mt-4 space-y-0.5 border-t pt-4" aria-label="About and legal">
-            <Row to={feedbackHref(pathname)} label="Send feedback" icon={MessageSquareText} onGo={close} />
-            <Row to="/about" label="About Ridgeloom" icon={Info} onGo={close} />
-            {LEGAL_LINKS.map((l) => (
-              <Row key={l.href} to={l.href} label={l.name} onGo={close} />
-            ))}
+          <nav className="mt-5" aria-label="About and legal">
+            <ListGroup title="About">
+              <ListRow to={feedbackHref(pathname)} label="Send feedback" icon={MessageSquareText} onClick={close} />
+              <ListRow to="/about" label="About Ridgeloom" icon={Info} onClick={close} />
+              {LEGAL_LINKS.map((l) => (
+                <ListRow key={l.href} to={l.href} label={l.name} icon={FileText} onClick={close} />
+              ))}
+            </ListGroup>
           </nav>
 
           {user && (

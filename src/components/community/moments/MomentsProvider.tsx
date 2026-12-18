@@ -74,7 +74,7 @@ export function MomentsProvider({ children }: { children: ReactNode }) {
       {children}
       <Dialog open={!!viewing} onOpenChange={(o) => !o && setViewing(null)}>
         {/* The player has its own close button, so the dialog's built-in one is hidden. */}
-        <DialogContent className="max-w-sm overflow-hidden border-0 bg-espresso p-0 [&>button:last-child]:hidden">
+        <DialogContent appSheet={false} className="max-w-sm overflow-hidden border-0 bg-espresso p-0 [&>button:last-child]:hidden">
           <DialogTitle className="sr-only">
             {viewing ? `${viewing.stories[0].profile?.full_name || "Traveller"}'s moment` : "Moment"}
           </DialogTitle>

@@ -1,8 +1,9 @@
 /**
- * App-only behaviour (P11.7), mounted inside the router. Renders nothing.
+ * App-only behaviour (P11.7), mounted inside the router. Renders only the pull-to-refresh spinner (P11.8 A2b).
  * - Android back button: closes sheets, goes back, then Home, then "again to exit".
  * - Status and navigation bar icons follow the app's light or dark theme.
  * - First launch while signed out opens the welcome screen once.
+ * - Pull to refresh at the top of a screen (`PullToRefresh`).
  */
 import { useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -14,6 +15,7 @@ import { useTheme } from "@/hooks/useTheme";
 import { isNative } from "@/lib/native/platform";
 import { closeTopOverlay, decideBack, historyIndex, overlayOpen } from "@/lib/native/backButton";
 import { welcomeSeen } from "@/lib/welcome";
+import PullToRefresh from "@/components/app/PullToRefresh";
 
 const BACK_DEBOUNCE_MS = 350;
 
@@ -81,7 +83,7 @@ const Shell = () => {
     if (!loading && !user && pathname === "/" && !welcomeSeen()) navigate("/welcome", { replace: true });
   }, [loading, user, pathname, navigate]);
 
-  return null;
+  return <PullToRefresh />;
 };
 
 export const NativeAppShell = () => (isNative() ? <Shell /> : null);

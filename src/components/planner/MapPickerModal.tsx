@@ -173,6 +173,7 @@ const MapPickerModal: React.FC<MapPickerModalProps> = ({ open, onClose, onSelect
   return (
     <Dialog open={open} onOpenChange={(val) => !val && onClose()}>
       <DialogContent
+        appSheet={false}
         className="max-w-3xl h-[85vh] flex flex-col p-0 gap-0 overflow-hidden"
         // On touch screens, opening with the search box focused pops the keyboard over the map.
         onOpenAutoFocus={(e) => {
