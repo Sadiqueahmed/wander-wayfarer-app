@@ -9,6 +9,7 @@ import { Link, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
 import { APP_TABS, RIDE, isNavActive } from "@/config/navigation";
 import { cn } from "@/lib/utils";
+import { useAppChromeState } from "@/lib/native/appChrome";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useMyProfile } from "@/hooks/useMyProfile";
 import { buzz } from "@/lib/native/haptics";
@@ -19,7 +20,10 @@ export const SOS_HOLD_MS = 600;
 
 const SPRING = { type: "spring" as const, stiffness: 500, damping: 38 };
 
-const AppTabBar = ({ hidden }: { hidden: boolean }) => {
+const AppTabBar = ({ hidden: routeHidden }: { hidden: boolean }) => {
+  // A screen with its own bottom action bar (place and stay pages, P11.8 B3) hides the tabs.
+  const chrome = useAppChromeState();
+  const hidden = routeHidden || !!chrome.hideTabs;
   const { pathname } = useLocation();
   const { user, profile, initial } = useMyProfile();
   const activeKey = APP_TABS.find((t) => isNavActive(t, pathname))?.href;

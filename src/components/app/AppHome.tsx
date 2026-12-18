@@ -22,6 +22,7 @@ import { useActiveTrip, useFeaturedPlaces, useRoadAlerts, useTripPhoto } from "@
 import { tripEyebrow, tripFacts, tripTitle } from "@/lib/homeTrip";
 import { NE_STATES, placePath, placeTypeLabel } from "@/lib/places";
 import { cn } from "@/lib/utils";
+import { useAppChrome } from "@/lib/native/appChrome";
 
 /** The rider-on-a-mountain-road photo the launch screen uses (our own, no credit needed). */
 const DEFAULT_PHOTO = { src: "/images/biker_himalayas.webp" };
@@ -81,7 +82,11 @@ const Eyebrow = ({ children }: { children: ReactNode }) => (
 
 /* ───────────────────────── Signed in ───────────────────────── */
 
+/** Home's photo header: the bar turns solid once the photo has mostly scrolled away. */
+const HOME_CHROME = { photoHeader: { solidAfter: 200 } };
+
 export const AppSignedInHome = ({ user, below }: { user: User; below: (hasTrip: boolean) => ReactNode }) => {
+  useAppChrome(HOME_CHROME);
   const { data: trip, isLoading } = useActiveTrip(user.id);
   const { data: photo } = useTripPhoto(trip?.end_location);
   const { data: alerts } = useRoadAlerts(trip ?? null, 4);
@@ -213,32 +218,35 @@ const PlacesRidersLove = () => {
   );
 };
 
-export const AppGuestHome = ({ below }: { below: ReactNode }) => (
-  <>
-    <HomeHero image={ROOT_BRIDGE} height="h-[min(400px,56svh)]" label="Ridgeloom">
-      <Eyebrow>8 states · one plan</Eyebrow>
-      <h1 className="mt-2 font-display text-[2.125rem] leading-[1.04] tracking-[-0.04em] text-foreground">Ride the Northeast</h1>
-      <p className="mt-2 text-[0.92rem] leading-normal text-foreground/80">Real routes with the permits, fuel and cash stops you'll need.</p>
-    </HomeHero>
-    <div className="space-y-6 pt-1">
-      <div className="px-5">
-        <Link
-          to="/auth?redirect=%2F"
-          data-testid="home-guest-signin"
-          className="flex items-center gap-3.5 rounded-[1.125rem] border border-border bg-card px-4 py-3.5 active:bg-muted"
-        >
-          <span className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl bg-muted text-primary">
-            <Navigation className="h-[22px] w-[22px]" aria-hidden="true" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <b className="block text-[0.95rem] font-semibold text-foreground">Sign in to ride together</b>
-            <small className="mt-0.5 block text-[0.8125rem] text-muted-foreground">Save trips, share your ride, SOS to your group.</small>
-          </span>
-          <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-        </Link>
+export const AppGuestHome = ({ below }: { below: ReactNode }) => {
+  useAppChrome(HOME_CHROME);
+  return (
+    <>
+      <HomeHero image={ROOT_BRIDGE} height="h-[min(400px,56svh)]" label="Ridgeloom">
+        <Eyebrow>8 states · one plan</Eyebrow>
+        <h1 className="mt-2 font-display text-[2.125rem] leading-[1.04] tracking-[-0.04em] text-foreground">Ride the Northeast</h1>
+        <p className="mt-2 text-[0.92rem] leading-normal text-foreground/80">Real routes with the permits, fuel and cash stops you'll need.</p>
+      </HomeHero>
+      <div className="space-y-6 pt-1">
+        <div className="px-5">
+          <Link
+            to="/auth?redirect=%2F"
+            data-testid="home-guest-signin"
+            className="flex items-center gap-3.5 rounded-[1.125rem] border border-border bg-card px-4 py-3.5 active:bg-muted"
+          >
+            <span className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl bg-muted text-primary">
+              <Navigation className="h-[22px] w-[22px]" aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <b className="block text-[0.95rem] font-semibold text-foreground">Sign in to ride together</b>
+              <small className="mt-0.5 block text-[0.8125rem] text-muted-foreground">Save trips, share your ride, SOS to your group.</small>
+            </span>
+            <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+          </Link>
+        </div>
+        <PlacesRidersLove />
       </div>
-      <PlacesRidersLove />
-    </div>
-    {below}
-  </>
-);
+      {below}
+    </>
+  );
+};

@@ -399,6 +399,8 @@
   @media (min-width: 768px) {
     :root:not(.native) { --fab-base: calc(1.5rem + env(safe-area-inset-bottom, 0px)); }
   }
+  /* App screens with their own bottom action bar (P11.8 B3): clear it instead of the tabs. */
+  :root.native[data-action-bar] { --fab-base: calc(6rem + env(safe-area-inset-bottom, 0px)); }
   .fab-offset { bottom: max(var(--fab-base), calc(var(--fab-footer) + 1rem)); }
   .fab-offset-2 { bottom: calc(max(var(--fab-base), calc(var(--fab-footer) + 1rem)) + 4rem); }
 }
