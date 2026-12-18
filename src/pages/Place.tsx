@@ -29,6 +29,7 @@ import PhotoCredit from "@/components/PhotoCredit";
 import { EmptyState, MapPanel, PageHeader, PlaceCard, Section, StatPill } from "@/components/design";
 import ModerationMenu from "@/components/moderation/ModerationMenu";
 import GoogleMapsButton from "@/components/maps/GoogleMapsButton";
+import CafeFacts from "@/components/place/CafeFacts";
 import CommunityStatus from "@/components/place/CommunityStatus";
 import PlaceReviews from "@/components/place/PlaceReviews";
 import { Button } from "@/components/ui/button";
@@ -277,6 +278,12 @@ function PlaceView({ place, photos, onOpenPhoto, onShare, around }: ViewProps) {
       {place.added_by && (
         <div className="mx-auto mb-6 w-full max-w-6xl px-4 sm:px-6">
           <CommunityStatus place={place} />
+        </div>
+      )}
+
+      {place.category === "cafe" && (
+        <div className="mx-auto mb-6 w-full max-w-6xl px-4 sm:px-6">
+          <CafeFacts destinationId={place.id} cafeName={place.name} />
         </div>
       )}
 

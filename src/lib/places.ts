@@ -3,7 +3,7 @@
  * Pure functions, so they're easy to test.
  */
 
-/** Mirrors the destinations_category_check constraint (migration 20261107160000). */
+/** Mirrors the destinations_category_check constraint (migrations 20261107160000, 20261231120000). */
 export const PLACE_TYPES = [
   { value: "town", label: "Town" },
   { value: "village", label: "Village" },
@@ -20,6 +20,7 @@ export const PLACE_TYPES = [
   { value: "cave", label: "Cave" },
   { value: "river", label: "River" },
   { value: "campsite", label: "Campsite" },
+  { value: "cafe", label: "Cafe" },
 ] as const satisfies readonly { value: string; label: string }[];
 
 export type PlaceType = (typeof PLACE_TYPES)[number]["value"];

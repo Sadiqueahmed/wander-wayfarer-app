@@ -8,6 +8,7 @@
  *  - Road reports: hide / show, or delete.
  *  - Reports (P6.5): what people reported; remove, dismiss or suspend.
  *  - Feedback (M1 beta): what riders sent from /feedback; mark handled.
+ *  - Cafe reports (R1.45, under Places): "closed for good" answers and change notes.
  * Access is enforced in the database (RLS + has_role 'admin'); this page is
  * only reachable through <AdminRoute>.
  */
@@ -65,6 +66,7 @@ import { HELP_CONFIRMATIONS_TO_VERIFY, helpKind, servesLabel, telHref } from "@/
 import { cn } from "@/lib/utils";
 import { kindLabel } from "@/lib/feedback";
 import UsageSection from "@/components/admin/UsageSection";
+import CafeReports from "@/components/admin/CafeReports";
 import ModerationQueue, { useOpenReportCount } from "@/components/admin/ModerationQueue";
 
 type StayRow = Tables<"stays">;
@@ -1261,7 +1263,12 @@ const Admin = () => {
         {section === "flags" && <ModerationQueue />}
         {section === "feedback" && <FeedbackSection />}
         {section === "stays" && <StaysSection />}
-        {section === "places" && <PlacesSection />}
+        {section === "places" && (
+          <div className="space-y-6">
+            <CafeReports />
+            <PlacesSection />
+          </div>
+        )}
         {section === "help" && <HelpPointsSection />}
         {section === "pins" && <PinsSection />}
         {section === "reports" && <ReportsSection />}
