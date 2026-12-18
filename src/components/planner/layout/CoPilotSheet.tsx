@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { CalendarDays, MapPin, Route, Send, Sparkles, Square, Trash2 } from "lucide-react";
+import { CalendarDays, MapPin, Route, Send, Square, Trash2, Navigation } from "lucide-react";
 import { Sheet } from "@/components/design";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -132,7 +132,7 @@ const CoPilotSheet = ({ tp, open, onOpenChange, onImportDays, onSplitDay }: Prop
             <div className="flex flex-wrap gap-2">
               {STARTERS.map(([label, prompt]) => (
                 <Button key={label} type="button" size="sm" variant="outline" className="rounded-full" onClick={() => send(prompt)}>
-                  <Sparkles className="mr-1.5 h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                  <Navigation className="mr-1.5 h-3.5 w-3.5 text-primary" aria-hidden="true" />
                   {label}
                 </Button>
               ))}

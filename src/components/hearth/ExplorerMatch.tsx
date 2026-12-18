@@ -6,7 +6,7 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { Bike, CalendarDays, CheckCircle2, Clock, MapPin, MessageSquare, Pencil, Plus, Sparkles, Trash2, UserCheck, Users } from "lucide-react";
+import { Bike, CalendarDays, CheckCircle2, Clock, MapPin, MessageSquare, Pencil, Plus, Trash2, UserCheck, Users } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -200,7 +200,7 @@ const ExplorerMatch = ({ bare = false }: { bare?: boolean }) => {
       <div className="space-y-6">
         {intro}
         <EmptyState
-          icon={Sparkles}
+          icon={Users}
           title="Sign in to find travel buddies"
           description="Post your dates and states, and see who else is riding the same roads at the same time."
           action={{ label: "Sign in", onClick: signIn }}
@@ -262,7 +262,7 @@ const ExplorerMatch = ({ bare = false }: { bare?: boolean }) => {
         )}
         {hasWindow && me.data && me.data.interests.length === 0 && (
           <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            <Users className="h-3.5 w-3.5" aria-hidden="true" />
             <span>
               <Link to="/me?tab=interests" className="underline">
                 Add your interests

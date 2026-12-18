@@ -22,7 +22,6 @@ import {
   Search,
   UserCheck,
   CarFront,
-  Sparkles,
 } from "lucide-react";
 import { useContactHost } from "@/hooks/useEnquiries";
 import { agencyListing, datesError } from "@/lib/listings/enquiry";
@@ -221,7 +220,7 @@ const TransportRentals = () => {
       <Card className="border-[hsl(var(--forest))]/20">
         <CardHeader className="pb-2">
           <CardTitle className="text-lg flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-[hsl(var(--earth))]" />
+            <MessageCircle className="h-4 w-4 text-[hsl(var(--earth))]" />
             Enquire with an agency
           </CardTitle>
           <p className="text-xs text-muted-foreground">Add your trip details and message the agency directly on WhatsApp.</p>

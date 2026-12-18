@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Plus, X, Sparkles, Loader2 } from "lucide-react";
+import { Plus, X, Loader2, Heart } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 
@@ -62,7 +62,7 @@ const InterestTagsEditor = ({ userId, initialTags, onUpdate }: InterestTagsEdito
     <Card>
       <CardHeader>
         <CardTitle className="text-lg flex items-center gap-2">
-          <Sparkles className="h-5 w-5 text-primary" />
+          <Heart className="h-5 w-5 text-primary" />
           Travel Interests
         </CardTitle>
         <CardDescription>
@@ -120,7 +120,7 @@ const InterestTagsEditor = ({ userId, initialTags, onUpdate }: InterestTagsEdito
         )}
 
         <Button onClick={handleSave} disabled={saving} className="w-full">
-          {saving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Sparkles className="h-4 w-4 mr-2" />}
+          {saving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Heart className="h-4 w-4 mr-2" />}
           Save Interests
         </Button>
       </CardContent>

@@ -3,6 +3,8 @@ import { useLocation, useNavigationType } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion, type Variants } from 'framer-motion';
 import { useAutoReveal } from '@/hooks/useAutoReveal';
 import { RouteSkeleton, routeSkeletonVariant } from './RouteSkeletons';
+import { isNative } from '@/lib/native/platform';
+import { navMotion, type NavMotion } from '@/lib/native/navMotion';
 
 /** Expo-out easing — fast start, long graceful settle. */
 export const EASE_OUT_EXPO = [0.16, 1, 0.3, 1] as const;
@@ -19,6 +21,25 @@ const pageVariants: Variants = {
     y: -8,
     transition: { duration: 0.2, ease: [0.4, 0, 1, 1] },
   },
+};
+
+/**
+ * The app (P11.8 A3): quick and directional, like a native app. Tabs fade
+ * through; opening a screen slides in from the right, back from the left.
+ * `custom` is the NavMotion, passed to both the entering and the exiting page.
+ */
+const SLIDE = 28;
+const appVariants: Variants = {
+  initial: (m: NavMotion) => (m === 'tab' ? { opacity: 0 } : { opacity: 0, x: m === 'forward' ? SLIDE : -SLIDE }),
+  enter: (m: NavMotion) => ({
+    opacity: 1,
+    x: 0,
+    transition: { duration: m === 'tab' ? 0.18 : 0.26, ease: EASE_OUT_EXPO },
+  }),
+  exit: (m: NavMotion) =>
+    m === 'tab'
+      ? { opacity: 0, transition: { duration: 0.08, ease: [0.4, 0, 1, 1] } }
+      : { opacity: 0, x: m === 'forward' ? -SLIDE / 2 : SLIDE / 2, transition: { duration: 0.1, ease: [0.4, 0, 1, 1] } },
 };
 
 const reducedVariants: Variants = {
@@ -38,10 +59,13 @@ export const RouteFallback = ({ pathname }: { pathname: string }) => (
 interface PageProps {
   children: ReactNode;
   pathname: string;
+  motionKind: NavMotion;
 }
 
+const APP = isNative();
+
 /** A single page wrapper: animates in/out and wires scroll reveal. */
-function Page({ children, pathname }: PageProps) {
+function Page({ children, pathname, motionKind }: PageProps) {
   const reduce = useReducedMotion();
   const revealEnabled = !reduce && !NO_REVEAL_PREFIXES.some((p) => pathname.startsWith(p));
   const ref = useAutoReveal<HTMLDivElement>(revealEnabled);
@@ -50,7 +74,8 @@ function Page({ children, pathname }: PageProps) {
     <motion.div
       ref={ref}
       data-page={pathname}
-      variants={reduce ? reducedVariants : pageVariants}
+      variants={reduce ? reducedVariants : APP ? appVariants : pageVariants}
+      custom={motionKind}
       initial="initial"
       animate="enter"
       exit="exit"
@@ -71,6 +96,7 @@ function Page({ children, pathname }: PageProps) {
 export function AnimatedRoutes({ children }: { children: (location: ReturnType<typeof useLocation>) => ReactNode }) {
   const location = useLocation();
   const navType = useNavigationType();
+  const motionKind = navMotion(navType, location.pathname);
 
   // Take over scroll restoration so it doesn't fight the exit animation.
   useEffect(() => {
@@ -81,11 +107,12 @@ export function AnimatedRoutes({ children }: { children: (location: ReturnType<t
     <AnimatePresence
       mode="wait"
       initial={false}
+      custom={motionKind}
       onExitComplete={() => {
         if (navType !== 'POP' && !location.hash) window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
       }}
     >
-      <Page key={location.pathname} pathname={location.pathname}>
+      <Page key={location.pathname} pathname={location.pathname} motionKind={motionKind}>
         {children(location)}
       </Page>
     </AnimatePresence>

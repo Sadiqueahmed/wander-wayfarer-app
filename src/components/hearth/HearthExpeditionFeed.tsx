@@ -3,7 +3,7 @@
  * Real community posts from Supabase, with an honest empty state when there are none.
  */
 import { useState, type ReactNode } from "react";
-import { Compass, ChevronDown, Sparkles, UserCheck } from "lucide-react";
+import { Compass, ChevronDown, UserCheck } from "lucide-react";
 import { useCommunityPosts } from "@/hooks/useCommunityPosts";
 import PostCard from "@/components/community/PostCard";
 import RichComposerTrigger from "@/components/community/RichComposerTrigger";
@@ -47,7 +47,7 @@ const HearthExpeditionFeed = ({ afterComposer }: { afterComposer?: ReactNode }) 
         style={{ background: "hsl(var(--foreground) / 0.06)" }}
       >
         {([
-          { key: "discover" as const, icon: Sparkles, label: "Discover" },
+          { key: "discover" as const, icon: Compass, label: "Discover" },
           { key: "following" as const, icon: UserCheck, label: "Following" },
         ]).map(({ key, icon: Icon, label }) => (
           <button

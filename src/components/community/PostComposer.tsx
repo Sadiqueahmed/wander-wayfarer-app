@@ -4,7 +4,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { Camera, MapPin, Send, X, HandCoins, BarChart3, Plus, Smile, Video, Play, Heart, Sparkles, Sun, PartyPopper, Leaf, Brain, Moon, Footprints, Mountain, Waves, UtensilsCrossed, type LucideIcon } from "lucide-react";
+import { Camera, MapPin, Send, X, HandCoins, BarChart3, Plus, Smile, Video, Play, Heart, Sun, PartyPopper, Leaf, Brain, Moon, Footprints, Mountain, Waves, UtensilsCrossed, Zap, type LucideIcon } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -18,7 +18,7 @@ type Feeling = { icon: LucideIcon; label: string };
 const FEELINGS: Feeling[] = [
   { icon: Smile, label: "happy" },
   { icon: Heart, label: "loved" },
-  { icon: Sparkles, label: "excited" },
+  { icon: Zap, label: "excited" },
   { icon: Sun, label: "cool" },
   { icon: PartyPopper, label: "celebrating" },
   { icon: Leaf, label: "relaxed" },

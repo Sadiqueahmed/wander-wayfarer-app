@@ -5,12 +5,16 @@
 // orange mark through components/brand/BrandMark.
 // Usage: PW=<path to the playwright package> node scripts/make-app-icons.cjs
 // Re-run after changing the mark; it overwrites the files it makes.
+// ONLY=splash remakes just the Android 7–11 splash images.
 const { chromium } = require(process.env.PW || "playwright");
 const path = require("path");
 const fs = require("fs");
 
 const BRAND = "#A8441C"; // burnt orange, from the logo design
-const PAPER = "#FAF7F2";
+// The app's near-black canvas (P11.8): the splash matches the dark boot screen,
+// so there's no light flash at launch.
+const CANVAS = "#0E0D0C";
+const ONLY = process.env.ONLY;
 const CREAM = "#F5EFEB";
 const ROOT = path.resolve(__dirname, "..");
 const RES = path.join(ROOT, "android/app/src/main/res");
@@ -47,7 +51,7 @@ const DENSITIES = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
     await p.close();
   };
 
-  for (const [d, k] of Object.entries(DENSITIES)) {
+  if (ONLY !== "splash") for (const [d, k] of Object.entries(DENSITIES)) {
     const dir = path.join(RES, `mipmap-${d}`);
     // Adaptive icon foreground: 108dp, the mark kept inside the 66dp safe circle (66 / 1.26 / 108 = 0.49).
     const fg = Math.round(108 * k);
@@ -76,9 +80,15 @@ const DENSITIES = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
     })();
     const s = Math.round(Math.min(w, h) * 0.28);
     await shot(
-      `<div style="width:${w}px;height:${h}px;background:${PAPER};display:flex;align-items:center;justify-content:center">${mark(s, 0.72, BRAND, "22%")}</div>`,
+      `<div style="width:${w}px;height:${h}px;background:${CANVAS};display:flex;align-items:center;justify-content:center">${mark(s, 0.72, BRAND, "22%")}</div>`,
       w, h, file, false,
     );
+  }
+
+  if (ONLY === "splash") {
+    await browser.close();
+    console.log("done (splash only)");
+    return;
   }
 
   // Play Store: 512 px icon (Play rounds the corners) and the 1024×500 feature graphic.

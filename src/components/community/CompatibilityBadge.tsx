@@ -3,7 +3,7 @@
  */
 import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
-import { Sparkles } from "lucide-react";
+import { Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -59,7 +59,7 @@ const CompatibilityBadge = ({ authorId }: CompatibilityBadgeProps) => {
     <Tooltip>
       <TooltipTrigger asChild>
         <Badge variant="outline" className={`text-xs gap-0.5 cursor-help ${color}`}>
-          <Sparkles className="h-2.5 w-2.5" />
+          <Users className="h-2.5 w-2.5" />
           {score}% Match
         </Badge>
       </TooltipTrigger>

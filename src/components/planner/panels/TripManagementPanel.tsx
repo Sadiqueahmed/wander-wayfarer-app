@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { FolderOpen, Plus, Sparkles, ChevronRight } from "lucide-react";
+import { FolderOpen, Plus, ChevronRight } from "lucide-react";
 import { SectionLoader } from "@/components/ui/spinner";
 
 interface TripManagementPanelProps {
@@ -85,7 +85,7 @@ export default function TripManagementPanel({
           <DialogContent className="max-w-md glass rounded-2xl">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-primary" />
+                <FolderOpen className="h-4 w-4 text-primary" />
                 Load Saved Trip
               </DialogTitle>
             </DialogHeader>

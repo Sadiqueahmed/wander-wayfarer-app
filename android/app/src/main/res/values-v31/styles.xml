@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Android 12+ draws its own splash: the icon on the paper colour. Older
+    <!-- Android 12+ draws its own splash: the icon on the app's near-black canvas. Older
          versions use @drawable/splash (values/styles.xml). -->
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
