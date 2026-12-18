@@ -38,6 +38,12 @@ describe("placeCardInfo", () => {
     expect(placeCardInfo(place({ best_time: "  " })).season).toBeNull();
   });
 
+  it("gives a cafe no season (its card shows opening hours instead)", () => {
+    const info = placeCardInfo(place({ category: "cafe", best_time: "Year-round" }));
+    expect(info.meta).toBe("Cafe · Arunachal Pradesh");
+    expect(info.season).toBeNull();
+  });
+
   it("plans a trip straight to the place's coordinates, and views its page", () => {
     const info = placeCardInfo(place());
     const url = new URL(info.planHref, "https://x");

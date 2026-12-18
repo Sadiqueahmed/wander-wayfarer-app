@@ -21,7 +21,8 @@ export function placeCardInfo(p: ExplorePlace): PlaceCardInfo {
   return {
     image: placeImage(p),
     meta: [placeTypeLabel(p.category), p.state].filter(Boolean).join(" · "),
-    season: season ? `Best ${season.replace(/\s*-\s*/g, "–")}` : null,
+    // A cafe has opening hours, not a season (its card shows those instead).
+    season: season && p.category !== "cafe" ? `Best ${season.replace(/\s*-\s*/g, "–")}` : null,
     community: p.verification === "community",
     planHref: planLink({ to: p.name, lng: p.lngLat?.[0], lat: p.lngLat?.[1] }),
     viewHref: placePath(p),
