@@ -6,7 +6,8 @@
  */
 import type { Tables } from "@/integrations/supabase/types";
 import { realImages } from "@/data/placePhotos";
-import { haversineKm } from "@/lib/geo/corridor";
+import { haversineKm, withinCorridor } from "@/lib/geo/corridor";
+import { isSamePlace } from "@/lib/geo/nightHalt";
 import { hoursMinutes } from "@/lib/planner/ridingTime";
 
 export type CafeDetails = Tables<"cafe_details">;
@@ -207,4 +208,105 @@ export function cafeCardLine(d: Pick<CafeDetails, "opens_at" | "bike_parking">):
   const opens = formatCafeTime(d.opens_at);
   const parking = d.bike_parking === "plenty" || d.bike_parking === "few" ? "bike parking" : null;
   return [opens ? `opens ${opens}` : null, parking].filter(Boolean).join(" · ");
+}
+
+/* ─── Planner hint (R1.45e) ─── */
+
+/** A cafe this close to the route is worth a "Cafe stop" hint. */
+export const CAFE_HINT_RADIUS_KM = 2;
+
+/** There and back off the route, at hill-road pace, rounded up to 5 min (never under 5). */
+export function cafeDetourMinutes(offRouteKm: number): number {
+  const minutes = ((Math.max(0, offRouteKm) * 2 * ROAD_FACTOR) / CAFE_RIDE_KMH) * 60;
+  return Math.max(5, Math.ceil(minutes / 5) * 5);
+}
+
+export interface RouteCafeHint<P extends HomeCafePlace> {
+  place: P;
+  details: CafeDetails;
+  lat: number;
+  lng: number;
+  detourMinutes: number;
+}
+
+/**
+ * The one cafe worth suggesting on this route: open, confirmed within a year,
+ * within CAFE_HINT_RADIUS_KM of the line, not on the trip yet and not hidden
+ * by the rider. Most recently confirmed wins; ties go to the one nearer the road.
+ */
+export function routeCafeHint<P extends HomeCafePlace>(
+  places: P[],
+  details: CafeDetails[],
+  line: { lat: number; lng: number }[] | undefined,
+  stops: { lat: number; lng: number }[],
+  dismissed: ReadonlySet<string>,
+  now: Date = new Date(),
+): RouteCafeHint<P> | null {
+  if (!line || line.length < 2) return null;
+  const byId = new Map(details.map((d) => [d.destination_id, d]));
+  const candidates = places.filter((p) => {
+    const d = byId.get(p.id);
+    return !!d && d.status === "open" && !isStale(d.last_confirmed_at, now) && !dismissed.has(p.id);
+  });
+  const hits = withinCorridor(
+    candidates,
+    (p) => (p.lngLat ? { lng: p.lngLat[0], lat: p.lngLat[1] } : null),
+    line,
+    CAFE_HINT_RADIUS_KM,
+  ).filter(({ item }) => {
+    const at = { lng: item.lngLat![0], lat: item.lngLat![1] };
+    return !stops.some((s) => isSamePlace(s, at));
+  });
+  if (hits.length === 0) return null;
+  const confirmedAt = (id: string) => new Date(byId.get(id)!.last_confirmed_at!).getTime();
+  const best = [...hits].sort(
+    (a, b) => confirmedAt(b.item.id) - confirmedAt(a.item.id) || a.distanceKm - b.distanceKm,
+  )[0];
+  return {
+    place: best.item,
+    details: byId.get(best.item.id)!,
+    lng: best.item.lngLat![0],
+    lat: best.item.lngLat![1],
+    detourMinutes: cafeDetourMinutes(best.distanceKm),
+  };
+}
+
+/* Hidden hints, kept on this device per trip. */
+export const CAFE_HINT_DISMISSED_KEY = "tripweave-cafe-hint-dismissed";
+
+/** A trip's key: its id once saved, otherwise its start and end (rounded), so a new trip starts fresh. */
+export function cafeHintTripKey(tripId: string | null | undefined, stops: { lat: number; lng: number }[]): string {
+  if (tripId) return tripId;
+  const placed = stops.filter((s) => s.lat !== 0 || s.lng !== 0);
+  if (placed.length < 2) return "draft";
+  const r = (n: number) => n.toFixed(2);
+  const a = placed[0];
+  const b = placed[placed.length - 1];
+  return `${r(a.lat)},${r(a.lng)}>${r(b.lat)},${r(b.lng)}`;
+}
+
+/** Ids of the cafes the rider hid for this trip. */
+export function readCafeHintDismissed(tripKey: string): Set<string> {
+  try {
+    const v = JSON.parse(localStorage.getItem(CAFE_HINT_DISMISSED_KEY) || "[]");
+    if (!Array.isArray(v)) return new Set();
+    const prefix = `${tripKey}|`;
+    return new Set(
+      v.filter((x): x is string => typeof x === "string" && x.startsWith(prefix)).map((x) => x.slice(prefix.length)),
+    );
+  } catch {
+    return new Set();
+  }
+}
+
+export function writeCafeHintDismissed(tripKey: string, cafeId: string): void {
+  try {
+    const v = JSON.parse(localStorage.getItem(CAFE_HINT_DISMISSED_KEY) || "[]");
+    const list = Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+    const entry = `${tripKey}|${cafeId}`;
+    if (!list.includes(entry)) list.push(entry);
+    localStorage.setItem(CAFE_HINT_DISMISSED_KEY, JSON.stringify(list.slice(-200)));
+  } catch {
+    /* private window or blocked storage: it still hides for this visit */
+  }
 }

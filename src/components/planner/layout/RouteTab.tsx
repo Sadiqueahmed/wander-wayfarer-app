@@ -1,12 +1,13 @@
 import RoutePlanner from "@/components/planner/RoutePlanner";
 import { timeFactor } from '@/lib/planner/ridingTime';
 import RouteEventBanner from "@/components/planner/RouteEventBanner";
+import RouteCafeHint from "@/components/planner/RouteCafeHint";
 import RouteOptions from "@/components/planner/RouteOptions";
 import NightHaltDrawer from "@/components/planner/NightHaltDrawer";
 import RouteIntelPanel from "@/components/planner/RouteIntelPanel";
 import HelicopterCard from "@/components/guides/HelicopterCard";
 import { tripReachesTawang } from "@/data/airServices";
-import type { Planner } from "./types";
+import { placedStops, type Planner } from "./types";
 
 /** Route tab: stops, route choices, night halts and what the road holds. */
 const RouteTab = ({ tp }: { tp: Planner }) => (
@@ -20,6 +21,7 @@ const RouteTab = ({ tp }: { tp: Planner }) => (
     <div className="empty:hidden">
       <RouteEventBanner routeData={tp.routeData} tripData={tp.tripData} durationMin={tp.adjustedDuration} onAddStop={tp.addNightHalt} />
     </div>
+    <RouteCafeHint line={tp.routeData.coordinates} stops={placedStops(tp)} tripId={tp.currentTripId} onAdd={tp.addCafeStop} />
     {tripReachesTawang(tp.waypoints) && (
       <HelicopterCard
         title="Short on time, or Sela closed?"

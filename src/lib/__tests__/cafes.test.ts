@@ -1,7 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   bikeParkingLabel,
   cafeCardLine,
+  cafeDetourMinutes,
+  cafeHintTripKey,
+  readCafeHintDismissed,
+  routeCafeHint,
+  writeCafeHintDismissed,
   cafeHoursLine,
   cafeRowTitle,
   cafeStatusNote,
@@ -169,5 +174,92 @@ describe("cafeCardLine", () => {
   it("says when it opens and whether bikes can park", () => {
     expect(cafeCardLine({ opens_at: "07:00:00", bike_parking: "few" })).toBe("opens 7 am · bike parking");
     expect(cafeCardLine({ opens_at: null, bike_parking: "none" })).toBe("");
+  });
+});
+
+describe("cafeDetourMinutes", () => {
+  it("is there and back at hill pace, rounded up to 5", () => {
+    expect(cafeDetourMinutes(0)).toBe(5);
+    expect(cafeDetourMinutes(1)).toBe(10); // 1 × 2 × 1.35 / 30 h = 5.4 min → 10
+    expect(cafeDetourMinutes(2)).toBe(15); // 10.8 → 15
+  });
+});
+
+describe("routeCafeHint", () => {
+  // Guwahati → Shillong, roughly along GS Road.
+  const line = [
+    { lat: 26.14, lng: 91.74 },
+    { lat: 25.58, lng: 91.89 },
+  ];
+  const onRoad = cafe("on", [91.815, 25.86]);
+  const offABit = cafe("off", [91.83, 25.86]); // ~1.5 km off the line
+  const far = cafe("far", [91.95, 25.86]); // ~14 km off
+
+  it("needs a route", () => {
+    expect(routeCafeHint([onRoad], [details("on")], undefined, [], new Set(), NOW)).toBeNull();
+    expect(routeCafeHint([onRoad], [details("on")], [line[0]], [], new Set(), NOW)).toBeNull();
+  });
+
+  it("finds a cafe near the route, not one far off", () => {
+    expect(routeCafeHint([far], [details("far")], line, [], new Set(), NOW)).toBeNull();
+    const hint = routeCafeHint([onRoad, far], [details("on"), details("far")], line, [], new Set(), NOW);
+    expect(hint?.place.id).toBe("on");
+    expect(hint?.detourMinutes).toBe(5);
+    expect(hint?.lat).toBe(25.86);
+  });
+
+  it("drops closed, stale and detail-less cafes", () => {
+    const places = [cafe("closed", [91.815, 25.86]), cafe("stale", [91.815, 25.86]), cafe("none", [91.815, 25.86])];
+    const ds = [details("closed", { status: "closed_for_now" }), details("stale", { last_confirmed_at: daysAgo(400) })];
+    expect(routeCafeHint(places, ds, line, [], new Set(), NOW)).toBeNull();
+  });
+
+  it("needs no photo: one real cafe is enough for a hint", () => {
+    const noPhoto = cafe("np", [91.815, 25.86], null);
+    expect(routeCafeHint([noPhoto], [details("np")], line, [], new Set(), NOW)?.place.id).toBe("np");
+  });
+
+  it("skips a cafe already on the trip, or hidden by the rider", () => {
+    expect(routeCafeHint([onRoad], [details("on")], line, [{ lat: 25.86, lng: 91.815 }], new Set(), NOW)).toBeNull();
+    expect(routeCafeHint([onRoad], [details("on")], line, [], new Set(["on"]), NOW)).toBeNull();
+  });
+
+  it("prefers the most recently confirmed, then the nearer one", () => {
+    const fresh = routeCafeHint(
+      [onRoad, offABit],
+      [details("on", { last_confirmed_at: daysAgo(30) }), details("off", { last_confirmed_at: daysAgo(2) })],
+      line,
+      [],
+      new Set(),
+      NOW,
+    );
+    expect(fresh?.place.id).toBe("off");
+    const tie = routeCafeHint([offABit, onRoad], [details("on"), details("off")], line, [], new Set(), NOW);
+    expect(tie?.place.id).toBe("on");
+  });
+});
+
+describe("cafe hint dismissal", () => {
+  it("keys a saved trip by id, a draft by its ends", () => {
+    expect(cafeHintTripKey("trip-1", [])).toBe("trip-1");
+    expect(cafeHintTripKey(null, [{ lat: 26.144, lng: 91.736 }, { lat: 0, lng: 0 }, { lat: 25.579, lng: 91.893 }])).toBe(
+      "26.14,91.74>25.58,91.89",
+    );
+    expect(cafeHintTripKey(null, [{ lat: 26.1, lng: 91.7 }])).toBe("draft");
+  });
+
+  it("remembers hidden cafes per trip", () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+    });
+    writeCafeHintDismissed("trip-1", "a");
+    writeCafeHintDismissed("trip-1", "a");
+    writeCafeHintDismissed("trip-2", "b");
+    expect([...readCafeHintDismissed("trip-1")]).toEqual(["a"]);
+    expect([...readCafeHintDismissed("trip-2")]).toEqual(["b"]);
+    expect(readCafeHintDismissed("trip-3").size).toBe(0);
+    vi.unstubAllGlobals();
   });
 });
