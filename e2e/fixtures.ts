@@ -228,3 +228,14 @@ export function toast(page: Page, text: string | RegExp) {
  */
 const istDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" });
 export const localDate = (d: Date) => istDate.format(d);
+
+/**
+ * Run the page as the Android app (P11.8): Capacitor reports "android", so
+ * isNative() is true and html gets `native`. Plugins have no native side here;
+ * use it for layout and look, not for device features.
+ */
+export async function asApp(page: Page) {
+  await page.addInitScript(() => {
+    (window as unknown as { CapacitorCustomPlatform: unknown }).CapacitorCustomPlatform = { name: "android", plugins: {} };
+  });
+}

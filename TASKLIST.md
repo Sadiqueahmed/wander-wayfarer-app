@@ -1776,6 +1776,17 @@ The website is for planning, discovery, stays and community; the app is the ridi
   - **Order:** Home (greeting, next ride or trip, swipeable photo rows) → Place and Stay detail (a full-width photo that shrinks into the app bar, fact chips, "Read more", a bottom bar with Call / WhatsApp, Navigate, Save) → Explore and Stays lists (photo cards, filter chips, the map behind a floating button; overlaps P5.8) → Community (a feed with a floating compose button) → Me (a profile header and a settings list).
   - **Throughout:** bottom sheets instead of centred dialogs, pull to refresh, short copy, 48 px touch targets, and Android (Material) conventions.
   - **From the refinements review (2026-11-23):** replace generic sparkle icons (about 12 files use `Sparkles`) with road and navigation icons; one consistent soft corner radius and soft shadows as design tokens in `src/index.css`; a clearer notifications dropdown (grouped, easier to read); a glove-friendly, high-contrast Ride screen (the owner's "Biker mode" idea: big targets, fuel and weather warnings from data we already have); the About page in the Ridgeloom look, with a founder story the owner writes.
+  - **Started 2026-12-18 (the owner: the native app is the main goal; feature freeze after R3.3).** Build from the approved v2/v2.1 mockups (`~/Desktop/ridgeloom-app-v2-mockup/`), no new design round. Phase A is the foundation, Phase B one screen per PR (launch/sign-in → Home → Place/Stay detail → Explore/Stays lists → Plan/Ride → Community/Messages → Me).
+    - [x] **A1 The app's look (2026-12-18):**
+      - The v2 palette only inside the app (`html.native.dark` in `src/index.css`): near-black #0E0D0C canvas, raised #171513 cards, #1F1C19 sheets, #2A2622 lines, amber #F59E0B on things you tap with ink text, red #F2564B, green #3FB57A. One 16 px corner radius.
+      - Fonts: Manrope 800 for titles (`.font-display`) and Inter for text, bundled in the app (Latin woff2 via `@fontsource-variable`, about 73 KB) so they work offline. The website keeps its Google Fonts and serif titles.
+      - The app starts dark: `defaultPreference()` in `src/lib/theme.ts`, mirrored before first paint in `index.html`, which also sets `html.native` early. A rider who picked Light keeps it.
+      - The boot screen and Capacitor's background are near-black, so there's no white flash at launch.
+      - The website is unchanged.
+      - New e2e helper `asApp(page)` (`e2e/fixtures.ts`) runs a page as the Android app (Capacitor custom platform), for every redesign screen's tests.
+      - **Checked:** `e2e/app-look.spec.ts` (app dark with canvas and fonts; Light kept; website unchanged) on phone and desktop, `theme.test.ts`, full unit suite, full e2e (321 passed; `plan-save` desktop failed once, the known flake, then passed 3 of 3 on rerun), typecheck, lint, build. Screenshots `~/Desktop/ridgeloom-app-a1/`.
+    - [ ] **A2 App building blocks** (`src/components/app/`): a screen frame with a large title that collapses into the bar, bottom sheets instead of centred dialogs, list rows and a settings list, photo cards, chips, a floating action button, pull to refresh, skeletons, empty states, and the v2 tab bar (amber pill on the active tab).
+    - [ ] **A3 Feel:** page transitions (View Transitions, photo-to-detail), haptics on main actions, a status bar that matches the screen (`@capacitor/status-bar`), the Android back gesture, splash plus the welcome loader, road and navigation icons instead of sparkles.
 - [ ] **→ M3 Play Store**
 
 ## Android Auto copilot (bikes and cars)

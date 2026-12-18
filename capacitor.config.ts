@@ -9,8 +9,8 @@ const config: CapacitorConfig = {
   appId: "com.ridgeloom.app",
   appName: "Ridgeloom",
   webDir: "dist",
-  // Warm paper canvas, shown behind the WebView while it boots.
-  backgroundColor: "#FAF7F2",
+  // The app's near-black canvas (P11.8), shown behind the WebView while it boots.
+  backgroundColor: "#0E0D0C",
   ios: {
     // Safe areas are handled in CSS (.pt-safe / .pb-safe via env(safe-area-inset-*)),
     // so the WebView must extend edge to edge rather than being auto-inset.

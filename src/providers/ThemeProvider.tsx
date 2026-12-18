@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ThemeContext } from '@/contexts/theme-context';
+import { isNative } from '@/lib/native/platform';
 import {
   THEME_STORAGE_KEY,
+  defaultPreference,
   parsePreference,
   resolveTheme,
   type ThemePreference,
@@ -9,9 +11,9 @@ import {
 
 function readStored(): ThemePreference {
   try {
-    return parsePreference(localStorage.getItem(THEME_STORAGE_KEY));
+    return parsePreference(localStorage.getItem(THEME_STORAGE_KEY), defaultPreference(isNative()));
   } catch {
-    return 'system';
+    return defaultPreference(isNative());
   }
 }
 

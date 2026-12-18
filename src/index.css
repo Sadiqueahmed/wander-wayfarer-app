@@ -810,6 +810,58 @@
   }
 }
 
+/* ─── Android app look (P11.8, v2 mockups): dark and photo-first ───
+   Near-black surfaces, amber only on things you tap, Manrope titles, Inter
+   text. Only inside the app (html.native); the website keeps its own look.
+   The app starts dark (src/lib/theme.ts); a rider who picks Light keeps the
+   website's light palette. */
+@layer base {
+  html.native.dark {
+    --background: 30 8% 5%;         /* #0E0D0C */
+    --foreground: 35 35% 93%;       /* #F4EFE8 */
+    --card: 30 10% 8%;              /* #171513 raised */
+    --card-foreground: 35 35% 93%;
+    --popover: 30 11% 11%;          /* #1F1C19 sheet */
+    --popover-foreground: 35 35% 93%;
+    --primary: 38 92% 50%;          /* #F59E0B amber */
+    --primary-foreground: 36 63% 6%; /* #1A1206 ink */
+    --secondary: 30 11% 11%;
+    --secondary-foreground: 35 35% 93%;
+    --muted: 30 11% 11%;
+    --muted-foreground: 33 10% 60%; /* #A39A8F */
+    --border: 30 11% 15%;           /* #2A2622 */
+    --input: 30 11% 15%;
+    --ring: 38 92% 50%;
+    --brand: 38 92% 50%;
+    --brand-foreground: 36 63% 6%;
+    --destructive: 4 87% 62%;       /* #F2564B */
+    --destructive-foreground: 0 0% 100%;
+    --danger: 4 87% 62%;
+    --danger-foreground: 0 0% 100%;
+    --safe: 150 48% 48%;            /* #3FB57A */
+    --safe-foreground: 36 63% 6%;
+    --travel-success: 150 48% 48%;
+    --glass-bg: hsl(30 8% 5% / 0.9);
+    --glass-border: hsl(30 11% 15%);
+    --sidebar-background: 30 8% 5%;
+    --sidebar-accent: 30 11% 11%;
+    --sidebar-border: 30 11% 15%;
+  }
+  html.native {
+    /* One soft corner for cards and sheets, as in the mockups. */
+    --radius: 1rem;
+  }
+  html.native body {
+    font-family: "Inter Variable", Inter, system-ui, sans-serif;
+  }
+  /* Titles: Manrope, heavy and tight, instead of the website's serif. */
+  html.native :is(.font-display, h1.font-display, h2.font-display) {
+    font-family: "Manrope Variable", Manrope, Inter, system-ui, sans-serif;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+}
+
 /* ─── Android app (P11.7): touch like an app, not a web page ───
    `html.native` is set in main.tsx only inside the app. */
 @layer base {

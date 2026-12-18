@@ -10,8 +10,17 @@ export type ResolvedTheme = 'light' | 'dark';
 export const DARK_MODE_ENABLED = true;
 export const THEME_STORAGE_KEY = 'tw_theme';
 
-export function parsePreference(value: string | null | undefined): ThemePreference {
-  return value === 'light' || value === 'dark' || value === 'system' ? value : 'system';
+/**
+ * Nothing chosen yet: the website follows the phone, the app starts dark
+ * (P11.8 v2 look). index.html mirrors this before first paint.
+ */
+export const defaultPreference = (native: boolean): ThemePreference => (native ? 'dark' : 'system');
+
+export function parsePreference(
+  value: string | null | undefined,
+  fallback: ThemePreference = 'system',
+): ThemePreference {
+  return value === 'light' || value === 'dark' || value === 'system' ? value : fallback;
 }
 
 export function resolveTheme(
