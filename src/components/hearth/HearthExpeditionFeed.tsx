@@ -13,8 +13,12 @@ import { useNewPostsListener } from "@/hooks/useNewPostsListener";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/design";
 
-/** `afterComposer`: shown between the composer and the posts (the Riding soon strip on phones). */
-const HearthExpeditionFeed = ({ afterComposer }: { afterComposer?: ReactNode }) => {
+/**
+ * `afterComposer`: shown between the composer and the posts (the Riding soon strip on phones).
+ * `app` (P11.8 B6a, 15-community): no composer card (a Post button does that), the
+ * Moments row only when someone has one, and open full-width posts.
+ */
+const HearthExpeditionFeed = ({ afterComposer, app = false }: { afterComposer?: ReactNode; app?: boolean }) => {
   const [feedType, setFeedType] = useState<"discover" | "following">("discover");
   const [composerText, setComposerText] = useState("");
   const { postsQuery } = useCommunityPosts(feedType, null);
@@ -32,16 +36,37 @@ const HearthExpeditionFeed = ({ afterComposer }: { afterComposer?: ReactNode }) 
         }}
       />
 
-      <StoriesRing />
+      <StoriesRing hideWhenEmpty={app} />
 
-      <RichComposerTrigger
-        composerInitialText={composerText}
-        onComposerClear={() => setComposerText("")}
-      />
+      {!app && (
+        <RichComposerTrigger
+          composerInitialText={composerText}
+          onComposerClear={() => setComposerText("")}
+        />
+      )}
 
       {afterComposer}
 
-      {/* Discover / Following Switcher */}
+      {/* Discover / Following. The app (B6a) uses two small chips instead of the segmented box. */}
+      {app ? (
+        <div className="flex gap-2" role="group" aria-label="Which posts">
+          {(["discover", "following"] as const).map((key) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setFeedType(key)}
+              aria-pressed={feedType === key}
+              className={
+                feedType === key
+                  ? "min-h-9 rounded-full bg-foreground px-4 text-sm font-semibold text-background"
+                  : "min-h-9 rounded-full border border-border px-4 text-sm font-medium text-muted-foreground"
+              }
+            >
+              {key === "discover" ? "Discover" : "Following"}
+            </button>
+          ))}
+        </div>
+      ) : (
       <div
         className="inline-flex items-center rounded-xl p-1 gap-1"
         style={{ background: "hsl(var(--foreground) / 0.06)" }}
@@ -68,6 +93,7 @@ const HearthExpeditionFeed = ({ afterComposer }: { afterComposer?: ReactNode }) 
           </button>
         ))}
       </div>
+      )}
 
       {/* Live Supabase Posts */}
       {postsQuery.isLoading ? (
@@ -104,9 +130,9 @@ const HearthExpeditionFeed = ({ afterComposer }: { afterComposer?: ReactNode }) 
         />
       ) : (
         /* Live posts from Supabase */
-        <div className="space-y-4">
+        <div className={app ? "-mx-4 divide-y divide-border" : "space-y-4"} data-testid="community-posts">
           {allPosts.map((post) => (
-            <PostCard key={post.id} post={post} />
+            <PostCard key={post.id} post={post} variant={app ? "app" : "card"} />
           ))}
           {postsQuery.hasNextPage && (
             <div className="text-center pt-2">

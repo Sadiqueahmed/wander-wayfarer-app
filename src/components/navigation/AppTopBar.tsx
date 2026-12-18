@@ -127,7 +127,7 @@ const AppTopBar = () => {
     overPhoto ? "bg-black/35 text-white backdrop-blur-md active:bg-black/50" : "bg-transparent text-foreground active:bg-muted",
   );
   const searchBtn = (
-    <button type="button" onClick={() => setSearchOpen(true)} className={iconBtn} aria-label="Search">
+    <button type="button" onClick={chrome.onSearch ?? (() => setSearchOpen(true))} className={iconBtn} aria-label={chrome.onSearch ? "Find riders" : "Search"}>
       <Search className="h-5 w-5" aria-hidden="true" />
     </button>
   );

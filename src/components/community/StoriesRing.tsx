@@ -17,7 +17,8 @@ import { useMyProfile } from "@/hooks/useMyProfile";
 import MomentRing from "@/components/community/moments/MomentRing";
 import { useMoments } from "@/components/community/moments/MomentsProvider";
 
-const StoriesRing = () => {
+/** `hideWhenEmpty` (the app, P11.8 B6a): no row at all until someone else has a live moment; adding one lives in the Post sheet. */
+const StoriesRing = ({ hideWhenEmpty = false }: { hideWhenEmpty?: boolean }) => {
   const { storiesQuery, createStory } = useStories();
   const { ringFor } = useMoments();
   const [uploadOpen, setUploadOpen] = useState(false);
@@ -45,6 +46,8 @@ const StoriesRing = () => {
     setUploadOpen(false);
     if (fileRef.current) fileRef.current.value = "";
   };
+
+  if (hideWhenEmpty && authors.length === 0) return null;
 
   return (
     <>

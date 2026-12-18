@@ -198,36 +198,43 @@ const Results = ({ query, onNavigate }: { query: string; onNavigate: () => void 
 const barClass =
   "flex h-11 w-full items-center gap-2.5 rounded-full border border-border bg-card/60 px-4 text-sm text-muted-foreground transition-colors";
 
+/** The full-height rider and club search with the keyboard up. The app opens it from the bar's search (P11.8 B6a). */
+export const FindRidersSheet = ({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) => {
+  const [query, setQuery] = useState("");
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange} title="Find riders" description="Search riders and clubs by name." className="max-md:h-[85dvh]">
+      <div className="sticky -top-4 z-10 -mx-5 -mt-4 bg-background px-5 pb-3 pt-4">
+        <label className="relative block">
+          <span className="sr-only">{PLACEHOLDER}</span>
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          <Input
+            type="search"
+            autoFocus
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={PLACEHOLDER}
+            className="h-11 pl-9"
+            enterKeyHint="search"
+            autoComplete="off"
+            maxLength={60}
+          />
+        </label>
+      </div>
+      <Results query={query} onNavigate={() => onOpenChange(false)} />
+    </Sheet>
+  );
+};
+
 /** Phones: a bar that opens the full-height sheet with the keyboard up. */
 const PhoneSearch = ({ className }: { className?: string }) => {
   const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState("");
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} className={cn(barClass, "hover:text-foreground", className)}>
         <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span className="truncate">{PLACEHOLDER}</span>
       </button>
-      <Sheet open={open} onOpenChange={setOpen} title="Find riders" description="Search riders and clubs by name." className="max-md:h-[85dvh]">
-        <div className="sticky -top-4 z-10 -mx-5 -mt-4 bg-background px-5 pb-3 pt-4">
-          <label className="relative block">
-            <span className="sr-only">{PLACEHOLDER}</span>
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-            <Input
-              type="search"
-              autoFocus
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={PLACEHOLDER}
-              className="h-11 pl-9"
-              enterKeyHint="search"
-              autoComplete="off"
-              maxLength={60}
-            />
-          </label>
-        </div>
-        <Results query={query} onNavigate={() => setOpen(false)} />
-      </Sheet>
+      <FindRidersSheet open={open} onOpenChange={setOpen} />
     </>
   );
 };
