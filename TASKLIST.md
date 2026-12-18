@@ -1842,6 +1842,12 @@ The website is for planning, discovery, stays and community; the app is the ridi
       - **`ExploreMap` `fullScreen`:** one finger pans the map (no "use two fingers"), no zoom buttons behind the sheet, and a tapped pin's card sits below the chips. The guide button floats above the sheet, and the map screen never pulls to refresh.
       - **Not from the mockup:** its Stays, Festivals, Fuel and Viewpoints chips mix kinds the Explore map doesn't hold; the real state chips and Filters stay. There's no "my location" button yet.
       - **Checked:** `e2e/app-explore.spec.ts` (opens on the map with search and the sheet, the ILP pill, a state chip filters the sheet, List and back to the map, the website still opens on the list). `app-frame` and `app-blocks` now scroll and pull on `/explore?view=list`. Full unit suite, full e2e (388), typecheck, lint, build. Screenshots `~/Desktop/ridgeloom-app-b4a/` (map tiles are blocked in tests, so the map area is blank there). **Needs a phone check:** the real map's pan and pinch with the sheet.
+    - [x] **B4b Stay cards (2026-12-18, mockup `07-stays`):** `src/components/app/AppStayCard.tsx`. In the app, `StayCard` renders it everywhere a stay card shows: the Stays list, the state rows, Saved and More stays. The website keeps its ListingCard.
+      - A 230 px photo with the v2.1 tag: "Verified host" when we checked the host, else "Checked by Ridgeloom" or "Listed by host", or "Awaiting review" for your own pending listing. Save sits on the photo.
+      - Then the name with the price on the right ("₹1,800 / a night", or "Ask for prices"), "Kind · village" with the rating only when there are reviews, and the amenities it really has, in green.
+      - Call and WhatsApp moved to the stay's own screen (B3b), as in the mockup.
+      - **Not from the mockup:** its "Dirang · 21 Dec · 1 night · 2 riders" search needs dates and riders the stays list doesn't have, and "km off route" needs a trip. The existing search, Filters and state chips stay.
+      - **Checked:** `e2e/app-stays.spec.ts` (trust tags, price or "Ask for prices", only the amenities it has, Save, the link, the website's cards unchanged), full unit suite, full e2e (392), typecheck, lint, build. Screenshots `~/Desktop/ridgeloom-app-b4b/` next to `07-stays.png`, at 390 and 360 px.
 - [ ] **→ M3 Play Store**
 
 ## Android Auto copilot (bikes and cars)
