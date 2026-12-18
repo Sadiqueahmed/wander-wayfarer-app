@@ -152,3 +152,12 @@ export function staysView(show: string | null, hash = ""): StaysView {
   return show === "rentals" || hash === "#transport" ? "rentals" : "stays";
 }
 
+
+/**
+ * The app's trust line on a verified listing (P11.8 B3b, the v2.1 wording):
+ * "Checked by Ridgeloom" when our team added and reviewed it, "Listed by host"
+ * when a host added or claimed it. Never just "Verified", which read as if we
+ * had stayed everywhere.
+ */
+export const stayTrustLine = (s: Pick<Stay, "owner_id">): "Checked by Ridgeloom" | "Listed by host" =>
+  s.owner_id ? "Listed by host" : "Checked by Ridgeloom";

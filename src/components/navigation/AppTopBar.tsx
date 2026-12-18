@@ -125,7 +125,7 @@ const AppTopBar = () => {
 
   const iconBtn = cn(
     "flex h-11 w-11 items-center justify-center rounded-full transition-colors",
-    overPhoto ? "bg-black/35 text-white backdrop-blur-md active:bg-black/50" : "text-foreground active:bg-muted",
+    overPhoto ? "bg-black/35 text-white backdrop-blur-md active:bg-black/50" : "bg-transparent text-foreground active:bg-muted",
   );
   const searchBtn = (
     <button type="button" onClick={() => setSearchOpen(true)} className={iconBtn} aria-label="Search">
@@ -202,6 +202,7 @@ const AppTopBar = () => {
               Sign in
             </Link>
           )}
+          {chrome.barAction?.(iconBtn)}
           {chrome.onShare ? (
             <button type="button" onClick={chrome.onShare} className={iconBtn} aria-label="Share">
               <Share2 className="h-5 w-5" aria-hidden="true" />

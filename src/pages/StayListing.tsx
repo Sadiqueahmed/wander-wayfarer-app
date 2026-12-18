@@ -5,8 +5,8 @@
  * Contact (call, WhatsApp) goes straight to the host and only opens once the
  * listing is verified. Pending listings are visible only to whoever added them.
  */
-import { publicOrigin } from "@/lib/native/platform";
-import { lazy, useEffect, useMemo, useState } from "react";
+import { isNative, publicOrigin } from "@/lib/native/platform";
+import { lazy, useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { AlertTriangle, BadgeCheck, History, Home, Info, MapPin, MapPinOff, MessageCircle, Navigation, Pencil, Phone, Share2, ShieldCheck, Star } from "lucide-react";
 import { toast } from "sonner";
@@ -35,6 +35,7 @@ import { DRIVE_MODE_LABELS, vehiclesLabel, type DriveMode, type RentalVehicle } 
 import { addressLine, canContact, listingIdFromParam, listingPath, placeLine, safeWebsite, trustOf, websiteLabel } from "@/lib/listings/stays";
 import { isStayListing, stayLabel, type Stay } from "@/types/stay";
 import { cn } from "@/lib/utils";
+import AppStayView from "@/components/app/AppStayView";
 
 const PlaceMap = lazy(() => import("@/components/place/PlaceMap"));
 
@@ -57,6 +58,22 @@ const StayListing = () => {
   useEffect(() => {
     if (stay && `/stays/${slug}` !== listingPath(stay)) navigate(listingPath(stay), { replace: true });
   }, [stay, slug, navigate]);
+
+  // The app bar's share button (P11.8 B3b); stable so it isn't re-registered every render.
+  const share = useCallback(async () => {
+    if (!stay) return;
+    const url = `${publicOrigin()}${listingPath(stay)}`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: stay.name, text: stay.description ?? undefined, url });
+      } else {
+        await navigator.clipboard.writeText(url);
+        toast.success("Link copied.");
+      }
+    } catch {
+      // The share sheet was closed; nothing to do.
+    }
+  }, [stay]);
 
   let content: React.ReactNode;
   if (id && isLoading) {
@@ -87,13 +104,14 @@ const StayListing = () => {
       </div>
     );
   } else {
-    content = <ListingView stay={stay} />;
+    content = isNative() ? <AppStayView stay={stay} onShare={share} /> : <ListingView stay={stay} />;
   }
 
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <div className="pt-16 lg:pt-[4.5rem]">{content}</div>
+      {/* The app's stay screen starts its photo under the floating bar (P11.8 B3b). */}
+      <div className={isNative() && stay ? undefined : "pt-16 lg:pt-[4.5rem]"}>{content}</div>
       <Footer />
     </div>
   );

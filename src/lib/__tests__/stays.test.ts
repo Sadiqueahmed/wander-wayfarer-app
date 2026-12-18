@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   canContact,
+  stayTrustLine,
   dialDigits,
   filterStays,
   isStayKind,
@@ -135,5 +136,12 @@ describe("sameIds", () => {
     expect(sameIds(new Set(["a", "c"]), new Set(["a", "b"]))).toBe(false);
     expect(sameIds(null, null)).toBe(true);
     expect(sameIds(null, new Set())).toBe(false);
+  });
+});
+
+describe("stayTrustLine (app, v2.1)", () => {
+  it("says who put the listing up", () => {
+    expect(stayTrustLine({ owner_id: null })).toBe("Checked by Ridgeloom");
+    expect(stayTrustLine({ owner_id: "host-1" })).toBe("Listed by host");
   });
 });
