@@ -7,7 +7,7 @@
  * A tiny store instead of context, so AppTopBar and AppTabBar (outside the
  * routes) can read what the current page set. The page clears it on unmount.
  */
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 
 export interface AppChrome {
   /** The bar floats over a photo until the page scrolls past this many px. */
@@ -16,6 +16,8 @@ export interface AppChrome {
   onShare?: () => void;
   /** The screen has its own bottom action bar: the tabs hide and floating buttons sit above it. */
   hideTabs?: boolean;
+  /** One more button on the bar, before share (a stay's Save). Gets the bar's icon-button classes. */
+  barAction?: (iconClassName: string) => ReactNode;
   /** The bar's title once it's solid, when the page title is too long to use (a place's name). */
   title?: string;
 }
@@ -42,15 +44,16 @@ export function useAppChrome(chrome: AppChrome | null): void {
   const onShare = chrome?.onShare;
   const hideTabs = chrome?.hideTabs;
   const title = chrome?.title;
+  const barAction = chrome?.barAction;
   const on = chrome !== null;
   useEffect(() => {
     if (!on) return;
-    set({ photoHeader: solidAfter !== undefined ? { solidAfter } : undefined, onShare, hideTabs, title });
+    set({ photoHeader: solidAfter !== undefined ? { solidAfter } : undefined, onShare, hideTabs, title, barAction });
     // The guide button (`.fab-offset`) clears the screen's action bar instead of the tabs (src/index.css).
     if (hideTabs) document.documentElement.dataset.actionBar = "";
     return () => {
       set({});
       delete document.documentElement.dataset.actionBar;
     };
-  }, [on, solidAfter, onShare, hideTabs, title]);
+  }, [on, solidAfter, onShare, hideTabs, title, barAction]);
 }
