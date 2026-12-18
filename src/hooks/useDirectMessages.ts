@@ -3,7 +3,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useEffect } from "react";
 import { chronological, mayHaveEarlier } from "@/lib/threadPage";
 import { useRefetchOnGrow, useThreadLimit } from "@/hooks/useThreadLimit";
-import { isGroupLike } from "@/lib/messages";
+import { isGroupLike, PHOTO_TEXT } from "@/lib/messages";
+import { removeChatPhoto, uploadChatPhoto } from "@/hooks/useChatPhotos";
 
 /** "convoy": a convoy's own chat (R3.2); everyone going is in it. */
 export type ChatKind = "direct" | "group" | "convoy";
@@ -44,6 +45,16 @@ export interface DirectMessage {
   content: string;
   is_read: boolean;
   created_at: string;
+  /** R3.3: a photo in the private chat-photos bucket. */
+  image_path?: string | null;
+  /** While sending: the photo from the phone, shown before the upload is done. */
+  local_image_url?: string;
+}
+
+/** What the composer sends: text, a photo, or both. */
+export interface OutgoingMessage {
+  text: string;
+  photo?: File | null;
 }
 
 type InboxRow = {
@@ -345,29 +356,40 @@ export function useDirectMessages(conversationId: string | null, userId?: string
 
   // Optimistic send with rollback
   const sendMessage = useMutation({
-    mutationFn: async (content: string) => {
-      const trimmed = content.trim().slice(0, 2000);
-      if (!trimmed || !conversationId || !userId) throw new Error("Invalid");
+    mutationFn: async ({ text, photo }: OutgoingMessage) => {
+      const trimmed = text.trim().slice(0, 2000);
+      if ((!trimmed && !photo) || !conversationId || !userId) throw new Error("Invalid");
 
+      // The photo goes up first (shrunk on the phone); the message then points at it.
+      const imagePath = photo ? await uploadChatPhoto(conversationId, userId, photo) : null;
       const { data, error } = await (supabase as any)
         .from("direct_messages")
-        .insert({ conversation_id: conversationId, sender_id: userId, content: trimmed })
+        .insert({
+          conversation_id: conversationId,
+          sender_id: userId,
+          content: trimmed || PHOTO_TEXT,
+          ...(imagePath ? { image_path: imagePath } : {}),
+        })
         .select("*")
         .single();
-      if (error) throw error;
+      if (error) {
+        if (imagePath) void removeChatPhoto(imagePath);
+        throw error;
+      }
       // conversations.last_message_at is moved by a database trigger.
       return data as DirectMessage;
     },
-    onMutate: async (content: string) => {
+    onMutate: async ({ text, photo }: OutgoingMessage) => {
       // Optimistic update: immediately show the message in the list
-      const trimmed = content.trim().slice(0, 2000);
+      const trimmed = text.trim().slice(0, 2000);
       const optimistic: DirectMessage = {
         id: `optimistic-${Date.now()}`,
         conversation_id: conversationId!,
         sender_id: userId!,
-        content: trimmed,
+        content: trimmed || (photo ? PHOTO_TEXT : ""),
         is_read: false,
         created_at: new Date().toISOString(),
+        local_image_url: photo ? URL.createObjectURL(photo) : undefined,
       };
 
       await queryClient.cancelQueries({ queryKey: ["direct-messages", conversationId] });
@@ -378,18 +400,20 @@ export function useDirectMessages(conversationId: string | null, userId?: string
         (old) => [...(old || []), optimistic],
       );
 
-      return { previous };
+      return { previous, localUrl: optimistic.local_image_url };
     },
-    onError: (_err, _content, context) => {
+    onError: (_err, _message, context) => {
       // Rollback on failure
       if (context?.previous) {
         queryClient.setQueryData(["direct-messages", conversationId], context.previous);
       }
     },
-    onSettled: () => {
+    onSettled: (_data, _err, _message, context) => {
       // Realtime will patch the final server row in, but ensure we clean up
       // any optimistic duplication.
       queryClient.invalidateQueries({ queryKey: ["direct-messages", conversationId] });
+      // The server copy has its own link now; let the phone's copy go (after the swap).
+      if (context?.localUrl) setTimeout(() => URL.revokeObjectURL(context.localUrl!), 30_000);
     },
   });
 
