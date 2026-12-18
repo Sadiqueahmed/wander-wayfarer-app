@@ -8,7 +8,7 @@
  * join it with one tap. After the ride (step 4), "From the ride" holds the
  * riders' photos and stories; it moves to the top once the ride is on.
  */
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useCallback, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   Bike,
@@ -29,6 +29,7 @@ import {
   Users,
 } from "lucide-react";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 import { useQueryClient } from "@tanstack/react-query";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -63,7 +64,8 @@ import {
   useSetConvoyRsvp,
   type ConvoyDetail,
 } from "@/hooks/useConvoys";
-import { publicOrigin } from "@/lib/native/platform";
+import { isNative, publicOrigin } from "@/lib/native/platform";
+import { useAppChrome } from "@/lib/native/appChrome";
 import {
   countRsvps,
   eventDraftToRow,
@@ -127,8 +129,8 @@ const ConvoyPage = () => {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <div className="pt-16 lg:pt-[4.5rem]">{content}</div>
-      <Footer />
+      <div className={isNative() ? (convoy?.cover_image_url ? "" : "pt-14") : "pt-16 lg:pt-[4.5rem]"}>{content}</div>
+      {!isNative() && <Footer />}
     </div>
   );
 };
@@ -178,9 +180,10 @@ function ConvoyView({ convoy: c }: { convoy: ConvoyDetail }) {
     );
   };
 
-  const share = async () => {
+  const shareText = `${c.title}, ${eventWhen(c)}`;
+  const share = useCallback(async () => {
     try {
-      if (navigator.share) await navigator.share({ title: c.title, text: `${c.title}, ${eventWhen(c)}`, url: canonical });
+      if (navigator.share) await navigator.share({ title: c.title, text: shareText, url: canonical });
       else {
         await navigator.clipboard.writeText(canonical);
         toast.success("Link copied.");
@@ -188,7 +191,40 @@ function ConvoyView({ convoy: c }: { convoy: ConvoyDetail }) {
     } catch {
       // Share sheet closed.
     }
-  };
+  }, [c.title, shareText, canonical]);
+
+  // The app (P11.8 B6c, 16-convoy): the cover photo under a floating bar, Share and Chat
+  // on the bar, and Interested / Going in a bottom bar instead of the tabs.
+  const app = isNative();
+  const chatId = chat.data?.id ?? null;
+  const chatButton = useCallback(
+    (iconClassName: string) =>
+      chatId ? (
+        <button
+          type="button"
+          className={iconClassName}
+          aria-label="Convoy chat"
+          onClick={() => {
+            queryClient.invalidateQueries({ queryKey: ["conversations"] });
+            navigate(`/messages?chat=${chatId}`);
+          }}
+        >
+          <MessageCircle className="h-5 w-5" aria-hidden="true" />
+        </button>
+      ) : null,
+    [chatId, queryClient, navigate],
+  );
+  const chrome = useMemo(
+    () => ({
+      photoHeader: c.cover_image_url ? { solidAfter: 220 } : undefined,
+      onShare: share,
+      hideTabs: !over,
+      barAction: chatButton,
+      title: c.title,
+    }),
+    [c.cover_image_url, share, over, chatButton, c.title],
+  );
+  useAppChrome(app ? chrome : null);
 
   const onSave = (draft: EventDraft) =>
     save.mutate(
@@ -234,7 +270,8 @@ function ConvoyView({ convoy: c }: { convoy: ConvoyDetail }) {
   if (c.pillion_seats != null) facts.push([Users, "Pillion seats free", String(c.pillion_seats)]);
   const pace = paceLabel(c.pace);
   if (pace) facts.push([Gauge, "Pace", <>{pace}<span className="text-muted-foreground"> · {PACES.find((p) => p.value === c.pace)?.hint}</span></>]);
-  facts.push([Users, "Riders", rsvpSummary(counts, c.max_attendees)]);
+  // The app shows who's going right under the plan, so it skips this row (B6c).
+  if (!isNative()) facts.push([Users, "Riders", rsvpSummary(counts, c.max_attendees)]);
   // A festival convoy goes back to the festival's convoys, a cafe ride to the cafe's rides.
   const goal = convoyGoal(c);
   const goalBack = goal ? `${goal.to}#${goal.kind === "cafe" ? "rides" : "convoys"}` : "/community?tab=rides";
@@ -248,70 +285,80 @@ function ConvoyView({ convoy: c }: { convoy: ConvoyDetail }) {
         canonical={canonical}
       />
 
-      <PageHeader
-        back={goal ? { to: goalBack, label: goal.name } : { to: goalBack, label: "Rides" }}
-        eyebrow={
-          <>
-            {kindLabel}
-            {goal ? ` · to ${goal.name}` : ""}
-            {over && " · Over"}
-          </>
-        }
-        title={c.title}
-        description={
-          c.club ? (
+      {app ? (
+        <AppConvoyHead
+          cover={c.cover_image_url}
+          eyebrow={`${c.community_id ? "Club" : "Open"} ${kindLabel.toLowerCase()}${c.club ? ` · ${c.club.name}` : goal ? ` · to ${goal.name}` : ""}${over ? " · Over" : ""}`}
+          title={c.title}
+          by={c.creator?.full_name ?? null}
+          menu={<ModerationMenu targetType="event" targetId={c.id} ownerId={c.creator_id} ownerName={c.creator?.full_name} />}
+        />
+      ) : (
+        <PageHeader
+          back={goal ? { to: goalBack, label: goal.name } : { to: goalBack, label: "Rides" }}
+          eyebrow={
             <>
-              With{" "}
-              <Link to={`/community/${c.club.id}`} className="font-medium text-foreground hover:underline">
-                {c.club.name}
-              </Link>
-              {c.creator?.full_name && <> · started by {c.creator.full_name}</>}
+              {kindLabel}
+              {goal ? ` · to ${goal.name}` : ""}
+              {over && " · Over"}
             </>
-          ) : (
-            <>Open to all riders{c.creator?.full_name && <> · started by {c.creator.full_name}</>}</>
-          )
-        }
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            {!over && (
+          }
+          title={c.title}
+          description={
+            c.club ? (
               <>
-                <Button
-                  variant={mine === "going" ? "default" : "outline"}
-                  aria-pressed={mine === "going"}
-                  disabled={setRsvp.isPending || (full && mine !== "going")}
-                  onClick={() => choose("going")}
-                  className="gap-1.5"
-                >
-                  <Check className="h-4 w-4" aria-hidden="true" />
-                  {full && mine !== "going" ? "Full" : "Going"}
-                </Button>
-                <Button
-                  variant={mine === "interested" ? "secondary" : "outline"}
-                  aria-pressed={mine === "interested"}
-                  disabled={setRsvp.isPending}
-                  onClick={() => choose("interested")}
-                  className="gap-1.5"
-                >
-                  <Star className="h-4 w-4" aria-hidden="true" />
-                  Interested
-                </Button>
+                With{" "}
+                <Link to={`/community/${c.club.id}`} className="font-medium text-foreground hover:underline">
+                  {c.club.name}
+                </Link>
+                {c.creator?.full_name && <> · started by {c.creator.full_name}</>}
               </>
-            )}
-            {chat.data?.id && (
-              <Button variant="outline" onClick={() => openChat(chat.data!.id!)} className="gap-1.5">
-                <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                Chat
+            ) : (
+              <>Open to all riders{c.creator?.full_name && <> · started by {c.creator.full_name}</>}</>
+            )
+          }
+          actions={
+            <div className="flex flex-wrap items-center gap-2">
+              {!over && (
+                <>
+                  <Button
+                    variant={mine === "going" ? "default" : "outline"}
+                    aria-pressed={mine === "going"}
+                    disabled={setRsvp.isPending || (full && mine !== "going")}
+                    onClick={() => choose("going")}
+                    className="gap-1.5"
+                  >
+                    <Check className="h-4 w-4" aria-hidden="true" />
+                    {full && mine !== "going" ? "Full" : "Going"}
+                  </Button>
+                  <Button
+                    variant={mine === "interested" ? "secondary" : "outline"}
+                    aria-pressed={mine === "interested"}
+                    disabled={setRsvp.isPending}
+                    onClick={() => choose("interested")}
+                    className="gap-1.5"
+                  >
+                    <Star className="h-4 w-4" aria-hidden="true" />
+                    Interested
+                  </Button>
+                </>
+              )}
+              {chat.data?.id && (
+                <Button variant="outline" onClick={() => openChat(chat.data!.id!)} className="gap-1.5">
+                  <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                  Chat
+                </Button>
+              )}
+              <Button variant="outline" size="icon" onClick={share} aria-label={`Share ${c.title}`}>
+                <Share2 className="h-4 w-4" aria-hidden="true" />
               </Button>
-            )}
-            <Button variant="outline" size="icon" onClick={share} aria-label={`Share ${c.title}`}>
-              <Share2 className="h-4 w-4" aria-hidden="true" />
-            </Button>
-            <ModerationMenu targetType="event" targetId={c.id} ownerId={c.creator_id} ownerName={c.creator?.full_name} />
-          </div>
-        }
-      />
+              <ModerationMenu targetType="event" targetId={c.id} ownerId={c.creator_id} ownerName={c.creator?.full_name} />
+            </div>
+          }
+        />
+      )}
 
-      <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 pb-16 pt-2 sm:px-6 lg:grid-cols-5">
+      <div className={cn("mx-auto grid w-full max-w-6xl gap-8 px-4 pt-2 sm:px-6 lg:grid-cols-5", app ? "pb-32" : "pb-16")}>
         <div className="min-w-0 space-y-8 lg:col-span-3">
           {/* First on phones too: on the day, a rider opening the notification lands on it. */}
           {userId && (
@@ -325,6 +372,27 @@ function ConvoyView({ convoy: c }: { convoy: ConvoyDetail }) {
             />
           )}
           {rideFirst && fromTheRide}
+          {app ? (
+            <section aria-labelledby="plan-title">
+              <h2 id="plan-title" className="sr-only">The plan</h2>
+              <dl className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
+                {facts.map(([Icon, label, value]) => (
+                  <div key={label} className="flex items-center gap-4 px-4 py-3.5">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-muted">
+                      <Icon className="h-5 w-5 text-primary" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <dd className="break-words text-base font-semibold text-foreground">{value}</dd>
+                      <dt className="text-sm text-muted-foreground">{label}</dt>
+                    </div>
+                  </div>
+                ))}
+              </dl>
+              {c.description && (
+                <p className="mt-4 whitespace-pre-line break-words text-base leading-relaxed text-foreground/90">{c.description}</p>
+              )}
+            </section>
+          ) : (
           <section aria-labelledby="plan-title" className="rounded-2xl border border-border bg-card p-5">
             <h2 id="plan-title" className="mb-3 font-display text-2xl text-foreground">
               The plan
@@ -346,6 +414,7 @@ function ConvoyView({ convoy: c }: { convoy: ConvoyDetail }) {
               </p>
             )}
           </section>
+          )}
 
           {route && (
             <section aria-labelledby="route-title" className="rounded-2xl border border-border bg-card p-5">
@@ -378,6 +447,31 @@ function ConvoyView({ convoy: c }: { convoy: ConvoyDetail }) {
             </section>
           )}
 
+          {app ? (
+            <section aria-labelledby="riders-title">
+              <div className="mb-3 flex items-baseline justify-between">
+                <h2 id="riders-title" className="font-display text-xl text-foreground">
+                  {counts.going} going
+                </h2>
+                {counts.interested > 0 && <span className="text-sm text-muted-foreground">{counts.interested} interested</span>}
+              </div>
+              {going.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Nobody yet. Be the first.</p>
+              ) : (
+                <ul className="no-scrollbar -mx-4 flex gap-4 overflow-x-auto px-4 pb-1">
+                  {going.map((r) => (
+                    <AppRider
+                      key={r.user_id}
+                      userId={r.user_id}
+                      name={r.user_id === userId ? "You" : r.profile?.full_name ?? null}
+                      avatar={r.profile?.avatar_url ?? null}
+                      lead={r.user_id === c.creator_id}
+                    />
+                  ))}
+                </ul>
+              )}
+            </section>
+          ) : (
           <section aria-labelledby="riders-title">
             <h2 id="riders-title" className="mb-3 font-display text-2xl text-foreground">
               Who's going
@@ -393,6 +487,7 @@ function ConvoyView({ convoy: c }: { convoy: ConvoyDetail }) {
             )}
             {counts.interested > 0 && <p className="mt-2 text-sm text-muted-foreground">{counts.interested} interested</p>}
           </section>
+          )}
 
           {!rideFirst && fromTheRide}
         </div>
@@ -430,6 +525,30 @@ function ConvoyView({ convoy: c }: { convoy: ConvoyDetail }) {
           )}
         </aside>
       </div>
+
+      {app && !over && (
+        <div className="fixed inset-x-0 bottom-0 z-40 flex gap-3 border-t border-border bg-background px-4 pb-[max(env(safe-area-inset-bottom,0px),0.75rem)] pt-3" data-testid="convoy-action-bar">
+          <Button
+            variant="outline"
+            aria-pressed={mine === "interested"}
+            disabled={setRsvp.isPending}
+            onClick={() => choose("interested")}
+            className={cn("h-14 rounded-2xl px-5 text-base", mine === "interested" && "border-primary text-primary")}
+          >
+            {mine === "interested" && <Star className="mr-1.5 h-4 w-4 fill-primary" aria-hidden="true" />}
+            Interested
+          </Button>
+          <Button
+            aria-pressed={mine === "going"}
+            disabled={setRsvp.isPending || (full && mine !== "going")}
+            onClick={() => choose("going")}
+            className="h-14 flex-1 gap-2 rounded-2xl text-base font-semibold"
+          >
+            {mine === "going" && <Check className="h-5 w-5" aria-hidden="true" />}
+            {mine === "going" ? "You're going" : full ? "Full" : "I'm going"}
+          </Button>
+        </div>
+      )}
 
       <ClubEventDialog
         open={editing}
@@ -580,6 +699,54 @@ function RiderChip({ userId, name, avatar }: { userId: string; name: string | nu
       <Link to={`/user/${userId}`} className="rounded-full px-1.5 py-1 hover:underline">
         {label}
       </Link>
+    </li>
+  );
+}
+
+/** 16-convoy: the cover photo with the eyebrow and title on it, or just the title when there's no photo. */
+function AppConvoyHead({ cover, eyebrow, title, by, menu }: { cover: string | null; eyebrow: string; title: string; by: string | null; menu: React.ReactNode }) {
+  const text = (
+    <>
+      <p className="inline-block rounded-full bg-black/35 px-3 py-1 text-xs font-semibold text-primary backdrop-blur-sm">{eyebrow}</p>
+      <h1 className="mt-2 font-display text-[2rem] leading-[1.05] tracking-tight text-foreground">{title}</h1>
+      <div className="mt-1 flex items-center justify-between gap-2">
+        <p className="min-w-0 truncate text-sm text-muted-foreground">{by ? `Started by ${by}` : "Open to all riders"}</p>
+        {menu}
+      </div>
+    </>
+  );
+  if (!cover) return <div className="px-4 pb-4 pt-4">{text}</div>;
+  return (
+    <div className="relative mb-4 h-[22rem] overflow-hidden" data-testid="convoy-cover">
+      <img src={cover} alt="" className="absolute inset-0 h-full w-full object-cover" fetchPriority="high" />
+      <div className="absolute inset-0 bg-[linear-gradient(180deg,hsl(var(--background)/0.35)_0%,transparent_30%,hsl(var(--background)/0.85)_80%,hsl(var(--background))_100%)]" />
+      <div className="absolute inset-x-0 bottom-0 px-4 pb-2">{text}</div>
+    </div>
+  );
+}
+
+/** A going rider as a big face with their name under it, and Lead on the organiser (16-convoy). */
+function AppRider({ userId, name, avatar, lead }: { userId: string; name: string | null; avatar: string | null; lead: boolean }) {
+  const label = name ?? "Rider";
+  return (
+    <li className="flex w-16 shrink-0 flex-col items-center">
+      <Link to={`/user/${userId}`} className="relative" aria-label={lead ? `${label}, leads this convoy` : label}>
+        <MomentRing userId={userId} name={label}>
+          {avatar ? (
+            <img src={avatar} alt="" className="h-16 w-16 rounded-full object-cover" />
+          ) : (
+            <span className="grid h-16 w-16 place-items-center rounded-full bg-muted text-lg font-semibold text-foreground" aria-hidden="true">
+              {label.trim().charAt(0).toUpperCase() || "?"}
+            </span>
+          )}
+        </MomentRing>
+        {lead && (
+          <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-full bg-primary px-2 py-0.5 text-[0.6875rem] font-bold text-primary-foreground" aria-hidden="true">
+            Lead
+          </span>
+        )}
+      </Link>
+      <span className="mt-3 w-full truncate text-center text-sm text-foreground">{label}</span>
     </li>
   );
 }

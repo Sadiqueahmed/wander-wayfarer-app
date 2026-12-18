@@ -1877,6 +1877,11 @@ The website is for planning, discovery, stays and community; the app is the ridi
       - The other rider's bubbles have no outline; the time and "Seen" / "Sent" sit under the last bubble of a run, as in the mockup.
       - **Not from the mockup:** the location button (no location sharing in chats yet; the photo button stays), "Riding now" status, and the place card in a message. The unread badge on Community's messages icon waits for `my_chats` (group chats migration, after the Jan 2 deploy), because the fallback count reads every message.
       - **Checked:** `e2e/app-messages.spec.ts` (one title, New message on the bar, open chat: one header, no tabs, Seen under the last bubble, back to the list; website keeps its title row), unit 1023, e2e 420, lint 0 errors, phone.
+    - [x] **B6c Convoy (2026-12-18, mockup `16-convoy`):** in the app, `/convoys/:id` opens on the cover photo under a floating bar (Share, and Convoy chat when there is one), with "Open convoy" (or Club, and the club or goal), the title and who started it on the photo. No cover: just the title.
+      - The plan as rows in one card (icon tile, the value, what it is). The going riders as big faces with names, **Lead** on the organiser, and the interested count.
+      - **Interested** / **I'm going** ("You're going" once you are) in a bottom bar instead of the tabs. The ride card, route, from the ride, map, chat card and organiser tools stay below.
+      - **Not from the mockup:** the permit row ("Arunachal ILP needed · Get it"); convoys don't carry a permit yet.
+      - **Checked:** `e2e/app-convoy.spec.ts` (cover, title, rows, Lead, the bar sends the RSVP, Share on the bar, You're going, no-photo head, website keeps its buttons), unit 1023, e2e 426, lint 0 errors; phone-size screenshot (no live convoys to open on the phone).
 - [ ] **→ M3 Play Store**
 
 ## Android Auto copilot (bikes and cars)
