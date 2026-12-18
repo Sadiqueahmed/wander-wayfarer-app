@@ -23,10 +23,15 @@ interface Props {
   header: React.ReactNode;
   children: React.ReactNode;
   initialSnap?: SheetSnap;
+  /** Bump to open the sheet to full height (the app's "+ Stop"). */
+  expandSignal?: number;
+  /** The sheet sits this many px above the bottom, over a fixed bar (the app's Save bar). */
+  bottomOffset?: number;
 }
 
-const PlannerBottomSheet = ({ header, children, initialSnap = "half" }: Props) => {
-  const [vh, setVh] = useState(viewportH);
+const PlannerBottomSheet = ({ header, children, initialSnap = "half", expandSignal = 0, bottomOffset = 0 }: Props) => {
+  const [screenH, setVh] = useState(viewportH);
+  const vh = screenH - bottomOffset;
   const [snap, setSnap] = useState<SheetSnap>(initialSnap);
   const [headerH, setHeaderH] = useState(96);
   const headerRef = useRef<HTMLDivElement>(null);
@@ -56,6 +61,10 @@ const PlannerBottomSheet = ({ header, children, initialSnap = "half" }: Props) =
     return () => ro.disconnect();
   }, []);
 
+  useEffect(() => {
+    if (expandSignal) setSnap("full");
+  }, [expandSignal]);
+
   // Re-settle on snap or viewport change.
   useEffect(() => {
     const a = animate(y, yFor(snap), SPRING);
@@ -81,7 +90,7 @@ const PlannerBottomSheet = ({ header, children, initialSnap = "half" }: Props) =
   return (
     <motion.div
       className="fixed inset-x-0 bottom-0 z-40 flex flex-col rounded-t-3xl shadow-[0_-8px_30px_hsl(var(--espresso)/0.18)]"
-      style={{ height: sheetH, y, background: "hsl(var(--background))" }}
+      style={{ height: sheetH, y, bottom: bottomOffset, background: "hsl(var(--background))" }}
       drag="y"
       dragControls={controls}
       dragListener={false}

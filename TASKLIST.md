@@ -1888,6 +1888,13 @@ The website is for planning, discovery, stays and community; the app is the ridi
       - Each section is its own screen at `/me/<section>` (new route `/me/:tab`) with a back button and its title on the bar; old `/me?tab=` links redirect there. Profile and account keeps the cover and photo editor.
       - **Not from the mockup:** "Emergency contacts · 2 people get your SOS". Ridgeloom has no emergency contacts (SOS alerts riders near you), so the row says that and opens Ride.
       - **Checked:** `e2e/app-me.spec.ts` (hub with real counts, a row opens its screen and Back returns, old `?tab=` links, the website keeps its tabs).
+    - [x] **B5a Plan (2026-12-18, mockup `10-plan`):** in the app, `/plan` (`src/pages/PlanTrip.tsx`, app branch) is the map edge to edge, opening on the dark style, with floating Back, Co-pilot and Trip tools buttons, and no app bar or tabs.
+      - The sheet opens on the trip: a large title, "dates · N riders" (or riding time and stops on the way), and tiles for km, riding days and permits (amber; it opens Trip tools). Only tiles with a real number show (`src/lib/planner/planSheet.ts`, unit-tested). Route / Days / Budget stay under it, unchanged.
+      - A bottom bar instead of the tabs: **+ Stop** (adds an empty stop in Route and opens the sheet full) and **Save trip** / Update trip. The sheet sits on the bar (`PlannerBottomSheet` `bottomOffset`).
+      - The map's Biker toggle and "Add on map" row are gone in the app (every stop field has its own map pick). The style chips and zoom buttons move down clear of the floating buttons (`MapTabPanel` `bare`).
+      - **Not from the mockup:** the stop list with "Night 1" labels and the fuel line. The real Route list (drag, map pick, remove) stays as it is, and the design review will judge it. "2 riders" shows only when the trip has travellers set.
+      - **Checked:** `e2e/app-plan.spec.ts` (title and tiles, own buttons and no tabs, + Stop adds a stop, Save saves, the empty state, the website's phone planner unchanged). Also checked on the owner's phone (Android, dark map).
+    - [ ] **B5b Trip (mockup `11-trip`):** a saved trip's own screen (photo, Days / Checklist / Riders, Edit route, Start ride). Next.
 - [ ] **→ M3 Play Store**
 
 ## Android Auto copilot (bikes and cars)
