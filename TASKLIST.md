@@ -1872,6 +1872,11 @@ The website is for planning, discovery, stays and community; the app is the ridi
       - The bar's search opens Find riders (`onSearch` in the chrome store; `FindRidersSheet` from `FindRiders.tsx`).
       - **Not from the mockup yet:** the unread badge on the messages icon (the only count today reads every message; a light count comes with B6b).
       - **Checked:** `e2e/app-community.spec.ts` (one title, tabs, Riding soon card and link, open post, Find riders, every Post option, no empty Riding soon, website unchanged), unit 1023, e2e 414, lint 0 errors, phone.
+    - [x] **B6b Messages (2026-12-18, mockup `17-messages`):** in the app, the chat list has one title (the bar's) with **New message** on the bar, on the canvas instead of a card.
+      - An open chat brings its own header (back, face, name, profile) as the top bar: the app's bar and the tabs step aside (`hideBar` in the chrome store). Back is always there in the app, wide screens too.
+      - The other rider's bubbles have no outline; the time and "Seen" / "Sent" sit under the last bubble of a run, as in the mockup.
+      - **Not from the mockup:** the location button (no location sharing in chats yet; the photo button stays), "Riding now" status, and the place card in a message. The unread badge on Community's messages icon waits for `my_chats` (group chats migration, after the Jan 2 deploy), because the fallback count reads every message.
+      - **Checked:** `e2e/app-messages.spec.ts` (one title, New message on the bar, open chat: one header, no tabs, Seen under the last bubble, back to the list; website keeps its title row), unit 1023, e2e 420, lint 0 errors, phone.
 - [ ] **→ M3 Play Store**
 
 ## Android Auto copilot (bikes and cars)

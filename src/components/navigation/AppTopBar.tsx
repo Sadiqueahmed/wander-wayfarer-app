@@ -132,6 +132,8 @@ const AppTopBar = () => {
     </button>
   );
 
+  if (chrome.hideBar) return null;
+
   return (
     <header
       className={cn(

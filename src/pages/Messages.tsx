@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { MessageCircle, SquarePen } from "lucide-react";
 import { toast } from "sonner";
@@ -13,6 +13,7 @@ import { groupErrorMessage } from "@/lib/messages";
 import { useAuth } from "@/hooks/useAuth";
 import { useConversations, useGetOrCreateConversation } from "@/hooks/useDirectMessages";
 import { isNative } from "@/lib/native/platform";
+import { useAppChrome } from "@/lib/native/appChrome";
 import { cn } from "@/lib/utils";
 
 /**
@@ -75,10 +76,24 @@ const Messages = () => {
 
   const chatOpen = !!activeId || !!withUser;
 
+  // The app (P11.8 B6b, 17-messages): the list has New message on the bar; an open chat
+  // brings its own header (back, face, name), so the app's bar and the tabs step aside.
+  const app = isNative();
+  const newButton = useCallback(
+    (iconClassName: string) => (
+      <button type="button" onClick={() => setPicking(true)} className={iconClassName} aria-label="New message">
+        <SquarePen className="h-5 w-5" aria-hidden="true" />
+      </button>
+    ),
+    [],
+  );
+  const chrome = useMemo(() => (chatOpen ? { hideBar: true, hideTabs: true } : { barAction: newButton }), [chatOpen, newButton]);
+  useAppChrome(app ? chrome : null);
+
   return (
     <div className={cn("flex flex-col bg-background", chatOpen ? "h-[100dvh]" : LIST_HEIGHT)}>
       <Header />
-      <main className="flex min-h-0 flex-1 flex-col pt-16 lg:pt-[4.5rem]">
+      <main className={cn("flex min-h-0 flex-1 flex-col", app ? (chatOpen ? "pt-0" : "pt-14") : "pt-16 lg:pt-[4.5rem]")}>
         <div className="mx-auto flex min-h-0 w-full min-w-0 max-w-6xl flex-1 md:px-4 md:pb-4 md:pt-4">
           <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden md:grid md:grid-cols-[340px_1fr] md:rounded-2xl md:border md:border-border md:shadow-sm lg:grid-cols-[380px_1fr]">
             <ConversationList
@@ -92,6 +107,7 @@ const Messages = () => {
               totalUnread={totalUnread}
               onOpen={(id) => openChat(id)}
               onNew={() => setPicking(true)}
+              app={app}
             />
 
             {activeId && me ? (

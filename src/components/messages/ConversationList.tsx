@@ -19,11 +19,13 @@ interface Props {
   totalUnread: number;
   onOpen: (id: string) => void;
   onNew: () => void;
+  /** The app (P11.8 B6b): the bar holds the title and New message, so no title row here. */
+  app?: boolean;
   className?: string;
 }
 
 /** The inbox: newest chat first, unread in bold with a count. */
-const ConversationList = ({ conversations, loading, error = false, onRetry, me, activeId, totalUnread, onOpen, onNew, className }: Props) => {
+const ConversationList = ({ conversations, loading, error = false, onRetry, me, activeId, totalUnread, onOpen, onNew, className, app = false }: Props) => {
   const [term, setTerm] = useState("");
   const q = term.trim().toLowerCase();
   const nameOf = (c: Conversation) =>
@@ -31,8 +33,8 @@ const ConversationList = ({ conversations, loading, error = false, onRetry, me, 
   const shown = q ? conversations.filter((c) => nameOf(c).toLowerCase().includes(q)) : conversations;
 
   return (
-    <section aria-label="Chats" className={cn("flex min-h-0 flex-col bg-card", className)}>
-      <div className="flex items-center gap-2 px-4 pb-2 pt-4">
+    <section aria-label="Chats" className={cn("flex min-h-0 flex-col", app ? "bg-background" : "bg-card", className)}>
+      <div className={cn("flex items-center gap-2 px-4 pb-2 pt-4", app && "hidden")}>
         <h1 className="font-display text-2xl leading-none text-foreground">Messages</h1>
         {totalUnread > 0 && (
           <span
@@ -47,7 +49,7 @@ const ConversationList = ({ conversations, loading, error = false, onRetry, me, 
         </Button>
       </div>
 
-      <div className="px-4 pb-3">
+      <div className={cn("px-4 pb-3", app && "pt-3")}>
         <label className="relative block">
           <span className="sr-only">Search chats</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
