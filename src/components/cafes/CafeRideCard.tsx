@@ -20,12 +20,14 @@ interface Props {
   index: number;
   active?: boolean;
   onHover?: (id: string | null) => void;
+  /** "?from=shillong&leave=sun": the cafe page keeps the same ride. */
+  search?: string;
 }
 
 /** "Near Sohra, East Khasi Hills" → "Near Sohra". */
 const town = (location: string | null | undefined) => location?.split(",")[0]?.trim() ?? "";
 
-const CafeRideCard = ({ cafe, arrival, index, active = false, onHover }: Props) => {
+const CafeRideCard = ({ cafe, arrival, index, active = false, onHover, search = "" }: Props) => {
   const { place: p, details, ride } = cafe;
   const images = realImages(p.images);
   const [shown, setShown] = useState(0);
@@ -34,7 +36,7 @@ const CafeRideCard = ({ cafe, arrival, index, active = false, onHover }: Props) 
   const confirmed = confirmedShort(details.last_confirmed_at);
   const parking = bikeParkingLabel(details.bike_parking);
   const sub = [p.description?.split(/[.(]/)[0]?.trim(), parking].filter(Boolean).join(" · ");
-  const to = placePath(p);
+  const to = placePath(p) + search;
 
   const onScroll = () => {
     const el = scroller.current;

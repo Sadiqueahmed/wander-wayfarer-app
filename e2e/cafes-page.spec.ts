@@ -64,7 +64,7 @@ test.describe("Coffee rides page", () => {
     await expect(page.getByRole("heading", { name: /Farther away/ })).toBeVisible();
     await expect(cards.filter({ hasText: "Cloud Nine Brews" }).getByRole("link", { name: "Cloud Nine Brews" })).toHaveAttribute(
       "href",
-      "/explore/cloud-nine-brews",
+      "/explore/cloud-nine-brews?from=shillong&leave=sun",
     );
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   });
@@ -83,8 +83,8 @@ test.describe("Coffee rides page", () => {
     await page.getByRole("button", { name: /Riding from Shillong/ }).click();
     await page.getByRole("button", { name: "Kohima", exact: true }).click();
     await expect(page).toHaveURL(/from=kohima/);
-    await page.getByRole("button", { name: /Sun 7 am|Today 7 am/ }).click();
-    await expect(page).toHaveURL(/leave=sun/);
+    await page.getByRole("button", { name: /7 am$/ }).last().click();
+    await expect(page).toHaveURL(/leave=(tomorrow|sat|sun)/);
     await page.getByRole("button", { name: /^Show 4 cafes$/ }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Coffee rides from Kohima" })).toBeVisible();
     await expect(page.getByTestId("cafe-ride-card").first()).toContainText("Kohima Hilltop Roasters");

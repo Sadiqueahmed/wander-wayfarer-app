@@ -403,9 +403,15 @@ export function leaveOptions(now: Date = new Date()): { value: LeaveChoice; labe
     const t = value === "now" ? -1 : leaveTime(value, now).getTime();
     if (seen.has(t)) return [];
     seen.add(t);
-    return [{ value, label: leaveLabel(value, now) }];
-  });
+    return [{ value, label: leaveLabel(value, now), t }];
+  })
+    .sort((a, b) => a.t - b.t)
+    .map(({ value, label }) => ({ value, label }));
 }
+
+/** True when two choices mean the same moment (Saturday picked on a Friday is "Tomorrow 7 am"). */
+export const sameLeave = (a: LeaveChoice, b: LeaveChoice, now: Date = new Date()) =>
+  a === b || (a !== "now" && b !== "now" && leaveTime(a, now).getTime() === leaveTime(b, now).getTime());
 
 /** "8:40 am" in India time. */
 export function istTimeLabel(at: Date): string {
@@ -489,3 +495,55 @@ export function busiestHub(cafes: { lat: number; lng: number }[]): (typeof CAFE_
 
 export const hubSlug = (name: string) => name.toLowerCase();
 export const hubBySlug = (slug: string | null | undefined) => CAFE_HUBS.find((h) => hubSlug(h.name) === slug) ?? null;
+
+/* ─── Cafe page (R1.45j) ─── */
+
+/**
+ * Right now, for the cafe page's status chip: "Open till 6 pm", "Opens 8 am",
+ * "Closed today", "Closed now · opens 8 am", or null when hours are unknown.
+ */
+export function openNowLabel(
+  d: Pick<CafeDetails, "opens_at" | "closes_at" | "closed_day"> | null | undefined,
+  now: Date = new Date(),
+): { open: boolean; label: string } | null {
+  if (!d) return null;
+  const a = openOnArrival(d, now, 0);
+  const opens = formatCafeTime(d.opens_at);
+  const closes = formatCafeTime(d.closes_at);
+  switch (a.state) {
+    case "open":
+      return { open: true, label: closes && clockMinutes(d.closes_at)! > (clockMinutes(d.opens_at) ?? 0) ? `Open till ${closes}` : "Open now" };
+    case "opens_later":
+      return { open: false, label: `Opens ${opens}` };
+    case "closed_day":
+      return { open: false, label: "Closed today" };
+    case "closed_by_then":
+      return { open: false, label: opens ? `Closed now · opens ${opens}` : "Closed now" };
+    default:
+      return null;
+  }
+}
+
+/** "Tuesdays", or null. */
+export const closedDayPlural = (day: string | null | undefined) => (day ? DAY_PLURAL[day] ?? null : null);
+
+/** Cafes within this many km of another are "nearby" on its page. */
+export const NEARBY_CAFE_KM = 40;
+
+/** Other cafes near this one, nearest first, with the straight-line km rounded. */
+export function nearbyCafes<P extends { id: string; lngLat: [number, number] | null }>(
+  self: { id: string; lngLat: [number, number] | null },
+  others: P[],
+  limit = 4,
+): { place: P; km: number }[] {
+  if (!self.lngLat) return [];
+  const [lng, lat] = self.lngLat;
+  return others
+    .flatMap((p) => {
+      if (p.id === self.id || !p.lngLat) return [];
+      const km = haversineKm({ lat, lng }, { lat: p.lngLat[1], lng: p.lngLat[0] }) * ROAD_FACTOR;
+      return km <= NEARBY_CAFE_KM ? [{ place: p, km: Math.max(1, Math.round(km)) }] : [];
+    })
+    .sort((a, b) => a.km - b.km)
+    .slice(0, limit);
+}

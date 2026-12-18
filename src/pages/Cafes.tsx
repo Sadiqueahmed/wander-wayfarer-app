@@ -35,6 +35,7 @@ import {
   isLeaveChoice,
   leaveOptions,
   leaveTime,
+  sameLeave,
   openOnArrival,
   rideTimeShort,
   type CafeGuideId,
@@ -132,12 +133,21 @@ const Cafes = () => {
     [listed],
   );
   const fitIds = useMemo(() => near.map((c) => c.place.id), [near]);
+  // The cafe page keeps the town and leave time (the guide stays here).
+  const rideSearch = (() => {
+    const q = new URLSearchParams();
+    if (origin.name !== "you") q.set("from", hubSlug(origin.name));
+    if (leave !== "now") q.set("leave", leave);
+    const s = q.toString();
+    return s ? `?${s}` : "";
+  })();
+
   const openCafe = useCallback(
     (id: string) => {
       const c = all.find((x) => x.place.id === id);
-      if (c) navigate(placePath(c.place));
+      if (c) navigate(placePath(c.place) + rideSearch);
     },
-    [all, navigate],
+    [all, navigate, rideSearch],
   );
 
   const locate = async () => {
@@ -156,7 +166,7 @@ const Cafes = () => {
 
   const fromLabel = origin.name === "you" ? "Riding from your location" : `Riding from ${origin.name}`;
   const leaveChoices = leaveOptions(now);
-  const leaveText = leaveChoices.find((o) => o.value === leave)?.label ?? "Now";
+  const leaveText = leaveChoices.find((o) => sameLeave(leave, o.value, now))?.label ?? "Now";
   const whenLabel = leave === "now" ? "Leaving now" : `Leaving ${leaveText}`;
   const pageTitle = origin.name === "you" ? "Coffee rides near you" : `Coffee rides from ${origin.name}`;
 
@@ -194,6 +204,7 @@ const Cafes = () => {
             index={i + offset}
             active={hovered === c.place.id}
             onHover={desktop ? setHovered : undefined}
+            search={rideSearch}
           />
         </li>
       ))}
@@ -336,9 +347,9 @@ const Cafes = () => {
             <button
               key={o.value}
               type="button"
-              aria-pressed={leave === o.value}
+              aria-pressed={sameLeave(leave, o.value, now)}
               onClick={() => setParam("leave", o.value === "now" ? null : o.value)}
-              className={chipClass(leave === o.value)}
+              className={chipClass(sameLeave(leave, o.value, now))}
             >
               {o.label}
             </button>

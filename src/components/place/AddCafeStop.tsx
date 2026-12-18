@@ -16,22 +16,50 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useTrips } from "@/hooks/useTrips";
 import { addStopLink, planLink } from "@/lib/planner/prefill";
+import { cn } from "@/lib/utils";
 
 interface Props {
   cafe: { id: string; name: string; lngLat: [number, number] | null };
+  /** "tile": the cafe page's action row (icon over a short label, R1.45j). */
+  variant?: "button" | "tile";
+  className?: string;
+  /** Overrides "Add as stop" for a rider with trips. Without trips it always reads "Plan a ride here". */
+  label?: string;
+  /** Short text for tight spots (the phone's sticky bar): "Plan a ride". */
+  compact?: boolean;
 }
 
-const AddCafeStop = ({ cafe }: Props) => {
+/** The cafe page's action tiles: icon over label, 62 px tall. */
+export const actionTileClass =
+  "flex h-[3.9rem] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl bg-muted px-1 text-xs font-bold text-primary transition-colors hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+const AddCafeStop = ({ cafe, variant = "button", className, label, compact = false }: Props) => {
   const { trips } = useTrips();
   const newTrip = planLink({ to: cafe.name, lng: cafe.lngLat?.[0], lat: cafe.lngLat?.[1] });
   const recent = cafe.lngLat ? trips.slice(0, 5) : [];
 
+  if (variant === "tile") {
+    const tile = (
+      <>
+        <Plus className="h-5 w-5" aria-hidden="true" />
+        Add stop
+      </>
+    );
+    if (recent.length === 0) {
+      return (
+        <Link to={newTrip} className={cn(actionTileClass, className)} aria-label={`Plan a ride to ${cafe.name}`}>
+          {tile}
+        </Link>
+      );
+    }
+  }
+
   if (recent.length === 0) {
     return (
-      <Button asChild>
+      <Button asChild className={className}>
         <Link to={newTrip}>
           <Navigation className="mr-2 h-4 w-4" aria-hidden="true" />
-          Plan a ride here
+          {compact ? "Plan a ride" : "Plan a ride here"}
         </Link>
       </Button>
     );
@@ -41,11 +69,18 @@ const AddCafeStop = ({ cafe }: Props) => {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button>
-          <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
-          Add as stop
-          <ChevronDown className="ml-1.5 h-4 w-4" aria-hidden="true" />
-        </Button>
+        {variant === "tile" ? (
+          <button type="button" className={cn(actionTileClass, className)}>
+            <Plus className="h-5 w-5" aria-hidden="true" />
+            Add stop
+          </button>
+        ) : (
+          <Button className={className}>
+            <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
+            {label ?? "Add as stop"}
+            <ChevronDown className="ml-1.5 h-4 w-4" aria-hidden="true" />
+          </Button>
+        )}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-64">
         <DropdownMenuLabel>Add to one of your trips</DropdownMenuLabel>
