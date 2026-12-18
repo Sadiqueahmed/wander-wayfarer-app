@@ -14,6 +14,7 @@ import { convoyCountsByFestival, readConvoyLive, ridePhotos, type ConvoyLive } f
 import { uploadPostImages } from "@/hooks/useCommunityPosts";
 import { track } from "@/lib/telemetry/analytics";
 import { ensureTripRoadLine } from "@/lib/routeRepair";
+import { isUuid } from "@/lib/places";
 
 /** An RSVP with the rider's name and picture (for the faces next to "N going"). */
 export type ConvoyRsvp = { user_id: string; status: string; profile: { full_name: string | null; avatar_url: string | null } | null };
@@ -22,17 +23,25 @@ export type Convoy = Omit<ClubEvent, "rsvps"> & {
   rsvps: ConvoyRsvp[];
   club: { id: string; name: string } | null;
   festival: Pick<Tables<"northeast_events">, "id" | "slug" | "name" | "edition_year" | "start_date" | "end_date"> | null;
+  /** The cafe a cafe ride goes to (R1.45f). */
+  cafe: ConvoyCafe | null;
 };
+
+export type ConvoyCafe = Pick<Tables<"destinations">, "id" | "slug" | "name">;
+
+const CAFE_COLUMNS = "cafe:destinations!community_events_destination_id_fkey(id, slug, name)";
 
 const CONVOY_COLUMNS =
   "*, creator:profiles!community_events_creator_id_fkey(full_name, avatar_url), rsvps:event_rsvps(user_id, status, profile:profiles!event_rsvps_user_id_fkey(full_name, avatar_url)), " +
-  "club:communities(id, name), festival:northeast_events!community_events_festival_id_fkey(id, slug, name, edition_year, start_date, end_date)";
+  "club:communities(id, name), festival:northeast_events!community_events_festival_id_fkey(id, slug, name, edition_year, start_date, end_date), " +
+  CAFE_COLUMNS;
 
 export const convoyKeys = {
   all: ["convoys"] as const,
   one: (id: string) => ["convoys", "one", id] as const,
   link: (id: string, userId: string) => ["convoys", "link", id, userId] as const,
   festival: (festivalId: string) => ["convoys", "festival", festivalId] as const,
+  cafe: (cafeId: string) => ["convoys", "cafe", cafeId] as const,
   upcoming: ["convoys", "upcoming"] as const,
   live: (id: string, userId: string) => ["convoys", "live", id, userId] as const,
   ridePosts: (id: string) => ["convoys", "ride-posts", id] as const,
@@ -59,6 +68,29 @@ export function useFestivalConvoys(festivalId: string | null | undefined) {
   });
 }
 
+/**
+ * Cafe rides going to one cafe (R1.45f), soonest first, finished ones left out.
+ * Sample cafes (localhost only) have no real id, so they ask nothing.
+ */
+export function useCafeConvoys(cafeId: string | null | undefined, now: Date = new Date()) {
+  const since = new Date(now.getTime() - 86_400_000).toISOString();
+  return useQuery({
+    queryKey: convoyKeys.cafe(cafeId ?? ""),
+    enabled: isUuid(cafeId),
+    queryFn: async (): Promise<Convoy[]> => {
+      const { data, error } = await supabase
+        .from("community_events")
+        .select(CONVOY_COLUMNS)
+        .eq("destination_id", cafeId!)
+        .gte("event_date", since)
+        .order("event_date", { ascending: true })
+        .limit(20);
+      if (error) throw error;
+      return ((data ?? []) as unknown as Convoy[]).filter((c) => !isEventOver(c));
+    },
+  });
+}
+
 /** One convoy with who's going (names for the riders list). Null when it doesn't exist or isn't visible. */
 export type ConvoyDetail = Omit<Convoy, "festival"> & {
   festival:
@@ -74,7 +106,8 @@ export function useConvoy(id: string | undefined) {
       const { data, error } = await supabase
         .from("community_events")
         .select(
-          "*, creator:profiles!community_events_creator_id_fkey(full_name, avatar_url), rsvps:event_rsvps(user_id, status, profile:profiles!event_rsvps_user_id_fkey(full_name, avatar_url)), club:communities(id, name), festival:northeast_events!community_events_festival_id_fkey(id, slug, name, edition_year, start_date, end_date, state, plan_destination)",
+          "*, creator:profiles!community_events_creator_id_fkey(full_name, avatar_url), rsvps:event_rsvps(user_id, status, profile:profiles!event_rsvps_user_id_fkey(full_name, avatar_url)), club:communities(id, name), festival:northeast_events!community_events_festival_id_fkey(id, slug, name, edition_year, start_date, end_date, state, plan_destination), " +
+            CAFE_COLUMNS,
         )
         .eq("id", id!)
         .eq("event_type", "convoy")
@@ -197,6 +230,8 @@ type ConvoyFields = Pick<
   | "description"
   | "max_attendees"
   | "festival_id"
+  | "destination_id"
+  | "pace"
   | "meeting_lat"
   | "meeting_lng"
   | "night_stop"

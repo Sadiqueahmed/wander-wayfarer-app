@@ -1,5 +1,6 @@
 /**
- * Ride to the festival: labels and helpers for convoys (steps 1–2).
+ * Ride to the festival: labels and helpers for convoys (steps 1–2), and
+ * cafe rides (R1.45f).
  */
 
 /** "1 convoy riding", "3 convoys riding", "2 convoys rode there". */
@@ -18,6 +19,22 @@ export function convoyCountsByFestival(convoys: { festival_id?: string | null }[
     if (c.festival_id) counts.set(c.festival_id, (counts.get(c.festival_id) ?? 0) + 1);
   }
   return counts;
+}
+
+/** Where a convoy rides to: a festival or a cafe (R1.45f), with the page to link. */
+export interface ConvoyGoal {
+  kind: "festival" | "cafe";
+  name: string;
+  to: string;
+}
+
+export function convoyGoal(c: {
+  festival?: { slug: string; name: string; edition_year?: number | null } | null;
+  cafe?: { slug: string; name: string } | null;
+}): ConvoyGoal | null {
+  if (c.cafe) return { kind: "cafe", name: c.cafe.name, to: `/explore/${c.cafe.slug}` };
+  if (c.festival) return { kind: "festival", name: c.festival.name, to: `/festivals/${c.festival.slug}` };
+  return null;
 }
 
 export interface RoutePoint {

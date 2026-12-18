@@ -55,7 +55,7 @@ export const ConvoySoonCard = ({ convoy }: { convoy: Convoy }) => {
 
   return (
     <article className="flex h-full flex-col rounded-2xl border border-border bg-card p-4">
-      <Eyebrow pill={inDays(convoy.event_date)}>{convoy.festival?.name ?? convoy.club?.name ?? "Convoy"}</Eyebrow>
+      <Eyebrow pill={inDays(convoy.event_date)}>{(convoy.cafe ?? convoy.festival)?.name ?? convoy.club?.name ?? "Convoy"}</Eyebrow>
       <h3 className="mt-2 font-display text-xl leading-snug text-foreground">
         <Link to={page} className="hover:underline">
           {convoy.title}
@@ -219,7 +219,7 @@ export const RidingSoonSide = () => {
                       <span className="min-w-0">
                         <span className="block truncate font-medium text-foreground group-hover:underline">{c.title}</span>
                         <span className="block truncate text-sm text-muted-foreground">
-                          {[c.festival?.name, `${countRsvps(c.rsvps ?? []).going} going`].filter(Boolean).join(" · ")}
+                          {[(c.cafe ?? c.festival)?.name, `${countRsvps(c.rsvps ?? []).going} going`].filter(Boolean).join(" · ")}
                         </span>
                       </span>
                     </Link>

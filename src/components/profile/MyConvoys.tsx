@@ -45,7 +45,7 @@ const MyConvoys = ({ userId }: { userId: string }) => {
                     <span className="min-w-0">
                       <span className="block truncate font-medium text-foreground group-hover:underline">{c.title}</span>
                       <span className="block truncate text-sm text-muted-foreground">
-                        {[c.festival?.name, eventWhen(c), role].filter(Boolean).join(" · ")}
+                        {[(c.cafe ?? c.festival)?.name, eventWhen(c), role].filter(Boolean).join(" · ")}
                       </span>
                     </span>
                   </Link>

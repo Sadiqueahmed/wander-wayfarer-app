@@ -2,14 +2,16 @@
  * A cafe's page (R1.45j, v5 mockup screens 3, 4 and 6). Airbnb's photo mosaic
  * and serif name, Apple Maps' four actions, then the part made for riders: a
  * ride card with the road note and "open when you arrive", the rider-confirmed
- * trust box, the facts, and other cafes nearby. Phones get a sticky bar
- * ("Arrive 8:40 · Open then" + Add as stop); desktop a sticky ride panel.
+ * trust box, the facts, rides going here (R1.45f) and other cafes nearby.
+ * Phones get a sticky bar ("Arrive 8:40 · Open then" + Add as stop); desktop
+ * a sticky ride panel.
  *
  * Shares ?from= and ?leave= with /cafes, so the ride a rider was looking at
  * carries over. No reviews or ratings, by design.
  */
-import { lazy, Suspense, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { toast } from "sonner";
 import { AlertTriangle, ArrowLeft, Check, Clock, Navigation, Share2, ShieldCheck, TriangleAlert, X } from "lucide-react";
 import SEO from "@/components/SEO";
 import PhotoCredit from "@/components/PhotoCredit";
@@ -17,6 +19,10 @@ import SaveButton from "@/components/design/SaveButton";
 import ModerationMenu from "@/components/moderation/ModerationMenu";
 import AddCafeStop, { actionTileClass } from "@/components/place/AddCafeStop";
 import StillOpenSheet from "@/components/place/StillOpenSheet";
+import CafeRides from "@/components/cafes/CafeRides";
+import ClubEventDialog from "@/components/community/ClubEventDialog";
+import { convoyExtras, useSaveConvoy } from "@/hooks/useConvoys";
+import { eventDraftToRow, type EventDraft } from "@/lib/community/clubs";
 import { ArrivalChip } from "@/components/cafes/RideStrip";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { PhotoCreditInfo } from "@/data/placePhotos";
@@ -94,6 +100,10 @@ const CafeView = ({ place, photos, onOpenPhoto, onShare }: Props) => {
   const [params, setParams] = useSearchParams();
   const [asking, setAsking] = useState(false);
   const [now] = useState(() => new Date());
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const saveRide = useSaveConvoy();
+  const [startingRide, setStartingRide] = useState(false);
 
   const leaveParam = params.get("leave");
   const leave: LeaveChoice = isLeaveChoice(leaveParam) ? leaveParam : "now";
@@ -123,6 +133,39 @@ const CafeView = ({ place, photos, onOpenPhoto, onShare }: Props) => {
   const nowStatus = openNowLabel(details, now);
   const note = cafeStatusNote(details?.status);
   const closedForGood = details?.status === "closed_for_good";
+
+  // Back from sign-in with "Start a cafe ride" asked for (?ride=start).
+  useEffect(() => {
+    if (params.get("ride") !== "start" || !user) return;
+    if (!closedForGood) setStartingRide(true);
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete("ride");
+        return next;
+      },
+      { replace: true },
+    );
+  }, [params, setParams, user, closedForGood]);
+
+  const startRide = () => {
+    if (user) return setStartingRide(true);
+    const back = new URLSearchParams(params);
+    back.set("ride", "start");
+    navigate(`/auth?redirect=${encodeURIComponent(`${pathname}?${back}`)}`);
+  };
+
+  const onStartRide = (draft: EventDraft) =>
+    saveRide.mutate(
+      { fields: eventDraftToRow(draft), extras: convoyExtras(draft) },
+      {
+        onSuccess: () => {
+          toast.success("Cafe ride started. You're going.");
+          setStartingRide(false);
+        },
+        onError: (e: Error) => toast.error(e.message),
+      },
+    );
   const confirmed = confirmedShort(details?.last_confirmed_at);
   const hours = details?.opens_at && details?.closes_at ? `${formatCafeTime(details.opens_at)} – ${formatCafeTime(details.closes_at)}` : cafeHoursLine(details);
   const nearby = useMemo(() => nearbyCafes(place, cafes), [place, cafes]);
@@ -298,6 +341,8 @@ const CafeView = ({ place, photos, onOpenPhoto, onShare }: Props) => {
     </section>
   );
 
+  const rides = <CafeRides cafeId={place.id} cafeName={place.name} closed={closedForGood} onStart={startRide} />;
+
   const about = place.description && (
     <section aria-labelledby="about-cafe">
       <h2 id="about-cafe" className="mb-2 font-display text-xl text-foreground">
@@ -424,6 +469,7 @@ const CafeView = ({ place, photos, onOpenPhoto, onShare }: Props) => {
           {facts}
           {hero?.credit && <PhotoCredit photo={hero.credit} className="text-right" />}
           <div className="space-y-6 pt-4">
+            {rides}
             {about}
             {nearbyList}
             {location}
@@ -479,6 +525,7 @@ const CafeView = ({ place, photos, onOpenPhoto, onShare }: Props) => {
               {facts}
             </div>
             <div className="space-y-8 pt-4">
+              {rides}
               {about}
               {nearbyList}
               {location}
@@ -499,6 +546,15 @@ const CafeView = ({ place, photos, onOpenPhoto, onShare }: Props) => {
         </div>
       </div>
 
+      {user && !closedForGood && (
+        <ClubEventDialog
+          open={startingRide}
+          onOpenChange={setStartingRide}
+          saving={saveRide.isPending}
+          onSubmit={onStartRide}
+          fixedCafe={{ id: place.id, name: place.name }}
+        />
+      )}
       {user && <StillOpenSheet open={asking} onOpenChange={setAsking} destinationId={place.id} cafeName={place.name} />}
     </>
   );

@@ -2,7 +2,8 @@
  * Create or edit a club event: a ride, meetup, trek, clean-up or a convoy to a
  * festival (P6.2; convoys from Ride to the festival, step 1). With
  * `fixedFestival` it starts or edits an open convoy to that festival: the kind
- * and festival are set and not shown.
+ * and festival are set and not shown. With `fixedCafe` it does the same for a
+ * cafe ride (R1.45f).
  */
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -14,7 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useNortheastEvents } from "@/hooks/useNortheastEvents";
 import { isRealFestivalId } from "@/hooks/useConvoys";
 import { activeEvents, formatEventDates } from "@/lib/events/lifecycle";
-import { EMPTY_EVENT, EVENT_TYPES, LIMITS, ROUTE_KEEP, eventDraftError, toLocalInput, type EventDraft, type EventType } from "@/lib/community/clubs";
+import { EMPTY_EVENT, EVENT_TYPES, LIMITS, PACES, ROUTE_KEEP, eventDraftError, toLocalInput, type EventDraft, type EventType } from "@/lib/community/clubs";
 import { cn } from "@/lib/utils";
 import ConvoyPlanFields from "@/components/community/ConvoyPlanFields";
 
@@ -26,12 +27,16 @@ interface Props {
   onSubmit: (draft: EventDraft) => void;
   /** Open convoy mode: the festival it rides to. */
   fixedFestival?: { id: string; name: string };
+  /** Open convoy mode: the cafe a cafe ride goes to (R1.45f). */
+  fixedCafe?: { id: string; name: string };
 }
 
 const isConvoy = (d: EventDraft) => d.event_type === "convoy";
 
-const ClubEventDialog = ({ open, onOpenChange, initial, saving, onSubmit, fixedFestival }: Props) => {
+const ClubEventDialog = ({ open, onOpenChange, initial, saving, onSubmit, fixedFestival, fixedCafe }: Props) => {
   const editing = !!initial;
+  // Where an open convoy goes, when the page already decided it.
+  const goal = fixedCafe ?? fixedFestival;
   const festivals = useNortheastEvents();
   // Convoys can only ride to festivals that are still on and come from the database.
   const festivalOptions = useMemo(() => activeEvents(festivals).filter((f) => isRealFestivalId(f.id)), [festivals]);
@@ -44,6 +49,7 @@ const ClubEventDialog = ({ open, onOpenChange, initial, saving, onSubmit, fixedF
         ...EMPTY_EVENT,
         ...initial,
         ...(fixedFestival ? { event_type: "convoy" as const, festival_id: fixedFestival.id } : {}),
+        ...(fixedCafe ? { event_type: "convoy" as const, destination_id: fixedCafe.id, festival_id: "" } : {}),
       });
       setError(null);
     }
@@ -65,10 +71,14 @@ const ClubEventDialog = ({ open, onOpenChange, initial, saving, onSubmit, fixedF
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="font-display text-2xl">
-            {fixedFestival
+            {goal
               ? editing
-                ? "Edit convoy"
-                : `Start a convoy to ${fixedFestival.name}`
+                ? fixedCafe
+                  ? "Edit cafe ride"
+                  : "Edit convoy"
+                : fixedCafe
+                  ? `Start a cafe ride to ${fixedCafe.name}`
+                  : `Start a convoy to ${goal.name}`
               : editing
                 ? "Edit event"
                 : "New club event"}
@@ -76,7 +86,7 @@ const ClubEventDialog = ({ open, onOpenChange, initial, saving, onSubmit, fixedF
           <DialogDescription>
             {editing
               ? "Riders who are going are told when the time, meeting point, night stop, route or name changes."
-              : fixedFestival
+              : goal
                 ? "Any rider can see it and say they're going or interested. You're marked as going."
                 : "Members can say they're going or interested. You're marked as going."}
           </DialogDescription>
@@ -90,12 +100,18 @@ const ClubEventDialog = ({ open, onOpenChange, initial, saving, onSubmit, fixedF
               value={draft.title}
               maxLength={LIMITS.eventTitle[1]}
               onChange={(e) => set("title", e.target.value)}
-              placeholder={fixedFestival ? `e.g. Guwahati to ${fixedFestival.name}` : "e.g. Sunday ride to Umiam Lake"}
+              placeholder={
+                fixedCafe
+                  ? `e.g. Sunday breakfast ride to ${fixedCafe.name}`
+                  : goal
+                    ? `e.g. Guwahati to ${goal.name}`
+                    : "e.g. Sunday ride to Umiam Lake"
+              }
               required
             />
           </div>
 
-          {!fixedFestival && (
+          {!goal && (
           <fieldset className="space-y-1.5">
             <legend className="text-sm font-medium">Kind</legend>
             <div className="flex flex-wrap gap-2">
@@ -119,7 +135,7 @@ const ClubEventDialog = ({ open, onOpenChange, initial, saving, onSubmit, fixedF
           </fieldset>
           )}
 
-          {!fixedFestival && draft.event_type === "convoy" && (
+          {!goal && draft.event_type === "convoy" && (
             <div className="space-y-1.5">
               <Label htmlFor="event-festival">Riding to</Label>
               {festivalOptions.length > 0 ? (
@@ -205,6 +221,34 @@ const ClubEventDialog = ({ open, onOpenChange, initial, saving, onSubmit, fixedF
           </div>
 
           {isConvoy(draft) && (
+            <fieldset className="space-y-1.5">
+              <legend className="text-sm font-medium">Pace (optional)</legend>
+              <div className="flex flex-wrap gap-2">
+                {PACES.map((p) => (
+                  <button
+                    key={p.value}
+                    type="button"
+                    aria-pressed={draft.pace === p.value}
+                    title={p.hint}
+                    onClick={() => set("pace", draft.pace === p.value ? "" : p.value)}
+                    className={cn(
+                      "h-11 rounded-full border px-3.5 text-sm font-medium transition-colors sm:h-9",
+                      draft.pace === p.value
+                        ? "border-secondary bg-secondary text-secondary-foreground"
+                        : "border-border bg-card hover:border-foreground/30",
+                    )}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {PACES.find((p) => p.value === draft.pace)?.hint ?? "So riders know what kind of ride it is."}
+              </p>
+            </fieldset>
+          )}
+
+          {isConvoy(draft) && (
             <ConvoyPlanFields draft={draft} set={set} hasRoute={initial?.route_trip === ROUTE_KEEP} />
           )}
 
@@ -219,7 +263,7 @@ const ClubEventDialog = ({ open, onOpenChange, initial, saving, onSubmit, fixedF
               Cancel
             </Button>
             <Button type="submit" disabled={saving}>
-              {saving ? "Saving…" : editing ? (fixedFestival ? "Save convoy" : "Save event") : fixedFestival ? "Start convoy" : "Create event"}
+              {saving ? "Saving…" : editing ? (goal ? (fixedCafe ? "Save ride" : "Save convoy") : "Save event") : fixedCafe ? "Start ride" : goal ? "Start convoy" : "Create event"}
             </Button>
           </div>
         </form>

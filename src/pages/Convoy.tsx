@@ -15,6 +15,7 @@ import {
   Check,
   ExternalLink,
   Flag,
+  Gauge,
   MapPin,
   MessageCircle,
   Moon,
@@ -60,7 +61,6 @@ import {
   type ConvoyDetail,
 } from "@/hooks/useConvoys";
 import { publicOrigin } from "@/lib/native/platform";
-import { festivalPath } from "@/lib/events/calendar";
 import {
   countRsvps,
   eventDraftToRow,
@@ -68,11 +68,14 @@ import {
   eventWhen,
   isEventFull,
   isEventOver,
+  PACES,
+  paceLabel,
   rsvpSummary,
   type EventDraft,
   type RsvpStatus,
 } from "@/lib/community/clubs";
 import {
+  convoyGoal,
   isConvoyRider,
   meetingDirectionsHref,
   readConvoyRoute,
@@ -219,21 +222,28 @@ function ConvoyView({ convoy: c }: { convoy: ConvoyDetail }) {
   const vehicles = vehiclesLabel(c.vehicles ?? []);
   if (vehicles) facts.push([Bike, "Who can come", vehicles]);
   if (c.pillion_seats != null) facts.push([Users, "Pillion seats free", String(c.pillion_seats)]);
+  const pace = paceLabel(c.pace);
+  if (pace) facts.push([Gauge, "Pace", <>{pace}<span className="text-muted-foreground"> · {PACES.find((p) => p.value === c.pace)?.hint}</span></>]);
   facts.push([Users, "Riders", rsvpSummary(counts, c.max_attendees)]);
+  // A festival convoy goes back to the festival's convoys, a cafe ride to the cafe's rides.
+  const goal = convoyGoal(c);
+  const goalBack = goal ? `${goal.to}#${goal.kind === "cafe" ? "rides" : "convoys"}` : "/community?tab=rides";
+  const kindLabel = goal?.kind === "cafe" ? "Cafe ride" : "Convoy";
 
   return (
     <>
       <SEO
-        title={`${c.title}${c.festival ? `: convoy to ${c.festival.name}` : ""} — Ridgeloom`}
+        title={`${c.title}${goal ? `: ${kindLabel.toLowerCase()} to ${goal.name}` : ""} — Ridgeloom`}
         description={`${eventWhen(c)}${c.location ? ` from ${c.location}` : ""}. ${c.description ?? "A convoy on Ridgeloom."}`.slice(0, 300)}
         canonical={canonical}
       />
 
       <PageHeader
-        back={c.festival ? { to: `${festivalPath(c.festival)}#convoys`, label: c.festival.name } : { to: "/community?tab=rides", label: "Rides" }}
+        back={goal ? { to: goalBack, label: goal.name } : { to: goalBack, label: "Rides" }}
         eyebrow={
           <>
-            Convoy{c.festival ? ` · to ${c.festival.name}` : ""}
+            {kindLabel}
+            {goal ? ` · to ${goal.name}` : ""}
             {over && " · Over"}
           </>
         }
@@ -430,6 +440,7 @@ function ConvoyView({ convoy: c }: { convoy: ConvoyDetail }) {
         onSubmit={onSave}
         initial={eventToDraft(c, link.data ?? "")}
         fixedFestival={c.festival ? { id: c.festival.id, name: c.festival.name } : undefined}
+        fixedCafe={c.cafe ? { id: c.cafe.id, name: c.cafe.name } : undefined}
       />
 
       <AlertDialog open={deleting} onOpenChange={setDeleting}>
@@ -448,7 +459,7 @@ function ConvoyView({ convoy: c }: { convoy: ConvoyDetail }) {
                 remove.mutate(c, {
                   onSuccess: () => {
                     toast.success("Convoy cancelled");
-                    navigate(c.festival ? `${festivalPath(c.festival)}#convoys` : "/community?tab=rides", { replace: true });
+                    navigate(goalBack, { replace: true });
                   },
                   onError: fail,
                 })
