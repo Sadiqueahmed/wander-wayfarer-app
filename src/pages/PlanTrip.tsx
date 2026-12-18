@@ -8,6 +8,13 @@
  * Phone: full-screen map under a draggable sheet.
  */
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { ArrowLeft, Plus } from "lucide-react";
+import { isNative } from "@/lib/native/platform";
+import { useAppChrome } from "@/lib/native/appChrome";
+import { historyIndex, parentOf } from "@/lib/native/backButton";
+import { planMeta, planTiles } from "@/lib/planner/planSheet";
+import { cn } from "@/lib/utils";
 import { hoursMinutes } from "@/lib/planner/ridingTime";
 import { Clock, Compass, Fuel, Loader2, Navigation, Route, Save, SlidersHorizontal } from "lucide-react";
 import Header from "@/components/Header";
@@ -41,9 +48,19 @@ const SEO_PROPS = {
 };
 
 
+/** The app's Plan (P11.8 B5a, 10-plan): the map edge to edge, its own floating buttons, a Save bar instead of the tabs. */
+const APP_PLAN_CHROME = { hideBar: true, hideTabs: true };
+/** Height of the app's bottom Save bar, which the sheet sits on. */
+const APP_BAR_H = 84;
+
 const PlanTrip = () => {
   const tp = useTripPlanner();
   const bp = useBreakpoint();
+  const navigate = useNavigate();
+  const app = isNative();
+  useAppChrome(app ? APP_PLAN_CHROME : null);
+  const [expandSignal, setExpandSignal] = useState(0);
+  const [addStopSignal, setAddStopSignal] = useState(0);
   const [tab, setTab] = useState<PlannerTab>("route");
   const [toolsOpen, setToolsOpen] = useState(false);
   const [copilotOpen, setCopilotOpen] = useState(false);
@@ -147,7 +164,7 @@ const PlanTrip = () => {
     ? `${tp.routeData.distance.toFixed(0)} km · ${tp.adjustedDuration ? hoursMinutes(tp.adjustedDuration) : "—"} · ${stops.length} stops`
     : "Add a start and a destination";
 
-  const renderMap = (variant: "card" | "fill") => (
+  const renderMap = (variant: "card" | "fill", bare = false) => (
     <MapTabPanel
       waypoints={tp.waypoints}
       routeData={tp.routeData}
@@ -165,6 +182,7 @@ const PlanTrip = () => {
       onSelectRoute={tp.setSelectedRouteIndex}
       onAddStay={tp.addStayAsNightHalt}
       variant={variant}
+      bare={bare}
     />
   );
 
@@ -176,6 +194,7 @@ const PlanTrip = () => {
       importedDays={importedDays}
       onOpenTools={() => setToolsOpen(true)}
       map={withMap ? renderMap("card") : undefined}
+      addStopSignal={addStopSignal}
     />
   );
 
@@ -198,6 +217,111 @@ const PlanTrip = () => {
       </Button>
     </>
   );
+
+  /* ═══ THE APP (P11.8 B5a, 10-plan): map edge to edge, the trip in the sheet, a Save bar ═══ */
+  if (app && bp === "mobile") {
+    const title = tripTitle(tp.tripData.title, tp.waypoints) || "New trip";
+    const onTheWay = Math.max(0, stops.length - 2);
+    // Without dates: riding time and stops (the km is in its tile), never the km twice.
+    const meta =
+      planMeta(tp.tripData) ??
+      (tp.routeData.distance
+        ? [tp.adjustedDuration ? `${hoursMinutes(tp.adjustedDuration)} riding` : null, onTheWay ? `${onTheWay} ${onTheWay === 1 ? "stop" : "stops"} on the way` : null]
+            .filter(Boolean)
+            .join(" · ") || "Add dates in Trip tools"
+        : "Add a start and a destination");
+    const tiles = planTiles({ distanceKm: tp.routeData.distance, days: tp.dayPlans.length, permits: tp.permitStates.length });
+    const routeReady = stops.length >= 2;
+    const floatBtn = "pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-md active:bg-black/60";
+    const goBack = () => (historyIndex() > 0 ? navigate(-1) : navigate(parentOf("/plan"), { replace: true }));
+    const addStop = () => {
+      setTab("route");
+      setExpandSignal((n) => n + 1);
+      setAddStopSignal((n) => n + 1);
+    };
+    return (
+      <div className="h-[100dvh] overflow-hidden bg-background" data-testid="app-plan">
+        <SEO {...SEO_PROPS} />
+        <Header />
+        <div className="fixed inset-x-0 top-0 pb-[15vh]" style={{ bottom: APP_BAR_H }}>
+          {renderMap("fill", true)}
+        </div>
+
+        <div className="pointer-events-none fixed inset-x-0 top-0 z-30 flex items-start justify-between p-3">
+          <button type="button" onClick={goBack} className={floatBtn} aria-label="Back">
+            <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+          </button>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => setCopilotOpen(true)} className={floatBtn} aria-label="Co-pilot">
+              <Navigation className="h-5 w-5" aria-hidden="true" />
+            </button>
+            <button type="button" onClick={() => setToolsOpen(true)} className={floatBtn} aria-label="Trip tools">
+              <SlidersHorizontal className="h-5 w-5" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        <PlannerBottomSheet
+          expandSignal={expandSignal}
+          bottomOffset={APP_BAR_H}
+          header={
+            <div data-testid="app-plan-head">
+              <h1 className="line-clamp-2 font-display text-[1.625rem] leading-[1.1] tracking-[-0.03em] text-foreground">{title}</h1>
+              <p className="mt-1.5 text-[0.9375rem] tabular-nums text-muted-foreground">{meta}</p>
+              {tiles.length > 0 && (
+                <div className="mt-4 grid grid-cols-3 gap-2.5">
+                  {tiles.map((t) => {
+                    const body = (
+                      <>
+                        <span className="block font-display text-[1.375rem] leading-none tabular-nums">{t.value}</span>
+                        <span className={cn("mt-1 block truncate text-[0.8125rem]", t.warn ? "text-primary" : "text-muted-foreground")}>{t.label}</span>
+                      </>
+                    );
+                    const cls = cn("min-w-0 rounded-2xl px-3.5 py-3 text-left", t.warn ? "bg-primary/15 text-primary" : "bg-card text-foreground");
+                    // The permit tile opens Trip tools, where the permits are.
+                    return t.warn ? (
+                      <button key={t.label} type="button" onClick={() => setToolsOpen(true)} className={cn(cls, "active:bg-primary/25")} data-testid="plan-tile">
+                        {body}
+                      </button>
+                    ) : (
+                      <div key={t.label} className={cls} data-testid="plan-tile">
+                        {body}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          }
+        >
+          <div className="pb-6 pt-1">{tabs(false)}</div>
+        </PlannerBottomSheet>
+
+        <div
+          className="fixed inset-x-0 bottom-0 z-50 flex gap-2.5 border-t border-border/60 bg-background px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+          style={{ minHeight: APP_BAR_H }}
+          data-testid="app-plan-bar"
+        >
+          {routeReady && (
+            <Button type="button" variant="secondary" onClick={addStop} className="h-14 shrink-0 gap-1.5 rounded-2xl px-4 text-base font-semibold">
+              <Plus className="h-[18px] w-[18px]" aria-hidden="true" />
+              Stop
+            </Button>
+          )}
+          <Button
+            type="button"
+            onClick={() => tp.saveTrip(false)}
+            disabled={tp.saving || !routeReady}
+            className="h-14 min-w-0 flex-1 gap-2 rounded-2xl text-base font-bold"
+          >
+            {tp.saving && <Loader2 className="h-[18px] w-[18px] animate-spin" aria-hidden="true" />}
+            {tp.saving ? "Saving…" : !tp.user ? "Sign in to save" : tp.currentTripId ? "Update trip" : "Save trip"}
+          </Button>
+        </div>
+        {sheets}
+      </div>
+    );
+  }
 
   /* ═══ PHONE (< 768px): full-screen map + draggable bottom sheet ═══ */
   if (bp === "mobile") {

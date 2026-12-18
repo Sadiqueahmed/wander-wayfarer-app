@@ -28,6 +28,12 @@ interface MapTabPanelProps {
   onAddStay?: (stay: Stay) => void;
   /** "card": tab content (default). "fill": fills its parent (split-screen / full-screen map). */
   variant?: "card" | "fill";
+  /**
+   * The app's Plan (P11.8 B5a, 10-plan): just the map, edge to edge. No Biker
+   * toggle or Add on map row (every stop field has its own map pick), and room
+   * at the top for the floating back and tool buttons.
+   */
+  bare?: boolean;
 }
 
 export default function MapTabPanel({
@@ -47,6 +53,7 @@ export default function MapTabPanel({
   onSelectRoute,
   onAddStay,
   variant = "card",
+  bare = false,
 }: MapTabPanelProps) {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const fill = variant === "fill";
@@ -54,7 +61,7 @@ export default function MapTabPanel({
 
   return (
     <Shell>
-        <div className={fill ? "space-y-2 shrink-0" : "space-y-4"}>
+        <div className={bare ? "hidden" : fill ? "space-y-2 shrink-0" : "space-y-4"}>
           <div className={`flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 ${fill ? "sm:gap-2" : ""}`}>
             <h3 className={fill ? "sr-only" : "text-lg font-semibold"}>Interactive Route Map</h3>
             {/* Phones: tighter padding so the toggle and button fit one row at 360px. */}
@@ -118,7 +125,13 @@ export default function MapTabPanel({
 
         <div
           ref={mapContainerRef}
-          className={fill ? "relative flex-1 min-h-0 overflow-hidden rounded-xl" : "relative h-[350px] sm:h-[450px] lg:h-[600px] overflow-hidden rounded-xl"}
+          className={
+            bare
+              ? "relative flex-1 min-h-0 overflow-hidden [&_.mapboxgl-ctrl-top-right]:!top-[4.25rem]"
+              : fill
+                ? "relative flex-1 min-h-0 overflow-hidden rounded-xl"
+                : "relative h-[350px] sm:h-[450px] lg:h-[600px] overflow-hidden rounded-xl"
+          }
         >
           <CollaboratorsLayer tripKey={currentTripId} containerRef={mapContainerRef} />
           {bikerMapMode ? (
@@ -141,6 +154,8 @@ export default function MapTabPanel({
               selectedRouteIndex={selectedRouteIndex}
               onSelectRoute={onSelectRoute}
               onAddStay={onAddStay}
+              chipsTop={bare ? "top-[4.5rem]" : undefined}
+              initialStyle={bare ? "dark" : undefined}
             />
           )}
         </div>

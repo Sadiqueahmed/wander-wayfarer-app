@@ -16,12 +16,14 @@ interface Props {
   onOpenTools: () => void;
   /** Tablet only: the map as a fourth tab. */
   map?: ReactNode;
+  /** Bump to add an empty stop in Route (the app's "+ Stop"). */
+  addStopSignal?: number;
 }
 
 const TAB_CLASS = "min-w-0 flex-1 gap-1.5 rounded-lg px-2 [&_svg]:shrink-0 data-[state=active]:bg-background data-[state=active]:shadow-sm";
 
 /** The planner's three tabs: Route · Days · Budget. */
-const PlannerTabs = ({ tp, tab, onTabChange, importedDays, onOpenTools, map }: Props) => (
+const PlannerTabs = ({ tp, tab, onTabChange, importedDays, onOpenTools, map, addStopSignal }: Props) => (
   <Tabs value={tab} onValueChange={(v) => onTabChange(v as PlannerTab)} className="w-full">
     <TabsList className="flex h-auto w-full gap-1 rounded-xl bg-muted p-1">
       <TabsTrigger value="route" className={TAB_CLASS}>
@@ -47,7 +49,7 @@ const PlannerTabs = ({ tp, tab, onTabChange, importedDays, onOpenTools, map }: P
     <div className="mt-4">
       {/* Route stays mounted so the route planner keeps its state between tabs. */}
       <TabsContent value="route" forceMount className="mt-0 data-[state=inactive]:hidden">
-        <RouteTab tp={tp} />
+        <RouteTab tp={tp} addStopSignal={addStopSignal} />
       </TabsContent>
       <TabsContent value="days" forceMount className="mt-0 data-[state=inactive]:hidden">
         <DayByDay

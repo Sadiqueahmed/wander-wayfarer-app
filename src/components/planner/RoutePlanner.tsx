@@ -35,6 +35,8 @@ interface RoutePlannerProps {
   initialWaypoints?: Waypoint[];
   /** Which of the route options to use; changing it switches the active route. */
   selectedRouteIndex?: number;
+  /** Bump to add an empty stop before the destination (the app's "+ Stop" button). */
+  addStopSignal?: number;
 }
 
 /**
@@ -53,7 +55,7 @@ const RouteMarker = ({ type, stopNumber }: { type: 'start' | 'end' | 'waypoint';
   );
 
 // Route planner - uses Mapbox APIs for geocoding and driving directions
-const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypoints, selectedRouteIndex }) => {
+const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypoints, selectedRouteIndex, addStopSignal = 0 }) => {
   const { toast } = useToast();
   const geocodeRequestRef = useRef<Record<string, number>>({});
   // The waypoints array last sent to the parent. When the parent passes that same
@@ -278,6 +280,16 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
       return newWaypoints;
     });
   };
+
+  // The app's "+ Stop" (P11.8 B5a): one empty stop per tap, never on first render.
+  const lastAddStop = useRef(addStopSignal);
+  useEffect(() => {
+    if (addStopSignal === lastAddStop.current) return;
+    lastAddStop.current = addStopSignal;
+    addWaypoint();
+    // addWaypoint only uses the setter.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [addStopSignal]);
 
   const removeWaypoint = (id: string) => {
     setWaypoints(prev => prev.filter(wp => wp.id !== id));

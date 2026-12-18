@@ -53,6 +53,10 @@ interface MapCanvasProps {
   onSelectRoute?: (index: number) => void;
   /** When set, stay pins are drawn and their popup offers "Add as night halt". */
   onAddStay?: (stay: Stay) => void;
+  /** Where the style chips sit (the app's Plan floats its own buttons above them). */
+  chipsTop?: string;
+  /** The style it opens on (the app's Plan opens dark, like the rest of the app). */
+  initialStyle?: MapStyleKey;
 }
 
 // Map ids keep the old name (TripWeave); they're internal and never shown.
@@ -78,6 +82,8 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
   selectedRouteIndex = 0,
   onSelectRoute,
   onAddStay,
+  chipsTop = 'top-4',
+  initialStyle,
 }) => {
   const onSelectRouteRef = useRef(onSelectRoute);
   onSelectRouteRef.current = onSelectRoute;
@@ -106,7 +112,7 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
   const [isMapLoaded, setIsMapLoaded] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
   const [deviceMapError, setDeviceMapError] = useState(false);
-  const [currentStyle, setCurrentStyle] = useState<keyof typeof MAP_STYLES>(DEFAULT_MAP_STYLE);
+  const [currentStyle, setCurrentStyle] = useState<keyof typeof MAP_STYLES>(initialStyle ?? DEFAULT_MAP_STYLE);
 
   // Initialize Mapbox map
   useEffect(() => {
@@ -549,7 +555,7 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
         )}
 
         {/* Map style toggle overlay. Phones: stops short of the zoom buttons and scrolls sideways. */}
-        <div className="absolute left-4 right-16 top-4 z-10 -my-1 flex gap-2 overflow-x-auto py-1 no-scrollbar sm:right-auto sm:overflow-visible [&>*]:shrink-0">
+        <div className={`absolute left-4 right-16 ${chipsTop} z-10 -my-1 flex gap-2 overflow-x-auto py-1 no-scrollbar sm:right-auto sm:overflow-visible [&>*]:shrink-0`}>
           <Button
             type="button"
             variant="secondary"
