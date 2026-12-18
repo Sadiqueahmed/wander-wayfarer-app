@@ -1,6 +1,6 @@
 /**
  * Mobile bottom tabs (P2.3): Home · Explore · Plan · Community · Me.
- * In the Android app (P11.7): Home · Explore · Ride · Community · Me, always shown.
+ * In the Android app: the v2 tab bar (`AppTabBar`, P11.8 A2a), always shown.
  * Shown below 768px. Hidden on auth screens, the full-screen planner and Ride Mode.
  */
 import { Link, useLocation } from "react-router-dom";
@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useMyProfile } from "@/hooks/useMyProfile";
 import { inOpenChat } from "@/lib/messages";
+import AppTabBar from "@/components/app/AppTabBar";
 
 const HIDDEN_ROUTES = ["/auth", "/reset-password", "/welcome"];
 const FULL_SCREEN_PREFIXES = ["/plan", "/road/ride", "/ride/join", "/watch/"];
@@ -31,6 +32,8 @@ export const MobileBottomNav = () => {
     inOpenChat(pathname, search);
   const activeKey = TABS.find((t) => isNavActive(t, pathname))?.href;
   const { user, profile, initial } = useMyProfile();
+
+  if (isNative()) return <AppTabBar hidden={hidden} />;
 
   return (
     <>

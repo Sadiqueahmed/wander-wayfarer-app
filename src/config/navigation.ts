@@ -3,7 +3,7 @@
  * and the mobile menu. Labels are plain words (MASTERPLAN §2).
  */
 import type { LucideIcon } from "lucide-react";
-import { BedDouble, Bike, Compass, Home, Route, Siren, UserCircle, Users } from "lucide-react";
+import { BedDouble, Compass, Home, Navigation, Route, Siren, UserCircle, Users } from "lucide-react";
 
 export interface NavItem {
   label: string;
@@ -43,7 +43,7 @@ export const MOBILE_TABS: NavItem[] = [HOME, EXPLORE, PLAN, COMMUNITY, ME];
  * page: live ride, Ride together, SOS, help points) gets a tab; Plan is a
  * button on Home instead. The website keeps MOBILE_TABS.
  */
-export const RIDE: NavItem = { label: "Ride", href: "/road", icon: Bike, match: ["/road"] };
+export const RIDE: NavItem = { label: "Ride", href: "/road", icon: Navigation, match: ["/road"] };
 export const APP_TABS: NavItem[] = [HOME, EXPLORE, RIDE, COMMUNITY, ME];
 
 /** True when `pathname` is this item's page or one of its sub-pages. */
