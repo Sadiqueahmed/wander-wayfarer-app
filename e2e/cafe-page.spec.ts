@@ -1,0 +1,108 @@
+import { test, expect, signIn, RIDER } from "./fixtures";
+
+/**
+ * Cafe page (R1.45g, mockup screen 2): "Cafe stop" label, how far the ride is,
+ * and Add as stop into a saved trip in route order.
+ */
+
+const CAFE = {
+  id: "00000000-0000-4000-8000-000000000401",
+  slug: "pine-window-cafe",
+  name: "Pine Window Cafe",
+  location: "Near Sohra, East Khasi Hills",
+  state: "Meghalaya",
+  category: "cafe",
+  description: "Big windows over the valley.",
+  best_time: "Year-round",
+  biker_friendly: true,
+  is_featured: false,
+  images: ["/images/places/cherrapunji.webp"],
+  image_credits: [],
+  // On the mocked route line (92.79,26.63 → 92.3,27.1 → 91.86,27.59).
+  coordinates: "(92.545,26.865)",
+  verification: "verified",
+  added_by: null,
+  confirmations: 0,
+  created_at: "2026-12-01T00:00:00Z",
+  updated_at: "2026-12-01T00:00:00Z",
+  discovery_status: "popular",
+  duration: null,
+  entry_fee: null,
+  highlights: null,
+  rating: null,
+  review_count: 0,
+  verified_at: null,
+};
+
+const DETAILS = {
+  destination_id: CAFE.id,
+  opens_at: "07:00:00",
+  closes_at: "18:00:00",
+  closed_day: "tue",
+  bike_parking: "plenty",
+  road_note: "Last 3 km narrow",
+  status: "open",
+  last_confirmed_at: new Date(Date.now() - 21 * 86_400_000).toISOString(),
+  updated_at: new Date().toISOString(),
+};
+
+const TRIP = {
+  id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+  user_id: RIDER.id,
+  title: "Tezpur to Tawang",
+  description: null,
+  start_location: "Tezpur",
+  end_location: "Tawang",
+  travelers: 1,
+  status: "draft",
+  is_public: false,
+  created_at: "2026-12-01T00:00:00Z",
+  updated_at: "2026-12-01T00:00:00Z",
+  waypoints: [],
+  trip_data: {
+    waypoints: [
+      { id: "start", name: "Tezpur", address: "Tezpur", lat: 26.63, lng: 92.79, type: "start" },
+      { id: "end", name: "Tawang", address: "Tawang", lat: 27.59, lng: 91.86, type: "end" },
+    ],
+  },
+};
+
+const mockCafe = (api: import("./fixtures").Api) => {
+  // Rows go in { json } so a row's own "status" isn't read as the HTTP status.
+  api.rest("GET", "destinations", ({ url }) => ({
+    json: url.searchParams.get("slug") || url.searchParams.get("id")?.startsWith("eq.") ? CAFE : [CAFE],
+  }));
+  api.rest("GET", "cafe_details", ({ url }) => ({ json: url.searchParams.get("status") ? [] : DETAILS }));
+};
+
+const stopNames = (page: import("@playwright/test").Page) =>
+  page
+    .getByRole("button", { name: /\. tap to change this stop$/i })
+    .filter({ visible: true })
+    .evaluateAll((els) => els.map((e) => (e.getAttribute("aria-label") ?? "").split(".")[0]));
+
+test.describe("Cafe page", () => {
+  test("shows the cafe label, the ride and a new-trip button when signed out", async ({ page, api }) => {
+    mockCafe(api);
+    await page.goto(`/explore/${CAFE.slug}`);
+    await expect(page.getByText("Cafe stop", { exact: true })).toBeVisible();
+    await expect(page.getByText(/km from (Guwahati|Tezpur|Itanagar|you)/)).toBeVisible();
+    await expect(page.getByText(/About .*ride\. Last 3 km narrow/)).toBeVisible();
+    await expect(page.getByText("7 am – 6 pm · closed Tue")).toBeVisible();
+    const plan = page.getByRole("link", { name: "Plan a ride here" });
+    await expect(plan).toHaveAttribute("href", /\/plan\?to=Pine\+Window\+Cafe/);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  });
+
+  test("Add as stop puts the cafe into a saved trip, in route order", async ({ page, context, api }) => {
+    await signIn(context, api);
+    mockCafe(api);
+    api.rest("GET", "trips", () => ({ json: [TRIP] }));
+    await page.goto(`/explore/${CAFE.slug}`);
+
+    await page.getByRole("button", { name: "Add as stop" }).click();
+    await page.getByRole("menuitem", { name: "Tezpur to Tawang" }).click();
+    await expect(page).toHaveURL(/\/plan/);
+    await expect.poll(() => stopNames(page)).toEqual(["Tezpur", "Pine Window Cafe", "Tawang"]);
+  });
+});

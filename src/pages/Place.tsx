@@ -11,6 +11,7 @@ import {
   ArrowRight,
   Bike,
   CalendarDays,
+  Coffee,
   Clock,
   Gem,
   MapPin,
@@ -29,6 +30,7 @@ import PhotoCredit from "@/components/PhotoCredit";
 import { EmptyState, MapPanel, PageHeader, PlaceCard, Section, StatPill } from "@/components/design";
 import ModerationMenu from "@/components/moderation/ModerationMenu";
 import GoogleMapsButton from "@/components/maps/GoogleMapsButton";
+import AddCafeStop from "@/components/place/AddCafeStop";
 import CafeFacts from "@/components/place/CafeFacts";
 import CommunityStatus from "@/components/place/CommunityStatus";
 import PlaceReviews from "@/components/place/PlaceReviews";
@@ -156,12 +158,21 @@ const Place = () => {
 };
 
 /** "Valley · Arunachal Pradesh", with the state linking to its guide (P3.5). */
-function PlaceEyebrow({ kind, state }: { kind: string; state: string | null }) {
+function PlaceEyebrow({ kind, state, cafe }: { kind: string; state: string | null; cafe?: boolean }) {
   const guide = guideForState(state);
-  if (!state) return <>{kind}</>;
+  // Cafes read "Cafe stop" with a cup (R1.45g, mockup screen 2).
+  const label = cafe ? (
+    <span className="inline-flex items-center gap-1.5">
+      <Coffee className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      Cafe stop
+    </span>
+  ) : (
+    kind
+  );
+  if (!state) return <>{label}</>;
   return (
     <>
-      {kind} ·{" "}
+      {label} ·{" "}
       {guide ? (
         <Link to={stateGuidePath(guide)} className="underline-offset-4 hover:underline" title={`${state} guide: permits, season and roads`}>
           {state}
@@ -188,6 +199,7 @@ function PlaceView({ place, photos, onOpenPhoto, onShare, around }: ViewProps) {
     .join(", ");
   const hasRating = place.rating != null && (place.review_count ?? 0) > 0;
   const closed = place.discovery_status === "temporarily-closed";
+  const isCafe = place.category === "cafe";
   const hero = photos[0];
   const canonical = `${publicOrigin()}${placePath(place)}`;
   const people = communitiesForPlace(place.slug);
@@ -228,7 +240,7 @@ function PlaceView({ place, photos, onOpenPhoto, onShare, around }: ViewProps) {
 
       <PageHeader
         back={{ to: "/explore", label: "All places" }}
-        eyebrow={<PlaceEyebrow kind={kind} state={place.state} />}
+        eyebrow={<PlaceEyebrow kind={kind} state={place.state} cafe={isCafe} />}
         title={place.name}
         description={
           <span className="inline-flex items-center gap-1.5">
@@ -238,12 +250,16 @@ function PlaceView({ place, photos, onOpenPhoto, onShare, around }: ViewProps) {
         }
         actions={
           <div className="flex gap-2">
-            <Button asChild>
-              <Link to={planHref(place)}>
-                <Navigation className="mr-2 h-4 w-4" aria-hidden="true" />
-                Plan a trip here
-              </Link>
-            </Button>
+            {isCafe ? (
+              <AddCafeStop cafe={place} />
+            ) : (
+              <Button asChild>
+                <Link to={planHref(place)}>
+                  <Navigation className="mr-2 h-4 w-4" aria-hidden="true" />
+                  Plan a trip here
+                </Link>
+              </Button>
+            )}
             <Button variant="outline" size="icon" onClick={onShare} aria-label={`Share ${place.name}`}>
               <Share2 className="h-4 w-4" aria-hidden="true" />
             </Button>
@@ -281,9 +297,9 @@ function PlaceView({ place, photos, onOpenPhoto, onShare, around }: ViewProps) {
         </div>
       )}
 
-      {place.category === "cafe" && (
+      {isCafe && (
         <div className="mx-auto mb-6 w-full max-w-6xl px-4 sm:px-6">
-          <CafeFacts destinationId={place.id} cafeName={place.name} />
+          <CafeFacts destinationId={place.id} cafeName={place.name} lngLat={place.lngLat} />
         </div>
       )}
 

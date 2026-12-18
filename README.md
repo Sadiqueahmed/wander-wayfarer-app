@@ -264,6 +264,8 @@ bun run dev
 
 ```
 
+**Preview the cafe screens locally:** open `http://localhost:8080/?sample-cafes=1`. Nine sample cafes are added in your browser only (nothing is written to the database), and a badge shows while they're on. `?sample-cafes=0` turns them off. This only works in the dev server, never in a build or the app.
+
 ---
 
 ## 📖 Usage

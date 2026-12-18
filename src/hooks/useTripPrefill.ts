@@ -5,7 +5,7 @@ import type { TripState } from '@/hooks/useTripState';
 import { searchPlaces } from '@/lib/mapbox/geocoding';
 import { locate } from '@/lib/planner/locate';
 import { templateById, templateToWaypoints, type TripTemplate } from '@/data/tripTemplates';
-import { readPrefill, withLocatedStart, withPrefilledEnds, type PlanTarget } from '@/lib/planner/prefill';
+import { readPrefill, withLocatedStart, withPrefilledEnds, type PlanTarget, type ViaStop } from '@/lib/planner/prefill';
 import { fetchSharedTrip } from '@/hooks/useSharedTrip';
 import { sharedToWaypoints, type SharedTrip } from '@/lib/share/tripShare';
 
@@ -21,6 +21,8 @@ export interface PrefillResult {
   template?: TripTemplate;
   /** The shared trip being copied, once it has loaded; PlanTrip puts its days in Days. */
   shared?: SharedTrip;
+  /** A stop to add to the opened trip (a cafe's "Add as stop"); useTripPlanner adds it. */
+  via?: ViaStop;
 }
 
 export function useTripPrefill(state: TripState): PrefillResult {
@@ -126,5 +128,5 @@ export function useTripPrefill(state: TripState): PrefillResult {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return { tripId: prefill?.tripId, template, shared };
+  return { tripId: prefill?.tripId, template, shared, via: prefill?.tripId ? prefill.via : undefined };
 }
