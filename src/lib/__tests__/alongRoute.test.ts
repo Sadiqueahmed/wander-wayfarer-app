@@ -1,0 +1,126 @@
+import { describe, expect, it } from "vitest";
+import { alongSummary, kmIntoRoute, placesAlong, searchCenters, RADAR_SPACING_KM, type AlongKind } from "@/lib/route-intel/along";
+import type { HelpPoint } from "@/lib/helpPoints";
+import type { FoodPlace, OsmPlace } from "@/lib/osm";
+import type { RouteService } from "@/lib/route-intel/scarcity";
+
+// A straight road due east along 26° N, about 100 km long (0.1° lng ≈ 10 km here).
+const line = Array.from({ length: 11 }, (_, i) => ({ lat: 26, lng: 91 + i * 0.1 }));
+/** A point `km` along the road and `offKm` north of it. */
+const at = (km: number, offKm = 0) => ({ lat: 26 + offKm / 110.574, lng: 91 + km / (111.32 * Math.cos((26 * Math.PI) / 180)) });
+
+const osm = (ref: string, kind: OsmPlace["kind"], km: number, offKm = 0, detail: string | null = null): OsmPlace => ({
+  ref, kind, name: `OSM ${ref}`, ...at(km, offKm), open24h: false, detail, emergency: null,
+});
+const help = (id: string, kind: string, km: number, verified = false): HelpPoint =>
+  ({ id, kind, name: `Rider ${id}`, ...at(km), verification: verified ? "verified" : "unverified" }) as unknown as HelpPoint;
+
+describe("placesAlong", () => {
+  it("keeps places within 2 km of the route, in route order", () => {
+    const places = placesAlong(line, {
+      osm: [osm("node/3", "fuel", 70), osm("node/1", "fuel", 10, 1.5), osm("node/2", "fuel", 40, 5)],
+    });
+    expect(places.map((p) => p.key)).toEqual(["osm:node/1", "osm:node/3"]);
+    expect(places[0].alongKm).toBeCloseTo(10, 0);
+    expect(places[0].offKm).toBeCloseTo(1.5, 1);
+  });
+
+  it("groups mechanics, puncture shops, towing and hospitals as help", () => {
+    const places = placesAlong(line, {
+      osm: [osm("node/1", "mechanic", 10, 0, "Bike mechanic"), osm("node/2", "hospital", 20, 0, "Clinic")],
+      helpPoints: [help("a", "puncture", 30), help("b", "towing", 50)],
+    });
+    expect(places.map((p) => [p.kind, p.detail])).toEqual([
+      ["help", "Bike mechanic"],
+      ["help", "Clinic"],
+      ["help", "Puncture repair"],
+      ["help", "Towing"],
+    ]);
+  });
+
+  it("lists a place found twice once, under the most trusted source", () => {
+    const pump = at(25);
+    const places = placesAlong(line, {
+      osm: [osm("node/9", "fuel", 25)],
+      mapbox: [{ id: "x", kind: "fuel", name: "Indian Oil", ...pump, alongKm: 25, offKm: 0, place: null } as RouteService],
+      helpPoints: [help("v", "fuel", 25.05, true)],
+    });
+    expect(places).toHaveLength(1);
+    expect(places[0]).toMatchObject({ key: "hp:v", source: "verified", helpPointId: "v" });
+  });
+
+  it("keeps a pump and an ATM at the same spot: different kinds", () => {
+    const places = placesAlong(line, { osm: [osm("node/1", "fuel", 25), osm("node/2", "atm", 25)] });
+    expect(places.map((p) => p.kind).sort()).toEqual(["atm", "fuel"]);
+  });
+
+  it("adds food from the dhaba query", () => {
+    const food: FoodPlace = { ref: "node/5", name: "Highway Dhaba", ...at(60, 0.2), detail: "Dhaba", open24h: false };
+    expect(placesAlong(line, { food: [food] })[0]).toMatchObject({ kind: "food", detail: "Dhaba", source: "osm" });
+  });
+
+  it("returns nothing without a route", () => {
+    expect(placesAlong([line[0]], { osm: [osm("node/1", "fuel", 0)] })).toEqual([]);
+  });
+});
+
+describe("searchCenters", () => {
+  it("covers start and end and spaces the rest along the road", () => {
+    const long = Array.from({ length: 41 }, (_, i) => ({ lat: 26, lng: 91 + i * 0.1 })); // ~400 km
+    const c = searchCenters(long, RADAR_SPACING_KM);
+    expect(c[0]).toEqual({ lat: 26, lng: 91 });
+    expect(c[c.length - 1]).toEqual({ lat: 26, lng: 95 });
+    expect(c.length).toBeGreaterThanOrEqual(7);
+    expect(c.length).toBeLessThanOrEqual(9);
+  });
+
+  it("drops repeats once snapped to the grid", () => {
+    expect(searchCenters([{ lat: 26, lng: 91 }, { lat: 26.001, lng: 91.001 }], 1)).toHaveLength(1);
+  });
+});
+
+describe("text", () => {
+  it("summarises the chips that are on", () => {
+    const places = placesAlong(line, { osm: [osm("node/1", "fuel", 10), osm("node/2", "fuel", 50), osm("node/3", "atm", 20)] });
+    expect(alongSummary(places, new Set<AlongKind>(["fuel"]))).toBe("2 fuel stations within 2 km of your route");
+    expect(alongSummary(places, new Set<AlongKind>(["fuel", "atm", "help"]))).toBe(
+      "2 fuel stations, 1 ATM and 0 mechanics, puncture shops and hospitals within 2 km of your route",
+    );
+  });
+
+  it("says how far into the route and how far off the road", () => {
+    expect(kmIntoRoute({ alongKm: 42.4, offKm: 0.1 }, line)).toMatch(/^km 42 of 10\d$/);
+    expect(kmIntoRoute({ alongKm: 42.4, offKm: 0.62 }, line)).toMatch(/· 600 m off the road$/);
+    expect(kmIntoRoute({ alongKm: 42.4, offKm: 1.6 }, line)).toMatch(/· 1\.6 km off the road$/);
+  });
+});
+
+describe("sweep", () => {
+  const c = (n: number) => ({ lat: 26, lng: 91 + n });
+
+  it("asks a refused point again once the rest are done", async () => {
+    const { sweep } = await import("@/hooks/useAlongRoute");
+    const tries = new Map<number, number>();
+    const out = await sweep(
+      [c(0), c(1), c(2)],
+      async (p) => {
+        const n = (tries.get(p.lng) ?? 0) + 1;
+        tries.set(p.lng, n);
+        if (p.lng === 92 && n === 1) throw new Error("502");
+        return [p.lng];
+      },
+      new AbortController().signal,
+      0,
+    );
+    expect(out.items.sort()).toEqual([91, 92, 93]);
+    expect(out.failed).toBe(0);
+    expect(tries.get(92)).toBe(2);
+  });
+
+  it("counts points that still fail, and throws when none answer", async () => {
+    const { sweep } = await import("@/hooks/useAlongRoute");
+    const some = await sweep([c(0), c(1)], async (p) => { if (p.lng === 92) throw new Error("502"); return [1]; }, new AbortController().signal, 0);
+    expect(some.failed).toBe(1);
+    await expect(sweep([c(0)], async () => { throw new Error("502"); }, new AbortController().signal, 0)).rejects.toThrow(/isn't answering/);
+  });
+});

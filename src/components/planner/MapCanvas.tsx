@@ -6,7 +6,7 @@ import 'mapbox-gl/dist/mapbox-gl.css';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { MapPin, Star, Plus, ExternalLink, RefreshCw, AlertCircle, Compass, Layers, Camera, BedDouble } from 'lucide-react';
+import { MapPin, Star, Plus, ExternalLink, RefreshCw, AlertCircle, Compass, Layers, Camera, BedDouble, Route as RouteIcon, Loader2 } from 'lucide-react';
 import {
   MAPBOX_TOKEN,
   isMapboxConfigured,
@@ -34,6 +34,18 @@ import {
   setStayVisibility,
   staysToGeoJSON,
 } from '@/components/planner/stayLayer';
+import {
+  ALONG_COLOR,
+  ALONG_ICON,
+  ALONG_SOURCE_ID,
+  addAlongLayers,
+  alongToGeoJSON,
+  bindAlongHandlers,
+  setAlongData,
+  setAlongVisibility,
+} from '@/components/planner/alongLayer';
+import { useAlongRoute } from '@/hooks/useAlongRoute';
+import { ALONG_KINDS, alongSummary, kmIntoRoute, type AlongKind } from '@/lib/route-intel/along';
 import type { Waypoint, RouteData } from '@/types';
 import type { Stay } from '@/types/stay';
 
@@ -67,6 +79,7 @@ const ALT_SOURCE_ID = 'tripweave-alt-routes-source';
 const ALT_LAYER_ID = 'tripweave-alt-routes';
 const ALT_ROUTE_COLOR = EARTH.slate;
 const SCENIC_PIN_COLOR = EARTH.amber;
+const NO_KINDS: ReadonlySet<AlongKind> = new Set();
 /** Lucide "camera" glyph, inlined because Mapbox markers are plain DOM elements. */
 const CAMERA_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>';
@@ -108,6 +121,20 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
   const [showScenic, setShowScenic] = useState(true);
   const scenic = useScenicSpots(routeData);
   const scenicSpots = scenic.spots;
+  // R1.35 Along your route: off until the rider asks, so nothing is fetched before.
+  const [showAlong, setShowAlong] = useState(false);
+  const [alongKinds, setAlongKinds] = useState<ReadonlySet<AlongKind>>(() => new Set<AlongKind>(['fuel']));
+  const along = useAlongRoute(routeData, showAlong ? alongKinds : NO_KINDS);
+  const alongCtxRef = useRef({ places: along.places, line: routeData.coordinates ?? [] });
+  alongCtxRef.current = { places: along.places, line: routeData.coordinates ?? [] };
+  const alongHandlersBoundRef = useRef(false);
+  const toggleAlongKind = (kind: AlongKind) =>
+    setAlongKinds((prev) => {
+      const next = new Set(prev);
+      if (next.has(kind)) next.delete(kind);
+      else next.add(kind);
+      return next;
+    });
 
   const [isMapLoaded, setIsMapLoaded] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
@@ -165,6 +192,7 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
       map.current = null;
       altHandlersBoundRef.current = false;
       stayHandlersBoundRef.current = false;
+      alongHandlersBoundRef.current = false;
     };
   }, []);
 
@@ -486,6 +514,48 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
     };
   }, [staysEnabled, stays, showStays, isMapLoaded, styleVersion]);
 
+  // Along-your-route pins: GeoJSON layers, so re-add after every style load.
+  useEffect(() => {
+    if (!map.current || !isMapLoaded) return;
+    const m = map.current;
+    const visible = showAlong && along.hasRoute;
+    const data = alongToGeoJSON(visible ? along.places : []);
+    if (m.getSource(ALONG_SOURCE_ID)) {
+      setAlongData(m, data);
+      setAlongVisibility(m, visible);
+      return;
+    }
+    if (!visible) return;
+    let cancelled = false;
+    addAlongLayers(m, data).then(() => {
+      if (cancelled || map.current !== m) return;
+      setAlongVisibility(m, visible);
+      if (!alongHandlersBoundRef.current) {
+        alongHandlersBoundRef.current = true;
+        bindAlongHandlers(m, {
+          getPlace: (key) => alongCtxRef.current.places.find((p) => p.key === key),
+          kmText: (p) => kmIntoRoute(p, alongCtxRef.current.line),
+        });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [showAlong, along.hasRoute, along.places, isMapLoaded, styleVersion]);
+
+  // Counts sit in the chips; the note under them only says what's wrong or still loading.
+  const alongNote = !showAlong || alongKinds.size === 0
+    ? null
+    : along.isLoading
+      ? along.progress && along.progress.done > 0
+        ? `Checking your route… ${along.progress.done} of ${along.progress.total} stretches`
+        : 'Checking your route…'
+      : along.failed
+        ? "OpenStreetMap isn't answering. Try again in a minute."
+        : along.partial
+          ? "Some stretches couldn't be checked."
+          : null;
+
   // Style switcher
   const handleToggleStyle = () => {
     if (!map.current) return;
@@ -555,7 +625,8 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
         )}
 
         {/* Map style toggle overlay. Phones: stops short of the zoom buttons and scrolls sideways. */}
-        <div className={`absolute left-4 right-16 ${chipsTop} z-10 -my-1 flex gap-2 overflow-x-auto py-1 no-scrollbar sm:right-auto sm:overflow-visible [&>*]:shrink-0`}>
+        <div className={`absolute left-4 right-16 ${chipsTop} z-10 flex flex-col items-start gap-2 sm:right-auto`}>
+        <div className="-my-1 flex max-w-full gap-2 overflow-x-auto py-1 no-scrollbar sm:overflow-visible [&>*]:shrink-0">
           <Button
             type="button"
             variant="secondary"
@@ -594,6 +665,60 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
               <span className="hidden sm:inline">{showScenic ? 'Hide scenic' : 'Scenic stops'}</span>
             </Button>
           )}
+          {along.hasRoute && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => setShowAlong((v) => !v)}
+              aria-pressed={showAlong}
+              aria-controls="along-route-chips"
+              data-testid="along-route-toggle"
+              className="bg-background/90 text-foreground backdrop-blur shadow-md hover:bg-background border text-xs aria-pressed:border-primary/60"
+            >
+              <RouteIcon className="h-3.5 w-3.5 mr-1.5" style={{ color: showAlong ? 'hsl(var(--primary))' : undefined }} />
+              <span>Along route</span>
+            </Button>
+          )}
+        </div>
+        {showAlong && along.hasRoute && (
+          <div id="along-route-chips" className="flex max-w-full flex-col items-start gap-1.5">
+            <div role="group" aria-label="Show along your route" className="-my-1 flex max-w-full gap-1.5 overflow-x-auto py-1 no-scrollbar [&>*]:shrink-0">
+              {ALONG_KINDS.map(({ kind, label }) => {
+                const Icon = ALONG_ICON[kind];
+                const on = alongKinds.has(kind);
+                return (
+                  <button
+                    key={kind}
+                    type="button"
+                    onClick={() => toggleAlongKind(kind)}
+                    aria-pressed={on}
+                    className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium shadow-md backdrop-blur transition-colors ${
+                      on ? 'border-transparent text-white' : 'bg-background/90 text-foreground hover:bg-background'
+                    }`}
+                    style={on ? { background: ALONG_COLOR[kind] } : undefined}
+                  >
+                    <Icon className="h-3.5 w-3.5" style={on ? undefined : { color: ALONG_COLOR[kind] }} aria-hidden />
+                    {label}
+                    {on && (!along.isLoading || along.counts[kind] > 0) && <span className="tabular-nums opacity-85">{along.counts[kind]}</span>}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="sr-only" role="status" data-testid="along-route-summary">
+              {along.isLoading ? '' : alongSummary(along.places, alongKinds)}
+            </p>
+            {alongNote && (
+              <p
+                data-testid="along-route-note"
+                className="inline-flex max-w-full items-center gap-1.5 rounded-lg border bg-background/90 px-2.5 py-1.5 text-xs text-muted-foreground shadow-md backdrop-blur"
+              >
+                {along.isLoading && <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden />}
+                <span>{alongNote}</span>
+              </p>
+            )}
+          </div>
+        )}
         </div>
 
         {/* Picker Mode Banner */}

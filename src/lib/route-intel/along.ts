@@ -1,0 +1,201 @@
+/**
+ * R1.35 "Along your route": fuel, food, ATMs and help (mechanic, puncture,
+ * hospital) within the route corridor, from the sources the app already uses:
+ * rider-added help points, Route intel's Mapbox fuel and ATM search, and the
+ * OpenStreetMap queries behind Ride Mode's radar and Dhaba finder. Pure, so
+ * it's tested; the fetching lives in useAlongRoute.
+ */
+import { haversineKm, withinCorridor } from "@/lib/geo/corridor";
+import { lineLengthKm, CORRIDOR_KM, type RouteService } from "@/lib/route-intel/scarcity";
+import { helpKind, type HelpPoint } from "@/lib/helpPoints";
+import { snapCenter, type FoodPlace, type OsmPlace } from "@/lib/osm";
+import type { LatLng } from "@/types";
+
+export type AlongKind = "fuel" | "food" | "atm" | "help";
+
+/** Chip order and labels. */
+export const ALONG_KINDS: readonly { kind: AlongKind; label: string; plural: string }[] = [
+  { kind: "fuel", label: "Fuel", plural: "fuel stations" },
+  { kind: "food", label: "Food", plural: "places to eat" },
+  { kind: "atm", label: "ATM", plural: "ATMs" },
+  { kind: "help", label: "Help", plural: "mechanics, puncture shops and hospitals" },
+];
+
+/** Where a place came from, most trusted first. */
+export type AlongSource = "verified" | "community" | "mapbox" | "osm";
+
+const SOURCE_RANK: Record<AlongSource, number> = { verified: 0, community: 1, mapbox: 2, osm: 3 };
+
+export const SOURCE_TEXT: Record<AlongSource, string> = {
+  verified: "Verified by riders",
+  community: "Added by a rider, not verified yet",
+  mapbox: "From map data",
+  osm: "From OpenStreetMap",
+};
+
+export interface AlongPlace {
+  /** "hp:<uuid>", "osm:node/1", "mb:<id>": unique in one list. */
+  key: string;
+  kind: AlongKind;
+  name: string;
+  /** "Dhaba", "Bike mechanic", "Hospital"… null when the kind says it all. */
+  detail: string | null;
+  lat: number;
+  lng: number;
+  /** Km from the route start to the closest point on the route. */
+  alongKm: number;
+  /** Km off the route. */
+  offKm: number;
+  source: AlongSource;
+  helpPointId: string | null;
+  osmRef: string | null;
+}
+
+type Candidate = Omit<AlongPlace, "alongKm" | "offKm">;
+
+/** A help point's kind, as the layer groups it. */
+function helpAlongKind(kind: string): AlongKind | null {
+  if (kind === "fuel" || kind === "atm") return kind;
+  if (kind === "mechanic" || kind === "puncture" || kind === "towing" || kind === "hospital") return "help";
+  return null;
+}
+
+/** OSM places from the radar query: fuel, ATMs, hospitals and repair shops. */
+function osmAlongKind(kind: OsmPlace["kind"]): AlongKind {
+  return kind === "fuel" || kind === "atm" ? kind : "help";
+}
+
+/** Two places of one kind this close are the same place. */
+const SAME_PLACE_KM = 0.15;
+
+/**
+ * Search points along the route, every `spacingKm` of road, start and end
+ * included, snapped to the osm-overpass grid and without repeats. With a search
+ * radius above spacing / 2 plus the corridor and the snap, every point of the
+ * corridor is inside at least one search.
+ */
+export function searchCenters(line: readonly LatLng[], spacingKm: number): LatLng[] {
+  if (line.length === 0) return [];
+  const out: LatLng[] = [];
+  const seen = new Set<string>();
+  const push = (p: LatLng) => {
+    const s = snapCenter(p);
+    const k = `${s.lat},${s.lng}`;
+    if (seen.has(k)) return;
+    seen.add(k);
+    out.push(s);
+  };
+  push(line[0]);
+  let acc = 0;
+  for (let i = 1; i < line.length; i++) {
+    acc += haversineKm(line[i - 1], line[i]);
+    if (acc >= spacingKm) {
+      push(line[i]);
+      acc = 0;
+    }
+  }
+  push(line[line.length - 1]);
+  return out;
+}
+
+/** OSM radar search spacing: its radius is 40 km. */
+export const RADAR_SPACING_KM = 60;
+/** OSM food search spacing: its radius is 25 km. */
+export const FOOD_SPACING_KM = 36;
+
+export interface AlongSources {
+  helpPoints?: readonly HelpPoint[];
+  /** Route intel's Mapbox fuel and ATM results. */
+  mapbox?: readonly RouteService[];
+  osm?: readonly OsmPlace[];
+  food?: readonly FoodPlace[];
+}
+
+/**
+ * Everything within CORRIDOR_KM of the route, in route order. A place found by
+ * more than one source is listed once, under the most trusted one (verified,
+ * rider-added, Mapbox, OSM), so a rider's check wins over map data.
+ */
+export function placesAlong(line: LatLng[], src: AlongSources): AlongPlace[] {
+  if (line.length < 2) return [];
+  const candidates: Candidate[] = [];
+
+  for (const p of src.helpPoints ?? []) {
+    const kind = helpAlongKind(p.kind);
+    if (!kind) continue;
+    candidates.push({
+      key: `hp:${p.id}`,
+      kind,
+      name: p.name,
+      detail: kind === "help" ? helpKind(p.kind).label : null,
+      lat: p.lat,
+      lng: p.lng,
+      source: p.verification === "verified" ? "verified" : "community",
+      helpPointId: p.id,
+      osmRef: null,
+    });
+  }
+  for (const s of src.mapbox ?? []) {
+    candidates.push({ key: `mb:${s.id}`, kind: s.kind, name: s.name, detail: null, lat: s.lat, lng: s.lng, source: "mapbox", helpPointId: null, osmRef: null });
+  }
+  for (const o of src.osm ?? []) {
+    candidates.push({ key: `osm:${o.ref}`, kind: osmAlongKind(o.kind), name: o.name, detail: o.detail, lat: o.lat, lng: o.lng, source: "osm", helpPointId: null, osmRef: o.ref });
+  }
+  for (const f of src.food ?? []) {
+    candidates.push({ key: `osm:${f.ref}`, kind: "food", name: f.name, detail: f.detail, lat: f.lat, lng: f.lng, source: "osm", helpPointId: null, osmRef: f.ref });
+  }
+
+  // Cheap box check first: projecting thousands of town restaurants onto a long route adds up.
+  const box = lineBox(line, CORRIDOR_KM + 0.5);
+  const near = candidates.filter((c) => c.lat >= box.s && c.lat <= box.n && c.lng >= box.w && c.lng <= box.e);
+
+  const hits = withinCorridor(near, (c) => c, line, CORRIDOR_KM).map(({ item, alongKm, distanceKm }) => ({ ...item, alongKm, offKm: distanceKm }));
+
+  // Most trusted first, so it's the one kept.
+  hits.sort((a, b) => SOURCE_RANK[a.source] - SOURCE_RANK[b.source]);
+  const kept: AlongPlace[] = [];
+  const keys = new Set<string>();
+  for (const h of hits) {
+    if (keys.has(h.key)) continue;
+    if (kept.some((k) => k.kind === h.kind && haversineKm(k, h) < SAME_PLACE_KM)) continue;
+    keys.add(h.key);
+    kept.push(h);
+  }
+  return kept.sort((a, b) => a.alongKm - b.alongKm);
+}
+
+function lineBox(line: readonly LatLng[], padKm: number) {
+  let s = Infinity, n = -Infinity, w = Infinity, e = -Infinity;
+  for (const p of line) {
+    s = Math.min(s, p.lat); n = Math.max(n, p.lat);
+    w = Math.min(w, p.lng); e = Math.max(e, p.lng);
+  }
+  const padLat = padKm / 110.574;
+  const padLng = padKm / (111.32 * Math.cos((((s + n) / 2) * Math.PI) / 180));
+  return { s: s - padLat, n: n + padLat, w: w - padLng, e: e + padLng };
+}
+
+/** "12 fuel stations within 2 km of your route" for the layer's status line. */
+export function alongSummary(places: readonly AlongPlace[], kinds: ReadonlySet<AlongKind>): string {
+  const parts = ALONG_KINDS.filter((k) => kinds.has(k.kind)).map((k) => {
+    const n = places.filter((p) => p.kind === k.kind).length;
+    return `${n} ${n === 1 ? singular(k.kind) : k.plural}`;
+  });
+  if (parts.length === 0) return "";
+  return `${joinList(parts)} within ${CORRIDOR_KM} km of your route`;
+}
+
+function singular(kind: AlongKind): string {
+  return kind === "fuel" ? "fuel station" : kind === "food" ? "place to eat" : kind === "atm" ? "ATM" : "help point";
+}
+
+function joinList(parts: string[]): string {
+  return parts.length <= 1 ? parts.join("") : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
+}
+
+/** "km 42 of 310" for a pin's popup. */
+export function kmIntoRoute(p: Pick<AlongPlace, "alongKm" | "offKm">, line: LatLng[]): string {
+  const total = Math.round(lineLengthKm(line));
+  const off = p.offKm >= 0.3 ? ` · ${p.offKm < 1 ? `${Math.round(p.offKm * 1000 / 50) * 50} m` : `${p.offKm.toFixed(1)} km`} off the road` : "";
+  return `km ${Math.round(p.alongKm)} of ${total}${off}`;
+}
