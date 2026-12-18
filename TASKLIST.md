@@ -1803,7 +1803,14 @@ The website is for planning, discovery, stays and community; the app is the ridi
       - **Pull to refresh** (`src/components/app/PullToRefresh.tsx`, logic in `src/lib/native/pullToRefresh.ts`): at the top of a screen, pull down and let go to load every query on it again, with a spinner under the app bar and a buzz. Not on maps, the planner, Ride Mode, chats or inside sheets, and never on a sideways swipe.
       - **Grouped list rows** (`src/components/app/ListRow.tsx`, the 18-me card style): an icon tile, a label, an optional hint, a badge or chevron, at least 56 px tall. Used in Settings and more (Ride and plan · You · About).
       - **Checked:** `e2e/app-blocks.spec.ts` (a dialog docks full width at the bottom in the app and stays centred on the website; a long pull refetches and a short one doesn't; grouped rows in Settings), `pullToRefresh.test.ts`, full unit suite, full e2e, typecheck, lint, build. Screenshots `~/Desktop/ridgeloom-app-a2b/`.
-    - [ ] **A3 Feel:** page transitions (View Transitions, photo-to-detail), haptics on main actions, a status bar that matches the screen (`@capacitor/status-bar`), the Android back gesture, splash plus the welcome loader, road and navigation icons instead of sparkles.
+    - [x] **A3 Feel (2026-12-18):**
+      - **Page transitions in the app** (`src/components/layout/PageTransition.tsx`, direction from `src/lib/native/navMotion.ts`): a tab's own screen fades through (0.18 s); opening a screen slides in from the right and back slides in from the left (0.26 s); the old page leaves in 0.1 s. That replaces the website's slower fade (0.2 s out, then 0.5 s in), which the website keeps. Reduced motion stays a plain fade. The photo-to-detail shared element waits for photo cards (Phase B Home and detail screens).
+      - **Haptics:** a new `light` buzz (app only, nothing on the website) on Save and pull to refresh. A long press on Ride already buzzes (A2a), and Ride Mode keeps its firm `tap`.
+      - **No light flash at launch:** the Android 12+ splash colour is now the near-black canvas (#0E0D0C) instead of cream, and the Android 7–11 splash images were remade on it (`ONLY=splash node scripts/make-app-icons.cjs`). The logo is unchanged.
+      - **Icons:** no more `Sparkles` (12 files). Co-pilot uses a navigation arrow, Load trip a folder, the agency enquiry a chat bubble, matches and buddies people, interests a heart, For you and Discover a compass, the footer a mountain; the "Wow" reaction is a star and the "excited" feeling a bolt.
+      - **Already in place from P11.7:** the status bar follows the theme (light icons on the dark app), and the Android back gesture closes sheets, then goes back, then Home, then "press again to exit". Per-screen status bars over photo headers come with those screens in Phase B.
+      - **Later:** the animated welcome logo (hill → R → wordmark) stays parked; the dark splash removes the flash it was meant to cover.
+      - **Checked:** `navMotion.test.ts`, the light buzz in `native.test.ts`, full unit suite, full e2e, typecheck, lint, build; installed on the phone.
 - [ ] **→ M3 Play Store**
 
 ## Android Auto copilot (bikes and cars)

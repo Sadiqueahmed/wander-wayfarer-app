@@ -9,7 +9,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { hoursMinutes } from "@/lib/planner/ridingTime";
-import { Clock, Compass, Fuel, Loader2, Navigation, Route, Save, SlidersHorizontal, Sparkles } from "lucide-react";
+import { Clock, Compass, Fuel, Loader2, Navigation, Route, Save, SlidersHorizontal } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
@@ -189,7 +189,7 @@ const PlanTrip = () => {
   const sheetButtons = (
     <>
       <Button variant="outline" size="sm" onClick={() => setCopilotOpen(true)}>
-        <Sparkles className="mr-2 h-4 w-4" aria-hidden="true" />
+        <Navigation className="mr-2 h-4 w-4" aria-hidden="true" />
         Co-pilot
       </Button>
       <Button variant="outline" size="sm" onClick={() => setToolsOpen(true)}>
@@ -218,7 +218,7 @@ const PlanTrip = () => {
               <div className="flex shrink-0 items-center gap-1.5">
                 {/* No road-report button here: a red "+" read as "add a stop". Reports live on /road and in Ride Mode. */}
                 <Button size="sm" variant="outline" className={iconButton} onClick={() => setCopilotOpen(true)} aria-label="Co-pilot">
-                  <Sparkles className="h-4 w-4" />
+                  <Navigation className="h-4 w-4" />
                 </Button>
                 <Button size="sm" variant="outline" className={iconButton} onClick={() => setToolsOpen(true)} aria-label="Trip tools">
                   <SlidersHorizontal className="h-4 w-4" />

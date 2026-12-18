@@ -30,7 +30,7 @@ vi.mock("@capacitor/geolocation", () => ({ Geolocation: m.geo }));
 vi.mock("@capacitor/network", () => ({ Network: m.network }));
 vi.mock("@capacitor/haptics", () => ({
   Haptics: m.haptics,
-  ImpactStyle: { Heavy: "HEAVY" },
+  ImpactStyle: { Heavy: "HEAVY", Light: "LIGHT" },
   NotificationType: { Warning: "WARNING" },
 }));
 const { geo, network, haptics, state } = m;
@@ -250,6 +250,17 @@ describe("buzz", () => {
       },
     });
     expect(() => buzz("tap")).not.toThrow();
+    vi.unstubAllGlobals();
+  });
+  it("a light buzz is app only: a soft tick in the app, nothing on the website", () => {
+    state.native = true;
+    buzz("light");
+    expect(haptics.impact).toHaveBeenCalledWith({ style: "LIGHT" });
+    state.native = false;
+    const vibrate = vi.fn();
+    vi.stubGlobal("navigator", { vibrate });
+    buzz("light");
+    expect(vibrate).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
   });
 });

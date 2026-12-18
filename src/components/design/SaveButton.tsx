@@ -2,6 +2,7 @@ import { Bookmark } from "lucide-react";
 import { useSaved } from "@/hooks/useSaved";
 import type { SavedKind } from "@/lib/saved";
 import { cn } from "@/lib/utils";
+import { buzz } from "@/lib/native/haptics";
 
 interface SaveButtonProps {
   kind: SavedKind;
@@ -22,6 +23,7 @@ const SaveButton = ({ kind, id, name, variant = "icon", className }: SaveButtonP
     e.preventDefault();
     e.stopPropagation();
     toggle(kind, id, name);
+    buzz("light");
   };
 
   if (variant === "pill") {

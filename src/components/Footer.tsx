@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Mail, MapPin, ArrowUpRight, Sparkles } from "lucide-react";
+import { Mail, MapPin, ArrowUpRight, Mountain } from "lucide-react";
 import { LEGAL_CONTACT_EMAIL, LEGAL_LINKS } from "@/lib/legal";
 import { isNative } from "@/lib/native/platform";
 import BrandMark from "@/components/brand/BrandMark";
@@ -109,7 +109,7 @@ const WebFooter = () => {
           <div className="flex flex-col md:flex-row items-center justify-between gap-5">
             <p className="text-xs text-white/60 text-center md:text-left flex items-center gap-1.5">
               © {new Date().getFullYear()} Ridgeloom. All rights reserved.
-              <Sparkles className="h-3 w-3 text-primary/50" />
+              <Mountain className="h-3 w-3 text-primary/50" />
               Made for Indian travellers.
             </p>
             <nav aria-label="Legal" className="flex flex-wrap justify-center gap-x-5 gap-y-0 text-xs desk:gap-y-2">

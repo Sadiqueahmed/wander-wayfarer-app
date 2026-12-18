@@ -57,7 +57,7 @@ const PullToRefresh = () => {
       if (!reached) return;
       busy.current = true;
       setRefreshing(true);
-      buzz("tap");
+      buzz("light");
       void queryClient.refetchQueries({ type: "active" }).finally(() => {
         busy.current = false;
         setRefreshing(false);

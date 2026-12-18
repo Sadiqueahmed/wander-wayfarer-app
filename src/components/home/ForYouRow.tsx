@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { CalendarDays, ChevronLeft, ChevronRight, EyeOff, MapPin, Sparkles, X } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, EyeOff, MapPin, X, Compass } from "lucide-react";
 import { PlaceCard, ScrollRow, Section } from "@/components/design";
 import SaveButton from "@/components/design/SaveButton";
 import PhotoCredit from "@/components/PhotoCredit";
@@ -25,7 +25,7 @@ const NotInterested = ({ name, onClick }: { name: string; onClick: () => void })
   </button>
 );
 
-const REASON_ICON = { similar: Sparkles, nearby: MapPin, season: CalendarDays } as const;
+const REASON_ICON = { similar: Compass, nearby: MapPin, season: CalendarDays } as const;
 
 /**
  * "For you" on Home: one sideways row of tall photo cards, each with the

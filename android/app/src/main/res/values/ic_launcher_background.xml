@@ -2,6 +2,7 @@
 <resources>
     <!-- Burnt orange (#A8441C) from the logo, behind the cream R and mountains. -->
     <color name="ic_launcher_background">#A8441C</color>
-    <!-- Paper, the app's page colour: the splash background. -->
-    <color name="splash_background">#FAF7F2</color>
+    <!-- The app's near-black canvas (P11.8): the splash background, so launch
+         goes dark → dark with no light flash before the app's boot screen. -->
+    <color name="splash_background">#0E0D0C</color>
 </resources>
