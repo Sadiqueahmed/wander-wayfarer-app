@@ -56,4 +56,10 @@ describe("Android back button", () => {
     expect(decideBack({ ...home, lastHomePressAt: 9_000 })).toEqual({ type: "exit" });
     expect(decideBack({ ...home, lastHomePressAt: 7_000 })).toEqual({ type: "warn-exit" });
   });
+
+  it("on the launch screen, exits the same way instead of going back into the app", () => {
+    const welcome = { ...base, pathname: "/welcome" };
+    expect(decideBack(welcome)).toEqual({ type: "warn-exit" });
+    expect(decideBack({ ...welcome, lastHomePressAt: 9_000 })).toEqual({ type: "exit" });
+  });
 });

@@ -36,8 +36,9 @@ test.describe("App place screen", () => {
     api.rest("GET", "destinations", ({ url }) => (url.searchParams.get("slug") === "eq.mechuka" ? [MECHUKA] : []));
   });
 
-  test("photo header, name, permit chip, Before you ride, and a bottom bar instead of tabs", async ({ page }) => {
+  test("photo header, name, permit chip, Before you ride, and a bottom bar instead of tabs", async ({ page, context, api }) => {
     await asApp(page);
+    await signIn(context, api);
     await page.goto("/explore/mechuka");
     const screen = page.getByTestId("app-place");
     await expect(screen.getByRole("heading", { level: 1, name: "Mechuka" })).toBeVisible();
@@ -81,9 +82,9 @@ test.describe("App place screen", () => {
     await expect(page.getByTestId("place-actions").getByRole("button", { name: "Remove Mechuka from saved" })).toHaveAttribute("aria-pressed", "true");
   });
 
-  test("leaving the place brings the tabs back", async ({ page }) => {
+  test("leaving the place brings the tabs back", async ({ page, context, api }) => {
     await asApp(page);
-    await page.addInitScript(() => localStorage.setItem("rl_welcome_seen", "1"));
+    await signIn(context, api);
     await page.goto("/explore/mechuka");
     await expect(page.getByTestId("app-place")).toBeVisible();
     await page.locator("header").first().getByRole("button", { name: "Back" }).click();

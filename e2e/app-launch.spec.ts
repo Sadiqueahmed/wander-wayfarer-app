@@ -1,9 +1,9 @@
-import { test, expect, asApp } from "./fixtures";
+import { test, expect, asApp, signIn } from "./fixtures";
 
-/** P11.8 B1: the app's first launch (mockup 01-launch): one screen, sign in, create, or look around. */
+/** P11.8 B1 + B1b: the app opens on sign in / create account; nothing else until the rider has an account. */
 
 test.describe("App launch screen", () => {
-  test("first launch signed out shows the launch screen", async ({ page }) => {
+  test("signed out, the app opens on the launch screen", async ({ page }) => {
     await asApp(page);
     await page.goto("/");
     await expect(page).toHaveURL(/\/welcome$/);
@@ -11,17 +11,23 @@ test.describe("App launch screen", () => {
     await expect(page.getByRole("button", { name: "Sign in with email" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Create an account" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Terms" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Look around first" })).toHaveCount(0);
     // No tab bar on the launch screen.
     await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
   });
 
-  test("Sign in with email opens sign-in, and the launch screen doesn't come back", async ({ page }) => {
+  test("every signed-out screen goes to the launch screen, every time, and keeps where it was heading", async ({ page }) => {
     await asApp(page);
-    await page.goto("/welcome");
+    await page.goto("/explore/mechuka");
+    await expect(page).toHaveURL(/\/welcome\?redirect=%2Fexplore%2Fmechuka$/);
     await page.getByRole("button", { name: "Sign in with email" }).click();
-    await expect(page).toHaveURL(/\/auth\?redirect=%2F$/);
-    await page.goto("/");
-    await expect(page).not.toHaveURL(/\/welcome/);
+    await expect(page).toHaveURL(/\/auth\?redirect=%2Fexplore%2Fmechuka$/);
+    // Screens that always needed an account still open sign-in directly, keeping the link.
+    await page.goto("/ride/join/ABC123");
+    await expect(page).toHaveURL(/\/auth\?redirect=%2Fride%2Fjoin%2FABC123$/);
+    // Not just the first launch.
+    await page.goto("/explore");
+    await expect(page).toHaveURL(/\/welcome\?redirect=%2Fexplore$/);
   });
 
   test("Create an account opens the sign-up tab", async ({ page }) => {
@@ -32,11 +38,24 @@ test.describe("App launch screen", () => {
     await expect(page.getByRole("tab", { name: /create account/i })).toHaveAttribute("aria-selected", "true");
   });
 
-  test("Look around first goes Home as a guest", async ({ page }) => {
+  test("emergency numbers stay open signed out", async ({ page }) => {
     await asApp(page);
     await page.goto("/welcome");
-    await page.getByRole("button", { name: "Look around first" }).click();
-    await expect(page).toHaveURL(/\/$/);
+    await page.getByRole("link", { name: "Emergency numbers" }).click();
+    await expect(page).toHaveURL(/\/road$/);
+    await expect(page.getByText("In any emergency, call 112 first.", { exact: false })).toBeVisible();
+  });
+
+  test("signed in, the launch screen never shows", async ({ page, context, api }) => {
+    await asApp(page);
+    await signIn(context, api);
+    await page.goto("/");
+    await expect(page).not.toHaveURL(/\/welcome/);
     await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
+  });
+
+  test("the website is not gated", async ({ page }) => {
+    await page.goto("/explore");
+    await expect(page).toHaveURL(/\/explore$/);
   });
 });

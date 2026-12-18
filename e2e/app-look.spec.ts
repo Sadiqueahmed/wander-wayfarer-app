@@ -1,4 +1,4 @@
-import { test, expect, asApp } from "./fixtures";
+import { test, expect, asApp, signIn } from "./fixtures";
 
 /** P11.8 A1: the app's own look (dark, Manrope titles, bundled Inter); the website is unchanged. */
 
@@ -7,8 +7,9 @@ const bodyFont = (page: import("@playwright/test").Page) => page.evaluate(() => 
 const bg = (page: import("@playwright/test").Page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 
 test.describe("App look", () => {
-  test("the app starts dark, with the near-black canvas and its own fonts", async ({ page }) => {
+  test("the app starts dark, with the near-black canvas and its own fonts", async ({ page, context, api }) => {
     await asApp(page);
+    await signIn(context, api);
     await page.goto("/festivals/dong-sunrise-2026");
     await expect(page.getByRole("heading", { level: 1, name: "Sunrise Festival, Dong" })).toBeVisible();
     expect(await html(page)).toMatch(/\bnative\b/);
@@ -20,8 +21,9 @@ test.describe("App look", () => {
     await expect.poll(() => page.evaluate(() => document.fonts.check('800 16px "Manrope Variable"'))).toBe(true);
   });
 
-  test("a rider who chose Light keeps it in the app", async ({ page }) => {
+  test("a rider who chose Light keeps it in the app", async ({ page, context, api }) => {
     await asApp(page);
+    await signIn(context, api);
     await page.addInitScript(() => localStorage.setItem("tw_theme", "light"));
     await page.goto("/festivals/dong-sunrise-2026");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

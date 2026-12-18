@@ -18,12 +18,6 @@ const TRIP = {
   total_distance: 1010,
 };
 
-const PLACES = [
-  { id: "p1", slug: "khonoma", name: "Khonoma", state: "Nagaland", category: "village", best_time: null, description: null, images: ["/images/destinations/khonoma.webp"], image_credits: [] },
-  { id: "p2", slug: "mechuka", name: "Mechuka", state: "Arunachal Pradesh", category: "valley", best_time: null, description: null, images: ["/images/destinations/mechuka.webp"], image_credits: [] },
-  { id: "p3", slug: "tsomgo", name: "Tsomgo Lake", state: "Sikkim", category: "lake", best_time: null, description: null, images: ["/images/destinations/tsomgo.webp"], image_credits: [] },
-];
-
 test.describe("App Home", () => {
   test("signed in with a trip: greeting, trip on the photo, Open trip, no quick tiles or alert", async ({ page, context, api }) => {
     await signIn(context, api);
@@ -76,23 +70,6 @@ test.describe("App Home", () => {
     await expect(page.getByTestId("app-home-hero")).toBeVisible();
     await page.mouse.wheel(0, 600);
     await expect(bar).not.toHaveAttribute("data-over-photo", "true");
-  });
-
-  test("guest: intro on the photo, Sign in, the sign-in card, places by state", async ({ page, api }) => {
-    api.rest("GET", "destinations", () => PLACES);
-    await asApp(page);
-    await page.addInitScript(() => localStorage.setItem("rl_welcome_seen", "1"));
-    await page.goto("/");
-
-    await expect(page.getByRole("heading", { level: 1, name: "Ride the Northeast" })).toBeVisible();
-    await expect(page.locator("header").first().getByRole("link", { name: "Sign in" })).toBeVisible();
-    await expect(page.getByTestId("home-guest-signin")).toHaveAttribute("href", "/auth?redirect=%2F");
-
-    const love = page.getByTestId("places-riders-love");
-    await expect(love.getByTestId("app-photo-card")).toHaveCount(3);
-    await love.getByRole("button", { name: "Nagaland" }).click();
-    await expect(love.getByTestId("app-photo-card")).toHaveCount(1);
-    await expect(love.getByTestId("app-photo-card")).toContainText("Khonoma");
   });
 
   test("the website's Home is unchanged", async ({ page }) => {

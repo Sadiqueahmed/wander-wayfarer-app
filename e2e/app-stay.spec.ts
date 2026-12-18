@@ -1,4 +1,4 @@
-import { test, expect, asApp } from "./fixtures";
+import { test, expect, asApp, signIn } from "./fixtures";
 
 /**
  * P11.8 B3b: a stay in the app (08-stay, v2.1 wording). A photo under the
@@ -51,10 +51,11 @@ const STAY = {
 const PATH = `/stays/dirang-river-homestay-${STAY.id}`;
 
 test.describe("App stay screen", () => {
-  test("photo header, Checked by Ridgeloom, features, host, and the price bar instead of tabs", async ({ page, api }) => {
+  test("photo header, Checked by Ridgeloom, features, host, and the price bar instead of tabs", async ({ page, api, context }) => {
     api.rest("GET", "stays", () => [STAY]);
     api.rpc("record_listing_view", () => null);
     await asApp(page);
+    await signIn(context, api);
     await page.goto(PATH);
 
     const screen = page.getByTestId("app-stay");
@@ -81,10 +82,11 @@ test.describe("App stay screen", () => {
     await expect(page.getByRole("dialog")).toBeVisible();
   });
 
-  test("a host's own listing says Listed by host", async ({ page, api }) => {
+  test("a host's own listing says Listed by host", async ({ page, api, context }) => {
     api.rest("GET", "stays", () => [{ ...STAY, owner_id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee" }]);
     api.rpc("record_listing_view", () => null);
     await asApp(page);
+    await signIn(context, api);
     await page.goto(PATH);
     await expect(page.getByTestId("stay-trust")).toHaveText("Listed by host");
   });

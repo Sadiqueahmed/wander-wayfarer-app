@@ -1,25 +1,26 @@
 /**
- * First launch of the Android app while signed out (P11.8 B1, mockup
+ * The Android app's launch screen while signed out (P11.8 B1, mockup
  * 01-launch): one screen instead of the old three swipe cards. A photo, the
- * mark, one line, then sign in, create an account, or "Look around first".
- * Shown once; NativeAppShell sends people here.
+ * mark, one line, then sign in or create an account. The app asks for an
+ * account first (B1b): NativeAppShell sends every signed-out screen here,
+ * except legal pages and Road, so emergency numbers stay one tap away.
  *
  * Google sign-in isn't here yet: Google blocks it inside the app's WebView.
  * Native Google sign-in comes next; its button then goes above email.
  */
-import { Link, useNavigate } from "react-router-dom";
-import { Mail, UserPlus } from "lucide-react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Mail, Phone, UserPlus } from "lucide-react";
 import SEO from "@/components/SEO";
-import { markWelcomeSeen } from "@/lib/welcome";
+import { safeRedirect } from "@/lib/security/safeRedirect";
 import markCream from "@/assets/brand/mark-cream.svg";
 
 const Welcome = () => {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  // The screen the rider was heading to (a shared link, say), after sign-in.
+  const redirect = encodeURIComponent(safeRedirect(params.get("redirect")));
 
-  const finish = (to: string) => {
-    markWelcomeSeen();
-    navigate(to, { replace: true });
-  };
+  const go = (to: string) => navigate(to, { replace: true });
 
   const btn = "flex h-14 w-full items-center justify-center gap-3 rounded-2xl text-base font-semibold transition-transform active:scale-[0.98]";
 
@@ -54,21 +55,22 @@ const Welcome = () => {
         </p>
 
         <div className="mt-7 flex flex-col gap-2.5">
-          <button type="button" onClick={() => finish("/auth?redirect=%2F")} className={`${btn} bg-foreground text-background`}>
+          <button type="button" onClick={() => go(`/auth?redirect=${redirect}`)} className={`${btn} bg-foreground text-background`}>
             <Mail className="h-5 w-5" aria-hidden="true" />
             Sign in with email
           </button>
           <button
             type="button"
-            onClick={() => finish("/auth?tab=signup&redirect=%2F")}
+            onClick={() => go(`/auth?tab=signup&redirect=${redirect}`)}
             className={`${btn} border border-border bg-card text-foreground`}
           >
             <UserPlus className="h-5 w-5" aria-hidden="true" />
             Create an account
           </button>
-          <button type="button" onClick={() => finish("/")} className="flex h-12 items-center justify-center text-[0.9375rem] font-semibold text-foreground">
-            <span className="border-b border-foreground/35 pb-px">Look around first</span>
-          </button>
+          <Link to="/road" className="flex h-12 items-center justify-center gap-2 text-[0.9375rem] font-semibold text-foreground">
+            <Phone className="h-4 w-4" aria-hidden="true" />
+            <span className="border-b border-foreground/35 pb-px">Emergency numbers</span>
+          </Link>
           <p className="text-center text-xs leading-relaxed text-muted-foreground">
             By continuing you agree to the{" "}
             <Link to="/terms" className="underline underline-offset-2">

@@ -1,4 +1,4 @@
-import { test, expect, asApp, localDate } from "./fixtures";
+import { test, expect, asApp, localDate, signIn } from "./fixtures";
 
 /**
  * P11.8 B4c: the festival calendar in the app (09-festivals). Month chips with
@@ -49,8 +49,9 @@ test.describe("App festivals", () => {
     api.rest("GET", "northeast_events", () => EVENTS);
   });
 
-  test("On now first, with the live festival as the lead card", async ({ page }) => {
+  test("On now first, with the live festival as the lead card", async ({ page, context, api }) => {
     await asApp(page);
+    await signIn(context, api);
     await page.goto("/festivals");
     const tabs = page.getByRole("tablist", { name: "Month" });
     await expect(tabs.getByRole("tab").first()).toHaveText("On now");
@@ -61,8 +62,9 @@ test.describe("App festivals", () => {
     await expect(lead).toContainText("Nagaland ILP");
   });
 
-  test("a month chip shows that month: lead card, then the rest with honest dates", async ({ page }) => {
+  test("a month chip shows that month: lead card, then the rest with honest dates", async ({ page, context, api }) => {
     await asApp(page);
+    await signIn(context, api);
     await page.goto("/festivals");
     await page.getByRole("tablist", { name: "Month" }).getByRole("tab").nth(1).click();
     await expect(page.getByTestId("festival-lead")).toContainText("Aoleang Festival");

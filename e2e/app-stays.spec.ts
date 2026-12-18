@@ -1,4 +1,4 @@
-import { test, expect, asApp } from "./fixtures";
+import { test, expect, asApp, signIn } from "./fixtures";
 
 /**
  * P11.8 B4b: stays in the app's lists (07-stays): a big photo with the v2.1
@@ -54,8 +54,9 @@ test.describe("App stays list", () => {
     api.rest("GET", "stays", () => [STAY, HOSTED]);
   });
 
-  test("cards: trust tag, Save, name, price, and the amenities it has", async ({ page }) => {
+  test("cards: trust tag, Save, name, price, and the amenities it has", async ({ page, context, api }) => {
     await asApp(page);
+    await signIn(context, api);
     await page.goto("/stays");
     const dirang = page.getByTestId("app-stay-card").filter({ hasText: "Dirang River Homestay" }).first();
     await expect(dirang).toContainText("Checked by Ridgeloom");

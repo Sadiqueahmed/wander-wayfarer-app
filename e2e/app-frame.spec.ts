@@ -9,11 +9,12 @@ import { test, expect, asApp, signIn } from "./fixtures";
 const tabBar = (page: import("@playwright/test").Page) => page.getByRole("navigation", { name: "Main" });
 
 test.describe("App frame", () => {
-  test("tab screens: v2 tabs with the active one marked, a large title, no hamburger or SOS on the bar", async ({ page }) => {
+  test("tab screens: v2 tabs with the active one marked, a large title, no hamburger or SOS on the bar", async ({ page, context, api }) => {
     await asApp(page);
+    await signIn(context, api);
     await page.goto("/explore");
     const tabs = tabBar(page);
-    await expect(tabs.getByRole("link")).toHaveText(["Home", "Explore", "Ride", "Community", "Me"]);
+    await expect(tabs.getByRole("link")).toHaveText(["Home", "Explore", "Ride", "Community", /Me$/]);
     await expect(tabs.getByRole("link", { name: "Explore" })).toHaveAttribute("aria-current", "page");
     const bar = page.locator("header").first();
     await expect(bar.getByRole("heading", { level: 1, name: "Explore" })).toBeVisible();
@@ -22,8 +23,9 @@ test.describe("App frame", () => {
     await expect(bar.getByRole("button", { name: "Search" })).toBeVisible();
   });
 
-  test("the large title settles into the bar when the screen scrolls", async ({ page }) => {
+  test("the large title settles into the bar when the screen scrolls", async ({ page, context, api }) => {
     await asApp(page);
+    await signIn(context, api);
     // Explore's list scrolls; its map screen (P11.8 B4a) doesn't.
     await page.goto("/explore?view=list");
     const title = page.locator("header").first().getByRole("heading", { level: 1 });
@@ -33,15 +35,17 @@ test.describe("App frame", () => {
     await expect.poll(size).toBeLessThan(21);
   });
 
-  test("the Ride screen has SOS on its bar", async ({ page }) => {
+  test("the Ride screen has SOS on its bar", async ({ page, context, api }) => {
     await asApp(page);
+    await signIn(context, api);
     await page.goto("/road");
     await page.locator("header").first().getByRole("button", { name: "SOS: get emergency help" }).click();
     await expect(page.getByRole("dialog", { name: "Get help now" })).toBeVisible();
   });
 
-  test("a long press on the Ride tab opens SOS from any screen, and stays on that screen", async ({ page }) => {
+  test("a long press on the Ride tab opens SOS from any screen, and stays on that screen", async ({ page, context, api }) => {
     await asApp(page);
+    await signIn(context, api);
     await page.goto("/explore");
     const ride = tabBar(page).getByRole("link", { name: "Ride" });
     await ride.hover();
@@ -52,8 +56,9 @@ test.describe("App frame", () => {
     await expect(page).toHaveURL(/\/explore$/);
   });
 
-  test("a short tap on Ride just opens the Ride screen", async ({ page }) => {
+  test("a short tap on Ride just opens the Ride screen", async ({ page, context, api }) => {
     await asApp(page);
+    await signIn(context, api);
     await page.goto("/explore");
     await tabBar(page).getByRole("link", { name: "Ride" }).click();
     await expect(page).toHaveURL(/\/road$/);
@@ -68,14 +73,6 @@ test.describe("App frame", () => {
     const sheet = page.getByRole("dialog", { name: "Settings and more" });
     await expect(sheet.getByRole("link", { name: "About Ridgeloom" })).toBeVisible();
     await expect(sheet.getByRole("link", { name: "Permits" })).toBeVisible();
-  });
-
-  test("guests find the gear on Home", async ({ page }) => {
-    await asApp(page);
-    await page.addInitScript(() => localStorage.setItem("rl_welcome_seen", "1"));
-    await page.goto("/");
-    await page.getByRole("button", { name: "Settings and more" }).click();
-    await expect(page.getByRole("dialog", { name: "Settings and more" }).getByRole("link", { name: "Privacy" })).toBeVisible();
   });
 
   test("the website keeps its header SOS and its own tabs", async ({ page }) => {
