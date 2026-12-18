@@ -60,7 +60,8 @@ test.describe("App building blocks", () => {
   test("pulling down at the top of a screen loads it again", async ({ page, api }) => {
     test.skip(test.info().project.name !== "phone", "touch only");
     await asApp(page);
-    await page.goto("/explore");
+    // Explore's list: the map screen (P11.8 B4a) never pulls to refresh.
+    await page.goto("/explore?view=list");
     await expect(page.locator("header").first().getByRole("heading", { level: 1, name: "Explore" })).toBeVisible();
     await page.waitForLoadState("networkidle");
     const before = api.sent("GET", "").length;
@@ -72,7 +73,8 @@ test.describe("App building blocks", () => {
   test("a short pull does nothing", async ({ page, api }) => {
     test.skip(test.info().project.name !== "phone", "touch only");
     await asApp(page);
-    await page.goto("/explore");
+    // Explore's list: the map screen (P11.8 B4a) never pulls to refresh.
+    await page.goto("/explore?view=list");
     await page.waitForLoadState("networkidle");
     const before = api.sent("GET", "").length;
     await drag(page, 190, 200, 260);

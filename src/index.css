@@ -401,6 +401,8 @@
   }
   /* App screens with their own bottom action bar (P11.8 B3): clear it instead of the tabs. */
   :root.native[data-action-bar] { --fab-base: calc(6rem + env(safe-area-inset-bottom, 0px)); }
+  /* The app's Explore map (P11.8 B4a): above its places sheet. */
+  :root.native[data-map-sheet] { --fab-base: calc(18rem + env(safe-area-inset-bottom, 0px)); }
   .fab-offset { bottom: max(var(--fab-base), calc(var(--fab-footer) + 1rem)); }
   .fab-offset-2 { bottom: calc(max(var(--fab-base), calc(var(--fab-footer) + 1rem)) + 4rem); }
 }
