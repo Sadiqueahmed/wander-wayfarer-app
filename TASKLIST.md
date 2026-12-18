@@ -1811,6 +1811,11 @@ The website is for planning, discovery, stays and community; the app is the ridi
       - **Already in place from P11.7:** the status bar follows the theme (light icons on the dark app), and the Android back gesture closes sheets, then goes back, then Home, then "press again to exit". Per-screen status bars over photo headers come with those screens in Phase B.
       - **Later:** the animated welcome logo (hill → R → wordmark) stays parked; the dark splash removes the flash it was meant to cover.
       - **Checked:** `navMotion.test.ts`, the light buzz in `native.test.ts`, full unit suite, full e2e, typecheck, lint, build; installed on the phone.
+    - **Phase B, one screen per PR, each copied from its mockup PNG:**
+    - [x] **B1 Launch and sign-in (2026-12-18, mockup `01-launch`):** `src/pages/Welcome.tsx` is now one screen instead of three swipe cards. It has the photo fading into the canvas, the cream mark and wordmark, "Ride the Northeast, together.", one line, then **Sign in with email**, **Create an account** (opens the sign-up tab), "Look around first" (guest Home) and the Terms/Privacy, Riders 18+ line. It's still shown once on first launch while signed out.
+      - **Google** (the mockup's top button) waits for native Google sign-in, because Google blocks sign-in inside the app's WebView. The owner chose email now, Google next (2026-12-18). Its button goes above email then.
+      - **Checked:** `e2e/app-launch.spec.ts` (first launch lands here with no tab bar; email → sign-in and it doesn't come back; Create → the sign-up tab; Look around → guest Home), full unit suite, full e2e, typecheck, lint, build. Screenshots `~/Desktop/ridgeloom-app-b1/`, phone and 360 px.
+    - [ ] **B1.5 Native Google sign-in:** a Capacitor plugin with Android Credential Manager, passing the ID token to Supabase the same way as the website (`signInWithGoogleToken`). **Owner:** create an Android OAuth client in Google Cloud with the app's SHA-1 (debug and upload keys). Then the Google button goes on the launch screen and the sign-in page.
 - [ ] **→ M3 Play Store**
 
 ## Android Auto copilot (bikes and cars)
