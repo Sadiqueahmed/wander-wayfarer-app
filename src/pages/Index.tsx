@@ -14,6 +14,7 @@ import { NermSlot } from "@/components/nerm/NermBanner";
 import TripTemplates from "@/components/home/TripTemplates";
 import FeaturedPlaces from "@/components/home/FeaturedPlaces";
 import ForYouRow from "@/components/home/ForYouRow";
+import CafeRidesRow from "@/components/home/CafeRidesRow";
 import FeaturedStays from "@/components/home/FeaturedStays";
 import CommunityTeaser from "@/components/home/CommunityTeaser";
 import { FestivalRow } from "@/components/home/Festivals";
@@ -74,6 +75,7 @@ const SignedInHome = ({ user }: { user: User }) => {
         </div>
       </div>
       <ForYouRow />
+      <CafeRidesRow />
       <TripTemplates />
     </>
   );
@@ -140,6 +142,7 @@ const GuestHome = () => (
     <TripTemplates />
     {/* "Good in {Month}" when enough places are in season; the featured places otherwise. */}
     <ForYouRow tone="muted" fallback={<FeaturedPlaces />} />
+    <CafeRidesRow />
     <UpcomingFestivals />
     <FeaturedStays />
     <CommunityTeaser />

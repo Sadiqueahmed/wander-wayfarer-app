@@ -12,6 +12,7 @@ export const cafeKeys = {
   all: ["cafe"] as const,
   details: (id: string | undefined) => ["cafe", "details", id] as const,
   closed: ["cafe", "closed"] as const,
+  home: (ids: string[]) => ["cafe", "home", ids] as const,
 };
 
 export function useCafeDetails(destinationId: string | undefined, enabled = true) {
