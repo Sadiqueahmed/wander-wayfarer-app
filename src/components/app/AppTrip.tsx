@@ -27,6 +27,7 @@ import { tripTitle } from "@/lib/homeTrip";
 import { tripTitle as plannerTitle } from "@/lib/planner/tripTitle";
 import { useSavedTrips } from "@/hooks/useRideData";
 import { dayCards, tripMeta } from "@/lib/planner/tripScreen";
+import { tripDetailsFor } from "@/lib/permitFit";
 import { useAppChrome } from "@/lib/native/appChrome";
 import { cn } from "@/lib/utils";
 
@@ -329,7 +330,12 @@ const Checklist = ({ trip }: { trip: Trip }) => {
         })}
       </ul>
       <Link
-        to={permitsLink(states)}
+        to={permitsLink(states, undefined, "check", tripDetailsFor({
+          startDate: trip.start_date,
+          endDate: trip.end_date,
+          travelers: trip.travelers,
+          plannedDays: trip.trip_data?.dayPlans?.length,
+        }))}
         className="mt-3 flex min-h-12 items-center justify-between rounded-2xl px-1 text-[0.95rem] font-semibold text-primary"
       >
         How to apply, fees and gates

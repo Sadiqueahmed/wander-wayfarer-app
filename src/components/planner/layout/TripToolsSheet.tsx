@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, Bike } from "lucide-react";
 import { Sheet } from "@/components/design";
 import PermitGate from "@/components/northeast/PermitGate";
+import { tripDetailsFor } from "@/lib/permitFit";
 import RoadConditions from "@/components/road/RoadConditions";
 import SurvivalPDF from "@/components/northeast/SurvivalPDF";
 import WeatherWidget from "@/components/planner/WeatherWidget";
@@ -68,7 +69,17 @@ const TripToolsSheet = ({ tp, open, onOpenChange, showActions = false }: Props) 
 
         {target && <WeatherWidget lat={target.lat} lng={target.lng} locationName={target.name} />}
 
-        {tp.permitStates.length > 0 && <PermitGate detectedStates={tp.permitStates} />}
+        {tp.permitStates.length > 0 && (
+          <PermitGate
+            detectedStates={tp.permitStates}
+            trip={tripDetailsFor({
+              startDate: tp.tripData.startDate,
+              endDate: tp.tripData.endDate,
+              travelers: tp.tripData.travelers,
+              plannedDays: tp.dayPlans.length,
+            })}
+          />
+        )}
 
         <section aria-labelledby="trip-tools-road" className="rounded-2xl border border-border bg-card p-4">
           <h2 id="trip-tools-road" className="mb-4 text-base font-semibold text-foreground">Road conditions</h2>

@@ -8,6 +8,7 @@
  * fact changes, change it in both and update CHECKED_ON there.
  */
 import { E_FRRO, STATE_GUIDES, guideBySlug, guideForState, type StateGuide } from "@/data/stateGuides";
+import type { TripDetails } from "@/lib/permitFit";
 
 export interface PermitInfo {
   state: string;
@@ -189,11 +190,15 @@ export function permitsFor(states: string[], traveller: Traveller): PermitNeed[]
 /* ---- links into the wizard --------------------------------------- */
 
 /** `/permits?states=arunachal-pradesh,nagaland` (the wizard, pre-filled), landing on `#hash`. */
-export function permitsLink(states: string[], traveller?: Traveller, hash = "check"): string {
+export function permitsLink(states: string[], traveller?: Traveller, hash = "check", trip?: TripDetails): string {
   const slugs = states.map((s) => guideForState(s)?.slug).filter((s): s is string => !!s);
   const p = new URLSearchParams();
   if (slugs.length) p.set("states", slugs.join(","));
   if (traveller === "foreign") p.set("who", "foreign");
+  // The trip's dates, days and riders (P11.8 B5d): fees, cover and reminders fit the real trip.
+  if (trip?.from) p.set("from", trip.from);
+  if (trip?.days) p.set("days", String(trip.days));
+  if (trip?.riders) p.set("riders", String(trip.riders));
   const q = p.toString();
   return `/permits${q ? `?${q}` : ""}#${hash}`;
 }
