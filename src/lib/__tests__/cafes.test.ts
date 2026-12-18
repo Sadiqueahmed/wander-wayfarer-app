@@ -8,6 +8,9 @@ import {
   routeCafeHint,
   writeCafeHintDismissed,
   cafeHoursLine,
+  cafePickLabel,
+  confirmedShort,
+  rideTimeShort,
   cafeRowTitle,
   cafeStatusNote,
   confirmedLine,
@@ -261,5 +264,23 @@ describe("cafe hint dismissal", () => {
     expect([...readCafeHintDismissed("trip-2")]).toEqual(["b"]);
     expect(readCafeHintDismissed("trip-3").size).toBe(0);
     vi.unstubAllGlobals();
+  });
+});
+
+describe("Home pick + tickets labels", () => {
+  it("names the pick for the weekend Thursday to Sunday in India", () => {
+    expect(cafePickLabel(new Date("2026-12-11T10:00:00+05:30"))).toBe("This weekend's pick"); // Fri
+    expect(cafePickLabel(new Date("2026-12-08T10:00:00+05:30"))).toBe("Worth the ride"); // Tue
+  });
+  it("shortens the confirmation", () => {
+    expect(confirmedShort(daysAgo(5), NOW)).toBe("5 days ago");
+    expect(confirmedShort(daysAgo(21), NOW)).toBe("3 wk ago");
+    expect(confirmedShort(null, NOW)).toBeNull();
+  });
+  it("writes compact ride times", () => {
+    expect(rideTimeShort(28)).toBe("30m");
+    expect(rideTimeShort(100)).toBe("1h 40m");
+    expect(rideTimeShort(118)).toBe("2h");
+    expect(rideTimeShort(1)).toBe("5m");
   });
 });
