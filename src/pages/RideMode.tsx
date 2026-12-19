@@ -8,13 +8,16 @@
  * it all still works with no signal. SOS and 112 are always one tap away, and
  * Fuel and Dhaba (R2.4) list the pumps and places to eat ahead, pinned on the
  * group map, where the leader can add one to the route (Google Maps is the fallback).
+ * On a saved trip, the Next fuel tile also warns before a long stretch with
+ * no fuel ("Last fuel for 84 km") and, inside one, says how far the next pump
+ * is (R1.35d).
  * "Ride together" (P7.6a) shows the group on a shared route; "Tell home" (P7.6b)
  * shares it with family and sends check-ins.
  *
  * Privacy as on /road: only a snapped ~5 km grid point goes to OpenStreetMap,
  * and the rider's movement is never stored.
  */
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { formatDistanceToNow } from "date-fns";
 import {
@@ -37,7 +40,7 @@ import SEO from "@/components/SEO";
 import { Sheet, TrustBadge } from "@/components/design";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import OsmBadge from "@/components/road/OsmBadge";
+import OsmBadge, { MapDataBadge } from "@/components/road/OsmBadge";
 import { useHelpPoints } from "@/hooks/useHelpPoints";
 import { useOsmFood, useOsmPlaces, useSupplyReports } from "@/hooks/useFuelCashSignal";
 import { useOnline } from "@/hooks/useOnline";
@@ -64,6 +67,7 @@ import { AHEAD_MAX_KM, ahead, aheadWord, makeFrame, signalAhead, unionBy, type F
 import { mapsLink } from "@/lib/sos";
 import { parseStopParam, placeKey, type FinderKind, type RidePlace } from "@/lib/rideStops";
 import { haversineKm } from "@/lib/geo/corridor";
+import { fuelWarning, rideFuelPlan, type FuelWarning } from "@/lib/route-intel/along";
 import { cn } from "@/lib/utils";
 
 const SosPanel = lazy(() => import("@/components/road/SosPanel"));
@@ -73,7 +77,7 @@ const PlaceFinder = lazy(() => import("@/components/road/PlaceFinder"));
 
 /** How many places the Fuel / Dhaba list shows. */
 const FINDER_MAX = 10;
-const SOURCE_DETAIL = { verified: "Verified", community: "Added by riders", osm: null } as const;
+const SOURCE_DETAIL = { verified: "Verified", community: "Added by riders", mapbox: null, osm: null } as const;
 
 const TRIP_KEY = "tw-ride-trip";
 const NO_TRIP = "";
@@ -94,6 +98,7 @@ const writeTrip = (id: string) => {
   }
 };
 
+const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 const kmText = (km: number) => (km < 1 ? `${Math.max(10, Math.round(km * 100) * 10)} m` : km < 10 ? `${km.toFixed(1)} km` : `${Math.round(km)} km`);
 
 /* ------------------------------------------------------------------ */
@@ -110,9 +115,11 @@ interface SupplyTileProps {
   ready: boolean;
   /** OpenStreetMap hasn't answered yet / didn't answer, and there's no saved data. */
   osm: "ok" | "pending" | "failed" | "offline";
+  /** Fuel only, on a fully saved trip (R1.35d). */
+  warning?: FuelWarning | null;
 }
 
-const SupplyTile = ({ kind, hits, frame, ready, osm }: SupplyTileProps) => {
+const SupplyTile = ({ kind, hits, frame, ready, osm, warning }: SupplyTileProps) => {
   const Icon = kind === "fuel" ? Fuel : Banknote;
   const title = kind === "fuel" ? "Next fuel" : "Next ATM";
   const [first, ...rest] = hits;
@@ -129,6 +136,13 @@ const SupplyTile = ({ kind, hits, frame, ready, osm }: SupplyTileProps) => {
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
           Nothing from riders yet. Checking OpenStreetMap…
         </p>
+      ) : !first && warning?.type === "gap" ? (
+        <div className="mt-3 rounded-2xl border border-travel-warning/40 bg-travel-warning/10 p-3" role="status">
+          <p className="font-display text-3xl font-semibold tabular-nums text-foreground">About {Math.round(warning.remainingKm)} km</p>
+          <p className="text-base text-foreground">
+            {warning.next ? `with no fuel. Next pump: ${warning.next}.` : "with no fuel, to the end of your route."}
+          </p>
+        </div>
       ) : !first ? (
         <p className="mt-3 text-base text-foreground">
           {osm === "failed"
@@ -140,12 +154,17 @@ const SupplyTile = ({ kind, hits, frame, ready, osm }: SupplyTileProps) => {
         </p>
       ) : (
         <>
+          {warning?.type === "last" && (
+            <p className="mt-3 rounded-2xl border border-travel-warning/40 bg-travel-warning/10 p-3 text-base font-semibold text-foreground" role="status">
+              Last fuel for {Math.round(warning.gapKm)} km. Fill up here.
+            </p>
+          )}
           <p className="mt-2 font-display text-4xl font-semibold tabular-nums text-foreground">{kmText(first.km)}</p>
           <p className="text-sm text-muted-foreground">{aheadWord(frame.mode)}</p>
           <p className="mt-2 text-lg font-semibold leading-snug text-foreground">{first.name}</p>
           {first.area && <p className="text-sm text-muted-foreground">{first.area}</p>}
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            {first.source === "osm" ? <OsmBadge /> : <TrustBadge status={first.source} />}
+            {first.source === "osm" ? <OsmBadge /> : first.source === "mapbox" ? <MapDataBadge /> : <TrustBadge status={first.source} />}
             {first.open24h && <span className="text-xs text-muted-foreground">Open 24 hours</span>}
           </div>
           {first.latest && (
@@ -277,7 +296,7 @@ const RideMode = () => {
     const osm = unionBy(osmLive.data, s?.osm, (p) => p.ref);
     const help = unionBy(helpLive.data, s?.helpPoints, (p) => p.id);
     const supply = unionBy(supplyLive.data, s?.supply, (r) => `${reportKey(r)}|${r.observed_at}`);
-    const points = mergeSupplies(help, osm);
+    const points = mergeSupplies(help, osm, s?.mapbox ?? []);
     const latest = latestReports(supply);
     const pick = (kind: SupplyKind, max = 3): Hit[] =>
       ahead(frame, points.filter((p) => p.kind === kind))
@@ -287,6 +306,25 @@ const RideMode = () => {
     const fuelAll = pick("fuel", FINDER_MAX);
     return { fuel: fuelAll.slice(0, 3), atm: pick("atm"), fuelAll };
   }, [frame, osmLive.data, helpLive.data, supplyLive.data, s]);
+
+  // What the saved trip holds, without the same pump counted once per source.
+  const savedCounts = useMemo(() => {
+    const merged = s ? mergeSupplies(s.helpPoints, s.osm, s.mapbox ?? []) : [];
+    return { fuel: merged.filter((p) => p.kind === "fuel").length, atm: merged.filter((p) => p.kind === "atm").length };
+  }, [s]);
+
+  // Long stretches without fuel on the saved trip; null unless its data is complete (R1.35d).
+  const fuelGaps = useMemo(() => (tripId ? rideFuelPlan(s, line.data) : null), [tripId, s, line.data]);
+  const onSavedLine = frame?.mode === "route" && Boolean(line.data) && frame.line === line.data;
+  const warning = onSavedLine && frame ? fuelWarning(fuelGaps, frame.alongHere, fuel[0] ?? null) : null;
+  // One buzz per "last fuel" pump, so the rider looks down once.
+  const buzzed = useRef(new Set<string>());
+  const lastKey = warning?.type === "last" ? fuel[0]?.key : undefined;
+  useEffect(() => {
+    if (!lastKey || buzzed.current.has(lastKey)) return;
+    buzzed.current.add(lastKey);
+    buzz("alert");
+  }, [lastKey]);
 
   const network = useMemo(() => unionBy(netLive.data, s?.network, (r) => r.id), [netLive.data, s]);
 
@@ -522,7 +560,7 @@ const RideMode = () => {
         {osmState === "failed" && (fuel.length > 0 || atm.length > 0) && (
           <p className="text-sm text-muted-foreground">OpenStreetMap isn't answering right now, so only places riders added are shown.</p>
         )}
-        <SupplyTile kind="fuel" hits={fuel} frame={frame} ready={supplyReady} osm={osmState} />
+        <SupplyTile kind="fuel" hits={fuel} frame={frame} ready={supplyReady} osm={osmState} warning={warning} />
         <SupplyTile kind="atm" hits={atm} frame={frame} ready={supplyReady} osm={osmState} />
         <SignalTile frame={frame} reports={network} ready={signalReady} />
 
@@ -558,7 +596,7 @@ const RideMode = () => {
                 <div className="space-y-2">
                   <p className="text-sm text-muted-foreground">
                     {s
-                      ? `Saved for offline ${formatDistanceToNow(new Date(s.savedAt), { addSuffix: true })}: ${s.osm.filter((p) => p.kind === "fuel").length + s.helpPoints.filter((p) => p.kind === "fuel").length} fuel stops, ${s.osm.filter((p) => p.kind === "atm").length + s.helpPoints.filter((p) => p.kind === "atm").length} ATMs and ${s.network.length} signal reports along the route.`
+                      ? `Saved for offline ${formatDistanceToNow(new Date(s.savedAt), { addSuffix: true })}: ${count(savedCounts.fuel, "fuel stop")}, ${count(savedCounts.atm, "ATM")} and ${count(s.network.length, "signal report")} along the route.`
                       : "Not saved for offline yet. Save before you lose signal."}
                     {s?.truncated && " Only the first ~750 km is saved."}
                     {s && s.missedCells > 0 && ` OpenStreetMap missed ${s.missedCells} stretch${s.missedCells === 1 ? "" : "es"}; save again on good signal.`}

@@ -62,6 +62,18 @@ describe("fuel and cash radar", () => {
     expect(merged[0]).toMatchObject({ source: "community", area: "Tezpur, Assam", helpPointId: "a", osmRef: null });
   });
 
+  it("adds Mapbox pumps from a saved trip, without copies of rider or OSM ones", () => {
+    const mapbox = [
+      { id: "mb1", kind: "fuel" as const, name: "Indian Oil", lat: 26.6331, lng: 92.8002, alongKm: 0, offKm: 0, place: "Tezpur" },
+      { id: "mb2", kind: "fuel" as const, name: "HPCL", lat: 26.9, lng: 92.8003, alongKm: 0, offKm: 0, place: null },
+      { id: "mb3", kind: "fuel" as const, name: "Only on Mapbox", lat: 27.1, lng: 92.8, alongKm: 0, offKm: 0, place: null },
+    ];
+    const merged = mergeSupplies([hp("a", "fuel", 26.633, 92.8)], osm, mapbox);
+    // mb1 is the rider's pump; mb2 is OSM's node/2 (Mapbox kept, ranked above OSM).
+    expect(merged.map((p) => p.key)).toEqual(["hp:a", "mb:mb2", "mb:mb3", "osm:node/3"]);
+    expect(merged[1]).toMatchObject({ source: "mapbox", helpPointId: null, osmRef: null });
+  });
+
   it("sorts by whole km, then trust, and stops at 60 km", () => {
     const points = mergeSupplies(
       [hp("v", "fuel", 26.64, 92.8, "verified"), hp("c", "fuel", 26.6331, 92.81)],

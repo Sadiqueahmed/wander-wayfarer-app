@@ -22,7 +22,7 @@ import {
 import { timeAgo } from "@/lib/roadReports";
 import { mapsLink } from "@/lib/sos";
 import { cn } from "@/lib/utils";
-import OsmBadge from "./OsmBadge";
+import OsmBadge, { MapDataBadge } from "./OsmBadge";
 
 type Point = { lat: number; lng: number };
 
@@ -34,7 +34,7 @@ const KINDS: { kind: SupplyKind; title: string; icon: typeof Fuel; none: string 
 const kmLabel = (km: number) => (km < 1 ? `${Math.max(10, Math.round(km * 100) * 10)} m` : km < 10 ? `${km.toFixed(1)} km` : `${Math.round(km)} km`);
 
 const SourceBadge = ({ source }: { source: RadarHit["source"] }) =>
-  source === "osm" ? <OsmBadge /> : <TrustBadge status={source} />;
+  source === "osm" ? <OsmBadge /> : source === "mapbox" ? <MapDataBadge /> : <TrustBadge status={source} />;
 
 interface RowProps {
   hit: RadarHit;

@@ -208,15 +208,83 @@ export function kmIntoRoute(p: Pick<AlongPlace, "alongKm" | "offKm">, line: LatL
  * shows up as "no fuel".
  */
 export function lastFuelPumps(fuel: readonly AlongPlace[], line: LatLng[]): Map<string, number> {
-  const asServices: RouteService[] = fuel
-    .filter((p) => p.kind === "fuel")
-    .map((p) => ({ id: p.key, kind: "fuel", name: p.name, lat: p.lat, lng: p.lng, alongKm: p.alongKm, offKm: p.offKm, place: null }));
   const out = new Map<string, number>();
-  for (const g of findGaps(asServices, "fuel", lineLengthKm(line))) {
+  for (const g of fuelGaps(fuel, line)) {
     if (!g.before) continue; // Starts at the trip start: no pump to point at.
     out.set(g.before.id, Math.max(out.get(g.before.id) ?? 0, g.lengthKm));
   }
   return out;
+}
+
+function fuelGaps(fuel: readonly AlongPlace[], line: LatLng[]) {
+  const asServices: RouteService[] = fuel
+    .filter((p) => p.kind === "fuel")
+    .map((p) => ({ id: p.key, kind: "fuel", name: p.name, lat: p.lat, lng: p.lng, alongKm: p.alongKm, offKm: p.offKm, place: null }));
+  return findGaps(asServices, "fuel", lineLengthKm(line));
+}
+
+/* ------------------------------------------------------------------ */
+/* Ride Mode (R1.35d): the same gaps, from a trip saved for offline.  */
+
+/** What a saved trip holds that the gaps need (a subset of RideData). */
+export interface RideFuelSources {
+  osm: readonly OsmPlace[];
+  helpPoints: readonly HelpPoint[];
+  mapbox?: readonly RouteService[] | null;
+  missedCells: number;
+  truncated: boolean;
+}
+
+export interface RideFuelGap {
+  fromKm: number;
+  toKm: number;
+  lengthKm: number;
+  /** The pump before the gap; null when it starts at the trip start. */
+  before: LatLng | null;
+  /** The first pump after it; null when it runs to the destination. */
+  next: { name: string; lat: number; lng: number } | null;
+}
+
+/**
+ * The trip's stretches of GAP_WARN_KM or more without fuel, or null when the
+ * saved data isn't complete: every OSM stretch answered, Mapbox answered, and
+ * the whole route saved. Each source misses pumps the other lists, so a gap
+ * from partial data can be false, and a false "no fuel" is worse than none.
+ */
+export function rideFuelPlan(pack: RideFuelSources | null | undefined, line: LatLng[] | null | undefined): RideFuelGap[] | null {
+  if (!pack || !line || line.length < 2 || pack.missedCells > 0 || pack.truncated || !pack.mapbox) return null;
+  const fuel = placesAlong(line, { helpPoints: pack.helpPoints, mapbox: pack.mapbox, osm: pack.osm });
+  return fuelGaps(fuel, line).map((g) => ({
+    fromKm: g.fromKm,
+    toKm: g.toKm,
+    lengthKm: g.lengthKm,
+    before: g.before ? { lat: g.before.lat, lng: g.before.lng } : null,
+    next: g.after ? { name: g.after.name, lat: g.after.lat, lng: g.after.lng } : null,
+  }));
+}
+
+/** Ride this far past the last pump and you're in the gap. */
+const PAST_PUMP_KM = 1;
+
+export type FuelWarning =
+  /** The next pump ahead is the last one for `gapKm`. */
+  | { type: "last"; gapKm: number }
+  /** The rider is in a gap: `remainingKm` to the next pump (`next`), or to the destination when null. */
+  | { type: "gap"; remainingKm: number; next: string | null };
+
+/**
+ * The fuel warning for a rider `alongHere` km into the trip, whose nearest
+ * pump ahead is `nextPump` (null when none is known within reach).
+ */
+export function fuelWarning(gaps: readonly RideFuelGap[] | null, alongHere: number, nextPump: LatLng | null): FuelWarning | null {
+  if (!gaps) return null;
+  if (nextPump) {
+    const g = gaps.find((x) => x.before && haversineKm(x.before, nextPump) < SAME_PLACE_KM);
+    if (g) return { type: "last", gapKm: g.lengthKm };
+  }
+  const inside = gaps.find((g) => alongHere > g.fromKm + (g.before ? PAST_PUMP_KM : 0) && alongHere < g.toKm);
+  if (inside) return { type: "gap", remainingKm: inside.toKm - alongHere, next: inside.next?.name ?? null };
+  return null;
 }
 
 /** "Had fuel · 3 h ago" / "Out of cash or not working · 20 min ago", or null without a report. */
