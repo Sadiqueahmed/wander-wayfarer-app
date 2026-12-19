@@ -1,13 +1,12 @@
 /**
  * ExploreMap (P3.1) — the places on Explore, clustered. A pin opens a place
- * card (PlacePopupCard: photo, season, Save, Plan a trip here, View). On
- * desktop it's a Mapbox popup beside the pin; on phones and tablets it sits
- * across the top of the map, like the stays map. Lazy-loaded so Mapbox stays
- * out of the first load. The map always shows the same filtered set as the list.
+ * card (PlacePopupCard: photo, ride time, season, Save, Plan a trip here,
+ * View) and gets a ring. On desktop it's a Mapbox popup beside the pin; on
+ * phones it's a bottom sheet (R1.53). Lazy-loaded so Mapbox stays out of the
+ * first load. The map always shows the same filtered set as the list.
  */
 import { useEffect, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
-import { cn } from "@/lib/utils";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import type { FeatureCollection, Point } from "geojson";
@@ -15,6 +14,7 @@ import { EARTH } from "@/lib/palette";
 import { DEFAULT_MAP_STYLE, MAPBOX_TOKEN, MAP_STYLES, NORTHEAST_CENTER, isMapboxConfigured } from "@/config/mapbox";
 import MapUnavailable from "@/components/maps/MapUnavailable";
 import type { ExplorePlace } from "@/hooks/useExplorePlaces";
+import type { RideFrom } from "@/lib/cafes";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { Sheet } from "@/components/design";
 import PlacePopupCard from "./PlacePopupCard";
@@ -48,28 +48,20 @@ function toGeoJSON(places: ExplorePlace[]): FeatureCollection<Point, PinProps> {
 interface Props {
   places: ExplorePlace[];
   /**
-   * The app's full-screen map (P11.8 B4a): one finger pans the map (no
-   * cooperative gestures), no zoom buttons behind the sheet, and the tapped
-   * place's card sits below the search and chips.
-   */
-  fullScreen?: boolean;
-  /**
-   * Explore's phone map strip (R1.52): a short strip above the list. No zoom
-   * buttons ("Full map" sits in that corner), no clusters (every place its own
-   * small dot), and framed tight on the places, leaving room for the sheet edge.
+   * Explore's phone map strip (R1.52): a strip above the list that the list's
+   * sheet drags open. No zoom buttons (the Map / List pill sits in that
+   * corner), no clusters (every place its own small dot), and framed tight on
+   * the places, leaving room for the sheet edge.
    */
   strip?: boolean;
   /** The strip's sheet is pulled down: one finger pans the map (not two). */
   freeGestures?: boolean;
-  /** Slugs of the places inside the map's view, after each move. */
-  onViewChange?: (slugs: Set<string>) => void;
+  /** The ride to a place from the rider's "Riding from", for its card. */
+  rideOf?: (p: ExplorePlace) => RideFrom | null;
 }
 
-const ExploreMap = ({ places, fullScreen = false, strip = false, freeGestures = false, onViewChange }: Props) => {
-  const fullScreenRef = useRef(fullScreen);
+const ExploreMap = ({ places, strip = false, freeGestures = false, rideOf }: Props) => {
   const stripRef = useRef(strip);
-  const onViewChangeRef = useRef(onViewChange);
-  onViewChangeRef.current = onViewChange;
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -83,6 +75,12 @@ const ExploreMap = ({ places, fullScreen = false, strip = false, freeGestures = 
   const desktop = useBreakpoint() === "desktop";
   const desktopRef = useRef(desktop);
   desktopRef.current = desktop;
+  const selectedRef = useRef<string | null>(null);
+  const selectRef = useRef<(slug: string | null) => void>(() => {});
+  const closeSheet = () => {
+    setSheetPlace(null);
+    selectRef.current(null);
+  };
 
   useEffect(() => {
     if (!containerRef.current || !isMapboxConfigured) return;
@@ -95,22 +93,14 @@ const ExploreMap = ({ places, fullScreen = false, strip = false, freeGestures = 
         center: NORTHEAST_CENTER,
         zoom: 5.2,
         // On phones the map sits in the page flow, so one finger scrolls the page.
-        cooperativeGestures: !fullScreenRef.current && window.matchMedia("(max-width: 1023px)").matches,
+        cooperativeGestures: window.matchMedia("(max-width: 1023px)").matches,
       });
     } catch (err) {
       console.warn("[ExploreMap] Map could not start:", err);
       setFailed(true);
       return;
     }
-    if (!fullScreenRef.current && !stripRef.current) map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "bottom-right");
-    // The places in view, for the app's "N places in view" sheet.
-    map.on("moveend", () => {
-      const report = onViewChangeRef.current;
-      if (!report) return;
-      const bounds = map.getBounds();
-      if (!bounds) return;
-      report(new Set(placesRef.current.filter((p) => p.lngLat && bounds.contains(p.lngLat)).map((p) => p.slug)));
-    });
+    if (!stripRef.current) map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "bottom-right");
 
     map.on("load", () => {
       map.addSource(SOURCE_ID, {
@@ -119,6 +109,8 @@ const ExploreMap = ({ places, fullScreen = false, strip = false, freeGestures = 
         cluster: !stripRef.current,
         clusterRadius: 44,
         clusterMaxZoom: 10,
+        // Feature ids from the slug, so the tapped pin can carry a "selected" state.
+        promoteId: "slug",
       });
       map.addLayer({
         id: "place-clusters",
@@ -143,6 +135,21 @@ const ExploreMap = ({ places, fullScreen = false, strip = false, freeGestures = 
           "text-font": ["DIN Pro Medium", "Arial Unicode MS Bold"],
         },
         paint: { "text-color": EARTH.paper },
+      });
+      // The tapped place: a soft amber ring under its pin (works for dots and cup pins alike).
+      map.addLayer({
+        id: "place-selected",
+        type: "circle",
+        source: SOURCE_ID,
+        filter: ["!", ["has", "point_count"]],
+        paint: {
+          "circle-radius": 17,
+          "circle-color": EARTH.amber,
+          "circle-opacity": ["case", ["boolean", ["feature-state", "selected"], false], 0.35, 0],
+          "circle-stroke-width": 2,
+          "circle-stroke-color": EARTH.amber,
+          "circle-stroke-opacity": ["case", ["boolean", ["feature-state", "selected"], false], 1, 0],
+        },
       });
       // Cafes get a cup pin when the canvas can draw it; otherwise they stay plain dots.
       const cupPins = addCafePinImages(map);
@@ -188,6 +195,7 @@ const ExploreMap = ({ places, fullScreen = false, strip = false, freeGestures = 
         if (!f) return;
         const place = placesRef.current.find((p) => p.slug === (f.properties as PinProps).slug);
         if (!place) return;
+        select(place.slug);
         if (!desktopRef.current) {
           setSheetPlace(place);
           return;
@@ -199,12 +207,17 @@ const ExploreMap = ({ places, fullScreen = false, strip = false, freeGestures = 
           .setLngLat((f.geometry as Point).coordinates as [number, number])
           .setDOMContent(node)
           .addTo(map);
-        p.on("close", () => setPopup((cur) => (cur?.node === node ? null : cur)));
+        p.on("close", () => {
+          setPopup((cur) => (cur?.node === node ? null : cur));
+          if (selectedRef.current === place.slug) select(null);
+        });
       });
 
       // Phones: a tap on empty map closes the card.
       map.on("click", (e) => {
-        if (!map.queryRenderedFeatures(e.point, { layers: POINT_LAYERS }).length) setSheetPlace(null);
+        if (map.queryRenderedFeatures(e.point, { layers: POINT_LAYERS }).length) return;
+        setSheetPlace(null);
+        if (!desktopRef.current) select(null);
       });
       for (const layer of ["place-clusters", ...POINT_LAYERS]) {
         map.on("mouseenter", layer, () => (map.getCanvas().style.cursor = "pointer"));
@@ -212,6 +225,15 @@ const ExploreMap = ({ places, fullScreen = false, strip = false, freeGestures = 
       }
       setLoaded(true);
     });
+
+    // One ring at a time: the newly tapped place, or none.
+    const select = (slug: string | null) => {
+      const prev = selectedRef.current;
+      if (prev && map.getSource(SOURCE_ID)) map.setFeatureState({ source: SOURCE_ID, id: prev }, { selected: false });
+      selectedRef.current = slug;
+      if (slug) map.setFeatureState({ source: SOURCE_ID, id: slug }, { selected: true });
+    };
+    selectRef.current = select;
 
     mapRef.current = map;
     // Dev only: lets browser checks find a pin on screen.
@@ -274,27 +296,20 @@ const ExploreMap = ({ places, fullScreen = false, strip = false, freeGestures = 
   return (
     <>
       <div ref={containerRef} className="h-full w-full" role="region" aria-label="Map of places in Northeast India" />
-      {popup && createPortal(<PlacePopupCard place={popup.place} />, popup.node)}
-      {/* The strip is short and the list's sheet covers its edge: its card opens in a sheet of its own. */}
-      {strip && !desktop && (
+      {popup && createPortal(<PlacePopupCard place={popup.place} ride={rideOf?.(popup.place) ?? null} />, popup.node)}
+      {/* Phones: the list's sheet covers the map's edge, so a pin's card opens in a sheet of its own. */}
+      {!desktop && (
         <Sheet
           open={sheetPlace !== null}
-          onOpenChange={(o) => !o && setSheetPlace(null)}
+          onOpenChange={(o) => !o && closeSheet()}
           side="bottom"
-          title={<span className="sr-only">{sheetPlace?.name ?? "Place"}</span>}
-          className="[&>div:has(>h2)]:border-0 [&>div:has(>h2)]:p-0 [&>div:has(>h2)]:pt-2"
+          bare
+          title={sheetPlace?.name ?? "Place"}
         >
-          {sheetPlace && <PlacePopupCard place={sheetPlace} className="w-full border border-border" />}
+          {sheetPlace && (
+            <PlacePopupCard place={sheetPlace} ride={rideOf?.(sheetPlace) ?? null} layout="sheet" onClose={closeSheet} />
+          )}
         </Sheet>
-      )}
-      {sheetPlace && !desktop && !strip && (
-        <div className={cn("absolute inset-x-2 z-10", fullScreen ? "top-[8.25rem]" : "top-2")}>
-          <PlacePopupCard
-            place={sheetPlace}
-            onClose={() => setSheetPlace(null)}
-            className="w-full border border-border shadow-[var(--shadow-lg)]"
-          />
-        </div>
       )}
     </>
   );

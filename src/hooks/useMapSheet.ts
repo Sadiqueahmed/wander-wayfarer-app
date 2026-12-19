@@ -100,6 +100,16 @@ export function useMapSheet(enabled: boolean) {
     setSnap((cur) => (cur === "up" ? "down" : "up"));
   };
 
+  /** The strip's Map / List pill: straight to a resting point. */
+  const snapTo = useCallback(
+    (id: SnapId) => {
+      measure();
+      if (id !== "up" && window.scrollY > 0) window.scrollTo({ top: 0, behavior: "smooth" });
+      setSnap(id);
+    },
+    [measure],
+  );
+
   const height = enabled ? (dragH ?? snaps?.[snap]) : undefined;
   return {
     stripRef,
@@ -118,5 +128,6 @@ export function useMapSheet(enabled: boolean) {
       style: { touchAction: "none" as const },
     },
     toggle,
+    snapTo,
   };
 }
