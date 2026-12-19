@@ -107,7 +107,7 @@ test("the join code sits right above the map, and Share sends the invite", async
   expect(JSON.stringify(shared[0])).toContain("K7MPQ2");
 });
 
-test("End ride is in the header and needs a second tap", async ({ page, context, api }) => {
+test("End ride is in the header and opens the end-of-ride sheet (R1.57c)", async ({ page, context, api }) => {
   await signIn(context, api);
   inRide(api);
   await osm(page);
@@ -117,10 +117,13 @@ test("End ride is in the header and needs a second tap", async ({ page, context,
   const end = header.getByRole("button", { name: "End ride" });
   await expect(end).toBeVisible();
   await end.click();
-  await expect(header.getByRole("button", { name: "Tap to confirm" })).toBeVisible();
+  const sheet = page.getByTestId("end-ride-sheet");
+  await expect(sheet.getByRole("button", { name: /I've arrived safe/ })).toBeVisible();
   expect(api.sent("POST", "/rpc/end_live_ride").length + api.sent("POST", "/rpc/leave_live_ride").length).toBe(0);
-  await header.getByRole("button", { name: "Tap to confirm" }).click();
+  // The other rider hasn't arrived, so it ends for everyone.
+  await sheet.getByRole("button", { name: "End ride for everyone" }).click();
   await expect(page.getByText("Ride ended. Everyone's positions are deleted.")).toBeVisible();
+  expect(api.sent("POST", "/rpc/end_live_ride")).toHaveLength(1);
 });
 
 test("a rider who didn't start it sees Leave, not End ride", async ({ page, context, api }) => {

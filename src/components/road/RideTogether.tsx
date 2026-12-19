@@ -18,7 +18,7 @@
 import { buzz } from "@/lib/native/haptics";
 import { askForPush } from "@/lib/native/push";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, Loader2, Navigation, Route, Users, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Loader2, Navigation, Route, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -28,6 +28,7 @@ import {
   useCurrentLiveRideId,
   useLeaderReroute,
   useRepairSketchRoute,
+  useLiveArrivals,
   useLiveMembers,
   useLivePositions,
   useLivePublisher,
@@ -81,7 +82,7 @@ const statusText = (r: RiderState) => {
   return "Riding";
 };
 
-const RiderRow = ({ r }: { r: RiderState }) => (
+const RiderRow = ({ r, arrived }: { r: RiderState; arrived?: boolean }) => (
   <li className="flex items-center justify-between gap-3 py-2">
     <div className="min-w-0">
       <p className="truncate font-medium text-foreground">
@@ -91,15 +92,19 @@ const RiderRow = ({ r }: { r: RiderState }) => (
         {r.isSweep && <span className="ml-1.5 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">Sweep</span>}
         {r.isOwner && <span className="ml-1.5 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">Started it</span>}
       </p>
-      <p
-        className={cn(
-          "text-sm",
-          r.status === "riding" ? "text-forest" : r.status === "stopped" ? "text-travel-warning" : "text-muted-foreground",
-        )}
-      >
-        {statusText(r)}
-        {r.status !== "waiting" && r.status !== "no_signal" && r.ageMin! >= 1 && ` · ${lastSeenText(r.ageMin).toLowerCase()}`}
-      </p>
+      {arrived ? (
+        <p className="text-sm font-medium text-forest">Arrived safe</p>
+      ) : (
+        <p
+          className={cn(
+            "text-sm",
+            r.status === "riding" ? "text-forest" : r.status === "stopped" ? "text-travel-warning" : "text-muted-foreground",
+          )}
+        >
+          {statusText(r)}
+          {r.status !== "waiting" && r.status !== "no_signal" && r.ageMin! >= 1 && ` · ${lastSeenText(r.ageMin).toLowerCase()}`}
+        </p>
+      )}
     </div>
     <p className={cn("shrink-0 text-sm tabular-nums", r.behindKm !== null && r.behindKm >= GAP_KM && !r.isSweep ? "font-semibold text-danger" : "text-muted-foreground")}>
       {r.offRoute ? "Off route" : r.behindKm === null ? "" : r.behindKm < 0.5 ? "In front" : `${kmText(r.behindKm)} behind`}
@@ -165,6 +170,7 @@ const InRide = ({
   const ride = useLiveRide(rideId);
   const members = useLiveMembers(rideId);
   const positions = useLivePositions(rideId);
+  const arrivals = useLiveArrivals(rideId);
   const update = useUpdateLiveRide(rideId);
   // Open SOS alerts (all riders); the group's own are flagged first (P7.6b).
   const { sosQuery } = useSosRequests();
@@ -349,9 +355,29 @@ const InRide = ({
 
       <ul className="divide-y divide-border">
         {states.map((s) => (
-          <RiderRow key={s.userId} r={s} />
+          <RiderRow key={s.userId} r={s} arrived={(arrivals.data ?? []).some((a) => a.userId === s.userId)} />
         ))}
       </ul>
+
+      {/* Riders who said "I've arrived safe" and left the ride (R1.57c). */}
+      {(() => {
+        const inRide = new Set(states.map((s) => s.userId));
+        const gone = (arrivals.data ?? []).filter((a) => !inRide.has(a.userId));
+        if (gone.length === 0) return null;
+        return (
+          <section aria-label="Arrived safe" className="space-y-1.5 rounded-2xl bg-forest/10 px-3 py-2.5" data-testid="arrived-list">
+            {gone.map((a) => (
+              <p key={a.userId} className="flex items-start gap-2 text-base text-foreground">
+                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-forest" aria-hidden="true" />
+                <span className="min-w-0 break-words">
+                  <span className="font-medium">{a.name}</span> arrived safe{a.place ? ` at ${a.place}` : ""}
+                  <span className="text-muted-foreground"> · {clockText(a.at)}</span>
+                </span>
+              </p>
+            ))}
+          </section>
+        );
+      })()}
 
       {!online && (
         <p className="text-sm text-muted-foreground">

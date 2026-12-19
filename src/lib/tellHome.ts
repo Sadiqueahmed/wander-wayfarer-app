@@ -8,6 +8,7 @@
  */
 import { publicOrigin } from "@/lib/native/platform";
 import { durationText } from "@/lib/liveRide";
+import { clockLabel, overdueMin } from "@/lib/safeArrival";
 
 /** Mirrors live_watch_links.token. */
 export const WATCH_TOKEN_RE = /^[0-9a-f]{40}$/;
@@ -41,9 +42,18 @@ export interface WatchData {
   name: string;
   label: string;
   riding: boolean;
-  ride?: { title: string; route: Array<{ lat: number; lng: number }>; started_at: string };
+  ride?: {
+    title: string;
+    route: Array<{ lat: number; lng: number }>;
+    started_at: string;
+    /** Where they said they're going, and by when (R1.57a); older servers send neither. */
+    destination?: string | null;
+    expected_at?: string | null;
+  };
   position?: WatchPosition | null;
   checkins?: WatchCheckin[];
+  /** "I've arrived safe" in the last 12 hours (R1.57c). */
+  arrived?: { at: string; place: string | null; title: string } | null;
 }
 
 /** Parses get_live_watch's JSON defensively (it's shown to people without an account). */
@@ -58,7 +68,15 @@ export function parseWatch(json: unknown): WatchData | null {
     name: w.name,
     label: typeof w.label === "string" ? w.label : "",
     riding: w.riding === true,
-    ride: w.ride ? { title: String(w.ride.title ?? "A ride"), route, started_at: String(w.ride.started_at ?? "") } : undefined,
+    ride: w.ride
+      ? {
+          title: String(w.ride.title ?? "A ride"),
+          route,
+          started_at: String(w.ride.started_at ?? ""),
+          destination: typeof w.ride.destination === "string" && w.ride.destination ? w.ride.destination : null,
+          expected_at: typeof w.ride.expected_at === "string" && !Number.isNaN(Date.parse(w.ride.expected_at)) ? w.ride.expected_at : null,
+        }
+      : undefined,
     position:
       pos && typeof pos.lat === "number" && typeof pos.lng === "number" && typeof pos.recorded_at === "string"
         ? { lat: pos.lat, lng: pos.lng, recorded_at: pos.recorded_at, moved_at: String(pos.moved_at ?? pos.recorded_at) }
@@ -66,10 +84,18 @@ export function parseWatch(json: unknown): WatchData | null {
     checkins: Array.isArray(w.checkins)
       ? w.checkins.filter((c) => typeof c?.text === "string" && typeof c?.at === "string")
       : [],
+    arrived:
+      w.arrived && typeof w.arrived.at === "string" && !Number.isNaN(Date.parse(w.arrived.at))
+        ? {
+            at: w.arrived.at,
+            place: typeof w.arrived.place === "string" && w.arrived.place ? w.arrived.place : null,
+            title: String(w.arrived.title ?? "A ride"),
+          }
+        : null,
   };
 }
 
-export type WatchLevel = "not_riding" | "waiting" | "fresh" | "quiet" | "long_quiet" | "worry";
+export type WatchLevel = "arrived" | "not_riding" | "waiting" | "fresh" | "quiet" | "long_quiet" | "worry";
 
 /** No update for this long: just "quiet" (hills, tunnels, phone in a pocket). */
 export const QUIET_MIN = 15;
@@ -86,6 +112,16 @@ export interface WatchStatus {
 
 /** What the watch page says, from the rider's last update. */
 export function watchStatus(w: WatchData, now = Date.now()): WatchStatus {
+  if (w.arrived) {
+    const at = new Date(w.arrived.at);
+    const time = at.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true });
+    const ageMin = Math.max(0, (now - at.getTime()) / 60_000);
+    return {
+      level: "arrived",
+      headline: `${w.name} arrived safe${w.arrived.place ? ` at ${w.arrived.place}` : ""}`,
+      detail: `At ${time}${ageMin >= 1 ? ` (${durationText(ageMin)} ago)` : ""}, at the end of "${w.arrived.title}". They've stopped sharing their location.`,
+    };
+  }
   if (!w.riding) {
     return {
       level: "not_riding",
@@ -126,6 +162,24 @@ export function watchStatus(w: WatchData, now = Date.now()): WatchStatus {
     detail:
       "They may simply have no signal or have put their phone away for the night. If you can't reach them and you're worried, call 112 and give the last place shown here.",
   };
+}
+
+/**
+ * "Expected in Shillong by 6:00 pm", from the ride's "arrive by" (R1.57c).
+ * Late is said calmly: it's common on these roads, and never an alarm alone.
+ */
+export function expectedLine(w: WatchData, now = Date.now()): { text: string; late: boolean } | null {
+  const at = w.riding ? w.ride?.expected_at : null;
+  if (!at) return null;
+  const where = w.ride?.destination ? ` in ${w.ride.destination}` : "";
+  const clock = clockLabel(at, new Date(now));
+  if (overdueMin(at, now) !== null) {
+    return {
+      late: true,
+      text: `${w.name} planned to be${where} by ${clock}. Running late is common here: weather, roadworks, long stops. This page says "arrived safe" when they tap it.`,
+    };
+  }
+  return { late: false, text: `Expected${where} by ${clock}.` };
 }
 
 /** A text home with a map link. Works with no data, only SMS signal. */

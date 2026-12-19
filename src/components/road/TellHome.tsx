@@ -22,6 +22,8 @@ import { haversineKm } from "@/lib/geo/corridor";
 import { lastSeenText, liveRideErrorMessage } from "@/lib/liveRide";
 import type { Fix } from "@/lib/ride";
 import { CHECKIN_MAX, CHECKIN_PRESETS, LABEL_MAX, homeSmsHref, reachedText } from "@/lib/tellHome";
+import { RUNNING_LATE, overdueMin } from "@/lib/safeArrival";
+import { countCheckin } from "@/hooks/useSafeArrival";
 
 /** A stop this close counts as "reached". */
 const REACHED_KM = 1.5;
@@ -124,14 +126,21 @@ const CheckIns = ({ rideId, userId, fix }: { rideId: string; userId: string; fix
   const send = (t: string) =>
     add.mutate(
       { text: t, lat: fix?.lat, lng: fix?.lng },
-      { onSuccess: () => toast.success("Check-in sent"), onError: (e) => toast.error(liveRideErrorMessage(e)) },
+      {
+        onSuccess: () => {
+          countCheckin(rideId);
+          toast.success("Check-in sent");
+        },
+        onError: (e) => toast.error(liveRideErrorMessage(e)),
+      },
     );
 
   return (
     <div className="space-y-2">
       <p className="text-sm font-medium text-foreground">Check in</p>
       <div className="flex flex-wrap gap-2">
-        {[...(reached ? [reached] : []), ...CHECKIN_PRESETS].map((t) => (
+        {/* Past "arrive by" (R1.57c): one tap so family aren't left guessing. */}
+        {[...(reached ? [reached] : []), ...(overdueMin(ride.data?.expectedAt) !== null ? [RUNNING_LATE] : []), ...CHECKIN_PRESETS].map((t) => (
           <Button
             key={t}
             type="button"
