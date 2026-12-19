@@ -41,7 +41,7 @@ Master Plan Progress: [████████████████░░░
 
 ### ✅ Sprint 1: Full Independence, Auth Hardening & Northeast Geocoding (100% Done)
 
-- [x] **Codebase Cleanse**: 0 Lovable references across `index.html`, `.env.example`, `.env`, and source code. Removed `.lovable/` folder from disk & git, added `.lovable` to `.gitignore`.
+- [x] **Codebase Cleanse**: 0 references to the old site builder across `index.html`, `.env.example`, `.env`, and source code; its notes folder removed from disk & git.
 - [x] **Dynamic Auth Redirects**: `AuthPage.tsx` uses dynamic `window.location.origin` for verification links and OAuth callbacks.
 - [x] **URL Hash Token Capture**: In `src/providers/AuthProvider.tsx`, added detection for `#access_token=...`, `#type=signup`, and `#type=recovery` from email verification links. Strips tokens from URL history without page reload and triggers a welcome toast via `sonner`.
 - [x] **Live Auth & Database Health Verification**: Verified live connection to Supabase project (`kdzydvomvwttkegnpyhb.supabase.co`): GoTrue Auth API responding `200 OK` (v2.197.0), PostgreSQL REST API responding `200 OK` (`profiles` table active with 11 records, `trips` table ready with RLS).

@@ -23,6 +23,8 @@ db230d15e833d5a735d650abbb9dcf96f6909b38:src/pages/Northeast.tsx:gcp-api-key:156
 ef230580c6da04782680e7921b05a3745f591357:.env:gcp-api-key:4
 f00c02bb2078970013a006565707cc64328afb83:src/components/InteractiveMap.tsx:gcp-api-key:58
 f00c02bb2078970013a006565707cc64328afb83:src/pages/Campendium.tsx:gcp-api-key:76
+# Findings in old commits from the previous site builder. They stay listed while those
+# commits exist in history (the fix is deleting the keys: docs/SECRET-SCAN.md).
 f754aee5ed451b88b2a251283be64c7aff9b9a8e:.lovable/plan.md:gcp-api-key:19
 f754aee5ed451b88b2a251283be64c7aff9b9a8e:.lovable/plan.md:gcp-api-key:6
 f77b46290916b1734655d4b32236d14a12c8f6af:src/integrations/supabase/client.ts:jwt:6
