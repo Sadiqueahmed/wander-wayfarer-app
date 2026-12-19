@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <application
         android:allowBackup="true"
@@ -30,6 +31,20 @@
             android:name=".ridelocation.RideLocationService"
             android:exported="false"
             android:foregroundServiceType="location" />
+
+        <!-- Rich pushes (N3): our own receiver builds the notification (the sender's photo, a big
+             picture, a group summary) and hands everything else to the push plugin. Only one
+             service may take FCM messages, so the plugin's own one is removed. -->
+        <service
+            android:name=".push.RidgeloomMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <service
+            android:name="com.capacitorjs.plugins.pushnotifications.MessagingService"
+            tools:node="remove" />
 
         <!-- App push (P11.3): the same small icon as the ride notification, and the group-alerts
              channel for any push that doesn't name one (the app makes "sos" and "ride_alerts"). -->

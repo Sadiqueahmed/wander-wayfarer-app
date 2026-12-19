@@ -8,6 +8,7 @@
  * Tokens Google says are gone (the app was uninstalled, or the token rotated)
  * are deleted from push_devices.
  */
+import { fcmMessage, type AppPush } from "./fcmMessage.ts";
 
 interface ServiceAccount {
   project_id: string;
@@ -16,23 +17,12 @@ interface ServiceAccount {
   token_uri?: string;
 }
 
-export interface AppPush {
-  title: string;
-  body: string;
-  /**
-   * Android notification channel (made by the app, src/lib/native/push.ts): "sos", "ride_alerts",
-   * "updates" (safety and older builds), or a settings group (N1): "rides", "community",
-   * "listings", "ride_ideas", and "quiet" (silent, for quiet hours).
-   */
-  channel: "sos" | "ride_alerts" | "updates" | "rides" | "community" | "listings" | "ride_ideas" | "quiet";
-  /** How many of the same thing this one stands for (shown as a count on the notification). */
-  count?: number;
-  /** Same tag replaces the older notification on the phone instead of stacking. */
-  tag?: string;
-  /** Opened when the notification is tapped, e.g. "/road/ride". */
-  url: string;
-  /** Extra data for the app (strings only). */
-  data?: Record<string, string>;
+export type { AppPush } from "./fcmMessage.ts";
+
+/** One app install. `rich`: its app builds its own notifications (N3). */
+export interface PushDevice {
+  token: string;
+  rich?: boolean;
 }
 
 let account: ServiceAccount | null | undefined;
@@ -91,32 +81,11 @@ async function accessToken(sa: ServiceAccount): Promise<string> {
 
 type Result = "sent" | "gone" | "failed";
 
-async function sendOne(sa: ServiceAccount, bearer: string, token: string, push: AppPush): Promise<Result> {
+async function sendOne(sa: ServiceAccount, bearer: string, device: PushDevice, push: AppPush): Promise<Result> {
   const res = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
     method: "POST",
     headers: { Authorization: `Bearer ${bearer}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      message: {
-        token,
-        notification: { title: push.title, body: push.body },
-        data: { url: push.url, ...(push.data ?? {}) },
-        android: {
-          priority: "HIGH",
-          // An alert about the road an hour later is noise; SOS gets longer.
-          // A ride alert is stale in an hour; a reply or a club event still matters tomorrow.
-          ttl: push.channel === "sos" ? "21600s" : push.channel === "ride_alerts" ? "3600s" : "86400s",
-          notification: {
-            channel_id: push.channel,
-            ...(push.tag ? { tag: push.tag } : {}),
-            // The brand amber behind the small icon, and the count of grouped repeats (N1).
-            color: "#F59E0B",
-            ...(push.count && push.count > 1 ? { notification_count: push.count } : {}),
-            default_sound: push.channel !== "quiet",
-            ...(push.channel === "sos" ? { notification_priority: "PRIORITY_MAX", visibility: "PUBLIC" } : {}),
-          },
-        },
-      },
-    }),
+    body: JSON.stringify({ message: fcmMessage(device.token, push, device.rich === true) }),
   });
   if (res.ok) {
     await res.body?.cancel();
@@ -135,18 +104,21 @@ type Supabase = any;
 /** Sends to every app install of these users. Returns how many phones it reached. */
 export async function pushToUsers(supabase: Supabase, userIds: readonly string[], push: AppPush): Promise<number> {
   if (userIds.length === 0) return 0;
-  const { data, error } = await supabase.from("push_devices").select("token").in("user_id", [...userIds]);
+  const ids = [...userIds];
+  let { data, error } = await supabase.from("push_devices").select("token, rich").in("user_id", ids);
+  // Before the N3 migration there is no `rich` column: every phone gets plain pushes.
+  if (error) ({ data, error } = await supabase.from("push_devices").select("token").in("user_id", ids));
   if (error) {
     console.error("[fcm] could not read push_devices:", error.message);
     return 0;
   }
-  return pushToTokens(supabase, (data ?? []).map((d: { token: string }) => d.token), push);
+  return pushToTokens(supabase, (data ?? []) as PushDevice[], push);
 }
 
-/** Sends to these app tokens. Returns how many phones it reached. */
-export async function pushToTokens(supabase: Supabase, tokens: readonly string[], push: AppPush): Promise<number> {
+/** Sends to these app installs (a bare token = a plain push). Returns how many phones it reached. */
+export async function pushToTokens(supabase: Supabase, devices: readonly (string | PushDevice)[], push: AppPush): Promise<number> {
   const sa = serviceAccount();
-  if (!sa || tokens.length === 0) return 0;
+  if (!sa || devices.length === 0) return 0;
   let bearer: string;
   try {
     bearer = await accessToken(sa);
@@ -154,9 +126,14 @@ export async function pushToTokens(supabase: Supabase, tokens: readonly string[]
     console.error("[fcm]", err instanceof Error ? err.message : err);
     return 0;
   }
-  const unique = [...new Set(tokens)];
-  const results = await Promise.all(unique.map((t) => sendOne(sa, bearer, t, push).catch((): Result => "failed")));
-  const gone = unique.filter((_, i) => results[i] === "gone");
+  const byToken = new Map<string, PushDevice>();
+  for (const d of devices) {
+    const dev = typeof d === "string" ? { token: d } : d;
+    if (!byToken.has(dev.token)) byToken.set(dev.token, dev);
+  }
+  const unique = [...byToken.values()];
+  const results = await Promise.all(unique.map((d) => sendOne(sa, bearer, d, push).catch((): Result => "failed")));
+  const gone = unique.filter((_, i) => results[i] === "gone").map((d) => d.token);
   if (gone.length > 0) await supabase.from("push_devices").delete().in("token", gone);
   return results.filter((r) => r === "sent").length;
 }
