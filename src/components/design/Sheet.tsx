@@ -20,13 +20,39 @@ export interface SheetProps {
   footer?: ReactNode;
   /** "auto" = bottom sheet on phones, side panel from 768px. */
   side?: "auto" | "bottom" | "right";
+  /**
+   * Content only: no handle, header (the title stays for screen readers), padding or corner X.
+   * For a card that fills the sheet and brings its own close (the map's place card).
+   */
+  bare?: boolean;
   className?: string;
 }
 
 /** A panel for secondary tools (trip tools, filters, details) that never leaves the current page. */
-const Sheet = ({ open, onOpenChange, title, description, children, footer, side = "auto", className }: SheetProps) => {
+const Sheet = ({ open, onOpenChange, title, description, children, footer, side = "auto", bare = false, className }: SheetProps) => {
   const isMobile = useIsMobile();
   const bottom = side === "bottom" || (side === "auto" && isMobile);
+  if (bare) {
+    return (
+      <SheetRoot open={open} onOpenChange={onOpenChange}>
+        <SheetContent
+          side={bottom ? "bottom" : "right"}
+          hideClose
+          // Light and quick over a live map: no blur (costly on phones over WebGL), a shorter slide.
+          overlayClassName="bg-[hsl(var(--espresso)/0.35)] backdrop-blur-none duration-200"
+          className={cn(
+            "gap-0 overflow-hidden border-0 bg-card p-0 backdrop-blur-none data-[state=closed]:duration-200 data-[state=open]:duration-300",
+            bottom ? "max-h-[85dvh] rounded-t-2xl" : "w-full sm:max-w-md",
+            className,
+          )}
+        >
+          <SheetTitle className="sr-only">{title}</SheetTitle>
+          {description && <SheetDescription className="sr-only">{description}</SheetDescription>}
+          {children}
+        </SheetContent>
+      </SheetRoot>
+    );
+  }
   return (
     <SheetRoot open={open} onOpenChange={onOpenChange}>
       <SheetContent

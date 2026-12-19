@@ -4,7 +4,7 @@
  * peek of the next one. "See all" sits in the ring's header and as a last tile
  * in the row. Desktop gets ‹ › buttons, since a mouse can't swipe.
  */
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import ExploreRideCard from "@/components/explore/ExploreRideCard";
 import type { ExplorePlace } from "@/hooks/useExplorePlaces";
@@ -145,4 +145,5 @@ const ExploreRings = ({ groups, month, onSeeAll }: Props) => {
   );
 };
 
-export default ExploreRings;
+// Memo: the phone sheet coming to rest re-renders Explore, and the rings (every photo card) needn't follow.
+export default memo(ExploreRings);
