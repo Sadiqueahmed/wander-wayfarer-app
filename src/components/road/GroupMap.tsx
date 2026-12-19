@@ -24,7 +24,7 @@ import { isMapEngineConfigured, loadMapEngine, type MapLib } from "@/lib/map/eng
 import MapUnavailable from "@/components/maps/MapUnavailable";
 import type { LiveStop, RiderState } from "@/lib/liveRide";
 import type { RidePlace } from "@/lib/rideStops";
-import { placePinEl } from "./placePin";
+import { pinTipHeight, placePinEl } from "./placePin";
 import type { LatLng } from "@/types";
 
 interface Props {
@@ -362,7 +362,7 @@ const GroupMap = ({
         const marker = new lib.Marker({ element: el, anchor: "bottom" }).setLngLat([p.lng, p.lat]).addTo(map);
         if (selected) {
           map.easeTo({ center: [p.lng, p.lat], zoom: Math.max(map.getZoom(), 13) });
-          popup = new lib.Popup({ offset: [0, -50], closeButton: false, closeOnClick: false })
+          popup = new lib.Popup({ offset: [0, -(pinTipHeight(true) + 6)], closeButton: false, closeOnClick: false })
             .setLngLat([p.lng, p.lat])
             .setText(p.detail ? `${p.name} · ${p.detail}` : p.name)
             .addTo(map);
