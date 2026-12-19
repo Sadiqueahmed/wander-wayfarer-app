@@ -1,9 +1,9 @@
 import { test, expect, asApp, signIn } from "./fixtures";
 
 /**
- * P11.8 B4a: Explore in the app opens on the map (05-explore): search and chips
- * over it, a sheet with the places, and List for the list. The website still
- * opens on the list.
+ * Explore in the app. Since Explore step 2 (trial B) it opens on the list, like
+ * the website: a map strip on top, the ride rings in a sheet over it. Since
+ * R1.53 there's one map: the Map pill pulls the sheet down, List brings it back.
  */
 
 const place = (slug: string, name: string, state: string, category = "village") => ({
@@ -30,43 +30,45 @@ test.describe("App Explore", () => {
     api.rest("GET", "destinations", () => PLACES);
   });
 
-  test("opens on the map with search, chips and a sheet of places", async ({ page, context, api }) => {
+  test("opens on the list: map strip, How far do you want to ride, the rings", async ({ page, context, api, isMobile }) => {
+    test.skip(!isMobile, "The app is a phone.");
     await asApp(page);
     await signIn(context, api);
     await page.goto("/explore");
-    await expect(page.getByTestId("app-explore-map")).toBeVisible();
-    await expect(page.getByRole("searchbox", { name: /search places/i }).or(page.getByPlaceholder("Search places"))).toBeVisible();
-    const sheet = page.getByTestId("explore-sheet");
-    await expect(sheet.getByRole("heading", { level: 2 })).toHaveText(/3 places/);
-    await expect(sheet.getByTestId("in-view-card")).toHaveCount(3);
-    await expect(sheet.getByTestId("in-view-card").filter({ hasText: "Mechuka" })).toContainText("ILP needed");
+    await expect(page.getByTestId("app-explore-map")).toHaveCount(0);
+    await expect(page.getByTestId("explore-map-strip")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "How far do you want to ride?" })).toBeVisible();
+    // These test places have no map location yet, so they sit in their own ring.
+    await expect(page.getByTestId("ring-unmapped").getByTestId("explore-ride-card")).toHaveCount(3);
     await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
   });
 
-  test("a state chip filters the sheet", async ({ page, context, api }) => {
+  test("one map: Map pulls the list down, List brings it back", async ({ page, context, api, isMobile }) => {
+    test.skip(!isMobile, "The app is a phone.");
     await asApp(page);
     await signIn(context, api);
     await page.goto("/explore");
-    await page.getByRole("button", { name: /^Nagaland/ }).click();
-    await expect(page.getByTestId("in-view-card")).toHaveCount(1);
-    await expect(page.getByTestId("in-view-card")).toContainText("Khonoma");
+    const strip = page.getByTestId("explore-map-strip");
+    await expect(strip).toHaveAttribute("data-snap", "up");
+    await expect(page.getByRole("button", { name: "Full map" })).toHaveCount(0);
+    await page.getByTestId("explore-map-toggle").click();
+    await expect(strip).toHaveAttribute("data-snap", "down");
+    await expect(page.getByTestId("explore-map-toggle")).toHaveText("List");
+    await page.getByTestId("explore-map-toggle").click();
+    await expect(strip).toHaveAttribute("data-snap", "up");
+    await expect(page.getByTestId("explore-map-toggle")).toHaveText("Map");
   });
 
-  test("List opens the list, and the Map pill comes back to the map", async ({ page, context, api }) => {
-    await asApp(page);
-    await signIn(context, api);
-    await page.goto("/explore");
-    await page.getByTestId("explore-sheet").getByRole("button", { name: "List" }).click();
-    await expect(page).toHaveURL(/view=list/);
-    await expect(page.getByTestId("app-explore-map")).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "Khonoma" }).first()).toBeVisible();
-    await page.getByRole("button", { name: /map/i }).last().click();
-    await expect(page.getByTestId("app-explore-map")).toBeVisible();
+  test("an old ?view=map link opens with the map down", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "The map strip is a phone thing.");
+    await page.goto("/explore?view=map");
+    await expect(page.getByTestId("explore-map-strip")).toHaveAttribute("data-snap", "down");
+    await expect(page).not.toHaveURL(/view=map/);
   });
 
-  test("the website still opens on the list", async ({ page }) => {
+  test("the website opens on the list too", async ({ page }) => {
     await page.goto("/explore");
     await expect(page.getByTestId("app-explore-map")).toHaveCount(0);
-    await expect(page.getByRole("heading", { level: 1, name: /Places across the Northeast|Explore/ })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "How far do you want to ride?" })).toBeVisible();
   });
 });

@@ -54,7 +54,7 @@ const StayPopupCard = ({ stay, onOpen, onClose, className }: Props) => {
             <p className="font-display text-base font-semibold leading-snug">{stay.name}</p>
             <p className="truncate text-xs text-muted-foreground">{placeLine(stay)}</p>
           </div>
-          <SaveButton kind="stay" id={stay.id} name={stay.name} className="shrink-0 border border-border bg-card" />
+          <SaveButton kind="stay" id={stay.id} name={stay.name} tone="card" className="shrink-0" />
         </div>
         <p className="text-xs">
           <span className="text-muted-foreground">{price ? "Per night " : "Price "}</span>
