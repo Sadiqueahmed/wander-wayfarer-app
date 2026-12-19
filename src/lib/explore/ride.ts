@@ -3,7 +3,7 @@
  * the rider, and whether now is a good time to go. The ride times themselves
  * are road times (lib/explore/roadTimes).
  */
-import { busiestHub, type RideFrom } from "@/lib/cafes";
+import { CAFE_HUBS, type RideFrom } from "@/lib/cafes";
 import { realImages } from "@/data/placePhotos";
 import { isGoodInMonth } from "@/lib/places";
 
@@ -14,12 +14,15 @@ export interface RideOrigin {
   name: string;
 }
 
-/** The rider when the phone already knows where they are, else the town with most places within 3 hours. */
-export function exploreOrigin(fix: { lat: number; lng: number } | null, places: { lngLat: [number, number] | null }[]): RideOrigin {
+/**
+ * The rider when the phone already knows where they are, else Guwahati: where
+ * most Northeast rides start (airport, railhead, the gateway). Not the cafe
+ * page's busiest-town rule, which picked Shillong for Explore (R1.52).
+ */
+export function exploreOrigin(fix: { lat: number; lng: number } | null): RideOrigin {
   if (fix) return { lat: fix.lat, lng: fix.lng, name: "you" };
-  const coords = places.flatMap((p) => (p.lngLat ? [{ lng: p.lngLat[0], lat: p.lngLat[1] }] : []));
-  const hub = busiestHub(coords);
-  return { lat: hub.lat, lng: hub.lng, name: hub.name };
+  const home = CAFE_HUBS.find((h) => h.name === "Guwahati") ?? CAFE_HUBS[0];
+  return { lat: home.lat, lng: home.lng, name: home.name };
 }
 
 export interface RidePlaceItem<P> {

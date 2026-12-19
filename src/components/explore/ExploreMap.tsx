@@ -16,6 +16,7 @@ import { DEFAULT_MAP_STYLE, MAPBOX_TOKEN, MAP_STYLES, NORTHEAST_CENTER, isMapbox
 import MapUnavailable from "@/components/maps/MapUnavailable";
 import type { ExplorePlace } from "@/hooks/useExplorePlaces";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
+import { Sheet } from "@/components/design";
 import PlacePopupCard from "./PlacePopupCard";
 import { CAFE_PIN, addCafePinImages } from "./cafePin";
 
@@ -52,15 +53,21 @@ interface Props {
    * place's card sits below the search and chips.
    */
   fullScreen?: boolean;
-  /** Zoom buttons (off for Explore's phone map strip, where "Full map" sits in that corner). */
-  zoomButtons?: boolean;
+  /**
+   * Explore's phone map strip (R1.52): a short strip above the list. No zoom
+   * buttons ("Full map" sits in that corner), no clusters (every place its own
+   * small dot), and framed tight on the places, leaving room for the sheet edge.
+   */
+  strip?: boolean;
+  /** The strip's sheet is pulled down: one finger pans the map (not two). */
+  freeGestures?: boolean;
   /** Slugs of the places inside the map's view, after each move. */
   onViewChange?: (slugs: Set<string>) => void;
 }
 
-const ExploreMap = ({ places, fullScreen = false, zoomButtons = true, onViewChange }: Props) => {
+const ExploreMap = ({ places, fullScreen = false, strip = false, freeGestures = false, onViewChange }: Props) => {
   const fullScreenRef = useRef(fullScreen);
-  const zoomButtonsRef = useRef(zoomButtons);
+  const stripRef = useRef(strip);
   const onViewChangeRef = useRef(onViewChange);
   onViewChangeRef.current = onViewChange;
   const containerRef = useRef<HTMLDivElement>(null);
@@ -95,7 +102,7 @@ const ExploreMap = ({ places, fullScreen = false, zoomButtons = true, onViewChan
       setFailed(true);
       return;
     }
-    if (!fullScreenRef.current && zoomButtonsRef.current) map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "bottom-right");
+    if (!fullScreenRef.current && !stripRef.current) map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "bottom-right");
     // The places in view, for the app's "N places in view" sheet.
     map.on("moveend", () => {
       const report = onViewChangeRef.current;
@@ -109,7 +116,7 @@ const ExploreMap = ({ places, fullScreen = false, zoomButtons = true, onViewChan
       map.addSource(SOURCE_ID, {
         type: "geojson",
         data: { type: "FeatureCollection", features: [] },
-        cluster: true,
+        cluster: !stripRef.current,
         clusterRadius: 44,
         clusterMaxZoom: 10,
       });
@@ -149,8 +156,8 @@ const ExploreMap = ({ places, fullScreen = false, zoomButtons = true, onViewChan
         paint: {
           // Community-added, unverified places get a river-blue pin.
           "circle-color": ["case", ["get", "community"], EARTH.river, EARTH.amber],
-          "circle-radius": 7,
-          "circle-stroke-width": 2.5,
+          "circle-radius": stripRef.current ? 5 : 7,
+          "circle-stroke-width": stripRef.current ? 2 : 2.5,
           "circle-stroke-color": EARTH.paper,
         },
       });
@@ -216,6 +223,13 @@ const ExploreMap = ({ places, fullScreen = false, zoomButtons = true, onViewChan
     };
   }, []);
 
+  // The strip pulled open: let one finger pan; back to a strip, the page scrolls again.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !strip) return;
+    map.setCooperativeGestures(!freeGestures && window.matchMedia("(max-width: 1023px)").matches);
+  }, [freeGestures, strip, loaded]);
+
   // New data: redraw and frame the places that are left.
   const frameRef = useRef<() => void>(() => {});
   useEffect(() => {
@@ -231,7 +245,9 @@ const ExploreMap = ({ places, fullScreen = false, zoomButtons = true, onViewChan
         return;
       }
       const bounds = coords.reduce((b, c) => b.extend(c), new mapboxgl.LngLatBounds(coords[0], coords[0]));
-      map.fitBounds(bounds, { padding: 48, maxZoom: 9, duration: 600 });
+      // The strip: tight, with room at the bottom where the list's sheet overlaps it.
+      const padding = stripRef.current ? { top: 20, bottom: 44, left: 20, right: 20 } : 48;
+      map.fitBounds(bounds, { padding, maxZoom: 9, duration: 600 });
     };
     frameRef.current();
   }, [places, loaded]);
@@ -259,7 +275,19 @@ const ExploreMap = ({ places, fullScreen = false, zoomButtons = true, onViewChan
     <>
       <div ref={containerRef} className="h-full w-full" role="region" aria-label="Map of places in Northeast India" />
       {popup && createPortal(<PlacePopupCard place={popup.place} />, popup.node)}
-      {sheetPlace && !desktop && (
+      {/* The strip is short and the list's sheet covers its edge: its card opens in a sheet of its own. */}
+      {strip && !desktop && (
+        <Sheet
+          open={sheetPlace !== null}
+          onOpenChange={(o) => !o && setSheetPlace(null)}
+          side="bottom"
+          title={<span className="sr-only">{sheetPlace?.name ?? "Place"}</span>}
+          className="[&>div:has(>h2)]:border-0 [&>div:has(>h2)]:p-0 [&>div:has(>h2)]:pt-2"
+        >
+          {sheetPlace && <PlacePopupCard place={sheetPlace} className="w-full border border-border" />}
+        </Sheet>
+      )}
+      {sheetPlace && !desktop && !strip && (
         <div className={cn("absolute inset-x-2 z-10", fullScreen ? "top-[8.25rem]" : "top-2")}>
           <PlacePopupCard
             place={sheetPlace}

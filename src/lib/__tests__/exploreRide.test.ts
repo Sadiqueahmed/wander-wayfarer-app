@@ -81,12 +81,11 @@ describe("road times from the rider", () => {
 
 describe("exploreOrigin", () => {
   it("uses the rider when the phone knows where they are", () => {
-    expect(exploreOrigin({ lat: 27.1, lng: 93.6 }, [])).toEqual({ lat: 27.1, lng: 93.6, name: "you" });
+    expect(exploreOrigin({ lat: 27.1, lng: 93.6 })).toEqual({ lat: 27.1, lng: 93.6, name: "you" });
   });
 
-  it("else the town with most places within 3 hours", () => {
-    const sikkim = [place("a", [88.61, 27.34]), place("b", [88.62, 27.33]), place("c", [88.5, 27.3]), place("d", [91.89, 25.57])];
-    expect(exploreOrigin(null, sikkim).name).toBe("Gangtok");
+  it("else Guwahati, where most Northeast rides start", () => {
+    expect(exploreOrigin(null)).toMatchObject({ name: "Guwahati" });
   });
 });
 
