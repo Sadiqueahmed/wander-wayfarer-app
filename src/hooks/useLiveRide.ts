@@ -55,6 +55,10 @@ export interface LiveRide {
   /** When the route last changed, and the line before it (shown greyed out). */
   routeChangedAt: string | null;
   previousRoute: LatLng[];
+  /** Where a ride without a trip is going (R1.57a), if the rider said. */
+  destination: LiveStop | null;
+  /** "Arrive by" (R1.57a), if the rider set one. */
+  expectedAt: string | null;
 }
 
 export const liveKeys = {
@@ -98,9 +102,9 @@ export function useLiveRide(id: string | null) {
     queryFn: async (): Promise<LiveRide | null> => {
       const { data, error } = await supabase
         .from("live_rides")
-        .select(
-          "id, owner_id, title, join_code, event_id, route, stops, regroup_stops, sweep_user_id, started_at, status, route_version, route_changed_at, previous_route",
-        )
+        // "*", not a list: destination and expected_at (R1.57a) only exist once that migration is
+        // applied, and naming a missing column would fail the whole ride.
+        .select("*")
         .eq("id", id!)
         .maybeSingle();
       if (error) throw error;
@@ -119,6 +123,8 @@ export function useLiveRide(id: string | null) {
         routeVersion: data.route_version ?? 1,
         routeChangedAt: data.route_changed_at ?? null,
         previousRoute: asPoints(data.previous_route),
+        destination: asStops(data.destination ? [data.destination] : [])[0] ?? null,
+        expectedAt: data.expected_at ?? null,
       };
     },
     staleTime: 60_000,
@@ -170,7 +176,7 @@ export function useRideableTrips(userId: string | undefined) {
     enabled: Boolean(userId),
     queryFn: async () => {
       // Plain string select: the JSON path keeps the big trip_data out of the response.
-      const columns: string = "id, title, start_location, end_location, updated_at, distance:trip_data->routeData->distance";
+      const columns: string = "id, title, start_location, end_location, updated_at, distance:trip_data->routeData->distance, duration:trip_data->routeData->duration";
       const { data, error } = await supabase
         .from("trips")
         .select(columns)
@@ -184,8 +190,11 @@ export function useRideableTrips(userId: string | undefined) {
         start_location: string;
         end_location: string;
         distance: unknown;
+        duration: unknown;
       }>;
-      return rows.filter((t) => typeof t.distance === "number" && t.distance > 0);
+      return rows
+        .filter((t) => typeof t.distance === "number" && t.distance > 0)
+        .map((t) => ({ ...t, duration: typeof t.duration === "number" ? t.duration : null }));
     },
     staleTime: 5 * 60_000,
   });
@@ -199,13 +208,44 @@ function useRefreshLive() {
   };
 }
 
-export function useStartLiveRide() {
+export interface BeginRideInput {
+  /** A saved trip with a route; none for a ride without a planned trip. */
+  tripId?: string | null;
+  title?: string;
+  dest?: { name: string; lat: number; lng: number } | null;
+  /** "Arrive by", for the safe arrival check (R1.57c). */
+  expectedAt?: Date | null;
+}
+
+/** The server function wasn't found: the R1.57a migration isn't applied yet. */
+const isMissingFunction = (e: unknown) => (e as { code?: string } | null)?.code === "PGRST202";
+
+/**
+ * Start my ride (R1.57a): with or without a trip, with a destination and an
+ * "arrive by". Until `begin_ride` exists on the server, a trip ride falls back
+ * to `start_live_ride`, and a ride without a trip says it isn't ready yet.
+ */
+export function useBeginRide() {
   const refresh = useRefreshLive();
   return useMutation({
-    mutationFn: async ({ tripId, title }: { tripId: string; title?: string }) => {
+    mutationFn: async ({ tripId, title, dest, expectedAt }: BeginRideInput) => {
       // An old trip saved as start → end only is re-planned along the road first (R2.3).
-      await ensureTripRoadLine(tripId);
-      const { data, error } = await supabase.rpc("start_live_ride", { p_trip_id: tripId, p_title: title });
+      if (tripId) await ensureTripRoadLine(tripId);
+      const { data, error } = await supabase.rpc("begin_ride", {
+        p_trip_id: tripId ?? undefined,
+        p_title: title,
+        p_dest: dest ? { name: dest.name, lat: dest.lat, lng: dest.lng } : undefined,
+        p_expected_at: expectedAt ? expectedAt.toISOString() : undefined,
+      });
+      if (error && isMissingFunction(error)) {
+        if (!tripId) {
+          throw Object.assign(new Error("Riding without a trip isn't switched on yet. Pick a saved trip for now."), { code: "22023" });
+        }
+        const old = await supabase.rpc("start_live_ride", { p_trip_id: tripId, p_title: title });
+        if (old.error) throw old.error;
+        track("ride_started", { role: "leader" });
+        return old.data as { id: string; join_code: string };
+      }
       if (error) throw error;
       track("ride_started", { role: "leader" });
       return data as { id: string; join_code: string };

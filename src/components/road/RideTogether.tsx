@@ -19,16 +19,14 @@ import { buzz } from "@/lib/native/haptics";
 import { askForPush } from "@/lib/native/push";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { AlertTriangle, Copy, Flag, Loader2, LogOut, Navigation, Route, Share2, Users, X } from "lucide-react";
+import { AlertTriangle, Copy, Loader2, LogOut, Navigation, Route, Share2, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/useAuth";
 import { useSosRequests } from "@/hooks/useSosRequests";
 import {
   useCurrentLiveRideId,
-  useJoinLiveRide,
   useLeaderReroute,
   useRepairSketchRoute,
   useLeaveLiveRide,
@@ -37,24 +35,19 @@ import {
   useLivePublisher,
   useLiveRide,
   useRideAlertReporter,
-  useRideableTrips,
   useStartFromHere,
-  useStartLiveRide,
   useUpdateLiveRide,
 } from "@/hooks/useLiveRide";
 import {
   GAP_KM,
-  JOIN_CODE_RE,
   clockText,
   groupAlerts,
   lastSeenText,
   liveRideErrorMessage,
   nextRegroup,
-  normalizeCode,
   pushAlerts,
   riderStates,
   durationText,
-  joinLink,
   navigateHref,
   type RiderState,
 } from "@/lib/liveRide";
@@ -65,6 +58,7 @@ import type { LiveStop } from "@/lib/liveRide";
 import { haversineKm } from "@/lib/geo/corridor";
 import { cn } from "@/lib/utils";
 
+import { canShare, shareRideInvite } from "@/lib/rideShare";
 import SaveMapButton from "./SaveMapButton";
 
 /** What Ride Mode's map draws for a group ride. */
@@ -79,109 +73,6 @@ export interface GroupMapData {
 const kmText = (km: number) => (km < 1 ? `${Math.max(10, Math.round(km * 100) * 10)} m` : km < 10 ? `${km.toFixed(1)} km` : `${Math.round(km)} km`);
 
 /* ------------------------------------------------------------------ */
-
-const StartOrJoin = ({ userId, onStarted }: { userId: string; onStarted?: () => void }) => {
-  const trips = useRideableTrips(userId);
-  const start = useStartLiveRide();
-  const join = useJoinLiveRide();
-  const [tripId, setTripId] = useState("");
-  const [code, setCode] = useState("");
-  const clean = normalizeCode(code);
-
-  useEffect(() => {
-    if (!tripId && trips.data?.[0]) setTripId(trips.data[0].id);
-  }, [tripId, trips.data]);
-
-  return (
-    <div className="space-y-4">
-      <div className="space-y-2">
-        <label htmlFor="live-trip" className="block text-sm font-medium text-foreground">
-          Start a group ride
-        </label>
-        {trips.isLoading ? (
-          <Skeleton className="h-12 w-full rounded-xl" />
-        ) : (trips.data?.length ?? 0) === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            You need a saved trip with a route.{" "}
-            <Link to="/plan" className="font-medium text-primary underline underline-offset-2">
-              Plan a trip
-            </Link>{" "}
-            and save it, then come back.
-          </p>
-        ) : (
-          <>
-            <select
-              id="live-trip"
-              value={tripId}
-              onChange={(e) => setTripId(e.target.value)}
-              className="h-12 w-full rounded-xl border border-input bg-background px-3 text-base text-foreground"
-            >
-              {trips.data!.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.title} ({t.start_location} → {t.end_location})
-                </option>
-              ))}
-            </select>
-            <Button
-              type="button"
-              className="h-12 w-full text-base"
-              disabled={!tripId || start.isPending}
-              onClick={() =>
-                start.mutate(
-                  { tripId },
-                  {
-                    onError: (e) => toast.error(liveRideErrorMessage(e)),
-                    onSuccess: () => {
-                      toast.success("Ride started. Share the code with your group.");
-                      onStarted?.();
-                    },
-                  },
-                )
-              }
-            >
-              {start.isPending ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <Flag className="h-5 w-5" aria-hidden="true" />}
-              Start ride
-            </Button>
-          </>
-        )}
-      </div>
-
-      <form
-        className="space-y-2 border-t border-border pt-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!JOIN_CODE_RE.test(clean)) return;
-          join.mutate(clean, {
-            onError: (err) => toast.error(liveRideErrorMessage(err)),
-            onSuccess: () => {
-              toast.success("You've joined the ride.");
-              onStarted?.();
-            },
-          });
-        }}
-      >
-        <label htmlFor="live-code" className="block text-sm font-medium text-foreground">
-          Join with a code
-        </label>
-        <div className="flex gap-2">
-          <Input
-            id="live-code"
-            value={code}
-            onChange={(e) => setCode(e.target.value.toUpperCase())}
-            placeholder="e.g. K7MPQ2"
-            autoCapitalize="characters"
-            autoComplete="off"
-            maxLength={8}
-            className="h-12 flex-1 font-mono text-lg tracking-widest"
-          />
-          <Button type="submit" className="h-12 px-5 text-base" disabled={!JOIN_CODE_RE.test(clean) || join.isPending}>
-            {join.isPending ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : "Join"}
-          </Button>
-        </div>
-      </form>
-    </div>
-  );
-};
 
 /* ------------------------------------------------------------------ */
 
@@ -370,20 +261,7 @@ const InRide = ({
     return <p className="text-sm text-muted-foreground">This ride has ended.</p>;
   }
 
-  const share = async () => {
-    const url = joinLink(r.joinCode);
-    const text = `Ride with me on Ridgeloom: ${r.title}. Join with code ${r.joinCode}`;
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: r.title, text, url });
-        return;
-      }
-      await navigator.clipboard.writeText(`${text}\n${url}`);
-      toast.success("Invite copied");
-    } catch {
-      /* the rider closed the share sheet */
-    }
-  };
+  const share = () => void shareRideInvite(r.title, r.joinCode);
 
   return (
     <div className="space-y-4">
@@ -405,7 +283,7 @@ const InRide = ({
         </div>
         <div className="flex gap-2">
           <Button type="button" variant="outline" className="h-11" onClick={share}>
-            {typeof navigator !== "undefined" && "share" in navigator ? <Share2 className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
+            {canShare() ? <Share2 className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
             Invite
           </Button>
         </div>
@@ -478,6 +356,16 @@ const InRide = ({
             </Button>
           )}
         </div>
+      )}
+
+      {/* A ride without a trip (R1.57a): no route to follow, so Google Maps takes the rider to where they said. */}
+      {r.route.length < 2 && r.destination && (
+        <Button asChild variant="outline" className="h-12 w-full text-base">
+          <a href={navigateHref([r.destination])!} target="_blank" rel="noopener noreferrer">
+            <Navigation className="h-5 w-5" aria-hidden="true" />
+            Navigate to {r.destination.name}
+          </a>
+        </Button>
       )}
 
       {nextStop && (
@@ -596,33 +484,18 @@ const RideTogether = ({
   /** A ride was started or joined: Ride Mode scrolls up to the map. */
   onStarted?: () => void;
 }) => {
-  const { user, loading } = useAuth();
+  const { user } = useAuth();
   const current = useCurrentLiveRideId(user?.id);
+  // Not in a ride: Start my ride (StartRidePanel) is where one begins (R1.57a).
+  if (!user || !current.data) return null;
 
   return (
     <section aria-label="Ride together" className="space-y-3 rounded-3xl border border-border bg-card p-4 sm:p-5">
       <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
         <Users className="h-4 w-4" aria-hidden="true" />
-        Ride together
+        Your ride
       </h2>
-      {loading ? (
-        <Skeleton className="h-24 w-full rounded-2xl" />
-      ) : !user ? (
-        <p className="text-sm text-muted-foreground">
-          See your group on the route, who's fallen behind and who's lost signal.{" "}
-          <Link to={`/auth?redirect=${encodeURIComponent("/road/ride")}`} className="font-medium text-primary underline underline-offset-2">
-            Sign in to ride together
-          </Link>
-        </p>
-      ) : current.isLoading ? (
-        <Skeleton className="h-24 w-full rounded-2xl" />
-      ) : current.isError && !online ? (
-        <p className="text-sm text-muted-foreground">No signal. Ride together needs signal to start or join a ride.</p>
-      ) : current.data ? (
-        <InRide rideId={current.data} userId={user.id} fix={fix} online={online} tracking={tracking} onMapData={onMapData} />
-      ) : (
-        <StartOrJoin userId={user.id} onStarted={onStarted} />
-      )}
+      <InRide rideId={current.data} userId={user.id} fix={fix} online={online} tracking={tracking} onMapData={onMapData} />
       <p className="text-xs text-muted-foreground">
         Your position is shared only with this ride's riders, only while Ride Mode is open, and it's deleted when the ride ends.
       </p>
