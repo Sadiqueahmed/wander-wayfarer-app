@@ -7,11 +7,16 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { ExplorePlace } from "@/hooks/useExplorePlaces";
-import { exploreOrigin } from "@/lib/explore/ride";
+import { hubBySlug } from "@/lib/cafes";
+import { exploreOrigin, type RideOrigin } from "@/lib/explore/ride";
 import { fetchRoadTimes, hubTable, nearestHubLead, rideLookup, savedTimes, spotKey } from "@/lib/explore/roadTimes";
 
-export function useExploreRides(places: ExplorePlace[], fix: { lat: number; lng: number } | null) {
-  const origin = useMemo(() => exploreOrigin(fix, places), [fix, places]);
+/** `from`: a hub's slug the rider picked ("?from=shillong"), which wins over their location. */
+export function useExploreRides(places: ExplorePlace[], fix: { lat: number; lng: number } | null, from: string | null = null) {
+  const origin: RideOrigin = useMemo(() => {
+    const hub = hubBySlug(from);
+    return hub ? { lat: hub.lat, lng: hub.lng, name: hub.name } : exploreOrigin(fix, places);
+  }, [from, fix, places]);
   const fromYou = origin.name === "you";
   const roadPlaces = useMemo(() => places.map((p) => ({ slug: p.slug, lngLat: p.lngLat })), [places]);
 
