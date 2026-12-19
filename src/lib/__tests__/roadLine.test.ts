@@ -91,7 +91,7 @@ describe("road line", () => {
     expect(joinRoads([a, b])).toEqual([...a, b[1]]);
   });
 
-  it("accepts the same route and refuses one that strays more than 1 km either way", () => {
+  it("accepts the same route and refuses one that goes another way", () => {
     const road = zigzag(10);
     const stored = simplifyToMax(road, 12);
     expect(sameRoute(road, stored)).toBe(true);
@@ -100,6 +100,22 @@ describe("road line", () => {
     expect(sameRoute(detour, stored)).toBe(false);
     // The stored line goes somewhere the road doesn't (the lead rode off it).
     expect(sameRoute(road.slice(0, 500), stored)).toBe(false);
+  });
+
+  it("accepts a winding road under long straight stored chords (owner's Kaziranga ride: 8 km chords, road 1.4 km off them)", () => {
+    // A road bending 1.4 km off the straight line between points 8 km apart, for 80 km; stored as those points.
+    const road = Array.from({ length: 801 }, (_, i) => ({ lat: 26 + 1.4 * KM_LAT * Math.sin((i / 80) * Math.PI), lng: 92 + (i / 10) * KM_LNG }));
+    const stored = road.filter((_, i) => i % 80 === 0);
+    expect(sameRoute(road, stored)).toBe(true);
+  });
+
+  it("refuses a road with a loop the stored line doesn't have", () => {
+    const road = zigzag(10);
+    const stored = simplifyToMax(road, 12);
+    // A 10 km out-and-back spur from the corner at 500.
+    const spur = Array.from({ length: 50 }, (_, i) => ({ lat: road[500].lat + (i / 10) * KM_LAT, lng: road[500].lng }));
+    const looped = [...road.slice(0, 501), ...spur, ...spur.slice().reverse(), ...road.slice(501)];
+    expect(sameRoute(looped, stored)).toBe(false);
   });
 
   it("draws the bends, not every point", () => {

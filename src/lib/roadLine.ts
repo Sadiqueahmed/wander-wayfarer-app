@@ -6,7 +6,7 @@
  * checks the answer really is the same route, and keeps it on the device.
  * Only for drawing; everything else keeps using the stored line.
  */
-import { projectOntoRoute } from "@/lib/geo/corridor";
+import { haversineKm, projectOntoRoute } from "@/lib/geo/corridor";
 import { simplifyLine, simplifyToMax } from "@/lib/geo/simplify";
 import type { LatLng } from "@/types";
 
@@ -14,7 +14,7 @@ import type { LatLng } from "@/types";
 export const MAX_WAYPOINTS = 25;
 /** Waypoints across the whole route: two requests, one pinned point every ~15 km on a 700 km trip. */
 export const ROUTE_WAYPOINTS = 49;
-/** The planned road must stay this close to the stored line, both ways. */
+/** Every stored point must lie this close to the planned road. */
 export const MATCH_KM = 1;
 /** Detail kept in the drawn road: every bend over ~5 m. */
 export const DRAW_TOLERANCE_KM = 0.005;
@@ -46,10 +46,29 @@ function within(a: readonly LatLng[], b: LatLng[], km: number, samples = 150): b
   return Boolean(last && last.distanceKm <= km);
 }
 
-/** The planned road is the same route as the stored line: neither strays from the other. */
+/** Km along a line. */
+function lengthKm(line: readonly LatLng[]): number {
+  let km = 0;
+  for (let i = 1; i < line.length; i++) km += haversineKm(line[i - 1], line[i]);
+  return km;
+}
+
+/** The road may be this much longer than the stored line's straight chords (bends), plus a little. */
+export const MAX_LONGER = 1.2;
+export const MAX_LONGER_KM = 3;
+
+/**
+ * The planned road is the same route as the stored line. Every stored point
+ * lies on the road (within MATCH_KM): a road that went another way misses
+ * them. And the road isn't much longer than the stored line: a loop or a
+ * detour between two stored points would be. Not "every road point near the
+ * stored line": a stored line can have 8 km straight chords (owner's
+ * Kaziranga ride) that a winding road bends 1.4 km away from.
+ */
 export function sameRoute(road: readonly LatLng[], stored: readonly LatLng[], km = MATCH_KM): boolean {
   if (road.length < 2 || stored.length < 2) return false;
-  return within(stored, [...road], km) && within(road, [...stored], km);
+  if (!within(stored, [...road], km)) return false;
+  return lengthKm(road) <= lengthKm(stored) * MAX_LONGER + MAX_LONGER_KM;
 }
 
 /** The road to draw: detailed, trimmed to the bends that show on a map. */
