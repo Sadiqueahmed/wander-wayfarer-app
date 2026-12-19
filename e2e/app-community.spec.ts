@@ -100,3 +100,15 @@ test("the website's Community keeps its title, composer and search", async ({ pa
   await expect(page.getByText(/How's the road/)).toBeVisible();
   await expect(page.getByTestId("app-riding-soon")).toHaveCount(0);
 });
+
+test("posts hide counts until there is one (R1.61d)", async ({ page, context, api }) => {
+  await asApp(page);
+  await signIn(context, api);
+  api.rest("GET", "community_events", () => []);
+  api.rest("GET", "community_posts", () => [{ ...POST, comments_count: 0, likes_count: 0 }]);
+  await page.goto("/community");
+  const post = page.getByTestId("community-posts").getByRole("article").first();
+  await expect(post).toContainText("Umiam to Dawki");
+  await expect(post.getByRole("button", { name: "Comments (0)" })).toHaveText("");
+  await expect(post.getByRole("button", { name: "React" })).toHaveText("");
+});

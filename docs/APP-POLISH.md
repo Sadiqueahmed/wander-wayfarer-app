@@ -59,7 +59,7 @@ The bar is Strava-level: calm screens, one obvious action, nothing floating over
 - R1.61a: guide button + cafe page as the app's place screen (P0 1–2)
 - R1.61b: one-title rule + website leftovers across Saved, Permits, Offline, Notifications, Festivals, festival page (P0 3, P1 5–7, P2 12, 14)
 - R1.61c: lists: My trips cards, Explore list cards, Stays cards (P1 4, 8, 9). Done 2026-12-20.
-- R1.61d: Notifications and Community details (P1 10–11, P2 13, 15)
+- R1.61d: Notifications and Community details (P1 10–11, P2 13, 15). Done 2026-12-20. (Owner: N1 next, then R1.61e.)
 - R1.61e: photo credits on cards (P2 16), after checking each licence
 
 Each PR: screenshots at 360px, the app specs, an install on the phone, then stop and report.

@@ -442,7 +442,7 @@ const PostCard = ({ post, defaultShowComments = false, variant = "card" }: PostC
           aria-expanded={showComments}
           aria-label={`Comments (${post.comments_count})`}
         >
-          <MessageSquare className="h-4 w-4" aria-hidden="true" /> {post.comments_count}
+          <MessageSquare className="h-4 w-4" aria-hidden="true" /> {post.comments_count > 0 ? post.comments_count : null}
         </button>
         <button type="button" className={action} onClick={share}>
           <Share2 className="h-4 w-4" aria-hidden="true" /> Share

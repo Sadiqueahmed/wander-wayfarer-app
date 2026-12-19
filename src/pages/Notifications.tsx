@@ -2,8 +2,10 @@
  * /notifications (P6.3): everything the bell has, all of it. All or unread,
  * grouped by day, 20 at a time. Tapping one opens what it's about and marks it
  * read; each can be deleted.
+ * R1.61d (app): friend requests have Confirm / Delete on the row, and a row
+ * clears with a swipe left (undo in the toast) instead of an × on every row.
  */
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { AlertTriangle, Bell, CheckCheck, X } from "lucide-react";
@@ -12,6 +14,7 @@ import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
 import { EmptyState, FilterBar, PageHeader } from "@/components/design";
 import NotificationItem from "@/components/notifications/NotificationItem";
+import SwipeToClear from "@/components/notifications/SwipeToClear";
 import PushPromptCard from "@/components/notifications/PushPromptCard";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -21,6 +24,8 @@ import {
   useUnreadCount,
   type AppNotification,
 } from "@/hooks/useNotifications";
+import { useAuth } from "@/hooks/useAuth";
+import { useFriendRequests } from "@/hooks/useFriendRequests";
 import { groupByDay, unreadLabel } from "@/lib/notifications";
 import { isNative } from "@/lib/native/platform";
 import { useAppChrome } from "@/lib/native/appChrome";
@@ -32,7 +37,27 @@ const Notifications = () => {
   const unread = useUnreadCount();
   const feed = useNotificationFeed(unreadOnly);
   const { markRead, markAllRead, remove } = useNotificationActions();
-  const items = feed.data ?? [];
+  const { user } = useAuth();
+  const { incomingQuery, acceptRequest, rejectRequest } = useFriendRequests(user?.id);
+  /** Pending requests by sender, so a "friend-request" row can be answered in place. */
+  const pendingFrom = useMemo(
+    () => new Map((incomingQuery.data ?? []).map((r) => [r.sender_id, r.id])),
+    [incomingQuery.data],
+  );
+  /** Rows swiped away, waiting out the undo before they're deleted. */
+  const [hidden, setHidden] = useState<Set<string>>(() => new Set());
+  const timers = useRef(new Map<string, number>());
+  const removeRef = useRef<(id: string) => void>(() => {});
+  useEffect(() => {
+    const t = timers.current;
+    // Leaving the screen inside the undo window: delete now rather than drop it.
+    return () =>
+      t.forEach((timer, id) => {
+        window.clearTimeout(timer);
+        removeRef.current(id);
+      });
+  }, []);
+  const items = (feed.data ?? []).filter((n) => !hidden.has(n.id));
 
   const setFilter = (v: string) => {
     const next = new URLSearchParams(params);
@@ -45,8 +70,77 @@ const Notifications = () => {
     if (!n.is_read) markRead.mutate(n.id);
   };
 
+  removeRef.current = (id: string) => remove.mutate(id);
+
   const onDelete = (n: AppNotification) =>
     remove.mutate(n.id, { onError: () => toast.error("Couldn't delete that. Try again.") });
+
+  /** Swipe to clear: hide now, delete after the undo window. */
+  const onSwipe = (n: AppNotification) => {
+    setHidden((h) => new Set(h).add(n.id));
+    const show = () =>
+      setHidden((h) => {
+        const next = new Set(h);
+        next.delete(n.id);
+        return next;
+      });
+    const timer = window.setTimeout(() => {
+      timers.current.delete(n.id);
+      remove.mutate(n.id, {
+        onError: () => {
+          show();
+          toast.error("Couldn't clear that. Try again.");
+        },
+      });
+    }, 4000);
+    timers.current.set(n.id, timer);
+    toast("Notification cleared", {
+      duration: 4000,
+      action: {
+        label: "Undo",
+        onClick: () => {
+          window.clearTimeout(timer);
+          timers.current.delete(n.id);
+          show();
+        },
+      },
+    });
+  };
+
+  /** Confirm / Delete under a friend request (Instagram's pattern). */
+  const friendButtons = (n: AppNotification) => {
+    if (n.type !== "friend-request" || !n.actor_id) return undefined;
+    const requestId = pendingFrom.get(n.actor_id);
+    if (!requestId) return undefined;
+    const busy = acceptRequest.isPending || rejectRequest.isPending;
+    return (
+      <>
+        <Button
+          size="sm"
+          className="h-11 min-w-24 rounded-xl px-5 text-[0.9375rem] font-semibold"
+          disabled={busy}
+          onClick={() => {
+            if (!n.is_read) markRead.mutate(n.id);
+            acceptRequest.mutate(requestId);
+          }}
+        >
+          Confirm
+        </Button>
+        <Button
+          size="sm"
+          variant="secondary"
+          className="h-11 min-w-24 rounded-xl px-5 text-[0.9375rem] font-semibold"
+          disabled={busy}
+          onClick={() => {
+            if (!n.is_read) markRead.mutate(n.id);
+            rejectRequest.mutate(requestId);
+          }}
+        >
+          Delete
+        </Button>
+      </>
+    );
+  };
 
   const onMarkAll = () =>
     markAllRead.mutate(undefined, {
@@ -154,20 +248,27 @@ const Notifications = () => {
                   <ul className={cn("divide-y divide-border/60", app ? "-mx-5 border-y border-border/60" : "overflow-hidden rounded-xl border border-border bg-card")}>
                     {group.items.map((n) => (
                       <li key={n.id}>
-                        <NotificationItem
-                          n={n}
-                          onOpen={onOpen}
-                          actions={
-                            <button
-                              type="button"
-                              onClick={() => onDelete(n)}
-                              className={cn("flex items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground", app ? "h-11 w-11" : "h-8 w-8")}
-                              aria-label={`Delete notification: ${n.title}`}
-                            >
-                              <X className="h-4 w-4" aria-hidden="true" />
-                            </button>
-                          }
-                        />
+                        {app ? (
+                          <SwipeToClear onClear={() => onSwipe(n)} label={`Notification: ${n.title}`}>
+                            <NotificationItem n={n} onOpen={onOpen} footer={friendButtons(n)} />
+                          </SwipeToClear>
+                        ) : (
+                          <NotificationItem
+                            n={n}
+                            onOpen={onOpen}
+                            footer={friendButtons(n)}
+                            actions={
+                              <button
+                                type="button"
+                                onClick={() => onDelete(n)}
+                                className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                                aria-label={`Delete notification: ${n.title}`}
+                              >
+                                <X className="h-4 w-4" aria-hidden="true" />
+                              </button>
+                            }
+                          />
+                        )}
                       </li>
                     ))}
                   </ul>

@@ -31,6 +31,11 @@ const KINDS: Record<string, NotificationKind> = {
   "report-actioned": "safety",
 };
 
+/** The title as shown: calm, no exclamation marks ("New friend request!" → "New friend request"). Old rows keep theirs in the database. */
+export function notificationTitle(title: string | null | undefined): string {
+  return (title ?? "").trim().replace(/\s*!+$/, "");
+}
+
 export function notificationKind(type: string): NotificationKind {
   return KINDS[type] ?? "other";
 }
