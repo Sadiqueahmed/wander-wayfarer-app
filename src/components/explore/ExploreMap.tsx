@@ -15,7 +15,6 @@ import { DEFAULT_MAP_STYLE, MAPBOX_TOKEN, MAP_STYLES, NORTHEAST_CENTER, isMapbox
 import MapUnavailable from "@/components/maps/MapUnavailable";
 import type { ExplorePlace } from "@/hooks/useExplorePlaces";
 import type { RideFrom } from "@/lib/cafes";
-import { NE_BOUNDS } from "@/lib/places";
 import { LEAN_IN_ZOOM, pullProgress, type Snaps } from "@/lib/explore/sheetSnap";
 import type { SheetFollower } from "@/hooks/useMapSheet";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
@@ -37,17 +36,6 @@ const INTRO_MS = 1100;
 type Camera = { center: mapboxgl.LngLatLike; zoom: number; offset: [number, number] };
 
 const reducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-/**
- * How far the Explore map can pan: the Northeast with room around it, so a tall phone map
- * pulled all the way down still fills with land and sea (Bangladesh, the bay, Tibet), not space.
- */
-// More room south (the Bay of Bengal): the short strip centres on the places while most of the
-// map's canvas sits under the list, and that canvas must stay inside the bounds too.
-const EXPLORE_MAX_BOUNDS: [[number, number], [number, number]] = [
-  [NE_BOUNDS.west - 5, NE_BOUNDS.south - 12],
-  [NE_BOUNDS.east + 5, NE_BOUNDS.north + 6],
-];
 
 /** `slug` finds the place for its card; cafes get a cup pin (R1.45d). */
 type PinProps = { slug: string; community: boolean; cafe: boolean };
@@ -155,12 +143,9 @@ const ExploreMap = forwardRef<SheetFollower, Props>(function ExploreMap(
         style: MAP_STYLES[DEFAULT_MAP_STYLE],
         center: NORTHEAST_CENTER,
         zoom: 5.2,
-        // A flat map of the Northeast, never a globe in space (Mapbox v3 draws a globe when
-        // zoomed out: the dark space around it showed under the list in the app, R1.53).
-        projection: "mercator",
-        maxBounds: EXPLORE_MAX_BOUNDS,
-        minZoom: 4,
-        renderWorldCopies: false,
+        // The globe, as on Coffee rides (R1.56): Mapbox v3's default, no pan limit, zoom out to
+        // the whole Earth. At the framing zoom (~5) it fills the strip edge to edge; the dark
+        // space R1.53 saw came from a canvas drawn at the wrong size (fixed there).
         // The strip's map runs on under the list, so its corners at the bottom are often hidden:
         // the logo and the credits sit at the top, where they always show (and clear of the pill).
         ...(stripRef.current ? { logoPosition: "top-left" as const, attributionControl: false } : {}),
