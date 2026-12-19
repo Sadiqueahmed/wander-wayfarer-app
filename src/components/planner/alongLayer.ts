@@ -16,6 +16,11 @@ const CLUSTER_LAYER = "ridgeloom-along-clusters";
 const COUNT_LAYER = "ridgeloom-along-cluster-count";
 const POINT_LAYER = "ridgeloom-along-point";
 const ICON_LAYER = "ridgeloom-along-icon";
+/** Last-fuel pumps: their own source, never clustered, so they show at every zoom. */
+export const LAST_SOURCE_ID = "ridgeloom-along-last";
+const LAST_POINT_LAYER = "ridgeloom-along-last-point";
+const LAST_ICON_LAYER = "ridgeloom-along-last-icon";
+const LAST_LABEL_LAYER = "ridgeloom-along-last-label";
 
 /** Red stays for SOS; stays keep amber. */
 export const ALONG_COLOR: Record<AlongKind, string> = {
@@ -34,14 +39,21 @@ export const ALONG_ICON: Record<AlongKind, LucideIcon> = {
 
 const imageId = (kind: AlongKind) => `ridgeloom-along-${kind}`;
 
-export function alongToGeoJSON(places: readonly AlongPlace[]): FeatureCollection<Point, { key: string; kind: AlongKind }> {
+type AlongFeatures = FeatureCollection<Point, { key: string; kind: AlongKind; label?: string }>;
+
+/** The clustered pins, and the last-fuel pumps apart from them. */
+export function alongToGeoJSON(places: readonly AlongPlace[], lastFuel: ReadonlyMap<string, number> = new Map()): { pins: AlongFeatures; last: AlongFeatures } {
+  const feature = (p: AlongPlace, label?: string) => ({
+    type: "Feature" as const,
+    geometry: { type: "Point" as const, coordinates: [p.lng, p.lat] },
+    properties: { key: p.key, kind: p.kind, ...(label ? { label } : {}) },
+  });
   return {
-    type: "FeatureCollection",
-    features: places.map((p) => ({
-      type: "Feature",
-      geometry: { type: "Point", coordinates: [p.lng, p.lat] },
-      properties: { key: p.key, kind: p.kind },
-    })),
+    pins: { type: "FeatureCollection", features: places.filter((p) => !lastFuel.has(p.key)).map((p) => feature(p)) },
+    last: {
+      type: "FeatureCollection",
+      features: places.filter((p) => lastFuel.has(p.key)).map((p) => feature(p, `Last fuel · ${Math.round(lastFuel.get(p.key)!)} km`)),
+    },
   };
 }
 
@@ -56,6 +68,10 @@ export interface AlongLayerHandlers {
   getPlace: (key: string) => AlongPlace | undefined;
   /** "km 42 of 310 · 600 m off the road" */
   kmText: (place: AlongPlace) => string;
+  /** Km to the next fuel when this is the last pump before a long stretch. */
+  lastKm: (key: string) => number | undefined;
+  /** The latest rider report, already worded. */
+  report: (place: AlongPlace) => { text: string; ok: boolean } | null;
 }
 
 function popupNode(p: AlongPlace, handlers: AlongLayerHandlers): HTMLElement {
@@ -69,8 +85,18 @@ function popupNode(p: AlongPlace, handlers: AlongLayerHandlers): HTMLElement {
     kindRow,
     el("div", "font-size:13px;font-weight:600;margin-top:2px;", p.name),
     el("div", "font-size:12px;color:hsl(var(--muted-foreground));margin-top:2px;font-variant-numeric:tabular-nums;", handlers.kmText(p)),
-    el("div", "font-size:11px;color:hsl(var(--muted-foreground));margin-top:4px;", SOURCE_TEXT[p.source]),
   );
+  const last = handlers.lastKm(p.key);
+  if (last != null) {
+    root.append(el("div", "font-size:12px;font-weight:600;color:hsl(var(--primary));margin-top:6px;", `Last fuel for ${Math.round(last)} km. Fill up here.`));
+  }
+  const report = handlers.report(p);
+  if (report) {
+    const row = el("div", "display:flex;align-items:center;gap:6px;font-size:12px;font-weight:500;margin-top:4px;");
+    row.append(el("span", `width:8px;height:8px;border-radius:9999px;flex:none;background:${report.ok ? EARTH.moss : EARTH.clay};`), el("span", "", `Riders: ${report.text}`));
+    root.append(row);
+  }
+  root.append(el("div", "font-size:11px;color:hsl(var(--muted-foreground));margin-top:4px;", SOURCE_TEXT[p.source]));
   return root;
 }
 
@@ -101,10 +127,11 @@ const kindColor: mapboxgl.Expression = [
   ALONG_COLOR.help,
 ];
 
-/** Adds the source and layers (call again after setStyle wipes them). */
-export async function addAlongLayers(map: mapboxgl.Map, data: FeatureCollection): Promise<void> {
+/** Adds the sources and layers (call again after setStyle wipes them). */
+export async function addAlongLayers(map: mapboxgl.Map, data: { pins: FeatureCollection; last: FeatureCollection }): Promise<void> {
   if (map.getSource(ALONG_SOURCE_ID)) return;
-  map.addSource(ALONG_SOURCE_ID, { type: "geojson", data, cluster: true, clusterRadius: 40, clusterMaxZoom: 10 });
+  map.addSource(ALONG_SOURCE_ID, { type: "geojson", data: data.pins, cluster: true, clusterRadius: 40, clusterMaxZoom: 10 });
+  map.addSource(LAST_SOURCE_ID, { type: "geojson", data: data.last });
   map.addLayer({
     id: CLUSTER_LAYER,
     type: "circle",
@@ -155,14 +182,46 @@ export async function addAlongLayers(map: mapboxgl.Map, data: FeatureCollection)
       },
     });
   }
+  // Last-fuel pumps on top: bigger, amber ring, a label under them.
+  if (!map.getLayer(LAST_POINT_LAYER)) {
+    map.addLayer({
+      id: LAST_POINT_LAYER,
+      type: "circle",
+      source: LAST_SOURCE_ID,
+      paint: { "circle-color": ALONG_COLOR.fuel, "circle-radius": 14, "circle-stroke-width": 4, "circle-stroke-color": EARTH.amber },
+    });
+    if (map.hasImage(imageId("fuel"))) {
+      map.addLayer({
+        id: LAST_ICON_LAYER,
+        type: "symbol",
+        source: LAST_SOURCE_ID,
+        layout: { "icon-image": imageId("fuel"), "icon-size": 0.65, "icon-allow-overlap": true },
+      });
+    }
+    map.addLayer({
+      id: LAST_LABEL_LAYER,
+      type: "symbol",
+      source: LAST_SOURCE_ID,
+      layout: {
+        "text-field": ["get", "label"],
+        "text-size": 12,
+        "text-font": ["DIN Pro Medium", "Arial Unicode MS Bold"],
+        "text-offset": [0, 1.7],
+        "text-anchor": "top",
+        "text-allow-overlap": true,
+      },
+      paint: { "text-color": EARTH.espresso, "text-halo-color": EARTH.paper, "text-halo-width": 2 },
+    });
+  }
 }
 
-export function setAlongData(map: mapboxgl.Map, data: FeatureCollection): void {
-  (map.getSource(ALONG_SOURCE_ID) as mapboxgl.GeoJSONSource | undefined)?.setData(data);
+export function setAlongData(map: mapboxgl.Map, data: { pins: FeatureCollection; last: FeatureCollection }): void {
+  (map.getSource(ALONG_SOURCE_ID) as mapboxgl.GeoJSONSource | undefined)?.setData(data.pins);
+  (map.getSource(LAST_SOURCE_ID) as mapboxgl.GeoJSONSource | undefined)?.setData(data.last);
 }
 
 export function setAlongVisibility(map: mapboxgl.Map, visible: boolean): void {
-  for (const id of [CLUSTER_LAYER, COUNT_LAYER, POINT_LAYER, ICON_LAYER]) {
+  for (const id of [CLUSTER_LAYER, COUNT_LAYER, POINT_LAYER, ICON_LAYER, LAST_POINT_LAYER, LAST_ICON_LAYER, LAST_LABEL_LAYER]) {
     if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", visible ? "visible" : "none");
   }
 }
@@ -180,7 +239,7 @@ export function bindAlongHandlers(map: mapboxgl.Map, handlers: AlongLayerHandler
     });
   });
 
-  map.on("click", POINT_LAYER, (e) => {
+  const openPopup = (e: mapboxgl.MapLayerMouseEvent) => {
     const f = e.features?.[0];
     const place = f ? handlers.getPlace(String(f.properties?.key)) : undefined;
     if (!f || !place) return;
@@ -188,9 +247,11 @@ export function bindAlongHandlers(map: mapboxgl.Map, handlers: AlongLayerHandler
       .setLngLat((f.geometry as Point).coordinates as [number, number])
       .setDOMContent(popupNode(place, handlers))
       .addTo(map);
-  });
+  };
+  map.on("click", POINT_LAYER, openPopup);
+  map.on("click", LAST_POINT_LAYER, openPopup);
 
-  for (const layer of [CLUSTER_LAYER, POINT_LAYER]) {
+  for (const layer of [CLUSTER_LAYER, POINT_LAYER, LAST_POINT_LAYER]) {
     map.on("mouseenter", layer, () => (map.getCanvas().style.cursor = "pointer"));
     map.on("mouseleave", layer, () => (map.getCanvas().style.cursor = ""));
   }

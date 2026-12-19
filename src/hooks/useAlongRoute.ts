@@ -9,7 +9,9 @@ import { useCallback, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { RouteData } from "@/types";
 import { fetchOsmFood, fetchOsmPlaces, type FoodPlace, type OsmPlace } from "@/lib/osm";
-import { FOOD_SPACING_KM, RADAR_SPACING_KM, placesAlong, searchCenters, type AlongKind } from "@/lib/route-intel/along";
+import { FOOD_SPACING_KM, RADAR_SPACING_KM, lastFuelPumps, placesAlong, searchCenters, type AlongKind } from "@/lib/route-intel/along";
+import { latestReports } from "@/lib/fuelCash";
+import { useSupplyReports } from "@/hooks/useFuelCashSignal";
 import { routeProfileKey, useRouteScarcity } from "@/hooks/useRouteIntel";
 import { useHelpPoints } from "@/hooks/useHelpPoints";
 import { sweep, type Progress } from "@/lib/route-intel/sweep";
@@ -46,6 +48,10 @@ export function useAlongRoute(routeData: RouteData, kinds: ReadonlySet<AlongKind
   // Route intel's Mapbox pumps and ATMs; cached, so free when Route intel already ran.
   const mapbox = useRouteScarcity(routeData, hasRoute && (kinds.has("fuel") || kinds.has("atm")));
   const helpPoints = useHelpPoints();
+  // Riders' "had fuel / out" and "gave cash / no cash" from the last 24 hours.
+  const wantReports = hasRoute && (kinds.has("fuel") || kinds.has("atm"));
+  const reports = useSupplyReports(wantReports);
+  const latest = useMemo(() => latestReports(reports.data ?? []), [reports.data]);
 
   const all = useMemo(
     () =>
@@ -74,6 +80,18 @@ export function useAlongRoute(routeData: RouteData, kinds: ReadonlySet<AlongKind
     !!mapbox.error;
   const failed = (!wantRadar || !!radar.error) && (!wantFood || !!food.error) && places.length === 0 && (wantRadar || wantFood);
 
+  // The pump before each long stretch without fuel. Only once every source
+  // answered in full: each one misses real pumps the other lists (a live check
+  // with some OSM stretches refused showed "171 km without fuel" over the
+  // Tawang–Bomdila road, which has pumps). Saying nothing beats a false alarm;
+  // Route intel still shows its own fuel gaps.
+  const osmComplete = !!radar.data && radar.data.failed === 0;
+  const mapboxComplete = !mapbox.enabled || !!mapbox.services;
+  const lastFuel = useMemo(() => {
+    if (!hasRoute || !kinds.has("fuel") || !osmComplete || !mapboxComplete) return new Map<string, number>();
+    return lastFuelPumps(all.filter((p) => p.kind === "fuel"), line!);
+  }, [hasRoute, kinds, osmComplete, mapboxComplete, all, line]);
+
   // "3 of 11 stretches" while the OSM sweeps run.
   const progress = (() => {
     let done = 0, total = 0;
@@ -88,5 +106,5 @@ export function useAlongRoute(routeData: RouteData, kinds: ReadonlySet<AlongKind
     return total > 0 ? { done, total } : null;
   })();
 
-  return { hasRoute, places, counts, isLoading, progress, partial, failed };
+  return { hasRoute, places, counts, lastFuel, latest, isLoading, progress, partial, failed };
 }

@@ -124,3 +124,30 @@ describe("sweep", () => {
     await expect(sweep([c(0)], async () => { throw new Error("502"); }, new AbortController().signal, 0)).rejects.toThrow(/isn't answering/);
   });
 });
+
+describe("lastFuelPumps", () => {
+  it("marks the pump before a long stretch with the km to the next fuel", async () => {
+    const { lastFuelPumps } = await import("@/lib/route-intel/along");
+    // A 400 km road east: pumps at km 10 and 30, then nothing until km 250, then km 300.
+    const long = Array.from({ length: 41 }, (_, i) => ({ lat: 26, lng: 91 + i * 0.1 }));
+    const kmLng = (km: number) => 91 + km / (111.32 * Math.cos((26 * Math.PI) / 180));
+    const pump = (id: string, km: number) => ({ ...osm(id, "fuel", 0), lng: kmLng(km) });
+    const places = placesAlong(long, { osm: [pump("node/1", 10), pump("node/2", 30), pump("node/3", 250), pump("node/4", 300)] });
+    const last = lastFuelPumps(places, long);
+    expect([...last.keys()]).toEqual(["osm:node/2", "osm:node/4"]);
+    expect(last.get("osm:node/2")).toBeCloseTo(220, 0);
+    // From km 300 to the end (~400 km) is the second stretch.
+    expect(last.get("osm:node/4")!).toBeGreaterThan(80);
+  });
+});
+
+describe("reportText", () => {
+  it("says what the last rider saw and how long ago", async () => {
+    const { reportText } = await import("@/lib/route-intel/along");
+    const now = Date.parse("2026-12-19T12:00:00Z");
+    expect(reportText("fuel", { status: "available", at: "2026-12-19T09:00:00Z" }, now)).toEqual({ text: "Had fuel · 3 h ago", ok: true });
+    expect(reportText("atm", { status: "out", at: "2026-12-19T11:40:00Z" }, now)).toEqual({ text: "Out of cash or not working · 20 min ago", ok: false });
+    expect(reportText("help", { status: "out", at: "2026-12-19T11:40:00Z" }, now)).toBeNull();
+    expect(reportText("fuel", null, now)).toBeNull();
+  });
+});
