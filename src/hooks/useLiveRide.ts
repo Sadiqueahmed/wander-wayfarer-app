@@ -65,6 +65,7 @@ export const liveKeys = {
   current: (userId: string | undefined) => ["live-ride", "current", userId] as const,
   ride: (id: string | null) => ["live-ride", id] as const,
   members: (id: string | null) => ["live-ride", id, "members"] as const,
+  arrivals: (id: string | null) => ["live-ride", id, "arrivals"] as const,
   positions: (id: string | null) => ["live-ride-positions", id] as const,
   trips: (userId: string | undefined) => ["live-ride", "trips", userId] as const,
 };
@@ -262,6 +263,70 @@ export function useJoinLiveRide() {
       if (error) throw error;
       track("ride_started", { role: "member" });
       return data as string;
+    },
+    onSuccess: refresh,
+  });
+}
+
+export interface LiveArrival {
+  userId: string;
+  name: string;
+  place: string | null;
+  at: string;
+}
+
+/**
+ * Who in the ride has arrived safe (R1.57c). Under "live-ride", so a rider
+ * leaving or the ride changing (realtime) refetches it; polled as a backup.
+ * Empty until the R1.57c migration is on the server.
+ */
+export function useLiveArrivals(id: string | null) {
+  return useQuery({
+    queryKey: liveKeys.arrivals(id),
+    enabled: Boolean(id),
+    queryFn: async (): Promise<LiveArrival[]> => {
+      const { data, error } = await supabase.from("live_arrivals").select("user_id, place, arrived_at").eq("ride_id", id!);
+      // No table yet (PGRST205 / 42P01): nobody has arrived.
+      if (error) {
+        const code = (error as { code?: string }).code;
+        if (code === "PGRST205" || code === "42P01") return [];
+        throw error;
+      }
+      const rows = data ?? [];
+      if (rows.length === 0) return [];
+      // Riders who arrived have left the ride, so their names come from profiles.
+      const { data: profiles } = await supabase.from("profiles").select("user_id, full_name").in("user_id", rows.map((a) => a.user_id));
+      const names = new Map((profiles ?? []).map((p) => [p.user_id, p.full_name?.trim()]));
+      return rows.map((a) => ({ userId: a.user_id, name: names.get(a.user_id) || "A rider", place: a.place, at: a.arrived_at }));
+    },
+    staleTime: 30_000,
+    refetchInterval: 60_000,
+  });
+}
+
+/**
+ * "I've arrived safe" (R1.57c): family's watch page says so, the group sees
+ * it. A rider leaves the ride; the leader stays while others are still riding,
+ * and the ride ends once everyone's in. Until the server has `arrive_safe`,
+ * it ends or leaves as before (`fallback`: family weren't told).
+ */
+export function useArriveSafe() {
+  const refresh = useRefreshLive();
+  return useMutation({
+    mutationFn: async ({ id, place, isOwner }: { id: string; place: string | null; isOwner: boolean }) => {
+      const { data, error } = await supabase.rpc("arrive_safe", { p_ride: id, p_place: place ?? undefined });
+      if (error && isMissingFunction(error)) {
+        const old = isOwner
+          ? await supabase.rpc("end_live_ride", { p_ride: id })
+          : await supabase.rpc("leave_live_ride", { p_ride: id });
+        if (old.error) throw old.error;
+        track("ride_arrived", { fallback: true });
+        return { ended: true, fallback: true };
+      }
+      if (error) throw error;
+      track("ride_arrived", { fallback: false });
+      const d = data as { ended?: boolean } | null;
+      return { ended: d?.ended === true, fallback: false };
     },
     onSuccess: refresh,
   });

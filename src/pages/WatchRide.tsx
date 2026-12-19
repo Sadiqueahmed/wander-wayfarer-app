@@ -11,19 +11,20 @@ import { useRoadLine } from "@/hooks/useRoadLine";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import { formatDistanceToNow } from "date-fns";
-import { MapPin, Navigation, Phone, RefreshCw } from "lucide-react";
+import { CheckCircle2, Clock, MapPin, Navigation, Phone, RefreshCw } from "lucide-react";
 import SEO from "@/components/SEO";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLiveWatch } from "@/hooks/useTellHome";
 import { riderStates } from "@/lib/liveRide";
 import { mapsLink } from "@/lib/sos";
-import { WATCH_TOKEN_RE, watchStatus } from "@/lib/tellHome";
+import { WATCH_TOKEN_RE, expectedLine, watchStatus } from "@/lib/tellHome";
 import { cn } from "@/lib/utils";
 
 const GroupMap = lazy(() => import("@/components/road/GroupMap"));
 
 const TONE: Record<string, string> = {
+  arrived: "border-forest/40 bg-forest/10",
   fresh: "border-forest/30 bg-forest/5",
   waiting: "border-border bg-card",
   not_riding: "border-border bg-card",
@@ -44,6 +45,7 @@ const WatchRide = () => {
 
   const w = valid ? watch.data ?? null : null;
   const status = w ? watchStatus(w, now) : null;
+  const expected = w ? expectedLine(w, now) : null;
   const riders = useMemo(
     () =>
       w?.riding && w.position && w.ride
@@ -88,9 +90,18 @@ const WatchRide = () => {
         ) : (
           <>
             <div className={cn("space-y-1.5 rounded-2xl border p-4", TONE[status!.level])} role="status" aria-live="polite">
-              <h1 className="text-xl font-semibold leading-snug text-foreground">{status!.headline}</h1>
+              <h1 className="flex items-start gap-2 text-xl font-semibold leading-snug text-foreground">
+                {status!.level === "arrived" && <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-forest" aria-hidden="true" />}
+                <span className="min-w-0 break-words">{status!.headline}</span>
+              </h1>
               {w.riding && w.ride && <p className="text-sm text-muted-foreground">On "{w.ride.title}"</p>}
               {status!.detail && <p className="text-base text-foreground">{status!.detail}</p>}
+              {expected && (
+                <p className={cn("flex items-start gap-2 text-base", expected.late ? "text-foreground" : "text-muted-foreground")} data-testid="watch-expected">
+                  <Clock className="mt-1 h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span className="min-w-0 break-words">{expected.text}</span>
+                </p>
+              )}
               {status!.level === "worry" && (
                 <Button asChild className="mt-2 h-12 w-full bg-danger text-base text-danger-foreground hover:bg-danger/90">
                   <a href="tel:112">
