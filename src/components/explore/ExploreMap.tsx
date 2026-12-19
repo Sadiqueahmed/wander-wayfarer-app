@@ -52,12 +52,15 @@ interface Props {
    * place's card sits below the search and chips.
    */
   fullScreen?: boolean;
+  /** Zoom buttons (off for Explore's phone map strip, where "Full map" sits in that corner). */
+  zoomButtons?: boolean;
   /** Slugs of the places inside the map's view, after each move. */
   onViewChange?: (slugs: Set<string>) => void;
 }
 
-const ExploreMap = ({ places, fullScreen = false, onViewChange }: Props) => {
+const ExploreMap = ({ places, fullScreen = false, zoomButtons = true, onViewChange }: Props) => {
   const fullScreenRef = useRef(fullScreen);
+  const zoomButtonsRef = useRef(zoomButtons);
   const onViewChangeRef = useRef(onViewChange);
   onViewChangeRef.current = onViewChange;
   const containerRef = useRef<HTMLDivElement>(null);
@@ -92,7 +95,7 @@ const ExploreMap = ({ places, fullScreen = false, onViewChange }: Props) => {
       setFailed(true);
       return;
     }
-    if (!fullScreenRef.current) map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "bottom-right");
+    if (!fullScreenRef.current && zoomButtonsRef.current) map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "bottom-right");
     // The places in view, for the app's "N places in view" sheet.
     map.on("moveend", () => {
       const report = onViewChangeRef.current;

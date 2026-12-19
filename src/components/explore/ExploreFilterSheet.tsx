@@ -1,6 +1,7 @@
 /**
- * Type, month and rider filters on phones (P3 layout pass): one "Filters"
- * button opens this sheet instead of a wrapping row of selects on the page.
+ * State, type, month and rider filters (P3 layout pass; the state joined in
+ * Explore step 2, so the page top stays calm): one "Filters" button opens this
+ * sheet instead of rows of chips and selects on the page.
  */
 import { Bike } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,10 @@ import { cn } from "@/lib/utils";
 
 interface Props {
   open: boolean;
+  /** Only states with places, each with its count. */
+  states: readonly { value: string; label: string; count: number }[];
+  state: string | null;
+  onState: (state: string | null) => void;
   onOpenChange: (open: boolean) => void;
   types: readonly { value: string; label: string }[];
   type: string | null;
@@ -28,6 +33,9 @@ interface Props {
 const ExploreFilterSheet = ({
   open,
   onOpenChange,
+  states,
+  state,
+  onState,
   types,
   type,
   onType,
@@ -40,10 +48,32 @@ const ExploreFilterSheet = ({
   onClear,
 }: Props) => (
   <Sheet open={open} onOpenChange={onOpenChange}>
-    <SheetContent side="bottom" className="rounded-t-3xl bg-background px-4 pb-6 pt-5 backdrop-blur-none">
+    <SheetContent side="bottom" className="max-h-[88dvh] overflow-y-auto rounded-t-3xl lg:mx-auto lg:max-w-xl bg-background px-4 pb-6 pt-5 backdrop-blur-none">
       <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-border" aria-hidden="true" />
       <SheetTitle className="text-lg">Filters</SheetTitle>
-      <SheetDescription className="sr-only">Type of place, month and rider-friendly roads</SheetDescription>
+      <SheetDescription className="sr-only">State, type of place, month and rider-friendly roads</SheetDescription>
+
+      {states.length > 0 && (
+        <section className="mt-5" aria-labelledby="filter-state">
+          <h3 id="filter-state" className="mb-2 text-sm font-semibold text-foreground">
+            State
+          </h3>
+          <div className="flex flex-wrap gap-2">
+            {states.map((s) => (
+              <button
+                key={s.value}
+                type="button"
+                aria-pressed={state === s.value}
+                onClick={() => onState(state === s.value ? null : s.value)}
+                className={chipClass(state === s.value)}
+              >
+                {s.label}
+                <span className="text-xs opacity-70">{s.count}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
 
       {types.length > 0 && (
         <section className="mt-5" aria-labelledby="filter-type">

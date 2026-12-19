@@ -62,12 +62,13 @@ test.describe("App building blocks", () => {
     test.skip(test.info().project.name !== "phone", "touch only");
     await asApp(page);
     await signIn(context, api);
-    // Explore's list: the map screen (P11.8 B4a) never pulls to refresh.
-    await page.goto("/explore?view=list");
+    // Explore's list (the full map never pulls to refresh). The pull starts on the list's sheet, below the map strip,
+    // which pans the map instead.
+    await page.goto("/explore");
     await expect(page.locator("header").first().getByRole("heading", { level: 1, name: "Explore" })).toBeVisible();
     await page.waitForLoadState("networkidle");
     const before = api.sent("GET", "").length;
-    await drag(page, 190, 200, 500);
+    await drag(page, 190, 360, 660);
     await expect(page.getByTestId("pull-to-refresh")).toHaveAttribute("aria-hidden", "false");
     await expect.poll(() => api.sent("GET", "").length).toBeGreaterThan(before);
   });
@@ -76,11 +77,11 @@ test.describe("App building blocks", () => {
     test.skip(test.info().project.name !== "phone", "touch only");
     await asApp(page);
     await signIn(context, api);
-    // Explore's list: the map screen (P11.8 B4a) never pulls to refresh.
-    await page.goto("/explore?view=list");
+    // Explore's list, pulled from the sheet below the map strip.
+    await page.goto("/explore");
     await page.waitForLoadState("networkidle");
     const before = api.sent("GET", "").length;
-    await drag(page, 190, 200, 260);
+    await drag(page, 190, 360, 420);
     await page.waitForTimeout(500);
     expect(api.sent("GET", "").length).toBe(before);
   });
