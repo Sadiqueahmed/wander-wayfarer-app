@@ -121,3 +121,60 @@ test("desktop rows have arrows that move one card, and hide at the ends", async 
   await expect.poll(() => row.evaluate((el) => el.scrollLeft)).toBeGreaterThan(100);
   await expect(day.getByRole("button", { name: "Back in A day's ride" })).toBeVisible();
 });
+
+test.describe("phones: the list is a sheet over the map", () => {
+  test.beforeEach(({ isMobile }) => test.skip(!isMobile, "Phones only."));
+
+  const stripHeight = (page: import("@playwright/test").Page) =>
+    page.getByTestId("explore-map-strip").evaluate((el) => el.getBoundingClientRect().height);
+
+  test("dragging the title down opens the map, dragging up brings the list back", async ({ page, api }) => {
+    api.rest("GET", "destinations", () => PLACES);
+    await page.goto("/explore");
+    await expect(page.getByTestId("explore-ride-card")).toHaveCount(4);
+    const start = await stripHeight(page);
+    const h1 = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
+    const x = h1.x + 40;
+    let y = h1.y + 10;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    for (let i = 0; i < 12; i++) await page.mouse.move(x, (y += 30));
+    await page.mouse.up();
+    const strip = page.getByTestId("explore-map-strip");
+    await expect(strip).toHaveAttribute("data-snap", "down");
+    await expect.poll(() => stripHeight(page)).toBeGreaterThan(start + 250);
+    // The title still peeks above the bottom nav, so the list can come back.
+    const vh = page.viewportSize()!.height;
+    await expect.poll(async () => (await page.getByRole("heading", { level: 1 }).boundingBox())!.y).toBeLessThan(vh - 80);
+
+    const back = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
+    y = back.y + 10;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    for (let i = 0; i < 12; i++) await page.mouse.move(x, (y -= 30));
+    await page.mouse.up();
+    await expect(strip).toHaveAttribute("data-snap", "up");
+    await expect.poll(() => stripHeight(page)).toBeLessThan(start + 4);
+  });
+
+  test("the handle is a button: tap for more map, tap for the list", async ({ page, api }) => {
+    api.rest("GET", "destinations", () => PLACES);
+    await page.goto("/explore");
+    const grip = page.getByRole("button", { name: "Show more map" });
+    await grip.click();
+    await expect(page.getByTestId("explore-map-strip")).toHaveAttribute("data-snap", "down");
+    await page.getByRole("button", { name: "Show the list" }).click();
+    await expect(page.getByTestId("explore-map-strip")).toHaveAttribute("data-snap", "up");
+  });
+
+  test("the ride time stays on one line beside Verified and Area photo", async ({ page, api }) => {
+    api.rest("GET", "destinations", () => [
+      { ...PLACES[1], images: ["/images/places/shillong.webp"], image_credits: [{ author: "Someone", license: "CC BY-SA 4.0", subject: "Shillong", area: true }] },
+    ]);
+    await page.setViewportSize({ width: 360, height: 780 });
+    await page.goto("/explore");
+    const chip = page.getByTestId("explore-ride-card").getByText(/\dh \d+m/).first();
+    await expect(chip).toBeVisible();
+    expect((await chip.boundingBox())!.height).toBeLessThanOrEqual(36);
+  });
+});

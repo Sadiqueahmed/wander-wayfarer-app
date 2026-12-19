@@ -16,6 +16,7 @@ import { DEFAULT_MAP_STYLE, MAPBOX_TOKEN, MAP_STYLES, NORTHEAST_CENTER, isMapbox
 import MapUnavailable from "@/components/maps/MapUnavailable";
 import type { ExplorePlace } from "@/hooks/useExplorePlaces";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
+import { Sheet } from "@/components/design";
 import PlacePopupCard from "./PlacePopupCard";
 import { CAFE_PIN, addCafePinImages } from "./cafePin";
 
@@ -58,11 +59,13 @@ interface Props {
    * small dot), and framed tight on the places, leaving room for the sheet edge.
    */
   strip?: boolean;
+  /** The strip's sheet is pulled down: one finger pans the map (not two). */
+  freeGestures?: boolean;
   /** Slugs of the places inside the map's view, after each move. */
   onViewChange?: (slugs: Set<string>) => void;
 }
 
-const ExploreMap = ({ places, fullScreen = false, strip = false, onViewChange }: Props) => {
+const ExploreMap = ({ places, fullScreen = false, strip = false, freeGestures = false, onViewChange }: Props) => {
   const fullScreenRef = useRef(fullScreen);
   const stripRef = useRef(strip);
   const onViewChangeRef = useRef(onViewChange);
@@ -220,6 +223,13 @@ const ExploreMap = ({ places, fullScreen = false, strip = false, onViewChange }:
     };
   }, []);
 
+  // The strip pulled open: let one finger pan; back to a strip, the page scrolls again.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !strip) return;
+    map.setCooperativeGestures(!freeGestures && window.matchMedia("(max-width: 1023px)").matches);
+  }, [freeGestures, strip, loaded]);
+
   // New data: redraw and frame the places that are left.
   const frameRef = useRef<() => void>(() => {});
   useEffect(() => {
@@ -265,7 +275,19 @@ const ExploreMap = ({ places, fullScreen = false, strip = false, onViewChange }:
     <>
       <div ref={containerRef} className="h-full w-full" role="region" aria-label="Map of places in Northeast India" />
       {popup && createPortal(<PlacePopupCard place={popup.place} />, popup.node)}
-      {sheetPlace && !desktop && (
+      {/* The strip is short and the list's sheet covers its edge: its card opens in a sheet of its own. */}
+      {strip && !desktop && (
+        <Sheet
+          open={sheetPlace !== null}
+          onOpenChange={(o) => !o && setSheetPlace(null)}
+          side="bottom"
+          title={<span className="sr-only">{sheetPlace?.name ?? "Place"}</span>}
+          className="[&>div:has(>h2)]:border-0 [&>div:has(>h2)]:p-0 [&>div:has(>h2)]:pt-2"
+        >
+          {sheetPlace && <PlacePopupCard place={sheetPlace} className="w-full border border-border" />}
+        </Sheet>
+      )}
+      {sheetPlace && !desktop && !strip && (
         <div className={cn("absolute inset-x-2 z-10", fullScreen ? "top-[8.25rem]" : "top-2")}>
           <PlacePopupCard
             place={sheetPlace}

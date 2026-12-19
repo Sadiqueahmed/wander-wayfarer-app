@@ -28,6 +28,7 @@ import { CAFE_HUBS, hubSlug } from "@/lib/cafes";
 import { groupByRing, isRingId } from "@/lib/explore/rings";
 import { nearestFirst } from "@/lib/explore/ride";
 import { useExploreRides } from "@/hooks/useExploreRides";
+import { useMapSheet } from "@/hooks/useMapSheet";
 import { getPosition, lastKnownFix, type GeoFix } from "@/lib/native/geo";
 import { cn } from "@/lib/utils";
 import { isNative } from "@/lib/native/platform";
@@ -42,6 +43,7 @@ const Explore = () => {
   const { data: places = [], isLoading, isError, refetch } = useExplorePlaces();
   const breakpoint = useBreakpoint();
   const desktop = breakpoint === "desktop";
+  const sheet = useMapSheet(!desktop);
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const q = params.get("q") ?? "";
@@ -432,7 +434,7 @@ const Explore = () => {
 
   const map = (strip = false) => (
     <Suspense fallback={<div className="skeleton-shimmer h-full w-full" aria-hidden="true" />}>
-      <ExploreMap places={filtered} strip={strip} />
+      <ExploreMap places={filtered} strip={strip} freeGestures={strip && sheet.open} />
     </Suspense>
   );
 
@@ -458,7 +460,16 @@ const Explore = () => {
           <div className="min-w-0">
             {/* Phones: the map strip on top, the list in a sheet over its edge (as on Coffee rides). */}
             {!desktop && (
-              <div className="relative h-56 overflow-hidden bg-muted sm:h-72" data-testid="explore-map-strip">
+              <div
+                ref={sheet.stripRef}
+                className={cn(
+                  "relative h-56 overflow-hidden bg-muted sm:h-72",
+                  !sheet.dragging && "transition-[height] duration-300 ease-out motion-reduce:transition-none",
+                )}
+                style={sheet.height !== undefined ? { height: sheet.height } : undefined}
+                data-testid="explore-map-strip"
+                data-snap={sheet.snap}
+              >
                 {map(true)}
                 <button
                   type="button"
@@ -476,11 +487,24 @@ const Explore = () => {
                 !desktop && "-mt-6 rounded-t-[1.75rem] pt-2 shadow-[0_-10px_30px_-18px_rgba(0,0,0,.35)]",
               )}
             >
-              {!desktop && <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-border" aria-hidden="true" />}
+              {/* Phones: the handle and the title are the grip; drag down for more map, up for the list. */}
+              <div {...(!desktop ? sheet.gripProps : {})} className={cn(!desktop && "-mx-4 cursor-grab select-none px-4 active:cursor-grabbing sm:-mx-6 sm:px-6")}>
+                {!desktop && (
+                  <button
+                    type="button"
+                    onClick={sheet.toggle}
+                    aria-label={sheet.snap === "up" ? "Show more map" : "Show the list"}
+                    aria-expanded={sheet.snap !== "up"}
+                    className="-mt-2 flex h-8 w-full items-center justify-center"
+                    data-testid="explore-sheet-grip"
+                  >
+                    <span className="h-1.5 w-10 rounded-full bg-border" aria-hidden="true" />
+                  </button>
+                )}
               {/* The app's top bar already says Explore. */}
               {!app && <p className="text-xs font-bold uppercase tracking-[0.09em] text-primary">Explore</p>}
               <h1 className="mt-1 font-display text-[1.9rem] leading-[1.05] text-foreground lg:text-[2.4rem]">How far do you want to ride?</h1>
-              <p className="mt-1.5 text-sm text-muted-foreground">
+              <p className="mt-1.5 pb-1 text-sm text-muted-foreground">
                 {/* The town is on the pill just below, so it isn't repeated here. */}
                 {isLoading || filtered.length === 0
                   ? "Every place across the Northeast, grouped by ride time."
@@ -488,6 +512,7 @@ const Explore = () => {
                     ? `${filtered.length} ${filtered.length === 1 ? "place matches" : "places match"}, grouped by ride time.`
                     : `${filtered.length} places across the Northeast, grouped by ride time.`}
               </p>
+              </div>
               <div className="mt-4 flex flex-col gap-3">
                 {fromPill}
                 {controls}

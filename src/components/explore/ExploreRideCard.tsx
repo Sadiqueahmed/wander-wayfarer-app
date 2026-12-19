@@ -67,7 +67,7 @@ const ExploreRideCard = ({ place: p, ride, month, index, className }: Props) => 
             {isAreaPhoto(credit) && <AreaPhotoChip subject="place" className="px-2.5 py-1.5 text-xs" />}
           </span>
           {ride && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-espresso/55 px-2.5 py-1.5 text-xs font-extrabold tabular-nums text-white backdrop-blur-md">
+            <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-espresso/55 px-2.5 py-1.5 text-xs font-extrabold tabular-nums text-white backdrop-blur-md">
               <Bike className="h-3.5 w-3.5" strokeWidth={2.4} aria-hidden="true" />
               {rideTimeShort(ride.minutes)}
               <span className="sr-only"> ride from {ride.fromName}</span>
