@@ -128,6 +128,9 @@ const Explore = () => {
     if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: "start" });
   }, [ring]);
 
+  // Stable, so the memoised rings don't re-render when only the phone sheet moves.
+  const openRingById = useCallback((id: string) => setParam("ring", id), [setParam]);
+
   const locate = async () => {
     setLocating(true);
     setLocateError(false);
@@ -325,7 +328,7 @@ const Explore = () => {
       </ul>
     </section>
   ) : (
-    <ExploreRings groups={groups} month={thisMonth} onSeeAll={(id) => setParam("ring", id)} />
+    <ExploreRings groups={groups} month={thisMonth} onSeeAll={openRingById} />
   );
 
   const seo = (

@@ -15,12 +15,24 @@ import { DEFAULT_MAP_STYLE, MAPBOX_TOKEN, MAP_STYLES, NORTHEAST_CENTER, isMapbox
 import MapUnavailable from "@/components/maps/MapUnavailable";
 import type { ExplorePlace } from "@/hooks/useExplorePlaces";
 import type { RideFrom } from "@/lib/cafes";
+import { NE_BOUNDS } from "@/lib/places";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { Sheet } from "@/components/design";
 import PlacePopupCard from "./PlacePopupCard";
 import { CAFE_PIN, addCafePinImages } from "./cafePin";
 
 const SOURCE_ID = "explore-places";
+
+/**
+ * How far the Explore map can pan: the Northeast with room around it, so a tall phone map
+ * pulled all the way down still fills with land and sea (Bangladesh, the bay, Tibet), not space.
+ */
+// More room south (the Bay of Bengal): the short strip centres on the places while most of the
+// map's canvas sits under the list, and that canvas must stay inside the bounds too.
+const EXPLORE_MAX_BOUNDS: [[number, number], [number, number]] = [
+  [NE_BOUNDS.west - 5, NE_BOUNDS.south - 12],
+  [NE_BOUNDS.east + 5, NE_BOUNDS.north + 6],
+];
 
 /** `slug` finds the place for its card; cafes get a cup pin (R1.45d). */
 type PinProps = { slug: string; community: boolean; cafe: boolean };
@@ -104,6 +116,15 @@ const ExploreMap = ({ places, strip = false, freeGestures = false, rideOf, visib
         style: MAP_STYLES[DEFAULT_MAP_STYLE],
         center: NORTHEAST_CENTER,
         zoom: 5.2,
+        // A flat map of the Northeast, never a globe in space (Mapbox v3 draws a globe when
+        // zoomed out: the dark space around it showed under the list in the app, R1.53).
+        projection: "mercator",
+        maxBounds: EXPLORE_MAX_BOUNDS,
+        minZoom: 4,
+        renderWorldCopies: false,
+        // The strip's map runs on under the list, so its corners at the bottom are often hidden:
+        // the logo and the credits sit at the top, where they always show (and clear of the pill).
+        ...(stripRef.current ? { logoPosition: "top-left" as const, attributionControl: false } : {}),
         // On phones the map sits in the page flow, so one finger scrolls the page.
         cooperativeGestures: window.matchMedia("(max-width: 1023px)").matches,
       });
@@ -113,6 +134,7 @@ const ExploreMap = ({ places, strip = false, freeGestures = false, rideOf, visib
       return;
     }
     if (!stripRef.current) map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "bottom-right");
+    else map.addControl(new mapboxgl.AttributionControl({ compact: true }), "top-right");
 
     for (const ev of ["dragstart", "zoomstart", "rotatestart", "pitchstart"] as const) {
       map.on(ev, (e) => {
@@ -291,10 +313,18 @@ const ExploreMap = ({ places, strip = false, freeGestures = false, rideOf, visib
         return;
       }
       const bounds = coords.reduce((b, c) => b.extend(c), new mapboxgl.LngLatBounds(coords[0], coords[0]));
-      // The strip: tight, in the part above the list (the rest of the canvas sits under it).
+      if (!stripRef.current) {
+        map.fitBounds(bounds, { padding: 48, maxZoom: 9, duration: 450 });
+        return;
+      }
+      // The strip: one zoom whatever the sheet does, the one that fits the places on the whole
+      // map (the list pulled down, its title peeking: 24 px of edge plus room). A move of the
+      // sheet then only slides the map to centre the places in what shows, so no new tiles load
+      // and nothing zooms after you let go (R1.53: the zoom-on-release felt slow).
+      const edge = { top: 20, bottom: 24 + 20, left: 20, right: 20 };
+      const zoom = map.cameraForBounds(bounds, { padding: edge, maxZoom: 9 })?.zoom ?? map.getZoom();
       const hidden = visibleRef.current ? Math.max(0, map.getContainer().clientHeight - visibleRef.current) : 24;
-      const padding = stripRef.current ? { top: 20, bottom: hidden + 20, left: 20, right: 20 } : 48;
-      map.fitBounds(bounds, { padding, maxZoom: 9, duration: 600 });
+      map.easeTo({ center: bounds.getCenter(), zoom, offset: [0, -hidden / 2], duration: 450 });
     };
     frameRef.current();
   }, [places, loaded]);
@@ -307,18 +337,22 @@ const ExploreMap = ({ places, strip = false, freeGestures = false, rideOf, visib
     return () => window.clearTimeout(t);
   }, [visibleHeight, loaded, strip]);
 
-  // On phones the map starts hidden behind the List/Map switch: resize and
-  // re-frame when it becomes visible.
+  // The map's box changed size (it became visible, the phone turned, or the strip learnt its
+  // tallest height): resize, and re-frame unless the rider has moved the map.
   useEffect(() => {
     const el = containerRef.current;
     const map = mapRef.current;
     if (!el || !map || !loaded) return;
-    let wasHidden = el.clientWidth === 0;
+    // Not the box's size now: the map may have been drawn at an earlier one (the strip learns its
+    // tallest height after the map starts), so the first callback always resizes.
+    let last = { w: -1, h: -1 };
     const observer = new ResizeObserver(() => {
+      const now = { w: el.clientWidth, h: el.clientHeight };
+      if (now.w === last.w && now.h === last.h) return;
+      const wasHidden = last.w <= 0;
+      last = now;
       map.resize();
-      const hidden = el.clientWidth === 0;
-      if (wasHidden && !hidden) frameRef.current();
-      wasHidden = hidden;
+      if (now.w > 0 && (wasHidden || !userMoved.current)) frameRef.current();
     });
     observer.observe(el);
     return () => observer.disconnect();
