@@ -1,4 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+// CI has no Mapbox token; the road-time tests mock fetch, so a fake token is enough.
+vi.mock("@/config/mapbox", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/config/mapbox")>()),
+  MAPBOX_TOKEN: "pk.test",
+  isMapboxConfigured: true,
+}));
 import { CAFE_HUBS } from "@/lib/cafes";
 import { exploreOrigin, nearestFirst, seasonChip } from "@/lib/explore/ride";
 import { fetchRoadTimes, hubTable, nearestHubLead, rideLookup, savedTimes, spotKey } from "@/lib/explore/roadTimes";
