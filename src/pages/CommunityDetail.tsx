@@ -5,6 +5,7 @@
  */
 import { useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { isUuid } from "@/lib/places";
 import { festivalPath } from "@/lib/events/calendar";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -126,8 +127,11 @@ const CommunityDetail = () => {
   const { user } = useAuth();
   const userId = user?.id ?? null;
 
-  const { data: club, isLoading, isError } = useClub(id);
-  const { data: membership } = useMyMembership(id, userId ?? undefined);
+  // A wrong link (/community/whatever) isn't a club id: say "Club not found" at once
+  // instead of sending it to the database and waiting on retries (R1.61d).
+  const clubId = isUuid(id) ? id : undefined;
+  const { data: club, isLoading, isError } = useClub(clubId);
+  const { data: membership } = useMyMembership(clubId, userId ?? undefined);
 
   const isMember = membership?.status === "approved";
   const isPending = membership?.status === "pending";

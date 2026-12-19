@@ -37,6 +37,7 @@ const ReactionBar = ({ postId }: Props) => {
         <Button
           variant="ghost"
           size="sm"
+          aria-label={total > 0 ? `Reactions (${total})` : "React"}
           className={`gap-1.5 ${mine ? "text-primary" : "text-muted-foreground hover:text-primary"}`}
           onClick={(e) => {
             // quick-tap = toggle heart; long-press / second click opens picker handled by Popover
@@ -63,7 +64,8 @@ const ReactionBar = ({ postId }: Props) => {
           ) : (
             <Smile className="h-4 w-4" />
           )}
-          <span className="text-xs">{total}</span>
+          {/* A 0 reads as an empty app (R1.61d): show the count from 1. */}
+          {total > 0 && <span className="text-xs">{total}</span>}
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-auto p-1.5 flex gap-1" side="top" align="start">

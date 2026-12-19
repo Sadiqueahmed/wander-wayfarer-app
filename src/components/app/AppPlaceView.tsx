@@ -9,7 +9,7 @@
  * website has, and a bottom bar in place of the tabs: Save, Stays nearby, Plan
  * a trip.
  */
-import { lazy, Suspense, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { AlertTriangle, ArrowRight, Bookmark, CalendarDays, FileCheck2, MapPinOff, Mountain } from "lucide-react";
 import PhotoCredit from "@/components/PhotoCredit";
@@ -77,7 +77,24 @@ interface Props {
 }
 
 const AppPlaceView = ({ place, photos, onOpenPhoto, onShare, around }: Props) => {
-  const chrome = useMemo(() => ({ photoHeader: { solidAfter: 300 }, onShare, hideTabs: true, title: place.name }), [onShare, place.name]);
+  // Report sits in the bar beside Share (R1.61d), not on the title's line over the photo.
+  const barAction = useCallback(
+    (iconClassName: string) => (
+      <ModerationMenu
+        targetType="place"
+        targetId={place.id}
+        ownerId={place.added_by}
+        allowBlock={false}
+        className={cn(iconClassName, "p-0 hover:bg-transparent [&_svg]:h-5 [&_svg]:w-5")}
+        label={`More for ${place.name}`}
+      />
+    ),
+    [place.id, place.added_by, place.name],
+  );
+  const chrome = useMemo(
+    () => ({ photoHeader: { solidAfter: 300 }, onShare, hideTabs: true, title: place.name, barAction }),
+    [onShare, place.name, barAction],
+  );
   useAppChrome(chrome);
   const [more, setMore] = useState(false);
   const { isSaved, toggle } = useSaved();
@@ -123,10 +140,7 @@ const AppPlaceView = ({ place, photos, onOpenPhoto, onShare, around }: Props) =>
 
       <div className="relative -mt-11 space-y-8 px-5">
         <header>
-          <div className="flex items-start gap-2">
-            <h1 className="min-w-0 flex-1 font-display text-[2.25rem] leading-[1.05] tracking-[-0.04em] text-foreground">{place.name}</h1>
-            <ModerationMenu targetType="place" targetId={place.id} ownerId={place.added_by} allowBlock={false} className="mt-1 h-11 w-11" label={`Report ${place.name}`} />
-          </div>
+          <h1 className="font-display text-[2.25rem] leading-[1.05] tracking-[-0.04em] text-foreground">{place.name}</h1>
           <p className="mt-1 text-[0.92rem] text-muted-foreground">{[kind, where].filter(Boolean).join(" · ")}</p>
           {hero?.credit && <PhotoCredit photo={hero.credit} className="mt-1 text-[0.6875rem]" />}
 

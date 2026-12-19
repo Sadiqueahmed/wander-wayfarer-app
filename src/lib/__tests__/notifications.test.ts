@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   dayGroup,
+  notificationTitle,
   withNotificationId,
   groupByDay,
   isInternalPath,
@@ -119,5 +120,14 @@ describe("withNotificationId (R1.17)", () => {
     for (const u of ["/n", "/me?tab=friends", "/road#help-nearby", "/x?a=1#h"]) {
       expect(swCopy(u, id)).toBe(withNotificationId(u, id));
     }
+  });
+});
+
+describe("notificationTitle", () => {
+  it("drops trailing exclamation marks", () => {
+    expect(notificationTitle("New friend request!")).toBe("New friend request");
+    expect(notificationTitle("Wow!! ")).toBe("Wow");
+    expect(notificationTitle("Arjun replied")).toBe("Arjun replied");
+    expect(notificationTitle(null)).toBe("");
   });
 });

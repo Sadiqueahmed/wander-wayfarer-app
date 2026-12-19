@@ -457,8 +457,8 @@ const UserProfile = () => {
                       </div>
                     )}
                     <div className="flex items-center gap-4 mt-3 text-xs text-muted-foreground">
-                      <span className="flex items-center gap-1"><Heart className="h-3 w-3" />{post.likes_count}</span>
-                      <span className="flex items-center gap-1"><MessageSquare className="h-3 w-3" />{post.comments_count}</span>
+                      {post.likes_count > 0 && <span className="flex items-center gap-1"><Heart className="h-3 w-3" />{post.likes_count}</span>}
+                      {post.comments_count > 0 && <span className="flex items-center gap-1"><MessageSquare className="h-3 w-3" />{post.comments_count}</span>}
                       {post.location && <span className="flex items-center gap-1"><MapPin className="h-3 w-3" />{post.location}</span>}
                       <span className="ml-auto">
                         {new Date(post.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}

@@ -13,7 +13,7 @@ import {
   UserPlus,
   Users, ShieldCheck } from "lucide-react";
 import type { AppNotification } from "@/hooks/useNotifications";
-import { notificationKind, notificationLink, timeAgo, type NotificationKind } from "@/lib/notifications";
+import { notificationKind, notificationLink, notificationTitle, timeAgo, type NotificationKind } from "@/lib/notifications";
 import { cn } from "@/lib/utils";
 
 const ICONS: Record<NotificationKind, ElementType> = {
@@ -35,10 +35,12 @@ interface Props {
   onOpen: (n: AppNotification) => void;
   /** Extra controls on the right (the page's delete button). */
   actions?: ReactNode;
+  /** Buttons under the text, e.g. Confirm / Delete on a friend request (R1.61d). */
+  footer?: ReactNode;
   compact?: boolean;
 }
 
-const NotificationItem = ({ n, onOpen, actions, compact }: Props) => {
+const NotificationItem = ({ n, onOpen, actions, footer, compact }: Props) => {
   const Icon = ICONS[notificationKind(n.type)];
   const to = notificationLink(n);
 
@@ -58,7 +60,7 @@ const NotificationItem = ({ n, onOpen, actions, compact }: Props) => {
       <span className="min-w-0 flex-1">
         <span className={cn("block text-sm text-foreground", !n.is_read && "font-medium")}>
           {!n.is_read && <span className="sr-only">Unread: </span>}
-          {n.title}
+          {notificationTitle(n.title)}
         </span>
         {n.body && (
           <span className={cn("block text-muted-foreground", compact ? "line-clamp-2 text-xs" : "line-clamp-3 text-sm")}>
@@ -76,7 +78,8 @@ const NotificationItem = ({ n, onOpen, actions, compact }: Props) => {
   );
 
   return (
-    <div className={cn("group flex items-start transition-colors", !n.is_read && "bg-primary/[0.04]", to && "hover:bg-muted/60")}>
+    <div className={cn("transition-colors", !n.is_read && "bg-primary/[0.04]")}>
+    <div className={cn("group flex items-start", to && "hover:bg-muted/60")}>
       {to ? (
         <Link to={to} onClick={() => onOpen(n)} className={cn(rowClass, "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring")}>
           {content}
@@ -91,6 +94,9 @@ const NotificationItem = ({ n, onOpen, actions, compact }: Props) => {
         </button>
       )}
       {actions && <div className="flex shrink-0 items-center self-center pr-2 sm:pr-3">{actions}</div>}
+    </div>
+    {/* Under the text: the icon column is 40px + 12px gap past the row's 16px padding. */}
+    {footer && <div className={cn("flex gap-2 pb-3", compact ? "pl-[60px] pr-4" : "pl-[68px] pr-4 sm:pl-[72px]")}>{footer}</div>}
     </div>
   );
 };

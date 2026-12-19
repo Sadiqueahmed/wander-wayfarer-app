@@ -191,6 +191,8 @@ const App = () => {
               <Route path="/guides/:slug" element={<Redirect to="/stories/:slug" />} />
               <Route path="/community" element={<Community />} />
               <Route path="/community/post/:id" element={<CommunityPost />} />
+              {/* Old or guessed link to the clubs list (R1.61d). */}
+              <Route path="/community/clubs" element={<Navigate to="/community?tab=clubs" replace />} />
               <Route path="/community/:id" element={<CommunityDetail />} />
               <Route path="/auth" element={<AuthPage />} />
               <Route path="/reset-password" element={<ResetPassword />} />
