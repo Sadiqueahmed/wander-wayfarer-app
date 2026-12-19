@@ -205,7 +205,7 @@ const StartRidePanel = ({ userId, myName, online, packId, onPackChange, onStarte
   };
 
   return (
-    <section aria-labelledby="start-ride-title" className="space-y-5 rounded-3xl border border-primary/30 bg-card p-4 sm:p-5" data-testid="start-ride">
+    <section aria-labelledby="start-ride-title" className="ride-card space-y-5 rounded-3xl p-4 sm:p-5" data-testid="start-ride">
       <h2 id="start-ride-title" className="font-display text-2xl text-foreground">
         Start my ride
       </h2>
