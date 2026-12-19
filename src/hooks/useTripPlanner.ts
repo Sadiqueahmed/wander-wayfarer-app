@@ -94,18 +94,25 @@ export function useTripPlanner() {
     [setWaypoints, routeData.coordinates],
   );
 
-  /** Add a cafe as a daytime stop in route order (R1.45e). Not an overnight halt. */
-  const addCafeStop = useCallback(
-    (cafe: { id: string; name: string; address: string; lat: number; lng: number }) => {
+  /**
+   * Add a place as a daytime stop in route order: a cafe (R1.45e) or a pump,
+   * dhaba, ATM or mechanic from Along your route (R1.35c). Not an overnight halt.
+   */
+  const addRouteStop = useCallback(
+    (place: { id: string; name: string; address: string; lat: number; lng: number }, idPrefix = 'stop') => {
       setWaypoints((prev) =>
         insertNightHalt(
           prev,
-          { id: `cafe-${cafe.id}-${Date.now()}`, name: cafe.name, address: cafe.address, lat: cafe.lat, lng: cafe.lng, type: 'waypoint' as const },
+          { id: `${idPrefix}-${place.id}-${Date.now()}`, name: place.name, address: place.address, lat: place.lat, lng: place.lng, type: 'waypoint' as const },
           routeData.coordinates,
         ),
       );
     },
     [setWaypoints, routeData.coordinates],
+  );
+  const addCafeStop = useCallback(
+    (cafe: { id: string; name: string; address: string; lat: number; lng: number }) => addRouteStop(cafe, 'cafe'),
+    [addRouteStop],
   );
 
   /*
@@ -198,6 +205,7 @@ export function useTripPlanner() {
     addStayAsNightHalt,
     addNightHalt,
     addCafeStop,
+    addRouteStop,
     overnightIds,
     toggleOvernight,
 

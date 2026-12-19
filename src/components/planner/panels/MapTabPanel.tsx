@@ -26,6 +26,8 @@ interface MapTabPanelProps {
   selectedRouteIndex?: number;
   onSelectRoute?: (index: number) => void;
   onAddStay?: (stay: Stay) => void;
+  /** Along your route's "Add as stop" (R1.35c). */
+  onAddStop?: (place: { id: string; name: string; address: string; lat: number; lng: number }) => void;
   /** "card": tab content (default). "fill": fills its parent (split-screen / full-screen map). */
   variant?: "card" | "fill";
   /**
@@ -52,6 +54,7 @@ export default function MapTabPanel({
   selectedRouteIndex,
   onSelectRoute,
   onAddStay,
+  onAddStop,
   variant = "card",
   bare = false,
 }: MapTabPanelProps) {
@@ -154,6 +157,7 @@ export default function MapTabPanel({
               selectedRouteIndex={selectedRouteIndex}
               onSelectRoute={onSelectRoute}
               onAddStay={onAddStay}
+              onAddStop={onAddStop}
               chipsTop={bare ? "top-[4.5rem]" : undefined}
               initialStyle={bare ? "dark" : undefined}
             />

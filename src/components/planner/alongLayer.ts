@@ -72,9 +72,13 @@ export interface AlongLayerHandlers {
   lastKm: (key: string) => number | undefined;
   /** The latest rider report, already worded. */
   report: (place: AlongPlace) => { text: string; ok: boolean } | null;
+  /** Already a stop on this trip? */
+  isAdded?: (place: AlongPlace) => boolean;
+  /** "Add as stop" (R1.35c); no button without it. */
+  onAdd?: (place: AlongPlace) => void;
 }
 
-function popupNode(p: AlongPlace, handlers: AlongLayerHandlers): HTMLElement {
+function popupNode(p: AlongPlace, handlers: AlongLayerHandlers, close: () => void): HTMLElement {
   // Theme colours only (they flip with light and dark): the pin colours are too dark to read as text on the dark card.
   const root = el("div", "font-family:inherit;color:hsl(var(--card-foreground));min-width:180px;max-width:230px;");
   const label = ALONG_KINDS.find((k) => k.kind === p.kind)?.label ?? "";
@@ -97,6 +101,24 @@ function popupNode(p: AlongPlace, handlers: AlongLayerHandlers): HTMLElement {
     root.append(row);
   }
   root.append(el("div", "font-size:11px;color:hsl(var(--muted-foreground));margin-top:4px;", SOURCE_TEXT[p.source]));
+  if (handlers.onAdd) {
+    const added = handlers.isAdded?.(p) ?? false;
+    // 40 px tall: a real tap target (docs/sizing.md).
+    const b = el(
+      "button",
+      `margin-top:10px;width:100%;min-height:40px;font-size:13px;font-weight:600;border:none;border-radius:10px;cursor:${added ? "default" : "pointer"};${
+        added ? "background:hsl(var(--muted));color:hsl(var(--muted-foreground));" : "background:hsl(var(--primary));color:hsl(var(--primary-foreground));"
+      }`,
+      added ? "Added to trip" : "Add as stop",
+    );
+    b.type = "button";
+    b.disabled = added;
+    b.addEventListener("click", () => {
+      handlers.onAdd?.(p);
+      close();
+    });
+    root.append(b);
+  }
   return root;
 }
 
@@ -243,9 +265,10 @@ export function bindAlongHandlers(map: mapboxgl.Map, handlers: AlongLayerHandler
     const f = e.features?.[0];
     const place = f ? handlers.getPlace(String(f.properties?.key)) : undefined;
     if (!f || !place) return;
-    new mapboxgl.Popup({ offset: 12, closeButton: true, maxWidth: "250px" })
+    const popup = new mapboxgl.Popup({ offset: 12, closeButton: true, maxWidth: "250px" });
+    popup
       .setLngLat((f.geometry as Point).coordinates as [number, number])
-      .setDOMContent(popupNode(place, handlers))
+      .setDOMContent(popupNode(place, handlers, () => popup.remove()))
       .addTo(map);
   };
   map.on("click", POINT_LAYER, openPopup);

@@ -65,6 +65,8 @@ interface MapCanvasProps {
   onSelectRoute?: (index: number) => void;
   /** When set, stay pins are drawn and their popup offers "Add as night halt". */
   onAddStay?: (stay: Stay) => void;
+  /** When set, Along your route pins offer "Add as stop" (added in route order). */
+  onAddStop?: (place: { id: string; name: string; address: string; lat: number; lng: number }) => void;
   /** Where the style chips sit (the app's Plan floats its own buttons above them). */
   chipsTop?: string;
   /** The style it opens on (the app's Plan opens dark, like the rest of the app). */
@@ -95,6 +97,7 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
   selectedRouteIndex = 0,
   onSelectRoute,
   onAddStay,
+  onAddStop,
   chipsTop = 'top-4',
   initialStyle,
 }) => {
@@ -125,8 +128,8 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
   const [showAlong, setShowAlong] = useState(false);
   const [alongKinds, setAlongKinds] = useState<ReadonlySet<AlongKind>>(() => new Set<AlongKind>(['fuel']));
   const along = useAlongRoute(routeData, showAlong ? alongKinds : NO_KINDS);
-  const alongCtxRef = useRef({ places: along.places, line: routeData.coordinates ?? [], lastFuel: along.lastFuel, latest: along.latest });
-  alongCtxRef.current = { places: along.places, line: routeData.coordinates ?? [], lastFuel: along.lastFuel, latest: along.latest };
+  const alongCtxRef = useRef({ places: along.places, line: routeData.coordinates ?? [], lastFuel: along.lastFuel, latest: along.latest, waypoints, onAddStop });
+  alongCtxRef.current = { places: along.places, line: routeData.coordinates ?? [], lastFuel: along.lastFuel, latest: along.latest, waypoints, onAddStop };
   const alongHandlersBoundRef = useRef(false);
   const toggleAlongKind = (kind: AlongKind) =>
     setAlongKinds((prev) => {
@@ -537,6 +540,14 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
           kmText: (p) => kmIntoRoute(p, alongCtxRef.current.line),
           lastKm: (key) => alongCtxRef.current.lastFuel.get(key),
           report: (p) => reportText(p.kind, alongCtxRef.current.latest.get(p.key)),
+          isAdded: (p) => alongCtxRef.current.waypoints.some((w) => isSamePlace(w, p)),
+          onAdd: onAddStop
+            ? (p) => {
+                const label = ALONG_KINDS.find((k) => k.kind === p.kind)?.label ?? 'Stop';
+                alongCtxRef.current.onAddStop?.({ id: p.key, name: p.name, address: p.detail && p.detail !== p.name ? p.detail : label, lat: p.lat, lng: p.lng });
+                toast.success(`${p.name} added as a stop`, { description: 'Placed in route order. The route will recalculate.' });
+              }
+            : undefined,
         });
       }
     });

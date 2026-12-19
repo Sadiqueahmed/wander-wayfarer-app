@@ -181,6 +181,7 @@ const PlanTrip = () => {
       selectedRouteIndex={tp.selectedRouteIndex}
       onSelectRoute={tp.setSelectedRouteIndex}
       onAddStay={tp.addStayAsNightHalt}
+      onAddStop={tp.addRouteStop}
       variant={variant}
       bare={bare}
     />

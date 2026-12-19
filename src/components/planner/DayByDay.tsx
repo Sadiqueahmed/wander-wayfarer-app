@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { hoursMinutes } from '@/lib/planner/ridingTime';
-import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -75,76 +74,6 @@ const DayByDay: React.FC<DayByDayProps> = ({ waypoints, routeData, durationMin, 
     if (plans.length > 0) setDays(plans);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- inputsFingerprint follows waypoints
   }, [waypoints, routeData.coordinates, durationMin, overnightIds, startDate]);
-
-  // Auto-fetch nearby POIs (fuel, food, lodging) for each day's destination
-  const poiFetchedRef = useRef<string>('');
-  useEffect(() => {
-    if (days.length === 0) return;
-    // Build a fingerprint to avoid re-fetching
-    const fp = days.map(d => d.id).join(',');
-    if (poiFetchedRef.current === fp) return;
-    poiFetchedRef.current = fp;
-
-    const fetchPOIs = async () => {
-      const validWaypoints = waypoints.filter(wp => wp.lat !== 0 && wp.lng !== 0);
-      if (validWaypoints.length < 2) return;
-
-      const updatedDays = [...days];
-      let changed = false;
-
-      for (let i = 0; i < updatedDays.length; i++) {
-        const day = updatedDays[i];
-        // Skip if POIs already added
-        if (day.items.some(it => it.type === 'fuel' || it.type === 'food')) continue;
-
-        // Where this day ends (its ride leg points there).
-        const wp = day.items.find(it => it.type === 'leg' && it.lat != null && it.lng != null);
-        if (!wp?.lat || !wp?.lng) continue;
-
-        try {
-          const poiTypes = [
-            { type: 'gas_station', itemType: 'fuel' as const, label: 'Fuel Station' },
-            { type: 'restaurant', itemType: 'food' as const, label: 'Restaurant' },
-            { type: 'lodging', itemType: 'lodging' as const, label: 'Hotel/Stay' },
-          ];
-
-          for (const pt of poiTypes) {
-            try {
-              const { data } = await supabase.functions.invoke('places-nearby', {
-                body: { location: `${wp.lat},${wp.lng}`, radius: '5000', type: pt.type }
-              });
-
-              if (data?.results?.length > 0) {
-                // Take top 1-2 results
-                const topResults = data.results.slice(0, pt.itemType === 'lodging' ? 1 : 2);
-                topResults.forEach((place: any, pi: number) => {
-                  const existsAlready = day.items.some(it => it.title === place.name);
-                  if (!existsAlready) {
-                    day.items.push({
-                      id: `${pt.itemType}-auto-${i}-${pi}`,
-                      type: pt.itemType,
-                      title: place.name,
-                      details: place.vicinity || place.formatted_address || '',
-                      lat: place.geometry?.location?.lat,
-                      lng: place.geometry?.location?.lng,
-                      cost: place.price_level ? `₹${'₹'.repeat(place.price_level)}` : undefined,
-                    });
-                    changed = true;
-                  }
-                });
-              }
-            } catch { /* ignore individual POI fetch failures */ }
-          }
-        } catch { /* ignore day-level failures */ }
-      }
-
-      if (changed) {
-        setDays(updatedDays);
-      }
-    };
-
-    fetchPOIs();
-  }, [days, waypoints]);
 
   // Notify parent of changes
   useEffect(() => {
