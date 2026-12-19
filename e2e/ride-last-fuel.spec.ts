@@ -98,3 +98,50 @@ test("says nothing about gaps when the saved trip is partial", async ({ page }) 
   await expect(tile.getByText("HPCL Tawang")).toBeVisible();
   await expect(tile.getByText(/Last fuel for/)).toHaveCount(0);
 });
+
+/**
+ * R1.48: the map draws the road itself, not the stored 400-point line. Seeded
+ * with the same saved trip; Mapbox Directions is mocked with a detailed road
+ * along it (or one that goes another way). The kept road is read back from
+ * the phone's storage, since the map engine doesn't run in tests.
+ */
+async function mockDirections(page: Page, eastKm: number) {
+  await page.route(/api\.mapbox\.com\/directions\//, (route) => {
+    const wp = decodeURIComponent(new URL(route.request().url()).pathname.split("/").pop() ?? "")
+      .split(";")
+      .map((s) => s.split(",").map(Number) as [number, number]);
+    // Between the first and last waypoint: a point every ~110 m, wiggling 40 m east and back like a town road.
+    const [lng0, lat0] = wp[0];
+    const [, lat1] = wp[wp.length - 1];
+    const n = Math.max(2, Math.round(Math.abs(lat1 - lat0) / 0.001));
+    const dLng = eastKm / (111.32 * Math.cos((27.6 * Math.PI) / 180));
+    const coords = Array.from({ length: n + 1 }, (_, i) => [lng0 + dLng + (i % 2 ? 0.0004 : 0), lat0 + ((lat1 - lat0) * i) / n]);
+    return route.fulfill({
+      json: { code: "Ok", routes: [{ distance: 150000, duration: 18000, geometry: { type: "LineString", coordinates: coords }, legs: [] }] },
+      headers: { "access-control-allow-origin": "*" },
+    });
+  });
+}
+const keptRoad = (page: Page) =>
+  page.evaluate(() => {
+    const all = JSON.parse(localStorage.getItem("tw-road-lines") ?? "[]") as Array<{ line: unknown[] }>;
+    return all[0]?.line.length ?? 0;
+  });
+
+test("the map draws the road itself, planned and kept on the phone (R1.48)", async ({ page }) => {
+  await mockDirections(page, 0);
+  await seedTrip(page, rideData());
+  await page.goto("/road/ride");
+  await expect(page.getByRole("region", { name: "Next fuel" })).toBeVisible();
+  // Far more detail than the 136 stored points: every wiggle of the road.
+  await expect.poll(() => keptRoad(page), { timeout: 15000 }).toBeGreaterThan(1000);
+});
+
+test("a planned road that goes another way isn't drawn (R1.48)", async ({ page }) => {
+  await mockDirections(page, 5);
+  await seedTrip(page, rideData());
+  await page.goto("/road/ride");
+  await expect(page.getByRole("region", { name: "Next fuel" })).toBeVisible();
+  await page.waitForTimeout(3000);
+  expect(await keptRoad(page)).toBe(0);
+});

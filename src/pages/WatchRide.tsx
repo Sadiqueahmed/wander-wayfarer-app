@@ -7,6 +7,7 @@
  * Silence is explained before it alarms: no signal for hours is normal in the
  * hills (see watchStatus in lib/tellHome.ts).
  */
+import { useRoadLine } from "@/hooks/useRoadLine";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import { formatDistanceToNow } from "date-fns";
@@ -62,6 +63,8 @@ const WatchRide = () => {
   const routeKey = JSON.stringify(w?.ride?.route ?? []);
   const route = useMemo(() => JSON.parse(routeKey) as Array<{ lat: number; lng: number }>, [routeKey]);
   const noRegroup = useMemo(() => [], []);
+  // The road itself, for drawing (R1.48).
+  const drawRoute = useRoadLine(route);
 
   return (
     <div className="min-h-screen bg-background">
@@ -102,7 +105,7 @@ const WatchRide = () => {
               <>
                 <div className="relative h-72 overflow-hidden rounded-2xl border border-border bg-muted">
                   <Suspense fallback={<Skeleton className="absolute inset-0" />}>
-                    <GroupMap route={route} regroup={noRegroup} riders={riders} />
+                    <GroupMap route={drawRoute} regroup={noRegroup} riders={riders} />
                   </Suspense>
                 </div>
                 <Button asChild variant="outline" className="h-12 w-full text-base">

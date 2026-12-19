@@ -3,6 +3,7 @@
  * IndexedDB so it can be read with zero signal. Everything is plain data
  * (pre-written text, not logic), so the offline view needs no APIs.
  */
+import { simplifyToMax } from "@/lib/geo/simplify";
 import type { LatLng, RouteData, RouteStep, Waypoint } from "@/types";
 
 export const PACK_VERSION = 1;
@@ -77,13 +78,9 @@ export type OfflinePackSummary = Pick<OfflinePack, "id" | "title" | "savedAt" | 
 
 const SKETCH_MAX = 400;
 
+/** At most `max` points that keep the road's bends (R1.48; was every Nth point). */
 export function simplify(line: LatLng[], max = SKETCH_MAX): LatLng[] {
-  if (line.length <= max) return line.map(({ lat, lng }) => ({ lat, lng }));
-  const stride = (line.length - 1) / (max - 1);
-  return Array.from({ length: max }, (_, i) => {
-    const p = line[Math.round(i * stride)];
-    return { lat: p.lat, lng: p.lng };
-  });
+  return simplifyToMax(line, max).map(({ lat, lng }) => ({ lat, lng }));
 }
 
 function stepText(s: RouteStep): string {
