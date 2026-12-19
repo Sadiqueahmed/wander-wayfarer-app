@@ -6,10 +6,11 @@
 import { haversineKm } from "@/lib/geo/corridor";
 import type { HelpPoint } from "@/lib/helpPoints";
 import type { OsmPlace, SupplyKind } from "@/lib/osm";
+import type { RouteService } from "@/lib/route-intel/scarcity";
 
 export type { SupplyKind };
 export type SupplyStatus = "available" | "out";
-export type SupplySource = "verified" | "community" | "osm";
+export type SupplySource = "verified" | "community" | "mapbox" | "osm";
 
 export interface SupplyReport {
   help_point_id: string | null;
@@ -31,7 +32,7 @@ export const RADAR_MAX_KM = 60;
 const SAME_PLACE_KM = 0.15;
 
 export interface RadarPoint {
-  /** "hp:<uuid>" or "osm:node/123". */
+  /** "hp:<uuid>", "mb:<id>" or "osm:node/123". */
   key: string;
   kind: SupplyKind;
   name: string;
@@ -54,13 +55,16 @@ export interface RadarHit extends RadarPoint {
   latest: LatestReport | null;
 }
 
-const SOURCE_RANK: Record<SupplySource, number> = { verified: 0, community: 1, osm: 2 };
+const SOURCE_RANK: Record<SupplySource, number> = { verified: 0, community: 1, mapbox: 2, osm: 3 };
 
 export const reportKey = (r: Pick<SupplyReport, "help_point_id" | "osm_ref">) =>
   r.help_point_id ? `hp:${r.help_point_id}` : `osm:${r.osm_ref}`;
 
-/** Rider-added fuel and ATMs plus OSM ones, without OSM copies of places riders already added. */
-export function mergeSupplies(helpPoints: readonly HelpPoint[], osm: readonly OsmPlace[]): RadarPoint[] {
+/**
+ * Rider-added fuel and ATMs, then Mapbox's (R1.35d, from a saved trip), then
+ * OSM's, each without copies of a place a more trusted source already lists.
+ */
+export function mergeSupplies(helpPoints: readonly HelpPoint[], osm: readonly OsmPlace[], mapbox: readonly RouteService[] = []): RadarPoint[] {
   const riders: RadarPoint[] = helpPoints
     .filter((p): p is HelpPoint & { kind: SupplyKind } => p.kind === "fuel" || p.kind === "atm")
     .map((p) => ({
@@ -75,9 +79,24 @@ export function mergeSupplies(helpPoints: readonly HelpPoint[], osm: readonly Os
       helpPointId: p.id,
       osmRef: null,
     }));
+  const fromMapbox: RadarPoint[] = mapbox
+    .filter((m) => !riders.some((r) => r.kind === m.kind && haversineKm(r, m) < SAME_PLACE_KM))
+    .map((m) => ({
+      key: `mb:${m.id}`,
+      kind: m.kind,
+      name: m.name,
+      area: m.place,
+      lat: m.lat,
+      lng: m.lng,
+      open24h: false,
+      source: "mapbox",
+      helpPointId: null,
+      osmRef: null,
+    }));
+  const known = [...riders, ...fromMapbox];
   const fromOsm: RadarPoint[] = osm
     .filter((o): o is OsmPlace & { kind: SupplyKind } => o.kind === "fuel" || o.kind === "atm")
-    .filter((o) => !riders.some((r) => r.kind === o.kind && haversineKm(r, o) < SAME_PLACE_KM))
+    .filter((o) => !known.some((r) => r.kind === o.kind && haversineKm(r, o) < SAME_PLACE_KM))
     .map((o) => ({
       key: `osm:${o.ref}`,
       kind: o.kind,
@@ -90,7 +109,7 @@ export function mergeSupplies(helpPoints: readonly HelpPoint[], osm: readonly Os
       helpPointId: null,
       osmRef: o.ref,
     }));
-  return [...riders, ...fromOsm];
+  return [...known, ...fromOsm];
 }
 
 /** The newest report per place from the last 24 hours. */
@@ -127,7 +146,7 @@ export function nearest(
     .slice(0, limit);
 }
 
-/** Whole kilometres first, then trust (verified, rider-added, OSM), then exact distance. */
+/** Whole kilometres first, then trust (verified, rider-added, map data, OSM), then exact distance. */
 export function byKmThenTrust(a: Pick<RadarHit, "km" | "source">, b: Pick<RadarHit, "km" | "source">): number {
   return Math.floor(a.km) - Math.floor(b.km) || SOURCE_RANK[a.source] - SOURCE_RANK[b.source] || a.km - b.km;
 }

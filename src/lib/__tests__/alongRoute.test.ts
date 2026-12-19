@@ -141,6 +141,62 @@ describe("lastFuelPumps", () => {
   });
 });
 
+describe("rideFuelPlan and fuelWarning (Ride Mode)", () => {
+  // The same 400 km road: pumps at km 10 and 30 (OSM), km 250 (Mapbox only), then km 300.
+  const long = Array.from({ length: 41 }, (_, i) => ({ lat: 26, lng: 91 + i * 0.1 }));
+  const kmLng = (km: number) => 91 + km / (111.32 * Math.cos((26 * Math.PI) / 180));
+  const pump = (id: string, km: number) => ({ ...osm(id, "fuel", 0), lng: kmLng(km) });
+  const mbPump = (id: string, km: number): RouteService => ({ id, kind: "fuel", name: `Mapbox ${id}`, lat: 26, lng: kmLng(km), alongKm: km, offKm: 0, place: null });
+  const pack = {
+    osm: [pump("node/1", 10), pump("node/2", 30), pump("node/4", 300)],
+    helpPoints: [],
+    mapbox: [mbPump("bomdila", 250)],
+    missedCells: 0,
+    truncated: false,
+  };
+
+  it("says nothing unless the saved data is complete", async () => {
+    const { rideFuelPlan } = await import("@/lib/route-intel/along");
+    expect(rideFuelPlan({ ...pack, missedCells: 1 }, long)).toBeNull();
+    expect(rideFuelPlan({ ...pack, truncated: true }, long)).toBeNull();
+    expect(rideFuelPlan({ ...pack, mapbox: null }, long)).toBeNull();
+    expect(rideFuelPlan({ ...pack, mapbox: undefined }, long)).toBeNull();
+    expect(rideFuelPlan(pack, null)).toBeNull();
+  });
+
+  it("finds the gaps from OSM and Mapbox together", async () => {
+    const { rideFuelPlan } = await import("@/lib/route-intel/along");
+    const gaps = rideFuelPlan(pack, long)!;
+    // km 30 → 250 (Mapbox's pump closes it), then km 300 → the end (~400).
+    expect(gaps).toHaveLength(2);
+    expect(gaps[0].lengthKm).toBeCloseTo(220, 0);
+    expect(gaps[0].next?.name).toBe("Mapbox bomdila");
+    expect(gaps[1].next).toBeNull();
+    // Without Mapbox's pump the first gap would run to km 300: why OSM alone isn't trusted.
+    expect(rideFuelPlan({ ...pack, mapbox: [] }, long)![0].lengthKm).toBeCloseTo(270, 0);
+  });
+
+  it("warns at the last pump, then counts down inside the gap", async () => {
+    const { rideFuelPlan, fuelWarning } = await import("@/lib/route-intel/along");
+    const gaps = rideFuelPlan(pack, long)!;
+    const at30 = { lat: 26, lng: kmLng(30) };
+    // Next pump ahead is the km 30 one: last fuel for ~220 km.
+    const last = fuelWarning(gaps, 20, at30);
+    expect(last?.type).toBe("last");
+    expect(last?.type === "last" && last.gapKm).toBeCloseTo(220, 0);
+    // 30 km past it, no pump in reach: ~190 km to Bomdila.
+    const inGap = fuelWarning(gaps, 60, null);
+    expect(inGap).toMatchObject({ type: "gap", next: "Mapbox bomdila" });
+    expect(inGap?.type === "gap" && inGap.remainingKm).toBeCloseTo(190, 0);
+    // Heading for the km 300 pump, the last before the destination.
+    expect(fuelWarning(gaps, 270, { lat: 26, lng: kmLng(300) })).toMatchObject({ type: "last" });
+    // Between pumps on a short stretch (km 250 → 300): nothing to say.
+    expect(fuelWarning(gaps, 260, null)).toBeNull();
+    expect(fuelWarning(gaps, 5, { lat: 26, lng: kmLng(10) })).toBeNull();
+    expect(fuelWarning(null, 60, null)).toBeNull();
+  });
+});
+
 describe("reportText", () => {
   it("says what the last rider saw and how long ago", async () => {
     const { reportText } = await import("@/lib/route-intel/along");

@@ -1,7 +1,7 @@
 /**
  * Ride Mode data (P7.5): the trips saved for offline, a trip's route line,
- * and "Save for this trip", which stores OpenStreetMap places, help points and
- * riders' reports along the route on the device.
+ * and "Save for this trip", which stores OpenStreetMap places, Mapbox's pumps
+ * and ATMs, help points and riders' reports along the route on the device.
  *
  * IndexedDB reads run with networkMode "always": they must work with no signal.
  */
@@ -16,6 +16,8 @@ import { fetchOsmPlaces, type OsmPlace } from "@/lib/osm";
 import { RIDE_DATA_VERSION, type RideData } from "@/lib/offline/rideData";
 import { getPack, getRideData, listPacks, requestPersistence, saveRideData } from "@/lib/offline/store";
 import { nearRoute, routeBox, routeCells, unionBy } from "@/lib/ride";
+import { fetchRouteServices, type RouteService } from "@/lib/route-intel/scarcity";
+import { MAPBOX_TOKEN, isMapboxConfigured } from "@/config/mapbox";
 
 export const rideKeys = {
   trips: ["ride", "trips"] as const,
@@ -129,10 +131,15 @@ export function useSaveRideData(onProgress?: (p: SaveProgress) => void) {
       const total = cells.length + 1;
       onProgress?.({ done: 0, total });
 
-      const [helpPoints, supply, network] = await Promise.all([
+      const [helpPoints, supply, network, mapbox] = await Promise.all([
         fetchHelpPoints(qc),
         fetchSupplyReports(qc),
         fetchNetworkBox(routeBox(line), 3000),
+        // Route intel's pumps and ATMs (R1.35d). It throws on a partial answer;
+        // then the pack just has no "last fuel" warning.
+        isMapboxConfigured
+          ? fetchRouteServices(line, MAPBOX_TOKEN).catch((): RouteService[] | null => null)
+          : Promise.resolve<RouteService[] | null>(null),
       ]);
       onProgress?.({ done: 1, total });
 
@@ -165,6 +172,7 @@ export function useSaveRideData(onProgress?: (p: SaveProgress) => void) {
         helpPoints: keptHelp,
         network: nearRoute(network, line),
         supply: supply.filter((r) => (r.help_point_id ? ids.has(r.help_point_id) : r.osm_ref !== null && refs.has(r.osm_ref))),
+        mapbox,
         missedCells: missed,
         truncated,
       };
