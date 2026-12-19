@@ -104,7 +104,8 @@ const Place = () => {
     }
   }, [place]);
 
-  const appPlace = isNative() && !!place && place.category !== "cafe";
+  // Cafes too (R1.61a): their screen also starts its photo under the floating bar.
+  const appPlace = isNative() && !!place;
   let content: React.ReactNode;
   if (isLoading) {
     content = <PlaceSkeleton />;

@@ -1,4 +1,4 @@
-import { test, expect, signIn, RIDER } from "./fixtures";
+import { test, expect, signIn, asApp, RIDER } from "./fixtures";
 
 /**
  * Cafe page (R1.45g, redesigned R1.45j): the ride, open-on-arrival, the facts,
@@ -131,5 +131,25 @@ test.describe("Cafe page", () => {
     await page.getByRole("menuitem", { name: "Tezpur to Tawang" }).click();
     await expect(page).toHaveURL(/\/plan/);
     await expect.poll(() => stopNames(page)).toEqual(["Tezpur", "Pine Window Cafe", "Tawang"]);
+  });
+});
+
+test.describe("Cafe page in the app", () => {
+  test("one back, one share, no tabs, Add as stop in a solid bar at the bottom (R1.61a)", async ({ page, context, api }) => {
+    await page.setViewportSize({ width: 390, height: 844 }); // a phone, as the app always is
+    await asApp(page);
+    await signIn(context, api);
+    mockCafe(api);
+    await page.goto(`/explore/${CAFE.slug}`);
+    await expect(page.getByRole("heading", { level: 1, name: "Pine Window Cafe" }).filter({ visible: true }).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Back" }).filter({ visible: true })).toHaveCount(1);
+    await expect(page.getByRole("link", { name: "All coffee rides" }).filter({ visible: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^Share/ }).filter({ visible: true })).toHaveCount(2); // bar + the action row's tile
+    await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
+    const bar = page.getByTestId("cafe-actions").filter({ visible: true });
+    await expect(bar).toBeVisible();
+    const box = (await bar.boundingBox())!;
+    expect(box.y + box.height).toBeGreaterThan(page.viewportSize()!.height - 2);
+    expect(await bar.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toMatch(/rgba\(.*, 0\.\d+\)$/);
   });
 });

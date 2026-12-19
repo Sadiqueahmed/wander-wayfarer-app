@@ -15,6 +15,8 @@ import {
 import { Loader2, Send, Square, X, MessageCircleQuestion, ArrowRight, BookOpen, RotateCw } from 'lucide-react';
 import guideMark from '@/assets/guide-mark.png';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { isNative } from '@/lib/native/platform';
+import { OPEN_GUIDE_EVENT } from '@/lib/guide';
 
 interface Entry {
   id: string;
@@ -46,7 +48,8 @@ const AssistantWidget: React.FC = () => {
   // the posts' Save action (impeccable critique, R1.30c).
   const isMobileCommunity = isMobile && location.pathname.startsWith('/community');
   // Messages is a full-height chat: the launcher would sit on the Send button.
-  const hideLauncher = isMobilePlanner || isMobileCommunity || location.pathname.startsWith('/messages');
+  // In the app nothing floats over the screens (R1.61a): the top bar on Home and Ride opens the guide.
+  const hideLauncher = isNative() || isMobilePlanner || isMobileCommunity || location.pathname.startsWith('/messages');
   const [entries, setEntries] = useState<Entry[]>([]);
   const [input, setInput] = useState('');
   const [streaming, setStreaming] = useState(false);
@@ -66,6 +69,12 @@ const AssistantWidget: React.FC = () => {
   }, [open, streaming]);
 
   useEffect(() => () => abortRef.current?.abort(), []);
+
+  useEffect(() => {
+    const show = () => setOpen(true);
+    window.addEventListener(OPEN_GUIDE_EVENT, show);
+    return () => window.removeEventListener(OPEN_GUIDE_EVENT, show);
+  }, []);
 
   if (HIDDEN_PATHS.some((p) => location.pathname.startsWith(p))) return null;
 

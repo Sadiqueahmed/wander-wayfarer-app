@@ -8,6 +8,10 @@
  *
  * Shares ?from= and ?leave= with /cafes, so the ride a rider was looking at
  * carries over. No reviews or ratings, by design.
+ *
+ * In the app (R1.61a) it uses the app's frame like other place screens: the
+ * bar floats over the photo with the one back and share, the tabs hide, and
+ * the Add as stop bar is solid at the bottom.
  */
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
@@ -57,6 +61,8 @@ import { googleMapsLink } from "@/lib/maps/googleLink";
 import { lastKnownFix } from "@/lib/native/geo";
 import { placePath } from "@/lib/places";
 import { cn } from "@/lib/utils";
+import { isNative } from "@/lib/native/platform";
+import { useAppChrome } from "@/lib/native/appChrome";
 
 const PlaceMap = lazy(() => import("@/components/place/PlaceMap"));
 
@@ -107,6 +113,12 @@ const CafeView = ({ place, photos, onOpenPhoto, onShare }: Props) => {
   const { pathname } = useLocation();
   const saveRide = useSaveConvoy();
   const [startingRide, setStartingRide] = useState(false);
+  const native = isNative();
+  const chrome = useMemo(
+    () => (native ? { photoHeader: { solidAfter: 260 }, onShare, hideTabs: true, title: place.name } : null),
+    [native, onShare, place.name],
+  );
+  useAppChrome(chrome);
 
   const leaveParam = params.get("leave");
   const leave: LeaveChoice = isLeaveChoice(leaveParam) ? leaveParam : "now";
@@ -451,14 +463,17 @@ const CafeView = ({ place, photos, onOpenPhoto, onShare }: Props) => {
         <div className="relative h-[19rem] bg-espresso sm:h-[24rem]">
           {mosaic(photos, false)}
           <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/35 to-transparent" aria-hidden="true" />
-          <div className="absolute inset-x-4 top-3 flex justify-between">
-            <Link to={`/cafes${params.toString() ? `?${params}` : ""}`} className={circleBtn} aria-label="All coffee rides">
-              <ArrowLeft className="h-5 w-5" aria-hidden="true" />
-            </Link>
-            <button type="button" onClick={onShare} className={circleBtn} aria-label={`Share ${place.name}`}>
-              <Share2 className="h-[1.1rem] w-[1.1rem]" aria-hidden="true" />
-            </button>
-          </div>
+          {/* In the app the floating bar has the back and share (one of each). */}
+          {!native && (
+            <div className="absolute inset-x-4 top-3 flex justify-between">
+              <Link to={`/cafes${params.toString() ? `?${params}` : ""}`} className={circleBtn} aria-label="All coffee rides">
+                <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+              </Link>
+              <button type="button" onClick={onShare} className={circleBtn} aria-label={`Share ${place.name}`}>
+                <Share2 className="h-[1.1rem] w-[1.1rem]" aria-hidden="true" />
+              </button>
+            </div>
+          )}
           {photos.length > 1 && (
             <button
               type="button"
@@ -469,7 +484,12 @@ const CafeView = ({ place, photos, onOpenPhoto, onShare }: Props) => {
             </button>
           )}
         </div>
-        <main className="relative -mt-6 space-y-3.5 rounded-t-[1.75rem] bg-background px-4 pb-6 pt-5 sm:px-6">
+        <main
+          className={cn(
+            "relative -mt-6 space-y-3.5 rounded-t-[1.75rem] bg-background px-4 pt-5 sm:px-6",
+            native && !closedForGood ? "pb-[calc(6rem+env(safe-area-inset-bottom,0px))]" : "pb-6",
+          )}
+        >
           {statusNote}
           {heading}
           <div className="pt-1">{actionRow(true)}</div>
@@ -486,12 +506,20 @@ const CafeView = ({ place, photos, onOpenPhoto, onShare }: Props) => {
           </div>
         </main>
         {!closedForGood && (
-          <div className="sticky bottom-[calc(3.5rem+max(env(safe-area-inset-bottom,0px),8px))] z-30 flex items-center gap-3 border-t border-border bg-background/95 py-3 pl-4 pr-[4.75rem] backdrop-blur-md sm:pl-6">
+          <div
+            data-testid="cafe-actions"
+            className={cn(
+              "z-30 flex items-center gap-3 border-t border-border",
+              native
+                ? "fixed inset-x-0 bottom-0 bg-background px-4 pt-3 pb-[max(env(safe-area-inset-bottom,0px),0.75rem)]"
+                : "sticky bottom-[calc(3.5rem+max(env(safe-area-inset-bottom,0px),8px))] bg-background/95 py-3 pl-4 pr-[4.75rem] backdrop-blur-md sm:pl-6",
+            )}
+          >
             <div className="min-w-0 flex-1">
               {arrival ? (
                 <>
                   <p className="text-[0.95rem] font-bold tabular-nums text-foreground">Arrive {istTimeLabel(arrival.arrive)}</p>
-                  <p className={cn("flex items-center gap-1 truncate text-xs font-semibold", arrival.state === "open" ? "text-forest" : "text-muted-foreground")}>
+                  <p className={cn("flex items-center gap-1 truncate text-sm font-semibold", arrival.state === "open" ? "text-forest" : "text-muted-foreground")}>
                     {arrival.state === "open" ? <Check className="h-3.5 w-3.5 shrink-0" strokeWidth={2.6} aria-hidden="true" /> : <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
                     {arrival.state === "open" ? "Open then" : arrival.label}
                     {leaveText && ` · leave ${leaveText.replace(/^(Today|Tomorrow|Sat|Sun) /, "")}`}
