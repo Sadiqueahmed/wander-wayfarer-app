@@ -78,6 +78,7 @@ import type { GroupMapData } from "@/components/road/RideTogether";
 const SosPanel = lazy(() => import("@/components/road/SosPanel"));
 const RideTogether = lazy(() => import("@/components/road/RideTogether"));
 const TellHome = lazy(() => import("@/components/road/TellHome"));
+const StartRidePanel = lazy(() => import("@/components/road/StartRidePanel"));
 const PlaceFinder = lazy(() => import("@/components/road/PlaceFinder"));
 const RideMap = lazy(() => import("@/components/road/GroupMap"));
 
@@ -261,8 +262,10 @@ const SignalTile = ({ frame, reports, ready }: { frame: Frame | null; reports: P
 const RideMode = () => {
   const online = useOnline();
   // Riding together: the group ride's route counts as "your route" unless you picked an offline trip.
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const liveId = useCurrentLiveRideId(user?.id);
+  const fullName = typeof user?.user_metadata?.full_name === "string" ? user.user_metadata.full_name : "";
+  const myName = fullName.trim().split(/\s+/)[0] ?? "";
   const live = useLiveRide(liveId.data ?? null);
   const inGroup = Boolean(live.data);
   // In the app, a live ride keeps sharing with the screen off (P11.2).
@@ -352,6 +355,8 @@ const RideMode = () => {
   const usingSaved = Boolean(s) && (!online || osmLive.isError);
 
   const trip = trips.data?.find((t) => t.id === tripId) ?? null;
+  // Where the trip is picked: Start my ride when signed in and not riding, else the "Your trip" box.
+  const pickHere = inGroup || !user;
 
   // Fuel / Dhaba (R2.4, R1.46): the map and list under the buttons.
   const [params, setParams] = useSearchParams();
@@ -531,6 +536,36 @@ const RideMode = () => {
           </Button>
         </div>
 
+        {/* Start my ride (R1.57a): when not in a ride, starting one comes first. */}
+        {!inGroup &&
+          (authLoading || (user && (liveId.isLoading || (liveId.data && live.isLoading))) ? (
+            <Skeleton className="h-96 w-full rounded-3xl" />
+          ) : user ? (
+            <Suspense fallback={<Skeleton className="h-96 w-full rounded-3xl" />}>
+              <StartRidePanel
+                userId={user.id}
+                myName={myName}
+                online={online}
+                packId={tripId}
+                onPackChange={(id) => {
+                  setTripId(id || NO_TRIP);
+                  save.reset();
+                }}
+                onStarted={toTop}
+              />
+            </Suspense>
+          ) : (
+            <section className="space-y-3 rounded-3xl border border-primary/30 bg-card p-4 sm:p-5">
+              <h2 className="font-display text-2xl text-foreground">Start my ride</h2>
+              <p className="text-sm text-muted-foreground">
+                Sign in to start a ride: your group sees you on the map, and family can follow along. What's ahead below works without signing in.
+              </p>
+              <Button asChild className="h-12 w-full text-base">
+                <Link to={`/auth?redirect=${encodeURIComponent("/road/ride")}`}>Sign in to ride</Link>
+              </Button>
+            </section>
+          ))}
+
         {/* The one map (R1.47): route, you, the group, and the pumps or dhabas when a list is open. */}
         {isMapEngineConfigured && (
           <div className="relative h-[300px] overflow-hidden rounded-3xl border border-border bg-muted">
@@ -623,77 +658,88 @@ const RideMode = () => {
           <TellHome fix={fix} />
         </Suspense>
 
-        {/* Trip */}
-        <section aria-label="Your trip" className="space-y-3 rounded-3xl border border-border bg-card p-4 sm:p-5">
-          <label htmlFor="ride-trip" className="block text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-            Your trip
-          </label>
-          {trips.data && trips.data.length > 0 ? (
-            <>
-              <select
-                id="ride-trip"
-                value={tripId}
-                onChange={(e) => {
-                  setTripId(e.target.value);
-                  save.reset();
-                }}
-                className="h-12 w-full rounded-xl border border-input bg-background px-3 text-base text-foreground"
-              >
-                <option value={NO_TRIP}>{inGroup ? "No offline trip: use the group's route" : "No trip: use my direction"}</option>
-                {trips.data.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.title} ({t.from} → {t.to})
-                  </option>
-                ))}
-              </select>
-              {trip && frame?.mode === "heading" && line.data && (
-                <p className="text-sm text-muted-foreground">You're more than 5 km from this trip's route, so "ahead" follows your direction.</p>
-              )}
-              {trip && (
-                <div className="space-y-2">
-                  <p className="text-sm text-muted-foreground">
-                    {s
-                      ? `Saved for offline ${formatDistanceToNow(new Date(s.savedAt), { addSuffix: true })}: ${count(savedCounts.fuel, "fuel stop")}, ${count(savedCounts.atm, "ATM")} and ${count(s.network.length, "signal report")} along the route.`
-                      : "Not saved for offline yet. Save before you lose signal."}
-                    {s?.truncated && " Only the first ~750 km is saved."}
-                    {s && s.missedCells > 0 && ` OpenStreetMap missed ${s.missedCells} stretch${s.missedCells === 1 ? "" : "es"}; save again on good signal.`}
-                  </p>
-                  <Button
-                    type="button"
-                    variant={s ? "outline" : "default"}
-                    className="h-12 w-full text-base"
-                    disabled={!online || save.isPending}
-                    onClick={() => save.mutate(tripId)}
+        {/* Trip. Signed in and not riding, Start my ride picks it, so this only shows its offline data;
+            during a ride, or signed out, the picker is here too. */}
+        {(inGroup || !user || trip) && (
+          <section aria-label="Your trip" className="space-y-3 rounded-3xl border border-border bg-card p-4 sm:p-5">
+            {pickHere ? (
+              <label htmlFor="ride-trip" className="block text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+                Your trip
+              </label>
+            ) : (
+              <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+                Offline data<span className="normal-case tracking-normal">{trip ? ` · ${trip.title}` : ""}</span>
+              </h2>
+            )}
+            {trips.data && trips.data.length > 0 ? (
+              <>
+                {pickHere && (
+                  <select
+                    id="ride-trip"
+                    value={tripId}
+                    onChange={(e) => {
+                      setTripId(e.target.value);
+                      save.reset();
+                    }}
+                    className="h-12 w-full rounded-xl border border-input bg-background px-3 text-base text-foreground"
                   >
-                    {save.isPending ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <CloudDownload className="h-5 w-5" aria-hidden="true" />}
-                    {save.isPending
-                      ? `Saving… ${progress ? `${progress.done} of ${progress.total}` : ""}`
-                      : s
-                        ? "Update saved data"
-                        : "Save for this trip"}
-                  </Button>
-                  {!online && !s && <p className="text-sm text-muted-foreground">You need signal to save. Live data shows when you're back online.</p>}
-                  {save.isError && (
-                    <p className="text-sm text-danger" role="alert">
-                      {(save.error as Error).message || "Couldn't save. Try again on good signal."}
+                    <option value={NO_TRIP}>{inGroup ? "No offline trip: use the group's route" : "No trip: use my direction"}</option>
+                    {trips.data.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.title} ({t.from} → {t.to})
+                      </option>
+                    ))}
+                  </select>
+                )}
+                {trip && frame?.mode === "heading" && line.data && (
+                  <p className="text-sm text-muted-foreground">You're more than 5 km from this trip's route, so "ahead" follows your direction.</p>
+                )}
+                {trip && (
+                  <div className="space-y-2">
+                    <p className="text-sm text-muted-foreground">
+                      {s
+                        ? `Saved for offline ${formatDistanceToNow(new Date(s.savedAt), { addSuffix: true })}: ${count(savedCounts.fuel, "fuel stop")}, ${count(savedCounts.atm, "ATM")} and ${count(s.network.length, "signal report")} along the route.`
+                        : "Not saved for offline yet. Save before you lose signal."}
+                      {s?.truncated && " Only the first ~750 km is saved."}
+                      {s && s.missedCells > 0 && ` OpenStreetMap missed ${s.missedCells} stretch${s.missedCells === 1 ? "" : "es"}; save again on good signal.`}
                     </p>
-                  )}
-                  <SaveMapButton owner={tripId} line={line.data} />
-                </div>
-              )}
-            </>
-          ) : trips.isLoading ? (
-            <Skeleton className="h-12 w-full rounded-xl" />
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              No trips saved for offline. Plan a trip and tap "Save offline" in its trip tools so Ride Mode can follow your route and work
-              with no signal.{" "}
-              <Link to="/plan" className="font-medium text-primary underline underline-offset-2">
-                Plan a trip
-              </Link>
-            </p>
-          )}
-        </section>
+                    <Button
+                      type="button"
+                      variant={s ? "outline" : "default"}
+                      className="h-12 w-full text-base"
+                      disabled={!online || save.isPending}
+                      onClick={() => save.mutate(tripId)}
+                    >
+                      {save.isPending ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <CloudDownload className="h-5 w-5" aria-hidden="true" />}
+                      {save.isPending
+                        ? `Saving… ${progress ? `${progress.done} of ${progress.total}` : ""}`
+                        : s
+                          ? "Update saved data"
+                          : "Save for this trip"}
+                    </Button>
+                    {!online && !s && <p className="text-sm text-muted-foreground">You need signal to save. Live data shows when you're back online.</p>}
+                    {save.isError && (
+                      <p className="text-sm text-danger" role="alert">
+                        {(save.error as Error).message || "Couldn't save. Try again on good signal."}
+                      </p>
+                    )}
+                    <SaveMapButton owner={tripId} line={line.data} />
+                  </div>
+                )}
+              </>
+            ) : trips.isLoading ? (
+              <Skeleton className="h-12 w-full rounded-xl" />
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                No trips saved for offline. Plan a trip and tap "Save offline" in its trip tools so Ride Mode can follow your route and work
+                with no signal.{" "}
+                <Link to="/plan" className="font-medium text-primary underline underline-offset-2">
+                  Plan a trip
+                </Link>
+              </p>
+            )}
+          </section>
+        )}
 
         <p className="text-xs leading-relaxed text-muted-foreground">
           Ride Mode follows you only while this screen is open; it stops when you leave or lock your phone. Your movement isn't
