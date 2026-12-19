@@ -5,7 +5,7 @@
  * phones it's a bottom sheet (R1.53). Lazy-loaded so Mapbox stays out of the
  * first load. The map always shows the same filtered set as the list.
  */
-import { useEffect, useRef, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
@@ -16,6 +16,8 @@ import MapUnavailable from "@/components/maps/MapUnavailable";
 import type { ExplorePlace } from "@/hooks/useExplorePlaces";
 import type { RideFrom } from "@/lib/cafes";
 import { NE_BOUNDS } from "@/lib/places";
+import { LEAN_IN_ZOOM, pullProgress, type Snaps } from "@/lib/explore/sheetSnap";
+import type { SheetFollower } from "@/hooks/useMapSheet";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { Sheet } from "@/components/design";
 import PlacePopupCard from "./PlacePopupCard";
@@ -71,19 +73,39 @@ interface Props {
   /** The ride to a place from the rider's "Riding from", for its card. */
   rideOf?: (p: ExplorePlace) => RideFrom | null;
   /**
-   * The strip: how many px of the map show above the list (R1.53). The map is
-   * drawn once at its tallest and the strip only clips it, so the sheet slides
-   * over a still map (no canvas resize per frame). Framing fits the places in
-   * this visible part; when it changes, the map re-frames unless the rider has
-   * moved it themselves.
+   * The strip's geometry (R1.53/R1.54). The map is drawn once, taller than the
+   * strip, and the strip only clips it, so moving the sheet never resizes it.
+   * `lift`: px of canvas above the strip's top (room for the map to slide down
+   * with the sheet). `visible`: px of map showing above the list at rest.
+   * `fullVisible`: that, with the list pulled all the way down. `progress`:
+   * 0 at the strip, 1 pulled down (the map leans in by LEAN_IN_ZOOM).
    */
-  visibleHeight?: number;
+  sheetView?: SheetView;
 }
 
-const ExploreMap = ({ places, strip = false, freeGestures = false, rideOf, visibleHeight }: Props) => {
+export interface SheetView {
+  lift: number;
+  visible: number;
+  fullVisible: number;
+  progress: number;
+}
+
+/**
+ * The strip map is also the sheet's `SheetFollower` (R1.54): while the sheet
+ * moves, the canvas slides with it (keeping the middle of what shows in the
+ * middle) and leans in a touch as the map opens, all as a CSS transform (no
+ * redraw, no tiles). When the sheet rests, the camera takes that view for real
+ * in one frame and the transform goes: nothing moves after you let go.
+ */
+const ExploreMap = forwardRef<SheetFollower, Props>(function ExploreMap(
+  { places, strip = false, freeGestures = false, rideOf, sheetView },
+  ref,
+) {
   const stripRef = useRef(strip);
-  const visibleRef = useRef(visibleHeight);
-  visibleRef.current = visibleHeight;
+  const viewRef = useRef(sheetView);
+  viewRef.current = sheetView;
+  // The pins have grown in (once per visit).
+  const grown = useRef(false);
   // The rider panned or zoomed since the last framing: leave their view alone.
   const userMoved = useRef(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -184,7 +206,9 @@ const ExploreMap = ({ places, strip = false, freeGestures = false, rideOf, visib
         source: SOURCE_ID,
         filter: ["!", ["has", "point_count"]],
         paint: {
-          "circle-radius": 17,
+          // A tap pulses the ring once (17 → 23 → 17), then it rests.
+          "circle-radius": ["case", ["boolean", ["feature-state", "pulse"], false], 23, 17],
+          "circle-radius-transition": { duration: 260, delay: 0 },
           "circle-color": EARTH.amber,
           "circle-opacity": ["case", ["boolean", ["feature-state", "selected"], false], 0.35, 0],
           "circle-stroke-width": 2,
@@ -207,8 +231,11 @@ const ExploreMap = ({ places, strip = false, freeGestures = false, rideOf, visib
         paint: {
           // Community-added, unverified places get a river-blue pin.
           "circle-color": ["case", ["get", "community"], EARTH.river, EARTH.amber],
-          "circle-radius": stripRef.current ? 5 : 7,
-          "circle-stroke-width": stripRef.current ? 2 : 2.5,
+          // Pins grow in once the map has its places (R1.54): they start at nothing.
+          "circle-radius": 0,
+          "circle-stroke-width": 0,
+          "circle-radius-transition": { duration: 420, delay: 0 },
+          "circle-stroke-width-transition": { duration: 420, delay: 0 },
           "circle-stroke-color": EARTH.paper,
         },
       });
@@ -222,6 +249,7 @@ const ExploreMap = ({ places, strip = false, freeGestures = false, rideOf, visib
           "icon-allow-overlap": true,
           "icon-ignore-placement": true,
         },
+        paint: { "icon-opacity": 0, "icon-opacity-transition": { duration: 420, delay: 0 } },
       });
 
       map.on("click", "place-clusters", (e) => {
@@ -275,7 +303,11 @@ const ExploreMap = ({ places, strip = false, freeGestures = false, rideOf, visib
       const prev = selectedRef.current;
       if (prev && map.getSource(SOURCE_ID)) map.setFeatureState({ source: SOURCE_ID, id: prev }, { selected: false });
       selectedRef.current = slug;
-      if (slug) map.setFeatureState({ source: SOURCE_ID, id: slug }, { selected: true });
+      if (!slug) return;
+      map.setFeatureState({ source: SOURCE_ID, id: slug }, { selected: true, pulse: true });
+      window.setTimeout(() => {
+        if (map.getSource(SOURCE_ID)) map.setFeatureState({ source: SOURCE_ID, id: slug }, { pulse: false });
+      }, 260);
     };
     selectRef.current = select;
 
@@ -307,9 +339,12 @@ const ExploreMap = ({ places, strip = false, freeGestures = false, rideOf, visib
     frameRef.current = () => {
       userMoved.current = false;
       if (coords.length === 0 || map.getContainer().clientWidth === 0) return;
+      const H = map.getContainer().clientHeight;
+      // The strip: where the visible part sits on the taller canvas.
+      const v = viewRef.current ?? { lift: 0, visible: H - 24, fullVisible: H - 24, progress: 0 };
+      const offset: [number, number] = stripRef.current ? [0, v.lift + v.visible / 2 - H / 2] : [0, 0];
       if (coords.length === 1) {
-        const hidden = stripRef.current && visibleRef.current ? Math.max(0, map.getContainer().clientHeight - visibleRef.current) : 0;
-        map.easeTo({ center: coords[0], zoom: 9, offset: [0, -hidden / 2] });
+        map.easeTo({ center: coords[0], zoom: 9, offset });
         return;
       }
       const bounds = coords.reduce((b, c) => b.extend(c), new mapboxgl.LngLatBounds(coords[0], coords[0]));
@@ -317,25 +352,70 @@ const ExploreMap = ({ places, strip = false, freeGestures = false, rideOf, visib
         map.fitBounds(bounds, { padding: 48, maxZoom: 9, duration: 450 });
         return;
       }
-      // The strip: one zoom whatever the sheet does, the one that fits the places on the whole
-      // map (the list pulled down, its title peeking: 24 px of edge plus room). A move of the
-      // sheet then only slides the map to centre the places in what shows, so no new tiles load
-      // and nothing zooms after you let go (R1.53: the zoom-on-release felt slow).
-      const edge = { top: 20, bottom: 24 + 20, left: 20, right: 20 };
-      const zoom = map.cameraForBounds(bounds, { padding: edge, maxZoom: 9 })?.zoom ?? map.getZoom();
-      const hidden = visibleRef.current ? Math.max(0, map.getContainer().clientHeight - visibleRef.current) : 24;
-      map.easeTo({ center: bounds.getCenter(), zoom, offset: [0, -hidden / 2], duration: 450 });
+      // The strip: the zoom that fits the places on the whole map (the list pulled down, its
+      // title peeking), plus the lean-in for where the sheet rests. The places' middle sits in
+      // the middle of what shows. (fitBounds can't: it drops the padding below the min zoom.)
+      const fit = { top: v.lift + 20, bottom: Math.max(20, H - v.lift - v.fullVisible + 20), left: 20, right: 20 };
+      const zoom = (map.cameraForBounds(bounds, { padding: fit, maxZoom: 9 })?.zoom ?? map.getZoom()) + LEAN_IN_ZOOM * v.progress;
+      map.easeTo({ center: bounds.getCenter(), zoom, offset, duration: 450 });
     };
     frameRef.current();
+    // Pins grow in, once: the first time the map has its places.
+    if (!grown.current && coords.length > 0) {
+      grown.current = true;
+      requestAnimationFrame(() => {
+        if (!map.getLayer("place-point")) return;
+        map.setPaintProperty("place-point", "circle-radius", stripRef.current ? 5 : 7);
+        map.setPaintProperty("place-point", "circle-stroke-width", stripRef.current ? 2 : 2.5);
+        if (map.getLayer("cafe-point")) map.setPaintProperty("cafe-point", "icon-opacity", 1);
+      });
+    }
   }, [places, loaded]);
 
-  // The sheet came to rest somewhere else: fit the places in the new visible part, unless the rider moved the map.
-  // After the sheet's glide (300 ms), not during it: both at once stutters on a phone.
-  useEffect(() => {
-    if (!loaded || !strip || visibleHeight === undefined || userMoved.current) return;
-    const t = window.setTimeout(() => frameRef.current(), 320);
-    return () => window.clearTimeout(t);
-  }, [visibleHeight, loaded, strip]);
+  // The sheet's follower: slide and lean in with it live, then make it real at rest.
+  const follow = useRef<{ anchor: mapboxgl.LngLat; zoom: number; from: number; snaps: Snaps; dz: number; y: number } | null>(null);
+  useImperativeHandle(
+    ref,
+    () => ({
+      begin(h, snaps) {
+        const map = mapRef.current;
+        const el = containerRef.current;
+        if (!map || !el || !loaded || el.clientWidth === 0) return;
+        const lift = viewRef.current?.lift ?? 0;
+        // The point in the middle of what shows: it stays in the middle as the sheet moves.
+        const y = lift + (h - 24) / 2;
+        follow.current = { anchor: map.unproject([el.clientWidth / 2, y]), zoom: map.getZoom(), from: h, snaps, dz: 0, y };
+      },
+      preview(h, transition) {
+        const f = follow.current;
+        // Only the drawn map moves (pins with it); the logo and credits stay where they are.
+        const el = mapRef.current?.getCanvasContainer();
+        if (!f || !el) return;
+        f.dz = LEAN_IN_ZOOM * (pullProgress(h, f.snaps) - pullProgress(f.from, f.snaps));
+        el.style.transformOrigin = `50% ${f.y}px`;
+        el.style.transition = transition ?? "none";
+        el.style.transform = `translate3d(0, ${(h - f.from) / 2}px, 0) scale(${2 ** f.dz})`;
+      },
+      commit(h) {
+        const f = follow.current;
+        const map = mapRef.current;
+        const el = map?.getCanvasContainer();
+        follow.current = null;
+        if (!f || !map || !el) return;
+        const dz = LEAN_IN_ZOOM * (pullProgress(h, f.snaps) - pullProgress(f.from, f.snaps));
+        const y = f.y + (h - f.from) / 2;
+        // The real camera, in one frame; the transform goes in that same frame (after Mapbox draws).
+        const clear = () => {
+          el.style.transition = "none";
+          el.style.transform = "";
+        };
+        map.once("render", clear);
+        map.easeTo({ center: f.anchor, zoom: f.zoom + dz, offset: [0, y - map.getContainer().clientHeight / 2], duration: 0 });
+        window.setTimeout(clear, 120);
+      },
+    }),
+    [loaded],
+  );
 
   // The map's box changed size (it became visible, the phone turned, or the strip learnt its
   // tallest height): resize, and re-frame unless the rider has moved the map.
@@ -380,6 +460,6 @@ const ExploreMap = ({ places, strip = false, freeGestures = false, rideOf, visib
       )}
     </>
   );
-};
+});
 
 export default ExploreMap;

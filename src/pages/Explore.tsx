@@ -31,7 +31,8 @@ import { CAFE_HUBS, hubSlug } from "@/lib/cafes";
 import { groupByRing, isRingId } from "@/lib/explore/rings";
 import { nearestFirst } from "@/lib/explore/ride";
 import { useExploreRides } from "@/hooks/useExploreRides";
-import { useMapSheet } from "@/hooks/useMapSheet";
+import { OVERLAP, useMapSheet, type SheetFollower } from "@/hooks/useMapSheet";
+import { pullProgress } from "@/lib/explore/sheetSnap";
 import { getPosition, lastKnownFix, type GeoFix } from "@/lib/native/geo";
 import { cn } from "@/lib/utils";
 import { isNative } from "@/lib/native/platform";
@@ -45,7 +46,8 @@ const Explore = () => {
   const { data: places = [], isLoading, isError, refetch } = useExplorePlaces();
   const breakpoint = useBreakpoint();
   const desktop = breakpoint === "desktop";
-  const sheet = useMapSheet(!desktop);
+  const follower = useRef<SheetFollower>(null);
+  const sheet = useMapSheet(!desktop, follower);
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const q = params.get("q") ?? "";
@@ -399,6 +401,22 @@ const Explore = () => {
     </Sheet>
   );
 
+  // The strip map's place under the sheet: the canvas starts `lift` px above the strip (room to
+  // slide down with the sheet) and runs past the bottom resting point (rubber band, spring).
+  const lift = sheet.snaps ? Math.ceil((sheet.snaps.down - sheet.snaps.up) / 2) + 8 : 0;
+  const sheetView = useMemo(
+    () =>
+      sheet.snaps && sheet.height !== undefined
+        ? {
+            lift,
+            visible: sheet.height - OVERLAP,
+            fullVisible: sheet.snaps.down - OVERLAP,
+            progress: pullProgress(sheet.height, sheet.snaps),
+          }
+        : undefined,
+    [lift, sheet.snaps, sheet.height],
+  );
+
   const map = (strip = false) => (
     <Suspense fallback={<div className="skeleton-shimmer h-full w-full" aria-hidden="true" />}>
       <ExploreMap
@@ -406,8 +424,8 @@ const Explore = () => {
         strip={strip}
         freeGestures={strip && sheet.open}
         rideOf={rideOf}
-        // What shows above the list: the strip's resting height less the list's rounded edge over it.
-        visibleHeight={strip && sheet.height !== undefined ? sheet.height - 24 : undefined}
+        ref={strip ? follower : undefined}
+        sheetView={strip ? sheetView : undefined}
       />
     </Suspense>
   );
@@ -433,13 +451,20 @@ const Explore = () => {
                 data-testid="explore-map-strip"
                 data-snap={sheet.snap}
               >
-                {/* Drawn once at its tallest; the strip only clips it, so moving the sheet never resizes the map. */}
+                {/* Drawn once, taller than the strip; the strip only clips it, so moving the sheet never
+                    resizes the map. It slides and leans in with the sheet (R1.54). */}
                 <div
-                  className="absolute inset-x-0 top-0"
-                  style={{ height: sheet.snaps ? sheet.snaps.down : "calc(100dvh - 4rem)" }}
+                  className="explore-strip-map absolute inset-x-0"
+                  style={
+                    sheet.snaps
+                      ? ({ top: -lift, height: lift + sheet.snaps.down + 64, "--strip-lift": `${lift + 8}px` } as React.CSSProperties)
+                      : { top: 0, height: "calc(100dvh - 4rem)" }
+                  }
                 >
                   {map(true)}
                 </div>
+                {/* A soft top edge: the map melts into the header (a gradient; no blur over a live map). */}
+                <div className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-4 bg-gradient-to-b from-background/80 to-transparent" aria-hidden="true" />
                 <button
                   type="button"
                   onClick={() => sheet.snapTo(mapDown ? "up" : "down")}
