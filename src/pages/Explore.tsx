@@ -6,21 +6,23 @@
  */
 import { lazy, useCallback, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowRight, Bike, CalendarDays, Coffee, MapPin, Mountain, Navigation, Plus, SlidersHorizontal, X } from "lucide-react";
+import { ArrowRight, Bike, CalendarDays, Coffee, MapPin, Mountain, Plus, SlidersHorizontal, X } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
-import { EmptyState, FilterBar, MapListPill, MapPanel, PageHeader, PlaceCard, type FilterOption } from "@/components/design";
+import { EmptyState, FilterBar, MapListPill, MapPanel, PageHeader, type FilterOption } from "@/components/design";
+import ExploreRideCard from "@/components/explore/ExploreRideCard";
 import ExploreFilterSheet from "@/components/explore/ExploreFilterSheet";
 import { chipClass } from "@/components/stays/stayDisplay";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { placeImage } from "@/data/placePhotos";
 import { PERMIT_LABEL, bestMonthsLabel, guideForState, stateGuidePath } from "@/data/stateGuides";
 import { useExplorePlaces, type ExplorePlace } from "@/hooks/useExplorePlaces";
 import { MONTH_NAMES, NE_STATES, PLACE_TYPES, isGoodInMonth, placePath, placeTypeLabel } from "@/lib/places";
-import { planLink } from "@/lib/planner/prefill";
+import { nearestFirst } from "@/lib/explore/ride";
+import { useExploreRides } from "@/hooks/useExploreRides";
+import { lastKnownFix } from "@/lib/native/geo";
 import { cn } from "@/lib/utils";
 import { isNative } from "@/lib/native/platform";
 import AppExploreMap from "@/components/app/AppExploreMap";
@@ -35,8 +37,6 @@ const Explore = () => {
   const { data: places = [], isLoading, isError, refetch } = useExplorePlaces();
   const breakpoint = useBreakpoint();
   const desktop = breakpoint === "desktop";
-  // Phones get a short row card (thumbnail beside the text) so 49 places isn't a 19,000px scroll.
-  const phone = breakpoint === "mobile";
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const q = params.get("q") ?? "";
@@ -80,6 +80,12 @@ const Explore = () => {
 
   const base = useMemo(() => places.filter(matchesExceptState), [places, matchesExceptState]);
   const filtered = useMemo(() => (state === ANY ? base : base.filter((p) => p.state === state)), [base, state]);
+
+  // Ride times (Explore step 1): from the rider when the phone already knows where they are, else the busiest town.
+  // Read once per visit, so the list doesn't reorder under the rider.
+  const [fix] = useState(() => lastKnownFix());
+  const { origin, rideOf } = useExploreRides(places, fix);
+  const ordered = useMemo(() => nearestFirst(filtered, rideOf), [filtered, rideOf]);
 
   const stateOptions: FilterOption[] = useMemo(
     () => [
@@ -187,31 +193,10 @@ const Explore = () => {
       />
     )
   ) : (
-    <ul className={cn("grid sm:grid-cols-2", phone ? "gap-3" : "gap-4")}>
-      {filtered.map((p) => (
-        <li key={p.id} className="flex">
-          <PlaceCard
-            className="w-full"
-            layout={phone ? "row" : "grid"}
-            name={p.name}
-            region={p.state ?? p.location}
-            kind={placeTypeLabel(p.category)}
-            season={p.best_time ?? undefined}
-            description={p.description ?? undefined}
-            image={placeImage(p)}
-            tags={p.biker_friendly ? ["Rider-friendly"] : undefined}
-            trust={p.verification === "community" ? "community" : undefined}
-            to={placePath(p)}
-            actions={
-              <Link
-                to={planLink({ to: p.name, lng: p.lngLat?.[0], lat: p.lngLat?.[1] })}
-                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-border px-3.5 text-sm font-medium text-foreground hover:border-foreground/30 desk:h-8 desk:px-3 sm:text-xs"
-              >
-                <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
-                Plan a trip
-              </Link>
-            }
-          />
+    <ul className="grid grid-cols-[minmax(0,1fr)] gap-x-5 gap-y-7 sm:grid-cols-2">
+      {ordered.map(({ place: p, ride }, i) => (
+        <li key={p.id}>
+          <ExploreRideCard place={p} ride={ride} month={thisMonth} index={i} />
         </li>
       ))}
     </ul>
@@ -339,7 +324,9 @@ const Explore = () => {
         <div className="mx-auto grid w-full max-w-6xl gap-6 px-4 pb-24 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:pb-16">
           <section aria-labelledby="explore-results" className={cn(view === "map" && "hidden lg:block")}>
             <h2 id="explore-results" className="mb-4 text-sm text-muted-foreground" aria-live="polite">
-              {isLoading ? "Loading places…" : `${filtered.length} ${filtered.length === 1 ? "place" : "places"}`}
+              {isLoading
+                ? "Loading places…"
+                : `${filtered.length} ${filtered.length === 1 ? "place" : "places"} · nearest first, ride times from ${origin.name === "you" ? "you" : origin.name}`}
             </h2>
             {type === "cafe" && (
               <Link
