@@ -15,8 +15,8 @@ import { fetchRoadTimes, hubTable, nearestHubLead, rideLookup, savedTimes, spotK
 export function useExploreRides(places: ExplorePlace[], fix: { lat: number; lng: number } | null, from: string | null = null) {
   const origin: RideOrigin = useMemo(() => {
     const hub = hubBySlug(from);
-    return hub ? { lat: hub.lat, lng: hub.lng, name: hub.name } : exploreOrigin(fix, places);
-  }, [from, fix, places]);
+    return hub ? { lat: hub.lat, lng: hub.lng, name: hub.name } : exploreOrigin(fix);
+  }, [from, fix]);
   const fromYou = origin.name === "you";
   const roadPlaces = useMemo(() => places.map((p) => ({ slug: p.slug, lngLat: p.lngLat })), [places]);
 

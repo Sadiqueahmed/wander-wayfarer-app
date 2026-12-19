@@ -10,7 +10,7 @@
  */
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowLeft, ArrowRight, CalendarDays, Coffee, Loader2, LocateFixed, Map as MapIcon, MapPin, Mountain, Plus, Search, SlidersHorizontal, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarDays, ChevronDown, Coffee, Loader2, LocateFixed, Map as MapIcon, MapPin, Mountain, Plus, Search, SlidersHorizontal, X } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
@@ -256,11 +256,12 @@ const Explore = () => {
       <MapPin className="h-5 w-5 shrink-0 text-foreground" aria-hidden="true" />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-bold text-foreground">{fromLabel}</span>
-        <span className="block truncate text-xs text-muted-foreground">Change town · or use my location</span>
+        <span className="block truncate text-xs text-muted-foreground">Ride times start here</span>
       </span>
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
-        <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-        <span className="sr-only">Change where you ride from</span>
+      {/* "Change", not a sliders icon: Filters sits right below and has that one. */}
+      <span className="inline-flex h-11 shrink-0 items-center gap-1 rounded-full bg-primary pl-4 pr-3 text-sm font-semibold text-primary-foreground">
+        Change
+        <ChevronDown className="h-4 w-4" aria-hidden="true" />
       </span>
     </button>
   );
@@ -431,7 +432,7 @@ const Explore = () => {
 
   const map = (strip = false) => (
     <Suspense fallback={<div className="skeleton-shimmer h-full w-full" aria-hidden="true" />}>
-      <ExploreMap places={filtered} zoomButtons={!strip} />
+      <ExploreMap places={filtered} strip={strip} />
     </Suspense>
   );
 
@@ -476,12 +477,16 @@ const Explore = () => {
               )}
             >
               {!desktop && <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-border" aria-hidden="true" />}
-              <p className="text-xs font-bold uppercase tracking-[0.09em] text-primary">Explore</p>
+              {/* The app's top bar already says Explore. */}
+              {!app && <p className="text-xs font-bold uppercase tracking-[0.09em] text-primary">Explore</p>}
               <h1 className="mt-1 font-display text-[1.9rem] leading-[1.05] text-foreground lg:text-[2.4rem]">How far do you want to ride?</h1>
               <p className="mt-1.5 text-sm text-muted-foreground">
-                {isLoading
-                  ? "Every place, grouped by ride time from your town."
-                  : `${filtered.length} ${filtered.length === 1 ? "place" : "places"}${filtersOn ? " match" : ""}, grouped by road time from ${origin.name === "you" ? "you" : origin.name}.`}
+                {/* The town is on the pill just below, so it isn't repeated here. */}
+                {isLoading || filtered.length === 0
+                  ? "Every place across the Northeast, grouped by ride time."
+                  : filtersOn
+                    ? `${filtered.length} ${filtered.length === 1 ? "place matches" : "places match"}, grouped by ride time.`
+                    : `${filtered.length} places across the Northeast, grouped by ride time.`}
               </p>
               <div className="mt-4 flex flex-col gap-3">
                 {fromPill}

@@ -56,14 +56,16 @@ const ExploreRideCard = ({ place: p, ride, month, index, className }: Props) => 
           </div>
         )}
         <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3">
-          {verified ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1.5 text-xs font-bold text-espresso shadow-sm">
-              <ShieldCheck className="h-3.5 w-3.5 text-forest" strokeWidth={2.4} aria-hidden="true" />
-              Verified
-            </span>
-          ) : (
-            <span />
-          )}
+          {/* Trust and "this is the area, not the place" together at the top; the bottom keeps just the credit. */}
+          <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+            {verified && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1.5 text-xs font-bold text-espresso shadow-sm">
+                <ShieldCheck className="h-3.5 w-3.5 text-forest" strokeWidth={2.4} aria-hidden="true" />
+                Verified
+              </span>
+            )}
+            {isAreaPhoto(credit) && <AreaPhotoChip subject="place" className="px-2.5 py-1.5 text-xs" />}
+          </span>
           {ride && (
             <span className="inline-flex items-center gap-1 rounded-full bg-espresso/55 px-2.5 py-1.5 text-xs font-extrabold tabular-nums text-white backdrop-blur-md">
               <Bike className="h-3.5 w-3.5" strokeWidth={2.4} aria-hidden="true" />
@@ -72,8 +74,12 @@ const ExploreRideCard = ({ place: p, ride, month, index, className }: Props) => 
             </span>
           )}
         </div>
-        {isAreaPhoto(credit) && <AreaPhotoChip subject="place" className="absolute bottom-7 left-3" />}
-        {credit && <PhotoCredit photo={credit} light className="absolute bottom-2 left-3 max-w-[60%] drop-shadow" />}
+        {/* The licence needs the credit; it stays, small and quiet, on a soft shade so it reads on any photo. */}
+        {credit && (
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/45 to-transparent px-3 pb-1.5 pt-6">
+            <PhotoCredit photo={credit} light className="pointer-events-auto max-w-[75%] text-xs text-white/75" />
+          </div>
+        )}
       </div>
 
       <div className="px-0.5 pt-3">

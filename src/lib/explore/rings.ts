@@ -10,22 +10,25 @@ export type RingId = "day" | "weekend" | "long" | "unmapped";
 export interface Ring {
   id: RingId;
   title: string;
+  /** "Under 6 h": always shown. */
   hint: string;
+  /** "there by afternoon": desktop only, where there is room. */
+  note?: string;
   /** Ride minutes: from (inclusive) … to (exclusive). */
   from: number;
   to: number;
 }
 
 export const RINGS: readonly Ring[] = [
-  { id: "day", title: "A day's ride", hint: "Under 6 hours. Leave after breakfast, there by afternoon.", from: 0, to: 6 * 60 },
-  { id: "weekend", title: "A weekend", hint: "6 to 10 hours. One long day out, one back.", from: 6 * 60, to: 10 * 60 },
-  { id: "long", title: "A long trip", hint: "Over 10 hours. Plan it over a few days.", from: 10 * 60, to: Infinity },
+  { id: "day", title: "A day's ride", hint: "Under 6 h", note: "there by afternoon", from: 0, to: 6 * 60 },
+  { id: "weekend", title: "A weekend", hint: "6–10 h", note: "one long day out", from: 6 * 60, to: 10 * 60 },
+  { id: "long", title: "A long trip", hint: "10 h+", note: "plan a few days", from: 10 * 60, to: Infinity },
 ];
 
 export const UNMAPPED_RING: Ring = {
   id: "unmapped",
   title: "Not on the map yet",
-  hint: "We know the place, not its exact spot yet.",
+  hint: "No exact spot yet",
   from: NaN,
   to: NaN,
 };

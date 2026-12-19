@@ -1,8 +1,8 @@
 import { test, expect } from "./fixtures";
 
 /**
- * Explore steps 1–2 (trial B): photo cards with the road ride time from the
- * busiest town (or the one the rider picks), grouped into ride rings, nearest
+ * Explore steps 1–2 (trial B), polished in R1.52: photo cards with the road
+ * ride time from Guwahati (or the town the rider picks), grouped into ride rings, nearest
  * by road first, places with no photo after the ones with photos. No "Plan a
  * trip" button on the cards (the place page has it).
  */
@@ -37,21 +37,23 @@ test("Explore groups photo cards into ride rings by road time, with ride time an
   await page.goto("/explore");
 
   await expect(page.getByRole("heading", { level: 1, name: "How far do you want to ride?" })).toBeVisible();
-  await expect(page.getByText("4 places, grouped by road time from Shillong.")).toBeVisible();
-  // By road from Shillong: Kaziranga ~6 h (a weekend), Tawang ~15 h (a long trip). The no-photo place goes last in its ring.
+  await expect(page.getByText("4 places across the Northeast, grouped by ride time.")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Riding from Guwahati/ })).toBeVisible();
+  // By road from Guwahati: Shillong Peak ~3 h, Kaziranga ~5 h (a day's ride), Tawang ~14 h (a long trip).
+  // The no-photo place goes last in its ring.
   const day = page.getByTestId("ring-day");
-  await expect(day.getByTestId("explore-ride-card").locator("h3")).toHaveText(["Shillong Peak", "Mawryngkhang Trek"]);
-  await expect(day).toContainText("2 places");
-  await expect(day).toContainText("2 good now");
-  await expect(page.getByTestId("ring-weekend").getByTestId("explore-ride-card").locator("h3")).toHaveText(["Kaziranga National Park"]);
+  await expect(day.getByTestId("explore-ride-card").locator("h3")).toHaveText(["Shillong Peak", "Kaziranga National Park", "Mawryngkhang Trek"]);
+  await expect(day).toContainText("Under 6 h");
+  await expect(day).toContainText("3 places · 3 good now");
+  await expect(page.getByTestId("ring-weekend")).toHaveCount(0);
   await expect(page.getByTestId("ring-long").getByTestId("explore-ride-card").locator("h3")).toHaveText(["Tawang Monastery"]);
 
   const kaziranga = page.getByTestId("explore-ride-card").filter({ hasText: "Kaziranga" });
   await expect(kaziranga).toContainText("Verified");
-  await expect(kaziranga).toContainText("6h 10m"); // 370 min by road from Shillong
+  await expect(kaziranga).toContainText(/4h 4[05]m/); // 282 min by road from Guwahati
   await expect(kaziranga).toContainText("Good now");
   await expect(kaziranga).toContainText("Rider-friendly");
-  await expect(day.getByTestId("explore-ride-card").nth(1)).toContainText("No photo yet");
+  await expect(day.getByTestId("explore-ride-card").nth(2)).toContainText("No photo yet");
   await expect(page.getByTestId("explore-ride-card").getByRole("link", { name: /Plan a trip/ })).toHaveCount(0);
 
   await kaziranga.getByRole("link", { name: "Kaziranga National Park" }).click();
@@ -61,26 +63,29 @@ test("Explore groups photo cards into ride rings by road time, with ride time an
 test("See all opens a ring as a list, and back returns to the rings", async ({ page, api }) => {
   api.rest("GET", "destinations", () => PLACES);
   await page.goto("/explore");
-  await page.getByTestId("ring-day").getByRole("button", { name: "See all 2" }).click();
+  await page.getByTestId("ring-day").getByRole("button", { name: "See all 3", exact: true }).click();
   await expect(page).toHaveURL(/ring=day/);
   await expect(page.getByRole("heading", { level: 2, name: "A day's ride" })).toBeVisible();
-  await expect(page.getByTestId("explore-ride-card")).toHaveCount(2);
-  await expect(page.getByTestId("ring-weekend")).toHaveCount(0);
+  await expect(page.getByTestId("explore-ride-card")).toHaveCount(3);
+  await expect(page.getByTestId("ring-long")).toHaveCount(0);
   await page.getByRole("button", { name: "All ride times" }).click();
   await expect(page).not.toHaveURL(/ring=/);
-  await expect(page.getByTestId("ring-weekend")).toBeVisible();
+  await expect(page.getByTestId("ring-long")).toBeVisible();
+  // The tile at the end of the row does the same.
+  await page.getByRole("button", { name: "See all 3 in A day's ride" }).click();
+  await expect(page).toHaveURL(/ring=day/);
 });
 
 test("Riding from another town regroups the rings and goes in the URL", async ({ page, api }) => {
   api.rest("GET", "destinations", () => PLACES);
   await page.goto("/explore");
-  await page.getByRole("button", { name: /Riding from Shillong/ }).click();
-  await page.getByRole("button", { name: "Tezpur", exact: true }).click();
-  await expect(page).toHaveURL(/from=tezpur/);
+  await page.getByRole("button", { name: /Riding from Guwahati/ }).click();
+  await page.getByRole("button", { name: "Shillong", exact: true }).click();
+  await expect(page).toHaveURL(/from=shillong/);
   await page.getByRole("button", { name: /^Show 4 places/ }).click();
-  await expect(page.getByRole("button", { name: /Riding from Tezpur/ })).toBeVisible();
-  // From Tezpur, Kaziranga is a day's ride.
-  await expect(page.getByTestId("ring-day").getByTestId("explore-ride-card").filter({ hasText: "Kaziranga" })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: /Riding from Shillong/ })).toBeVisible();
+  // From Shillong, Kaziranga is ~6 h by road: a weekend.
+  await expect(page.getByTestId("ring-weekend").getByTestId("explore-ride-card").filter({ hasText: "Kaziranga" })).toHaveCount(1);
 });
 
 test("Filters holds the state, and filtering keeps the rings", async ({ page, api }) => {
@@ -100,4 +105,19 @@ test("no sideways scroll on a phone", async ({ page, api }) => {
   await page.goto("/explore");
   await expect(page.getByTestId("explore-ride-card")).toHaveCount(4);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
+test("desktop rows have arrows that move one card, and hide at the ends", async ({ page, api, isMobile }) => {
+  test.skip(isMobile, "Phones swipe.");
+  const near = (n: number, name: string) => place(n, name, `near-${n}`, `(91.7${n},26.1${n})`);
+  api.rest("GET", "destinations", () => [near(11, "Place One"), near(12, "Place Two"), near(13, "Place Three"), near(14, "Place Four"), near(15, "Place Five")]);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/explore");
+  const day = page.getByTestId("ring-day");
+  const row = day.getByRole("list");
+  await expect(day.getByTestId("explore-ride-card")).toHaveCount(5);
+  await expect(day.getByRole("button", { name: "Back in A day's ride" })).toBeHidden();
+  await day.getByRole("button", { name: "More in A day's ride" }).click();
+  await expect.poll(() => row.evaluate((el) => el.scrollLeft)).toBeGreaterThan(100);
+  await expect(day.getByRole("button", { name: "Back in A day's ride" })).toBeVisible();
 });
