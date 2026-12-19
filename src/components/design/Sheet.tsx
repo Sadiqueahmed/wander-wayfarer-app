@@ -38,7 +38,13 @@ const Sheet = ({ open, onOpenChange, title, description, children, footer, side 
         <SheetContent
           side={bottom ? "bottom" : "right"}
           hideClose
-          className={cn("gap-0 overflow-hidden border-0 bg-card p-0", bottom ? "max-h-[85dvh] rounded-t-2xl" : "w-full sm:max-w-md", className)}
+          // Light and quick over a live map: no blur (costly on phones over WebGL), a shorter slide.
+          overlayClassName="bg-[hsl(var(--espresso)/0.35)] backdrop-blur-none duration-200"
+          className={cn(
+            "gap-0 overflow-hidden border-0 bg-card p-0 backdrop-blur-none data-[state=closed]:duration-200 data-[state=open]:duration-300",
+            bottom ? "max-h-[85dvh] rounded-t-2xl" : "w-full sm:max-w-md",
+            className,
+          )}
         >
           <SheetTitle className="sr-only">{title}</SheetTitle>
           {description && <SheetDescription className="sr-only">{description}</SheetDescription>}

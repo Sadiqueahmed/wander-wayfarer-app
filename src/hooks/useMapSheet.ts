@@ -5,6 +5,10 @@
  * list scrolls as before. Once the map is at its smallest, dragging up keeps
  * going as a page scroll, and dragging down on a scrolled page scrolls back
  * to the top first.
+ *
+ * Smooth (R1.53): a drag never goes through React. Each frame writes the
+ * strip's height straight onto the element; React hears only where it comes
+ * to rest. (Before, every finger move re-rendered the whole Explore page.)
  */
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { clampHeight, restingSnap, snapHeights, type SnapId, type Snaps } from "@/lib/explore/sheetSnap";
@@ -16,8 +20,9 @@ export function useMapSheet(enabled: boolean) {
   const stripRef = useRef<HTMLDivElement>(null);
   const [snap, setSnap] = useState<SnapId>("up");
   const [snaps, setSnaps] = useState<Snaps | null>(null);
-  const [dragH, setDragH] = useState<number | null>(null);
   const drag = useRef<{ y: number; h: number; t: number; v: number; moved: number } | null>(null);
+  const frame = useRef(0);
+  const snapsRef = useRef<Snaps | null>(null);
   const suppressClick = useRef(false);
 
   const measure = useCallback((): Snaps | null => {
@@ -28,6 +33,10 @@ export function useMapSheet(enabled: boolean) {
     const nav = document.querySelector<HTMLElement>('nav[aria-label="Main"]');
     const navH = nav ? nav.getBoundingClientRect().height : 0;
     const s = snapHeights(strip, window.innerHeight - top - navH + OVERLAP);
+    // Same numbers: keep the old object, so a tap doesn't re-render the page.
+    const cur = snapsRef.current;
+    if (cur && cur.up === s.up && cur.mid === s.mid && cur.down === s.down) return cur;
+    snapsRef.current = s;
     setSnaps(s);
     return s;
   }, []);
@@ -75,18 +84,30 @@ export function useMapSheet(enabled: boolean) {
     d.v = 0.7 * ((h - d.h) / dt) + 0.3 * d.v;
     d.t = e.timeStamp;
     d.h = h;
-    setDragH(h);
+    // One write per frame, no transition while the finger holds it.
+    const el = stripRef.current;
+    if (!el) return;
+    cancelAnimationFrame(frame.current);
+    frame.current = requestAnimationFrame(() => {
+      el.style.transition = "none";
+      el.style.height = `${h}px`;
+    });
   };
 
   const onPointerEnd = () => {
     const d = drag.current;
     drag.current = null;
-    if (!d || !snaps || d.moved <= 6) {
-      setDragH(null);
-      return;
+    if (!d || !snaps || d.moved <= 6) return;
+    cancelAnimationFrame(frame.current);
+    const next = restingSnap(d.h, d.v, snaps);
+    // Glide to the resting point from wherever the finger let go. React may not touch the
+    // height (the snap can be the same one it started at), so it's written here too.
+    const el = stripRef.current;
+    if (el) {
+      el.style.transition = "";
+      el.style.height = `${snaps[next]}px`;
     }
-    setSnap(restingSnap(d.h, d.v, snaps));
-    setDragH(null);
+    setSnap(next);
   };
 
   /** The handle as a button: a tap opens the map, or brings the list back. */
@@ -110,13 +131,16 @@ export function useMapSheet(enabled: boolean) {
     [measure],
   );
 
-  const height = enabled ? (dragH ?? snaps?.[snap]) : undefined;
+  useEffect(() => () => cancelAnimationFrame(frame.current), []);
+
+  const height = enabled ? snaps?.[snap] : undefined;
   return {
     stripRef,
     snap,
-    /** Px, or undefined before it's measured (the CSS strip height applies). */
+    /** The resting height in px, or undefined before it's measured (the CSS strip height applies). */
     height,
-    dragging: dragH !== null,
+    /** The heights it rests at (null before it's measured). */
+    snaps: enabled ? snaps : null,
     /** More than a strip: the map takes one-finger pans. */
     open: height !== undefined && snaps !== null && height > snaps.up + 40,
     gripProps: {

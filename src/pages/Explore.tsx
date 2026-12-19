@@ -398,7 +398,14 @@ const Explore = () => {
 
   const map = (strip = false) => (
     <Suspense fallback={<div className="skeleton-shimmer h-full w-full" aria-hidden="true" />}>
-      <ExploreMap places={filtered} strip={strip} freeGestures={strip && sheet.open} rideOf={rideOf} />
+      <ExploreMap
+        places={filtered}
+        strip={strip}
+        freeGestures={strip && sheet.open}
+        rideOf={rideOf}
+        // What shows above the list: the strip's resting height less the list's rounded edge over it.
+        visibleHeight={strip && sheet.height !== undefined ? sheet.height - 24 : undefined}
+      />
     </Suspense>
   );
   // The strip's pill: Map pulls the sheet down, List brings it back up.
@@ -417,22 +424,31 @@ const Explore = () => {
                 ref={sheet.stripRef}
                 className={cn(
                   "relative h-56 overflow-hidden bg-muted sm:h-72",
-                  !sheet.dragging && "transition-[height] duration-300 ease-out motion-reduce:transition-none",
+                  "transition-[height] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
                 )}
                 style={sheet.height !== undefined ? { height: sheet.height } : undefined}
                 data-testid="explore-map-strip"
                 data-snap={sheet.snap}
               >
-                {map(true)}
+                {/* Drawn once at its tallest; the strip only clips it, so moving the sheet never resizes the map. */}
+                <div
+                  className="absolute inset-x-0 top-0"
+                  style={{ height: sheet.snaps ? sheet.snaps.down : "calc(100dvh - 4rem)" }}
+                >
+                  {map(true)}
+                </div>
                 <button
                   type="button"
                   onClick={() => sheet.snapTo(mapDown ? "up" : "down")}
                   aria-expanded={mapDown}
-                  className="absolute bottom-9 right-3 z-10 inline-flex h-11 items-center gap-1.5 rounded-full bg-card px-4 text-sm font-bold text-foreground shadow-[0_4px_14px_rgba(0,0,0,.25)]"
+                  className="absolute bottom-9 right-3 z-10 inline-flex h-11 min-w-[5.5rem] items-center justify-center rounded-full bg-card px-4 text-sm font-bold text-foreground shadow-[0_4px_14px_rgba(0,0,0,.25)] transition-transform active:scale-95 motion-reduce:transition-none"
                   data-testid="explore-map-toggle"
                 >
-                  {mapDown ? <List className="h-4 w-4" aria-hidden="true" /> : <MapIcon className="h-4 w-4" aria-hidden="true" />}
-                  {mapDown ? "List" : "Map"}
+                  {/* Same width either way; the new word fades in. */}
+                  <span key={mapDown ? "list" : "map"} className="inline-flex items-center gap-1.5 duration-150 animate-in fade-in-0 motion-reduce:animate-none">
+                    {mapDown ? <List className="h-4 w-4" aria-hidden="true" /> : <MapIcon className="h-4 w-4" aria-hidden="true" />}
+                    {mapDown ? "List" : "Map"}
+                  </span>
                 </button>
               </div>
             )}

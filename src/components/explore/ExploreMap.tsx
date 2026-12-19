@@ -58,10 +58,22 @@ interface Props {
   freeGestures?: boolean;
   /** The ride to a place from the rider's "Riding from", for its card. */
   rideOf?: (p: ExplorePlace) => RideFrom | null;
+  /**
+   * The strip: how many px of the map show above the list (R1.53). The map is
+   * drawn once at its tallest and the strip only clips it, so the sheet slides
+   * over a still map (no canvas resize per frame). Framing fits the places in
+   * this visible part; when it changes, the map re-frames unless the rider has
+   * moved it themselves.
+   */
+  visibleHeight?: number;
 }
 
-const ExploreMap = ({ places, strip = false, freeGestures = false, rideOf }: Props) => {
+const ExploreMap = ({ places, strip = false, freeGestures = false, rideOf, visibleHeight }: Props) => {
   const stripRef = useRef(strip);
+  const visibleRef = useRef(visibleHeight);
+  visibleRef.current = visibleHeight;
+  // The rider panned or zoomed since the last framing: leave their view alone.
+  const userMoved = useRef(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -101,6 +113,13 @@ const ExploreMap = ({ places, strip = false, freeGestures = false, rideOf }: Pro
       return;
     }
     if (!stripRef.current) map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "bottom-right");
+
+    for (const ev of ["dragstart", "zoomstart", "rotatestart", "pitchstart"] as const) {
+      map.on(ev, (e) => {
+        // Only a finger or mouse counts, not the map's own framing moves.
+        if ((e as { originalEvent?: Event }).originalEvent) userMoved.current = true;
+      });
+    }
 
     map.on("load", () => {
       map.addSource(SOURCE_ID, {
@@ -149,6 +168,9 @@ const ExploreMap = ({ places, strip = false, freeGestures = false, rideOf }: Pro
           "circle-stroke-width": 2,
           "circle-stroke-color": EARTH.amber,
           "circle-stroke-opacity": ["case", ["boolean", ["feature-state", "selected"], false], 1, 0],
+          // Fade the ring in and out rather than blink.
+          "circle-opacity-transition": { duration: 200, delay: 0 },
+          "circle-stroke-opacity-transition": { duration: 200, delay: 0 },
         },
       });
       // Cafes get a cup pin when the canvas can draw it; otherwise they stay plain dots.
@@ -261,18 +283,29 @@ const ExploreMap = ({ places, strip = false, freeGestures = false, rideOf }: Pro
     (map.getSource(SOURCE_ID) as mapboxgl.GeoJSONSource | undefined)?.setData(data);
     const coords = data.features.map((f) => f.geometry.coordinates as [number, number]);
     frameRef.current = () => {
+      userMoved.current = false;
       if (coords.length === 0 || map.getContainer().clientWidth === 0) return;
       if (coords.length === 1) {
-        map.easeTo({ center: coords[0], zoom: 9 });
+        const hidden = stripRef.current && visibleRef.current ? Math.max(0, map.getContainer().clientHeight - visibleRef.current) : 0;
+        map.easeTo({ center: coords[0], zoom: 9, offset: [0, -hidden / 2] });
         return;
       }
       const bounds = coords.reduce((b, c) => b.extend(c), new mapboxgl.LngLatBounds(coords[0], coords[0]));
-      // The strip: tight, with room at the bottom where the list's sheet overlaps it.
-      const padding = stripRef.current ? { top: 20, bottom: 44, left: 20, right: 20 } : 48;
+      // The strip: tight, in the part above the list (the rest of the canvas sits under it).
+      const hidden = visibleRef.current ? Math.max(0, map.getContainer().clientHeight - visibleRef.current) : 24;
+      const padding = stripRef.current ? { top: 20, bottom: hidden + 20, left: 20, right: 20 } : 48;
       map.fitBounds(bounds, { padding, maxZoom: 9, duration: 600 });
     };
     frameRef.current();
   }, [places, loaded]);
+
+  // The sheet came to rest somewhere else: fit the places in the new visible part, unless the rider moved the map.
+  // After the sheet's glide (300 ms), not during it: both at once stutters on a phone.
+  useEffect(() => {
+    if (!loaded || !strip || visibleHeight === undefined || userMoved.current) return;
+    const t = window.setTimeout(() => frameRef.current(), 320);
+    return () => window.clearTimeout(t);
+  }, [visibleHeight, loaded, strip]);
 
   // On phones the map starts hidden behind the List/Map switch: resize and
   // re-frame when it becomes visible.

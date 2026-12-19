@@ -6,6 +6,7 @@
  * Mapbox popup; on phones it fills a bottom sheet (layout "sheet", R1.53).
  * Same shape as the stays map card (StayPopupCard).
  */
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, BadgeCheck, CalendarDays, Clock, Mountain, Navigation, Users, X } from "lucide-react";
 import { SaveButton } from "@/components/design";
@@ -61,7 +62,11 @@ const PlacePopupCard = ({ place, ride = null, layout = "popup", onClose, classNa
       )}
       {info.image ? (
         <div className={cn("relative bg-espresso", sheet ? "aspect-[16/9] max-h-[38dvh] w-full" : "aspect-[16/9]")}>
-          <img src={info.image.src} alt="" className="h-full w-full object-cover" loading="lazy" decoding="async" />
+          {sheet ? (
+            <SheetPhoto key={info.image.src} src={info.image.src} />
+          ) : (
+            <img src={info.image.src} alt="" className="h-full w-full object-cover" loading="lazy" decoding="async" />
+          )}
           {info.image.credit && (
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-espresso/70 to-transparent px-2.5 pb-1 pt-5">
               <PhotoCredit photo={info.image.credit} light />
@@ -122,6 +127,31 @@ const PlacePopupCard = ({ place, ride = null, layout = "popup", onClose, classNa
         </div>
       </div>
     </div>
+  );
+};
+
+/**
+ * The sheet's photo: asked for at once (the sheet is already sliding up), and faded in when it arrives instead of
+ * popping in. A photo the browser already has shows straight away.
+ */
+const SheetPhoto = ({ src }: { src: string }) => {
+  const [shown, setShown] = useState(false);
+  return (
+    <img
+      ref={(img) => {
+        if (img?.complete && img.naturalWidth > 0) setShown(true);
+      }}
+      src={src}
+      alt=""
+      loading="eager"
+      fetchPriority="high"
+      decoding="async"
+      onLoad={() => setShown(true)}
+      className={cn(
+        "h-full w-full object-cover transition-opacity duration-200 motion-reduce:transition-none",
+        shown ? "opacity-100" : "opacity-0",
+      )}
+    />
   );
 };
 
