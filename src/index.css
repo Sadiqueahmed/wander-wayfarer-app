@@ -948,6 +948,12 @@ html.native .app-sheet::before {
   .mapboxgl-ctrl.mapboxgl-ctrl-group button { width: 40px; height: 40px; }
 }
 
+/* Explore's phone map strip (R1.54): its canvas starts above the strip (room to slide down
+   with the sheet), so the top corners' logo and credits move down to the strip's top edge.
+   Outside @layer: only Mapbox renders these classes. */
+.explore-strip-map .mapboxgl-ctrl-top-left,
+.explore-strip-map .mapboxgl-ctrl-top-right { top: var(--strip-lift, 0px); }
+
 /* Riding screens (Road, Ride mode): every control is at least 48 px on phones,
    since they're used on a moving bike, often with gloves (docs/sizing.md).
    Outside @layer so it isn't dropped; .ride-size + element outranks min-h-* classes. */

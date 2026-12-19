@@ -4,17 +4,20 @@
  * ride?", places grouped into ride rings by road time from your town, with
  * search and one Filters sheet (state, type, month, rider).
  * The URL holds the view so it can be shared:
- * ?from=<hub>&ring=day|weekend|long|unmapped&q=&state=&type=&month=1-12&rider=1&view=map
- * Phones (web and app): a map strip on top, the list in a sheet over its
- * edge, "Full map" one tap away. Desktop: the list beside a sticky map.
+ * ?from=<hub>&ring=day|weekend|long|unmapped&q=&state=&type=&month=1-12&rider=1
+ * Phones (web and app): one map. A strip on top, the list in a sheet over its
+ * edge; drag it down (or tap Map) for the map, up (or List) for the list.
+ * (An old ?view=map link opens with the map down. R1.53: the separate full
+ * map went, the dragged-down sheet is the full map.) Desktop: the list beside
+ * a sticky map.
  */
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowLeft, ArrowRight, CalendarDays, ChevronDown, Coffee, Loader2, LocateFixed, Map as MapIcon, MapPin, Mountain, Plus, Search, SlidersHorizontal, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarDays, ChevronDown, Coffee, List, Loader2, LocateFixed, Map as MapIcon, MapPin, Mountain, Plus, Search, SlidersHorizontal, X } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
-import { EmptyState, FilterBar, MapListPill, Sheet, type FilterOption } from "@/components/design";
+import { EmptyState, Sheet, type FilterOption } from "@/components/design";
 import ExploreRings, { RingHeader } from "@/components/explore/ExploreRings";
 import ExploreRideCard from "@/components/explore/ExploreRideCard";
 import ExploreFilterSheet from "@/components/explore/ExploreFilterSheet";
@@ -28,11 +31,11 @@ import { CAFE_HUBS, hubSlug } from "@/lib/cafes";
 import { groupByRing, isRingId } from "@/lib/explore/rings";
 import { nearestFirst } from "@/lib/explore/ride";
 import { useExploreRides } from "@/hooks/useExploreRides";
-import { useMapSheet } from "@/hooks/useMapSheet";
+import { OVERLAP, useMapSheet, type SheetFollower } from "@/hooks/useMapSheet";
+import { pullProgress } from "@/lib/explore/sheetSnap";
 import { getPosition, lastKnownFix, type GeoFix } from "@/lib/native/geo";
 import { cn } from "@/lib/utils";
 import { isNative } from "@/lib/native/platform";
-import AppExploreMap from "@/components/app/AppExploreMap";
 
 const ExploreMap = lazy(() => import("@/components/explore/ExploreMap"));
 
@@ -43,7 +46,8 @@ const Explore = () => {
   const { data: places = [], isLoading, isError, refetch } = useExplorePlaces();
   const breakpoint = useBreakpoint();
   const desktop = breakpoint === "desktop";
-  const sheet = useMapSheet(!desktop);
+  const follower = useRef<SheetFollower>(null);
+  const sheet = useMapSheet(!desktop, follower);
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const q = params.get("q") ?? "";
@@ -52,12 +56,27 @@ const Explore = () => {
   const monthParam = Number(params.get("month"));
   const month = monthParam >= 1 && monthParam <= 12 ? monthParam - 1 : null;
   const rider = params.get("rider") === "1";
-  // Web and app open on the list (Explore step 2, trial B; the app opened on the map before, P11.8 B4a).
   const app = isNative();
-  const view = params.get("view") === "map" ? "map" : "list";
   const ringParam = params.get("ring");
   const ring = isRingId(ringParam) ? ringParam : null;
   const thisMonth = new Date().getMonth();
+
+  // An old "Full map" link (?view=map): open with the map pulled down, then drop the param.
+  const wantsMap = useRef(params.get("view") === "map");
+  const { snapTo } = sheet;
+  useEffect(() => {
+    if (!wantsMap.current) return;
+    wantsMap.current = false;
+    if (!desktop) snapTo("down");
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete("view");
+        return next;
+      },
+      { replace: true },
+    );
+  }, [desktop, snapTo, setParams]);
 
   const setParam = useCallback(
     (key: string, value: string | null) => {
@@ -111,6 +130,9 @@ const Explore = () => {
     if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: "start" });
   }, [ring]);
 
+  // Stable, so the memoised rings don't re-render when only the phone sheet moves.
+  const openRingById = useCallback((id: string) => setParam("ring", id), [setParam]);
+
   const locate = async () => {
     setLocating(true);
     setLocateError(false);
@@ -157,54 +179,13 @@ const Explore = () => {
     setParams(
       (prev) => {
         const next = new URLSearchParams();
-        for (const k of ["view", "from"]) if (prev.get(k)) next.set(k, prev.get(k)!);
+        const from = prev.get("from");
+        if (from) next.set("from", from);
         return next;
       },
       { replace: true },
     );
   const guide = state === ANY ? undefined : guideForState(state);
-
-  // Search, Filters, the state chips and Cafes: above the list, or over the app's map.
-  const filterBar = (
-    <FilterBar
-      label="Filter by state"
-      options={stateOptions}
-      value={state}
-      onChange={(v) => setParam("state", v)}
-      hideEmpty
-      leading={
-        <button
-          type="button"
-          onClick={() => setFiltersOpen(true)}
-          aria-label={sheetFilters ? `Filters, ${sheetFilters} on` : "Filters"}
-          className={cn(chipClass(sheetFilters > 0), "lg:hidden")}
-        >
-          <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-          Filters
-          {sheetFilters > 0 && (
-            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs font-bold text-primary-foreground">
-              {sheetFilters}
-            </span>
-          )}
-        </button>
-      }
-      trailingBesideSearch
-      trailing={
-        hasCafes ? (
-          <button
-            type="button"
-            aria-pressed={type === "cafe"}
-            onClick={() => setParam("type", type === "cafe" ? ANY : "cafe")}
-            className={chipClass(type === "cafe")}
-          >
-            <Coffee className="h-3.5 w-3.5" aria-hidden="true" />
-            Cafes
-          </button>
-        ) : undefined
-      }
-      search={{ value: q, onChange: (v) => setParam("q", v), placeholder: "Search places" }}
-    />
-  );
 
   // Search, Filters and Cafes, one row (the state chips moved into Filters, so the top stays calm).
   const controls = (
@@ -349,7 +330,7 @@ const Explore = () => {
       </ul>
     </section>
   ) : (
-    <ExploreRings groups={groups} month={thisMonth} onSeeAll={(id) => setParam("ring", id)} />
+    <ExploreRings groups={groups} month={thisMonth} onSeeAll={openRingById} />
   );
 
   const seo = (
@@ -420,36 +401,41 @@ const Explore = () => {
     </Sheet>
   );
 
-  if (app && view === "map") {
-    return (
-      <>
-        {seo}
-        <Header />
-        <AppExploreMap places={filtered} isLoading={isLoading} controls={filterBar} onList={() => setParam("view", null)} />
-        {filterSheet}
-        {fromSheet}
-      </>
-    );
-  }
+  // The strip map's place under the sheet: the canvas starts `lift` px above the strip (room to
+  // slide down with the sheet) and runs past the bottom resting point (rubber band, spring).
+  const lift = sheet.snaps ? Math.ceil((sheet.snaps.down - sheet.snaps.up) / 2) + 8 : 0;
+  const sheetView = useMemo(
+    () =>
+      sheet.snaps && sheet.height !== undefined
+        ? {
+            lift,
+            visible: sheet.height - OVERLAP,
+            fullVisible: sheet.snaps.down - OVERLAP,
+            progress: pullProgress(sheet.height, sheet.snaps),
+          }
+        : undefined,
+    [lift, sheet.snaps, sheet.height],
+  );
+
+  // A soft shimmer in the strip until the map fades in (the opening glide waits for its tiles).
+  const [mapShown, setMapShown] = useState(false);
+  const onMapShown = useCallback(() => setMapShown(true), []);
 
   const map = (strip = false) => (
     <Suspense fallback={<div className="skeleton-shimmer h-full w-full" aria-hidden="true" />}>
-      <ExploreMap places={filtered} strip={strip} freeGestures={strip && sheet.open} />
+      <ExploreMap
+        places={filtered}
+        strip={strip}
+        freeGestures={strip && sheet.open}
+        rideOf={rideOf}
+        ref={strip ? follower : undefined}
+        sheetView={strip ? sheetView : undefined}
+        onShown={strip ? onMapShown : undefined}
+      />
     </Suspense>
   );
-
-  // Website, phone size, full map (the strip's "Full map").
-  if (!desktop && view === "map") {
-    return (
-      <div className="min-h-screen bg-background">
-        {seo}
-        <Header />
-        <div className="h-[calc(100dvh-4rem)] pt-16">{map()}</div>
-        <MapListPill view="map" onToggle={() => setParam("view", null)} />
-        {filterSheet}
-      </div>
-    );
-  }
+  // The strip's pill: Map pulls the sheet down, List brings it back up.
+  const mapDown = sheet.snap === "down";
 
   return (
     <div className="min-h-screen bg-background">
@@ -464,20 +450,39 @@ const Explore = () => {
                 ref={sheet.stripRef}
                 className={cn(
                   "relative h-56 overflow-hidden bg-muted sm:h-72",
-                  !sheet.dragging && "transition-[height] duration-300 ease-out motion-reduce:transition-none",
+                  "transition-[height] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
                 )}
                 style={sheet.height !== undefined ? { height: sheet.height } : undefined}
                 data-testid="explore-map-strip"
                 data-snap={sheet.snap}
               >
-                {map(true)}
+                {!mapShown && <div className="skeleton-shimmer absolute inset-0" aria-hidden="true" />}
+                {/* Drawn once, taller than the strip; the strip only clips it, so moving the sheet never
+                    resizes the map. It slides and leans in with the sheet (R1.54). */}
+                <div
+                  className="explore-strip-map absolute inset-x-0"
+                  style={
+                    sheet.snaps
+                      ? ({ top: -lift, height: lift + sheet.snaps.down + 64, "--strip-lift": `${lift + 8}px` } as React.CSSProperties)
+                      : { top: 0, height: "calc(100dvh - 4rem)" }
+                  }
+                >
+                  {map(true)}
+                </div>
+                {/* A soft top edge: the map melts into the header (a gradient; no blur over a live map). */}
+                <div className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-4 bg-gradient-to-b from-background/80 to-transparent" aria-hidden="true" />
                 <button
                   type="button"
-                  onClick={() => setParam("view", "map")}
-                  className="absolute bottom-9 right-3 z-10 inline-flex h-11 items-center gap-1.5 rounded-full bg-card px-4 text-sm font-bold text-foreground shadow-[0_4px_14px_rgba(0,0,0,.25)]"
+                  onClick={() => sheet.snapTo(mapDown ? "up" : "down")}
+                  aria-expanded={mapDown}
+                  className="absolute bottom-9 right-3 z-10 inline-flex h-11 min-w-[5.5rem] items-center justify-center rounded-full bg-card px-4 text-sm font-bold text-foreground shadow-[0_4px_14px_rgba(0,0,0,.25)] transition-transform active:scale-95 motion-reduce:transition-none"
+                  data-testid="explore-map-toggle"
                 >
-                  <MapIcon className="h-4 w-4" aria-hidden="true" />
-                  Full map
+                  {/* Same width either way; the new word fades in. */}
+                  <span key={mapDown ? "list" : "map"} className="inline-flex items-center gap-1.5 duration-150 animate-in fade-in-0 motion-reduce:animate-none">
+                    {mapDown ? <List className="h-4 w-4" aria-hidden="true" /> : <MapIcon className="h-4 w-4" aria-hidden="true" />}
+                    {mapDown ? "List" : "Map"}
+                  </span>
                 </button>
               </div>
             )}
