@@ -4,7 +4,8 @@
  * file, convoys riding there (Ride to the festival), places nearby and what
  * else is coming up.
  */
-import { publicOrigin } from "@/lib/native/platform";
+import { isNative, publicOrigin } from "@/lib/native/platform";
+import { useAppChrome } from "@/lib/native/appChrome";
 import { lazy, useMemo } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
@@ -111,6 +112,9 @@ const Festival = () => {
 };
 
 function FestivalView({ festival: e, events }: { festival: NortheastEvent; events: NortheastEvent[] }) {
+  // The app bar used to say "Explore" here (the page title is too long for it): it shows the festival's name once you scroll past it (R1.61b).
+  const chrome = useMemo(() => (isNative() ? { title: e.name, largeTitle: true } : null), [e.name]);
+  useAppChrome(chrome);
   const { data: around } = useFestivalPlaces(e);
   const upcoming = useMemo(() => activeEvents(events), [events]);
   const stage = eventLifecycle(e);
@@ -215,6 +219,7 @@ function FestivalView({ festival: e, events }: { festival: NortheastEvent; event
       />
 
       <PageHeader
+        entity
         back={{ to: "/festivals", label: "Festival calendar" }}
         eyebrow={`Festival · ${e.state}`}
         title={e.name}

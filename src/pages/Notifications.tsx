@@ -68,7 +68,8 @@ const Notifications = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [unread, markAllBusy],
   );
-  const chrome = useMemo(() => ({ largeTitle: true, barAction }), [barAction]);
+  // One title per screen (R1.61b): the bar's, not a second large one.
+  const chrome = useMemo(() => ({ barAction }), [barAction]);
   useAppChrome(app ? chrome : null);
 
   const filterBar = (
@@ -90,9 +91,10 @@ const Notifications = () => {
       <Header />
       <div className="pt-16 lg:pt-[4.5rem]">
         {app ? (
-          <div className="px-5 pb-4" data-testid="app-notifications">
-            <h1 className="font-display text-[2.125rem] leading-tight text-foreground">Notifications</h1>
-            <div className="mt-3">{filterBar}</div>
+          <div className="px-5 pb-4 pt-2" data-testid="app-notifications">
+            {/* One title per screen (R1.61b): the bar says Notifications. */}
+            <h1 className="sr-only">Notifications</h1>
+            {filterBar}
           </div>
         ) : (
           <PageHeader

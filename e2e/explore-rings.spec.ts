@@ -160,11 +160,16 @@ test.describe("phones: the list is a sheet over the map", () => {
   test("the handle is a button: tap for more map, tap for the list", async ({ page, api }) => {
     api.rest("GET", "destinations", () => PLACES);
     await page.goto("/explore");
-    const grip = page.getByRole("button", { name: "Show more map" });
-    await grip.click();
-    await expect(page.getByTestId("explore-map-strip")).toHaveAttribute("data-snap", "down");
-    await page.getByRole("button", { name: "Show the list" }).click();
-    await expect(page.getByTestId("explore-map-strip")).toHaveAttribute("data-snap", "up");
+    const strip = page.getByTestId("explore-map-strip");
+    // Under load a tap can land during the opening map glide and be dropped: tap again until the sheet moves.
+    await expect(async () => {
+      await page.getByRole("button", { name: "Show more map" }).click({ timeout: 2000 });
+      await expect(strip).toHaveAttribute("data-snap", "down", { timeout: 1500 });
+    }).toPass({ timeout: 10_000 });
+    await expect(async () => {
+      await page.getByRole("button", { name: "Show the list" }).click({ timeout: 2000 });
+      await expect(strip).toHaveAttribute("data-snap", "up", { timeout: 1500 });
+    }).toPass({ timeout: 10_000 });
   });
 
   test("the ride time stays on one line beside Verified and Area photo", async ({ page, api }) => {

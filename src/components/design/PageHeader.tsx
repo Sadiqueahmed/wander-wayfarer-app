@@ -21,14 +21,28 @@ export interface PageHeaderProps {
    * already in the app bar, so it's only for screen readers there.
    */
   compact?: { title?: ReactNode; summary?: ReactNode };
+  /**
+   * In the app (R1.61b), one title per screen: the eyebrow and the back link go
+   * (the app bar has the back arrow) and so does the h1, which the bar shows.
+   * A page about one thing (a festival, a club, a state) keeps its big name and
+   * description, because they are the content: pass `entity`.
+   */
+  entity?: boolean;
+  /** One short line shown in the app instead of the hidden description. */
+  appNote?: ReactNode;
   className?: string;
 }
 
 /** The top of a page: eyebrow, serif title, description and actions. Renders the page's only <h1>. */
-const PageHeader = ({ title, eyebrow, description, actions, back, children, compact, className }: PageHeaderProps) => {
+const PageHeader = ({ title, eyebrow: webEyebrow, description: webDescription, actions, back: webBack, children, compact, entity, appNote, className }: PageHeaderProps) => {
   const app = isNative();
+  // The app's rule (R1.61b): no eyebrow or in-page back link; the bar has the title.
+  const eyebrow = app ? undefined : webEyebrow;
+  const back = app ? undefined : webBack;
+  const description = app && !entity ? appNote : webDescription;
+  const barTitled = app && !entity && !compact;
   return (
-    <header className={cn("mx-auto w-full max-w-6xl px-4 sm:px-6 sm:pb-6 sm:pt-12", compact ? "pb-4 pt-3" : "pb-6 pt-6", className)}>
+    <header className={cn("mx-auto w-full max-w-6xl px-4 sm:px-6 sm:pb-6 sm:pt-12", compact ? "pb-4 pt-3" : barTitled ? "pb-3 pt-1" : "pb-6 pt-6", className)}>
       {back && (
         <Link
           to={back.to}
@@ -56,10 +70,10 @@ const PageHeader = ({ title, eyebrow, description, actions, back, children, comp
               <span className="hidden sm:inline">{title}</span>
             </h1>
           ) : (
-            <h1 className="font-display text-2xl leading-tight text-foreground sm:text-4xl md:text-5xl">{title}</h1>
+            <h1 className={cn("font-display text-2xl leading-tight text-foreground sm:text-4xl md:text-5xl", barTitled && "sr-only")}>{title}</h1>
           )}
           {description && (
-            <p className={cn("mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground", compact && "hidden sm:block")}>
+            <p className={cn("max-w-2xl text-base leading-relaxed text-muted-foreground", barTitled ? "mt-0 text-sm" : "mt-3", compact && "hidden sm:block")}>
               {description}
             </p>
           )}

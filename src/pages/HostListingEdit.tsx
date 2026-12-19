@@ -155,6 +155,7 @@ function Editor({ stay, asAdmin }: { stay: Stay; asAdmin: boolean }) {
   return (
     <>
       <PageHeader
+        entity
         back={asAdmin ? { to: "/admin", label: "Admin" } : { to: "/host", label: "Host dashboard" }}
         eyebrow={`${stayLabel(stay)} · ${stay.state}`}
         title={stay.name}

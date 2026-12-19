@@ -331,6 +331,7 @@ const CommunityDetail = () => {
         )}
 
         <PageHeader
+          entity
           back={{ to: "/community?tab=clubs", label: "All clubs" }}
           eyebrow={meta}
           title={club.name}

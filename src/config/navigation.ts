@@ -83,6 +83,7 @@ const APP_TITLES: Record<string, string> = {
   "/plan": "Plan a trip",
   "/stays": "Stays",
   "/festivals": "Festivals",
+  "/cafes": "Cafes",
   "/cultures": "Tribes and cultures",
   "/permits": "Permits",
   "/stories": "Stories",

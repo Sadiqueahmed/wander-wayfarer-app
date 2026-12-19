@@ -221,6 +221,7 @@ function ListingView({ stay }: { stay: Stay }) {
       />
 
       <PageHeader
+        entity
         back={{ to: isRental ? "/stays?show=rentals" : "/stays", label: isRental ? "All rentals" : "All stays" }}
         eyebrow={
           <>

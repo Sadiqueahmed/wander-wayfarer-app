@@ -112,6 +112,7 @@ function CommunityView({ c }: { c: Community }) {
       />
 
       <PageHeader
+        entity
         back={{ to: "/cultures", label: "Tribes and cultures" }}
         eyebrow="Tribes and cultures"
         title={c.name}

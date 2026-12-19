@@ -10,6 +10,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import StayCard from "@/components/stays/StayCard";
 import { useSavedStays } from "@/hooks/useSaved";
 import { cn } from "@/lib/utils";
+import { isNative } from "@/lib/native/platform";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { CommunityPost } from "@/hooks/useCommunityPosts";
 
@@ -109,6 +110,7 @@ const SavedPosts = () => {
     enabled: tab === "posts",
   });
   const isLoading = tab === "posts" && postsLoading;
+  const app = isNative();
 
   return (
     <div className="min-h-screen bg-background">
@@ -118,8 +120,9 @@ const SavedPosts = () => {
         canonical="/saved"
       />
       <Header />
-      <div className={cn("container mx-auto px-4 pb-8 pt-24 lg:pt-28", tab === "stays" ? "max-w-4xl" : "max-w-2xl")}>
-        <div className="flex items-center gap-2 mb-4">
+      <div className={cn("container mx-auto px-4 pb-8 lg:pt-28", app ? "pt-[4.5rem]" : "pt-24", tab === "stays" ? "max-w-4xl" : "max-w-2xl")}>
+        {/* One title per screen in the app (R1.61b): the bar says Saved. */}
+        <div className={cn("mb-4 flex items-center gap-2", app && "sr-only")}>
           <Bookmark className="h-5 w-5 text-primary" />
           <h1 className="text-2xl font-bold">Saved</h1>
         </div>

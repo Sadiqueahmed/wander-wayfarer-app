@@ -6,7 +6,7 @@
  * No hamburger: everything the website menu and footer held lives in the settings
  * sheet behind the gear on Me (on Home for guests, who can't open Me).
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
@@ -67,16 +67,28 @@ function useScrolled(threshold = 8): boolean {
 }
 
 /** Follows document.title, which each page sets through <SEO>. */
-function useDocumentTitle(): string {
-  const [title, setTitle] = useState(() => document.title);
+/**
+ * The page's <title>, but only once the current screen has set it. While a new
+ * screen loads, document.title still holds the last screen's, which the bar
+ * used to show (R1.61b): until it changes, this returns "" and the bar falls
+ * back to the tab's name.
+ */
+function useDocumentTitle(pathname: string): string {
+  const path = useRef(pathname);
+  path.current = pathname;
+  const [seen, setSeen] = useState(() => ({ title: document.title, path: pathname }));
   useEffect(() => {
-    const update = () => setTitle(document.title);
+    let last = document.title;
+    const update = () => {
+      if (document.title === last) return;
+      last = document.title;
+      setSeen({ title: last, path: path.current });
+    };
     const obs = new MutationObserver(update);
     obs.observe(document.head, { subtree: true, childList: true, characterData: true });
-    update();
     return () => obs.disconnect();
   }, []);
-  return title;
+  return seen.path === pathname ? seen.title : "";
 }
 
 const MORE: { to: string; label: string; icon: LucideIcon }[] = [
@@ -94,7 +106,7 @@ const AppTopBar = () => {
   const { user, profile, initial } = useMyProfile();
   const { isAdmin } = useIsAdmin();
   useNotificationsLive();
-  const docTitle = useDocumentTitle();
+  const docTitle = useDocumentTitle(pathname);
   const [searchOpen, setSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   // Unread count for the Messages row: loaded only while the sheet is open (it reads every message).

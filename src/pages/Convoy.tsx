@@ -295,6 +295,7 @@ function ConvoyView({ convoy: c }: { convoy: ConvoyDetail }) {
         />
       ) : (
         <PageHeader
+          entity
           back={goal ? { to: goalBack, label: goal.name } : { to: goalBack, label: "Rides" }}
           eyebrow={
             <>
