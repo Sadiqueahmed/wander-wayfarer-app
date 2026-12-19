@@ -10,10 +10,14 @@
  * The route follows the leader (R2.0): when the leader rides off the line, their
  * app plans a new one from where they are and shares it after 30 s, unless they
  * keep the old route. Everyone sees the change; Google Maps still navigates.
+ *
+ * R1.47: the group is drawn on Ride Mode's one map at the top of the screen,
+ * not here: this card hands the route, regroup points and riders up through
+ * `onMapData`, and Ride Mode draws them with the fuel and dhaba pins.
  */
 import { buzz } from "@/lib/native/haptics";
 import { askForPush } from "@/lib/native/push";
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { AlertTriangle, Copy, Flag, Loader2, LogOut, Navigation, Route, Share2, Users, X } from "lucide-react";
 import { toast } from "sonner";
@@ -56,18 +60,27 @@ import {
 } from "@/lib/liveRide";
 import type { PendingRoute } from "@/hooks/useLiveRide";
 import type { Fix } from "@/lib/ride";
+import type { LatLng } from "@/types";
+import type { LiveStop } from "@/lib/liveRide";
 import { haversineKm } from "@/lib/geo/corridor";
 import { cn } from "@/lib/utils";
 
 import SaveMapButton from "./SaveMapButton";
 
-const GroupMap = lazy(() => import("./GroupMap"));
+/** What Ride Mode's map draws for a group ride. */
+export interface GroupMapData {
+  route: LatLng[];
+  previousRoute: LatLng[];
+  regroup: LiveStop[];
+  riders: RiderState[];
+  destinationName?: string;
+}
 
 const kmText = (km: number) => (km < 1 ? `${Math.max(10, Math.round(km * 100) * 10)} m` : km < 10 ? `${km.toFixed(1)} km` : `${Math.round(km)} km`);
 
 /* ------------------------------------------------------------------ */
 
-const StartOrJoin = ({ userId }: { userId: string }) => {
+const StartOrJoin = ({ userId, onStarted }: { userId: string; onStarted?: () => void }) => {
   const trips = useRideableTrips(userId);
   const start = useStartLiveRide();
   const join = useJoinLiveRide();
@@ -116,7 +129,13 @@ const StartOrJoin = ({ userId }: { userId: string }) => {
               onClick={() =>
                 start.mutate(
                   { tripId },
-                  { onError: (e) => toast.error(liveRideErrorMessage(e)), onSuccess: () => toast.success("Ride started. Share the code with your group.") },
+                  {
+                    onError: (e) => toast.error(liveRideErrorMessage(e)),
+                    onSuccess: () => {
+                      toast.success("Ride started. Share the code with your group.");
+                      onStarted?.();
+                    },
+                  },
                 )
               }
             >
@@ -134,7 +153,10 @@ const StartOrJoin = ({ userId }: { userId: string }) => {
           if (!JOIN_CODE_RE.test(clean)) return;
           join.mutate(clean, {
             onError: (err) => toast.error(liveRideErrorMessage(err)),
-            onSuccess: () => toast.success("You've joined the ride."),
+            onSuccess: () => {
+              toast.success("You've joined the ride.");
+              onStarted?.();
+            },
           });
         }}
       >
@@ -242,12 +264,14 @@ const InRide = ({
   fix,
   online,
   tracking,
+  onMapData,
 }: {
   rideId: string;
   userId: string;
   fix: Fix | null;
   online: boolean;
   tracking: boolean;
+  onMapData?: (d: GroupMapData | null) => void;
 }) => {
   const ride = useLiveRide(rideId);
   const members = useLiveMembers(rideId);
@@ -306,9 +330,15 @@ const InRide = ({
     const end = r?.route[r.route.length - 1];
     return last && end && haversineKm(last, end) <= 1 ? last.name : undefined;
   }, [r]);
-  const myPosition = fix ? { lat: fix.lat, lng: fix.lng } : null;
   const me = states.find((s) => s.isMe) ?? null;
   const nextStop = r && me ? nextRegroup(r.stops, r.regroupStops, r.route, me.alongKm) : null;
+
+  // Hand the group to Ride Mode's map; gone when the ride is.
+  useEffect(() => {
+    if (!onMapData) return;
+    onMapData(r ? { route: r.route, previousRoute: r.previousRoute, regroup, riders: states, destinationName } : null);
+  }, [onMapData, r, regroup, states, destinationName]);
+  useEffect(() => () => onMapData?.(null), [onMapData]);
 
   // A buzz when the lead changes the route while this screen is open (the push covers a pocket).
   const routeVersion = r?.routeVersion;
@@ -456,18 +486,6 @@ const InRide = ({
         </p>
       )}
 
-      <div className="relative h-72 overflow-hidden rounded-2xl border border-border bg-muted">
-        <Suspense fallback={<Skeleton className="absolute inset-0" />}>
-          <GroupMap
-            route={r.route}
-            previousRoute={r.previousRoute}
-            regroup={regroup}
-            riders={states}
-            destinationName={destinationName}
-            myPosition={myPosition}
-          />
-        </Suspense>
-      </div>
       <SaveMapButton owner={`ride:${rideId}`} line={r.route} />
 
       <ul className="divide-y divide-border">
@@ -563,7 +581,21 @@ const InRide = ({
 
 /* ------------------------------------------------------------------ */
 
-const RideTogether = ({ fix, online, tracking }: { fix: Fix | null; online: boolean; tracking: boolean }) => {
+const RideTogether = ({
+  fix,
+  online,
+  tracking,
+  onMapData,
+  onStarted,
+}: {
+  fix: Fix | null;
+  online: boolean;
+  tracking: boolean;
+  /** The group for Ride Mode's map (R1.47). */
+  onMapData?: (d: GroupMapData | null) => void;
+  /** A ride was started or joined: Ride Mode scrolls up to the map. */
+  onStarted?: () => void;
+}) => {
   const { user, loading } = useAuth();
   const current = useCurrentLiveRideId(user?.id);
 
@@ -587,9 +619,9 @@ const RideTogether = ({ fix, online, tracking }: { fix: Fix | null; online: bool
       ) : current.isError && !online ? (
         <p className="text-sm text-muted-foreground">No signal. Ride together needs signal to start or join a ride.</p>
       ) : current.data ? (
-        <InRide rideId={current.data} userId={user.id} fix={fix} online={online} tracking={tracking} />
+        <InRide rideId={current.data} userId={user.id} fix={fix} online={online} tracking={tracking} onMapData={onMapData} />
       ) : (
-        <StartOrJoin userId={user.id} />
+        <StartOrJoin userId={user.id} onStarted={onStarted} />
       )}
       <p className="text-xs text-muted-foreground">
         Your position is shared only with this ride's riders, only while Ride Mode is open, and it's deleted when the ride ends.

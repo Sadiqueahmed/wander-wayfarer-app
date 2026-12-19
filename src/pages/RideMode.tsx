@@ -6,9 +6,10 @@
  * one is chosen and the rider is on it, otherwise in the direction of travel.
  * "Save for this trip" stores what's along the route on the device first, so
  * it all still works with no signal. SOS and 112 are always one tap away, and
- * Fuel and Dhaba (R2.4) show the pumps and places to eat ahead on a map with a
- * short numbered list (R1.46), where the leader can add one to the route
- * (Google Maps is the fallback).
+ * One map at the top (R1.47) holds everything: the route, the rider, the
+ * group in a group ride, and the pumps or dhabas when Fuel or Dhaba is on,
+ * with a short list under the buttons where the leader can add one to the
+ * route (Google Maps is the fallback).
  * On a saved trip, the Next fuel tile also warns before a long stretch with
  * no fuel ("Last fuel for 84 km") and, inside one, says how far the next pump
  * is (R1.35d).
@@ -70,11 +71,14 @@ import { parseStopParam, placeKey, type FinderKind, type RidePlace } from "@/lib
 import { haversineKm } from "@/lib/geo/corridor";
 import { fuelWarning, rideFuelPlan, type FuelWarning } from "@/lib/route-intel/along";
 import { cn } from "@/lib/utils";
+import { isMapEngineConfigured } from "@/lib/map/engine";
+import type { GroupMapData } from "@/components/road/RideTogether";
 
 const SosPanel = lazy(() => import("@/components/road/SosPanel"));
 const RideTogether = lazy(() => import("@/components/road/RideTogether"));
 const TellHome = lazy(() => import("@/components/road/TellHome"));
 const PlaceFinder = lazy(() => import("@/components/road/PlaceFinder"));
+const RideMap = lazy(() => import("@/components/road/GroupMap"));
 
 /** How many places the Fuel / Dhaba list shows. */
 const FINDER_MAX = 10;
@@ -409,12 +413,15 @@ const RideMode = () => {
     [fuelGaps, fuelPlaces],
   );
 
-  const together = (
-    <Suspense fallback={<Skeleton className="h-40 w-full rounded-3xl" />}>
-      <RideTogether fix={fix} online={online} tracking={status === "tracking"} />
-      <TellHome fix={fix} />
-    </Suspense>
-  );
+  // The group, drawn on the one map (R1.47); Ride together hands it up.
+  const [groupMap, setGroupMap] = useState<GroupMapData | null>(null);
+  // Open at the top, and go back up when a ride starts or is joined, so the map is the first thing seen.
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+  }, []);
+  const toTop = () => window.scrollTo({ top: 0, behavior: "smooth" });
+  const mapLine = groupMap?.route ?? routeLine ?? [];
+  const showMap = isMapEngineConfigured && (mapLine.length >= 2 || Boolean(fix));
 
   return (
     <div className="ride-size min-h-screen bg-background pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] sm:pb-[env(safe-area-inset-bottom)]">
@@ -521,6 +528,41 @@ const RideMode = () => {
           </Button>
         </div>
 
+        {/* The one map (R1.47): route, you, the group, and the pumps or dhabas when a list is open. */}
+        {isMapEngineConfigured && (
+          <div className="relative h-[300px] overflow-hidden rounded-3xl border border-border bg-muted">
+            {showMap ? (
+              <Suspense fallback={<Skeleton className="absolute inset-0" />}>
+                <RideMap
+                  route={mapLine}
+                  previousRoute={groupMap?.previousRoute}
+                  regroup={groupMap?.regroup ?? []}
+                  riders={groupMap?.riders ?? []}
+                  destinationName={groupMap?.destinationName}
+                  myPosition={fix ? { lat: fix.lat, lng: fix.lng } : null}
+                  places={finder ? finderPlaces : []}
+                  selectedPlaceId={selectedPlace}
+                  onPlaceSelect={setSelectedPlace}
+                  lastFuelIds={finder === "fuel" ? lastFuelIds : undefined}
+                  label="Ride map"
+                  zoomButtons={false}
+                />
+              </Suspense>
+            ) : (
+              <p className="flex h-full items-center justify-center gap-2 text-sm text-muted-foreground">
+                <LocateFixed className="h-4 w-4" aria-hidden="true" />
+                The map shows once your location is found.
+              </p>
+            )}
+            {finder && finderPlaces.length > 0 && (
+              <p className="pointer-events-none absolute left-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-background/95 px-3 py-1.5 text-sm font-semibold text-foreground shadow">
+                {finder === "fuel" ? <Fuel className="h-4 w-4" aria-hidden="true" /> : <UtensilsCrossed className="h-4 w-4" aria-hidden="true" />}
+                {finderPlaces.length} {finder === "fuel" ? (finderPlaces.length === 1 ? "fuel station" : "fuel stations") : finderPlaces.length === 1 ? "place to eat" : "places to eat"}
+              </p>
+            )}
+          </div>
+        )}
+
         {/* Quick finds (R2.4): pumps and dhabas ahead, inside the app; Google Maps is the fallback in the list. */}
         <div className="grid grid-cols-2 gap-3">
           {(["fuel", "food"] as const).map((k) => {
@@ -555,13 +597,10 @@ const RideMode = () => {
               selectedId={selectedPlace}
               onSelect={setSelectedPlace}
               onClose={closeFinder}
-              line={routeLine}
               lastFuelIds={finder === "fuel" ? lastFuelIds : undefined}
             />
           </Suspense>
         )}
-
-        {inGroup && together}
 
         {osmState === "pending" && supplyReady && (fuel.length > 0 || atm.length > 0) && (
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -576,7 +615,10 @@ const RideMode = () => {
         <SupplyTile kind="atm" hits={atm} frame={frame} ready={supplyReady} osm={osmState} />
         <SignalTile frame={frame} reports={network} ready={signalReady} />
 
-        {!inGroup && together}
+        <Suspense fallback={<Skeleton className="h-40 w-full rounded-3xl" />}>
+          <RideTogether fix={fix} online={online} tracking={status === "tracking"} onMapData={setGroupMap} onStarted={toTop} />
+          <TellHome fix={fix} />
+        </Suspense>
 
         {/* Trip */}
         <section aria-label="Your trip" className="space-y-3 rounded-3xl border border-border bg-card p-4 sm:p-5">
