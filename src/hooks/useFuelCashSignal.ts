@@ -51,9 +51,10 @@ export function useOsmFood(origin: Point | null, enabled: boolean) {
 }
 
 /** Every fuel and cash report from the last day (small: one row per rider per place). */
-export function useSupplyReports() {
+export function useSupplyReports(enabled = true) {
   return useQuery({
     queryKey: radarKeys.supply,
+    enabled,
     queryFn: async (): Promise<SupplyReport[]> => {
       const since = new Date(Date.now() - SUPPLY_REPORT_HOURS * 3_600_000).toISOString();
       const { data, error } = await supabase

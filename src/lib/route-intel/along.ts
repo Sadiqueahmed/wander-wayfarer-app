@@ -6,7 +6,8 @@
  * it's tested; the fetching lives in useAlongRoute.
  */
 import { haversineKm, withinCorridor } from "@/lib/geo/corridor";
-import { lineLengthKm, CORRIDOR_KM, type RouteService } from "@/lib/route-intel/scarcity";
+import { findGaps, lineLengthKm, CORRIDOR_KM, type RouteService } from "@/lib/route-intel/scarcity";
+import { STATUS_TEXT, type LatestReport } from "@/lib/fuelCash";
 import { helpKind, type HelpPoint } from "@/lib/helpPoints";
 import { snapCenter, type FoodPlace, type OsmPlace } from "@/lib/osm";
 import type { LatLng } from "@/types";
@@ -198,4 +199,30 @@ export function kmIntoRoute(p: Pick<AlongPlace, "alongKm" | "offKm">, line: LatL
   const total = Math.round(lineLengthKm(line));
   const off = p.offKm >= 0.3 ? ` · ${p.offKm < 1 ? `${Math.round(p.offKm * 1000 / 50) * 50} m` : `${p.offKm.toFixed(1)} km`} off the road` : "";
   return `km ${Math.round(p.alongKm)} of ${total}${off}`;
+}
+
+/**
+ * The pump before each long stretch without fuel (GAP_WARN_KM or more):
+ * place key → km to the next fuel (or to the destination). Fed only with
+ * sources that answered in full, so a stretch nobody could check never
+ * shows up as "no fuel".
+ */
+export function lastFuelPumps(fuel: readonly AlongPlace[], line: LatLng[]): Map<string, number> {
+  const asServices: RouteService[] = fuel
+    .filter((p) => p.kind === "fuel")
+    .map((p) => ({ id: p.key, kind: "fuel", name: p.name, lat: p.lat, lng: p.lng, alongKm: p.alongKm, offKm: p.offKm, place: null }));
+  const out = new Map<string, number>();
+  for (const g of findGaps(asServices, "fuel", lineLengthKm(line))) {
+    if (!g.before) continue; // Starts at the trip start: no pump to point at.
+    out.set(g.before.id, Math.max(out.get(g.before.id) ?? 0, g.lengthKm));
+  }
+  return out;
+}
+
+/** "Had fuel · 3 h ago" / "Out of cash or not working · 20 min ago", or null without a report. */
+export function reportText(kind: AlongKind, latest: LatestReport | null | undefined, now = Date.now()): { text: string; ok: boolean } | null {
+  if (!latest || (kind !== "fuel" && kind !== "atm")) return null;
+  const mins = Math.max(0, Math.round((now - Date.parse(latest.at)) / 60_000));
+  const ago = mins < 1 ? "just now" : mins < 60 ? `${mins} min ago` : `${Math.round(mins / 60)} h ago`;
+  return { text: `${STATUS_TEXT[kind][latest.status].said} · ${ago}`, ok: latest.status === "available" };
 }

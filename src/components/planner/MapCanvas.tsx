@@ -45,7 +45,7 @@ import {
   setAlongVisibility,
 } from '@/components/planner/alongLayer';
 import { useAlongRoute } from '@/hooks/useAlongRoute';
-import { ALONG_KINDS, alongSummary, kmIntoRoute, type AlongKind } from '@/lib/route-intel/along';
+import { ALONG_KINDS, alongSummary, kmIntoRoute, reportText, type AlongKind } from '@/lib/route-intel/along';
 import type { Waypoint, RouteData } from '@/types';
 import type { Stay } from '@/types/stay';
 
@@ -125,8 +125,8 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
   const [showAlong, setShowAlong] = useState(false);
   const [alongKinds, setAlongKinds] = useState<ReadonlySet<AlongKind>>(() => new Set<AlongKind>(['fuel']));
   const along = useAlongRoute(routeData, showAlong ? alongKinds : NO_KINDS);
-  const alongCtxRef = useRef({ places: along.places, line: routeData.coordinates ?? [] });
-  alongCtxRef.current = { places: along.places, line: routeData.coordinates ?? [] };
+  const alongCtxRef = useRef({ places: along.places, line: routeData.coordinates ?? [], lastFuel: along.lastFuel, latest: along.latest });
+  alongCtxRef.current = { places: along.places, line: routeData.coordinates ?? [], lastFuel: along.lastFuel, latest: along.latest };
   const alongHandlersBoundRef = useRef(false);
   const toggleAlongKind = (kind: AlongKind) =>
     setAlongKinds((prev) => {
@@ -519,7 +519,7 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
     if (!map.current || !isMapLoaded) return;
     const m = map.current;
     const visible = showAlong && along.hasRoute;
-    const data = alongToGeoJSON(visible ? along.places : []);
+    const data = alongToGeoJSON(visible ? along.places : [], along.lastFuel);
     if (m.getSource(ALONG_SOURCE_ID)) {
       setAlongData(m, data);
       setAlongVisibility(m, visible);
@@ -535,13 +535,15 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
         bindAlongHandlers(m, {
           getPlace: (key) => alongCtxRef.current.places.find((p) => p.key === key),
           kmText: (p) => kmIntoRoute(p, alongCtxRef.current.line),
+          lastKm: (key) => alongCtxRef.current.lastFuel.get(key),
+          report: (p) => reportText(p.kind, alongCtxRef.current.latest.get(p.key)),
         });
       }
     });
     return () => {
       cancelled = true;
     };
-  }, [showAlong, along.hasRoute, along.places, isMapLoaded, styleVersion]);
+  }, [showAlong, along.hasRoute, along.places, along.lastFuel, isMapLoaded, styleVersion]);
 
   // Counts sit in the chips; the note under them only says what's wrong or still loading.
   const alongNote = !showAlong || alongKinds.size === 0
@@ -708,6 +710,15 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
             <p className="sr-only" role="status" data-testid="along-route-summary">
               {along.isLoading ? '' : alongSummary(along.places, alongKinds)}
             </p>
+            {along.lastFuel.size > 0 && (
+              <ul className="sr-only" data-testid="along-route-last-fuel">
+                {along.places
+                  .filter((p) => along.lastFuel.has(p.key))
+                  .map((p) => (
+                    <li key={p.key}>{`Last fuel for ${Math.round(along.lastFuel.get(p.key)!)} km at ${p.name}, ${kmIntoRoute(p, routeData.coordinates ?? [])}`}</li>
+                  ))}
+              </ul>
+            )}
             {alongNote && (
               <p
                 data-testid="along-route-note"
