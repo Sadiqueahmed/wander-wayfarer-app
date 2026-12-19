@@ -86,12 +86,12 @@ const ReportCard = ({ report, me, myVote, onVote, voting, signInHref }: ReportCa
             {mine && " by you"}
           </p>
           {report.description && <p className="mt-2 text-sm text-foreground">{report.description}</p>}
-          {confirmed && <p className="mt-1.5 text-xs font-medium text-muted-foreground">{confirmed}</p>}
+          {confirmed && <p className="mt-1.5 text-sm font-medium text-muted-foreground">{confirmed}</p>}
         </div>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {report.lat != null && report.lng != null && (
-          <Button asChild variant="outline" size="sm" className="h-10">
+          <Button asChild variant="outline" size="sm" className="h-11">
             <a href={mapsLink(report.lat, report.lng)} target="_blank" rel="noreferrer">
               <Navigation className="h-4 w-4" aria-hidden="true" />
               Map
@@ -103,7 +103,7 @@ const ReportCard = ({ report, me, myVote, onVote, voting, signInHref }: ReportCa
             <Button
               variant={myVote === "still_there" ? "default" : "outline"}
               size="sm"
-              className="h-10"
+              className="h-11"
               aria-pressed={myVote === "still_there"}
               disabled={voting}
               onClick={() => onVote("still_there")}
@@ -114,7 +114,7 @@ const ReportCard = ({ report, me, myVote, onVote, voting, signInHref }: ReportCa
             <Button
               variant={myVote === "cleared" ? "default" : "outline"}
               size="sm"
-              className="h-10"
+              className="h-11"
               aria-pressed={myVote === "cleared"}
               disabled={voting}
               onClick={() => onVote("cleared")}
@@ -226,7 +226,7 @@ const OfficialNotices = () => {
                 </p>
                 <p className="mt-0.5 text-sm text-muted-foreground">{n.statusText}</p>
                 {n.source && (
-                  <p className="mt-1 text-xs">
+                  <p className="mt-1 text-sm">
                     {n.sourceUrl ? (
                       <a
                         href={n.sourceUrl}
@@ -235,7 +235,7 @@ const OfficialNotices = () => {
                         className="inline-flex items-center gap-1 font-medium text-primary underline-offset-4 hover:underline"
                       >
                         {n.source}
-                        <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                       </a>
                     ) : (
                       <span className="text-muted-foreground">{n.source}</span>
@@ -245,7 +245,7 @@ const OfficialNotices = () => {
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-xs text-muted-foreground">
+          <p className="mt-2 text-sm text-muted-foreground">
             {notices.data?.checkedAt && <>Checked {timeAgo(notices.data.checkedAt)}. </>}
             A notice can be old or summarised wrongly. Open the source before you change plans.
           </p>
@@ -270,16 +270,16 @@ const TypicalConditions = ({ compact }: { compact?: boolean }) => {
           return (
             <li key={hw.id} className="rounded-xl border border-border bg-card p-3">
               <p className="text-sm font-semibold text-foreground">{hw.name}</p>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 {hw.from} → {hw.to}
               </p>
               <p className="mt-1 text-sm text-muted-foreground">{hw.typical}</p>
-              <p className="mt-1.5 flex items-start gap-1.5 text-xs font-medium text-primary">
-                <Bike className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
+              <p className="mt-1.5 flex items-start gap-1.5 text-sm font-medium text-primary">
+                <Bike className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 {hw.recommendation}
               </p>
               {now && (
-                <p className="mt-1.5 text-xs text-foreground">
+                <p className="mt-1.5 text-sm text-foreground">
                   Drive time now: about {now.trafficDuration}
                   {now.distance && ` · ${now.distance}`}
                 </p>
@@ -290,13 +290,13 @@ const TypicalConditions = ({ compact }: { compact?: boolean }) => {
       </ul>
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
         {!driveTimes.data && (
-          <Button variant="ghost" size="sm" className="h-9 px-2" onClick={() => driveTimes.refetch()} disabled={driveTimes.isFetching}>
+          <Button variant="ghost" size="sm" className="h-11 px-2" onClick={() => driveTimes.refetch()} disabled={driveTimes.isFetching}>
             <Clock className="h-4 w-4" aria-hidden="true" />
             {driveTimes.isFetching ? "Checking drive times…" : "Check drive times now"}
           </Button>
         )}
         {asked && !driveTimes.isFetching && (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             {driveTimes.isError ? "Couldn't get drive times. Try again later." : "Drive times from Mapbox. They don't know about landslides or closures."}
           </p>
         )}

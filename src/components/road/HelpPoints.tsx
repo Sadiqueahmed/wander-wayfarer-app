@@ -95,7 +95,7 @@ const HelpPointCard = ({ point, here, phone, me, confirmed, onConfirm, confirmin
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <TrustBadge status={verified ? "verified" : "community"} />
         {!verified && (
-          <span className="text-xs tabular-nums text-muted-foreground">
+          <span className="text-sm tabular-nums text-muted-foreground">
             {point.confirmations} of {HELP_CONFIRMATIONS_TO_VERIFY} rider confirmations
           </span>
         )}
@@ -104,7 +104,7 @@ const HelpPointCard = ({ point, here, phone, me, confirmed, onConfirm, confirmin
       {point.notes && <p className="mt-2 text-sm text-foreground">{point.notes}</p>}
 
       {phone && phone.status !== "approved" && (
-        <p className="mt-2 text-xs text-muted-foreground">
+        <p className="mt-2 text-sm text-muted-foreground">
           {phone.status === "pending"
             ? `Your number (${phone.phone}) shows once our team has checked it.`
             : "We couldn't confirm the number you gave, so it isn't shown."}
@@ -113,14 +113,14 @@ const HelpPointCard = ({ point, here, phone, me, confirmed, onConfirm, confirmin
 
       <div className="mt-auto flex flex-wrap gap-2 pt-3">
         {phone?.status === "approved" && (
-          <Button asChild size="sm" className="h-10">
+          <Button asChild size="sm" className="h-11">
             <a href={telHref(phone.phone)}>
               <Phone className="h-4 w-4" aria-hidden="true" />
               Call {phone.phone}
             </a>
           </Button>
         )}
-        <Button asChild variant="outline" size="sm" className="h-10">
+        <Button asChild variant="outline" size="sm" className="h-11">
           <a href={mapsLink(point.lat, point.lng)} target="_blank" rel="noreferrer">
             <Navigation className="h-4 w-4" aria-hidden="true" />
             Directions
@@ -130,7 +130,7 @@ const HelpPointCard = ({ point, here, phone, me, confirmed, onConfirm, confirmin
           <Button
             variant={confirmed ? "secondary" : "outline"}
             size="sm"
-            className="h-10"
+            className="h-11"
             aria-pressed={confirmed}
             disabled={confirming}
             onClick={onConfirm}
@@ -171,13 +171,13 @@ const OsmHelpCard = ({ place, here }: { place: OsmHelpPlace; here: Here }) => {
       </div>
 
       <div className="mt-auto flex flex-wrap gap-2 pt-3">
-        <Button asChild variant="outline" size="sm" className="h-10">
+        <Button asChild variant="outline" size="sm" className="h-11">
           <a href={mapsLink(place.lat, place.lng)} target="_blank" rel="noreferrer">
             <Navigation className="h-4 w-4" aria-hidden="true" />
             Directions
           </a>
         </Button>
-        <Button asChild variant="ghost" size="sm" className="h-10 text-muted-foreground">
+        <Button asChild variant="ghost" size="sm" className="h-11 text-muted-foreground">
           <Link to={addHref}>
             <Plus className="h-4 w-4" aria-hidden="true" />
             Been here? Add it
@@ -236,13 +236,13 @@ export const HelpPointsList = ({ here, locate, locateFailed, hideLocate, hideAdd
           Hurt, or stuck somewhere unsafe? Call 112 first. It works on any network. For an ambulance, call 108.
         </p>
         <div className="flex shrink-0 gap-2">
-          <Button asChild size="sm" className="h-10 bg-danger text-danger-foreground hover:bg-danger/90">
+          <Button asChild size="sm" className="h-11 bg-danger text-danger-foreground hover:bg-danger/90">
             <a href="tel:112">
               <Phone className="h-4 w-4" aria-hidden="true" />
               Call 112
             </a>
           </Button>
-          <Button asChild size="sm" variant="outline" className="h-10 border-danger/40 text-danger hover:bg-danger/10">
+          <Button asChild size="sm" variant="outline" className="h-11 border-danger/40 text-danger hover:bg-danger/10">
             <a href="tel:108">
               <Phone className="h-4 w-4" aria-hidden="true" />
               Call 108
@@ -272,7 +272,7 @@ export const HelpPointsList = ({ here, locate, locateFailed, hideLocate, hideAdd
                       setShowAll(false);
                     }}
                     className={cn(
-                      "inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-sm transition-colors",
+                      "inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-sm transition-colors",
                       active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:border-primary/40",
                     )}
                   >
@@ -296,11 +296,11 @@ export const HelpPointsList = ({ here, locate, locateFailed, hideLocate, hideAdd
 
       {!here && !hideLocate && (
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <Button variant="outline" size="sm" onClick={locate} className="h-10">
+          <Button variant="outline" size="sm" onClick={locate} className="h-11">
             <LocateFixed className="h-4 w-4" aria-hidden="true" />
             Find help near me
           </Button>
-          <span className="text-xs text-muted-foreground">
+          <span className="text-sm text-muted-foreground">
             {locateFailed
               ? "Couldn't find your location. Check that location is allowed for this site."
               : "Sorts by distance and adds hospitals, clinics and repair shops from OpenStreetMap."}
@@ -308,7 +308,7 @@ export const HelpPointsList = ({ here, locate, locateFailed, hideLocate, hideAdd
         </div>
       )}
       {here && osm.isError && (
-        <p className="text-xs text-muted-foreground">OpenStreetMap isn't answering right now, so only places riders added are shown.</p>
+        <p className="text-sm text-muted-foreground">OpenStreetMap isn't answering right now, so only places riders added are shown.</p>
       )}
 
       {points.isLoading ? (
@@ -346,15 +346,15 @@ export const HelpPointsList = ({ here, locate, locateFailed, hideLocate, hideAdd
             )}
           </ul>
           {list.length > FIRST_PAGE && !showAll && (
-            <Button variant="outline" onClick={() => setShowAll(true)} className="h-10">
+            <Button variant="outline" onClick={() => setShowAll(true)} className="h-11">
               Show all {list.length}
             </Button>
           )}
         </>
       )}
 
-      <p className="flex items-start gap-2 text-xs text-muted-foreground">
-        <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      <p className="flex items-start gap-2 text-sm text-muted-foreground">
+        <Clock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         Added by riders. A help point is verified once {HELP_CONFIRMATIONS_TO_VERIFY} other riders confirm it, and numbers
         show only after our team checks them. Call ahead: hours change.
         {showsOsm && (
