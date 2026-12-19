@@ -179,7 +179,7 @@ const RiderReports = ({ compact }: { compact?: boolean }) => {
           compact
           icon={Radio}
           title="No live reports right now"
-          description="No rider has reported a problem recently. That doesn't mean every road is clear, so check the notices and typical conditions below."
+          description="No rider has reported a problem recently. That doesn't mean every road is clear, so check official notices and typical conditions too."
         />
       ) : (
         <ul className={cn("grid gap-3", !compact && "md:grid-cols-2")}>
@@ -309,17 +309,26 @@ const TypicalConditions = ({ compact }: { compact?: boolean }) => {
   );
 };
 
+export type RoadConditionsPart = "riders" | "official" | "highways";
+
 interface RoadConditionsProps {
   /** Single column, for narrow places like the planner's trip tools. */
   compact?: boolean;
+  /** Only this part (the app's Road conditions screen switches between them, R1.59b). */
+  only?: RoadConditionsPart;
 }
 
-const RoadConditions = ({ compact }: RoadConditionsProps) => (
-  <div className={compact ? "space-y-8" : "space-y-12"}>
-    <RiderReports compact={compact} />
-    <OfficialNotices />
-    <TypicalConditions compact={compact} />
-  </div>
-);
+const RoadConditions = ({ compact, only }: RoadConditionsProps) => {
+  if (only === "riders") return <RiderReports compact />;
+  if (only === "official") return <OfficialNotices />;
+  if (only === "highways") return <TypicalConditions compact />;
+  return (
+    <div className={compact ? "space-y-8" : "space-y-12"}>
+      <RiderReports compact={compact} />
+      <OfficialNotices />
+      <TypicalConditions compact={compact} />
+    </div>
+  );
+};
 
 export default RoadConditions;

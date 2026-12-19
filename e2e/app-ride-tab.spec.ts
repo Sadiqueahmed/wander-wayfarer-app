@@ -103,6 +103,62 @@ test.describe("App Ride tab", () => {
     });
   }
 
+  test("Road conditions: Report sits in the thumb bar, a switch splits the screen", async ({ page, api }) => {
+    api.rest("GET", "road_reports", () => [1].map(report));
+    await page.goto("/road/conditions");
+    const bar = page.getByTestId("ride-action-bar");
+    await expect(bar.getByRole("button", { name: "Report a problem on the road" })).toBeVisible();
+    // The bar takes the tab bar's place, at the bottom of the screen.
+    await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
+    const box = await bar.boundingBox();
+    const vh = page.viewportSize()!.height;
+    expect(box!.y + box!.height).toBeGreaterThan(vh - 2);
+
+    const tabs = page.getByRole("tablist", { name: "Road conditions" });
+    await expect(tabs.getByRole("tab", { name: "Rider reports" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByText("Reported by riders")).toBeVisible();
+    await expect(page.getByText("Typical conditions")).toHaveCount(0);
+    await tabs.getByRole("tab", { name: "Highways" }).click();
+    await expect(page.getByText("Typical conditions")).toBeVisible();
+    await expect(page.getByText("Reported by riders")).toHaveCount(0);
+    await noSideScroll(page);
+  });
+
+  test("Fuel, cash & help: one place for both lists, picked from the thumb bar", async ({ page, context }) => {
+    await context.clearPermissions();
+    await page.goto("/road/fuel-help");
+    const bar = page.getByTestId("ride-action-bar");
+    // No location yet: the bar asks for it, the town search waits at the top.
+    await expect(bar.getByRole("button", { name: "Use my location" })).toBeVisible();
+    await expect(page.getByTestId("ride-place-picker")).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
+
+    const tabs = page.getByRole("tablist", { name: "Fuel, cash & help" });
+    await expect(bar.getByRole("link", { name: "Add" })).toHaveCount(0);
+    await tabs.getByRole("tab", { name: "Mechanics & more" }).click();
+    await expect(bar.getByRole("link", { name: "Add" })).toHaveAttribute("href", "/road/help/add");
+    // The list doesn't ask for the location a second time.
+    await expect(page.getByRole("button", { name: "Find help near me" })).toHaveCount(0);
+
+    // Located: the bar shows where the lists are measured from; Change opens the town search.
+    await context.grantPermissions(["geolocation"]);
+    await context.setGeolocation({ latitude: 27.586, longitude: 91.859 });
+    await bar.getByRole("button", { name: "Use my location" }).click();
+    const chip = bar.getByTestId("ride-place-chip");
+    await expect(chip).toContainText("Near you");
+    await expect(page.getByTestId("ride-place-picker")).toHaveCount(0);
+    await chip.click();
+    await expect(page.getByTestId("ride-place-picker")).toBeVisible();
+    await expect(page.locator("#ride-place")).toBeFocused();
+    await noSideScroll(page);
+  });
+
+  test("Before you ride keeps the tab bar (no main action)", async ({ page }) => {
+    await page.goto("/road/before");
+    await expect(page.getByTestId("ride-action-bar")).toHaveCount(0);
+    await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
+  });
+
   test("old section links open the screen that holds them now", async ({ page }) => {
     await page.goto("/road#help-nearby");
     await expect(page).toHaveURL(/\/road\/help-nearby$/);

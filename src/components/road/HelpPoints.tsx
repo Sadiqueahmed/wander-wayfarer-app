@@ -51,6 +51,8 @@ import OsmBadge from "./OsmBadge";
 
 
 const FIRST_PAGE = 10;
+/** Signed-out riders are sent to sign in and back by ProtectedRoute. */
+export const ADD_HELP_POINT = "/road/help/add";
 const ALL = "all";
 
 interface CardProps {
@@ -186,13 +188,24 @@ const OsmHelpCard = ({ place, here }: { place: OsmHelpPlace; here: Here }) => {
   );
 };
 
-const HelpPoints = () => {
+interface HelpPointsListProps {
+  /** Where distances are measured from: the rider, or a town they picked. */
+  here: Here;
+  locate: () => void;
+  locateFailed: boolean;
+  /** The screen asks for the location itself (the app's thumb bar, R1.59b). */
+  hideLocate?: boolean;
+  /** The screen puts "Add a help point" in its thumb bar. */
+  hideAdd?: boolean;
+}
+
+/** Help points around `here`; the screen owns the location. */
+export const HelpPointsList = ({ here, locate, locateFailed, hideLocate, hideAdd }: HelpPointsListProps) => {
   const { user } = useAuth();
   const points = useHelpPoints();
   const phones = useHelpPhones(user?.id);
   const confirmations = useMyHelpConfirmations(user?.id);
   const toggle = useToggleHelpConfirmation(user?.id);
-  const [here, locate, locateFailed] = useQuietLocation();
   const osm = useOsmPlaces(here);
   const [kind, setKind] = useState<HelpKind | typeof ALL>(ALL);
   const [showAll, setShowAll] = useState(false);
@@ -202,8 +215,6 @@ const HelpPoints = () => {
   const list = useMemo(() => (kind === ALL ? all : helpList(points.data ?? [], osm.data ?? [], here, kind)), [all, points.data, osm.data, here, kind]);
   const showsOsm = all.some((i) => i.source === "osm");
   const shown = showAll ? list : list.slice(0, FIRST_PAGE);
-  // Signed-out riders are sent to sign in and back by ProtectedRoute.
-  const addHref = "/road/help/add";
   const kindInfo = kind === ALL ? null : helpKind(kind);
 
   const confirm = (p: HelpPoint) => {
@@ -273,15 +284,17 @@ const HelpPoints = () => {
             })}
           </ul>
         </div>
-        <Button asChild size="sm" variant="secondary" className="h-10 shrink-0">
-          <Link to={addHref}>
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Add a help point
-          </Link>
-        </Button>
+        {!hideAdd && (
+          <Button asChild size="sm" variant="secondary" className="h-11 shrink-0">
+            <Link to={ADD_HELP_POINT}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Add a help point
+            </Link>
+          </Button>
+        )}
       </div>
 
-      {!here && (
+      {!here && !hideLocate && (
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <Button variant="outline" size="sm" onClick={locate} className="h-10">
             <LocateFixed className="h-4 w-4" aria-hidden="true" />
@@ -356,6 +369,12 @@ const HelpPoints = () => {
       </p>
     </div>
   );
+};
+
+/** On the website's /road and the profile: finds the rider itself. */
+const HelpPoints = () => {
+  const [here, locate, locateFailed] = useQuietLocation();
+  return <HelpPointsList here={here} locate={locate} locateFailed={locateFailed} />;
 };
 
 export default HelpPoints;
