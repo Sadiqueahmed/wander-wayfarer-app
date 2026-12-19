@@ -59,13 +59,16 @@ export interface AlongLayerHandlers {
 }
 
 function popupNode(p: AlongPlace, handlers: AlongLayerHandlers): HTMLElement {
-  const root = el("div", "font-family:inherit;color:hsl(var(--foreground));min-width:180px;max-width:230px;");
+  // Theme colours only (they flip with light and dark): the pin colours are too dark to read as text on the dark card.
+  const root = el("div", "font-family:inherit;color:hsl(var(--card-foreground));min-width:180px;max-width:230px;");
   const label = ALONG_KINDS.find((k) => k.kind === p.kind)?.label ?? "";
   const kindLine = p.detail && p.detail !== p.name ? `${label} · ${p.detail}` : label;
+  const kindRow = el("div", "display:flex;align-items:center;gap:6px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:hsl(var(--primary));font-weight:600;");
+  kindRow.append(el("span", `width:8px;height:8px;border-radius:9999px;flex:none;background:${ALONG_COLOR[p.kind]};box-shadow:0 0 0 1.5px ${EARTH.paper};`), el("span", "", kindLine));
   root.append(
-    el("div", `font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:${ALONG_COLOR[p.kind]};font-weight:600;`, kindLine),
+    kindRow,
     el("div", "font-size:13px;font-weight:600;margin-top:2px;", p.name),
-    el("div", "font-size:12px;color:hsl(var(--foreground) / .7);margin-top:2px;font-variant-numeric:tabular-nums;", handlers.kmText(p)),
+    el("div", "font-size:12px;color:hsl(var(--muted-foreground));margin-top:2px;font-variant-numeric:tabular-nums;", handlers.kmText(p)),
     el("div", "font-size:11px;color:hsl(var(--muted-foreground));margin-top:4px;", SOURCE_TEXT[p.source]),
   );
   return root;

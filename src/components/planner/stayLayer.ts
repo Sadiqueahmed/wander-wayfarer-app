@@ -59,7 +59,8 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, css: string, text?: s
 }
 
 function popupNode(stay: Stay, handlers: StayLayerHandlers, close: () => void): HTMLElement {
-  const root = el("div", `font-family:inherit;color:${ESPRESSO};min-width:190px;max-width:230px;`);
+  // Theme text colour: the popup card is dark in the app and in dark mode.
+  const root = el("div", "font-family:inherit;color:hsl(var(--card-foreground));min-width:190px;max-width:230px;");
 
   const typeLabel = stayLabel(stay);
   const tag = stay.status === "pending" ? " · Pending review" : "";
