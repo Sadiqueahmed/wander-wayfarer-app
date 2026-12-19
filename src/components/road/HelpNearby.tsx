@@ -51,9 +51,9 @@ const SosCard = ({ sos, here, me, onRespond, responding }: SosCardProps) => {
         )}
       </div>
       {sos.message && <p className="mt-2 rounded-lg bg-muted p-2.5 text-sm text-foreground">“{sos.message}”</p>}
-      {rough && <p className="mt-2 text-xs font-medium text-danger">{rough}</p>}
+      {rough && <p className="mt-2 text-sm font-medium text-danger">{rough}</p>}
       <div className="mt-3 flex flex-wrap gap-2">
-        <Button asChild variant="outline" size="sm" className="h-10">
+        <Button asChild variant="outline" size="sm" className="h-11">
           <a href={mapsLink(sos.lat, sos.lng)} target="_blank" rel="noreferrer">
             <Navigation className="h-4 w-4" aria-hidden="true" />
             Directions
@@ -62,7 +62,7 @@ const SosCard = ({ sos, here, me, onRespond, responding }: SosCardProps) => {
         {!sos.responder_id && (
           <Button
             size="sm"
-            className="h-10"
+            className="h-11"
             onClick={() => onRespond(sos.id)}
             disabled={responding}
           >
@@ -71,13 +71,13 @@ const SosCard = ({ sos, here, me, onRespond, responding }: SosCardProps) => {
           </Button>
         )}
         {imResponding && (
-          <Button size="sm" variant="secondary" className="h-10" onClick={() => setChatOpen((v) => !v)} aria-expanded={chatOpen}>
+          <Button size="sm" variant="secondary" className="h-11" onClick={() => setChatOpen((v) => !v)} aria-expanded={chatOpen}>
             <MessageCircle className="h-4 w-4" aria-hidden="true" />
             {chatOpen ? "Hide chat" : "Chat with rider"}
           </Button>
         )}
       </div>
-      {taken && <p className="mt-2 text-xs text-muted-foreground">Another rider is on the way. You can still go if you're close.</p>}
+      {taken && <p className="mt-2 text-sm text-muted-foreground">Another rider is on the way. You can still go if you're close.</p>}
       {imResponding && chatOpen && <SosChatThread sosId={sos.id} requesterId={sos.user_id} />}
     </li>
   );
@@ -109,7 +109,7 @@ const SignedInList = ({ me }: { me: string }) => {
   return (
     <div className="space-y-3">
       {!here && (
-        <Button variant="ghost" size="sm" onClick={locate} className="h-9 px-2 text-muted-foreground">
+        <Button variant="ghost" size="sm" onClick={locate} className="h-11 px-2 text-muted-foreground">
           <LocateFixed className="h-4 w-4" aria-hidden="true" />
           Show distances from me
         </Button>

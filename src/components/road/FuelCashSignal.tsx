@@ -41,7 +41,7 @@ const FuelCashSignal = () => {
         />
       </div>
       {origin && (
-        <Button variant="ghost" size="sm" className="h-10" onClick={() => setSearching(false)}>
+        <Button variant="ghost" size="sm" className="h-11" onClick={() => setSearching(false)}>
           Cancel
         </Button>
       )}
@@ -76,12 +76,12 @@ const FuelCashSignal = () => {
             <MapPin className="h-4 w-4 text-primary" aria-hidden="true" />
             Near {origin.label}
           </p>
-          <Button variant="ghost" size="sm" className="h-9 px-2 text-muted-foreground" onClick={() => setSearching(true)}>
+          <Button variant="ghost" size="sm" className="h-11 px-2 text-muted-foreground" onClick={() => setSearching(true)}>
             <Search className="h-4 w-4" aria-hidden="true" />
             Check another town
           </Button>
           {place && here && (
-            <Button variant="ghost" size="sm" className="h-9 px-2 text-muted-foreground" onClick={() => setPlace(null)}>
+            <Button variant="ghost" size="sm" className="h-11 px-2 text-muted-foreground" onClick={() => setPlace(null)}>
               <LocateFixed className="h-4 w-4" aria-hidden="true" />
               Back to my location
             </Button>

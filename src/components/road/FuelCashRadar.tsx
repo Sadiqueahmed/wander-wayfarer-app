@@ -61,7 +61,7 @@ const RadarRow = ({ hit, signedIn, onReport, busy }: RowProps) => {
         {hit.latest && (
           <span
             className={cn(
-              "text-xs font-medium",
+              "text-sm font-medium",
               hit.latest.status === "available" ? "text-forest" : "text-danger",
             )}
           >
@@ -70,7 +70,7 @@ const RadarRow = ({ hit, signedIn, onReport, busy }: RowProps) => {
         )}
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button asChild variant="outline" size="sm" className="h-10">
+        <Button asChild variant="outline" size="sm" className="h-11">
           <a href={mapsLink(hit.lat, hit.lng)} target="_blank" rel="noreferrer">
             <Navigation className="h-4 w-4" aria-hidden="true" />
             Directions
@@ -82,7 +82,7 @@ const RadarRow = ({ hit, signedIn, onReport, busy }: RowProps) => {
               key={status}
               variant="ghost"
               size="sm"
-              className="h-10 border border-border"
+              className="h-11 border border-border"
               disabled={busy}
               onClick={() => onReport(hit, status)}
             >
@@ -152,7 +152,7 @@ const FuelCashRadar = ({ origin }: { origin: Point }) => {
         })}
       </div>
       {osm.isError && points.length > 0 && (
-        <p className="text-xs text-muted-foreground">OpenStreetMap isn't answering right now, so only places riders added are shown.</p>
+        <p className="text-sm text-muted-foreground">OpenStreetMap isn't answering right now, so only places riders added are shown.</p>
       )}
       {!user && (
         <p className="text-sm text-muted-foreground">
