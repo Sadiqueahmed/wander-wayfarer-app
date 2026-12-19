@@ -1,7 +1,7 @@
 /**
  * The Android app's top bar (P11.7; v2 frame P11.8 A2a), in place of the website header.
  * Tab screens: a large Manrope title that settles into the bar on scroll, and only
- * that screen's buttons (Home/Explore: search + notifications; Ride: SOS + search;
+ * that screen's buttons (Home/Explore: search + notifications; Ride: search;
  * Community: search + messages; Me: settings). Other screens: back, title, search.
  * No hamburger: everything the website menu and footer held lives in the settings
  * sheet behind the gear on Me (on Home for guests, who can't open Me).
@@ -45,7 +45,6 @@ import { LEGAL_LINKS } from "@/lib/legal";
 import { feedbackHref } from "@/lib/feedback";
 import NotificationsBell from "@/components/navigation/NotificationsBell";
 import SearchDialog from "@/components/navigation/SearchDialog";
-import SosButton from "@/components/road/SosButton";
 import { toast } from "sonner";
 import BrandMark from "@/components/brand/BrandMark";
 import markCream from "@/assets/brand/mark-cream.svg";
@@ -191,8 +190,7 @@ const AppTopBar = () => {
         )}
 
         <div className="ml-auto flex shrink-0 items-center gap-0.5">
-          {/* SOS lives on the Ride screen and on a long press of the Ride tab (v2.1), not on every bar. */}
-          {pathname === "/road" && <SosButton className="mr-1 px-3" />}
+          {/* SOS is the big Get help now on the Ride tab (R1.58) and a long press of the Ride tab, not on any bar. */}
           {/* 03-home-guest: a Sign in pill on Home. */}
           {pathname === "/" && !user && (
             <Link

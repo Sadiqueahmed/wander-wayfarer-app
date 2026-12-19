@@ -49,7 +49,7 @@ test.describe("App Home", () => {
     const alert = page.getByTestId("home-trip-alert");
     await expect(alert).toContainText("Landslide near Sela Pass");
     await expect(alert).toContainText("High");
-    await expect(alert).toHaveAttribute("href", "/road");
+    await expect(alert).toHaveAttribute("href", "/road/conditions");
   });
 
   test("signed in with no trip: a nudge to plan one", async ({ page, context, api }) => {

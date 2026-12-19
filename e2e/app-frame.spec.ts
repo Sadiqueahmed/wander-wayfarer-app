@@ -35,11 +35,12 @@ test.describe("App frame", () => {
     await expect.poll(size).toBeLessThan(21);
   });
 
-  test("the Ride screen has SOS on its bar", async ({ page, context, api }) => {
+  test("the Ride screen opens SOS from its big Get help now", async ({ page, context, api }) => {
     await asApp(page);
     await signIn(context, api);
     await page.goto("/road");
-    await page.locator("header").first().getByRole("button", { name: "SOS: get emergency help" }).click();
+    await expect(page.locator("header").first().getByRole("button", { name: "SOS: get emergency help" })).toHaveCount(0);
+    await page.getByTestId("ride-get-help").click();
     await expect(page.getByRole("dialog", { name: "Get help now" })).toBeVisible();
   });
 

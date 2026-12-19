@@ -114,7 +114,7 @@ export const AppSignedInHome = ({ user, below }: { user: User; below: (hasTrip: 
             )}
             {alert && (
               <Link
-                to="/road"
+                to="/road/conditions"
                 data-testid="home-trip-alert"
                 className="mt-3.5 flex min-h-11 items-center gap-3 rounded-2xl bg-danger/15 px-3.5 py-2.5 active:bg-danger/25"
               >
