@@ -1,28 +1,34 @@
 /**
  * /explore (P3.1) — every place in one map + list, replacing /destinations
- * and /northeast. Filters live in the URL so a filtered view can be shared:
- * ?q=&state=&type=&month=1-12&rider=1&view=map
- * On phones: a compact header, one chip row with a Filters sheet, and a floating Map button.
+ * and /northeast. Since Explore step 2 (trial B): "How far do you want to
+ * ride?", places grouped into ride rings by road time from your town, with
+ * search and one Filters sheet (state, type, month, rider).
+ * The URL holds the view so it can be shared:
+ * ?from=<hub>&ring=day|weekend|long|unmapped&q=&state=&type=&month=1-12&rider=1&view=map
+ * Phones (web and app): a map strip on top, the list in a sheet over its
+ * edge, "Full map" one tap away. Desktop: the list beside a sticky map.
  */
-import { lazy, useCallback, useMemo, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowRight, Bike, CalendarDays, Coffee, MapPin, Mountain, Plus, SlidersHorizontal, X } from "lucide-react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { ArrowLeft, ArrowRight, CalendarDays, Coffee, Loader2, LocateFixed, Map as MapIcon, MapPin, Mountain, Plus, Search, SlidersHorizontal, X } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
-import { EmptyState, FilterBar, MapListPill, MapPanel, PageHeader, type FilterOption } from "@/components/design";
+import { EmptyState, FilterBar, MapListPill, Sheet, type FilterOption } from "@/components/design";
+import ExploreRings, { RingHeader } from "@/components/explore/ExploreRings";
 import ExploreRideCard from "@/components/explore/ExploreRideCard";
 import ExploreFilterSheet from "@/components/explore/ExploreFilterSheet";
 import { chipClass } from "@/components/stays/stayDisplay";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PERMIT_LABEL, bestMonthsLabel, guideForState, stateGuidePath } from "@/data/stateGuides";
 import { useExplorePlaces, type ExplorePlace } from "@/hooks/useExplorePlaces";
-import { MONTH_NAMES, NE_STATES, PLACE_TYPES, isGoodInMonth, placePath, placeTypeLabel } from "@/lib/places";
+import { NE_STATES, PLACE_TYPES, isGoodInMonth } from "@/lib/places";
+import { CAFE_HUBS, hubSlug } from "@/lib/cafes";
+import { groupByRing, isRingId } from "@/lib/explore/rings";
 import { nearestFirst } from "@/lib/explore/ride";
 import { useExploreRides } from "@/hooks/useExploreRides";
-import { lastKnownFix } from "@/lib/native/geo";
+import { getPosition, lastKnownFix, type GeoFix } from "@/lib/native/geo";
 import { cn } from "@/lib/utils";
 import { isNative } from "@/lib/native/platform";
 import AppExploreMap from "@/components/app/AppExploreMap";
@@ -32,7 +38,6 @@ const ExploreMap = lazy(() => import("@/components/explore/ExploreMap"));
 const ANY = "all";
 
 const Explore = () => {
-  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const { data: places = [], isLoading, isError, refetch } = useExplorePlaces();
   const breakpoint = useBreakpoint();
@@ -45,9 +50,11 @@ const Explore = () => {
   const monthParam = Number(params.get("month"));
   const month = monthParam >= 1 && monthParam <= 12 ? monthParam - 1 : null;
   const rider = params.get("rider") === "1";
-  // The app opens on the map (P11.8 B4a, 05-explore); the website opens on the list.
+  // Web and app open on the list (Explore step 2, trial B; the app opened on the map before, P11.8 B4a).
   const app = isNative();
-  const view = app ? (params.get("view") === "list" ? "list" : "map") : params.get("view") === "map" ? "map" : "list";
+  const view = params.get("view") === "map" ? "map" : "list";
+  const ringParam = params.get("ring");
+  const ring = isRingId(ringParam) ? ringParam : null;
   const thisMonth = new Date().getMonth();
 
   const setParam = useCallback(
@@ -81,11 +88,39 @@ const Explore = () => {
   const base = useMemo(() => places.filter(matchesExceptState), [places, matchesExceptState]);
   const filtered = useMemo(() => (state === ANY ? base : base.filter((p) => p.state === state)), [base, state]);
 
-  // Ride times (Explore step 1): from the rider when the phone already knows where they are, else the busiest town.
-  // Read once per visit, so the list doesn't reorder under the rider.
-  const [fix] = useState(() => lastKnownFix());
-  const { origin, rideOf } = useExploreRides(places, fix);
+  // Ride times: a town the rider picked, else the rider when the phone already knows where they are, else the
+  // busiest town. The fix is read once per visit, so the list doesn't reorder under the rider.
+  const [fix, setFix] = useState<GeoFix | null>(() => lastKnownFix());
+  const [fromOpen, setFromOpen] = useState(false);
+  const [locating, setLocating] = useState(false);
+  const [locateError, setLocateError] = useState(false);
+  const { origin, rideOf } = useExploreRides(places, fix, params.get("from"));
   const ordered = useMemo(() => nearestFirst(filtered, rideOf), [filtered, rideOf]);
+  const groups = useMemo(() => groupByRing(ordered, (p) => isGoodInMonth(p.best_time, thisMonth)), [ordered, thisMonth]);
+  const openRing = ring ? groups.find((g) => g.ring.id === ring) : undefined;
+
+  // Opening "See all" or going back to the rings starts at the top of the places, not halfway down the old view.
+  const placesRef = useRef<HTMLElement>(null);
+  const lastRing = useRef(ring);
+  useEffect(() => {
+    if (lastRing.current === ring) return;
+    lastRing.current = ring;
+    const el = placesRef.current;
+    if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: "start" });
+  }, [ring]);
+
+  const locate = async () => {
+    setLocating(true);
+    setLocateError(false);
+    try {
+      setFix(await getPosition({ enableHighAccuracy: false, timeout: 10_000, maximumAge: 10 * 60_000 }));
+      setParam("from", null);
+    } catch {
+      setLocateError(true);
+    } finally {
+      setLocating(false);
+    }
+  };
 
   const stateOptions: FilterOption[] = useMemo(
     () => [
@@ -105,20 +140,26 @@ const Explore = () => {
   const hasCafes = typeOptions.some((t) => t.value === "cafe");
 
   const filtersOn = q !== "" || state !== ANY || type !== ANY || month != null || rider;
-  // Type, month and rider live in the Filters sheet on phones; this is its badge.
-  const sheetFilters = (type !== ANY ? 1 : 0) + (month != null ? 1 : 0) + (rider ? 1 : 0);
+  // State, type, month and rider live in the Filters sheet; this is its badge.
+  const sheetFilters = (state !== ANY ? 1 : 0) + (type !== ANY ? 1 : 0) + (month != null ? 1 : 0) + (rider ? 1 : 0);
   const clearSheet = () =>
     setParams(
       (prev) => {
         const next = new URLSearchParams(prev);
-        for (const k of ["type", "month", "rider"]) next.delete(k);
+        for (const k of ["state", "type", "month", "rider"]) next.delete(k);
         return next;
       },
       { replace: true },
     );
-  const clearAll = () => setParams((prev) => (prev.get("view") ? new URLSearchParams({ view: prev.get("view")! }) : new URLSearchParams()), { replace: true });
-
-  const stateCount = new Set(places.map((p) => p.state).filter(Boolean)).size;
+  const clearAll = () =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams();
+        for (const k of ["view", "from"]) if (prev.get(k)) next.set(k, prev.get(k)!);
+        return next;
+      },
+      { replace: true },
+    );
   const guide = state === ANY ? undefined : guideForState(state);
 
   // Search, Filters, the state chips and Cafes: above the list, or over the app's map.
@@ -163,10 +204,102 @@ const Explore = () => {
     />
   );
 
-  const list = isLoading ? (
-    <div className="grid gap-4 sm:grid-cols-2">
-      {Array.from({ length: 6 }).map((_, i) => (
-        <Skeleton key={i} className="aspect-[4/3] rounded-2xl" />
+  // Search, Filters and Cafes, one row (the state chips moved into Filters, so the top stays calm).
+  const controls = (
+    <div className="flex items-center gap-2">
+      <label className="relative min-w-0 flex-1">
+        <span className="sr-only">Search places</span>
+        <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+        <input
+          type="search"
+          value={q}
+          onChange={(e) => setParam("q", e.target.value)}
+          placeholder="Search places"
+          className="h-11 w-full rounded-full border border-border bg-card pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        />
+      </label>
+      <button
+        type="button"
+        onClick={() => setFiltersOpen(true)}
+        aria-label={sheetFilters ? `Filters, ${sheetFilters} on` : "Filters"}
+        className={cn(chipClass(sheetFilters > 0), "h-11 shrink-0")}
+      >
+        <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+        <span className="hidden sm:inline">Filters</span>
+        {sheetFilters > 0 && (
+          <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs font-bold text-primary-foreground">
+            {sheetFilters}
+          </span>
+        )}
+      </button>
+      {hasCafes && (
+        <button
+          type="button"
+          aria-pressed={type === "cafe"}
+          onClick={() => setParam("type", type === "cafe" ? ANY : "cafe")}
+          className={cn(chipClass(type === "cafe"), "h-11 shrink-0")}
+        >
+          <Coffee className="h-3.5 w-3.5" aria-hidden="true" />
+          Cafes
+        </button>
+      )}
+    </div>
+  );
+
+  const fromLabel = origin.name === "you" ? "Riding from your location" : `Riding from ${origin.name}`;
+  const fromPill = (
+    <button
+      type="button"
+      onClick={() => setFromOpen(true)}
+      className="flex h-14 w-full min-w-0 items-center gap-3 rounded-full border border-border bg-card pl-4 pr-1.5 text-left shadow-[0_18px_40px_-22px_rgba(40,25,10,.45)] transition-colors hover:border-foreground/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:max-w-[26rem]"
+    >
+      <MapPin className="h-5 w-5 shrink-0 text-foreground" aria-hidden="true" />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-bold text-foreground">{fromLabel}</span>
+        <span className="block truncate text-xs text-muted-foreground">Change town · or use my location</span>
+      </span>
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+        <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+        <span className="sr-only">Change where you ride from</span>
+      </span>
+    </button>
+  );
+
+  const extras = (
+    <>
+      {type === "cafe" && (
+        <Link
+          to="/cafes"
+          className="group mb-6 flex items-center justify-between gap-4 rounded-2xl border border-border bg-card p-4 hover:border-foreground/30"
+        >
+          <span className="min-w-0">
+            <span className="block font-display text-lg text-foreground">Coffee rides</span>
+            <span className="block text-sm text-muted-foreground">Ride time from your town, and whether it's open when you get there</span>
+          </span>
+          <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+        </Link>
+      )}
+      {guide && (
+        <Link
+          to={stateGuidePath(guide)}
+          className="group mb-6 flex items-center justify-between gap-4 rounded-2xl border border-border bg-card p-4 hover:border-foreground/30"
+        >
+          <span className="min-w-0">
+            <span className="block font-display text-lg text-foreground">{guide.state} guide</span>
+            <span className="block text-sm text-muted-foreground">
+              {PERMIT_LABEL[guide.permits.indians]} · Best {bestMonthsLabel(guide.season.months)} · Road notes
+            </span>
+          </span>
+          <ArrowRight className="h-5 w-5 shrink-0 text-primary transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+        </Link>
+      )}
+    </>
+  );
+
+  const results = isLoading ? (
+    <div className="flex gap-4 overflow-hidden">
+      {Array.from({ length: 3 }).map((_, i) => (
+        <Skeleton key={i} className="aspect-[4/3] w-[78%] shrink-0 rounded-[1.25rem] sm:w-[46%] lg:w-[32%]" />
       ))}
     </div>
   ) : isError ? (
@@ -192,26 +325,44 @@ const Explore = () => {
         action={filtersOn ? { label: "Clear filters", onClick: clearAll } : undefined}
       />
     )
+  ) : openRing ? (
+    // "See all": the whole ring as a list of big cards, nearest first.
+    <section aria-labelledby="ring-open">
+      <button
+        type="button"
+        onClick={() => setParam("ring", null)}
+        className="mb-2 inline-flex h-11 items-center gap-1.5 text-sm font-bold text-primary hover:underline"
+      >
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+        All ride times
+      </button>
+      <RingHeader group={openRing} big id="ring-open" />
+      <ul className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-x-5 gap-y-7 sm:grid-cols-2">
+        {openRing.items.map(({ place: p, ride }, i) => (
+          <li key={p.id}>
+            <ExploreRideCard place={p} ride={ride} month={thisMonth} index={i} />
+          </li>
+        ))}
+      </ul>
+    </section>
   ) : (
-    <ul className="grid grid-cols-[minmax(0,1fr)] gap-x-5 gap-y-7 sm:grid-cols-2">
-      {ordered.map(({ place: p, ride }, i) => (
-        <li key={p.id}>
-          <ExploreRideCard place={p} ride={ride} month={thisMonth} index={i} />
-        </li>
-      ))}
-    </ul>
+    <ExploreRings groups={groups} month={thisMonth} onSeeAll={(id) => setParam("ring", id)} />
   );
 
   const seo = (
     <SEO
       title="Explore Northeast India — valleys, passes, villages and waterfalls"
-      description="Every place on Ridgeloom across Assam, Meghalaya, Arunachal Pradesh, Nagaland, Manipur, Mizoram, Tripura and Sikkim, on one map. Filter by state, type, season and rider-friendly roads."
+      description="Every place on Ridgeloom across Assam, Meghalaya, Arunachal Pradesh, Nagaland, Manipur, Mizoram, Tripura and Sikkim, grouped by how long the ride is from your town. Filter by state, type, season and rider-friendly roads."
     />
   );
+  const statesWithPlaces = stateOptions.flatMap((o) => (o.value !== ANY && o.count ? [{ value: o.value, label: o.label, count: o.count }] : []));
   const filterSheet = (
     <ExploreFilterSheet
       open={filtersOpen}
       onOpenChange={setFiltersOpen}
+      states={statesWithPlaces}
+      state={state === ANY ? null : state}
+      onState={(s) => setParam("state", s)}
       types={typeOptions}
       type={type === ANY ? null : type}
       onType={(t) => setParam("type", t)}
@@ -224,15 +375,76 @@ const Explore = () => {
       onClear={clearSheet}
     />
   );
+  const fromSheet = (
+    <Sheet
+      open={fromOpen}
+      onOpenChange={setFromOpen}
+      title="Where do you ride from?"
+      description="Ride times are road times from here."
+      footer={
+        <button
+          type="button"
+          onClick={() => setFromOpen(false)}
+          className="inline-flex h-11 w-full items-center justify-center rounded-xl bg-primary text-sm font-semibold text-primary-foreground"
+        >
+          Show {filtered.length} {filtered.length === 1 ? "place" : "places"}
+        </button>
+      }
+    >
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={locate} disabled={locating} aria-pressed={origin.name === "you"} className={chipClass(origin.name === "you")}>
+          {locating ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <LocateFixed className="h-3.5 w-3.5" aria-hidden="true" />}
+          My location
+        </button>
+        {CAFE_HUBS.map((h) => (
+          <button
+            key={h.name}
+            type="button"
+            aria-pressed={origin.name === h.name}
+            onClick={() => setParam("from", hubSlug(h.name))}
+            className={chipClass(origin.name === h.name)}
+          >
+            <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+            {h.name}
+          </button>
+        ))}
+      </div>
+      {locateError && (
+        <p className="mt-2 text-xs text-destructive" role="alert">
+          Couldn't get your location. Pick a town instead.
+        </p>
+      )}
+    </Sheet>
+  );
 
   if (app && view === "map") {
     return (
       <>
         {seo}
         <Header />
-        <AppExploreMap places={filtered} isLoading={isLoading} controls={filterBar} onList={() => setParam("view", "list")} />
+        <AppExploreMap places={filtered} isLoading={isLoading} controls={filterBar} onList={() => setParam("view", null)} />
         {filterSheet}
+        {fromSheet}
       </>
+    );
+  }
+
+  const map = (strip = false) => (
+    <Suspense fallback={<div className="skeleton-shimmer h-full w-full" aria-hidden="true" />}>
+      <ExploreMap places={filtered} zoomButtons={!strip} />
+    </Suspense>
+  );
+
+  // Website, phone size, full map (the strip's "Full map").
+  if (!desktop && view === "map") {
+    return (
+      <div className="min-h-screen bg-background">
+        {seo}
+        <Header />
+        <div className="h-[calc(100dvh-4rem)] pt-16">{map()}</div>
+        <MapListPill view="map" onToggle={() => setParam("view", null)} />
+        {filterSheet}
+      </div>
     );
   }
 
@@ -241,172 +453,91 @@ const Explore = () => {
       {seo}
       <Header />
       <div className="pt-16 lg:pt-[4.5rem]">
-        <PageHeader
-          eyebrow="Explore"
-          title="Places across the Northeast"
-          compact={{
-            title: "Explore",
-            // The live count sits right above the list, so it isn't repeated here.
-            summary: "Filter by month and how you ride.",
-          }}
-          description={
-            places.length > 0
-              ? `${places.length} places across ${stateCount} states, from living root bridges to high passes. Filter by when you're going and how you travel.`
-              : "Living root bridges, high passes, river islands and villages across the eight states."
-          }
-          actions={
-            <>
-              <Link
-                to="/festivals"
-                className="inline-flex h-10 desk:h-9 items-center gap-1.5 rounded-full border border-border bg-card px-4 text-sm font-medium text-foreground hover:border-foreground/30"
-              >
-                <CalendarDays className="h-4 w-4" aria-hidden="true" />
-                Festivals
-              </Link>
-              <Link
-                to="/explore/add"
-                className="inline-flex h-10 desk:h-9 items-center gap-1.5 rounded-full border border-border bg-card px-4 text-sm font-medium text-foreground hover:border-foreground/30"
-              >
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                Add a place
-              </Link>
-            </>
-          }
-        >
-          <div className="flex flex-col gap-3">
-            {filterBar}
-            {/* Desktop: the selects fit inline. Phones use the Filters sheet. */}
-            <div className="hidden flex-wrap items-center gap-2 lg:flex">
-              <Select value={type} onValueChange={(v) => setParam("type", v)}>
-                <SelectTrigger className="h-10 desk:h-9 w-auto min-w-[9.5rem] rounded-full bg-card" aria-label="Place type">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={ANY}>All types</SelectItem>
-                  {typeOptions.map((t) => (
-                    <SelectItem key={t.value} value={t.value}>
-                      {t.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Select value={month == null ? ANY : String(month + 1)} onValueChange={(v) => setParam("month", v)}>
-                <SelectTrigger className="h-10 desk:h-9 w-auto min-w-[9.5rem] rounded-full bg-card" aria-label="Good to visit in">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={ANY}>Any month</SelectItem>
-                  {MONTH_NAMES.map((name, i) => (
-                    <SelectItem key={name} value={String(i + 1)}>
-                      {i === thisMonth ? `${name} (this month)` : name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <button type="button" aria-pressed={rider} onClick={() => setParam("rider", rider ? null : "1")} className={chipClass(rider)}>
-                <Bike className="h-3.5 w-3.5" aria-hidden="true" />
-                Rider-friendly
-              </button>
-              {filtersOn && (
+        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]">
+          <div className="min-w-0">
+            {/* Phones: the map strip on top, the list in a sheet over its edge (as on Coffee rides). */}
+            {!desktop && (
+              <div className="relative h-56 overflow-hidden bg-muted sm:h-72" data-testid="explore-map-strip">
+                {map(true)}
                 <button
                   type="button"
-                  onClick={clearAll}
-                  className="inline-flex h-9 items-center gap-1 rounded-full px-3 text-sm font-medium text-muted-foreground hover:text-foreground"
+                  onClick={() => setParam("view", "map")}
+                  className="absolute bottom-9 right-3 z-10 inline-flex h-11 items-center gap-1.5 rounded-full bg-card px-4 text-sm font-bold text-foreground shadow-[0_4px_14px_rgba(0,0,0,.25)]"
                 >
-                  <X className="h-3.5 w-3.5" aria-hidden="true" />
-                  Clear
+                  <MapIcon className="h-4 w-4" aria-hidden="true" />
+                  Full map
                 </button>
+              </div>
+            )}
+            <main
+              className={cn(
+                "relative bg-background px-4 pb-24 sm:px-6 lg:px-8 lg:pb-12 lg:pt-7",
+                !desktop && "-mt-6 rounded-t-[1.75rem] pt-2 shadow-[0_-10px_30px_-18px_rgba(0,0,0,.35)]",
               )}
-            </div>
+            >
+              {!desktop && <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-border" aria-hidden="true" />}
+              <p className="text-xs font-bold uppercase tracking-[0.09em] text-primary">Explore</p>
+              <h1 className="mt-1 font-display text-[1.9rem] leading-[1.05] text-foreground lg:text-[2.4rem]">How far do you want to ride?</h1>
+              <p className="mt-1.5 text-sm text-muted-foreground">
+                {isLoading
+                  ? "Every place, grouped by ride time from your town."
+                  : `${filtered.length} ${filtered.length === 1 ? "place" : "places"}${filtersOn ? " match" : ""}, grouped by road time from ${origin.name === "you" ? "you" : origin.name}.`}
+              </p>
+              <div className="mt-4 flex flex-col gap-3">
+                {fromPill}
+                {controls}
+                {filtersOn && (
+                  <button
+                    type="button"
+                    onClick={clearAll}
+                    className="inline-flex h-9 items-center gap-1 self-start rounded-full px-1 text-sm font-medium text-muted-foreground hover:text-foreground"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    Clear filters
+                  </button>
+                )}
+              </div>
+              <section ref={placesRef} aria-label="Places" className="mt-7 scroll-mt-20" aria-live="polite">
+                {extras}
+                {results}
+              </section>
+              {!isLoading && places.length > 0 && (
+                <aside aria-label="More" className="mt-10 grid gap-3 rounded-2xl border border-dashed border-border p-4 sm:grid-cols-2">
+                  <Link to="/explore/add" className="flex items-center gap-3 rounded-xl p-2 hover:bg-muted">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                      <Plus className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-semibold text-foreground">Know a place riders should see?</span>
+                      <span className="block text-xs text-muted-foreground">Add it. Riders confirm it, then it's verified.</span>
+                    </span>
+                    <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  </Link>
+                  <Link to="/festivals" className="flex items-center gap-3 rounded-xl p-2 hover:bg-muted">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                      <CalendarDays className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-semibold text-foreground">Festival calendar</span>
+                      <span className="block text-xs text-muted-foreground">Plan the ride around a festival.</span>
+                    </span>
+                    <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  </Link>
+                </aside>
+              )}
+              <p className="mt-8 text-center text-xs text-muted-foreground">Ride times are road times, a rough guide: add stops, weather and slow stretches.</p>
+            </main>
           </div>
-        </PageHeader>
-
-        <div className="mx-auto grid w-full max-w-6xl gap-6 px-4 pb-24 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:pb-16">
-          <section aria-labelledby="explore-results" className={cn(view === "map" && "hidden lg:block")}>
-            <h2 id="explore-results" className="mb-4 text-sm text-muted-foreground" aria-live="polite">
-              {isLoading
-                ? "Loading places…"
-                : `${filtered.length} ${filtered.length === 1 ? "place" : "places"} · nearest first, ride times from ${origin.name === "you" ? "you" : origin.name}`}
-            </h2>
-            {type === "cafe" && (
-              <Link
-                to="/cafes"
-                className="group mb-4 flex items-center justify-between gap-4 rounded-2xl border border-border bg-card p-4 hover:border-foreground/30"
-              >
-                <span className="min-w-0">
-                  <span className="block font-display text-lg text-foreground">Coffee rides</span>
-                  <span className="block text-sm text-muted-foreground">Ride time from your town, and whether it's open when you get there</span>
-                </span>
-                <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-              </Link>
-            )}
-            {guide && (
-              <Link
-                to={stateGuidePath(guide)}
-                className="group mb-4 flex items-center justify-between gap-4 rounded-2xl border border-border bg-card p-4 hover:border-foreground/30"
-              >
-                <span className="min-w-0">
-                  <span className="block font-display text-lg text-foreground">{guide.state} guide</span>
-                  <span className="block text-sm text-muted-foreground">
-                    {PERMIT_LABEL[guide.permits.indians]} · Best {bestMonthsLabel(guide.season.months)} · Road notes
-                  </span>
-                </span>
-                <ArrowRight className="h-5 w-5 shrink-0 text-primary transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-              </Link>
-            )}
-            {list}
-            {!isLoading && places.length > 0 && (
-              <aside aria-label="More" className="mt-6 grid gap-3 rounded-2xl border border-dashed border-border p-4 sm:grid-cols-2">
-                <Link to="/explore/add" className="flex items-center gap-3 rounded-xl p-2 hover:bg-muted">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                    <Plus className="h-5 w-5" aria-hidden="true" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-semibold text-foreground">Know a place riders should see?</span>
-                    <span className="block text-xs text-muted-foreground">Add it. Riders confirm it, then it's verified.</span>
-                  </span>
-                  <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                </Link>
-                <Link to="/festivals" className="flex items-center gap-3 rounded-xl p-2 hover:bg-muted">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                    <CalendarDays className="h-5 w-5" aria-hidden="true" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-semibold text-foreground">Festival calendar</span>
-                    <span className="block text-xs text-muted-foreground">Plan the ride around a festival.</span>
-                  </span>
-                  <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                </Link>
-              </aside>
-            )}
-          </section>
-
-          <aside aria-label="Map" className={cn("lg:block", view === "list" && "hidden")}>
-            <div className="lg:sticky lg:top-[5.5rem]">
-              <MapPanel heightClassName="h-[70vh] lg:h-[calc(100vh-7.5rem)]">
-                <ExploreMap places={filtered} />
-              </MapPanel>
-              {filtered.some((p) => p.verification === "community" && p.lngLat) && (
-                <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-full bg-brand ring-2 ring-paper" aria-hidden="true" />
-                    Listed by Ridgeloom or confirmed by riders
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-full bg-river ring-2 ring-paper" aria-hidden="true" />
-                    Community-added, unverified
-                  </span>
-                </p>
-              )}
-            </div>
-          </aside>
+          {desktop && (
+            <aside className="sticky top-[4.5rem] h-[calc(100dvh-4.5rem)] border-l border-border" aria-label="Map">
+              {map()}
+            </aside>
+          )}
         </div>
+        <Footer />
       </div>
-      {(!desktop || app) && places.length > 0 && (
-        <MapListPill view={view} onToggle={() => setParam("view", app ? (view === "list" ? null : "list") : view === "map" ? null : "map")} />
-      )}
       {filterSheet}
-      <Footer />
+      {fromSheet}
     </div>
   );
 };
