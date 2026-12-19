@@ -13,8 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import HelpNearby from "@/components/road/HelpNearby";
 import HelpPoints from "@/components/road/HelpPoints";
 import IncidentReporter from "@/components/northeast/IncidentReporter";
-import PitStopLayer from "@/components/northeast/PitStopLayer";
-import { RIDE_TOOLS, isRideTool, type RideToolId } from "@/components/road/rideTools";
+import { OLD_STOPS_TOOL, RIDE_TOOLS, isRideTool, type RideToolId } from "@/components/road/rideTools";
 import { isNative } from "@/lib/native/platform";
 
 const RoadConditions = lazy(() => import("@/components/road/RoadConditions"));
@@ -52,8 +51,6 @@ const Body = ({ tool }: { tool: RideToolId }) => {
           </section>
         </div>
       );
-    case "stops":
-      return <PitStopLayer />;
     case "before":
       return (
         <>
@@ -84,6 +81,7 @@ const Body = ({ tool }: { tool: RideToolId }) => {
 
 const RideTool = () => {
   const { tool } = useParams();
+  if (tool === OLD_STOPS_TOOL) return <Navigate to={isNative() ? "/cafes" : "/road#pit-stops"} replace />;
   if (!isRideTool(tool)) return <Navigate to="/road" replace />;
   if (!isNative()) return <Navigate to={`/road#${RIDE_TOOLS[tool].anchor}`} replace />;
 
