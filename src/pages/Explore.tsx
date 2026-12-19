@@ -10,7 +10,7 @@
  */
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowLeft, ArrowRight, CalendarDays, Coffee, Loader2, LocateFixed, Map as MapIcon, MapPin, Mountain, Plus, Search, SlidersHorizontal, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarDays, ChevronDown, Coffee, Loader2, LocateFixed, Map as MapIcon, MapPin, Mountain, Plus, Search, SlidersHorizontal, X } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
@@ -28,6 +28,7 @@ import { CAFE_HUBS, hubSlug } from "@/lib/cafes";
 import { groupByRing, isRingId } from "@/lib/explore/rings";
 import { nearestFirst } from "@/lib/explore/ride";
 import { useExploreRides } from "@/hooks/useExploreRides";
+import { useMapSheet } from "@/hooks/useMapSheet";
 import { getPosition, lastKnownFix, type GeoFix } from "@/lib/native/geo";
 import { cn } from "@/lib/utils";
 import { isNative } from "@/lib/native/platform";
@@ -42,6 +43,7 @@ const Explore = () => {
   const { data: places = [], isLoading, isError, refetch } = useExplorePlaces();
   const breakpoint = useBreakpoint();
   const desktop = breakpoint === "desktop";
+  const sheet = useMapSheet(!desktop);
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const q = params.get("q") ?? "";
@@ -256,11 +258,12 @@ const Explore = () => {
       <MapPin className="h-5 w-5 shrink-0 text-foreground" aria-hidden="true" />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-bold text-foreground">{fromLabel}</span>
-        <span className="block truncate text-xs text-muted-foreground">Change town · or use my location</span>
+        <span className="block truncate text-xs text-muted-foreground">Ride times start here</span>
       </span>
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
-        <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-        <span className="sr-only">Change where you ride from</span>
+      {/* "Change", not a sliders icon: Filters sits right below and has that one. */}
+      <span className="inline-flex h-11 shrink-0 items-center gap-1 rounded-full bg-primary pl-4 pr-3 text-sm font-semibold text-primary-foreground">
+        Change
+        <ChevronDown className="h-4 w-4" aria-hidden="true" />
       </span>
     </button>
   );
@@ -431,7 +434,7 @@ const Explore = () => {
 
   const map = (strip = false) => (
     <Suspense fallback={<div className="skeleton-shimmer h-full w-full" aria-hidden="true" />}>
-      <ExploreMap places={filtered} zoomButtons={!strip} />
+      <ExploreMap places={filtered} strip={strip} freeGestures={strip && sheet.open} />
     </Suspense>
   );
 
@@ -457,7 +460,16 @@ const Explore = () => {
           <div className="min-w-0">
             {/* Phones: the map strip on top, the list in a sheet over its edge (as on Coffee rides). */}
             {!desktop && (
-              <div className="relative h-56 overflow-hidden bg-muted sm:h-72" data-testid="explore-map-strip">
+              <div
+                ref={sheet.stripRef}
+                className={cn(
+                  "relative h-56 overflow-hidden bg-muted sm:h-72",
+                  !sheet.dragging && "transition-[height] duration-300 ease-out motion-reduce:transition-none",
+                )}
+                style={sheet.height !== undefined ? { height: sheet.height } : undefined}
+                data-testid="explore-map-strip"
+                data-snap={sheet.snap}
+              >
                 {map(true)}
                 <button
                   type="button"
@@ -475,14 +487,32 @@ const Explore = () => {
                 !desktop && "-mt-6 rounded-t-[1.75rem] pt-2 shadow-[0_-10px_30px_-18px_rgba(0,0,0,.35)]",
               )}
             >
-              {!desktop && <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-border" aria-hidden="true" />}
-              <p className="text-xs font-bold uppercase tracking-[0.09em] text-primary">Explore</p>
+              {/* Phones: the handle and the title are the grip; drag down for more map, up for the list. */}
+              <div {...(!desktop ? sheet.gripProps : {})} className={cn(!desktop && "-mx-4 cursor-grab select-none px-4 active:cursor-grabbing sm:-mx-6 sm:px-6")}>
+                {!desktop && (
+                  <button
+                    type="button"
+                    onClick={sheet.toggle}
+                    aria-label={sheet.snap === "up" ? "Show more map" : "Show the list"}
+                    aria-expanded={sheet.snap !== "up"}
+                    className="-mt-2 flex h-8 w-full items-center justify-center"
+                    data-testid="explore-sheet-grip"
+                  >
+                    <span className="h-1.5 w-10 rounded-full bg-border" aria-hidden="true" />
+                  </button>
+                )}
+              {/* The app's top bar already says Explore. */}
+              {!app && <p className="text-xs font-bold uppercase tracking-[0.09em] text-primary">Explore</p>}
               <h1 className="mt-1 font-display text-[1.9rem] leading-[1.05] text-foreground lg:text-[2.4rem]">How far do you want to ride?</h1>
-              <p className="mt-1.5 text-sm text-muted-foreground">
-                {isLoading
-                  ? "Every place, grouped by ride time from your town."
-                  : `${filtered.length} ${filtered.length === 1 ? "place" : "places"}${filtersOn ? " match" : ""}, grouped by road time from ${origin.name === "you" ? "you" : origin.name}.`}
+              <p className="mt-1.5 pb-1 text-sm text-muted-foreground">
+                {/* The town is on the pill just below, so it isn't repeated here. */}
+                {isLoading || filtered.length === 0
+                  ? "Every place across the Northeast, grouped by ride time."
+                  : filtersOn
+                    ? `${filtered.length} ${filtered.length === 1 ? "place matches" : "places match"}, grouped by ride time.`
+                    : `${filtered.length} places across the Northeast, grouped by ride time.`}
               </p>
+              </div>
               <div className="mt-4 flex flex-col gap-3">
                 {fromPill}
                 {controls}
