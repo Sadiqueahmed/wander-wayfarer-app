@@ -20,18 +20,36 @@ export const PLACE_COLOR: Record<RidePlace["kind"], string> = { fuel: EARTH.slat
 const svg = (kind: RidePlace["kind"], size: number) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PLACE_ICON_PATHS[kind]}</svg>`;
 
-/** The pin: anchor it at "bottom" (the tip is the spot). */
+const pinSize = (selected: boolean) => (selected ? 44 : 36);
+
+/**
+ * How far below the pin's top its tip is: the turned square's centre plus half its diagonal.
+ * The pin element is exactly this tall, so anchor "bottom" puts the tip on the place.
+ */
+export const pinTipHeight = (selected: boolean) => {
+  const size = pinSize(selected);
+  return Math.round(size / 2 + size * Math.SQRT1_2);
+};
+
+/**
+ * The pin: anchor it at "bottom" (the tip is the spot).
+ * Never give the root an inline `position`: the map engine places markers with
+ * its own `position:absolute` class plus a translate, and an inline
+ * `position:relative` beats that class, so every pin also gets shifted by the
+ * pins before it and floats off its place (R1.49).
+ */
 export function placePinEl(p: RidePlace, opts: { number: number; selected: boolean; lastFuel?: boolean }): HTMLElement {
-  const size = opts.selected ? 44 : 36;
+  const size = pinSize(opts.selected);
+  const tip = pinTipHeight(opts.selected);
   const el = document.createElement("button");
   el.type = "button";
   el.setAttribute("aria-label", `${opts.number}. ${p.name}${p.detail ? `, ${p.detail}` : ""}${opts.lastFuel ? ", last fuel for a long stretch" : ""}`);
-  el.style.cssText = `position:relative;width:${size}px;height:${size + 8}px;padding:0;border:0;background:none;cursor:pointer;z-index:${opts.selected ? 3 : opts.lastFuel ? 2 : 1}`;
+  el.style.cssText = `width:${size}px;height:${tip}px;padding:0;border:0;background:none;cursor:pointer;z-index:${opts.selected ? 3 : opts.lastFuel ? 2 : 1}`;
 
   // The teardrop: a square with three round corners, turned so the sharp one points down.
   const drop = document.createElement("span");
   drop.style.cssText = [
-    `position:absolute;left:0;top:0;width:${size}px;height:${size}px;display:flex;align-items:center;justify-content:center`,
+    `position:absolute;left:0;top:0;box-sizing:border-box;width:${size}px;height:${size}px;display:flex;align-items:center;justify-content:center`,
     `background:${PLACE_COLOR[p.kind]};border-radius:50% 50% 50% 0;transform:rotate(-45deg)`,
     `border:${opts.lastFuel ? `3px solid ${EARTH.amber}` : "2px solid #fff"}`,
     opts.selected ? `box-shadow:0 0 0 3px #fff,0 3px 10px rgba(0,0,0,.45)` : "box-shadow:0 2px 6px rgba(0,0,0,.35)",
@@ -56,7 +74,7 @@ export function placePinEl(p: RidePlace, opts: { number: number; selected: boole
     const tag = document.createElement("span");
     tag.textContent = "Last fuel";
     tag.style.cssText = [
-      `position:absolute;left:50%;top:${size + 10}px;transform:translateX(-50%);white-space:nowrap`,
+      `position:absolute;left:50%;top:${tip + 2}px;transform:translateX(-50%);white-space:nowrap`,
       `padding:2px 6px;border-radius:6px;background:${EARTH.amber};color:#fff;font:700 10px/1.2 system-ui,sans-serif`,
     ].join(";");
     el.appendChild(tag);
