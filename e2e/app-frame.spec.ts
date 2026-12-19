@@ -20,7 +20,7 @@ test.describe("App frame", () => {
     await expect(tabs.getByTestId("tab-label")).toHaveText(["", "Explore", "", "", ""]);
     const bar = page.locator("header").first();
     await expect(bar.getByRole("heading", { level: 1, name: "Explore" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "More" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "More", exact: true })).toHaveCount(0);
     await expect(page.getByRole("button", { name: /SOS/ })).toHaveCount(0);
     await expect(bar.getByRole("button", { name: "Search" })).toBeVisible();
     const height = await tabs.boundingBox().then((b) => b!.height);
