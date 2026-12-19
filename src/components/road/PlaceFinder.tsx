@@ -5,14 +5,14 @@
  * the route, a rider can suggest one to the leader, and anyone can hand off
  * to Google Maps.
  *
- * R1.46 (owner's ride, 2026-12-19: a long list with the map far below it):
- * a map on top with numbered pins, then the 3 nearest as numbered rows
- * (pin 1 is row 1), the rest one tap away. Tap a row and the map goes to its
- * pin; tap a pin and its row lights up. If the map can't start, the list
- * stands alone.
+ * R1.46–R1.47 (owner's rides, 2026-12-19): the places are pinned on Ride
+ * Mode's one map, above; this is the short list under the buttons. The 3
+ * nearest, the rest one tap away, each row with the same pin as the map
+ * (fuel pump or fork and knife, numbered). Tap a row and the map goes to its
+ * pin; tap a pin and its row lights up.
  */
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { ChevronDown, Loader2, Navigation, Plus, Send, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ChevronDown, Fuel, Loader2, Navigation, Plus, Send, UtensilsCrossed, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -23,12 +23,8 @@ import { mapsLink } from "@/lib/sos";
 import { liveRideErrorMessage } from "@/lib/liveRide";
 import { placeKey, placeKmText, StopError, type FinderKind, type RidePlace } from "@/lib/rideStops";
 import { aheadWord, type AheadMode } from "@/lib/ride";
-import { isMapEngineConfigured } from "@/lib/map/engine";
-import { EARTH } from "@/lib/palette";
 import { cn } from "@/lib/utils";
-import type { LatLng } from "@/types";
-
-const PlacesMap = lazy(() => import("@/components/road/PlacesMap"));
+import { PLACE_COLOR } from "./placePin";
 
 /** Rows shown before "Show N more". */
 const FIRST_ROWS = 3;
@@ -48,20 +44,38 @@ interface Props {
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   onClose: () => void;
-  /** The route to draw (a saved trip's or the group's), if any. */
-  line?: LatLng[] | null;
-  /** Pumps before a long stretch without fuel (R1.35d): amber ring on the map. */
+  /** Pumps before a long stretch without fuel (R1.35d). */
   lastFuelIds?: ReadonlySet<string>;
 }
+
+/** The map pin in small: the kind's icon in its colour, with the row number. */
+const PlaceBadge = ({ kind, n, last }: { kind: FinderKind; n: number; last: boolean }) => {
+  const Icon = kind === "fuel" ? Fuel : UtensilsCrossed;
+  return (
+    <span aria-hidden="true" className="relative mt-0.5 shrink-0">
+      <span
+        className={cn("flex h-10 w-10 items-center justify-center rounded-full text-white", last ? "ring-[3px] ring-travel-warning" : "ring-2 ring-background")}
+        style={{ background: PLACE_COLOR[kind] }}
+      >
+        <Icon className="h-5 w-5" />
+      </span>
+      <span
+        className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full border bg-white px-1 text-[11px] font-bold leading-none text-[#14120F]"
+        style={{ borderColor: PLACE_COLOR[kind] }}
+      >
+        {n}
+      </span>
+    </span>
+  );
+};
 
 const TITLE: Record<FinderKind, string> = { fuel: "Fuel ahead", food: "Dhabas and food ahead" };
 const GOOGLE_QUERY: Record<FinderKind, string> = { fuel: "petrol pump", food: "dhaba" };
 
 const errorText = (e: unknown) => (e instanceof StopError ? e.message : liveRideErrorMessage(e));
 
-const PlaceFinder = ({ kind, places, loading, failed, mode, fix, ride, isLeader, selectedId, onSelect, onClose, line = null, lastFuelIds }: Props) => {
+const PlaceFinder = ({ kind, places, loading, failed, mode, fix, ride, isLeader, selectedId, onSelect, onClose, lastFuelIds }: Props) => {
   const [showAll, setShowAll] = useState(false);
-  const [mapFailed, setMapFailed] = useState(false);
   const rowRefs = useRef(new Map<string, HTMLLIElement>());
   // A pin past the first rows: open the rest so its row can light up.
   const selectedIndex = places.findIndex((p) => p.id === selectedId);
@@ -72,7 +86,6 @@ const PlaceFinder = ({ kind, places, loading, failed, mode, fix, ride, isLeader,
     if (selectedId) rowRefs.current.get(selectedId)?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
   }, [selectedId, showAll]);
   const shown = showAll ? places : places.slice(0, FIRST_ROWS);
-  const withMap = isMapEngineConfigured && !mapFailed && places.length > 0;
 
   const add = useAddRideStop(ride);
   const suggest = useSuggestRideStop(ride?.id ?? null);
@@ -104,21 +117,6 @@ const PlaceFinder = ({ kind, places, loading, failed, mode, fix, ride, isLeader,
           <X className="h-5 w-5" aria-hidden="true" />
         </Button>
       </div>
-      {withMap && (
-        <div className="relative mt-3 h-60 overflow-hidden rounded-2xl border border-border bg-muted">
-          <Suspense fallback={<Skeleton className="absolute inset-0" />}>
-            <PlacesMap
-              line={line}
-              me={fix}
-              places={places}
-              selectedId={selectedId}
-              onSelect={(id) => onSelect(id)}
-              lastFuelIds={lastFuelIds}
-              onFailed={() => setMapFailed(true)}
-            />
-          </Suspense>
-        </div>
-      )}
       {ride && places.length > 0 && (
         <p className="mt-2 text-sm text-muted-foreground">
           {isLeader ? "Add one and the route goes through it." : "Suggest one and your lead can add it."}
@@ -157,19 +155,10 @@ const PlaceFinder = ({ kind, places, loading, failed, mode, fix, ride, isLeader,
                   type="button"
                   onClick={() => onSelect(selectedId === p.id ? null : p.id)}
                   aria-pressed={selectedId === p.id}
-                  aria-label={`${i + 1}. ${p.name}${withMap ? ", show on the map" : ""}`}
+                  aria-label={`${i + 1}. ${p.name}, show on the map`}
                   className="-m-1 flex w-[calc(100%+0.5rem)] items-start gap-3 rounded-xl p-1 text-left"
                 >
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      "flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white",
-                      lastFuelIds?.has(p.id) && "ring-4 ring-travel-warning",
-                    )}
-                    style={{ background: kind === "fuel" ? EARTH.slate : EARTH.clay }}
-                  >
-                    {i + 1}
-                  </span>
+                  <PlaceBadge kind={kind} n={i + 1} last={Boolean(lastFuelIds?.has(p.id))} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold text-foreground">{p.name}</span>
                     <span className="block text-sm text-muted-foreground">
@@ -183,7 +172,7 @@ const PlaceFinder = ({ kind, places, loading, failed, mode, fix, ride, isLeader,
                     </span>
                   )}
                 </button>
-                <div className="mt-2 flex flex-wrap gap-2 pl-11">
+                <div className="mt-1 flex flex-wrap gap-2 pl-[3.25rem]">
                   {ride && isLeader && !onRoute && (
                     <Button type="button" size="sm" onClick={() => onAdd(p)} disabled={add.isPending}>
                       {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}

@@ -7,8 +7,9 @@
  * R2.1: the route is drawn like the planner's (amber on a clay casing), the
  * destination has a pin, and a "My location" button sits above the zoom
  * buttons when the rider's own position is known.
- * (R2.4 pinned Ride Mode's pumps and dhabas here; R1.46 moved them to the
- * Fuel / Dhaba panel's own map, PlacesMap.)
+ * R1.47: it's also Ride Mode's one map, solo or in a group. It starts on the
+ * rider when there's no route, and pins the pumps or dhabas the Fuel / Dhaba
+ * list shows (icon pins numbered like the rows; tap one to light up its row).
  * Lazy-loaded so the map engine stays out of Ride Mode's first load.
  *
  * With our own tiles (P11.4) it draws from the map saved on the phone first,
@@ -22,6 +23,8 @@ import { MAP_COLORS } from "@/config/mapbox";
 import { isMapEngineConfigured, loadMapEngine, type MapLib } from "@/lib/map/engine";
 import MapUnavailable from "@/components/maps/MapUnavailable";
 import type { LiveStop, RiderState } from "@/lib/liveRide";
+import type { RidePlace } from "@/lib/rideStops";
+import { placePinEl } from "./placePin";
 import type { LatLng } from "@/types";
 
 interface Props {
@@ -37,6 +40,25 @@ interface Props {
    * (watching from home) and there's no button.
    */
   myPosition?: LatLng | null;
+  /** Pumps or dhabas to pin, in list order (pin n is row n). */
+  places?: RidePlace[];
+  selectedPlaceId?: string | null;
+  onPlaceSelect?: (id: string | null) => void;
+  /** Pumps before a long stretch without fuel. */
+  lastFuelIds?: ReadonlySet<string>;
+  /** The map's accessible name. */
+  label?: string;
+  /** + and − buttons. Ride Mode leaves them off (pinch zooms), so pins near the edge aren't hidden. */
+  zoomButtons?: boolean;
+}
+
+/** The rider on a solo ride: a blue dot with a soft ring. */
+function meDot(): HTMLElement {
+  const el = document.createElement("div");
+  el.setAttribute("role", "img");
+  el.setAttribute("aria-label", "You");
+  el.style.cssText = `width:18px;height:18px;border-radius:9999px;background:${EARTH.river};border:3px solid #fff;box-shadow:0 0 0 6px rgba(29,106,133,.25)`;
+  return el;
 }
 
 const CROSSHAIR =
@@ -104,7 +126,20 @@ function riderEl(r: RiderState): HTMLElement {
   return el;
 }
 
-const GroupMap = ({ route, regroup, riders, previousRoute = [], destinationName, myPosition }: Props) => {
+const GroupMap = ({
+  route,
+  regroup,
+  riders,
+  previousRoute = [],
+  destinationName,
+  myPosition,
+  places = [],
+  selectedPlaceId = null,
+  onPlaceSelect,
+  lastFuelIds,
+  label = "Map of your group on the route",
+  zoomButtons = true,
+}: Props) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const libRef = useRef<MapLib | null>(null);
@@ -113,17 +148,17 @@ const GroupMap = ({ route, regroup, riders, previousRoute = [], destinationName,
   const [ready, setReady] = useState(false);
   // How many riders the view was last framed for; re-frame when more appear.
   const fittedFor = useRef(0);
-  // The map starts once, centred on the route's start; the lines are updated in place.
-  const firstPoint = useRef(route[0]);
-  firstPoint.current ??= route[0];
-  const hasRoute = route.length >= 2;
+  // The map starts once, centred on the route's start (or the rider, with no route); the lines are updated in place.
+  const firstPoint = useRef<LatLng | undefined>(route[0] ?? myPosition ?? undefined);
+  firstPoint.current ??= route[0] ?? myPosition ?? undefined;
+  const canStart = route.length >= 2 || Boolean(myPosition);
   const withLocate = myPosition !== undefined;
   const myRef = useRef(myPosition ?? null);
   myRef.current = myPosition ?? null;
   const locateRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
-    if (!containerRef.current || !isMapEngineConfigured || !hasRoute) return;
+    if (!containerRef.current || !isMapEngineConfigured || !canStart) return;
     const container = containerRef.current;
     const start = firstPoint.current!;
     let cancelled = false;
@@ -137,11 +172,11 @@ const GroupMap = ({ route, regroup, riders, previousRoute = [], destinationName,
           container,
           style,
           center: [start.lng, start.lat],
-          zoom: 9,
+          zoom: route.length >= 2 ? 9 : 12,
           cooperativeGestures: true,
         });
         map = m;
-        m.addControl(new lib.NavigationControl({ showCompass: false }), "bottom-right");
+        if (zoomButtons) m.addControl(new lib.NavigationControl({ showCompass: false }), "bottom-right");
         if (withLocate) {
           // Added after the zoom buttons, so it sits just above them.
           const locate = locateControl(() => {
@@ -196,7 +231,8 @@ const GroupMap = ({ route, regroup, riders, previousRoute = [], destinationName,
       fittedFor.current = 0;
       setReady(false);
     };
-  }, [hasRoute, withLocate]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- starts once; the route is drawn below
+  }, [canStart, withLocate]);
 
   // "My location" works once the phone has a fix.
   const hasFix = Boolean(myPosition);
@@ -273,9 +309,95 @@ const GroupMap = ({ route, regroup, riders, previousRoute = [], destinationName,
 
   useEffect(() => () => markersRef.current.forEach((m) => m.remove()), []);
 
+  // With no group, a "you" dot (riders draw "you" themselves in a group).
+  const soloMe = riders.length === 0 && myPosition ? myPosition : null;
+  const meMarker = useRef<maplibregl.Marker | null>(null);
+  useEffect(() => {
+    const map = mapRef.current;
+    const lib = libRef.current;
+    if (!map || !lib || !ready) return;
+    if (!soloMe) {
+      meMarker.current?.remove();
+      meMarker.current = null;
+      return;
+    }
+    if (!meMarker.current) {
+      meMarker.current = new lib.Marker({ element: meDot() }).setLngLat([soloMe.lng, soloMe.lat]).addTo(map);
+      // Solo with no places: frame the rider once.
+      if (places.length === 0) map.easeTo({ center: [soloMe.lng, soloMe.lat], zoom: Math.max(map.getZoom(), 12) });
+    }
+    meMarker.current.setLngLat([soloMe.lng, soloMe.lat]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- by value
+  }, [soloMe?.lat, soloMe?.lng, ready]);
+  useEffect(
+    () => () => {
+      meMarker.current?.remove();
+      meMarker.current = null;
+    },
+    [ready],
+  );
+
+  // Pumps and dhabas (R1.47): icon pins, numbered like the list. The selected one is larger, centred and named.
+  const selectRef = useRef(onPlaceSelect);
+  selectRef.current = onPlaceSelect;
+  const lastKey = [...(lastFuelIds ?? [])].sort().join("|");
+  const placesKey = JSON.stringify(places.map((p) => [p.id, p.kind, p.name, p.detail, p.lat, p.lng]));
+  useEffect(() => {
+    const map = mapRef.current;
+    const lib = libRef.current;
+    if (!map || !lib || !ready) return;
+    const last = new Set(lastKey ? lastKey.split("|") : []);
+    let popup: maplibregl.Popup | null = null;
+    // Later rows first, so pin 1 draws on top where they overlap.
+    const markers = places
+      .map((p, i) => ({ p, i }))
+      .reverse()
+      .map(({ p, i }) => {
+        const selected = p.id === selectedPlaceId;
+        const el = placePinEl(p, { number: i + 1, selected, lastFuel: last.has(p.id) });
+        el.addEventListener("click", (e) => {
+          e.stopPropagation();
+          selectRef.current?.(selected ? null : p.id);
+        });
+        const marker = new lib.Marker({ element: el, anchor: "bottom" }).setLngLat([p.lng, p.lat]).addTo(map);
+        if (selected) {
+          map.easeTo({ center: [p.lng, p.lat], zoom: Math.max(map.getZoom(), 13) });
+          popup = new lib.Popup({ offset: [0, -50], closeButton: false, closeOnClick: false })
+            .setLngLat([p.lng, p.lat])
+            .setText(p.detail ? `${p.name} · ${p.detail}` : p.name)
+            .addTo(map);
+        }
+        return marker;
+      });
+    return () => {
+      markers.forEach((m) => m.remove());
+      popup?.remove();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by content
+  }, [placesKey, selectedPlaceId, lastKey, ready]);
+
+  // Frame the rider and the nearest places when a list opens or changes (not on every GPS move).
+  const meRef = useRef(myPosition ?? null);
+  meRef.current = myPosition ?? null;
+  useEffect(() => {
+    const map = mapRef.current;
+    const lib = libRef.current;
+    if (!map || !lib || !ready || places.length === 0) return;
+    const pts: LatLng[] = [...places.slice(0, 3), ...(meRef.current ? [meRef.current] : [])];
+    if (pts.length === 1) {
+      map.easeTo({ center: [pts[0].lng, pts[0].lat], zoom: 13 });
+      return;
+    }
+    const bounds = new lib.LngLatBounds();
+    pts.forEach((p) => bounds.extend([p.lng, p.lat]));
+    // Room on top for the pins and the legend, on the right for the map buttons.
+    map.fitBounds(bounds, { padding: { top: 80, bottom: 40, left: 40, right: 60 }, maxZoom: 14 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by content
+  }, [placesKey, ready]);
+
   if (failed || !isMapEngineConfigured) return <MapUnavailable />;
 
-  return <div ref={containerRef} className="h-full w-full" role="region" aria-label="Map of your group on the route" />;
+  return <div ref={containerRef} className="h-full w-full" role="region" aria-label={label} />;
 };
 
 export default GroupMap;

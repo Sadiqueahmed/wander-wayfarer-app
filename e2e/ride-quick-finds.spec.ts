@@ -182,3 +182,34 @@ test("Fuel shows the 3 nearest as numbered rows, the rest one tap away, and a ro
   await second.click();
   await expect(second).toHaveAttribute("aria-pressed", "false");
 });
+
+test("one map on the page in a group ride, and joining a ride goes back up to it (R1.47)", async ({ page, context, api }) => {
+  await signIn(context, api);
+  mockRide(api, {});
+  let joined = false;
+  api.rpc("my_active_live_ride", () => ({ json: joined ? RIDE_ID : null }));
+  api.rpc("join_live_ride", () => {
+    joined = true;
+    return { json: RIDE_ID };
+  });
+  await mockOverpass(page);
+
+  await page.goto("/road/ride");
+  await expect(page.getByText(/^Following you/)).toBeVisible();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+  // Join from the Ride together card, low on the page.
+  const code = page.getByLabel("Join with a code");
+  await code.scrollIntoViewIfNeeded();
+  await code.fill("K7MPQ2");
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await page.getByRole("button", { name: /^Join/ }).click();
+  await expect(page.getByText("Tawang to Bum La")).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+
+  // Fuel on: still one map (the group's card has none of its own).
+  await page.getByRole("button", { name: "Fuel", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Fuel ahead" }).getByText("IOCL Jang")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Map of your group on the route" })).toHaveCount(0);
+  expect(await page.getByRole("region", { name: "Ride map" }).count()).toBeLessThanOrEqual(1);
+});
