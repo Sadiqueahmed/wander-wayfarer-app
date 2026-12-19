@@ -14,13 +14,20 @@ test.describe("App frame", () => {
     await signIn(context, api);
     await page.goto("/explore");
     const tabs = tabBar(page);
-    await expect(tabs.getByRole("link")).toHaveText(["Home", "Explore", "Ride", "Community", /Me$/]);
+    // Every tab keeps its name for screen readers; only the active one shows it (R1.60).
+    for (const name of ["Home", "Explore", "Ride", "Community", "Me"]) await expect(tabs.getByRole("link", { name, exact: true })).toHaveCount(1);
     await expect(tabs.getByRole("link", { name: "Explore" })).toHaveAttribute("aria-current", "page");
+    await expect(tabs.getByTestId("tab-label")).toHaveText(["", "Explore", "", "", ""]);
     const bar = page.locator("header").first();
     await expect(bar.getByRole("heading", { level: 1, name: "Explore" })).toBeVisible();
     await expect(page.getByRole("button", { name: "More" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: /SOS/ })).toHaveCount(0);
     await expect(bar.getByRole("button", { name: "Search" })).toBeVisible();
+    const height = await tabs.boundingBox().then((b) => b!.height);
+    await tabs.getByRole("link", { name: "Community" }).click();
+    await expect(tabs.getByTestId("tab-label")).toHaveText(["", "", "", "Community", ""]);
+    // The name's line is always there, so the bar never changes height.
+    expect(await tabs.boundingBox().then((b) => b!.height)).toBe(height);
   });
 
   test("the large title settles into the bar when the screen scrolls", async ({ page, context, api }) => {

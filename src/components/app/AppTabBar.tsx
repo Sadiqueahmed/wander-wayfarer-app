@@ -3,6 +3,11 @@
  * The active tab gets an amber pill behind its icon (it slides between tabs) and
  * a bold label; Me shows your photo when signed in. A long press on Ride opens
  * SOS from any screen (the v2.1 rule), with a buzz you feel through a glove.
+ *
+ * R1.60 (owner's pick): only the active tab shows its name, under the pill;
+ * the other four are icons, like Instagram, while you still see where you are.
+ * Every tab keeps its name for screen readers (aria-label), and the name's line
+ * is always reserved so the icons never jump when you switch.
  */
 import { useRef, useState, type PointerEvent } from "react";
 import { Link, useLocation } from "react-router-dom";
@@ -68,6 +73,7 @@ const AppTabBar = ({ hidden: routeHidden }: { hidden: boolean }) => {
                     <Link
                       to={tab.href}
                       aria-current={active ? "page" : undefined}
+                      aria-label={tab.label}
                       aria-description={ride ? "Press and hold for SOS" : undefined}
                       onClick={(e) => {
                         // The hold already opened SOS: don't also switch tabs.
@@ -110,8 +116,18 @@ const AppTabBar = ({ hidden: routeHidden }: { hidden: boolean }) => {
                           />
                         )}
                       </span>
-                      <span className={cn("text-xs leading-tight", active ? "font-bold text-foreground" : "font-medium text-muted-foreground")}>
-                        {tab.label}
+                      <span className="flex h-4 items-center" aria-hidden="true" data-testid="tab-label">
+                        {active && (
+                          <motion.span
+                            key={tab.href}
+                            initial={{ opacity: 0, y: 2 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.15 }}
+                            className="text-xs font-bold leading-none text-foreground"
+                          >
+                            {tab.label}
+                          </motion.span>
+                        )}
                       </span>
                     </Link>
                   </li>
