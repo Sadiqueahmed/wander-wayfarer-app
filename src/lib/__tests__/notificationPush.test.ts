@@ -61,3 +61,9 @@ describe("pushLink matches the bell's notificationLink", () => {
     expect(pushLink(n)).toBe(notificationLink({ ...n, created_at: "2026-11-24T00:00:00Z" }));
   });
 });
+
+describe("pushFor titles", () => {
+  it("drops a trailing ! from older rows", () => {
+    expect(pushFor(row({ type: "friend-request", title: "New friend request!" }))?.title).toBe("New friend request");
+  });
+});

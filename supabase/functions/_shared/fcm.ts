@@ -19,8 +19,14 @@ interface ServiceAccount {
 export interface AppPush {
   title: string;
   body: string;
-  /** Android notification channel (made by the app): "sos", "ride_alerts", or "updates" (everything in the bell). */
-  channel: "sos" | "ride_alerts" | "updates";
+  /**
+   * Android notification channel (made by the app, src/lib/native/push.ts): "sos", "ride_alerts",
+   * "updates" (safety and older builds), or a settings group (N1): "rides", "community",
+   * "listings", "ride_ideas", and "quiet" (silent, for quiet hours).
+   */
+  channel: "sos" | "ride_alerts" | "updates" | "rides" | "community" | "listings" | "ride_ideas" | "quiet";
+  /** How many of the same thing this one stands for (shown as a count on the notification). */
+  count?: number;
   /** Same tag replaces the older notification on the phone instead of stacking. */
   tag?: string;
   /** Opened when the notification is tapped, e.g. "/road/ride". */
@@ -102,7 +108,10 @@ async function sendOne(sa: ServiceAccount, bearer: string, token: string, push: 
           notification: {
             channel_id: push.channel,
             ...(push.tag ? { tag: push.tag } : {}),
-            default_sound: true,
+            // The brand amber behind the small icon, and the count of grouped repeats (N1).
+            color: "#F59E0B",
+            ...(push.count && push.count > 1 ? { notification_count: push.count } : {}),
+            default_sound: push.channel !== "quiet",
             ...(push.channel === "sos" ? { notification_priority: "PRIORITY_MAX", visibility: "PUBLIC" } : {}),
           },
         },

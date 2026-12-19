@@ -9,12 +9,24 @@
  * read with the service role, and it is pushed at most once (pushed_at is
  * claimed atomically) and only while fresh (10 minutes). Calling it with an
  * id only ever sends that notification to its own recipient, once.
+ *
+ * N1: the rider's settings (notification_prefs) decide whether it goes and how:
+ * a switched-off group isn't pushed (the bell still has it), quiet hours make it
+ * silent, and repeats of the same thing within 30 minutes replace each other
+ * with a count. A missing table or row means "all on".
  */
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { guarded } from "../_shared/guard.ts";
 import { pushToUsers } from "../_shared/fcm.ts";
 import { isGone, sendWebPush } from "../_shared/webPush.ts";
 import { pushFor, type NotificationRow } from "../_shared/notificationPush.ts";
+import {
+  decidePush,
+  groupedBody,
+  groupKey,
+  GROUP_WINDOW_MINUTES,
+  type NotificationPrefs,
+} from "../_shared/notificationPrefs.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const FRESH_MINUTES = 10;
@@ -49,13 +61,46 @@ Deno.serve(guarded({ fn: "send-notification-push", auth: "public", maxBodyBytes:
   const push = pushFor(n);
   if (!push) return json({ sent: 0, skipped: "bell only" });
 
+  // The rider's settings. Any error (table not there yet) = all on.
+  const { data: prefRow } = await supabase
+    .from("notification_prefs")
+    .select("rides, community, listings, ride_ideas, quiet_start, quiet_end")
+    .eq("user_id", n.user_id)
+    .maybeSingle();
+  const decision = decidePush(n.type, (prefRow ?? null) as NotificationPrefs | null, new Date());
+  if (!decision.send) return json({ sent: 0, skipped: "switched off" });
+
+  // Repeats of the same thing within the window: one notification with a count.
+  const key = groupKey(n);
+  let count = 1;
+  if (key) {
+    const since = new Date(Date.now() - GROUP_WINDOW_MINUTES * 60_000).toISOString();
+    let q = supabase
+      .from("notifications")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", n.user_id)
+      .eq("type", n.type)
+      .gte("created_at", since);
+    q = n.post_id ? q.eq("post_id", n.post_id) : q.eq("link", n.link!);
+    const { count: c } = await q;
+    count = Math.max(1, c ?? 1);
+    push.tag = `g-${key}`;
+    push.body = groupedBody(push.body, count);
+  }
+
   // The browser (web push).
   let web = 0;
   const VAPID_PUBLIC_KEY = Deno.env.get("VAPID_PUBLIC_KEY");
   const VAPID_PRIVATE_KEY = Deno.env.get("VAPID_PRIVATE_KEY");
   if (VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY) {
     const { data: subs } = await supabase.from("push_subscriptions").select("id, endpoint, p256dh, auth").eq("user_id", n.user_id);
-    const payload = JSON.stringify({ title: push.title, body: push.body, tag: push.tag, data: { url: push.url, type: push.type, id: n.id } });
+    const payload = JSON.stringify({
+      title: push.title,
+      body: push.body,
+      tag: push.tag,
+      silent: decision.quiet,
+      data: { url: push.url, type: push.type, id: n.id },
+    });
     const vapid = { publicKey: VAPID_PUBLIC_KEY, privateKey: VAPID_PRIVATE_KEY, subject: "mailto:hello@ridgeloom.in" };
     const list = (subs ?? []) as { id: string; endpoint: string; p256dh: string; auth: string }[];
     const statuses = await Promise.all(list.map((s) => sendWebPush(s, payload, vapid)));
@@ -68,8 +113,9 @@ Deno.serve(guarded({ fn: "send-notification-push", auth: "public", maxBodyBytes:
   const app = await pushToUsers(supabase, [n.user_id], {
     title: push.title,
     body: push.body,
-    channel: "updates",
+    channel: decision.channel,
     tag: push.tag,
+    count,
     url: push.url,
     // The tap marks this one read (src/hooks/useNotifications.ts, `nid`).
     data: { type: push.type, id: n.id },

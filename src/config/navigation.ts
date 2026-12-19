@@ -77,6 +77,7 @@ const APP_TITLES: Record<string, string> = {
   "/me/saved": "Saved",
   "/me/settings": "Profile and account",
   "/me/profile": "Profile and account",
+  "/me/notifications": "Notification settings",
   "/me/interests": "Interests",
   "/me/friends": "Friends",
   "/me/blocked": "Blocked",

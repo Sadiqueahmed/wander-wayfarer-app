@@ -6,9 +6,9 @@
  * clears with a swipe left (undo in the toast) instead of an × on every row.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { AlertTriangle, Bell, CheckCheck, X } from "lucide-react";
+import { AlertTriangle, Bell, CheckCheck, Settings, X } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
@@ -152,12 +152,19 @@ const Notifications = () => {
   const app = isNative();
   const markAllBusy = markAllRead.isPending;
   const barAction = useCallback(
-    () =>
-      unread > 0 ? (
-        <button type="button" onClick={onMarkAll} disabled={markAllBusy} className="h-11 px-3 text-[0.95rem] font-semibold text-foreground disabled:opacity-50">
-          Mark all read
-        </button>
-      ) : null,
+    (iconClassName: string) => (
+      <>
+        {unread > 0 && (
+          <button type="button" onClick={onMarkAll} disabled={markAllBusy} className="h-11 px-3 text-[0.95rem] font-semibold text-foreground disabled:opacity-50">
+            Mark all read
+          </button>
+        )}
+        {/* N1: what buzzes the phone, and quiet hours. */}
+        <Link to="/me/notifications" className={iconClassName} aria-label="Notification settings">
+          <Settings className="h-5 w-5" aria-hidden="true" />
+        </Link>
+      </>
+    ),
     // onMarkAll only calls the stable mutation.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [unread, markAllBusy],
@@ -196,12 +203,20 @@ const Notifications = () => {
             title="Notifications"
             description="Replies, friend requests, club news and updates on your listings."
             actions={
-              unread > 0 && (
-                <Button variant="outline" size="sm" onClick={onMarkAll} disabled={markAllRead.isPending}>
-                  <CheckCheck className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                  Mark all read
+              <div className="flex flex-wrap gap-2">
+                {unread > 0 && (
+                  <Button variant="outline" size="sm" onClick={onMarkAll} disabled={markAllRead.isPending}>
+                    <CheckCheck className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                    Mark all read
+                  </Button>
+                )}
+                <Button variant="ghost" size="sm" asChild>
+                  <Link to="/me/notifications">
+                    <Settings className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                    Settings
+                  </Link>
                 </Button>
-              )
+              </div>
             }
             className="max-w-3xl"
           >

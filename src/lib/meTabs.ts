@@ -5,7 +5,7 @@
 export const ME_SECTIONS = ["trips", "documents", "garage", "saved", "settings"] as const;
 export type MeSection = (typeof ME_SECTIONS)[number];
 
-export const SETTINGS_PANES = ["profile", "interests", "friends", "blocked"] as const;
+export const SETTINGS_PANES = ["profile", "notifications", "interests", "friends", "blocked"] as const;
 export type SettingsPane = (typeof SETTINGS_PANES)[number];
 
 const ALIASES: Record<string, MeSection> = {
