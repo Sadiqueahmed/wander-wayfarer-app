@@ -80,16 +80,17 @@ export function useAlongRoute(routeData: RouteData, kinds: ReadonlySet<AlongKind
     !!mapbox.error;
   const failed = (!wantRadar || !!radar.error) && (!wantFood || !!food.error) && places.length === 0 && (wantRadar || wantFood);
 
-  // The pump before each long stretch without fuel. Only sources that answered
-  // in full count: a stretch nobody could check must not read as "no fuel".
+  // The pump before each long stretch without fuel. Only once every source
+  // answered in full: each one misses real pumps the other lists (a live check
+  // with some OSM stretches refused showed "171 km without fuel" over the
+  // Tawang–Bomdila road, which has pumps). Saying nothing beats a false alarm;
+  // Route intel still shows its own fuel gaps.
   const osmComplete = !!radar.data && radar.data.failed === 0;
-  const mapboxComplete = !!mapbox.services;
+  const mapboxComplete = !mapbox.enabled || !!mapbox.services;
   const lastFuel = useMemo(() => {
-    if (!hasRoute || !kinds.has("fuel") || radar.isLoading || mapbox.isLoading) return new Map<string, number>();
-    if (!osmComplete && !mapboxComplete) return new Map<string, number>();
-    const fuel = all.filter((p) => p.kind === "fuel" && (p.source === "osm" ? osmComplete : p.source === "mapbox" ? mapboxComplete : true));
-    return lastFuelPumps(fuel, line!);
-  }, [hasRoute, kinds, radar.isLoading, mapbox.isLoading, osmComplete, mapboxComplete, all, line]);
+    if (!hasRoute || !kinds.has("fuel") || !osmComplete || !mapboxComplete) return new Map<string, number>();
+    return lastFuelPumps(all.filter((p) => p.kind === "fuel"), line!);
+  }, [hasRoute, kinds, osmComplete, mapboxComplete, all, line]);
 
   // "3 of 11 stretches" while the OSM sweeps run.
   const progress = (() => {

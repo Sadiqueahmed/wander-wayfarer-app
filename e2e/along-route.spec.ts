@@ -64,9 +64,27 @@ test.describe("Along your route", () => {
       },
     }));
 
+    // Mapbox answers too, with nothing: last fuel is only shown once every source answered.
+    await page.route(/api\.mapbox\.com\/search\/searchbox\/v1\/category\//, (route) =>
+      route.fulfill({ json: { type: "FeatureCollection", features: [] }, headers: { "access-control-allow-origin": "*" } }),
+    );
+
     await page.goto("/plan?template=tawang-sela");
     await page.getByTestId("along-route-toggle").dispatchEvent("click");
     await expect(page.getByTestId("along-route-summary")).toHaveText("1 fuel station within 2 km of your route");
     await expect(page.getByTestId("along-route-last-fuel")).toHaveText(/^Last fuel for 1[34]\d km at IOCL Start, km [01] of 1[34]\d/);
+  });
+
+  test("no last-fuel pin while a source hasn't answered: no false alarms", async ({ page, api, isMobile }) => {
+    test.skip(isMobile, "The phone's Map sheet is checked by hand in this slice.");
+    api.fn("osm-overpass", ({ body }) => ({
+      json: { elements: (body as { kind: string }).kind === "radar" ? [{ type: "node", id: 41, lat: 26.6352, lon: 92.7852, tags: { amenity: "fuel", name: "IOCL Start" } }] : [] },
+    }));
+    // Mapbox search stays blocked (the default here), so it never answers.
+    await page.goto("/plan?template=tawang-sela");
+    await page.getByTestId("along-route-toggle").dispatchEvent("click");
+    await expect(page.getByTestId("along-route-summary")).toHaveText("1 fuel station within 2 km of your route");
+    await expect(page.getByTestId("along-route-note")).toHaveText("Some stretches couldn't be checked.");
+    await expect(page.getByTestId("along-route-last-fuel")).toHaveCount(0);
   });
 });
