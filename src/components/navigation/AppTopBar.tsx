@@ -27,7 +27,6 @@ import {
   Settings,
   Share2,
   ShieldCheck,
-  Sparkles,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -45,7 +44,7 @@ import { historyIndex, parentOf } from "@/lib/native/backButton";
 import { LEGAL_LINKS } from "@/lib/legal";
 import { feedbackHref } from "@/lib/feedback";
 import NotificationsBell from "@/components/navigation/NotificationsBell";
-import { GUIDE_BAR_PATHS, openGuide } from "@/lib/guide";
+import { openGuide } from "@/lib/guide";
 import SearchDialog from "@/components/navigation/SearchDialog";
 import { toast } from "sonner";
 import BrandMark from "@/components/brand/BrandMark";
@@ -206,11 +205,6 @@ const AppTopBar = () => {
             </Link>
           )}
           {chrome.barAction?.(iconBtn)}
-          {user && GUIDE_BAR_PATHS.includes(pathname) && (
-            <button type="button" onClick={openGuide} className={iconBtn} aria-label="Ask the guide">
-              <Sparkles className="h-5 w-5" aria-hidden="true" />
-            </button>
-          )}
           {chrome.onShare ? (
             <button type="button" onClick={chrome.onShare} className={iconBtn} aria-label="Share">
               <Share2 className="h-5 w-5" aria-hidden="true" />
@@ -290,6 +284,16 @@ const AppTopBar = () => {
 
           <nav className="mt-5" aria-label="About and legal">
             <ListGroup title="About">
+              {/* The guide lives here in the app, off every screen (owner, R1.61a). */}
+              <ListRow
+                label="Ask the guide"
+                hint="Questions about the app, permits or the roads"
+                icon={BookOpen}
+                onClick={() => {
+                  close();
+                  openGuide();
+                }}
+              />
               <ListRow to={feedbackHref(pathname)} label="Send feedback" icon={MessageSquareText} onClick={close} />
               <ListRow to="/about" label="About Ridgeloom" icon={Info} onClick={close} />
               {LEGAL_LINKS.map((l) => (

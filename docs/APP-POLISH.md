@@ -17,7 +17,7 @@ The bar is Strava-level: calm screens, one obvious action, nothing floating over
 
 | # | Where | Problem | Fix |
 |---|---|---|---|
-| 1 | Every screen | The floating guide button (amber ring) sits over content and over bottom bars: Report a problem, Near you, WhatsApp host, Plan a trip, Add as stop. On Community it stacks beside the Post button. No pro app floats a helper over everything. | Take it off the screens. Open the guide from an icon in the top bar on Home and Ride (owner's pick). |
+| 1 | Every screen | The floating guide button (amber ring) sits over content and over bottom bars: Report a problem, Near you, WhatsApp host, Plan a trip, Add as stop. On Community it stacks beside the Post button. No pro app floats a helper over everything. | Take it off the screens. Open the guide from Me's Settings sheet (owner's pick). |
 | 2 | Cafe page (`/explore/<cafe>`) | It's the website's page inside the app (`Place.tsx` skips `AppPlaceView` for cafes):<br>• **two back buttons and two share buttons** (app bar + photo overlay);<br>• the "Arrive · Add as stop" bar is see-through, so text shows behind it;<br>• the tab bar shows under it. | Give cafes the app's place screen: photo header, a solid bottom bar (Save · Add as stop) and no tabs, with the cafe facts card inside. |
 | 3 | Offline trips, empty | The "Plan a trip" button is almost unreadable (pale on pale). There are two titles ("Offline trips" in the bar plus a big serif one, the website font), and the copy talks about "Route intelligence", a name the app doesn't use. | One title, the app's empty state (icon, one line, one amber button), and plain copy: "Save a trip to open it with no signal." |
 
@@ -52,7 +52,7 @@ The bar is Strava-level: calm screens, one obvious action, nothing floating over
 - Me's menu rows
 
 ## Decisions (owner, 2026-12-19)
-- Guide: off every screen. It opens from an icon in the top bar on Home and Ride.
+- Guide: off every screen. It opens from an "Ask the guide" row in Me's Settings sheet (a top-bar ✦ was tried first and looked odd).
 - Fix order approved as below, one PR each, stop and report after each.
 
 ## PRs

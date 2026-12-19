@@ -48,7 +48,7 @@ const AssistantWidget: React.FC = () => {
   // the posts' Save action (impeccable critique, R1.30c).
   const isMobileCommunity = isMobile && location.pathname.startsWith('/community');
   // Messages is a full-height chat: the launcher would sit on the Send button.
-  // In the app nothing floats over the screens (R1.61a): the top bar on Home and Ride opens the guide.
+  // In the app nothing floats over the screens (R1.61a): Me's Settings sheet opens the guide.
   const hideLauncher = isNative() || isMobilePlanner || isMobileCommunity || location.pathname.startsWith('/messages');
   const [entries, setEntries] = useState<Entry[]>([]);
   const [input, setInput] = useState('');

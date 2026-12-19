@@ -30,21 +30,20 @@ test.describe("App frame", () => {
     expect(await tabs.boundingBox().then((b) => b!.height)).toBe(height);
   });
 
-  test("the guide opens from the top bar on Home and Ride, and never floats over screens (R1.61a)", async ({ page, context, api }) => {
+  test("the guide never floats over screens and opens from Me's settings (R1.61a)", async ({ page, context, api }) => {
     await asApp(page);
     await signIn(context, api);
-    for (const path of ["/explore", "/community", "/road/conditions"]) {
+    for (const path of ["/", "/explore", "/road"]) {
       await page.goto(path);
-      await expect(tabBar(page).or(page.getByTestId("ride-action-bar")).first()).toBeVisible();
+      await expect(tabBar(page)).toBeVisible();
       await expect(page.getByRole("button", { name: "Open the Ridgeloom guide" })).toHaveCount(0);
-      await expect(page.getByRole("button", { name: "Ask the guide" })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: /Ask the guide/ })).toHaveCount(0);
     }
-    for (const path of ["/", "/road"]) {
-      await page.goto(path);
-      await page.locator("header").first().getByRole("button", { name: "Ask the guide" }).click();
-      await expect(page.getByText("Ridgeloom Guide")).toBeVisible();
-      await page.getByRole("button", { name: "Close the guide" }).click();
-    }
+    await page.goto("/me");
+    await page.locator("header").first().getByRole("button", { name: "Settings and more" }).click();
+    await page.getByRole("button", { name: /Ask the guide/ }).click();
+    await expect(page.getByText("Ridgeloom Guide")).toBeVisible();
+    await page.getByRole("button", { name: "Close the guide" }).click();
   });
 
   test("the large title settles into the bar when the screen scrolls", async ({ page, context, api }) => {
