@@ -43,7 +43,10 @@ test.describe("App launch screen", () => {
     await page.goto("/welcome");
     await page.getByRole("link", { name: "Emergency numbers" }).click();
     await expect(page).toHaveURL(/\/road$/);
-    await expect(page.getByText("In any emergency, call 112 first.", { exact: false })).toBeVisible();
+    // The app's Ride tab (R1.58): Call 112 and Get help now, first thing.
+    await expect(page.getByRole("link", { name: /Call 112/ })).toHaveAttribute("href", "tel:112");
+    await page.getByTestId("ride-get-help").click();
+    await expect(page.getByRole("dialog", { name: "Get help now" })).toBeVisible();
   });
 
   test("signed in, the launch screen never shows", async ({ page, context, api }) => {

@@ -965,3 +965,36 @@ html.native .app-sheet::before {
     min-width: 3rem;
   }
 }
+
+/* ─── Ride Mode cards (R1.57b) ───
+   Ride Mode is read at a glance on a handlebar, often in sun. Its cards sit a
+   clear step above the page with a visible edge, so they read apart instead
+   of one black sheet (owner's phone, 2026-12-19). Text on them stays ≥ 4.5:1
+   (muted 5.6:1, forest 4.6:1 in the app's dark). Only Ride Mode uses them. */
+:root {
+  --ride-card: 0 0% 100%;
+  --ride-edge: 36 22% 82%;
+}
+.dark {
+  --ride-card: 34 12% 14%;
+  --ride-edge: 32 12% 25%;
+}
+html.native.dark {
+  --ride-card: 30 10% 14%;  /* #272420 */
+  --ride-edge: 30 10% 26%;  /* #49423C */
+}
+.ride-card {
+  background-color: hsl(var(--ride-card));
+  border: 1px solid hsl(var(--ride-edge));
+  /* Lines and inputs inside a card follow its edge, or they vanish on the lighter surface. */
+  --border: var(--ride-edge);
+  --input: var(--ride-edge);
+}
+.dark .ride-card {
+  --ride-card: 34 12% 14%;
+  --ride-edge: 32 12% 25%;
+}
+html.native.dark .ride-card {
+  --ride-card: 30 10% 14%;  /* #272420 */
+  --ride-edge: 30 10% 26%;  /* #49423C */
+}

@@ -15,7 +15,7 @@ import { OSM_COPYRIGHT_URL } from "@/lib/osm";
 import FuelCashRadar from "./FuelCashRadar";
 import SignalReports from "./SignalReports";
 
-type Origin = { lat: number; lng: number; label: string };
+export type Origin = { lat: number; lng: number; label: string };
 
 const FuelCashSignal = () => {
   const [here, locate, locateFailed] = useQuietLocation();
@@ -41,7 +41,7 @@ const FuelCashSignal = () => {
         />
       </div>
       {origin && (
-        <Button variant="ghost" size="sm" className="h-10" onClick={() => setSearching(false)}>
+        <Button variant="ghost" size="sm" className="h-11" onClick={() => setSearching(false)}>
           Cancel
         </Button>
       )}
@@ -76,12 +76,12 @@ const FuelCashSignal = () => {
             <MapPin className="h-4 w-4 text-primary" aria-hidden="true" />
             Near {origin.label}
           </p>
-          <Button variant="ghost" size="sm" className="h-9 px-2 text-muted-foreground" onClick={() => setSearching(true)}>
+          <Button variant="ghost" size="sm" className="h-11 px-2 text-muted-foreground" onClick={() => setSearching(true)}>
             <Search className="h-4 w-4" aria-hidden="true" />
             Check another town
           </Button>
           {place && here && (
-            <Button variant="ghost" size="sm" className="h-9 px-2 text-muted-foreground" onClick={() => setPlace(null)}>
+            <Button variant="ghost" size="sm" className="h-11 px-2 text-muted-foreground" onClick={() => setPlace(null)}>
               <LocateFixed className="h-4 w-4" aria-hidden="true" />
               Back to my location
             </Button>
@@ -89,23 +89,30 @@ const FuelCashSignal = () => {
         </div>
       )}
 
-      {origin && (
-        <>
-          <FuelCashRadar origin={origin} />
-          <SignalReports origin={origin} />
-        </>
-      )}
-
-      <p className="text-xs text-muted-foreground">
-        Fuel stations and ATMs come from help points riders added and from{" "}
-        <a href={OSM_COPYRIGHT_URL} target="_blank" rel="noreferrer" className="underline underline-offset-2">
-          © OpenStreetMap contributors
-        </a>
-        . Reports from riders count for 24 hours for fuel and cash. Stock runs out on remote stretches, so fill up
-        when you can.
-      </p>
+      {origin && <FuelCashResults origin={origin} />}
+      {!origin && <FuelCashCredit />}
     </div>
   );
 };
+
+const FuelCashCredit = () => (
+  <p className="text-sm text-muted-foreground">
+    Fuel stations and ATMs come from help points riders added and from{" "}
+    <a href={OSM_COPYRIGHT_URL} target="_blank" rel="noreferrer" className="underline underline-offset-2">
+      © OpenStreetMap contributors
+    </a>
+    . Reports from riders count for 24 hours for fuel and cash. Stock runs out on remote stretches, so fill up
+    when you can.
+  </p>
+);
+
+/** The radar and signal for one place, without the place picker (the app's screen has its own, R1.59b). */
+export const FuelCashResults = ({ origin }: { origin: Origin }) => (
+  <div className="space-y-5">
+    <FuelCashRadar origin={origin} />
+    <SignalReports origin={origin} />
+    <FuelCashCredit />
+  </div>
+);
 
 export default FuelCashSignal;

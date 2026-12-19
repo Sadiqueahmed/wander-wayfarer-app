@@ -14,13 +14,36 @@ test.describe("App frame", () => {
     await signIn(context, api);
     await page.goto("/explore");
     const tabs = tabBar(page);
-    await expect(tabs.getByRole("link")).toHaveText(["Home", "Explore", "Ride", "Community", /Me$/]);
+    // Every tab keeps its name for screen readers; only the active one shows it (R1.60).
+    for (const name of ["Home", "Explore", "Ride", "Community", "Me"]) await expect(tabs.getByRole("link", { name, exact: true })).toHaveCount(1);
     await expect(tabs.getByRole("link", { name: "Explore" })).toHaveAttribute("aria-current", "page");
+    await expect(tabs.getByTestId("tab-label")).toHaveText(["", "Explore", "", "", ""]);
     const bar = page.locator("header").first();
     await expect(bar.getByRole("heading", { level: 1, name: "Explore" })).toBeVisible();
     await expect(page.getByRole("button", { name: "More", exact: true })).toHaveCount(0);
     await expect(page.getByRole("button", { name: /SOS/ })).toHaveCount(0);
     await expect(bar.getByRole("button", { name: "Search" })).toBeVisible();
+    const height = await tabs.boundingBox().then((b) => b!.height);
+    await tabs.getByRole("link", { name: "Community" }).click();
+    await expect(tabs.getByTestId("tab-label")).toHaveText(["", "", "", "Community", ""]);
+    // The name's line is always there, so the bar never changes height.
+    expect(await tabs.boundingBox().then((b) => b!.height)).toBe(height);
+  });
+
+  test("the guide never floats over screens and opens from Me's settings (R1.61a)", async ({ page, context, api }) => {
+    await asApp(page);
+    await signIn(context, api);
+    for (const path of ["/", "/explore", "/road"]) {
+      await page.goto(path);
+      await expect(tabBar(page)).toBeVisible();
+      await expect(page.getByRole("button", { name: "Open the Ridgeloom guide" })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: /Ask the guide/ })).toHaveCount(0);
+    }
+    await page.goto("/me");
+    await page.locator("header").first().getByRole("button", { name: "Settings and more" }).click();
+    await page.getByRole("button", { name: /Ask the guide/ }).click();
+    await expect(page.getByText("Ridgeloom Guide")).toBeVisible();
+    await page.getByRole("button", { name: "Close the guide" }).click();
   });
 
   test("the large title settles into the bar when the screen scrolls", async ({ page, context, api }) => {
@@ -35,11 +58,12 @@ test.describe("App frame", () => {
     await expect.poll(size).toBeLessThan(21);
   });
 
-  test("the Ride screen has SOS on its bar", async ({ page, context, api }) => {
+  test("the Ride screen opens SOS from its big Get help now", async ({ page, context, api }) => {
     await asApp(page);
     await signIn(context, api);
     await page.goto("/road");
-    await page.locator("header").first().getByRole("button", { name: "SOS: get emergency help" }).click();
+    await expect(page.locator("header").first().getByRole("button", { name: "SOS: get emergency help" })).toHaveCount(0);
+    await page.getByTestId("ride-get-help").click();
     await expect(page.getByRole("dialog", { name: "Get help now" })).toBeVisible();
   });
 

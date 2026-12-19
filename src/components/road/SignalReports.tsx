@@ -35,7 +35,7 @@ const SIGNAL_STYLE: Record<SignalValue, { icon: typeof Signal; className: string
 
 const chip = (active: boolean) =>
   cn(
-    "inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-sm transition-colors",
+    "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 text-sm transition-colors",
     active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background text-foreground hover:border-primary/40",
   );
 
@@ -90,7 +90,7 @@ const ReportSignal = () => {
         {locating && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
         Send signal report
       </Button>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         Uses your location, rounded to about 100 m. No signal right now? It's saved and sent once you're back online.
       </p>
     </div>
@@ -138,7 +138,7 @@ const SignalReports = ({ origin }: { origin: Point }) => {
                         <style.icon className="h-3.5 w-3.5" aria-hidden="true" />
                         {signalLabel(r.latest.signal)}
                       </span>
-                      <span className="mt-0.5 block text-xs text-muted-foreground">
+                      <span className="mt-0.5 block text-sm text-muted-foreground">
                         {timeAgo(r.latest.at)}
                         {note && ` · ${note}`}
                       </span>

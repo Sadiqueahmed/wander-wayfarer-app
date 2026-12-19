@@ -7,23 +7,25 @@
  * notices, typical conditions), mechanics, pit stops and pre-ride tools.
  * Help points (P7.3) are rider-added mechanics, fuel, ATMs and hospitals.
  * Fuel, cash and signal (P7.4): the nearest fuel and ATMs, and carrier coverage.
- * Ride Mode (P7.5) is linked from the top: /road/ride.
+ * Start my ride (R1.57a) comes first and opens Ride Mode (P7.5): /road/ride.
  */
 import { NermSlot } from "@/components/nerm/NermBanner";
 import { lazy, Suspense } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, CloudOff, FileCheck, Gauge, ShieldAlert } from "lucide-react";
+import { ArrowRight, CloudOff, FileCheck, ShieldAlert } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
 import { PageHeader, Section } from "@/components/design";
 import SosPanel from "@/components/road/SosPanel";
 import HelpNearby from "@/components/road/HelpNearby";
+import StartRideHero from "@/components/road/StartRideHero";
 import IncidentReporter from "@/components/northeast/IncidentReporter";
 import HelpPoints from "@/components/road/HelpPoints";
 import PitStopLayer from "@/components/northeast/PitStopLayer";
 import { Skeleton } from "@/components/ui/skeleton";
 import { isNative } from "@/lib/native/platform";
+import RideTabApp from "@/components/road/RideTabApp";
 
 const RoadConditions = lazy(() => import("@/components/road/RoadConditions"));
 const FuelCashSignal = lazy(() => import("@/components/road/FuelCashSignal"));
@@ -56,12 +58,23 @@ const LINKS = [
   },
 ];
 
-const Road = () => (
+const SEO_TITLE = "On the road — SOS, road conditions and help in Northeast India";
+const SEO_DESCRIPTION =
+  "Send an SOS to riders nearby, call emergency numbers, report road problems and check conditions across Northeast India. Always free.";
+
+/** The app's Ride tab (R1.58): one glance, each tool on its own screen. */
+const AppRoad = () => (
   <div className="min-h-screen bg-background">
-    <SEO
-      title="On the road — SOS, road conditions and help in Northeast India"
-      description="Send an SOS to riders nearby, call emergency numbers, report road problems and check conditions across Northeast India. Always free."
-    />
+    <SEO title={SEO_TITLE} description={SEO_DESCRIPTION} />
+    <Header />
+    <RideTabApp />
+  </div>
+);
+
+/** The website keeps the long page: easy to scroll on a laptop. */
+const WebRoad = () => (
+  <div className="min-h-screen bg-background">
+    <SEO title={SEO_TITLE} description={SEO_DESCRIPTION} />
     <Header />
     {/* ride-size: 48 px controls on phones, used on a moving bike (docs/sizing.md) */}
     <div className="ride-size pt-16 lg:pt-[4.5rem]">
@@ -71,6 +84,8 @@ const Road = () => (
         title="Ride safe in the Northeast"
         description="Get help fast, help other riders, and warn travellers about the road ahead. Safety tools are always free."
       >
+        {/* Start my ride first (R1.57a): the Ride tab's main job. */}
+        <StartRideHero className="mt-5" />
         {/* One row that scrolls sideways on phones; the right edge fades so riders see there's more (R1.31d). */}
         <nav
           aria-label="On this page"
@@ -89,21 +104,6 @@ const Road = () => (
             ))}
           </ul>
         </nav>
-        <Link
-          to="/road/ride"
-          className="mt-4 flex items-center gap-3 rounded-2xl border border-primary/30 bg-primary/5 p-4 transition-colors hover:border-primary/60"
-        >
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
-            <Gauge className="h-5 w-5" aria-hidden="true" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block font-semibold text-foreground">Start Ride Mode</span>
-            <span className="block text-sm text-muted-foreground">
-              Big buttons for the handlebar: next fuel, ATM and signal ahead, with SOS one tap away. Works offline for saved trips.
-            </span>
-          </span>
-          <ArrowRight className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
-        </Link>
       </PageHeader>
 
       <Section
@@ -203,5 +203,7 @@ const Road = () => (
     <Footer />
   </div>
 );
+
+const Road = () => (isNative() ? <AppRoad /> : <WebRoad />);
 
 export default Road;

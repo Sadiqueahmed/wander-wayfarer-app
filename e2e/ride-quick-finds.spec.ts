@@ -198,10 +198,11 @@ test("one map on the page in a group ride, and joining a ride goes back up to it
   await expect(page.getByText(/^Following you/)).toBeVisible();
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
 
-  // Join from the Ride together card, low on the page.
+  // Join from Start my ride (R1.57a): "Have a code?" opens the box.
+  await page.getByRole("button", { name: /Join a ride/ }).click();
   const code = page.getByLabel("Join with a code");
-  await code.scrollIntoViewIfNeeded();
   await code.fill("K7MPQ2");
+  await page.evaluate(() => window.scrollTo(0, 400));
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   await page.getByRole("button", { name: /^Join/ }).click();
   await expect(page.getByText("Tawang to Bum La")).toBeVisible();

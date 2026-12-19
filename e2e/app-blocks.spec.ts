@@ -7,9 +7,10 @@ import type { Page } from "@playwright/test";
  * The website keeps its centred dialogs and has no pull to refresh.
  */
 
-const openReport = async (page: Page) => {
+const openReport = async (page: Page, app = false) => {
   await page.goto("/road");
-  await page.getByRole("button", { name: "Report a road issue" }).click();
+  // The app's Ride tab reports from its Roads today card (R1.58).
+  await page.getByRole("button", { name: app ? "Report a problem on the road" : "Report a road issue" }).click();
   return page.getByRole("dialog", { name: /Report a Road Issue/i });
 };
 
@@ -38,7 +39,7 @@ test.describe("App building blocks", () => {
   test("a dialog slides up from the bottom as a full-width sheet", async ({ page, context, api }) => {
     await asApp(page);
     await signIn(context, api);
-    const dialog = await openReport(page);
+    const dialog = await openReport(page, true);
     await expect(dialog).toBeVisible();
     await expect(dialog).toHaveClass(/app-sheet/);
     const vp = page.viewportSize()!;

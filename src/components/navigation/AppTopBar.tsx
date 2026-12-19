@@ -1,7 +1,7 @@
 /**
  * The Android app's top bar (P11.7; v2 frame P11.8 A2a), in place of the website header.
  * Tab screens: a large Manrope title that settles into the bar on scroll, and only
- * that screen's buttons (Home/Explore: search + notifications; Ride: SOS + search;
+ * that screen's buttons (Home/Explore: search + notifications; Ride: search;
  * Community: search + messages; Me: settings). Other screens: back, title, search.
  * No hamburger: everything the website menu and footer held lives in the settings
  * sheet behind the gear on Me (on Home for guests, who can't open Me).
@@ -44,8 +44,8 @@ import { historyIndex, parentOf } from "@/lib/native/backButton";
 import { LEGAL_LINKS } from "@/lib/legal";
 import { feedbackHref } from "@/lib/feedback";
 import NotificationsBell from "@/components/navigation/NotificationsBell";
+import { openGuide } from "@/lib/guide";
 import SearchDialog from "@/components/navigation/SearchDialog";
-import SosButton from "@/components/road/SosButton";
 import { toast } from "sonner";
 import BrandMark from "@/components/brand/BrandMark";
 import markCream from "@/assets/brand/mark-cream.svg";
@@ -191,8 +191,7 @@ const AppTopBar = () => {
         )}
 
         <div className="ml-auto flex shrink-0 items-center gap-0.5">
-          {/* SOS lives on the Ride screen and on a long press of the Ride tab (v2.1), not on every bar. */}
-          {pathname === "/road" && <SosButton className="mr-1 px-3" />}
+          {/* SOS is the big Get help now on the Ride tab (R1.58) and a long press of the Ride tab, not on any bar. */}
           {/* 03-home-guest: a Sign in pill on Home. */}
           {pathname === "/" && !user && (
             <Link
@@ -285,6 +284,16 @@ const AppTopBar = () => {
 
           <nav className="mt-5" aria-label="About and legal">
             <ListGroup title="About">
+              {/* The guide lives here in the app, off every screen (owner, R1.61a). */}
+              <ListRow
+                label="Ask the guide"
+                hint="Questions about the app, permits or the roads"
+                icon={BookOpen}
+                onClick={() => {
+                  close();
+                  openGuide();
+                }}
+              />
               <ListRow to={feedbackHref(pathname)} label="Send feedback" icon={MessageSquareText} onClick={close} />
               <ListRow to="/about" label="About Ridgeloom" icon={Info} onClick={close} />
               {LEGAL_LINKS.map((l) => (
