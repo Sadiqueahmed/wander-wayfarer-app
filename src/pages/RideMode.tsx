@@ -57,7 +57,8 @@ import { useRideData, useRideNetworkReports, useSaveRideData, useSavedTrips, use
 import { useRideTracking } from "@/hooks/useRideTracking";
 import { useRoadLine } from "@/hooks/useRoadLine";
 import { useAuth } from "@/hooks/useAuth";
-import { useCurrentLiveRideId, useLiveMembers, useLiveRide } from "@/hooks/useLiveRide";
+import { useCurrentLiveRideId, useLiveArrivals, useLiveMembers, useLiveRide } from "@/hooks/useLiveRide";
+import { useRideLog, useRideSummary } from "@/hooks/useSafeArrival";
 import {
   STATUS_TEXT,
   byKmThenTrust,
@@ -85,6 +86,8 @@ const TellHome = lazy(() => import("@/components/road/TellHome"));
 const StartRidePanel = lazy(() => import("@/components/road/StartRidePanel"));
 const RideBar = lazy(() => import("@/components/road/RideBar"));
 const EndRideButton = lazy(() => import("@/components/road/EndRideButton"));
+const ArrivalNudge = lazy(() => import("@/components/road/SafeArrival").then((m) => ({ default: m.ArrivalNudge })));
+const RideSummaryCard = lazy(() => import("@/components/road/SafeArrival").then((m) => ({ default: m.RideSummaryCard })));
 const PlaceFinder = lazy(() => import("@/components/road/PlaceFinder"));
 const RideMap = lazy(() => import("@/components/road/GroupMap"));
 
@@ -333,6 +336,13 @@ const RideMode = () => {
   const members = useLiveMembers(live.data ? live.data.id : null);
   // In the app, a live ride keeps sharing with the screen off (P11.2).
   const { status, fix, anchor, wake, background, resumeBackground } = useRideTracking({ background: inGroup });
+  // Safe arrival (R1.57c): km ridden on this phone, who's in, and the summary after.
+  useRideLog(live.data?.id ?? null, fix);
+  const arrivals = useLiveArrivals(live.data?.id ?? null);
+  const iArrived = Boolean(user && (arrivals.data ?? []).some((a) => a.userId === user.id));
+  const summary = useRideSummary();
+  // A new ride hides the last one's summary.
+  const showSummary = summary && (!live.data || summary.rideId === live.data.id);
   const [sosOpen, setSosOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
 
@@ -622,7 +632,7 @@ const RideMode = () => {
         {/* End / Leave always in reach during a ride (R1.57b); else a spacer keeps the title centred. */}
         {live.data && user ? (
           <Suspense fallback={<span className="w-[72px]" aria-hidden="true" />}>
-            <EndRideButton rideId={live.data.id} isOwner={live.data.ownerId === user.id} />
+            <EndRideButton rideId={live.data.id} isOwner={live.data.ownerId === user.id} fix={fix} />
           </Suspense>
         ) : (
           <span className="w-[72px]" aria-hidden="true" />
@@ -718,6 +728,20 @@ const RideMode = () => {
             </a>
           </Button>
         </div>
+
+        {/* After a ride (R1.57c): arrived safe, what it was, and one tap to text home. */}
+        {showSummary && (
+          <Suspense fallback={null}>
+            <RideSummaryCard summary={summary} />
+          </Suspense>
+        )}
+
+        {/* At the destination (R1.57c): "Arrived safe?" */}
+        {live.data && user && (
+          <Suspense fallback={null}>
+            <ArrivalNudge ride={live.data} isOwner={live.data.ownerId === user.id} iArrived={iArrived} fix={fix} />
+          </Suspense>
+        )}
 
         {/* Start my ride (R1.57a): when not in a ride, starting one comes first. */}
         {!inGroup &&

@@ -39,6 +39,7 @@ export type AnalyticsEvent =
   | "stay_contact" // Call or WhatsApp on a stay
   | "post_published"
   | "ride_started" // a group ride was created or joined
+  | "ride_arrived" // "I've arrived safe" (R1.57c)
   | "ride_rerouted" // the leader shared a new route with the group (R2.0)
   | "ride_stop_added" // the leader added a pump or dhaba to the route (R2.4)
   | "ride_stop_suggested" // a rider asked the leader to add one (R2.4)

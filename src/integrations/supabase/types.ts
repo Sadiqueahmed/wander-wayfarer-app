@@ -1607,6 +1607,45 @@ export type Database = {
           },
         ]
       }
+      live_arrivals: {
+        Row: {
+          arrived_at: string
+          id: string
+          place: string | null
+          ride_id: string
+          user_id: string
+        }
+        Insert: {
+          arrived_at?: string
+          id?: string
+          place?: string | null
+          ride_id: string
+          user_id: string
+        }
+        Update: {
+          arrived_at?: string
+          id?: string
+          place?: string | null
+          ride_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "live_arrivals_ride_id_fkey"
+            columns: ["ride_id"]
+            isOneToOne: false
+            referencedRelation: "live_rides"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "live_arrivals_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       live_checkins: {
         Row: {
           created_at: string
@@ -3700,6 +3739,10 @@ export type Database = {
           full_name: string | null
           user_id: string
         }[]
+      }
+      arrive_safe: {
+        Args: { p_place?: string; p_ride: string }
+        Returns: Json
       }
       begin_ride: {
         Args: {
