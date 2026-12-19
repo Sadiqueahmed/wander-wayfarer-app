@@ -1,13 +1,21 @@
 /**
  * Sharing from a ride: the group invite (code + link) and a family watch link.
  * The phone's share sheet where there is one; else the text is copied.
+ * In the app that's Capacitor's Share (the WebView has no navigator.share;
+ * owner's phone, 2026-12-19, showed "Copy invite").
  */
 import { toast } from "sonner";
+import { isNative } from "@/lib/native/platform";
 import { joinLink } from "@/lib/liveRide";
 import { watchLink } from "@/lib/tellHome";
 
 const shareOrCopy = async (data: { title: string; text: string; url: string }, copied: string) => {
   try {
+    if (isNative()) {
+      const { Share } = await import("@capacitor/share");
+      await Share.share({ title: data.title, text: data.text, url: data.url, dialogTitle: data.title });
+      return;
+    }
     if (typeof navigator !== "undefined" && navigator.share) {
       await navigator.share(data);
       return;
@@ -35,4 +43,4 @@ export const shareWatchLink = (token: string, label: string, myName: string) =>
   );
 
 /** True where the phone has a share sheet (else the buttons say Copy). */
-export const canShare = () => typeof navigator !== "undefined" && "share" in navigator;
+export const canShare = () => isNative() || (typeof navigator !== "undefined" && "share" in navigator);

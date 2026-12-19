@@ -13,6 +13,7 @@ import { Copy, Home, Loader2, MessageSquareText, Send, Share2, X } from "lucide-
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import RideCardTitle from "./RideCardTitle";
+import { canShare, shareWatchLink } from "@/lib/rideShare";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/hooks/useAuth";
 import { useCurrentLiveRideId, useLiveMembers, useLiveRide } from "@/hooks/useLiveRide";
@@ -20,25 +21,12 @@ import { useAddCheckin, useCreateWatchLink, useLiveCheckins, useRevokeWatchLink,
 import { haversineKm } from "@/lib/geo/corridor";
 import { lastSeenText, liveRideErrorMessage } from "@/lib/liveRide";
 import type { Fix } from "@/lib/ride";
-import { CHECKIN_MAX, CHECKIN_PRESETS, LABEL_MAX, homeSmsHref, reachedText, watchLink } from "@/lib/tellHome";
+import { CHECKIN_MAX, CHECKIN_PRESETS, LABEL_MAX, homeSmsHref, reachedText } from "@/lib/tellHome";
 
 /** A stop this close counts as "reached". */
 const REACHED_KM = 1.5;
 
-const shareLink = async (l: WatchLink, name: string) => {
-  const url = watchLink(l.token);
-  const text = `${name ? `${name} is` : "I'm"} riding. See where I am while I ride (Ridgeloom):`;
-  try {
-    if (navigator.share) {
-      await navigator.share({ title: "Where I am", text, url });
-      return;
-    }
-    await navigator.clipboard.writeText(`${text} ${url}`);
-    toast.success(`Link for ${l.label} copied`);
-  } catch {
-    /* share sheet closed */
-  }
-};
+const shareLink = (l: WatchLink, name: string) => shareWatchLink(l.token, l.label, name);
 
 const FamilyLinks = ({ userId, myName }: { userId: string; myName: string }) => {
   const links = useWatchLinks(userId);
@@ -56,7 +44,7 @@ const FamilyLinks = ({ userId, myName }: { userId: string; myName: string }) => 
               <span className="min-w-0 break-words text-foreground">{l.label}</span>
               <span className="flex shrink-0 gap-1">
                 <Button type="button" variant="outline" size="sm" className="h-10" onClick={() => void shareLink(l, myName)}>
-                  {typeof navigator !== "undefined" && "share" in navigator ? <Share2 className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
+                  {canShare() ? <Share2 className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
                   Send
                 </Button>
                 <Button
