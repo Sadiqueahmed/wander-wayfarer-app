@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { placeKeyword, tripEyebrow, tripFacts, tripTitle } from "@/lib/homeTrip";
+import { placeKeyword, routeLine, townOf, tripEyebrow, tripFacts, tripTitle } from "@/lib/homeTrip";
 
 const NOW = new Date(2026, 11, 18, 21, 0); // 18 Dec 2026, evening
 
@@ -49,5 +49,21 @@ describe("placeKeyword", () => {
     expect(placeKeyword("Tawang, Arunachal Pradesh")).toBe("Tawang");
     expect(placeKeyword("")).toBeNull();
     expect(placeKeyword(null)).toBeNull();
+  });
+});
+
+describe("townOf and routeLine", () => {
+  it("finds the town in a street address", () => {
+    expect(townOf("Arunodoi Path Ghoramara Road 17a, Guwahati, Assam 781001, India")).toBe("Guwahati");
+    expect(townOf("Dirang, West Kameng, Arunachal Pradesh")).toBe("Dirang");
+    expect(townOf("Itanagar, Arunachal Pradesh")).toBe("Itanagar");
+    expect(townOf("Tawang")).toBe("Tawang");
+    expect(townOf("")).toBe("");
+    expect(townOf(null)).toBe("");
+  });
+  it("joins both ends with an arrow", () => {
+    expect(routeLine({ start_location: "Arunodoi Path, Guwahati, Assam", end_location: "Tawang, Arunachal Pradesh" })).toBe("Guwahati → Tawang");
+    expect(routeLine({ start_location: "Shillong", end_location: null })).toBe("Shillong");
+    expect(routeLine({ start_location: null, end_location: null })).toBeNull();
   });
 });
