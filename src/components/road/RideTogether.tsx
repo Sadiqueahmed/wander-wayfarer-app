@@ -18,8 +18,7 @@
 import { buzz } from "@/lib/native/haptics";
 import { askForPush } from "@/lib/native/push";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
-import { AlertTriangle, Copy, Loader2, LogOut, Navigation, Route, Share2, Users, X } from "lucide-react";
+import { AlertTriangle, Loader2, Navigation, Route, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -29,7 +28,6 @@ import {
   useCurrentLiveRideId,
   useLeaderReroute,
   useRepairSketchRoute,
-  useLeaveLiveRide,
   useLiveMembers,
   useLivePositions,
   useLivePublisher,
@@ -58,8 +56,8 @@ import type { LiveStop } from "@/lib/liveRide";
 import { haversineKm } from "@/lib/geo/corridor";
 import { cn } from "@/lib/utils";
 
-import { canShare, shareRideInvite } from "@/lib/rideShare";
 import SaveMapButton from "./SaveMapButton";
+import RideCardTitle from "./RideCardTitle";
 
 /** What Ride Mode's map draws for a group ride. */
 export interface GroupMapData {
@@ -167,9 +165,7 @@ const InRide = ({
   const ride = useLiveRide(rideId);
   const members = useLiveMembers(rideId);
   const positions = useLivePositions(rideId);
-  const leave = useLeaveLiveRide();
   const update = useUpdateLiveRide(rideId);
-  const [confirmLeave, setConfirmLeave] = useState(false);
   // Open SOS alerts (all riders); the group's own are flagged first (P7.6b).
   const { sosQuery } = useSosRequests();
   const sosKey = (sosQuery.data ?? []).map((x) => x.user_id).sort().join(",");
@@ -261,34 +257,9 @@ const InRide = ({
     return <p className="text-sm text-muted-foreground">This ride has ended.</p>;
   }
 
-  const share = () => void shareRideInvite(r.title, r.joinCode);
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <p className="truncate text-lg font-semibold text-foreground">{r.title}</p>
-          <p className="text-sm text-muted-foreground">
-            Code <span className="font-mono text-base font-semibold tracking-widest text-foreground">{r.joinCode}</span> ·{" "}
-            {states.length} rider{states.length === 1 ? "" : "s"}
-            {r.eventId && (
-              <>
-                {" · "}
-                <Link to={`/convoys/${r.eventId}`} className="font-medium text-primary hover:underline">
-                  Convoy plan
-                </Link>
-              </>
-            )}
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Button type="button" variant="outline" className="h-11" onClick={share}>
-            {canShare() ? <Share2 className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
-            Invite
-          </Button>
-        </div>
-      </div>
-
       {alerts.length > 0 && (
         <ul className="space-y-2" aria-live="polite">
           {alerts.map((a) => (
@@ -360,7 +331,7 @@ const InRide = ({
 
       {/* A ride without a trip (R1.57a): no route to follow, so Google Maps takes the rider to where they said. */}
       {r.route.length < 2 && r.destination && (
-        <Button asChild variant="outline" className="h-12 w-full text-base">
+        <Button asChild variant="outline" className="h-auto min-h-12 w-full whitespace-normal py-2 text-base">
           <a href={navigateHref([r.destination])!} target="_blank" rel="noopener noreferrer">
             <Navigation className="h-5 w-5" aria-hidden="true" />
             Navigate to {r.destination.name}
@@ -440,29 +411,6 @@ const InRide = ({
         </details>
       )}
 
-      <Button
-        type="button"
-        variant={confirmLeave ? "destructive" : "outline"}
-        className="h-12 w-full text-base"
-        disabled={leave.isPending}
-        onClick={() => {
-          if (!confirmLeave) {
-            setConfirmLeave(true);
-            setTimeout(() => setConfirmLeave(false), 5000);
-            return;
-          }
-          leave.mutate(
-            { id: rideId, end: isOwner },
-            {
-              onSuccess: () => toast.success(isOwner ? "Ride ended. Everyone's positions are deleted." : "You've left the ride."),
-              onError: (e) => toast.error(liveRideErrorMessage(e)),
-            },
-          );
-        }}
-      >
-        <LogOut className="h-5 w-5" aria-hidden="true" />
-        {confirmLeave ? (isOwner ? "Tap again to end the ride for everyone" : "Tap again to leave") : isOwner ? "End ride" : "Leave ride"}
-      </Button>
     </div>
   );
 };
@@ -490,11 +438,10 @@ const RideTogether = ({
   if (!user || !current.data) return null;
 
   return (
-    <section aria-label="Ride together" className="space-y-3 rounded-3xl border border-border bg-card p-4 sm:p-5">
-      <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-        <Users className="h-4 w-4" aria-hidden="true" />
-        Your ride
-      </h2>
+    <section aria-label="Ride together" className="ride-card space-y-3 rounded-3xl p-4 sm:p-5">
+      <RideCardTitle icon={Users} tone="group">
+        Your group
+      </RideCardTitle>
       <InRide rideId={current.data} userId={user.id} fix={fix} online={online} tracking={tracking} onMapData={onMapData} />
       <p className="text-xs text-muted-foreground">
         Your position is shared only with this ride's riders, only while Ride Mode is open, and it's deleted when the ride ends.
