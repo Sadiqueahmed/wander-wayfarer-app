@@ -59,7 +59,8 @@ test.describe("App stays list", () => {
     await signIn(context, api);
     await page.goto("/stays");
     const dirang = page.getByTestId("app-stay-card").filter({ hasText: "Dirang River Homestay" }).first();
-    await expect(dirang).toContainText("Checked by Ridgeloom");
+    await expect(dirang).toContainText("Checked");
+    await expect(dirang).not.toContainText("Checked by Ridgeloom");
     await expect(dirang).toContainText("₹1,800");
     await expect(dirang).toContainText("a night");
     await expect(dirang).toContainText("Bike parking · Hot water");

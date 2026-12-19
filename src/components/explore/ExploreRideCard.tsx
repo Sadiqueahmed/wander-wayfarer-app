@@ -2,12 +2,14 @@
  * A place on Explore (Explore step 1, trial B): one big photo with the ride
  * time from the rider on it, a serif name, what it is in one line, and
  * whether now is a good time to go. Built for one photo per place (most have
- * one), so there's no swiping. The whole card opens the place.
+ * one), so there's no swiping. The whole card opens the place; Save is the
+ * only button on it (R1.61c), bottom right of the photo.
  */
 import { Link } from "react-router-dom";
 import { Bike, Camera, ShieldCheck, Sun } from "lucide-react";
 import PhotoCredit from "@/components/PhotoCredit";
 import AreaPhotoChip from "@/components/cafes/AreaPhotoChip";
+import SaveButton from "@/components/design/SaveButton";
 import { creditAt, isAreaPhoto, realImages } from "@/data/placePhotos";
 import type { ExplorePlace } from "@/hooks/useExplorePlaces";
 import { rideTimeShort, type RideFrom } from "@/lib/cafes";
@@ -80,6 +82,13 @@ const ExploreRideCard = ({ place: p, ride, month, index, className }: Props) => 
             <PhotoCredit photo={credit} light className="pointer-events-auto max-w-[75%] text-xs text-white/75" />
           </div>
         )}
+        {/* z-[2] lifts it over the card's full-size link (after:inset-0), so a tap saves instead of opening. */}
+        <SaveButton
+          kind="place"
+          id={p.id}
+          name={p.name}
+          className="absolute bottom-2 right-2 z-[2] h-11 w-11 bg-black/40 text-white shadow-none backdrop-blur-md hover:bg-black/55"
+        />
       </div>
 
       <div className="px-0.5 pt-3">

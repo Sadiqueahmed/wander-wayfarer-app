@@ -5,6 +5,7 @@
  */
 import type { ActiveTrip } from "@/hooks/useHome";
 import { formatDateRange, formatDistance } from "@/lib/format";
+import { NE_STATES } from "@/types/stay";
 
 const DAY = 86_400_000;
 
@@ -52,8 +53,33 @@ export function tripFacts(trip: Pick<ActiveTrip, "title" | "start_location" | "e
 const short = (route: string) =>
   route
     .split(" to ")
-    .map((p) => p.split(",")[0].trim())
+    .map((p) => townOf(p))
     .join(" to ");
+
+const STATES = new Set(
+  [...NE_STATES, "West Bengal", "Bihar", "Delhi", "New Delhi", "Bhutan", "Nepal", "India"].map((s) => s.toLowerCase()),
+);
+/** A part that is a street or a house, not a town: has a number or ends in Road, Path, Lane… */
+const STREETY = /\d|\b(road|rd|path|lane|street|st|marg|bypass|highway|nh|chowk|colony|nagar|bylane|tiniali)\.?$/i;
+
+/**
+ * The town in a saved address, for short lines on cards:
+ * "Arunodoi Path Ghoramara Road 17a, Guwahati, Assam 781001, India" → "Guwahati",
+ * "Dirang, West Kameng, Arunachal Pradesh" → "Dirang". Falls back to the first part.
+ */
+export function townOf(location: string | null | undefined): string {
+  const parts = (location ?? "")
+    .split(",")
+    .map((p) => p.replace(/\b\d{6}\b/g, "").trim())
+    .filter((p) => p && !STATES.has(p.toLowerCase()));
+  return parts.find((p) => !STREETY.test(p)) ?? parts[0] ?? (location ?? "").trim();
+}
+
+/** "Guwahati → Tawang" for a trip card, or null when neither end is saved. */
+export function routeLine(trip: { start_location?: string | null; end_location?: string | null }): string | null {
+  const ends = [trip.start_location, trip.end_location].map((l) => townOf(l)).filter(Boolean);
+  return ends.length ? ends.join(" → ") : null;
+}
 
 /** The first part of a place name, to look up its photo ("Tawang, Arunachal Pradesh" → "Tawang"). */
 export function placeKeyword(location: string | null | undefined): string | null {
