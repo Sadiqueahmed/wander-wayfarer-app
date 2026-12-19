@@ -151,3 +151,34 @@ test("a rider who isn't leading suggests a dhaba to the lead", async ({ page, co
   });
   await expect(page.getByText("Sent to your lead.")).toBeVisible();
 });
+
+test("Fuel shows the 3 nearest as numbered rows, the rest one tap away, and a row tap selects it (R1.46)", async ({ page }) => {
+  // Five pumps ahead on the road north from Tawang, ~2 km apart.
+  await page.route(/\/api\/interpreter$/, (route) =>
+    route.fulfill({
+      json: {
+        elements: [1, 2, 3, 4, 5].map((n) => ({ type: "node", id: 100 + n, lat: 27.586 + n * 0.02, lon: 91.8591, tags: { amenity: "fuel", name: `Pump ${n}` } })),
+      },
+      headers: { "access-control-allow-origin": "*" },
+    }),
+  );
+  await page.goto("/road/ride");
+  await expect(page.getByText(/^Following you/)).toBeVisible();
+
+  await page.getByRole("button", { name: "Fuel", exact: true }).click();
+  const panel = page.getByRole("region", { name: "Fuel ahead" });
+  const rows = panel.getByRole("listitem");
+  await expect(rows).toHaveCount(3);
+  await expect(panel.getByRole("button", { name: "1. Pump 1", exact: false })).toBeVisible();
+  await expect(panel.getByRole("button", { name: "3. Pump 3", exact: false })).toBeVisible();
+
+  await panel.getByRole("button", { name: "Show 2 more" }).click();
+  await expect(rows).toHaveCount(5);
+  await expect(panel.getByRole("button", { name: "Show 2 more" })).toHaveCount(0);
+
+  const second = panel.getByRole("button", { name: /^2\. Pump 2/ });
+  await second.click();
+  await expect(second).toHaveAttribute("aria-pressed", "true");
+  await second.click();
+  await expect(second).toHaveAttribute("aria-pressed", "false");
+});

@@ -6,8 +6,9 @@
  * one is chosen and the rider is on it, otherwise in the direction of travel.
  * "Save for this trip" stores what's along the route on the device first, so
  * it all still works with no signal. SOS and 112 are always one tap away, and
- * Fuel and Dhaba (R2.4) list the pumps and places to eat ahead, pinned on the
- * group map, where the leader can add one to the route (Google Maps is the fallback).
+ * Fuel and Dhaba (R2.4) show the pumps and places to eat ahead on a map with a
+ * short numbered list (R1.46), where the leader can add one to the route
+ * (Google Maps is the fallback).
  * On a saved trip, the Next fuel tile also warns before a long stretch with
  * no fuel ("Last fuel for 84 km") and, inside one, says how far the next pump
  * is (R1.35d).
@@ -347,7 +348,7 @@ const RideMode = () => {
 
   const trip = trips.data?.find((t) => t.id === tripId) ?? null;
 
-  // Fuel / Dhaba (R2.4): the list under the buttons, pinned on the group map.
+  // Fuel / Dhaba (R2.4, R1.46): the map and list under the buttons.
   const [params, setParams] = useSearchParams();
   // "?stop=lat,lng" from a rider's "suggests a stop" push: open the list with that place first.
   const suggested = parseStopParam(params.get("stop"));
@@ -397,11 +398,20 @@ const RideMode = () => {
     }
   };
   const isLeader = Boolean(live.data && user && live.data.ownerId === user.id);
-  const mapPlaces = finder ? { places: finderPlaces, selectedId: selectedPlace, onSelect: setSelectedPlace } : undefined;
+  // The pumps before a long stretch without fuel get an amber ring on the Fuel map (R1.35d).
+  const lastFuelIds = useMemo(
+    () =>
+      new Set(
+        fuelGaps
+          ? fuelPlaces.filter((p) => fuelGaps.some((g) => g.before && haversineKm(g.before, p) < 0.15)).map((p) => p.id)
+          : [],
+      ),
+    [fuelGaps, fuelPlaces],
+  );
 
   const together = (
     <Suspense fallback={<Skeleton className="h-40 w-full rounded-3xl" />}>
-      <RideTogether fix={fix} online={online} tracking={status === "tracking"} mapPlaces={mapPlaces} />
+      <RideTogether fix={fix} online={online} tracking={status === "tracking"} />
       <TellHome fix={fix} />
     </Suspense>
   );
@@ -545,6 +555,8 @@ const RideMode = () => {
               selectedId={selectedPlace}
               onSelect={setSelectedPlace}
               onClose={closeFinder}
+              line={routeLine}
+              lastFuelIds={finder === "fuel" ? lastFuelIds : undefined}
             />
           </Suspense>
         )}

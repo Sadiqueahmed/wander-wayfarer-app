@@ -8,7 +8,7 @@ import type { LatLng } from "@/types";
 
 export type FinderKind = "fuel" | "food";
 
-/** A pump or a place to eat, as Ride Mode lists it and the group map pins it. */
+/** A pump or a place to eat, as Ride Mode lists it and pins it on the Fuel / Dhaba map. */
 export interface RidePlace {
   /** "osm:node/1", "hp:<uuid>"… unique in one list. */
   id: string;
