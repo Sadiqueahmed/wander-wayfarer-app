@@ -111,7 +111,7 @@ test("Start my ride comes first, and a saved trip starts with its route and a su
   // The ride is on: the panel gives way to the ride.
   await expect(page.getByText("Ride started. Ride safe.")).toBeVisible();
   await expect(p).toHaveCount(0);
-  await expect(page.getByRole("region", { name: "Ride together" }).getByText("Tezpur to Tawang")).toBeVisible();
+  await expect(page.getByTestId("ride-bar").getByText("Tezpur to Tawang")).toBeVisible();
 });
 
 test("Just ride: no trip, no destination, no arrival time", async ({ page, context, api }) => {
@@ -131,7 +131,7 @@ test("Just ride: no trip, no destination, no arrival time", async ({ page, conte
   expect(body.p_trip_id).toBeUndefined();
   expect(body.p_expected_at).toBeUndefined();
   expect(body.p_title).toBe("My ride");
-  await expect(page.getByRole("region", { name: "Ride together" }).getByText("My ride")).toBeVisible();
+  await expect(page.getByTestId("ride-bar").getByText("My ride")).toBeVisible();
 });
 
 test("With my group: the code comes up as soon as the ride starts, and the choice is remembered", async ({ page, context, api }) => {

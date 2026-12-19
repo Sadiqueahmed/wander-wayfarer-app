@@ -12,6 +12,7 @@ import { Link } from "react-router-dom";
 import { Copy, Home, Loader2, MessageSquareText, Send, Share2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import RideCardTitle from "./RideCardTitle";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/hooks/useAuth";
 import { useCurrentLiveRideId, useLiveMembers, useLiveRide } from "@/hooks/useLiveRide";
@@ -52,7 +53,7 @@ const FamilyLinks = ({ userId, myName }: { userId: string; myName: string }) => 
         <ul className="divide-y divide-border rounded-2xl border border-border">
           {links.data!.map((l) => (
             <li key={l.id} className="flex items-center justify-between gap-2 px-3 py-2">
-              <span className="min-w-0 truncate text-foreground">{l.label}</span>
+              <span className="min-w-0 break-words text-foreground">{l.label}</span>
               <span className="flex shrink-0 gap-1">
                 <Button type="button" variant="outline" size="sm" className="h-10" onClick={() => void shareLink(l, myName)}>
                   {typeof navigator !== "undefined" && "share" in navigator ? <Share2 className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
@@ -143,7 +144,14 @@ const CheckIns = ({ rideId, userId, fix }: { rideId: string; userId: string; fix
       <p className="text-sm font-medium text-foreground">Check in</p>
       <div className="flex flex-wrap gap-2">
         {[...(reached ? [reached] : []), ...CHECKIN_PRESETS].map((t) => (
-          <Button key={t} type="button" variant="outline" className="h-11" disabled={add.isPending} onClick={() => send(t)}>
+          <Button
+            key={t}
+            type="button"
+            variant="outline"
+            className="h-auto min-h-11 max-w-full whitespace-normal break-words py-2 text-left leading-snug"
+            disabled={add.isPending}
+            onClick={() => send(t)}
+          >
             {t}
           </Button>
         ))}
@@ -173,7 +181,7 @@ const CheckIns = ({ rideId, userId, fix }: { rideId: string; userId: string; fix
         <ul className="space-y-1 text-sm">
           {checkins.data!.slice(0, 5).map((c) => (
             <li key={c.id} className="flex justify-between gap-3">
-              <span className="min-w-0 text-foreground">
+              <span className="min-w-0 break-words text-foreground">
                 <span className="font-medium">{c.user_id === userId ? "You" : names.get(c.user_id) ?? "A rider"}:</span> {c.text}
               </span>
               <span className="shrink-0 text-muted-foreground">
@@ -197,11 +205,10 @@ const TellHome = ({ fix }: { fix: Fix | null }) => {
   const rideId = current.data ?? null;
 
   return (
-    <section aria-label="Tell home" className="space-y-4 rounded-3xl border border-border bg-card p-4 sm:p-5">
-      <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-        <Home className="h-4 w-4" aria-hidden="true" />
+    <section aria-label="Tell home" className="ride-card space-y-4 rounded-3xl p-4 sm:p-5">
+      <RideCardTitle icon={Home} tone="home">
         Tell home
-      </h2>
+      </RideCardTitle>
 
       {rideId ? (
         <CheckIns rideId={rideId} userId={user.id} fix={fix} />

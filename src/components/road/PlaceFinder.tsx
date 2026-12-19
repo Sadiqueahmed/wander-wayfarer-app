@@ -24,6 +24,7 @@ import { liveRideErrorMessage } from "@/lib/liveRide";
 import { placeKey, placeKmText, StopError, type FinderKind, type RidePlace } from "@/lib/rideStops";
 import { aheadWord, type AheadMode } from "@/lib/ride";
 import { cn } from "@/lib/utils";
+import RideCardTitle from "./RideCardTitle";
 import { PLACE_COLOR } from "./placePin";
 
 /** Rows shown before "Show N more". */
@@ -110,9 +111,11 @@ const PlaceFinder = ({ kind, places, loading, failed, mode, fix, ride, isLeader,
     );
 
   return (
-    <section aria-label={TITLE[kind]} className="rounded-3xl border border-border bg-card p-4 sm:p-5">
+    <section aria-label={TITLE[kind]} className="ride-card rounded-3xl p-4 sm:p-5">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{TITLE[kind]}</h2>
+        <RideCardTitle icon={kind === "fuel" ? Fuel : UtensilsCrossed} tone="fuel">
+          {TITLE[kind]}
+        </RideCardTitle>
         <Button type="button" variant="ghost" size="icon" onClick={onClose} aria-label="Close">
           <X className="h-5 w-5" aria-hidden="true" />
         </Button>
@@ -160,7 +163,7 @@ const PlaceFinder = ({ kind, places, loading, failed, mode, fix, ride, isLeader,
                 >
                   <PlaceBadge kind={kind} n={i + 1} last={Boolean(lastFuelIds?.has(p.id))} />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-semibold text-foreground">{p.name}</span>
+                    <span className="line-clamp-2 break-words font-semibold leading-snug text-foreground">{p.name}</span>
                     <span className="block text-sm text-muted-foreground">
                       {[p.detail, lastFuelIds?.has(p.id) ? "Last fuel for a long stretch" : null, onRoute ? "On the route" : null].filter(Boolean).join(" · ")}
                     </span>
