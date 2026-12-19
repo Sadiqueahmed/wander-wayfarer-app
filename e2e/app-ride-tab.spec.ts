@@ -3,8 +3,9 @@ import type { Page } from "@playwright/test";
 
 /**
  * R1.58: the app's Ride tab is one glance (Start my ride, Get help now,
- * Roads today, four tool tiles), each tool on its own screen with a back
- * arrow. The website keeps its long /road page.
+ * Roads today, three tool rows), each tool on its own screen with a back
+ * arrow. The website keeps its long /road page. R1.59: Chai & Maggi stops
+ * left the tab for Cafes.
  */
 
 const report = (i: number) => ({
@@ -34,7 +35,7 @@ test.describe("App Ride tab", () => {
     await signIn(context, api);
   });
 
-  test("one glance: ride, help, roads today and four tools; no website furniture", async ({ page, api }) => {
+  test("one glance: ride, help, roads today and three tools; no website furniture", async ({ page, api }) => {
     api.rest("GET", "road_reports", () => [1, 2, 3, 4, 5].map(report));
     await page.goto("/road");
     const tab = page.getByTestId("ride-tab-app");
@@ -47,7 +48,8 @@ test.describe("App Ride tab", () => {
     await expect(roads).toContainText("3 more on Road conditions");
     await expect(roads.getByRole("button", { name: "Report a problem on the road" })).toBeVisible();
 
-    await expect(tab.getByTestId("ride-tool")).toHaveCount(4);
+    await expect(tab.getByTestId("ride-tool")).toHaveCount(3);
+    await expect(tab.getByText("Chai & Maggi")).toHaveCount(0);
     // The website's jump chips, section paragraphs and footer aren't in the app.
     await expect(page.getByRole("navigation", { name: "On this page" })).toHaveCount(0);
     await expect(page.getByText("Ride safe in the Northeast")).toHaveCount(0);
@@ -85,7 +87,6 @@ test.describe("App Ride tab", () => {
   for (const [label, path, title] of [
     ["Fuel, cash & help", "fuel-help", "Fuel, cash & help"],
     ["Road conditions", "conditions", "Road conditions"],
-    ["Chai & Maggi stops", "stops", "Chai & Maggi stops"],
     ["Before you ride", "before", "Before you ride"],
   ] as const) {
     test(`${label} opens its own screen, and back returns to the tab`, async ({ page }) => {
@@ -107,6 +108,10 @@ test.describe("App Ride tab", () => {
     await expect(page).toHaveURL(/\/road\/help-nearby$/);
     await page.goto("/road#fuel-cash");
     await expect(page).toHaveURL(/\/road\/fuel-help$/);
+    await page.goto("/road#pit-stops");
+    await expect(page).toHaveURL(/\/cafes$/);
+    await page.goto("/road/stops");
+    await expect(page).toHaveURL(/\/cafes$/);
     await page.goto("/road#sos");
     await expect(page.getByRole("dialog", { name: "Get help now" })).toBeVisible();
   });
@@ -124,5 +129,7 @@ test.describe("Website Ride page", () => {
     await expect(page.getByTestId("ride-tab-app")).toHaveCount(0);
     await page.goto("/road/conditions");
     await expect(page).toHaveURL(/\/road#conditions$/);
+    await page.goto("/road/stops");
+    await expect(page).toHaveURL(/\/road#pit-stops$/);
   });
 });

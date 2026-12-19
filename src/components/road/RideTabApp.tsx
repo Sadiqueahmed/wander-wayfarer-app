@@ -8,11 +8,12 @@
  *   2. Get help now (the SOS sheet) and Call 112
  *   3. Riders who need help, only while someone does
  *   4. Roads today: the newest two rider reports, Report a problem, See all
- *   5. Four tiles: Fuel, cash & help · Road conditions · Chai & Maggi stops · Before you ride
+ *   5. Three tool rows: Fuel, cash & help · Road conditions · Before you ride
+ *      (R1.59: full-width rows, one-thumb targets; Chai & Maggi went to Cafes)
  */
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { AlertOctagon, AlertTriangle, CheckCircle2, ChevronRight, ClipboardCheck, Coffee, Fuel, HandHelping, Phone, Route, Siren, type LucideIcon } from "lucide-react";
+import { AlertOctagon, AlertTriangle, CheckCircle2, ChevronRight, ClipboardCheck, Fuel, HandHelping, Phone, Route, Siren, type LucideIcon } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import StartRideHero from "@/components/road/StartRideHero";
 import { SosSheet, loadSosPanel } from "@/components/road/SosButton";
@@ -33,10 +34,9 @@ const TONE: Record<ReportTone, { icon: LucideIcon; text: string }> = {
 /** Roads today shows this many reports; the rest are on Road conditions. */
 export const ROADS_TODAY_MAX = 2;
 
-const TILES: { id: RideToolId; label: string; hint: string; icon: LucideIcon }[] = [
-  { id: "fuel-help", label: "Fuel, cash & help", hint: "Pumps, ATMs, signal, mechanics", icon: Fuel },
+const TOOLS: { id: RideToolId; label: string; hint: string; icon: LucideIcon }[] = [
+  { id: "fuel-help", label: "Fuel, cash & help", hint: "Pumps, ATMs, mechanics", icon: Fuel },
   { id: "conditions", label: "Road conditions", hint: "Reports, notices, highways", icon: Route },
-  { id: "stops", label: "Chai & Maggi stops", hint: "Roadside stalls riders love", icon: Coffee },
   { id: "before", label: "Before you ride", hint: "Offline trips, permit gates", icon: ClipboardCheck },
 ];
 
@@ -138,6 +138,8 @@ const RideTabApp = () => {
       setSosShown(true);
       setSosOpen(true);
       navigate("/road", { replace: true });
+    } else if (tool === "cafes") {
+      navigate("/cafes", { replace: true });
     } else {
       navigate(`/road/${tool}`, { replace: true });
     }
@@ -175,19 +177,22 @@ const RideTabApp = () => {
 
       <RoadsToday />
 
-      <ul className="mt-4 grid grid-cols-2 gap-2.5" aria-label="Ride tools">
-        {TILES.map(({ id, label, hint, icon: Icon }) => (
+      <ul className="ride-card mt-4 divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card" aria-label="Ride tools">
+        {TOOLS.map(({ id, label, hint, icon: Icon }) => (
           <li key={id}>
             <Link
               to={`/road/${id}`}
               data-testid="ride-tool"
-              className="ride-card flex h-full min-h-[7.5rem] flex-col rounded-2xl border border-border bg-card p-3.5 active:bg-muted"
+              className="flex min-h-16 items-center gap-3.5 px-4 py-3 active:bg-muted"
             >
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-muted">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted">
                 <Icon className="h-5 w-5 text-primary" aria-hidden="true" />
               </span>
-              <span className="mt-auto block pt-3 font-semibold leading-snug text-foreground">{label}</span>
-              <span className="block text-sm leading-snug text-muted-foreground">{hint}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold leading-snug text-foreground">{label}</span>
+                <span className="block text-sm leading-snug text-muted-foreground">{hint}</span>
+              </span>
+              <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
             </Link>
           </li>
         ))}

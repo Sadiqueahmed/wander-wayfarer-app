@@ -68,7 +68,6 @@ const APP_TITLES: Record<string, string> = {
   "/road/help-nearby": "Riders who need help",
   "/road/conditions": "Road conditions",
   "/road/fuel-help": "Fuel, cash & help",
-  "/road/stops": "Chai & Maggi stops",
   "/road/before": "Before you ride",
   "/community": "Community",
   "/me": "Me",
