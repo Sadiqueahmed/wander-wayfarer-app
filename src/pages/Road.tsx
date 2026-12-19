@@ -25,6 +25,7 @@ import HelpPoints from "@/components/road/HelpPoints";
 import PitStopLayer from "@/components/northeast/PitStopLayer";
 import { Skeleton } from "@/components/ui/skeleton";
 import { isNative } from "@/lib/native/platform";
+import RideTabApp from "@/components/road/RideTabApp";
 
 const RoadConditions = lazy(() => import("@/components/road/RoadConditions"));
 const FuelCashSignal = lazy(() => import("@/components/road/FuelCashSignal"));
@@ -57,12 +58,23 @@ const LINKS = [
   },
 ];
 
-const Road = () => (
+const SEO_TITLE = "On the road — SOS, road conditions and help in Northeast India";
+const SEO_DESCRIPTION =
+  "Send an SOS to riders nearby, call emergency numbers, report road problems and check conditions across Northeast India. Always free.";
+
+/** The app's Ride tab (R1.58): one glance, each tool on its own screen. */
+const AppRoad = () => (
   <div className="min-h-screen bg-background">
-    <SEO
-      title="On the road — SOS, road conditions and help in Northeast India"
-      description="Send an SOS to riders nearby, call emergency numbers, report road problems and check conditions across Northeast India. Always free."
-    />
+    <SEO title={SEO_TITLE} description={SEO_DESCRIPTION} />
+    <Header />
+    <RideTabApp />
+  </div>
+);
+
+/** The website keeps the long page: easy to scroll on a laptop. */
+const WebRoad = () => (
+  <div className="min-h-screen bg-background">
+    <SEO title={SEO_TITLE} description={SEO_DESCRIPTION} />
     <Header />
     {/* ride-size: 48 px controls on phones, used on a moving bike (docs/sizing.md) */}
     <div className="ride-size pt-16 lg:pt-[4.5rem]">
@@ -191,5 +203,7 @@ const Road = () => (
     <Footer />
   </div>
 );
+
+const Road = () => (isNative() ? <AppRoad /> : <WebRoad />);
 
 export default Road;

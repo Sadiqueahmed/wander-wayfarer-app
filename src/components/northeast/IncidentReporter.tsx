@@ -83,12 +83,15 @@ interface IncidentReporterProps {
   buttonClassName?: string;
   /** Visible button text; without it the button is an icon-only floating action. */
   label?: string;
+  /** "outline" where a bigger brand button already leads the screen (the app's Ride tab). */
+  variant?: "default" | "outline";
 }
 
 const IncidentReporter = ({
   currentLocation,
   label,
   buttonClassName = "fixed fab-offset-2 right-4 md:right-6 z-40 h-12 w-12",
+  variant = "default",
 }: IncidentReporterProps) => {
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<IncidentType | null>(null);
@@ -181,6 +184,7 @@ const IncidentReporter = ({
     <>
       {/* Report button. Brand colour, not SOS red: red is kept for emergencies (R1.31d). */}
       <Button
+        variant={variant}
         onClick={() => setOpen(true)}
         className={`${buttonClassName} rounded-full ${label ? "gap-2" : "p-0 shadow-lg"}`}
         title="Report a road issue"
