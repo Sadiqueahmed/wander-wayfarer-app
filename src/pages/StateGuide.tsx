@@ -157,6 +157,7 @@ function GuideView({ guide: g }: { guide: Guide }) {
       />
 
       <PageHeader
+        entity
         back={{ to: "/explore", label: "Explore" }}
         eyebrow="State guide"
         title={g.state}

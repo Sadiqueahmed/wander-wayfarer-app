@@ -19,7 +19,6 @@ import { eventLifecycle, formatEventDates } from "@/lib/events/lifecycle";
 import { NE_STATES } from "@/lib/places";
 import type { NortheastEvent } from "@/types/event";
 import { cn } from "@/lib/utils";
-import { useAppChrome } from "@/lib/native/appChrome";
 
 const NOW = "now";
 
@@ -105,10 +104,7 @@ const RowCard = ({ e }: { e: NortheastEvent }) => {
   );
 };
 
-const CHROME = { largeTitle: true };
-
 const AppFestivals = ({ events }: { events: NortheastEvent[] }) => {
-  useAppChrome(CHROME);
   const live = useMemo(() => events.filter((e) => eventLifecycle(e) === "live_now"), [events]);
   const months = useMemo(() => groupByMonth(events.filter((e) => eventLifecycle(e) !== "live_now")), [events]);
   const tabs = useMemo(
@@ -126,11 +122,9 @@ const AppFestivals = ({ events }: { events: NortheastEvent[] }) => {
   const current = tabs.find((t) => t.key === picked) ?? tabs[0];
 
   return (
-    <div className="pb-8 pt-16" data-testid="app-festivals">
-      <div className="px-5">
-        <h1 className="font-display text-[2.125rem] leading-tight text-foreground">Festivals</h1>
-        <p className="mt-1 text-[0.92rem] text-muted-foreground">Plan the ride around one. Dates from the organisers.</p>
-      </div>
+    <div className="pb-8 pt-[4.5rem]" data-testid="app-festivals">
+      {/* One title per screen (R1.61b): the app bar says Festivals. */}
+      <h1 className="sr-only">Festivals</h1>
 
       {tabs.length === 0 ? (
         <div className="px-5 pt-6">

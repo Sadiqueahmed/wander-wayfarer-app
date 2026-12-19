@@ -144,6 +144,7 @@ function TripView({ trip }: { trip: Shared }) {
       <SEO title={meta.title} description={meta.description} canonical={meta.url} image={image ?? undefined} type="article" />
 
       <PageHeader
+        entity
         eyebrow={loop ? "Shared road trip · loop" : "Shared road trip"}
         title={trip.title}
         description={trip.description ?? routeLine(trip.stops, 6)}

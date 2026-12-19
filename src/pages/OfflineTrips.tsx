@@ -29,6 +29,9 @@ import { useOnline } from "@/hooks/useOnline";
 import { deletePack, getPack, listPacks } from "@/lib/offline/store";
 import { useQueryClient } from "@tanstack/react-query";
 import SaveMapButton from "@/components/road/SaveMapButton";
+import { Button } from "@/components/ui/button";
+import { isNative } from "@/lib/native/platform";
+import { cn } from "@/lib/utils";
 import { mbText, offlineMapKeys, useDeleteMap, useSavedMaps } from "@/hooks/useOfflineMap";
 import type { OfflinePack, OfflinePackSummary, PackAlert, PackStop } from "@/lib/offline/pack";
 import { downloadGpx, gpxFilename } from "@/lib/route-intel/gpx";
@@ -104,9 +107,7 @@ function PackView({ pack, onDelete }: { pack: OfflinePack; onDelete: () => void 
   return (
     <article className="space-y-6">
       <header className="space-y-1">
-        <h1 className="text-2xl sm:text-3xl" style={{ fontFamily: "'DM Serif Display', serif", color: INK }}>
-          {pack.title}
-        </h1>
+        <h1 className="font-display text-2xl text-foreground sm:text-3xl">{pack.title}</h1>
         <p className="text-xs font-mono tabular-nums" style={{ color: MUTED }}>
           {fmtKm(pack.distanceKm)} · {fmtDur(pack.durationMin)} driving · {pack.vehicle}
           {pack.roads && ` · ${pack.roads}`}
@@ -300,6 +301,7 @@ const OfflineTrips = () => {
   const qc = useQueryClient();
   const online = useOnline();
   const [params, setParams] = useSearchParams();
+  const app = isNative();
   const openId = params.get("pack");
   const [packs, setPacks] = useState<OfflinePackSummary[] | null>(null);
   const [pack, setPack] = useState<OfflinePack | null>(null);
@@ -333,14 +335,16 @@ const OfflineTrips = () => {
     <div className="min-h-screen" style={{ background: "hsl(var(--background))" }}>
       <SEO title="Offline trips — Ridgeloom" description="Trips saved to this device for use without signal." />
       <Header />
-      <div className="mx-auto max-w-2xl px-4 pt-24 pb-10 space-y-5">
+      <div className={cn("mx-auto max-w-2xl space-y-5 px-4 pb-10", app ? "pt-[4.5rem]" : "pt-24")}>
         <div className="flex items-center justify-between gap-3">
           {openId ? (
-            <button onClick={() => setParams({})} className="inline-flex items-center gap-1.5 text-sm" style={{ color: MUTED }}>
+            // In the app the bar's back arrow does this (one back per screen).
+            <button onClick={() => setParams({})} className={cn("inline-flex min-h-11 items-center gap-1.5 text-sm", app && "invisible")} style={{ color: MUTED }}>
               <ArrowLeft className="h-4 w-4" /> All offline trips
             </button>
           ) : (
-            <h1 className="text-2xl" style={{ fontFamily: "'DM Serif Display', serif", color: INK }}>Offline trips</h1>
+            // One title per screen in the app (R1.61b): the bar says Offline trips.
+            <h1 className={cn("font-display text-2xl text-foreground", app && "sr-only")}>Offline trips</h1>
           )}
           <span
             className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium"
@@ -365,14 +369,14 @@ const OfflineTrips = () => {
         ) : packs.length === 0 ? (
           <div className="text-center py-14 space-y-3">
             <WifiOff className="h-8 w-8 mx-auto" style={{ color: "hsl(var(--muted-foreground))" }} />
-            <p className="text-sm font-medium" style={{ color: INK }}>No trips saved on this device yet</p>
-            <p className="text-xs max-w-xs mx-auto" style={{ color: MUTED }}>
-              Plan a route, then tap <strong>Save offline</strong> in Route intelligence. The route, day plan, warnings and
-              contacts will be here even with no signal.
+            <p className="text-base font-semibold" style={{ color: INK }}>No trips saved on this phone yet</p>
+            <p className="text-sm max-w-xs mx-auto" style={{ color: MUTED }}>
+              Plan a route, then tap <strong>Save offline</strong>. The route, day plan, warnings and contacts open here
+              with no signal.
             </p>
-            <Link to="/plan" className="inline-flex min-h-10 items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium" style={{ background: INK, color: "hsl(var(--paper))" }}>
-              Plan a trip
-            </Link>
+            <Button asChild className="h-12 rounded-xl px-6">
+              <Link to="/plan">Plan a trip</Link>
+            </Button>
           </div>
         ) : (
           <ul className="space-y-2">

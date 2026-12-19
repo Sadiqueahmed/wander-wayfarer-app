@@ -239,6 +239,7 @@ function PlaceView({ place, photos, onOpenPhoto, onShare, around }: ViewProps) {
       />
 
       <PageHeader
+        entity
         back={{ to: "/explore", label: "All places" }}
         eyebrow={<PlaceEyebrow kind={kind} state={place.state} />}
         title={place.name}
