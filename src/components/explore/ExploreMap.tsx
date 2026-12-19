@@ -26,6 +26,19 @@ import { CAFE_PIN, addCafePinImages } from "./cafePin";
 const SOURCE_ID = "explore-places";
 
 /**
+ * The opening glide: how much closer the map starts, and how long it takes to settle out to
+ * the view. It starts closer, not further out, so every tile it shows is one the final view has
+ * already loaded: nothing loads mid-glide (a glide in from further out needed new tiles and
+ * stuttered on first load).
+ */
+const INTRO_ZOOM_IN = 0.55;
+const INTRO_MS = 1100;
+
+type Camera = { center: mapboxgl.LngLatLike; zoom: number; offset: [number, number] };
+
+const reducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/**
  * How far the Explore map can pan: the Northeast with room around it, so a tall phone map
  * pulled all the way down still fills with land and sea (Bangladesh, the bay, Tibet), not space.
  */
@@ -81,6 +94,8 @@ interface Props {
    * 0 at the strip, 1 pulled down (the map leans in by LEAN_IN_ZOOM).
    */
   sheetView?: SheetView;
+  /** The map is on screen (after the opening glide's fade-in starts): the page can drop its loading shimmer. */
+  onShown?: () => void;
 }
 
 export interface SheetView {
@@ -98,10 +113,12 @@ export interface SheetView {
  * in one frame and the transform goes: nothing moves after you let go.
  */
 const ExploreMap = forwardRef<SheetFollower, Props>(function ExploreMap(
-  { places, strip = false, freeGestures = false, rideOf, sheetView },
+  { places, strip = false, freeGestures = false, rideOf, sheetView, onShown },
   ref,
 ) {
   const stripRef = useRef(strip);
+  const onShownRef = useRef(onShown);
+  onShownRef.current = onShown;
   const viewRef = useRef(sheetView);
   viewRef.current = sheetView;
   // The pins have grown in (once per visit).
@@ -161,9 +178,15 @@ const ExploreMap = forwardRef<SheetFollower, Props>(function ExploreMap(
     for (const ev of ["dragstart", "zoomstart", "rotatestart", "pitchstart"] as const) {
       map.on(ev, (e) => {
         // Only a finger or mouse counts, not the map's own framing moves.
-        if ((e as { originalEvent?: Event }).originalEvent) userMoved.current = true;
+        if (!(e as { originalEvent?: Event }).originalEvent) return;
+        userMoved.current = true;
+        finishIntroRef.current();
       });
     }
+    // The opening glide starts out of sight; if it never gets going (no places, slow network),
+    // the map still shows.
+    if (intro.current.state !== "done") map.getCanvasContainer().style.opacity = "0";
+    const introFallback = window.setTimeout(() => finishIntroRef.current(), 6000);
 
     map.on("load", () => {
       map.addSource(SOURCE_ID, {
@@ -315,6 +338,7 @@ const ExploreMap = forwardRef<SheetFollower, Props>(function ExploreMap(
     // Dev only: lets browser checks find a pin on screen.
     if (import.meta.env.DEV) (window as unknown as { __exploreMap?: mapboxgl.Map }).__exploreMap = map;
     return () => {
+      window.clearTimeout(introFallback);
       map.remove();
       mapRef.current = null;
       setLoaded(false);
@@ -327,6 +351,95 @@ const ExploreMap = forwardRef<SheetFollower, Props>(function ExploreMap(
     if (!map || !strip) return;
     map.setCooperativeGestures(!freeGestures && window.matchMedia("(max-width: 1023px)").matches);
   }, [freeGestures, strip, loaded]);
+
+  /**
+   * The opening glide (R1.55), once per visit: the first framing doesn't ease from wherever
+   * the map started. The map draws the final view out of sight (faded out); once its tiles are
+   * in, it steps a touch closer (INTRO_ZOOM_IN), fades in and settles out to the view (ease-out,
+   * so it lands softly), and the pins grow in as it settles. A touch on the map or the sheet
+   * ends it at once.
+   */
+  const intro = useRef<{ state: "waiting" | "running" | "done"; target: Camera | null; scheduled: boolean }>({
+    state: reducedMotion() ? "done" : "waiting",
+    target: null,
+    scheduled: false,
+  });
+
+  /** The pins grow from nothing to their size (the layers start at 0), once. */
+  const growPins = () => {
+    const map = mapRef.current;
+    if (grown.current || !map?.getLayer("place-point")) return;
+    grown.current = true;
+    map.setPaintProperty("place-point", "circle-radius", stripRef.current ? 5 : 7);
+    map.setPaintProperty("place-point", "circle-stroke-width", stripRef.current ? 2 : 2.5);
+    if (map.getLayer("cafe-point")) map.setPaintProperty("cafe-point", "icon-opacity", 1);
+  };
+
+  const reveal = (animate: boolean) => {
+    const el = mapRef.current?.getCanvasContainer();
+    if (!el) return;
+    el.style.transition = animate ? "opacity 450ms ease-out" : "none";
+    el.style.opacity = "1";
+    // After the fade, so the shimmer underneath isn't pulled out mid-fade.
+    window.setTimeout(() => onShownRef.current?.(), animate ? 500 : 0);
+  };
+
+  /** End the intro now (a touch, or it never got going): the view as it should be, visible, pins on. */
+  const finishIntro = () => {
+    const i = intro.current;
+    if (i.state === "done") return;
+    const map = mapRef.current;
+    if (map && i.state === "running") map.stop();
+    if (map && i.target) map.easeTo({ ...i.target, duration: 0 });
+    i.state = "done";
+    reveal(false);
+    growPins();
+  };
+  const finishIntroRef = useRef(finishIntro);
+  finishIntroRef.current = finishIntro;
+
+  /** Move the camera: the first time, as the opening glide; after that, a short ease. */
+  const go = (cam: Camera) => {
+    const map = mapRef.current;
+    if (!map) return;
+    const i = intro.current;
+    if (i.state === "done") {
+      map.easeTo({ ...cam, duration: 450 });
+      // No glide (reduced motion): the first framing still shows the map and its pins.
+      if (!grown.current) reveal(false);
+      growPins();
+      return;
+    }
+    i.target = cam;
+    if (i.state === "running") return;
+    // Waiting: draw the final view out of sight, so its tiles load before anything moves.
+    map.easeTo({ ...cam, duration: 0 });
+    if (i.scheduled) return;
+    i.scheduled = true;
+    const start = () => {
+      if (i.state !== "waiting" || !i.target) return;
+      i.state = "running";
+      const goal = i.target;
+      map.easeTo({ ...goal, zoom: goal.zoom + INTRO_ZOOM_IN, duration: 0 });
+      reveal(true);
+      map.easeTo({ ...goal, duration: INTRO_MS, easing: (t) => 1 - (1 - t) ** 3 });
+      window.setTimeout(growPins, 650);
+      map.once("moveend", () => {
+        if (i.state !== "running") return;
+        i.state = "done";
+        growPins();
+        // The view changed while it glided (the box resized): finish there.
+        if (i.target && i.target !== goal) map.easeTo({ ...i.target, duration: 450 });
+      });
+    };
+    // When its tiles are in, or after a second at most (shorter only made it judder: tiles then
+    // loaded mid-glide, with no sooner start; the time before is the map loading its style).
+    map.once("idle", start);
+    window.setTimeout(start, 1000);
+  };
+
+  const goRef = useRef(go);
+  goRef.current = go;
 
   // New data: redraw and frame the places that are left.
   const frameRef = useRef<() => void>(() => {});
@@ -344,12 +457,13 @@ const ExploreMap = forwardRef<SheetFollower, Props>(function ExploreMap(
       const v = viewRef.current ?? { lift: 0, visible: H - 24, fullVisible: H - 24, progress: 0 };
       const offset: [number, number] = stripRef.current ? [0, v.lift + v.visible / 2 - H / 2] : [0, 0];
       if (coords.length === 1) {
-        map.easeTo({ center: coords[0], zoom: 9, offset });
+        goRef.current({ center: coords[0], zoom: 9, offset });
         return;
       }
       const bounds = coords.reduce((b, c) => b.extend(c), new mapboxgl.LngLatBounds(coords[0], coords[0]));
       if (!stripRef.current) {
-        map.fitBounds(bounds, { padding: 48, maxZoom: 9, duration: 450 });
+        const cam = map.cameraForBounds(bounds, { padding: 48, maxZoom: 9 });
+        if (cam?.center && cam.zoom != null) goRef.current({ center: mapboxgl.LngLat.convert(cam.center), zoom: cam.zoom, offset });
         return;
       }
       // The strip: the zoom that fits the places on the whole map (the list pulled down, its
@@ -357,19 +471,9 @@ const ExploreMap = forwardRef<SheetFollower, Props>(function ExploreMap(
       // the middle of what shows. (fitBounds can't: it drops the padding below the min zoom.)
       const fit = { top: v.lift + 20, bottom: Math.max(20, H - v.lift - v.fullVisible + 20), left: 20, right: 20 };
       const zoom = (map.cameraForBounds(bounds, { padding: fit, maxZoom: 9 })?.zoom ?? map.getZoom()) + LEAN_IN_ZOOM * v.progress;
-      map.easeTo({ center: bounds.getCenter(), zoom, offset, duration: 450 });
+      goRef.current({ center: bounds.getCenter(), zoom, offset });
     };
     frameRef.current();
-    // Pins grow in, once: the first time the map has its places.
-    if (!grown.current && coords.length > 0) {
-      grown.current = true;
-      requestAnimationFrame(() => {
-        if (!map.getLayer("place-point")) return;
-        map.setPaintProperty("place-point", "circle-radius", stripRef.current ? 5 : 7);
-        map.setPaintProperty("place-point", "circle-stroke-width", stripRef.current ? 2 : 2.5);
-        if (map.getLayer("cafe-point")) map.setPaintProperty("cafe-point", "icon-opacity", 1);
-      });
-    }
   }, [places, loaded]);
 
   // The sheet's follower: slide and lean in with it live, then make it real at rest.
@@ -378,6 +482,7 @@ const ExploreMap = forwardRef<SheetFollower, Props>(function ExploreMap(
     ref,
     () => ({
       begin(h, snaps) {
+        finishIntroRef.current();
         const map = mapRef.current;
         const el = containerRef.current;
         if (!map || !el || !loaded || el.clientWidth === 0) return;
@@ -437,6 +542,11 @@ const ExploreMap = forwardRef<SheetFollower, Props>(function ExploreMap(
     observer.observe(el);
     return () => observer.disconnect();
   }, [loaded]);
+
+  // No map at all: nothing to wait for, so the page drops its loading shimmer.
+  useEffect(() => {
+    if (failed || !isMapboxConfigured) onShownRef.current?.();
+  }, [failed]);
 
   if (failed || !isMapboxConfigured) return <MapUnavailable />;
 

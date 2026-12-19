@@ -417,6 +417,10 @@ const Explore = () => {
     [lift, sheet.snaps, sheet.height],
   );
 
+  // A soft shimmer in the strip until the map fades in (the opening glide waits for its tiles).
+  const [mapShown, setMapShown] = useState(false);
+  const onMapShown = useCallback(() => setMapShown(true), []);
+
   const map = (strip = false) => (
     <Suspense fallback={<div className="skeleton-shimmer h-full w-full" aria-hidden="true" />}>
       <ExploreMap
@@ -426,6 +430,7 @@ const Explore = () => {
         rideOf={rideOf}
         ref={strip ? follower : undefined}
         sheetView={strip ? sheetView : undefined}
+        onShown={strip ? onMapShown : undefined}
       />
     </Suspense>
   );
@@ -451,6 +456,7 @@ const Explore = () => {
                 data-testid="explore-map-strip"
                 data-snap={sheet.snap}
               >
+                {!mapShown && <div className="skeleton-shimmer absolute inset-0" aria-hidden="true" />}
                 {/* Drawn once, taller than the strip; the strip only clips it, so moving the sheet never
                     resizes the map. It slides and leans in with the sheet (R1.54). */}
                 <div
