@@ -99,7 +99,7 @@ describe("sweep", () => {
   const c = (n: number) => ({ lat: 26, lng: 91 + n });
 
   it("asks a refused point again once the rest are done", async () => {
-    const { sweep } = await import("@/hooks/useAlongRoute");
+    const { sweep } = await import("@/lib/route-intel/sweep");
     const tries = new Map<number, number>();
     const out = await sweep(
       [c(0), c(1), c(2)],
@@ -118,7 +118,7 @@ describe("sweep", () => {
   });
 
   it("counts points that still fail, and throws when none answer", async () => {
-    const { sweep } = await import("@/hooks/useAlongRoute");
+    const { sweep } = await import("@/lib/route-intel/sweep");
     const some = await sweep([c(0), c(1)], async (p) => { if (p.lng === 92) throw new Error("502"); return [1]; }, new AbortController().signal, 0);
     expect(some.failed).toBe(1);
     await expect(sweep([c(0)], async () => { throw new Error("502"); }, new AbortController().signal, 0)).rejects.toThrow(/isn't answering/);
