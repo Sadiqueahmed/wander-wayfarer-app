@@ -51,6 +51,7 @@ import { buzz } from "@/lib/native/haptics";
 import { isNative } from "@/lib/native/platform";
 import { useRideData, useRideNetworkReports, useSaveRideData, useSavedTrips, useTripLine, type SaveProgress } from "@/hooks/useRideData";
 import { useRideTracking } from "@/hooks/useRideTracking";
+import { useRoadLine } from "@/hooks/useRoadLine";
 import { useAuth } from "@/hooks/useAuth";
 import { useCurrentLiveRideId, useLiveRide } from "@/hooks/useLiveRide";
 import {
@@ -420,7 +421,9 @@ const RideMode = () => {
     window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
   }, []);
   const toTop = () => window.scrollTo({ top: 0, behavior: "smooth" });
-  const mapLine = groupMap?.route ?? routeLine ?? [];
+  const mapLine = useMemo(() => groupMap?.route ?? routeLine ?? [], [groupMap?.route, routeLine]);
+  // The road itself, for drawing (R1.48): the stored line is too sparse to sit on town streets.
+  const drawLine = useRoadLine(mapLine);
   const showMap = isMapEngineConfigured && (mapLine.length >= 2 || Boolean(fix));
 
   return (
@@ -534,7 +537,7 @@ const RideMode = () => {
             {showMap ? (
               <Suspense fallback={<Skeleton className="absolute inset-0" />}>
                 <RideMap
-                  route={mapLine}
+                  route={drawLine}
                   previousRoute={groupMap?.previousRoute}
                   regroup={groupMap?.regroup ?? []}
                   riders={groupMap?.riders ?? []}

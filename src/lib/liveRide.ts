@@ -8,6 +8,7 @@
  *    so "stopped" comes from `moved_at`, not from a trail.
  *  - Every position has an age; with no signal, the group sees "last seen".
  */
+import { simplifyToMax } from "@/lib/geo/simplify";
 import { publicOrigin } from "@/lib/native/platform";
 import { haversineKm, projectOntoRoute } from "@/lib/geo/corridor";
 import type { LatLng } from "@/types";
@@ -360,11 +361,9 @@ export function routeFromHere(lead: readonly LatLng[], route: readonly LatLng[],
 
 /** Every step-th point plus the last, rounded to ~1 m, so a route fits the server's limit. */
 export function thinRoute(points: readonly LatLng[], max = MAX_ROUTE_POINTS): LatLng[] {
-  const step = Math.max(1, Math.ceil(points.length / (max - 1)));
+  // Shape-preserving (R1.48): keeps the bends, not every Nth point, so the line stays on the road.
   const round = (n: number) => Math.round(n * 1e5) / 1e5;
-  return points
-    .filter((_, i) => i % step === 0 || i === points.length - 1)
-    .map((p) => ({ lat: round(p.lat), lng: round(p.lng) }));
+  return simplifyToMax(points, max).map((p) => ({ lat: round(p.lat), lng: round(p.lng) }));
 }
 
 /** A road line has at least this many points; the server refuses fewer (R2.3). */
