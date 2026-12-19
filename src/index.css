@@ -617,23 +617,27 @@
   }
   .link-underline:hover { background-size: 100% 1.5px; }
 
-  /* Mapbox popups match the design system */
-  .mapboxgl-popup-content {
-    border-radius: 14px !important;
-    box-shadow: var(--shadow-lg) !important;
-    padding: 12px 14px !important;
-    font-family: Inter, system-ui, sans-serif;
-    background: hsl(var(--card)) !important;
-    color: hsl(var(--card-foreground));
-  }
-  .mapboxgl-popup-close-button { color: hsl(var(--muted-foreground)); }
-  /* The stays card popup brings its own padding and photo edge. */
-  .stay-popup .mapboxgl-popup-content { padding: 0 !important; overflow: hidden; }
-  .mapboxgl-popup-anchor-top .mapboxgl-popup-tip, .mapboxgl-popup-anchor-top-left .mapboxgl-popup-tip, .mapboxgl-popup-anchor-top-right .mapboxgl-popup-tip { border-bottom-color: hsl(var(--card)) !important; }
-  .mapboxgl-popup-anchor-bottom .mapboxgl-popup-tip, .mapboxgl-popup-anchor-bottom-left .mapboxgl-popup-tip, .mapboxgl-popup-anchor-bottom-right .mapboxgl-popup-tip { border-top-color: hsl(var(--card)) !important; }
-  .mapboxgl-popup-anchor-left .mapboxgl-popup-tip { border-right-color: hsl(var(--card)) !important; }
-  .mapboxgl-popup-anchor-right .mapboxgl-popup-tip { border-left-color: hsl(var(--card)) !important; }
 }
+
+/* Mapbox popups match the design system. Outside @layer on purpose: Tailwind
+   drops layered rules whose class never appears in our source, and Mapbox adds
+   these classes at runtime, so inside @layer the popup stayed Mapbox's white
+   box under the dark theme's light text (unreadable in the app). */
+.mapboxgl-popup-content {
+  border-radius: 14px !important;
+  box-shadow: var(--shadow-lg) !important;
+  padding: 12px 14px !important;
+  font-family: Inter, system-ui, sans-serif;
+  background: hsl(var(--card)) !important;
+  color: hsl(var(--card-foreground));
+}
+.mapboxgl-popup-close-button { color: hsl(var(--muted-foreground)); }
+/* The stays card popup brings its own padding and photo edge. */
+.stay-popup .mapboxgl-popup-content { padding: 0 !important; overflow: hidden; }
+.mapboxgl-popup-anchor-top .mapboxgl-popup-tip, .mapboxgl-popup-anchor-top-left .mapboxgl-popup-tip, .mapboxgl-popup-anchor-top-right .mapboxgl-popup-tip { border-bottom-color: hsl(var(--card)) !important; }
+.mapboxgl-popup-anchor-bottom .mapboxgl-popup-tip, .mapboxgl-popup-anchor-bottom-left .mapboxgl-popup-tip, .mapboxgl-popup-anchor-bottom-right .mapboxgl-popup-tip { border-top-color: hsl(var(--card)) !important; }
+.mapboxgl-popup-anchor-left .mapboxgl-popup-tip { border-right-color: hsl(var(--card)) !important; }
+.mapboxgl-popup-anchor-right .mapboxgl-popup-tip { border-left-color: hsl(var(--card)) !important; }
 
 @keyframes skeleton-sweep {
   to { transform: translateX(100%); }

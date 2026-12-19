@@ -84,9 +84,9 @@ export function useRouteIntel({ routeData, durationMin, waypoints, overnightIds,
 }
 
 /** Fuel stations, ATMs and the long stretches without them (Last Fuel & Cash radar). */
-export function useRouteScarcity(routeData: RouteData) {
+export function useRouteScarcity(routeData: RouteData, on = true) {
   const line = routeData.coordinates;
-  const enabled = !!line && line.length >= 2 && isMapboxConfigured;
+  const enabled = on && !!line && line.length >= 2 && isMapboxConfigured;
   const query = useQuery({
     queryKey: ["route-services", routeProfileKey(routeData)],
     queryFn: ({ signal }) => fetchRouteServices(line!, MAPBOX_TOKEN, signal),
@@ -99,7 +99,7 @@ export function useRouteScarcity(routeData: RouteData) {
     () => (query.data && line && line.length >= 2 ? assessScarcity(query.data, line) : null),
     [query.data, line],
   );
-  return { enabled, isLoading: enabled && query.isLoading, error: query.error, result };
+  return { enabled, isLoading: enabled && query.isLoading, error: query.error, result, services: query.data ?? null };
 }
 
 /** Community-added waterfall pins (Northeast Scout), shared by every route. */
