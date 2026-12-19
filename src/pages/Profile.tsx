@@ -28,6 +28,7 @@ import AppMe from "@/components/app/AppMe";
 import { useAuth } from "@/hooks/useAuth";
 import { isNative } from "@/lib/native/platform";
 import { meTabParam, resolveMeTab, type MeSection, type SettingsPane } from "@/lib/meTabs";
+import NotificationSettings from "@/components/profile/NotificationSettings";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 
 const EASE: [number, number, number, number] = [0.25, 0.46, 0.45, 0.94];
@@ -42,6 +43,7 @@ const SECTIONS: { id: MeSection; label: string; icon: LucideIcon }[] = [
 
 const PANES: { id: SettingsPane; label: string }[] = [
   { id: "profile", label: "Profile" },
+  { id: "notifications", label: "Notifications" },
   { id: "interests", label: "Interests" },
   { id: "friends", label: "Friends" },
   { id: "blocked", label: "Blocked" },
@@ -150,8 +152,9 @@ const Profile = () => {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45, ease: EASE }}
         >
-          {/* In the app the header lives on the hub; Profile and account keeps it, to change your photos. */}
-          {(!app || section === "settings") && (
+          {/* In the app the header lives on the hub; Profile and account keeps it, to change your photos.
+              Its own sub-screens (Notifications, Friends …) open straight to their content (N1). */}
+          {(!app || (section === "settings" && pane === "profile")) && (
             <ProfileHeader
               user={user!}
               profile={profile}
@@ -234,6 +237,7 @@ const Profile = () => {
 
             {section === "settings" && (
               <div className="space-y-6">
+                {(!app || pane === "profile") && (
                 <div className="flex max-w-full w-fit items-center gap-1 overflow-x-auto no-scrollbar p-1 rounded-xl bg-muted/60">
                   {PANES.map(({ id, label }) => (
                     <button
@@ -249,6 +253,7 @@ const Profile = () => {
                     </button>
                   ))}
                 </div>
+                )}
 
                 {pane === "profile" && (
                   <div className="space-y-6">
@@ -257,6 +262,8 @@ const Profile = () => {
                     <DeleteAccountCard userId={user!.id} email={user!.email} />
                   </div>
                 )}
+
+                {pane === "notifications" && <NotificationSettings userId={user!.id} />}
 
                 {pane === "interests" && (
                   <InterestTagsEditor

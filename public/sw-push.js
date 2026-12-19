@@ -58,8 +58,10 @@ self.addEventListener("push", (event) => {
         icon: "/icons/icon-192.png",
         badge: "/icons/icon-192.png",
         tag: payload.tag || undefined,
-        renotify: !!payload.tag,
-        vibrate: [120, 60, 120],
+        // Quiet hours (N1): it arrives, without sound or buzz.
+        renotify: !!payload.tag && !payload.silent,
+        silent: !!payload.silent,
+        vibrate: payload.silent ? undefined : [120, 60, 120],
         data: { ...data, isSos: false },
       });
     }),

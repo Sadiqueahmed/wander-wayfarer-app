@@ -97,6 +97,17 @@ export async function startPush(handlers: { onTap: (url: string) => void; onFore
     vibration: true,
   }).catch(() => undefined);
 
+  // N1: one channel per settings group, so riders can also tune each kind in Android's settings.
+  for (const c of [
+    { id: "rides", name: "Rides and convoys", description: "Ride joins, club events, convoys going live", importance: 4 as const },
+    { id: "community", name: "Community", description: "Replies, mentions, friend requests, clubs", importance: 3 as const },
+    { id: "listings", name: "Your listings", description: "Enquiries and reviews for stays you host", importance: 3 as const },
+    { id: "ride_ideas", name: "Ride ideas", description: "Festivals, open roads and rides worth planning", importance: 2 as const },
+    { id: "quiet", name: "During quiet hours", description: "Arrives without sound while your quiet hours are on", importance: 2 as const },
+  ]) {
+    await PushNotifications.createChannel({ ...c, visibility: 0, vibration: c.importance > 2 }).catch(() => undefined);
+  }
+
   await PushNotifications.addListener("registration", ({ value }) => {
     token = value;
     saving = saveToken();

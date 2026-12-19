@@ -58,7 +58,8 @@ const clip = (s: string, max: number) => (s.length > max ? `${s.slice(0, max - 1
 /** The push for a notification row, or null when this type isn't pushed. */
 export function pushFor(n: NotificationRow): PushMessage | null {
   if (BELL_ONLY.has(n.type)) return null;
-  const title = clip((n.title || "").trim() || "Ridgeloom", 80);
+  // Calm: no "!" (rows from before the N1 title trigger still have them).
+  const title = clip((n.title || "").trim().replace(/\s*!+$/, "") || "Ridgeloom", 80);
   const body = clip((n.body || "").trim(), 180);
   // Comments on one post replace each other; everything else stands alone.
   const tag = n.post_id && (n.type === "comment" || n.type === "cost-sharing-reply") ? `post-${n.post_id}` : `n-${n.id}`;

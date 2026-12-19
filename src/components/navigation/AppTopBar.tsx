@@ -11,6 +11,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
   BedDouble,
+  BellRing,
   BookOpen,
   CalendarDays,
   ChevronRight,
@@ -287,6 +288,7 @@ const AppTopBar = () => {
               <ListGroup title="You" className="mt-5">
                 <ListRow to="/messages" label="Messages" icon={MessageCircle} badge={totalUnread} onClick={close} />
                 <ListRow to="/me/friends" label="Friends" icon={Users} onClick={close} />
+                <ListRow to="/me/notifications" label="Notification settings" hint="What buzzes your phone, quiet hours" icon={BellRing} onClick={close} />
                 <ListRow to="/host" label="Host dashboard" icon={LayoutDashboard} onClick={close} />
                 {isAdmin && <ListRow to="/admin" label="Review submissions" icon={ShieldCheck} onClick={close} />}
               </ListGroup>
