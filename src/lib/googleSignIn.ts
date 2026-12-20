@@ -13,6 +13,14 @@
  * to the old redirect flow.
  */
 import { supabase } from "@/integrations/supabase/client";
+import { track } from "@/lib/telemetry/analytics";
+
+/** True when the account was made just now (a first Google sign-in is a sign-up). */
+export function isNewAccount(createdAt: string | undefined, now = Date.now()): boolean {
+  if (!createdAt) return false;
+  const t = Date.parse(createdAt);
+  return Number.isFinite(t) && now - t >= -60_000 && now - t < 2 * 60_000;
+}
 
 const GSI_SRC = "https://accounts.google.com/gsi/client";
 
@@ -94,6 +102,7 @@ export async function makeNonce(): Promise<{ raw: string; hashed: string }> {
 
 /** Exchanges Google's ID token for a Supabase session. Throws Supabase's error. */
 export async function signInWithGoogleToken(token: string, rawNonce: string): Promise<void> {
-  const { error } = await supabase.auth.signInWithIdToken({ provider: "google", token, nonce: rawNonce });
+  const { data, error } = await supabase.auth.signInWithIdToken({ provider: "google", token, nonce: rawNonce });
   if (error) throw error;
+  if (isNewAccount(data?.user?.created_at)) track("signup", { method: "google" });
 }

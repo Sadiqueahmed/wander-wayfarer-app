@@ -8,6 +8,7 @@
  * join it with one tap. After the ride (step 4), "From the ride" holds the
  * riders' photos and stories; it moves to the top once the ride is on.
  */
+import { track } from "@/lib/telemetry/analytics";
 import { lazy, Suspense, useCallback, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
@@ -188,6 +189,7 @@ function ConvoyView({ convoy: c }: { convoy: ConvoyDetail }) {
         await navigator.clipboard.writeText(canonical);
         toast.success("Link copied.");
       }
+      track("rider_invited", { via: "convoy" });
     } catch {
       // Share sheet closed.
     }

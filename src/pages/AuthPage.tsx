@@ -178,7 +178,7 @@ const AuthPage = () => {
         return;
       }
 
-      track("signup");
+      track("signup", { method: "email" });
 
       // Auto-create profile row if user was created successfully
       if (data.user) {
