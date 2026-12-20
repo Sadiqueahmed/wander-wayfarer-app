@@ -36,6 +36,32 @@ test.describe("Notification settings", () => {
     await expect.poll(() => (api.sent("POST", "notification_prefs").at(-1)?.body as { quiet_start?: number })?.quiet_start).toBe(1320);
   });
 
+  test("Messages has its own switch (N3b)", async ({ page, api }) => {
+    await asApp(page);
+    await page.goto("/me/notifications");
+    const messages = page.getByTestId("notification-settings").getByRole("switch", { name: "Messages" });
+    await expect(messages).toBeChecked();
+    await messages.click();
+    await expect(messages).not.toBeChecked();
+    await expect.poll(() => (api.sent("POST", "notification_prefs").at(-1)?.body as { messages?: boolean })?.messages).toBe(false);
+  });
+
+  test("before the Messages column exists, the other switches still save", async ({ page, api }) => {
+    api.rest("POST", "notification_prefs", (req) =>
+      (req.body as { messages?: boolean })?.messages !== undefined
+        ? { status: 400, json: { code: "PGRST204", message: "Could not find the 'messages' column of 'notification_prefs' in the schema cache" } }
+        : { status: 201, json: [] },
+    );
+    await asApp(page);
+    await page.goto("/me/notifications");
+    const rides = page.getByTestId("notification-settings").getByRole("switch", { name: "Rides and convoys" });
+    await rides.click();
+    await expect.poll(() => api.sent("POST", "notification_prefs").length).toBeGreaterThanOrEqual(2);
+    expect(api.sent("POST", "notification_prefs").at(-1)!.body).toMatchObject({ rides: false });
+    expect(api.sent("POST", "notification_prefs").at(-1)!.body).not.toHaveProperty("messages");
+    await expect(rides).not.toBeChecked();
+  });
+
   test("the app's settings sheet has a row for it", async ({ page }) => {
     await asApp(page);
     await page.goto("/me");

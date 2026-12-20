@@ -17,21 +17,23 @@ export function useNotificationPrefs(userId: string) {
   const query = useQuery({
     queryKey: key(userId),
     queryFn: async (): Promise<NotificationPrefs> => {
-      const { data, error } = await (supabase as any)
-        .from("notification_prefs")
-        .select("rides, community, listings, ride_ideas, quiet_start, quiet_end")
-        .eq("user_id", userId)
-        .maybeSingle();
+      // `*`: before migration 20270112120000 there is no `messages` column (missing = on).
+      const { data, error } = await (supabase as any).from("notification_prefs").select("*").eq("user_id", userId).maybeSingle();
       if (error) throw error;
-      return { ...DEFAULT_PREFS, ...(data ?? {}) };
+      const { user_id: _u, updated_at: _t, ...row } = (data ?? {}) as Partial<NotificationPrefs> & { user_id?: string; updated_at?: string };
+      return { ...DEFAULT_PREFS, ...row, messages: row.messages ?? true };
     },
   });
 
   const save = useMutation({
     mutationFn: async (next: NotificationPrefs) => {
-      const { error } = await (supabase as any)
-        .from("notification_prefs")
-        .upsert({ user_id: userId, ...next, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+      const row = { user_id: userId, ...next, updated_at: new Date().toISOString() };
+      let { error } = await (supabase as any).from("notification_prefs").upsert(row, { onConflict: "user_id" });
+      // Before migration 20270112120000: save everything but the Messages switch.
+      if (error?.code === "PGRST204" && /messages/.test(error.message ?? "")) {
+        const { messages: _m, ...rest } = row;
+        ({ error } = await (supabase as any).from("notification_prefs").upsert(rest, { onConflict: "user_id" }));
+      }
       if (error) throw error;
     },
     // Switches flip at once; a failed save puts them back.

@@ -30,6 +30,9 @@ export interface AppPushData {
   type?: string;
   /** The bell notification this push came from (send-notification-push). */
   id?: string;
+  /** N3b: a chat message (send-message-push) and its conversation. */
+  kind?: string;
+  conv?: string;
 }
 
 export interface ForegroundPush {
@@ -107,6 +110,8 @@ export async function startPush(handlers: { onTap: (url: string) => void; onFore
 
   // N1: one channel per settings group, so riders can also tune each kind in Android's settings.
   for (const c of [
+    // N3b: chat messages, with Reply in the notification. Heads-up, like any messenger.
+    { id: "messages", name: "Messages", description: "New messages in your chats and groups", importance: 4 as const },
     { id: "rides", name: "Rides and convoys", description: "Ride joins, club events, convoys going live", importance: 4 as const },
     { id: "community", name: "Community", description: "Replies, mentions, friend requests, clubs", importance: 3 as const },
     { id: "listings", name: "Your listings", description: "Enquiries and reviews for stays you host", importance: 3 as const },

@@ -12,7 +12,7 @@
  *    never get one.
  */
 
-export type PushChannelId = "sos" | "ride_alerts" | "updates" | "rides" | "community" | "listings" | "ride_ideas" | "quiet";
+export type PushChannelId = "sos" | "ride_alerts" | "updates" | "rides" | "community" | "listings" | "ride_ideas" | "messages" | "quiet";
 
 export interface AppPush {
   title: string;
@@ -105,7 +105,8 @@ export function fcmMessage(token: string, push: AppPush, rich: boolean): FcmMess
       priority: "HIGH",
       ttl: ttl(push.channel),
       notification: {
-        channel_id: push.channel,
+        // Phones on plain pushes run older builds without the Messages channel (N3b).
+        channel_id: push.channel === "messages" ? "updates" : push.channel,
         ...(push.tag ? { tag: push.tag } : {}),
         // The brand amber behind the small icon, and the count of grouped repeats (N1).
         color: BRAND_COLOR,

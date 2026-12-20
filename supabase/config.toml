@@ -99,6 +99,14 @@ verify_jwt = true
 [functions.send-notification-push]
 verify_jwt = false
 
+# N3b: called by the direct_messages trigger (pg_net) with no user token.
+[functions.send-message-push]
+verify_jwt = false
+
+# N3b: tray buttons (Reply, Mark as read); authorised by a signed token, not a sign-in.
+[functions.push-action]
+verify_jwt = false
+
 [functions.delete-account]
 verify_jwt = true
 

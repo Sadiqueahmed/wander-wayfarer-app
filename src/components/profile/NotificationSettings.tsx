@@ -3,16 +3,17 @@
  * Safety has no switch: SOS and your group's ride alerts always come, even in
  * quiet hours. Everything else still lands in the bell when its push is off.
  */
-import { ShieldAlert, Flag, Users, Home, Sparkles, Moon, type LucideIcon } from "lucide-react";
+import { ShieldAlert, Flag, Users, Home, Sparkles, Moon, MessageCircle, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useNotificationPrefs, type NotificationPrefs } from "@/hooks/useNotificationPrefs";
 import { cn } from "@/lib/utils";
 
-type Toggle = "rides" | "community" | "listings" | "ride_ideas";
+type Toggle = "messages" | "rides" | "community" | "listings" | "ride_ideas";
 
 const ROWS: { id: Toggle; label: string; hint: string; icon: LucideIcon }[] = [
+  { id: "messages", label: "Messages", hint: "New messages in your chats and groups", icon: MessageCircle },
   { id: "rides", label: "Rides and convoys", hint: "Ride joins, club events, a convoy going live", icon: Flag },
   { id: "community", label: "Community", hint: "Replies, mentions, friend requests, clubs", icon: Users },
   { id: "listings", label: "Your listings", hint: "Enquiries and reviews for stays you host", icon: Home },
