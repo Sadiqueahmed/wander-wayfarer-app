@@ -19,6 +19,7 @@ import RouteAnalytics from "./components/telemetry/RouteAnalytics";
 import OfflineBanner from "./components/OfflineBanner";
 import NativePushBridge from "./components/NativePushBridge";
 import AppUpdater from "./components/AppUpdater";
+import AppConfigGate from "./components/AppConfigGate";
 import { isNative } from "./lib/native/platform";
 import AIPlannerRedirect from "./components/routing/AIPlannerRedirect";
 import Redirect from "./components/routing/Redirect";
@@ -141,6 +142,7 @@ const App = () => {
             <MomentsProvider>
             <ErrorBoundary>
               <main id="main-content" tabIndex={-1} className="relative min-h-screen">
+              <AppConfigGate>
               <AnimatedRoutes>
               {(location) => (
               <Routes location={location}>
@@ -216,6 +218,7 @@ const App = () => {
               </Routes>
               )}
               </AnimatedRoutes>
+              </AppConfigGate>
               </main>
               <Suspense fallback={null}>
                 <AssistantWidget />

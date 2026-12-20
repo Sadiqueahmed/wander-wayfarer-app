@@ -55,6 +55,7 @@ import { buzz } from "@/lib/native/haptics";
 import { isNative } from "@/lib/native/platform";
 import { useRideData, useRideNetworkReports, useSaveRideData, useSavedTrips, useTripLine, type SaveProgress } from "@/hooks/useRideData";
 import { useRideTracking } from "@/hooks/useRideTracking";
+import { useFeature } from "@/hooks/useAppConfig";
 import { useRideCard } from "@/hooks/useRideCard";
 import { useRoadLine } from "@/hooks/useRoadLine";
 import { useAuth } from "@/hooks/useAuth";
@@ -339,6 +340,8 @@ const RideMode = () => {
   const myName = fullName.trim().split(/\s+/)[0] ?? "";
   const live = useLiveRide(liveId.data ?? null);
   const inGroup = Boolean(live.data);
+  // RR1: the owner can pause starting new shared rides; one already going carries on.
+  const sharingOn = useFeature("live_sharing");
   const members = useLiveMembers(live.data ? live.data.id : null);
   // In the app, a live ride keeps sharing with the screen off (P11.2).
   const { status, fix, anchor, wake, background, resumeBackground } = useRideTracking({ background: inGroup });
@@ -787,6 +790,13 @@ const RideMode = () => {
         {!inGroup &&
           (authLoading || (user && (liveId.isLoading || (liveId.data && live.isLoading))) ? (
             <Skeleton className="h-96 w-full rounded-3xl" />
+          ) : user && !sharingOn ? (
+            <section className="space-y-2 rounded-3xl border border-border bg-card p-4 sm:p-5" data-testid="sharing-paused">
+              <h2 className="font-display text-2xl text-foreground">Ride sharing is paused for now</h2>
+              <p className="text-sm text-muted-foreground">
+                We switched it off for a short while to fix something. SOS, help nearby and what's ahead below all work as usual.
+              </p>
+            </section>
           ) : user ? (
             <Suspense fallback={<Skeleton className="h-96 w-full rounded-3xl" />}>
               <StartRidePanel

@@ -54,6 +54,8 @@ import { ListGroup, ListRow } from "@/components/app/ListRow";
 import { cn } from "@/lib/utils";
 import { greeting } from "@/lib/homeTrip";
 import { useAppChromeState } from "@/lib/native/appChrome";
+import { useAppConfig } from "@/hooks/useAppConfig";
+import type { Feature } from "@/lib/appConfig";
 
 /** True once the page has scrolled a little: the large title settles and the bar gets its line. */
 function useScrolled(threshold = 8): boolean {
@@ -92,12 +94,12 @@ function useDocumentTitle(pathname: string): string {
   return seen.path === pathname ? seen.title : "";
 }
 
-const MORE: { to: string; label: string; icon: LucideIcon }[] = [
+const MORE: { to: string; label: string; icon: LucideIcon; feature?: Feature }[] = [
   { to: "/plan", label: "Plan a trip", icon: Route },
-  { to: "/stays", label: "Stays", icon: BedDouble },
+  { to: "/stays", label: "Stays", icon: BedDouble, feature: "stays" },
   { to: "/festivals", label: "Festivals", icon: CalendarDays },
   { to: "/permits", label: "Permits", icon: FileCheck2 },
-  { to: "/stories", label: "Stories", icon: BookOpen },
+  { to: "/stories", label: "Stories", icon: BookOpen, feature: "stories" },
   { to: "/offline", label: "Offline trips", icon: CloudDownload },
 ];
 
@@ -107,6 +109,7 @@ const AppTopBar = () => {
   const { user, profile, initial } = useMyProfile();
   const { isAdmin } = useIsAdmin();
   useNotificationsLive();
+  const { paused } = useAppConfig().config;
   const docTitle = useDocumentTitle(pathname);
   const [searchOpen, setSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -225,7 +228,7 @@ const AppTopBar = () => {
           ) : (
             pathname !== "/me" && !(pathname === "/" && !user) && searchBtn
           )}
-          {pathname === "/community" && user && (
+          {pathname === "/community" && user && !paused.includes("messages") && (
             <Link to="/messages" className={iconBtn} aria-label="Messages">
               <MessageCircle className="h-5 w-5" aria-hidden="true" />
             </Link>
@@ -280,16 +283,16 @@ const AppTopBar = () => {
           {/* Grouped rows, as on the 18-me mockup (P11.8 A2b). */}
           <nav className="mt-5" aria-label="More">
             <ListGroup title="Ride and plan">
-              {MORE.map((m) => (
+              {MORE.filter((m) => !m.feature || !paused.includes(m.feature)).map((m) => (
                 <ListRow key={m.to} to={m.to} label={m.label} icon={m.icon} onClick={close} />
               ))}
             </ListGroup>
             {user && (
               <ListGroup title="You" className="mt-5">
-                <ListRow to="/messages" label="Messages" icon={MessageCircle} badge={totalUnread} onClick={close} />
+                {!paused.includes("messages") && <ListRow to="/messages" label="Messages" icon={MessageCircle} badge={totalUnread} onClick={close} />}
                 <ListRow to="/me/friends" label="Friends" icon={Users} onClick={close} />
                 <ListRow to="/me/notifications" label="Notification settings" hint="What buzzes your phone, quiet hours" icon={BellRing} onClick={close} />
-                <ListRow to="/host" label="Host dashboard" icon={LayoutDashboard} onClick={close} />
+                {!paused.includes("stays") && <ListRow to="/host" label="Host dashboard" icon={LayoutDashboard} onClick={close} />}
                 {isAdmin && <ListRow to="/admin" label="Review submissions" icon={ShieldCheck} onClick={close} />}
               </ListGroup>
             )}
