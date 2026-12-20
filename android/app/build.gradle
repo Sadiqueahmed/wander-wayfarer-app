@@ -7,6 +7,16 @@ apply plugin: 'com.android.application'
 //   keyAlias=upload
 //   keyPassword=...
 // See docs/play-store.md for the one-time keytool command.
+// Native crash reports (RR2) use the same Sentry project as the web app: the DSN is
+// SENTRY_DSN from the environment, else VITE_SENTRY_DSN from the repo's .env. No DSN =
+// no reports (RidgeloomApp skips Sentry).
+def sentryDsn = System.getenv('SENTRY_DSN') ?: ''
+def dotEnv = rootProject.file('../.env')
+if (!sentryDsn && dotEnv.exists()) {
+    def line = dotEnv.readLines().find { it.trim().startsWith('VITE_SENTRY_DSN=') }
+    if (line) sentryDsn = line.substring(line.indexOf('=') + 1).trim().replaceAll(/^["']|["']$/, '')
+}
+
 def keystoreProps = new Properties()
 def keystoreFile = rootProject.file('keystore.properties')
 if (keystoreFile.exists()) {
@@ -24,6 +34,7 @@ android {
         // code it has seen), versionName as people should read it.
         versionCode 1
         versionName "1.0.0"
+        resValue "string", "sentry_dsn", sentryDsn
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -68,6 +79,8 @@ dependencies {
     implementation "com.google.android.gms:play-services-location:21.3.0"
     // RidgeloomMessagingService (N3); the same version @capacitor/push-notifications uses.
     implementation "com.google.firebase:firebase-messaging:25.0.1"
+    // Native crash reports (RR2). Core only: we ship no C/C++ code, so no NDK part.
+    implementation "io.sentry:sentry-android-core:8.69.0"
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
