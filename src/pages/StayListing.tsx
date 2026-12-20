@@ -40,7 +40,7 @@ import AppStayView from "@/components/app/AppStayView";
 const PlaceMap = lazy(() => import("@/components/place/PlaceMap"));
 
 const ListingSkeleton = () => (
-  <div className="mx-auto w-full max-w-6xl px-4 pt-8 sm:px-6 sm:pt-12" aria-busy="true" aria-label="Loading listing">
+  <div className="page-wrap pt-8 sm:pt-12" aria-busy="true" aria-label="Loading listing">
     <Skeleton className="mb-3 h-4 w-40" />
     <Skeleton className="mb-4 h-12 w-2/3" />
     <Skeleton className="mb-8 h-4 w-1/3" />
@@ -315,7 +315,7 @@ function ListingView({ stay }: { stay: Stay }) {
       )}
 
       {trust === "pending" && (
-        <div className="mx-auto mb-6 w-full max-w-6xl px-4 sm:px-6">
+        <div className="page-wrap mb-6">
           <p className="flex items-start gap-2 rounded-xl border border-primary/30 bg-primary/10 p-4 text-sm text-foreground" role="note">
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
             Only you can see this listing while we check it. Call and WhatsApp buttons appear for everyone once it's verified.
@@ -326,7 +326,7 @@ function ListingView({ stay }: { stay: Stay }) {
       {/* No photo, no placeholder: an empty tile says nothing. */}
       {photos.length > 0 && <Gallery name={stay.name} photos={photos} />}
 
-      <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-3">
+      <div className="page-wrap grid gap-10 py-10 lg:grid-cols-3">
         <div className="min-w-0 space-y-10 lg:col-span-2">
           <section aria-labelledby="about-title">
             <h2 id="about-title" className="mb-3 font-display text-2xl text-foreground">
@@ -456,7 +456,7 @@ function ListingView({ stay }: { stay: Stay }) {
           title={`More stays in ${stay.state}`}
           link={{ to: `/stays?state=${encodeURIComponent(stay.state)}`, label: "All stays in the state" }}
         >
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid gap-4 sm:card-cols">
             {more.map((s) => (
               <li key={s.id} className="flex">
                 <StayCard stay={s} />
@@ -474,7 +474,7 @@ function Gallery({ name, photos }: { name: string; photos: string[] }) {
   const [active, setActive] = useState(0);
   const current = photos[Math.min(active, photos.length - 1)];
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-2 px-4 sm:px-6">
+    <div className="page-wrap space-y-2">
       <img src={current} alt={`${name}, photo ${active + 1} of ${photos.length}`} decoding="async" className="aspect-[16/9] w-full rounded-2xl bg-espresso object-cover sm:aspect-[16/7]" />
       {photos.length > 1 && (
         <ul className="flex gap-2 overflow-x-auto pb-1" aria-label="More photos">

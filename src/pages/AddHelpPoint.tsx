@@ -153,7 +153,7 @@ const AddHelpPoint = () => {
           }
         />
 
-        <form onSubmit={submit} noValidate className="mx-auto grid w-full max-w-6xl gap-8 px-4 pb-16 sm:px-6 lg:grid-cols-5">
+        <form onSubmit={submit} noValidate className="page-wrap grid gap-8 pb-16 lg:grid-cols-5">
           {/* ── 1. Where ── */}
           <fieldset className="min-w-0 space-y-4 lg:col-span-3">
             <legend className="mb-1 font-display text-2xl text-foreground">1. Where is it?</legend>

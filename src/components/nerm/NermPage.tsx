@@ -93,7 +93,7 @@ export default function NermPage({ festival: e }: { festival: NortheastEvent }) 
         type="article"
       />
 
-      <div className="mx-auto w-full max-w-6xl px-4 pt-4 sm:px-6 sm:pt-8">
+      <div className="page-wrap pt-4 sm:pt-8">
         <section
           aria-labelledby="nerm-title"
           className="relative isolate flex min-h-[30rem] items-end overflow-hidden rounded-3xl bg-espresso text-paper ring-1 ring-white/10 sm:min-h-[28rem]"
@@ -168,7 +168,7 @@ export default function NermPage({ festival: e }: { festival: NortheastEvent }) 
       </div>
 
       {/* Desktop: convoys and "Before you ride" side by side, as in the approved preview. Alone, either takes the full width. */}
-      <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-8 sm:px-6 sm:py-12 lg:grid-cols-2 lg:gap-8 lg:[&>*:only-child]:col-span-2">
+      <div className="page-wrap grid gap-10 py-8 sm:py-12 lg:grid-cols-2 lg:gap-8 lg:[&>*:only-child]:col-span-2">
         <FestivalConvoys festival={e} ended={ended} column />
 
         <section aria-labelledby="nerm-prep" className="min-w-0">
@@ -213,7 +213,7 @@ export default function NermPage({ festival: e }: { festival: NortheastEvent }) 
 
       <NermYears current={e.edition_year} />
 
-      <section aria-labelledby="nerm-moments" className="mx-auto w-full max-w-6xl px-4 pb-4 sm:px-6">
+      <section aria-labelledby="nerm-moments" className="page-wrap pb-4">
         <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">From the ride</p>
         <h2 id="nerm-moments" className="mt-1 text-3xl text-foreground">
           NERM moments
@@ -229,7 +229,7 @@ export default function NermPage({ festival: e }: { festival: NortheastEvent }) 
       </section>
       <FestivalRideStories festivalName={e.name} />
 
-      <section aria-labelledby="nerm-org" className="mx-auto w-full max-w-6xl px-4 pb-16 pt-8 sm:px-6">
+      <section aria-labelledby="nerm-org" className="page-wrap pb-16 pt-8">
         <p id="nerm-org" className="text-xs font-bold uppercase tracking-[0.16em] text-primary">
           From the organisers
         </p>
@@ -308,7 +308,7 @@ function NermMoments({ images }: { images: FestivalImage[] }) {
 function NermYears({ current }: { current: number }) {
   const known = NERM_EDITIONS.filter((x) => x.riders !== null || x.year === current);
   return (
-    <section aria-labelledby="nerm-years" className="mx-auto w-full max-w-6xl px-4 pb-12 sm:px-6">
+    <section aria-labelledby="nerm-years" className="page-wrap pb-12">
       <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">Since 2009</p>
       <h2 id="nerm-years" className="mt-1 text-3xl text-foreground">
         {NERM_EDITIONS.length} editions of NERM

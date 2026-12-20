@@ -42,7 +42,7 @@ const PageHeader = ({ title, eyebrow: webEyebrow, description: webDescription, a
   const description = app && !entity ? appNote : webDescription;
   const barTitled = app && !entity && !compact;
   return (
-    <header className={cn("mx-auto w-full max-w-6xl px-4 sm:px-6 sm:pb-6 sm:pt-12", compact ? "pb-4 pt-3" : barTitled ? "pb-3 pt-1" : "pb-6 pt-6", className)}>
+    <header className={cn("page-wrap sm:pb-6 sm:pt-12", compact ? "pb-4 pt-3" : barTitled ? "pb-3 pt-1" : "pb-6 pt-6", className)}>
       {back && (
         <Link
           to={back.to}

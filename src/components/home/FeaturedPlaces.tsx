@@ -21,7 +21,7 @@ const FeaturedPlaces = () => {
       compactHeader
     >
       {isLoading ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:card-cols">
           {Array.from({ length: 3 }).map((_, i) => (
             <Skeleton key={i} className="aspect-[4/3] rounded-2xl" />
           ))}
@@ -34,7 +34,7 @@ const FeaturedPlaces = () => {
           action={{ label: "Browse places", to: "/explore" }}
         />
       ) : (
-        <ScrollRow label="Featured places" className="sm:grid-cols-2 lg:grid-cols-3">
+        <ScrollRow label="Featured places" className="sm:card-cols">
           {places.map((d) => (
             <ScrollItem key={d.id}>
             <PlaceCard

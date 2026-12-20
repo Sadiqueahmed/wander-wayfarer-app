@@ -172,7 +172,7 @@ const CommunityDetail = () => {
     return (
       <div className="min-h-screen bg-background">
         <Header />
-        <div className="mx-auto max-w-5xl space-y-4 px-4 pt-28 sm:px-6">
+        <div className="page-wrap space-y-4 pt-28">
           <Skeleton className="h-6 w-40" />
           <Skeleton className="h-12 w-2/3" />
           <Skeleton className="h-5 w-1/2" />
@@ -329,7 +329,7 @@ const CommunityDetail = () => {
 
       <div className="pt-16 lg:pt-[4.5rem]">
         {club.cover_image_url && (
-          <div className="mx-auto max-w-5xl px-4 pt-6 sm:px-6">
+          <div className="page-wrap pt-6">
             <img src={club.cover_image_url} alt="" className="aspect-[3/1] w-full rounded-2xl object-cover" loading="lazy" decoding="async" />
           </div>
         )}
@@ -340,7 +340,6 @@ const CommunityDetail = () => {
           eyebrow={meta}
           title={club.name}
           description={club.description}
-          className="max-w-5xl"
           actions={
             <>
               {joinButton}
@@ -382,7 +381,7 @@ const CommunityDetail = () => {
           </p>
         </PageHeader>
 
-        <div className="mx-auto max-w-5xl px-4 pb-16 sm:px-6">
+        <div className="page-wrap pb-16">
           {!canSee ? (
             <EmptyState
               icon={Lock}
@@ -487,7 +486,7 @@ const CommunityDetail = () => {
                   </section>
                 )}
 
-                <ul aria-label="Members" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <ul aria-label="Members" className="grid gap-3 sm:card-cols">
                   {approved.map((m) => {
                     const founder = m.user_id === club.creator_id;
                     const self = m.user_id === userId;

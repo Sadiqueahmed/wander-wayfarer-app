@@ -273,6 +273,20 @@
 
 /* ─── Component Utilities ─── */
 @layer components {
+  /* ═══ PAGE WIDTH (R1.62) ═══
+     One rule for the whole website: pages use the full window at every size,
+     with the same side gutter as Explore, so the header logo, page titles and
+     content start on one line. Long reading text keeps its own column
+     (max-w-2xl/3xl on the paragraphs), never the page. */
+  .page-gutter { @apply px-4 sm:px-6 lg:px-8 2xl:px-12; }
+  .page-wrap { @apply w-full page-gutter; }
+  /* Card lists: more columns on wider screens instead of stretched cards. */
+  /* auto-fit: a row stretches to the full width (no empty band at the right). */
+  .card-cols { grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); }
+  .card-grid { @apply grid gap-5 card-cols sm:gap-6; }
+  /* auto-fill: for groups that can hold only 1–2 cards, so they keep a card's size instead of ballooning. */
+  .card-grid-fill { @apply grid gap-5 sm:gap-6; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); }
+
   .gradient-ne { background: var(--gradient-ne); }
   .gradient-card { background: var(--gradient-card); }
 

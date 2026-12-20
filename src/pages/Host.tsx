@@ -78,7 +78,7 @@ const Host = () => {
           }
         />
 
-        <div className="mx-auto w-full max-w-6xl space-y-12 px-4 pb-16 sm:px-6">
+        <div className="page-wrap space-y-12 pb-16">
           {isLoading ? (
             <div className="grid gap-4 sm:grid-cols-2" aria-busy="true" aria-label="Loading your listings">
               <Skeleton className="h-48 rounded-2xl" />

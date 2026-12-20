@@ -120,7 +120,7 @@ const SavedPosts = () => {
         canonical="/saved"
       />
       <Header />
-      <div className={cn("container mx-auto px-4 pb-8 lg:pt-28", app ? "pt-[4.5rem]" : "pt-24", tab === "stays" ? "max-w-4xl" : "max-w-2xl")}>
+      <div className={cn("page-wrap pb-8 lg:pt-28", app ? "pt-[4.5rem]" : "pt-24")}>
         {/* One title per screen in the app (R1.61b): the bar says Saved. */}
         <div className={cn("mb-4 flex items-center gap-2", app && "sr-only")}>
           <Bookmark className="h-5 w-5 text-primary" />
@@ -173,7 +173,7 @@ const SavedPosts = () => {
         )}
 
         {tab === "posts" && !isLoading && data?.posts && data.posts.length > 0 && (
-          <div className="space-y-4">
+          <div className="grid items-start gap-4 lg:grid-cols-2 2xl:grid-cols-3">
             {data.posts.map((p) => <PostCard key={p.id} post={p} />)}
           </div>
         )}

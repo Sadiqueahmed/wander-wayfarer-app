@@ -66,7 +66,7 @@ const cardImage = (p: PlaceRow) => {
 const planHref = (p: PlaceRow) => planLink({ to: p.name, lng: p.lngLat?.[0], lat: p.lngLat?.[1] });
 
 const PlaceSkeleton = () => (
-  <div className="mx-auto w-full max-w-6xl px-4 pt-8 sm:px-6 sm:pt-12" aria-busy="true" aria-label="Loading place">
+  <div className="page-wrap pt-8 sm:pt-12" aria-busy="true" aria-label="Loading place">
     <Skeleton className="mb-3 h-4 w-40" />
     <Skeleton className="mb-4 h-12 w-2/3" />
     <Skeleton className="mb-8 h-4 w-1/3" />
@@ -289,13 +289,13 @@ function PlaceView({ place, photos, onOpenPhoto, onShare, around }: ViewProps) {
       </PageHeader>
 
       {place.added_by && (
-        <div className="mx-auto mb-6 w-full max-w-6xl px-4 sm:px-6">
+        <div className="page-wrap mb-6">
           <CommunityStatus place={place} />
         </div>
       )}
 
       {closed && (
-        <div className="mx-auto mb-6 w-full max-w-6xl px-4 sm:px-6">
+        <div className="page-wrap mb-6">
           <p className="flex items-start gap-2 rounded-xl border border-danger/30 bg-danger/10 p-4 text-sm text-foreground" role="note">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-danger" aria-hidden="true" />
             Marked as temporarily closed. Check locally before you ride out.
@@ -304,7 +304,7 @@ function PlaceView({ place, photos, onOpenPhoto, onShare, around }: ViewProps) {
       )}
 
       {hero && (
-        <figure className="mx-auto w-full max-w-6xl px-4 sm:px-6">
+        <figure className="page-wrap">
           <button
             type="button"
             onClick={() => onOpenPhoto(0)}
@@ -321,7 +321,7 @@ function PlaceView({ place, photos, onOpenPhoto, onShare, around }: ViewProps) {
         </figure>
       )}
 
-      <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-3">
+      <div className="page-wrap grid gap-10 py-10 lg:grid-cols-3">
         <div className="min-w-0 space-y-10 lg:col-span-2">
           {place.description && (
             <section aria-labelledby="about-title">
@@ -448,7 +448,7 @@ function PlaceView({ place, photos, onOpenPhoto, onShare, around }: ViewProps) {
           title={`Near ${place.name}`}
           description="Straight-line distance; the road is usually longer in the hills."
         >
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid gap-4 sm:card-cols">
             {around.nearby.map((n) => (
               <li key={n.id} className="flex">
                 <PlaceCard

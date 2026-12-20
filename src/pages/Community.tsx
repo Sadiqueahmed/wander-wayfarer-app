@@ -221,7 +221,7 @@ const Community = () => {
             <div className="px-4 pt-4">{panel}</div>
           </div>
         ) : desktop ? (
-          <div className="mx-auto grid w-full max-w-7xl grid-cols-[15rem_minmax(0,1fr)_18rem] gap-8 px-6 pb-16 pt-8 xl:grid-cols-[16rem_minmax(0,1fr)_20rem]">
+          <div className="page-wrap grid grid-cols-[15rem_minmax(0,1fr)_18rem] gap-8 pb-16 pt-8 xl:grid-cols-[16rem_minmax(0,1fr)_20rem]">
             <aside aria-label="Community menu and your clubs" className="sticky top-[6.5rem] space-y-5 self-start">
               {title}
               <nav aria-label="Community" className="space-y-1 rounded-2xl border border-border bg-card p-2">
@@ -237,7 +237,7 @@ const Community = () => {
               </nav>
               <YourClubsCard />
             </aside>
-            <div className="min-w-0 space-y-5">
+            <div className="mx-auto w-full min-w-0 max-w-[46rem] space-y-5">
               {/* R1.13: find riders and clubs. Above NERM, which is seasonal, so it never moves. */}
               <CommunitySearch desktop />
               <NermSlot compact />

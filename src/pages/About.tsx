@@ -69,7 +69,7 @@ const About = () => {
           className="absolute inset-0 -z-10 h-full w-full object-cover"
         />
         <div className="absolute inset-0 -z-10 bg-gradient-to-t from-espresso via-espresso/60 to-espresso/20" aria-hidden="true" />
-        <div className="mx-auto flex min-h-[360px] w-full max-w-5xl flex-col justify-end px-4 pb-10 pt-16 sm:min-h-[460px] sm:px-6 sm:pb-14">
+        <div className="page-wrap flex min-h-[360px] flex-col justify-end pb-10 pt-16 sm:min-h-[460px] sm:pb-14">
           <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-white/80">About Ridgeloom</p>
           <h1 id="about-title" className="max-w-3xl font-display text-4xl leading-[1.02] text-white sm:text-6xl">
             The riding companion for Northeast India
@@ -81,7 +81,7 @@ const About = () => {
       </section>
 
       {/* Founder story */}
-      <section aria-labelledby="founder-title" className="mx-auto w-full max-w-5xl px-4 py-14 sm:px-6 sm:py-20">
+      <section aria-labelledby="founder-title" className="page-wrap py-14 sm:py-20">
         <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] md:items-center md:gap-12">
           <img
             src="/images/about/founder.webp"
@@ -90,13 +90,13 @@ const About = () => {
             height={720}
             loading="lazy"
             decoding="async"
-            className="aspect-[4/3] w-full min-w-0 rounded-2xl object-cover"
+            className="aspect-[4/3] max-h-[min(70vh,40rem)] w-full min-w-0 rounded-2xl object-cover"
           />
           <div className="min-w-0">
             <h2 id="founder-title" className="font-display text-3xl leading-tight sm:text-4xl">
               The story behind Ridgeloom
             </h2>
-            <div className="mt-5 space-y-4 text-[15px] leading-relaxed text-muted-foreground sm:text-base">
+            <div className="mt-5 max-w-2xl space-y-4 text-[15px] leading-relaxed text-muted-foreground sm:text-base">
               <p>
                 I’m Sadique, based in Guwahati. Since 2020, I’ve explored the Northeast on two wheels and four—starting
                 on a scooter, moving to a motorcycle, and later driving across the region. Every journey reinforced the
@@ -128,7 +128,7 @@ const About = () => {
 
       {/* What it does */}
       <section aria-labelledby="does-title" className="border-y border-border bg-card">
-        <div className="mx-auto w-full max-w-5xl px-4 py-14 sm:px-6 sm:py-20">
+        <div className="page-wrap py-14 sm:py-20">
           <h2 id="does-title" className="font-display text-3xl leading-tight sm:text-4xl">
             What Ridgeloom does
           </h2>
@@ -157,7 +157,7 @@ const About = () => {
       </section>
 
       {/* Where the information comes from */}
-      <section aria-labelledby="sources-title" className="mx-auto w-full max-w-5xl px-4 py-14 sm:px-6 sm:py-20">
+      <section aria-labelledby="sources-title" className="page-wrap py-14 sm:py-20">
         <h2 id="sources-title" className="font-display text-3xl leading-tight sm:text-4xl">
           Where our information comes from
         </h2>
@@ -172,7 +172,7 @@ const About = () => {
       </section>
 
       {/* Closed beta + next step */}
-      <section aria-labelledby="beta-title" className="mx-auto w-full max-w-5xl px-4 pb-16 sm:px-6 sm:pb-24">
+      <section aria-labelledby="beta-title" className="page-wrap pb-16 sm:pb-24">
         <div className="rounded-2xl border border-border bg-card p-6 sm:p-10">
           <h2 id="beta-title" className="font-display text-2xl leading-tight sm:text-3xl">
             We're in closed beta

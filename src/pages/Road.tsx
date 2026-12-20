@@ -78,7 +78,7 @@ const WebRoad = () => (
     <Header />
     {/* ride-size: 48 px controls on phones, used on a moving bike (docs/sizing.md) */}
     <div className="ride-size pt-16 lg:pt-[4.5rem]">
-      <NermSlot compact className="mx-auto w-full max-w-6xl px-4 pt-4 sm:px-6 sm:pt-6" />
+      <NermSlot compact className="page-wrap pt-4 sm:pt-6" />
       <PageHeader
         eyebrow="On the road"
         title="Ride safe in the Northeast"

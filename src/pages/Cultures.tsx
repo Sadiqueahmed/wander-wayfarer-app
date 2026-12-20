@@ -29,7 +29,7 @@ const Cultures = () => (
       />
 
       <Section id="communities" title="Communities">
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid gap-4 sm:card-cols">
           {COMMUNITIES.map((c) => (
             <li key={c.slug} className="flex">
               <Link
@@ -55,7 +55,7 @@ const Cultures = () => (
         title="Travelling as a guest"
         description="Good manners that hold across the region. Each community page adds its own."
       >
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid gap-4 sm:card-cols">
           {GUEST_BASICS.map((b) => (
             <li key={b.title} className="rounded-2xl border border-border bg-card p-5">
               <h3 className="font-semibold text-foreground">{b.title}</h3>

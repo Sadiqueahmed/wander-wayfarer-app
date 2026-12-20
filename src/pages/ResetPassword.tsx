@@ -81,7 +81,7 @@ const ResetPassword = () => {
   return (
     <div className="min-h-screen" style={{ background: "hsl(var(--background))" }}>
       <Header />
-      <div className="container mx-auto px-4 py-16">
+      <div className="page-wrap py-16">
         <motion.div
           className="mx-auto max-w-md"
           initial={{ opacity: 0, y: 20 }}

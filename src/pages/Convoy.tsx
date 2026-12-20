@@ -100,7 +100,7 @@ const ConvoyPage = () => {
   let content: React.ReactNode;
   if (isLoading) {
     content = (
-      <div className="mx-auto w-full max-w-6xl px-4 pt-8 sm:px-6 sm:pt-12" aria-busy="true" aria-label="Loading convoy">
+      <div className="page-wrap pt-8 sm:pt-12" aria-busy="true" aria-label="Loading convoy">
         <Skeleton className="mb-3 h-4 w-40" />
         <Skeleton className="mb-6 h-10 w-2/3" />
         <Skeleton className="h-48 w-full rounded-2xl" />
@@ -361,7 +361,7 @@ function ConvoyView({ convoy: c }: { convoy: ConvoyDetail }) {
         />
       )}
 
-      <div className={cn("mx-auto grid w-full max-w-6xl gap-8 px-4 pt-2 sm:px-6 lg:grid-cols-5", app ? "pb-32" : "pb-16")}>
+      <div className={cn("page-wrap grid gap-8 pt-2 lg:grid-cols-5", app ? "pb-32" : "pb-16")}>
         <div className="min-w-0 space-y-8 lg:col-span-3">
           {/* First on phones too: on the day, a rider opening the notification lands on it. */}
           {userId && (

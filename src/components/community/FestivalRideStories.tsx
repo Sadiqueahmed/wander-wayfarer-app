@@ -18,7 +18,7 @@ const FestivalRideStories = ({ festivalName }: { festivalName: string }) => {
       description={`Riders who went to ${festivalName} in a convoy, in their own words.`}
       link={{ to: "/stories", label: "All stories" }}
     >
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid gap-4 sm:card-cols">
         {stories.map((s) => (
           <li key={s.id}>
             <StoryCard story={s} />

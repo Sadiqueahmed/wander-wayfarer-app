@@ -250,8 +250,8 @@ const AuthPage = () => {
           <div className="planner-hero-grain" />
         </div>
 
-        <div className="container mx-auto px-4 pb-16 pt-24 sm:pb-20 sm:pt-28 lg:py-28 relative z-10">
-          <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center max-w-6xl mx-auto">
+        <div className="page-wrap pb-16 pt-24 sm:pb-20 sm:pt-28 lg:py-28 relative z-10">
+          <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
             {/* Left — Editorial Branding */}
             <div className="hidden lg:flex flex-col space-y-8">
               <div className="space-y-4">

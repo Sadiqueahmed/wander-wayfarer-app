@@ -13,7 +13,7 @@ const TripTemplates = () => (
     link={{ to: "/plan", label: "Plan your own" }}
     compactHeader
   >
-    <ScrollRow label="Trip routes" className="sm:grid-cols-2 lg:grid-cols-3">
+    <ScrollRow label="Trip routes" className="sm:card-cols">
       {TRIP_TEMPLATES.map((t) => (
         <ScrollItem key={t.id}>
         <TripCard

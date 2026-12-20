@@ -36,7 +36,7 @@ const SignedInHome = ({ user }: { user: User }) => {
 
   return (
     <>
-      <div className="mx-auto w-full max-w-6xl px-4 pb-12 pt-24 sm:px-6 lg:pt-28">
+      <div className="page-wrap pb-12 pt-24 lg:pt-28">
         <div className="mb-6 flex flex-col gap-3 sm:mb-8 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
           <div>
             <p className="text-sm text-muted-foreground">{greeting()}</p>
@@ -134,7 +134,7 @@ const AppGuestHomePage = () => (
 const GuestHome = () => (
   <>
     <HomeHero />
-    <NermSlot className="mx-auto w-full max-w-6xl px-4 pt-6 sm:px-6 sm:pt-10" />
+    <NermSlot className="page-wrap pt-6 sm:pt-10" />
     <TripTemplates />
     {/* "Good in {Month}" when enough places are in season; the featured places otherwise. */}
     <ForYouRow tone="muted" fallback={<FeaturedPlaces />} />
@@ -165,7 +165,7 @@ const Index = () => {
       <div className="min-h-screen bg-background">
         <Header />
         {loading ? (
-          <div className="mx-auto max-w-6xl space-y-4 px-4 pt-28 sm:px-6" aria-busy="true" aria-label="Loading">
+          <div className="page-wrap space-y-4 pt-28" aria-busy="true" aria-label="Loading">
             <Skeleton className="h-10 w-64" />
             <Skeleton className="h-48 rounded-2xl" />
           </div>

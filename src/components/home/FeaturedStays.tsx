@@ -20,7 +20,7 @@ const FeaturedStays = () => {
       compactHeader
     >
       {isLoading ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:card-cols">
           {Array.from({ length: 3 }).map((_, i) => (
             <Skeleton key={i} className="aspect-[4/3] rounded-2xl" />
           ))}
@@ -33,7 +33,7 @@ const FeaturedStays = () => {
           action={{ label: "Add a homestay", to: "/stays" }}
         />
       ) : (
-        <ScrollRow label="Featured stays" className="sm:grid-cols-2 lg:grid-cols-3">
+        <ScrollRow label="Featured stays" className="sm:card-cols">
           {stays.map((s) => (
             <ScrollItem key={s.id}>
             <ListingCard

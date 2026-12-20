@@ -81,7 +81,7 @@ const Stories = () => {
           />
         </PageHeader>
 
-        <div className="mx-auto w-full max-w-6xl space-y-10 px-4 pb-16 sm:px-6">
+        <div className="page-wrap space-y-10 pb-16">
           {drafts.length > 0 && (
             <section aria-labelledby="drafts-h" className="rounded-2xl border border-dashed border-border bg-card p-4">
               <h2 id="drafts-h" className="text-sm font-semibold text-foreground">
@@ -100,7 +100,7 @@ const Stories = () => {
           )}
 
           {isLoading ? (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-4 sm:card-cols">
               {Array.from({ length: 6 }).map((_, i) => (
                 <Skeleton key={i} className="h-72 rounded-2xl" />
               ))}
@@ -126,7 +126,7 @@ const Stories = () => {
 };
 
 const Grid = ({ stories }: { stories: Story[] }) => (
-  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+  <div className="grid gap-4 sm:card-cols">
     {stories.map((s) => (
       <StoryCard key={s.id} story={s} />
     ))}

@@ -142,7 +142,7 @@ function CommunityView({ c }: { c: Community }) {
         </div>
       </PageHeader>
 
-      <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 pb-12 pt-4 sm:px-6 lg:grid-cols-3">
+      <div className="page-wrap grid gap-10 pb-12 pt-4 lg:grid-cols-3">
         <div className="min-w-0 space-y-12 lg:col-span-2">
           {c.about.map((s, i) => (
             <section key={s.heading} id={`about-${i}`} aria-labelledby={`about-${i}-title`} className="scroll-mt-24">

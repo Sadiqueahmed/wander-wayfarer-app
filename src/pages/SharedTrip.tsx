@@ -72,7 +72,7 @@ const initials = (name: string | null | undefined) =>
     .join("") || "R";
 
 const TripSkeleton = () => (
-  <div className="mx-auto w-full max-w-6xl px-4 pt-8 sm:px-6 sm:pt-12" aria-busy="true" aria-label="Loading trip">
+  <div className="page-wrap pt-8 sm:pt-12" aria-busy="true" aria-label="Loading trip">
     <Skeleton className="mb-3 h-4 w-40" />
     <Skeleton className="mb-4 h-12 w-2/3" />
     <Skeleton className="mb-8 h-4 w-1/3" />
@@ -194,7 +194,7 @@ function TripView({ trip }: { trip: Shared }) {
         )}
       </PageHeader>
 
-      <div className="mx-auto grid w-full max-w-6xl gap-6 px-4 pb-10 sm:px-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="page-wrap grid gap-6 pb-10 lg:grid-cols-[minmax(0,1fr)_320px]">
         <MapPanel title="The route" heightClassName="h-[320px] sm:h-[460px]">
           <RouteMap title={trip.title} stops={trip.stops} route={trip.route} />
         </MapPanel>
@@ -230,7 +230,7 @@ function TripView({ trip }: { trip: Shared }) {
         </Section>
       )}
 
-      <Section width="narrow" className="text-center">
+      <Section className="text-center">
         <h2 className="font-display text-2xl text-foreground sm:text-3xl">Ride it yourself</h2>
         <p className="mx-auto mt-2 max-w-lg text-muted-foreground">
           Copy this trip into the planner to set your own dates and see fuel, permits, weather and stays along the way.

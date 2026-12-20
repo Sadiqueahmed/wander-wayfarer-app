@@ -81,7 +81,7 @@ const DesignKit = () => {
       </Section>
 
       <Section id="places" eyebrow="PlaceCard" title="Places" link={{ to: "/explore", label: "See all" }}>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:card-cols">
           <PlaceCard
             name="Ziro Valley"
             region="Arunachal Pradesh"
@@ -102,7 +102,7 @@ const DesignKit = () => {
       </Section>
 
       <Section id="listings" eyebrow="ListingCard" title="Stays & local" tone="muted">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:card-cols">
           <ListingCard
             title="Riverside bamboo homestay"
             typeLabel="Homestay"
@@ -126,7 +126,7 @@ const DesignKit = () => {
       </Section>
 
       <Section id="trips" eyebrow="TripCard" title="Trips">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:card-cols">
           <TripCard
             title="Guwahati to Tawang"
             from="Guwahati"

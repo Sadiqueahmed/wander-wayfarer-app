@@ -51,7 +51,7 @@ export function FestivalGallery({ images, name, state }: GalleryProps) {
   const [lead, ...rest] = images;
 
   return (
-    <section aria-label={`Photos of ${name}`} className="mx-auto mb-8 w-full max-w-6xl space-y-4 px-4 sm:px-6">
+    <section aria-label={`Photos of ${name}`} className="page-wrap mb-8 space-y-4">
       <figure className="space-y-1.5">
         <button
           type="button"

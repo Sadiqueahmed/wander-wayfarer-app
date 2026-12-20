@@ -49,7 +49,7 @@ const WebFooter = () => {
       {/* Ambient glow */}
       <div className="absolute top-0 left-1/4 w-[500px] h-[300px] bg-gradient-to-b from-primary/[0.04] to-transparent rounded-full blur-3xl pointer-events-none" />
 
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 pb-10 relative z-10">
+      <div className="page-wrap pt-12 sm:pt-16 pb-10 relative z-10">
         {/* Phones: the link columns sit two-up, so the footer isn't a long single column. */}
         <div className="grid grid-cols-2 lg:grid-cols-12 gap-x-6 gap-y-8 sm:gap-10 lg:gap-8 mb-10 sm:mb-14">
           {/* Brand */}

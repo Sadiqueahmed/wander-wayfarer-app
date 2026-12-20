@@ -94,7 +94,7 @@ const Messages = () => {
     <div className={cn("flex flex-col bg-background", chatOpen ? "h-[100dvh]" : LIST_HEIGHT)}>
       <Header />
       <main className={cn("flex min-h-0 flex-1 flex-col", app ? (chatOpen ? "pt-0" : "pt-14") : "pt-16 lg:pt-[4.5rem]")}>
-        <div className="mx-auto flex min-h-0 w-full min-w-0 max-w-6xl flex-1 md:px-4 md:pb-4 md:pt-4">
+        <div className="flex min-h-0 w-full min-w-0 flex-1 md:page-gutter md:pb-4 md:pt-4">
           <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden md:grid md:grid-cols-[340px_1fr] md:rounded-2xl md:border md:border-border md:shadow-sm lg:grid-cols-[380px_1fr]">
             <ConversationList
               className={cn("min-w-0 flex-1 md:flex md:border-r md:border-border", chatOpen ? "hidden" : "flex")}

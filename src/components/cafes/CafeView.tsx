@@ -535,7 +535,7 @@ const CafeView = ({ place, photos, onOpenPhoto, onShare }: Props) => {
       </div>
 
       {/* ── Desktop ── */}
-      <div className="mx-auto hidden w-full max-w-6xl px-8 pb-16 pt-6 lg:block">
+      <div className="page-wrap hidden pb-16 pt-6 lg:block">
         <div className="relative h-[21rem] overflow-hidden rounded-[1.4rem]">
           {mosaic(photos, true)}
           {photos.length > 1 && (

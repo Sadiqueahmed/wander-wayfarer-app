@@ -142,7 +142,7 @@ const Story = () => {
       <Header />
 
       <article className="pb-16 pt-16 lg:pt-[4.5rem]">
-        <div className="mx-auto w-full max-w-5xl px-4 pt-6 sm:px-6 sm:pt-8">
+        <div className="page-wrap pt-6 sm:pt-8">
           <Link to="/stories" className="-ml-1 inline-flex min-h-11 items-center gap-1.5 px-1 text-sm text-muted-foreground hover:text-foreground">
             ← All stories
           </Link>
@@ -150,7 +150,7 @@ const Story = () => {
 
         {/* The cover leads the story, above the title. */}
         {story.cover_image && (
-          <figure className="mx-auto mt-4 w-full max-w-5xl px-4 sm:px-6" data-testid="story-cover">
+          <figure className="page-wrap mt-4" data-testid="story-cover">
             <img src={story.cover_image} alt="" className="aspect-[4/3] w-full rounded-2xl bg-muted object-cover sm:aspect-[16/9]" decoding="async" />
           </figure>
         )}
@@ -285,11 +285,11 @@ const Story = () => {
         </div>
 
         {data.related.length > 0 && (
-          <section className="mx-auto mt-16 w-full max-w-5xl px-4 sm:px-6" aria-labelledby="related-h">
+          <section className="page-wrap mt-16" aria-labelledby="related-h">
             <h2 id="related-h" className="mb-4 font-display text-2xl text-foreground">
               More stories{story.state ? ` from ${story.state}` : ""}
             </h2>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-4 sm:card-cols">
               {data.related.map((r) => (
                 <StoryCard key={r.id} story={r} />
               ))}

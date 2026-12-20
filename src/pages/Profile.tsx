@@ -145,9 +145,9 @@ const Profile = () => {
       <Header />
 
       {/* Clears the fixed header (h-16, lg 4.5rem) with room to breathe. */}
-      <div className={app ? "px-4 pt-[4.5rem] pb-8" : "container mx-auto px-4 pt-20 pb-8 sm:pb-12 lg:pt-24"}>
+      <div className={app ? "px-4 pt-[4.5rem] pb-8" : "page-wrap pt-20 pb-8 sm:pb-12 lg:pt-24"}>
         <motion.div
-          className="max-w-5xl mx-auto space-y-6"
+          className="space-y-6"
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45, ease: EASE }}

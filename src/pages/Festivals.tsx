@@ -80,7 +80,7 @@ const Festivals = () => {
           <FilterBar label="Filter by state" options={options} value={state} onChange={setState} hideEmpty />
         </PageHeader>
 
-        <div className="mx-auto w-full max-w-6xl space-y-10 px-4 pb-16 sm:px-6">
+        <div className="page-wrap space-y-10 pb-16">
           <NermSlot compact />
           {months.length > 1 && (
             <nav aria-label="Jump to month" className="scroll-x no-scrollbar -mx-4 flex gap-2 px-4 pr-8 [mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)] sm:mx-0 sm:flex-wrap sm:px-0 sm:[mask-image:none]">

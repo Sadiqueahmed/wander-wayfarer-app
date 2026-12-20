@@ -58,7 +58,7 @@ const HostListingEdit = () => {
   let content: React.ReactNode;
   if (isLoading || adminLoading) {
     content = (
-      <div className="mx-auto max-w-4xl space-y-4 px-4 py-12 sm:px-6" aria-busy="true" aria-label="Loading listing">
+      <div className="page-wrap space-y-4 py-12" aria-busy="true" aria-label="Loading listing">
         <Skeleton className="h-10 w-2/3" />
         <Skeleton className="h-48 w-full rounded-2xl" />
       </div>
@@ -182,7 +182,7 @@ function Editor({ stay, asAdmin }: { stay: Stay; asAdmin: boolean }) {
         )}
       </PageHeader>
 
-      <div className="mx-auto w-full max-w-4xl space-y-10 px-4 pb-16 sm:px-6">
+      <div className="page-wrap space-y-10 pb-16">
         {hasPendingContact(stay) && (
           <div
             className="flex flex-col gap-3 rounded-xl border border-primary/30 bg-primary/10 p-4 text-sm sm:flex-row sm:items-center sm:justify-between"

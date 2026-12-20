@@ -35,7 +35,8 @@ const TONES: Record<SectionTone, string> = {
 };
 
 // "bare": no width or side padding of its own, for a section placed inside another layout's column.
-const WIDTHS = { default: "max-w-6xl", narrow: "max-w-3xl", full: "max-w-none", bare: "max-w-none px-0 sm:px-0" };
+// R1.62: default fills the window like every page; narrow is a reading column for text, centred.
+const WIDTHS = { default: "", narrow: "[&>*]:max-w-3xl", full: "", bare: "!px-0" };
 
 /** A page band with an optional heading row. Headings are <h2>. */
 const Section = ({
@@ -55,7 +56,7 @@ const Section = ({
   const inverse = tone === "inverse";
   return (
     <section id={id} aria-labelledby={headingId} className={cn("py-8 sm:py-16", TONES[tone], className)}>
-      <div className={cn("mx-auto w-full px-4 sm:px-6", WIDTHS[width])}>
+      <div className={cn("page-wrap", WIDTHS[width])}>
         {(title || eyebrow || link || action) && (
           <div className={cn("mb-4 flex gap-3 sm:mb-8 sm:flex-row sm:items-end sm:justify-between", compactHeader ? "flex-row items-center justify-between" : "flex-col")}>
             <div className="min-w-0">

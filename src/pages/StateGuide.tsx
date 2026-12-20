@@ -187,7 +187,7 @@ function GuideView({ guide: g }: { guide: Guide }) {
       </PageHeader>
 
       {g.advisory && (
-        <div className="mx-auto mb-6 w-full max-w-6xl px-4 sm:px-6">
+        <div className="page-wrap mb-6">
           <div className="flex items-start gap-2 rounded-xl border border-danger/40 bg-danger/10 p-4 text-sm text-foreground" role="note">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-danger" aria-hidden="true" />
             <div>
@@ -207,7 +207,7 @@ function GuideView({ guide: g }: { guide: Guide }) {
         </div>
       )}
 
-      <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 pb-12 pt-4 sm:px-6 lg:grid-cols-3">
+      <div className="page-wrap grid gap-10 pb-12 pt-4 lg:grid-cols-3">
         <div className="min-w-0 space-y-12 lg:col-span-2">
           <section id="permits" aria-labelledby="permits-title" className="scroll-mt-24">
             <h2 id="permits-title" className="mb-3 font-display text-2xl text-foreground">

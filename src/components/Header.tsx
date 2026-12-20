@@ -126,7 +126,7 @@ const WebHeader = () => {
         scrolled ? 'bg-background shadow-glass border-border/40' : 'bg-transparent border-transparent'
       )}
     >
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="page-wrap">
         <div
           className={cn(
             'flex items-center justify-between gap-2 transition-[height] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]',

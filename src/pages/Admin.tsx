@@ -1205,7 +1205,7 @@ const Admin = () => {
     <div className="min-h-screen" style={{ background: "hsl(var(--background))" }}>
       <SEO title="Review submissions — Ridgeloom" description="Admin review of community submissions." />
       <Header />
-      <div className="container mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 pt-24 lg:pt-28 pb-16 space-y-6">
+      <div className="page-wrap pt-24 lg:pt-28 pb-16 space-y-6">
         <div>
           <h1 className="text-3xl" style={{ fontFamily: "'DM Serif Display', serif", color: INK }}>
             Review submissions

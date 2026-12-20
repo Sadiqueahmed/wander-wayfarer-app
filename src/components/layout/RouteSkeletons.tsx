@@ -20,7 +20,7 @@ const delay = (i: number) => ({ animationDelay: `${i * 80}ms` });
 
 function GridSkeleton() {
   return (
-    <div className="container mx-auto space-y-6 px-4 pt-10 sm:px-6 lg:px-8">
+    <div className="page-wrap space-y-6 pt-10">
       <Skeleton className="h-10 w-2/3 max-w-xl rounded-2xl" />
       <Skeleton className="h-5 w-1/2 max-w-md" />
       <div className="flex gap-2 pt-2">
@@ -28,7 +28,7 @@ function GridSkeleton() {
           <Skeleton key={i} className="h-9 w-20 rounded-full" style={delay(i)} />
         ))}
       </div>
-      <div className="grid gap-6 pt-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-6 pt-4 sm:card-cols">
         {Array.from({ length: 6 }).map((_, i) => (
           <div key={i} className="space-y-3">
             <Skeleton className="aspect-[4/3] w-full rounded-3xl" style={delay(i)} />
@@ -43,7 +43,7 @@ function GridSkeleton() {
 
 export function DetailSkeleton() {
   return (
-    <div className="container mx-auto max-w-4xl space-y-6 px-4 pt-6 sm:px-6 lg:px-8">
+    <div className="page-wrap space-y-6 pt-6">
       <Skeleton className="h-4 w-32" />
       <Skeleton className="aspect-[16/9] w-full rounded-3xl" />
       <div className="space-y-3">
@@ -65,7 +65,7 @@ export function DetailSkeleton() {
 /** A person's page: avatar, name, tabs and a few cards. */
 export function ProfileSkeleton() {
   return (
-    <div className="container mx-auto max-w-5xl space-y-6 px-4 pt-20 sm:px-6 lg:pt-24 lg:px-8" aria-busy="true" aria-label="Loading profile">
+    <div className="page-wrap space-y-6 pt-20 lg:pt-24" aria-busy="true" aria-label="Loading profile">
       <div className="flex items-center gap-4">
         <Skeleton className="h-20 w-20 shrink-0 rounded-full" />
         <div className="flex-1 space-y-2.5">

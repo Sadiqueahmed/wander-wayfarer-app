@@ -69,7 +69,7 @@ const hostOf = (url: string) => {
 };
 
 const FestivalSkeleton = () => (
-  <div className="mx-auto w-full max-w-6xl px-4 pt-8 sm:px-6 sm:pt-12" aria-busy="true" aria-label="Loading festival">
+  <div className="page-wrap pt-8 sm:pt-12" aria-busy="true" aria-label="Loading festival">
     <Skeleton className="mb-3 h-4 w-40" />
     <Skeleton className="mb-4 h-12 w-2/3" />
     <Skeleton className="mb-8 h-4 w-1/3" />
@@ -261,7 +261,7 @@ function FestivalView({ festival: e, events }: { festival: NortheastEvent; event
       <FestivalGallery images={gallery} name={e.name} state={e.state} />
 
       {(ended || e.date_status === "expected") && (
-        <div className="mx-auto mb-6 w-full max-w-6xl px-4 sm:px-6">
+        <div className="page-wrap mb-6">
           <p className="flex items-start gap-2 rounded-xl border border-primary/30 bg-primary/10 p-4 text-sm text-foreground" role="note">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
             {ended ? (
@@ -283,7 +283,7 @@ function FestivalView({ festival: e, events }: { festival: NortheastEvent; event
         </div>
       )}
 
-      <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 pb-10 pt-4 sm:px-6 lg:grid-cols-3">
+      <div className="page-wrap grid gap-10 pb-10 pt-4 lg:grid-cols-3">
         <div className="min-w-0 space-y-10 lg:col-span-2">
           <section aria-labelledby="about-title">
             <h2 id="about-title" className="mb-3 font-display text-2xl text-foreground">
@@ -368,7 +368,7 @@ function FestivalView({ festival: e, events }: { festival: NortheastEvent; event
           description={around.near ? "Straight-line distance from the venue; the road is usually longer in the hills." : undefined}
           link={{ to: `/explore?state=${encodeURIComponent(e.state)}`, label: "All places in the state" }}
         >
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid gap-4 sm:card-cols">
             {around.places.map((p) => (
               <li key={p.id} className="flex">
                 <PlaceCard

@@ -28,7 +28,7 @@ const HomeHero = () => {
 
   return (
     <section aria-labelledby="home-hero-title" className="bg-background text-foreground">
-      <div className="mx-auto grid w-full max-w-6xl gap-6 px-4 pb-8 pt-20 sm:gap-10 sm:px-6 sm:pb-14 sm:pt-28 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-center lg:pb-20 lg:pt-32">
+      <div className="page-wrap grid gap-6 pb-8 pt-20 sm:gap-10 sm:pb-14 sm:pt-28 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-center lg:pb-20 lg:pt-32">
         <div className="min-w-0">
           <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-primary sm:mb-4">
             Northeast India · eight states · by road
@@ -80,7 +80,7 @@ const HomeHero = () => {
           </div>
         </div>
 
-        <div className="relative aspect-video overflow-hidden rounded-2xl bg-espresso sm:aspect-[4/3] sm:rounded-3xl lg:aspect-[4/5]">
+        <div className="relative aspect-video overflow-hidden rounded-2xl bg-espresso sm:aspect-[4/3] sm:rounded-3xl lg:aspect-auto lg:h-[min(80vh,52rem)]">
           <img
             src="/images/biker_himalayas.webp"
             width={1376}

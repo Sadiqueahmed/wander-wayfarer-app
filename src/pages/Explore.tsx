@@ -488,7 +488,7 @@ const Explore = () => {
             )}
             <main
               className={cn(
-                "relative bg-background px-4 pb-24 sm:px-6 lg:px-8 lg:pb-12 lg:pt-7",
+                "page-gutter relative bg-background pb-24 lg:pb-12 lg:pt-7",
                 !desktop && "-mt-6 rounded-t-[1.75rem] pt-2 shadow-[0_-10px_30px_-18px_rgba(0,0,0,.35)]",
               )}
             >

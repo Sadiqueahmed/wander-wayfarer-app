@@ -14,7 +14,7 @@ const NermRedirect = () => {
     return (
       <div className="min-h-screen bg-background">
         <Header />
-        <div className="mx-auto max-w-6xl px-4 pt-24" aria-busy="true" aria-label="Loading NERM">
+        <div className="page-wrap pt-24" aria-busy="true" aria-label="Loading NERM">
           <Skeleton className="h-[28rem] w-full rounded-3xl" />
         </div>
       </div>

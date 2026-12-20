@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
  * A row of cards that scrolls sideways on phones and becomes a grid from `sm`
  * up (docs/sizing.md). Each card is min(15.5rem, 68vw) wide on phones, so the
  * next one peeks in, which says "swipe" without a hint. Pass the grid columns
- * for larger screens in `className`, e.g. "sm:grid-cols-2 lg:grid-cols-3".
+ * for larger screens in `className`, e.g. "sm:card-cols".
  */
 export const ScrollRow = forwardRef<
   HTMLUListElement,

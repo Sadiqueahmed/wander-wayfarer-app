@@ -156,7 +156,7 @@ const PitStopLayer = () => {
             <p className="text-sm">Be the first to share your favorite roadside stall!</p>
           </div>
         ) : (
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid md:card-cols gap-4">
             {stops.map((stop: any) => {
               const cat = CATEGORIES.find(c => c.key === stop.category);
               const crowd = CROWD_OPTIONS.find(c => c.key === stop.crowd_status);

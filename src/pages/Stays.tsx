@@ -384,7 +384,7 @@ const Stays = () => {
         </PageHeader>
 
         {!tableReady && (
-          <div className="mx-auto mb-6 w-full max-w-6xl px-4 sm:px-6">
+          <div className="page-wrap mb-6">
             <p className="flex items-start gap-2 rounded-xl bg-primary/10 px-4 py-3 text-xs leading-relaxed text-primary">
               <Info className="mt-px h-4 w-4 shrink-0" aria-hidden="true" />
               Stay listings and community submissions open once the stays database goes live.
@@ -393,7 +393,7 @@ const Stays = () => {
         )}
 
         {show === "stays" ? (
-          <div className="mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)] gap-6 px-4 pb-24 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:pb-10">
+          <div className="page-wrap grid grid-cols-[minmax(0,1fr)] gap-6 pb-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:pb-10">
             <section aria-labelledby="stays-results" className={cn(view === "map" && "hidden lg:block")}>
               <h2 id="stays-results" className="mb-3 text-sm text-muted-foreground sm:mb-4" aria-live="polite">
                 {isLoading && stays.length === 0
@@ -422,7 +422,7 @@ const Stays = () => {
           </div>
         ) : (
           /* Bikes, cars and drivers: vehicle_rental listings since P5.1. */
-          <section id="transport" aria-label="Bike and car rentals" className="mx-auto w-full max-w-6xl px-4 pb-16 sm:px-6">
+          <section id="transport" aria-label="Bike and car rentals" className="page-wrap pb-16">
             <Suspense fallback={<Skeleton className="h-64 rounded-2xl" />}>
               <TransportRentals />
             </Suspense>
