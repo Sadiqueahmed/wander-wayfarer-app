@@ -370,6 +370,15 @@
 - [x] R1.28d Place search fits a phone (the owner compared it with Google Maps on a phone, 2026-12-05). The list was only as wide as the place box, so on a 360px phone names showed as "Kisa…". On phones (under 768px) tapping any place box now opens a full-screen search like Google Maps: back arrow, a 16px box (no iOS zoom), full-width rows with 16px names that wrap to 2 lines, 14px addresses, ILP/altitude/festival note on their own line, and a "Use “typed text”" row in place of the squeezed "Press Enter…" hint. Desktop keeps the dropdown, now with the same wrapping rows. **Done in code 2026-12-05;** no migration. Web and app. Next: R1.28e planner phone header + Map toolbar on one row, then a whole-app phone audit at 360px.
 
 **Road-ready pass (owner approved 2026-12-20).** These are the MUST items from the 2026-12-20 review. It drew on the open work, a senior-dev check of the Android app, and three app-design videos. The goal is the best NE riders' app: reliable on the road, useful first. Build them in this order, one at a time, after R1.61e. Part 2 below holds the SHOULD items, approved the same day. They are built after the MUST step each one follows. Rejected, with the owner's agreement on the reasons: streaks, random rewards, an endless feed, "we miss you" pushes, an AI friend character and ads.
+- **Full build order, MUST and SHOULD together** (one PR at a time, stop and report after each):
+  1. R1.61e
+  2. RR1 → RR2 → RR3
+  3. RR4 → RR13 → RR5 → RR15 → RR6 → RR14 → RR16
+  4. L1 → N2 → RR7 with RR20
+  5. RR8 → RR9 → RR17 → RR18
+  6. RR10 + RR11 + R1.57d → RR21
+  7. RR12 → P11.6 → RR22
+  8. RR19 before M2; RR23 once the domain is bought
 - [ ] RR0 Rule for every PR: safety screens are clear, not flashy. SOS, arrived safe and the live ride card are judged only on how clear and fast they are. Motion is allowed only if it shows what to do next. The one screen flow designed from scratch is Start ride → riding → arrived safe; everything else uses plain Android patterns.
 - [ ] RR0b Rule for every PR that touches a screen: no dead ends and one main action. Every empty search, empty list, error and finished state offers a useful next step (for example "No stays here: see 3 nearby" or "Ride done: save your log, tell your family"). Each screen has one main action, and everything else is quieter. Keep clear endings ("You're all caught up"): no endless feed and no autoplay.
 - **Step 1: small and safe**
