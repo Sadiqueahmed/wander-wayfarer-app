@@ -14,6 +14,7 @@ import RideLine from "@/components/home/RideLine";
 import { isAreaPhoto, placeImage } from "@/data/placePhotos";
 import type { ExplorePlace } from "@/hooks/useExplorePlaces";
 import { useHomeCafes } from "@/hooks/useHomeCafes";
+import { useFeature } from "@/hooks/useAppConfig";
 import {
   cafeCardLine,
   cafePickLabel,
@@ -39,8 +40,9 @@ const TICKETS = 4;
 
 const CafeRidesRow = ({ tone }: { tone?: "default" | "muted" }) => {
   const { cafes } = useHomeCafes();
+  const on = useFeature("cafes");
   // No skeleton: until there are enough cafes the section simply isn't there.
-  if (cafes.length === 0) return null;
+  if (!on || cafes.length === 0) return null;
   const [pick, ...rest] = cafes;
   const tickets = rest.slice(0, TICKETS);
   const seeAll = `See all ${cafes.length} cafes`;
