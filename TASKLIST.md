@@ -453,7 +453,9 @@
 
     Done when CI produces an AAB that installs and passes a smoke test. Then P11.6 (the owner's Play account). App.
 - **Part 2: SHOULD items (owner approved 2026-12-20).** Each one is built after the step named.
-  - [ ] RR13 Open straight to a live ride (after RR4). If a live ride is running when the app opens, go straight to Ride Mode; otherwise open Home as now. An optional extra: if a trip starts tomorrow, open that trip. App.
+  - [x] RR13 Open straight to a live ride (after RR4). If a live ride is running when the app opens, go straight to Ride Mode; otherwise open Home as now. An optional extra: if a trip starts tomorrow, open that trip. App.
+
+    **Done 2026-12-21.** `decideLaunch` (`src/lib/native/launchRoute.ts`) runs once per app start, from `NativeAppShell`. Opened on plain `/` while signed in: online it follows `my_active_live_ride`, offline it trusts the `ridgeloom-live-ride` mark (12 h at most), which `useCurrentLiveRideId` refreshes on every answer. It moves only if the rider is still on the first screen within 5 s, so taps, pushes and deep links win; back from Ride Mode goes to Home. The optional "trip tomorrow opens that trip" was left out: Home already shows the next trip, and taking over launch for something that isn't urgent is the pull the 2026-12-21 no-addictive-design decision rules out.
   - [ ] RR14 First-run setup in 3 steps (after RR6): home town, bike, emergency contacts. Each step can be skipped. It fills the emergency card and makes N2 and Home personal from day 1. App.
   - [ ] RR15 Call a regroup (after RR5), pitched 2026-12-19:
     - The leader or sweep picks the place: here, the next fuel or dhaba stop, or a pin. Other riders can ask for a regroup.

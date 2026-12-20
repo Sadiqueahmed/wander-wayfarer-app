@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { clearLiveRide, markLiveRide } from "@/lib/native/launchRoute";
 import type { Json } from "@/integrations/supabase/types";
 import type { Fix } from "@/lib/ride";
 import { isNative } from "@/lib/native/platform";
@@ -92,7 +93,11 @@ export function useCurrentLiveRideId(userId: string | undefined) {
     queryFn: async (): Promise<string | null> => {
       const { data, error } = await supabase.rpc("my_active_live_ride");
       if (error) throw error;
-      return (data as string | null) ?? null;
+      const id = (data as string | null) ?? null;
+      // RR13: remembered so the app can open on Ride Mode with no signal.
+      if (id) markLiveRide(id);
+      else clearLiveRide();
+      return id;
     },
     staleTime: 60_000,
   });
