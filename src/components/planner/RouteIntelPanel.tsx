@@ -33,6 +33,7 @@ import { eventsOnRoute, tripWindow } from "@/lib/events/routeOverlap";
 import { formatEventDates } from "@/lib/events/lifecycle";
 import { buildOfflinePack, packStops, type PackAlert } from "@/lib/offline/pack";
 import { requestPersistence, savePack } from "@/lib/offline/store";
+import { track } from "@/lib/telemetry/analytics";
 import { toast } from "sonner";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { RouteData, TripData, Waypoint } from "@/types";
@@ -200,6 +201,7 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
         gpx: buildGpx({ name: tripTitle(tripData.title, waypoints), stops: waypoints, track: line }),
       });
       await savePack(pack);
+      track("offline_saved");
       await requestPersistence();
       toast.success("Saved for offline", {
         description: "Open it from Offline trips, even with no signal.",

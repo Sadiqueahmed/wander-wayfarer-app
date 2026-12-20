@@ -182,8 +182,9 @@ const sections: LegalSection[] = [
           what you typed.
         </p>
         <p>
-          <strong>Visit counts.</strong> We count page visits and a few actions (such as saving a trip, sharing one,
-          contacting a host, posting, starting a group ride or signing up) with Umami, to learn which parts of
+          <strong>Visit counts.</strong> We count page visits and a few actions (such as saving a trip, saving it offline,
+          sharing one, contacting a host, posting, starting a group ride, inviting a rider, arriving safe or signing
+          up) with Umami, to learn which parts of
           Ridgeloom people use. It sets no cookies, doesn't store your IP address, and can't tell who you are or follow
           you to other sites. Page addresses are cleaned the same way as crash reports. If your browser sends "Do Not
           Track", nothing is counted.

@@ -32,7 +32,13 @@ declare global {
   }
 }
 
-/** The events we count. Keep the list short: each one should answer "is this used?". */
+/**
+ * The events we count. Keep the list short: each one should answer "is this used?".
+ *
+ * RR3 funnel, in order (set up as a Funnel report in Umami):
+ *   signup → trip_saved (a new trip planned) → offline_saved → ride_started →
+ *   rider_invited → ride_arrived.
+ */
 export type AnalyticsEvent =
   | "trip_saved"
   | "trip_shared"
@@ -43,7 +49,9 @@ export type AnalyticsEvent =
   | "ride_rerouted" // the leader shared a new route with the group (R2.0)
   | "ride_stop_added" // the leader added a pump or dhaba to the route (R2.4)
   | "ride_stop_suggested" // a rider asked the leader to add one (R2.4)
-  | "signup"
+  | "signup" // data: method (email | google)
+  | "offline_saved" // a trip was saved for offline (RR3 funnel)
+  | "rider_invited" // a ride or convoy invite was shared; data: via (ride | convoy)
   | "suggestion_opened" // a "For you" card was opened; data: the kind of reason only
   | "suggestion_dismissed"; // "Not interested" on a "For you" card
 
