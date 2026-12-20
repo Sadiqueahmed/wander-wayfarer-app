@@ -1,5 +1,5 @@
 -- P0.5: the help-assistant knowledge base (kb_documents, kb_chunks,
--- match_kb_chunks). These were created on production by Lovable but never
+-- match_kb_chunks). These were created on production by the old site builder but never
 -- committed, so a fresh database build had no knowledge base and
 -- assistant-chat answered without any retrieved context.
 --
