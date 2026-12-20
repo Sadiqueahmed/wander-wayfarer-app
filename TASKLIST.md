@@ -369,8 +369,9 @@
 - [x] R1.28a Planner search finds the right place (the owner wanted search fixed before beta invites, 2026-12-04). A scorecard of 41 rider-typed queries found the right place in the top 3 for 23 with the old search (Geocoding v5) and 33 with Mapbox Search Box. Every place box (planner stops, home hero, fuel/cash signal, stay scout) now uses Search Box: suggestions as you type (from the 3rd letter; the NE gazetteer still answers first and from 2 letters), coordinates fetched on pick, one billing session per pick. Results lean toward the rider's last known position this session (memory only, never stored), else the NE centre. Pressing Enter without picking uses the top Search Box hit. Category rows ("Surf Spot") and loose matches that share no word with what was typed ("Park Street Area" for "Kapamodzü Peak") are hidden, Northeast results come first, a half-typed last word no longer hides the place ("kisama n"), a stop is named after the place, not the road, and a failed search now says so under the box. Other map searches stay on free Geocoding v5. Cost: Search Box is free to 500 sessions/month, then $3 per 1,000 (the owner agreed, 2026-12-05). **Done in code 2026-12-05;** no migration, no function deploy. Web and app. Next: R1.28b aliases/misspellings, R1.28c our own places in results.
 - [x] R1.28d Place search fits a phone (the owner compared it with Google Maps on a phone, 2026-12-05). The list was only as wide as the place box, so on a 360px phone names showed as "Kisa…". On phones (under 768px) tapping any place box now opens a full-screen search like Google Maps: back arrow, a 16px box (no iOS zoom), full-width rows with 16px names that wrap to 2 lines, 14px addresses, ILP/altitude/festival note on their own line, and a "Use “typed text”" row in place of the squeezed "Press Enter…" hint. Desktop keeps the dropdown, now with the same wrapping rows. **Done in code 2026-12-05;** no migration. Web and app. Next: R1.28e planner phone header + Map toolbar on one row, then a whole-app phone audit at 360px.
 
-**Road-ready pass (owner approved 2026-12-20).** These are the MUST items from the 2026-12-20 review. It drew on the open work, a senior-dev check of the Android app, and three app-design videos. The goal is the best NE riders' app: reliable on the road, useful first. Build them in this order, one at a time, after R1.61e. Not yet decided: the SHOULD and LATER items (for example the states and passes collection, document expiry reminders, a regroup call, app links, glove mode). Rejected, with the owner's agreement on the reasons: streaks, random rewards, an endless feed, "we miss you" pushes, an AI friend character and ads.
+**Road-ready pass (owner approved 2026-12-20).** These are the MUST items from the 2026-12-20 review. It drew on the open work, a senior-dev check of the Android app, and three app-design videos. The goal is the best NE riders' app: reliable on the road, useful first. Build them in this order, one at a time, after R1.61e. Part 2 below holds the SHOULD items, approved the same day. They are built after the MUST step each one follows. Rejected, with the owner's agreement on the reasons: streaks, random rewards, an endless feed, "we miss you" pushes, an AI friend character and ads.
 - [ ] RR0 Rule for every PR: safety screens are clear, not flashy. SOS, arrived safe and the live ride card are judged only on how clear and fast they are. Motion is allowed only if it shows what to do next. The one screen flow designed from scratch is Start ride → riding → arrived safe; everything else uses plain Android patterns.
+- [ ] RR0b Rule for every PR that touches a screen: no dead ends and one main action. Every empty search, empty list, error and finished state offers a useful next step (for example "No stays here: see 3 nearby" or "Ride done: save your log, tell your family"). Each screen has one main action, and everything else is quieter. Keep clear endings ("You're all caught up"): no endless feed and no autoplay.
 - **Step 1: small and safe**
   - [ ] RR1 Minimum app version and kill switches. An `app_config` table that anyone can read, checked when the app opens:
     - `min_version` shows an "Update the app" screen.
@@ -394,7 +395,7 @@
 
     The emergency contacts are also the "tell home" list for SOS and arrived safe. Migration (owner-only RLS). App and web.
 - **Step 3: rider value**
-  - [ ] L1 Ride logs. The phone keeps GPS points during a ride, in local storage only. On End ride it works out distance, moving time, highest altitude and a simplified line (200 points at most), then saves a `ride_logs` row (only the owner can read it, sharing is opt-in). "Your rides" on Me shows the list, totals, and the states and passes ridden; each ride opens a share card. Trails stay out of `live_positions`. Migration, additive. Check: ride a short loop and compare the km with Google Maps. App (list on the web too).
+  - [ ] L1 Ride logs. The phone keeps GPS points during a ride, in local storage only. On End ride it works out distance, moving time, highest altitude and a simplified line (200 points at most), then saves a `ride_logs` row (only the owner can read it, sharing is opt-in). "Your rides" on Me shows the list, totals, and the states and passes ridden; each ride opens a share card. It also includes a **states and passes collection**, filled in only from real rides and never ticked by hand: "6 / 8 states", passes crossed (Sela, Bum La, Zuluk, Nathu La, …) and festivals ridden to. It shows on Me and on the share card, and is never pushed during a ride. There is also a **yearly "my NE rides" card** (km, states, passes, rides) to share on WhatsApp. Trails stay out of `live_positions`. Migration, additive. Check: ride a short loop and compare the km with Google Maps. App (list on the web too).
   - [ ] N2 Trip-aware alerts. A daily job sends:
     - a warning when a permit runs out before the trip
     - a message the evening before a trip (saved offline? any road reports on the route?)
@@ -402,6 +403,7 @@
     - a reminder the day before a convoy you joined
     - an alert when a new road report appears near an upcoming trip's route
     - a recap after a ride (needs L1)
+    - expiry reminders for the licence, insurance and PUC saved in the vault
 
     It follows N1's preferences and quiet hours, and Ride ideas at most once a day. Cron and migration. App and web push.
   - [ ] RR7 Two-tap road report. `IncidentReporter.tsx` makes riders type a route and a location, and GPS is optional. With gloves on a hill nobody does that, which is why road reports stay empty. New flow: the location comes from GPS, the place name is worked out from it, the rider taps one issue (landslide, snow, closed, bad road, water), adds a photo if they want, and taps Send. Typing stays available as "Edit place". App and web.
@@ -422,8 +424,26 @@
     - CI builds a signed app bundle (AAB).
     - `versionCode` and `versionName` go up automatically (they're still 1).
     - R8 shrinking is on (`minifyEnabled true`, with keep rules for Capacitor and our plugins).
+    - Google backup is limited to settings (`allowBackup` / `dataExtractionRules`), so an old sign-in and private data aren't restored onto a new phone.
 
     Done when CI produces an AAB that installs and passes a smoke test. Then P11.6 (the owner's Play account). App.
+- **Part 2: SHOULD items (owner approved 2026-12-20).** Each one is built after the step named.
+  - [ ] RR13 Open straight to a live ride (after RR4). If a live ride is running when the app opens, go straight to Ride Mode; otherwise open Home as now. An optional extra: if a trip starts tomorrow, open that trip. App.
+  - [ ] RR14 First-run setup in 3 steps (after RR6): home town, bike, emergency contacts. Each step can be skipped. It fills the emergency card and makes N2 and Home personal from day 1. App.
+  - [ ] RR15 Call a regroup (after RR5), pitched 2026-12-19:
+    - The leader or sweep picks the place: here, the next fuel or dhaba stop, or a pin. Other riders can ask for a regroup.
+    - Everyone gets a push and a banner, and the screen shows who has arrived.
+
+    Needs a migration and a `send-ride-alert` deploy. App and web.
+  - [ ] RR16 Home leads with one main action (after RR3). Festivals, cafes, For you, NERM and the quick links all compete today. Use the funnel numbers to pick the lead action, then make the rest quieter or move it down. App and web.
+  - [ ] RR17 An "app health" line in Diagnostics (after RR8): when the location was last sent, battery mode, whether push is registered, offline pack age and app version. Riders and the owner can see at a glance why something failed. App.
+  - [ ] RR18 Posts and messages send once signal is back (after RR9). Posts, comments and messages written without signal wait in a queue and send on reconnect, marked "Waiting to send", instead of failing. App and web.
+  - [ ] RR19 "Download my data" (before M2). Checked 2026-12-20: it doesn't exist; account deletion does. One button on Me exports the rider's profile, trips, posts, messages, permits and ride logs as a zip (JSON). India's DPDP Act gives people a right to their data. App and web.
+  - [ ] RR20 Seed road reports from official posts (with RR7). Admin gets a "source" field (district administration, BRO, police), and the source shows on the report. The owner enters current closures, so the road reports strip isn't empty. Web admin; shown on app and web.
+  - [ ] RR21 Sunlight and glove mode for Ride Mode (after RR10/RR11). High contrast, larger targets, and a landscape layout for a handlebar mount. Build only what the cheap-phone and rider tests show is hard. App.
+  - [ ] RR22 "Update available" inside the app (after P11.6). Use Play in-app updates: flexible for normal releases, immediate when RR1's `min_version` asks for it. App.
+  - [ ] RR23 Shared links open the app (after ridgeloom.in is bought). Put `assetlinks.json` on the domain and add an `autoVerify` intent filter, so convoy, ride-join and watch links open in the app. App.
+- **Already in the task list, unchanged:** R1.61e (next), R1.42 Permits inside the trip, B1.5 native Google sign-in (waits on the owner's OAuth client), the R1.45b cafes, festival batches, P5.7/P5.8 stays and rider events (wait on the owner's data), and R1.26 (c) / P10 launch basics.
 - **Ongoing:** the deploy-day migrations after Netlify credits return on 2027-01-02 (group chats, convoy chats, chat photos, Dong photos).
 
 **Order (changed 2026-11-09):** Phase 7 → **Phase 11 (Android riding app)** → Phases 8, 9, 10. Phase 11 keeps its IDs (code comments refer to P11.2) but is built straight after Phase 7, because the riding features only work properly in the app.
