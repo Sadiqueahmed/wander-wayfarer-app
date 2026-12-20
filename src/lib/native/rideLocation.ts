@@ -49,6 +49,11 @@ interface RideLocationPlugin {
   update(opts: Plan): Promise<void>;
   stop(): Promise<void>;
   card(card: RideCard): Promise<void>;
+  sent(): Promise<void>;
+  interrupted(): Promise<{ interrupted: boolean; at: number }>;
+  batteryHelp(): Promise<{ exempt: boolean; manufacturer: string; brand: string }>;
+  askBatteryExemption(): Promise<{ exempt: boolean }>;
+  openBatterySettings(): Promise<{ opened: "autostart" | "app" | "none" }>;
   addListener(event: "sos", cb: () => void): Promise<PluginListenerHandle>;
   addListener(event: "fix", cb: (f: NativeFix) => void): Promise<PluginListenerHandle>;
   addListener(event: "availability", cb: (a: { available: boolean }) => void): Promise<PluginListenerHandle>;
@@ -191,4 +196,58 @@ export function showRideCard(card: RideCard): void {
 export function onRideCardSos(cb: () => void): () => void {
   const handle = RideLocation.addListener("sos", cb);
   return () => void handle.then((h) => h.remove()).catch(() => {});
+}
+
+/* ------------------------------------------------------------------ */
+/* RR4: phones that kill ride sharing                                  */
+
+/**
+ * A position reached the group. The service's watchdog warns (notification +
+ * buzz) when none has for 5 min while the phone has signal.
+ */
+export function noteSent(): void {
+  void RideLocation.sent().catch(() => {});
+}
+
+/**
+ * Was sharing cut off by the phone last time (the app was killed, not
+ * stopped)? `at` = when the last position got out (ms, 0 = unknown).
+ * Asking clears it, so it's said once.
+ */
+export async function takeInterrupted(): Promise<{ at: number } | null> {
+  try {
+    const r = await RideLocation.interrupted();
+    return r.interrupted ? { at: r.at } : null;
+  } catch {
+    return null;
+  }
+}
+
+export interface BatteryHelp {
+  /** Left out of battery optimisation already. */
+  exempt: boolean;
+  manufacturer: string;
+  brand: string;
+}
+
+export async function batteryHelp(): Promise<BatteryHelp | null> {
+  try {
+    return await RideLocation.batteryHelp();
+  } catch {
+    return null;
+  }
+}
+
+/** Android's own dialog. Resolves whether the app is left out now. */
+export async function askBatteryExemption(): Promise<boolean> {
+  try {
+    return (await RideLocation.askBatteryExemption()).exempt;
+  } catch {
+    return false;
+  }
+}
+
+/** The phone maker's autostart screen when known, else the app's settings. */
+export async function openBatterySettings(): Promise<void> {
+  await RideLocation.openBatterySettings().catch(() => {});
 }

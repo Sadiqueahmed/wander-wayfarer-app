@@ -13,6 +13,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import type { Fix } from "@/lib/ride";
+import { isNative } from "@/lib/native/platform";
+import { noteSent } from "@/lib/native/rideLocation";
 import {
   isSketchRoute,
   joinIndex,
@@ -386,13 +388,18 @@ export function useUpdateLiveRide(id: string | null) {
  * If the server says this rider is no longer in the ride (it ended, or they
  * were taken off it while the screen was off and realtime missed it), the
  * ride is reloaded at once, so the phone stops sharing in the background.
+ *
+ * Returns when a position last reached the group (RR4: Ride Mode warns when
+ * that's 5 min ago with signal; in the app the background service is told
+ * too, so it can warn with the screen off). The ride's start counts.
  */
-export function useLivePublisher(rideId: string | null, fix: Fix | null, online: boolean, tracking = true) {
+export function useLivePublisher(rideId: string | null, fix: Fix | null, online: boolean, tracking = true): number | null {
   const refresh = useRefreshLive();
   const refreshRef = useRef(refresh);
   refreshRef.current = refresh;
   const last = useRef<{ at: number; lat: number; lng: number } | null>(null);
   const sending = useRef(false);
+  const [lastOkAt, setLastOkAt] = useState<number | null>(null);
   const latest = useRef({ rideId, fix, online, tracking });
   latest.current = { rideId, fix, online, tracking };
 
@@ -411,7 +418,11 @@ export function useLivePublisher(rideId: string | null, fix: Fix | null, online:
         // A heartbeat vouches for the last fix now; a fresh fix keeps its own time.
         p_recorded_at: new Date(force ? now : f.t).toISOString(),
       });
-      if (!error) last.current = { at: now, lat: f.lat, lng: f.lng };
+      if (!error) {
+        last.current = { at: now, lat: f.lat, lng: f.lng };
+        setLastOkAt(now);
+        if (isNative()) noteSent();
+      }
       else if (error.code === "42501") refreshRef.current();
     } catch {
       // No signal: the next try goes out with the newest fix.
@@ -422,6 +433,7 @@ export function useLivePublisher(rideId: string | null, fix: Fix | null, online:
 
   useEffect(() => {
     last.current = null;
+    setLastOkAt(rideId ? Date.now() : null);
   }, [rideId]);
 
   // A new fix: send if it's been 30 s or 200 m.
@@ -443,6 +455,8 @@ export function useLivePublisher(rideId: string | null, fix: Fix | null, online:
     }, 10_000);
     return () => clearInterval(t);
   }, [rideId]);
+
+  return lastOkAt;
 }
 
 /**

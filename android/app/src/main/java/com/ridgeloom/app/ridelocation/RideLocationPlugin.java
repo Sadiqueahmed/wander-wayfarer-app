@@ -1,12 +1,19 @@
 package com.ridgeloom.app.ridelocation;
 
 import android.Manifest;
+import android.content.ActivityNotFoundException;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.location.Location;
 import android.location.LocationManager;
+import android.net.Uri;
 import android.os.Build;
+import android.os.PowerManager;
+import android.provider.Settings;
+
+import androidx.activity.result.ActivityResult;
 
 import androidx.core.content.ContextCompat;
 import androidx.core.location.LocationManagerCompat;
@@ -17,6 +24,7 @@ import com.getcapacitor.PermissionState;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
@@ -34,6 +42,15 @@ import com.getcapacitor.annotation.PermissionCallback;
  * Events: "fix" { lat, lng, accuracy, t, speed, battery, charging },
  *         "availability" { available }, "stopped" { reason: "user" | "closed" | "error" },
  *         "sos" {} (the card's SOS button brought the app up: Ride Mode opens its SOS screen).
+ *
+ * RR4, phones that kill ride sharing:
+ *   sent()                  a position reached the group (feeds the service's stall watchdog)
+ *   interrupted()           { interrupted, at }: sharing was cut off by the phone last time
+ *   batteryHelp()           { exempt, manufacturer, brand }
+ *   askBatteryExemption()   Android's own "let this app run in the background?" dialog, once;
+ *                           resolves { exempt } when the rider answers
+ *   openBatterySettings()   { opened: "autostart" | "app" }: the phone maker's autostart /
+ *                           background screen when we know it, else the app's settings page
  *
  * start() rejects with code "denied" (no location permission) or "off" (location is off).
  * It never asks for location itself: Ride Mode already has it from the Geolocation plugin.
@@ -172,6 +189,117 @@ public class RideLocationPlugin extends Plugin implements RideLocationService.Li
                 // The service isn't running and the app is in the background: nothing to change.
             }
         }
+    }
+
+    /* ---- RR4: phones that kill ride sharing ---------------------- */
+
+    @PluginMethod
+    public void sent(PluginCall call) {
+        RideLocationService.markSent(getContext());
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void interrupted(PluginCall call) {
+        long at = RideLocationService.takeInterrupted(getContext());
+        JSObject ret = new JSObject();
+        ret.put("interrupted", at >= 0);
+        ret.put("at", Math.max(0, at));
+        call.resolve(ret);
+    }
+
+    private boolean isExempt() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return true;
+        PowerManager pm = (PowerManager) getContext().getSystemService(Context.POWER_SERVICE);
+        return pm != null && pm.isIgnoringBatteryOptimizations(getContext().getPackageName());
+    }
+
+    @PluginMethod
+    public void batteryHelp(PluginCall call) {
+        JSObject ret = new JSObject();
+        ret.put("exempt", isExempt());
+        ret.put("manufacturer", Build.MANUFACTURER != null ? Build.MANUFACTURER : "");
+        ret.put("brand", Build.BRAND != null ? Build.BRAND : "");
+        call.resolve(ret);
+    }
+
+    /**
+     * Android's own dialog. Ride sharing for a group's safety is the kind of
+     * use Play allows it for (a foreground location service the rider started).
+     * If the phone has no such dialog, the battery settings list opens instead.
+     */
+    @PluginMethod
+    public void askBatteryExemption(PluginCall call) {
+        if (isExempt()) {
+            JSObject ret = new JSObject();
+            ret.put("exempt", true);
+            call.resolve(ret);
+            return;
+        }
+        Intent ask = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+            .setData(Uri.parse("package:" + getContext().getPackageName()));
+        try {
+            startActivityForResult(call, ask, "afterBatteryAsk");
+        } catch (ActivityNotFoundException e) {
+            try {
+                startActivityForResult(call, new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS), "afterBatteryAsk");
+            } catch (ActivityNotFoundException e2) {
+                JSObject ret = new JSObject();
+                ret.put("exempt", false);
+                call.resolve(ret);
+            }
+        }
+    }
+
+    @ActivityCallback
+    private void afterBatteryAsk(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        JSObject ret = new JSObject();
+        ret.put("exempt", isExempt());
+        call.resolve(ret);
+    }
+
+    /** Known autostart / background screens, by phone maker. Tried in order; most aren't on a given phone. */
+    private static final String[][] AUTOSTART = {
+        { "com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity" },
+        { "com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity" },
+        { "com.coloros.safecenter", "com.coloros.safecenter.startupapp.StartupAppListActivity" },
+        { "com.oplus.safecenter", "com.oplus.safecenter.permission.startup.StartupAppListActivity" },
+        { "com.oppo.safe", "com.oppo.safe.permission.startup.StartupAppListActivity" },
+        { "com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity" },
+        { "com.iqoo.secure", "com.iqoo.secure.ui.phoneoptimize.BgStartUpManager" },
+        { "com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity" },
+        { "com.huawei.systemmanager", "com.huawei.systemmanager.optimize.process.ProtectActivity" },
+        { "com.hihonor.systemmanager", "com.hihonor.systemmanager.startupmgr.ui.StartupNormalAppListActivity" },
+        { "com.oneplus.security", "com.oneplus.security.chainlaunch.view.ChainLaunchAppListActivity" },
+        { "com.samsung.android.lool", "com.samsung.android.sm.battery.ui.BatteryActivity" },
+    };
+
+    @PluginMethod
+    public void openBatterySettings(PluginCall call) {
+        JSObject ret = new JSObject();
+        Context ctx = getContext();
+        for (String[] c : AUTOSTART) {
+            Intent i = new Intent().setComponent(new ComponentName(c[0], c[1])).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            try {
+                ctx.startActivity(i);
+                ret.put("opened", "autostart");
+                call.resolve(ret);
+                return;
+            } catch (ActivityNotFoundException | SecurityException e) {
+                // Not this phone, or not open to other apps: try the next.
+            }
+        }
+        Intent app = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+            .setData(Uri.parse("package:" + ctx.getPackageName()))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            ctx.startActivity(app);
+            ret.put("opened", "app");
+        } catch (ActivityNotFoundException e) {
+            ret.put("opened", "none");
+        }
+        call.resolve(ret);
     }
 
     // RideLocationService.Listener

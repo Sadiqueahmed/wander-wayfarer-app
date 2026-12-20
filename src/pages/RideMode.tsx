@@ -49,6 +49,7 @@ import OsmBadge, { MapDataBadge } from "@/components/road/OsmBadge";
 import { useHelpPoints } from "@/hooks/useHelpPoints";
 import { useOsmFood, useOsmPlaces, useSupplyReports } from "@/hooks/useFuelCashSignal";
 import { useOnline } from "@/hooks/useOnline";
+import { KeepSharingCard, SharingInterruptedNote } from "@/components/road/KeepSharing";
 import SaveMapButton from "@/components/road/SaveMapButton";
 import RideCardTitle from "@/components/road/RideCardTitle";
 import { buzz } from "@/lib/native/haptics";
@@ -734,6 +735,10 @@ const RideMode = () => {
                 : "Your phone isn't giving a location right now. Check that location is on. SOS and 112 still work."}
           </p>
         )}
+
+        {/* RR4: phones that close background apps */}
+        <SharingInterruptedNote />
+        <KeepSharingCard active={background === "on"} />
 
         {(background === "stopped" || background === "failed") && (
           <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-travel-warning/30 bg-travel-warning/5 p-3 text-sm text-foreground">
