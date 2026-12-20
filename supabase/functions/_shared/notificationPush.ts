@@ -65,3 +65,34 @@ export function pushFor(n: NotificationRow): PushMessage | null {
   const tag = n.post_id && (n.type === "comment" || n.type === "cost-sharing-reply") ? `post-${n.post_id}` : `n-${n.id}`;
   return { title, body, url: pushLink(n), tag, type: n.type };
 }
+
+const UUID_RE = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+
+/** N3b-2: a one-tap button on the push, done in the tray by the push-action function. */
+export interface PushButton {
+  /** Token kind (pushAction.ts) and what it acts on. */
+  kind: "rsvp" | "friend";
+  target: string;
+  /** The action push-action is asked for. */
+  action: "going" | "accept";
+  label: string;
+}
+
+/** The event a club-event notice is about: /convoys/<id>, or …?tab=events&event=<id>. */
+export function eventIdFromLink(link: string | null): string | null {
+  if (!link) return null;
+  const m = link.match(new RegExp(`^/convoys/(${UUID_RE})(?:[?#]|$)`, "i")) ?? link.match(new RegExp(`[?&]event=(${UUID_RE})(?:[&#]|$)`, "i"));
+  return m ? m[1].toLowerCase() : null;
+}
+
+/** The button this notification gets, if any: "I'm going" on a new ride, "Accept" on a friend request. */
+export function pushButtonFor(n: Pick<NotificationRow, "type" | "link" | "actor_id">): PushButton | null {
+  if (n.type === "club-event") {
+    const event = eventIdFromLink(n.link);
+    return event ? { kind: "rsvp", target: event, action: "going", label: "I'm going" } : null;
+  }
+  if (n.type === "friend-request" && n.actor_id) {
+    return { kind: "friend", target: n.actor_id, action: "accept", label: "Accept" };
+  }
+  return null;
+}

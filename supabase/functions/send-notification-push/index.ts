@@ -19,7 +19,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { guarded } from "../_shared/guard.ts";
 import { pushToUsers } from "../_shared/fcm.ts";
 import { isGone, sendWebPush } from "../_shared/webPush.ts";
-import { pushFor, type NotificationRow } from "../_shared/notificationPush.ts";
+import { pushButtonFor, pushFor, type NotificationRow } from "../_shared/notificationPush.ts";
+import { signPushAction } from "../_shared/pushAction.ts";
 import {
   decidePush,
   groupedBody,
@@ -134,6 +135,15 @@ Deno.serve(guarded({ fn: "send-notification-push", auth: "public", maxBodyBytes:
 
   // The Android app (FCM). N3: who it's from and the post's photo, for phones that build their own.
   const [avatar, image] = await Promise.all([actorAvatar(supabase, n.actor_id), postPhoto(supabase, n.post_id)]);
+  // N3b-2: a one-tap button for the tray ("I'm going", "Accept"), signed for this rider only.
+  const button = pushButtonFor(n);
+  const buttonData: Record<string, string> = button
+    ? {
+        act: button.action,
+        actLabel: button.label,
+        actToken: await signPushAction(Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, n.user_id, button.target, undefined, button.kind),
+      }
+    : {};
   const app = await pushToUsers(supabase, [n.user_id], {
     title: push.title,
     body: push.body,
@@ -142,7 +152,7 @@ Deno.serve(guarded({ fn: "send-notification-push", auth: "public", maxBodyBytes:
     count,
     url: push.url,
     // The tap marks this one read (src/hooks/useNotifications.ts, `nid`).
-    data: { type: push.type, id: n.id },
+    data: { type: push.type, id: n.id, ...buttonData },
     rich: { avatar, image },
   });
 

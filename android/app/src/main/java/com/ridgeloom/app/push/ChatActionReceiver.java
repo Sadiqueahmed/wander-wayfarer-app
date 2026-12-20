@@ -27,10 +27,16 @@ public class ChatActionReceiver extends BroadcastReceiver {
 
     private static final String TAG = "RidgeloomPush";
     private static final int TIMEOUT_MS = 10_000;
+    /** N3b-2: a one-tap button on an ordinary push ("I'm going", "Accept"). */
+    static final String ACTION_DO = "com.ridgeloom.app.push.DO";
 
     @Override
     public void onReceive(Context context, Intent intent) {
         String action = intent.getAction();
+        if (ACTION_DO.equals(action)) {
+            doButton(context, intent);
+            return;
+        }
         String conv = intent.getStringExtra("conv");
         String token = intent.getStringExtra("token");
         if (conv == null || token == null) return;
@@ -69,7 +75,45 @@ public class ChatActionReceiver extends BroadcastReceiver {
         }, "rl-push-action").start();
     }
 
+    private void doButton(Context context, Intent intent) {
+        String tag = intent.getStringExtra("tag");
+        String act = intent.getStringExtra("act");
+        String token = intent.getStringExtra("token");
+        if (tag == null || act == null || token == null) return;
+        final Context app = context.getApplicationContext();
+        final PendingResult pending = goAsync();
+        new Thread(() -> {
+            String said;
+            try {
+                said = call(app, token, act, null).message;
+            } catch (Throwable t) {
+                Log.w(TAG, "push button failed", t);
+                said = null;
+            }
+            try {
+                RichNotifications.showResult(app, tag, said != null ? said : "Couldn't do that. Tap to open Ridgeloom");
+            } finally {
+                pending.finish();
+            }
+        }, "rl-push-button").start();
+    }
+
+    private static final class Answer {
+        final boolean ok;
+        final String message;
+
+        Answer(boolean ok, String message) {
+            this.ok = ok;
+            this.message = message;
+        }
+    }
+
     private static boolean post(Context ctx, String token, String action, String text) throws Exception {
+        return call(ctx, token, action, text).ok;
+    }
+
+    /** POSTs to push-action. `message`: what the server says happened (or its error), if it said. */
+    private static Answer call(Context ctx, String token, String action, String text) throws Exception {
         JSONObject body = new JSONObject();
         body.put("token", token);
         body.put("action", action);
@@ -87,8 +131,22 @@ public class ChatActionReceiver extends BroadcastReceiver {
                 out.write(bytes);
             }
             int code = conn.getResponseCode();
-            if (code < 200 || code >= 300) Log.w(TAG, "push action " + action + " answered " + code);
-            return code >= 200 && code < 300;
+            boolean ok = code >= 200 && code < 300;
+            if (!ok) Log.w(TAG, "push action " + action + " answered " + code);
+            String message = null;
+            java.io.InputStream in = ok ? conn.getInputStream() : conn.getErrorStream();
+            if (in != null) {
+                try (java.io.InputStream stream = in; java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream()) {
+                    byte[] buf = new byte[4096];
+                    int n;
+                    while ((n = stream.read(buf)) != -1 && out.size() < 16_384) out.write(buf, 0, n);
+                    JSONObject j = new JSONObject(out.toString("UTF-8"));
+                    message = j.optString("message", j.optString("error", null));
+                } catch (Exception e) {
+                    // No readable answer: the caller says something generic.
+                }
+            }
+            return new Answer(ok, message);
         } finally {
             conn.disconnect();
         }

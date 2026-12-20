@@ -15,11 +15,21 @@
  * Pure Web Crypto, so unit tests run it (src/lib/__tests__/pushAction.test.ts).
  */
 
+/**
+ * What the token is for (N3b-2). Older tokens have no kind: they're chat tokens.
+ *  - chat:   c = conversation (Reply, Mark as read)
+ *  - rsvp:   c = event (I'm going)
+ *  - friend: c = the rider who sent the friend request (Accept)
+ */
+export type PushActionKind = "chat" | "rsvp" | "friend";
+const KINDS: ReadonlySet<string> = new Set(["chat", "rsvp", "friend"]);
+
 export interface PushActionClaims {
   /** The rider the push went to. */
   u: string;
-  /** The conversation. */
+  /** What it acts on: a conversation, an event, or a rider (see `k`). */
   c: string;
+  k: PushActionKind;
   /** Expiry, seconds since epoch. */
   exp: number;
 }
@@ -68,10 +78,14 @@ function same(a: Uint8Array, b: Uint8Array): boolean {
 export async function signPushAction(
   secret: string,
   userId: string,
-  conversationId: string,
+  targetId: string,
   nowSeconds = Math.floor(Date.now() / 1000),
+  kind: PushActionKind = "chat",
 ): Promise<string> {
-  const claims: PushActionClaims = { u: userId, c: conversationId, exp: nowSeconds + PUSH_ACTION_TTL_SECONDS };
+  // Chat tokens keep their old shape (no `k`), so tokens already on phones stay valid.
+  const claims = kind === "chat"
+    ? { u: userId, c: targetId, exp: nowSeconds + PUSH_ACTION_TTL_SECONDS }
+    : { u: userId, c: targetId, k: kind, exp: nowSeconds + PUSH_ACTION_TTL_SECONDS };
   const body = b64url(enc.encode(JSON.stringify(claims)));
   const sig = b64url(await hmac(await signingKey(secret), body));
   return `${body}.${sig}`;
@@ -98,7 +112,9 @@ export async function verifyPushAction(
     if (typeof c.u !== "string" || !UUID.test(c.u)) return null;
     if (typeof c.c !== "string" || !UUID.test(c.c)) return null;
     if (typeof c.exp !== "number" || c.exp < nowSeconds) return null;
-    return { u: c.u, c: c.c, exp: c.exp };
+    const k = c.k === undefined ? "chat" : c.k;
+    if (typeof k !== "string" || !KINDS.has(k)) return null;
+    return { u: c.u, c: c.c, k: k as PushActionKind, exp: c.exp };
   } catch {
     return null;
   }
