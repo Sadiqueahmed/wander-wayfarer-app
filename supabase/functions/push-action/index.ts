@@ -4,6 +4,8 @@
  *
  *   POST { token, action: "reply", text }  → sends `text` into the chat as that rider
  *   POST { token, action: "read" }         → marks the chat read for that rider
+ *   POST { token, action: "going" }        → N3b-2: RSVPs that rider "going" to a new ride or convoy
+ *   POST { token, action: "accept" }       → N3b-2: accepts the friend request it came with
  *
  * No sign-in: the token (from send-message-push, _shared/pushAction.ts) names
  * the rider and the chat and is signed by the server. Every press re-checks
@@ -51,6 +53,22 @@ async function mayAct(supabase: Supabase, userId: string, conversationId: string
   return !error && !!member;
 }
 
+/** What the rider sees in the notification after pressing the button. */
+function buttonResult(result: string): { ok: boolean; message: string } {
+  switch (result) {
+    case "going":
+      return { ok: true, message: "You're going. See you there" };
+    case "full":
+      return { ok: false, message: "This ride is full" };
+    case "closed":
+      return { ok: false, message: "This ride isn't open any more" };
+    case "accepted":
+      return { ok: true, message: "You're now friends" };
+    default:
+      return { ok: false, message: "That request isn't there any more" };
+  }
+}
+
 async function markRead(supabase: Supabase, userId: string, conversationId: string): Promise<void> {
   await supabase
     .from("direct_messages")
@@ -75,9 +93,24 @@ Deno.serve(guarded({ fn: "push-action", auth: "public", maxBodyBytes: 12_000 }, 
   if (!claims) return json({ error: "This button has expired. Open the chat instead." }, 401);
 
   const action = body?.action;
-  if (action !== "reply" && action !== "read") return json({ error: "Unknown action" }, 400);
-
   const supabase = createClient(Deno.env.get("SUPABASE_URL")!, serviceKey);
+
+  // N3b-2: one-tap buttons. The database functions act as that rider and run the app's own checks.
+  if (claims.k === "rsvp" || claims.k === "friend") {
+    const expected = claims.k === "rsvp" ? "going" : "accept";
+    if (action !== expected) return json({ error: "Unknown action" }, 400);
+    const { data: result, error } = claims.k === "rsvp"
+      ? await supabase.rpc("push_rsvp_going", { p_user: claims.u, p_event: claims.c })
+      : await supabase.rpc("push_accept_friend", { p_user: claims.u, p_sender: claims.c });
+    if (error) {
+      console.error(`[push-action] ${action} failed:`, error.message);
+      return json({ error: "Couldn't do that. Open Ridgeloom instead." }, 500);
+    }
+    const said = buttonResult(String(result));
+    return json({ ok: said.ok, message: said.message }, said.ok ? 200 : 409);
+  }
+
+  if (action !== "reply" && action !== "read") return json({ error: "Unknown action" }, 400);
   if (!(await mayAct(supabase, claims.u, claims.c))) return json({ error: "You can't send to this chat any more." }, 403);
 
   if (action === "read") {

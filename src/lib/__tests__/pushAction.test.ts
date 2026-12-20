@@ -9,7 +9,7 @@ const NOW = 1_800_000_000;
 describe("push action tokens", () => {
   it("round-trips the rider and the chat", async () => {
     const t = await signPushAction(SECRET, U, C, NOW);
-    expect(await verifyPushAction(SECRET, t, NOW + 60)).toEqual({ u: U, c: C, exp: NOW + PUSH_ACTION_TTL_SECONDS });
+    expect(await verifyPushAction(SECRET, t, NOW + 60)).toEqual({ u: U, c: C, k: "chat", exp: NOW + PUSH_ACTION_TTL_SECONDS });
   });
 
   it("refuses a token signed with another key", async () => {
@@ -38,5 +38,14 @@ describe("push action tokens", () => {
   it("refuses a validly signed token with bad ids", async () => {
     const t = await signPushAction(SECRET, "not-a-uuid", C, NOW);
     expect(await verifyPushAction(SECRET, t, NOW)).toBeNull();
+  });
+
+  it("carries what it's for (N3b-2); chat tokens keep their old shape", async () => {
+    const rsvp = await signPushAction(SECRET, U, C, NOW, "rsvp");
+    expect(await verifyPushAction(SECRET, rsvp, NOW)).toMatchObject({ u: U, c: C, k: "rsvp" });
+    const friend = await signPushAction(SECRET, U, C, NOW, "friend");
+    expect((await verifyPushAction(SECRET, friend, NOW))?.k).toBe("friend");
+    const chat = await signPushAction(SECRET, U, C, NOW);
+    expect(JSON.parse(Buffer.from(chat.split(".")[0], "base64url").toString())).not.toHaveProperty("k");
   });
 });

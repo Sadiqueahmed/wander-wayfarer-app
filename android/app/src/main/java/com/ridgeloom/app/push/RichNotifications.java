@@ -13,6 +13,7 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Shader;
 import android.os.Build;
+import android.os.Bundle;
 import android.service.notification.StatusBarNotification;
 import android.util.Log;
 
@@ -51,7 +52,29 @@ final class RichNotifications {
     private static final String SUMMARY_TAG = "rl-summary";
     private static final int SUMMARY_LINES = 5;
 
+    private static final String EXTRA_DATA = "rl_push";
+
     private RichNotifications() {}
+
+    /** N3b-2: puts a notification back after its button was pressed, saying what happened, without the button. */
+    static void showResult(Context ctx, String tag, String message) {
+        NotificationManager nm = ctx.getSystemService(NotificationManager.class);
+        if (nm == null) return;
+        for (StatusBarNotification s : nm.getActiveNotifications()) {
+            if (!tag.equals(s.getTag())) continue;
+            android.os.Bundle kept = s.getNotification().extras.getBundle(EXTRA_DATA);
+            if (kept == null) return;
+            java.util.Map<String, String> data = new java.util.HashMap<>();
+            for (String k : kept.keySet()) data.put(k, kept.getString(k));
+            data.remove("act");
+            data.remove("actLabel");
+            data.remove("actToken");
+            data.put("body", message);
+            data.put("silent", "1");
+            show(ctx, null, data, true);
+            return;
+        }
+    }
 
     /** The channels the app makes in src/lib/native/push.ts, in case a push comes before the app first opened. */
     private static String[] channelInfo(String id) {
@@ -138,6 +161,28 @@ final class RichNotifications {
             .setSilent(quiet);
         if ("community".equals(channel)) b.setCategory(NotificationCompat.CATEGORY_SOCIAL);
         else if ("rides".equals(channel)) b.setCategory(NotificationCompat.CATEGORY_EVENT);
+
+        // N3b-2: after a button press the notification is put back with the result, quietly.
+        if ("1".equals(data.get("silent"))) b.setOnlyAlertOnce(true).setSilent(true);
+        // Kept so the button's result can rebuild it with the app closed.
+        Bundle keep = new Bundle();
+        for (Map.Entry<String, String> e : data.entrySet()) keep.putString(e.getKey(), e.getValue());
+        Bundle extras = new Bundle();
+        extras.putBundle(EXTRA_DATA, keep);
+        b.addExtras(extras);
+        String act = data.get("act");
+        String actToken = data.get("actToken");
+        if (act != null && actToken != null && !actToken.isEmpty()) {
+            Intent i = new Intent(ctx, ChatActionReceiver.class).setAction(ChatActionReceiver.ACTION_DO);
+            i.putExtra("tag", tag);
+            i.putExtra("act", act);
+            i.putExtra("token", actToken);
+            PendingIntent pi = PendingIntent.getBroadcast(ctx, ("do" + tag).hashCode(), i,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            b.addAction(new NotificationCompat.Action.Builder(R.drawable.ic_stat_ride, nonEmpty(data.get("actLabel"), "OK"), pi)
+                .setShowsUserInterface(false)
+                .build());
+        }
 
         int count = parseInt(data.get("count"));
         if (count > 1) b.setNumber(count);
