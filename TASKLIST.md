@@ -369,6 +369,63 @@
 - [x] R1.28a Planner search finds the right place (the owner wanted search fixed before beta invites, 2026-12-04). A scorecard of 41 rider-typed queries found the right place in the top 3 for 23 with the old search (Geocoding v5) and 33 with Mapbox Search Box. Every place box (planner stops, home hero, fuel/cash signal, stay scout) now uses Search Box: suggestions as you type (from the 3rd letter; the NE gazetteer still answers first and from 2 letters), coordinates fetched on pick, one billing session per pick. Results lean toward the rider's last known position this session (memory only, never stored), else the NE centre. Pressing Enter without picking uses the top Search Box hit. Category rows ("Surf Spot") and loose matches that share no word with what was typed ("Park Street Area" for "Kapamodzü Peak") are hidden, Northeast results come first, a half-typed last word no longer hides the place ("kisama n"), a stop is named after the place, not the road, and a failed search now says so under the box. Other map searches stay on free Geocoding v5. Cost: Search Box is free to 500 sessions/month, then $3 per 1,000 (the owner agreed, 2026-12-05). **Done in code 2026-12-05;** no migration, no function deploy. Web and app. Next: R1.28b aliases/misspellings, R1.28c our own places in results.
 - [x] R1.28d Place search fits a phone (the owner compared it with Google Maps on a phone, 2026-12-05). The list was only as wide as the place box, so on a 360px phone names showed as "Kisa…". On phones (under 768px) tapping any place box now opens a full-screen search like Google Maps: back arrow, a 16px box (no iOS zoom), full-width rows with 16px names that wrap to 2 lines, 14px addresses, ILP/altitude/festival note on their own line, and a "Use “typed text”" row in place of the squeezed "Press Enter…" hint. Desktop keeps the dropdown, now with the same wrapping rows. **Done in code 2026-12-05;** no migration. Web and app. Next: R1.28e planner phone header + Map toolbar on one row, then a whole-app phone audit at 360px.
 
+**Road-ready pass (owner approved 2026-12-20).** These are the MUST items from the 2026-12-20 review. It drew on the open work, a senior-dev check of the Android app, and three app-design videos. The goal is the best NE riders' app: reliable on the road, useful first. Build them in this order, one at a time, after R1.61e. Not yet decided: the SHOULD and LATER items (for example the states and passes collection, document expiry reminders, a regroup call, app links, glove mode). Rejected, with the owner's agreement on the reasons: streaks, random rewards, an endless feed, "we miss you" pushes, an AI friend character and ads.
+- [ ] RR0 Rule for every PR: safety screens are clear, not flashy. SOS, arrived safe and the live ride card are judged only on how clear and fast they are. Motion is allowed only if it shows what to do next. The one screen flow designed from scratch is Start ride → riding → arrived safe; everything else uses plain Android patterns.
+- **Step 1: small and safe**
+  - [ ] RR1 Minimum app version and kill switches. An `app_config` table that anyone can read, checked when the app opens:
+    - `min_version` shows an "Update the app" screen.
+    - Per-feature flags let the owner turn off a broken feature without a release.
+
+    Why: installed apps keep old code, and each migration changes server functions, so old builds can break without anyone noticing. Done when an old build is sent to the update screen and switching a flag off hides that feature. App and web.
+  - [ ] RR2 Crash reporting for the Android code. Add Sentry's Android/Capacitor SDK, so crashes in our Java code (`RidgeloomMessagingService`, the ride location plugin, the live ride card) reach the same Sentry project as web errors. Today only `@sentry/react` runs. Done when a test crash in the native code shows up in Sentry with the app version. App.
+  - [ ] RR3 Usage funnel. Six Umami events, with no personal data: signed up, planned a trip, saved offline, started a ride, invited a rider, arrived safe. Why: we choose by taste today, and this shows where riders drop off. It decides what comes after the SHOULD items. App and web.
+- **Step 2: reliability**
+  - [ ] RR4 Phones that stop ride sharing (top priority). Xiaomi, Vivo, Oppo, Realme and Samsung kill background apps to save battery, so live sharing stops with no warning and the group thinks a rider is lost. Three parts:
+    - Before the first ride, ask once to be left out of battery optimisation (`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`).
+    - Show a short autostart guide for the rider's phone brand.
+    - In Ride Mode, show a clear warning when no location has gone out for N minutes.
+
+    Done when, on a Xiaomi or Realme phone with the screen off for 30 minutes, sharing keeps going or the rider is warned. App.
+  - [ ] RR5 Battery and signal for each rider in a group. The group card and the N4 live ride card show each rider's battery (from `useRideTracking`, which already reads it), when they were last seen and a weak-signal hint. The group gets one alert when a rider drops below 15%. Why: a dead phone looks the same as a rider in trouble. Probably a small migration on `live_positions`. App and web watch page.
+  - [ ] RR6 Rider emergency card: blood group, allergies, emergency contacts, bike number and insurance. Private by default. It shows in three places:
+    - on the rider's SOS screen and in their SOS alert to the group
+    - on the family watch page, only during a live ride
+    - on the lock screen during a ride
+
+    The emergency contacts are also the "tell home" list for SOS and arrived safe. Migration (owner-only RLS). App and web.
+- **Step 3: rider value**
+  - [ ] L1 Ride logs. The phone keeps GPS points during a ride, in local storage only. On End ride it works out distance, moving time, highest altitude and a simplified line (200 points at most), then saves a `ride_logs` row (only the owner can read it, sharing is opt-in). "Your rides" on Me shows the list, totals, and the states and passes ridden; each ride opens a share card. Trails stay out of `live_positions`. Migration, additive. Check: ride a short loop and compare the km with Google Maps. App (list on the web too).
+  - [ ] N2 Trip-aware alerts. A daily job sends:
+    - a warning when a permit runs out before the trip
+    - a message the evening before a trip (saved offline? any road reports on the route?)
+    - a reminder when a saved festival is 7 days away, and the day before
+    - a reminder the day before a convoy you joined
+    - an alert when a new road report appears near an upcoming trip's route
+    - a recap after a ride (needs L1)
+
+    It follows N1's preferences and quiet hours, and Ride ideas at most once a day. Cron and migration. App and web push.
+  - [ ] RR7 Two-tap road report. `IncidentReporter.tsx` makes riders type a route and a location, and GPS is optional. With gloves on a hill nobody does that, which is why road reports stay empty. New flow: the location comes from GPS, the place name is worked out from it, the rider taps one issue (landslide, snow, closed, bad road, water), adds a photo if they want, and taps Send. Typing stays available as "Edit place". App and web.
+- **Step 4: no signal**
+  - [ ] RR8 No-signal mode, end to end:
+    - Call `navigator.storage.persist()` so Android doesn't clear saved trips.
+    - The offline trip pack also holds the map area for the route, help points, emergency numbers, permit copies (from R1.42 slice 2 if it's built, otherwise the vault) and the stays' phone numbers.
+    - A "Ready for no signal ✓" check before leaving lists what's saved and what's missing.
+
+    Done when the whole trip opens in flight mode on a real phone. App and web.
+  - [ ] RR9 SOS that waits for signal, with an SMS fallback. With no data, SOS says "SOS saved, it sends the moment you reconnect", keeps the last known location and shows whether it has been delivered. It also offers an SMS with the location to the emergency contacts from RR6. Why: an SOS that fails without a sound is the worst thing this app could do. App.
+- **Step 5: test with reality**
+  - [ ] RR10 Cheap-phone test. Use a ₹8–10k Android on 3G and measure startup time, smoothness in Ride Mode, battery used per hour of ride sharing and data used per ride. Write the numbers down and fix what's bad. Until now everything was checked only on the owner's phone. App.
+  - [ ] RR11 Five watched rider tests (owner's task, no code). Hand the phone to 5 riders who haven't used the app. Give tasks: start a ride with a friend, find the Arunachal permit, find a stay near Dirang, send a practice SOS. Stay silent and note every pause. Each problem found becomes its own task.
+  - R1.57d: the whole journey on a real phone (listed above).
+- **Step 6: before the Play Store**
+  - [ ] RR12 Release builds:
+    - CI builds a signed app bundle (AAB).
+    - `versionCode` and `versionName` go up automatically (they're still 1).
+    - R8 shrinking is on (`minifyEnabled true`, with keep rules for Capacitor and our plugins).
+
+    Done when CI produces an AAB that installs and passes a smoke test. Then P11.6 (the owner's Play account). App.
+- **Ongoing:** the deploy-day migrations after Netlify credits return on 2027-01-02 (group chats, convoy chats, chat photos, Dong photos).
+
 **Order (changed 2026-11-09):** Phase 7 → **Phase 11 (Android riding app)** → Phases 8, 9, 10. Phase 11 keeps its IDs (code comments refer to P11.2) but is built straight after Phase 7, because the riding features only work properly in the app.
 
 ---
