@@ -76,7 +76,7 @@ const LeadCard = ({ e }: { e: NortheastEvent }) => {
         <b className="block font-display text-2xl leading-tight">{e.name}</b>
         <small className="mt-1 block truncate text-[0.84rem] text-white/80">{placeLine(e)}</small>
         <ConvoyLine e={e} />
-        {photo?.credit && <PhotoCredit photo={photo.credit} light className="mt-2 text-[0.6875rem]" />}
+        {photo?.credit && <PhotoCredit photo={photo.credit} light card className="mt-2 text-[0.6875rem]" />}
       </span>
     </Link>
   );

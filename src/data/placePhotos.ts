@@ -43,6 +43,19 @@ export const isIllustration = (credit: Pick<PhotoCreditInfo, "license"> | null |
 /** A photo of the area around a place, not of the place itself (see `caption`). */
 export const isAreaPhoto = (credit: PhotoCreditInfo | null | undefined): boolean => !!credit?.caption?.trim();
 
+/**
+ * Licences that let a card skip the credit line, because the screen the card
+ * opens credits the same photo. CC 4.0 says credit may be given by linking to
+ * a place that has it (§3(a)(2)); CC0 needs no credit at all. CC 2.0/3.0 have
+ * no such clause and "Used with permission" was given as credit + link, so
+ * those keep their line on cards. So do AI illustrations and area photos:
+ * their line says what the picture is, not just who took it.
+ */
+const CARD_CREDIT_OPTIONAL = new Set(["CC0", "CC0 1.0", "CC BY 4.0", "CC BY-SA 4.0"]);
+
+export const creditOptionalOnCard = (photo: PhotoCreditInfo): boolean =>
+  CARD_CREDIT_OPTIONAL.has(photo.license.trim()) && !isAreaPhoto(photo);
+
 /** The credit as plain text, e.g. for the full-screen viewer's caption. */
 export const creditText = (photo: PhotoCreditInfo) =>
   isIllustration(photo)

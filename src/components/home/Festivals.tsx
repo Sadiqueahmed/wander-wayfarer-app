@@ -96,7 +96,7 @@ export const FestivalRow = ({ festival: e, className }: FestivalRowProps) => {
         >
           Plan a trip around this<span className="sr-only">: {e.name}</span>
         </Link>
-        {photo && <PhotoCredit photo={photo.credit} className="relative z-10 mt-1" />}
+        {photo && <PhotoCredit photo={photo.credit} card className="relative z-10 mt-1" />}
       </div>
     </article>
   );
