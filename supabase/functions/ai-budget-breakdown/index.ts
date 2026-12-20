@@ -8,6 +8,21 @@ interface Waypoint {
   address?: string;
 }
 
+/**
+ * RR3b: tolls worked out by the app from the booths on the route (NHAI fees).
+ * The AI is told to use this figure, and the reply is fixed up to match, so
+ * the budget never carries a guessed toll number. Bad input = no tolls.
+ */
+interface RouteTolls { total: number; count: number; bike: boolean }
+function readTolls(t: unknown): RouteTolls | null {
+  if (!t || typeof t !== 'object') return null;
+  const { total, count, bike } = t as Record<string, unknown>;
+  if (typeof total !== 'number' || typeof count !== 'number') return null;
+  if (!Number.isFinite(total) || total < 0 || total > 200000) return null;
+  if (!Number.isInteger(count) || count < 0 || count > 1000) return null;
+  return { total: Math.round(total), count, bike: bike === true };
+}
+
 serve(guarded({ fn: 'ai-budget-breakdown', auth: 'user', dailyLimit: 20 }, async (req) => {
   try {
     const { waypoints, tripData } = await req.json();
@@ -24,6 +39,13 @@ serve(guarded({ fn: 'ai-budget-breakdown', auth: 'user', dailyLimit: 20 }, async
       throw new Error(AI_KEY_MISSING_MESSAGE);
     }
 
+    const tolls = readTolls(tripData?.tolls);
+    const tollsLine = !tolls
+      ? '- Tolls: Unknown'
+      : tolls.bike
+        ? `- Tolls: ₹0 (two-wheelers don't pay at NHAI plazas; ${tolls.count} plazas on the route)`
+        : `- Tolls: ₹${tolls.total} across ${tolls.count} toll plazas (worked out from the route with NHAI fees; use exactly this figure for the tolls category)`;
+
     const waypointsList = waypoints.map((wp: Waypoint, idx: number) => 
       `${idx + 1}. ${wp.name}`
     ).join('\n');
@@ -32,6 +54,7 @@ serve(guarded({ fn: 'ai-budget-breakdown', auth: 'user', dailyLimit: 20 }, async
 - Accommodation costs (homestays, guesthouses, hotels)
 - Food and dining expenses
 - Fuel costs based on vehicle type and distance
+- Road tolls (when the trip details give a figure, use it as is)
 - Activity and attraction fees
 - Miscellaneous expenses
 - Regional price variations`;
@@ -49,6 +72,7 @@ TRIP DETAILS:
 - Fuel Type: ${tripData.fuel_type || 'Petrol'}
 - Estimated Distance: ${tripData.total_distance ? `${Math.round(tripData.total_distance)} km` : 'Unknown'}
 - Vehicle Mileage: ${tripData.mileage ? `${tripData.mileage} km/l` : 'Unknown'}
+${tollsLine}
 
 Provide a comprehensive budget breakdown with realistic estimates.`;
 
@@ -118,6 +142,13 @@ Provide a comprehensive budget breakdown with realistic estimates.`;
                         estimated_gallons: { type: "number" },
                         price_per_gallon: { type: "number" },
                         total_miles: { type: "number" }
+                      }
+                    },
+                    tolls: {
+                      type: "object",
+                      properties: {
+                        total: { type: "number" },
+                        plazas: { type: "number" }
                       }
                     },
                     activities: {
@@ -204,6 +235,15 @@ Provide a comprehensive budget breakdown with realistic estimates.`;
     }
 
     const budgetBreakdown = JSON.parse(toolCall.function.arguments);
+
+    // The app's toll figure wins over whatever the AI wrote, total included.
+    if (tolls && budgetBreakdown?.categories && typeof budgetBreakdown.categories === 'object') {
+      const aiTolls = Number(budgetBreakdown.categories.tolls?.total) || 0;
+      budgetBreakdown.categories.tolls = { total: tolls.total, plazas: tolls.count };
+      if (typeof budgetBreakdown.total_estimated_cost === 'number') {
+        budgetBreakdown.total_estimated_cost = Math.max(0, Math.round(budgetBreakdown.total_estimated_cost - aiTolls + tolls.total));
+      }
+    }
 
     return new Response(
       JSON.stringify(budgetBreakdown),

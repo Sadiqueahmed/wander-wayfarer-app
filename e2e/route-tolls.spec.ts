@@ -63,4 +63,13 @@ test("a car trip's budget adds the tolls on the route to fuel", async ({ page, i
   await expect(tolls).toContainText(/Fuel \+ tolls: ₹[\d,]+/);
   // Vehicle not set: priced as a car, and the page says so.
   await expect(tolls).toContainText("by car (set your vehicle to change it)");
+
+  // RR3b T2: the export carries the same tolls, in its budget and total.
+  await page.getByRole("button", { name: "Export", exact: true }).click();
+  const preview = page.getByRole("dialog");
+  await expect(preview.getByText("Export Preview")).toBeVisible();
+  const row = preview.getByRole("row", { name: /Tolls \(estimated, 2 plazas, FASTag\)/ });
+  await expect(row).toContainText("Pahammawlein ₹105");
+  await expect(row).toContainText("New Bridge Toll ≈ ₹");
+  await expect(preview.getByRole("row", { name: /Total Estimated/ })).toContainText(/₹[\d,]+/);
 });

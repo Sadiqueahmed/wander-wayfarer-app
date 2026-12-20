@@ -1,6 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Calculator, Bed, Utensils, Fuel, Star, Loader2 } from "lucide-react";
+import { Calculator, Bed, Utensils, Fuel, Star, Route, Loader2 } from "lucide-react";
 
 interface BudgetTabPanelProps {
   generatingBudget: boolean;
@@ -72,6 +72,12 @@ export default function BudgetTabPanel({
                   <span className="flex items-center gap-2"><Fuel className="h-4 w-4" />Fuel</span>
                   <span className="font-semibold">₹{aiBudget.categories.fuel?.total?.toLocaleString()}</span>
                 </div>
+                {aiBudget.categories.tolls && (
+                  <div className="flex justify-between p-3 border-b hover:bg-muted/50 transition-colors rounded" data-testid="ai-budget-tolls">
+                    <span className="flex items-center gap-2"><Route className="h-4 w-4" />Tolls</span>
+                    <span className="font-semibold">₹{aiBudget.categories.tolls.total?.toLocaleString()}</span>
+                  </div>
+                )}
                 <div className="flex justify-between p-3 hover:bg-muted/50 transition-colors rounded">
                   <span className="flex items-center gap-2"><Star className="h-4 w-4" />Activities</span>
                   <span className="font-semibold">₹{aiBudget.categories.activities?.total?.toLocaleString()}</span>

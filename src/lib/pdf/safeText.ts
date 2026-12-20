@@ -20,6 +20,7 @@ export function pdfSafe(text: string): string {
     .replace(/[‘’‛]/g, "'")
     .replace(/[“”‟]/g, '"')
     .replace(/…/g, "...")
+    .replace(/≈\s?/g, "~") // "≈ ₹105" (toll estimates)
     .replace(/[•·]/g, "-") // bullets
     .replace(/[←-⇿]/g, "->") // arrows
     .replace(/\u00A0/g, " ") // non-breaking space

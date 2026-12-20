@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { AlertTriangle, BedDouble, Calendar, Car, Check, Clock, DollarSign, Edit3, Fuel, Globe, Lightbulb, MapPin, Moon, Navigation, Phone, Route, Shield, Sun, Sunrise, Users } from 'lucide-react';
 import { ITEM_META, TRAVEL_TIPS, fmt } from './exportData';
 import type { ExportModel } from './model';
+import { tollSummary } from '@/lib/route-intel/tolls';
 
 export type EditableField = 'title' | 'desc';
 
@@ -76,7 +77,7 @@ interface ExportPreviewProps {
 }
 
 const ExportPreview = ({ model, editingField, onEdit, onTitleChange, onDescChange }: ExportPreviewProps) => {
-  const { title, desc, tripData, mapUrl, routeData, durationText, fuelCost, mileageTypical, validWps, unifiedDays, aiBudget, permits, emergency } = model;
+  const { title, desc, tripData, mapUrl, routeData, durationText, fuelCost, mileageTypical, validWps, unifiedDays, aiBudget, tolls, budgetRows, budgetTotal, permits, emergency } = model;
   return (
   <div className="bg-background rounded-xl shadow-xl border overflow-hidden">
 
@@ -128,6 +129,7 @@ const ExportPreview = ({ model, editingField, onEdit, onTitleChange, onDescChang
             routeData.distance && { icon: <Route className="h-4 w-4" />, label: 'Distance', value: `${routeData.distance.toFixed(1)} km` },
             durationText && { icon: <Clock className="h-4 w-4" />, label: 'Est. Time', value: durationText },
             fuelCost > 0 && { icon: <Fuel className="h-4 w-4" />, label: 'Fuel Cost', value: fmt(fuelCost) },
+            tolls && tolls.count > 0 && { icon: <Route className="h-4 w-4" />, label: 'Tolls', value: tollSummary(tolls) },
           ].filter(Boolean).map((item: any, i) => (
             <div key={i} className="flex items-start gap-2 p-3 rounded-lg bg-muted/50 border border-transparent hover:border-border transition-colors">
               <div className="text-muted-foreground mt-0.5">{item.icon}</div>
@@ -259,7 +261,7 @@ const ExportPreview = ({ model, editingField, onEdit, onTitleChange, onDescChang
       )}
 
       {/* ── Budget ── */}
-      {(aiBudget || fuelCost > 0) && (
+      {budgetRows.length > 0 && (
         <>
           <section>
             <h2 className="text-base font-bold text-foreground flex items-center gap-2 mb-4">
@@ -275,24 +277,21 @@ const ExportPreview = ({ model, editingField, onEdit, onTitleChange, onDescChang
                   </tr>
                 </thead>
                 <tbody>
-                  {(aiBudget?.categories || aiBudget?.breakdown || []).map((c: any, i: number) => (
+                  {budgetRows.map((r, i) => (
                     <tr key={i} className="border-t">
-                      <td className="px-4 py-2.5">{c.name || c.category || '—'}</td>
-                      <td className="px-4 py-2.5 text-right font-medium">{fmt(c.amount || c.estimated_cost)}</td>
+                      <td className="px-4 py-2.5">
+                        {r.label}
+                        {r.note && <span className="mt-0.5 block text-xs text-muted-foreground">{r.note}</span>}
+                      </td>
+                      <td className="px-4 py-2.5 text-right font-medium align-top">{r.shown ?? fmt(r.amount)}</td>
                     </tr>
                   ))}
-                  {fuelCost > 0 && (
-                    <tr className="border-t">
-                      <td className="px-4 py-2.5">Fuel (estimated)</td>
-                      <td className="px-4 py-2.5 text-right font-medium">{fmt(fuelCost)}</td>
-                    </tr>
-                  )}
                 </tbody>
-                {(aiBudget?.total || fuelCost > 0) && (
+                {(
                   <tfoot>
                     <tr className="border-t-2 border-primary/30 bg-primary/5">
                       <td className="px-4 py-3 font-bold">Total Estimated</td>
-                      <td className="px-4 py-3 text-right font-bold text-primary text-base">{fmt(aiBudget?.total || fuelCost)}</td>
+                      <td className="px-4 py-3 text-right font-bold text-primary text-base">{fmt(budgetTotal)}</td>
                     </tr>
                   </tfoot>
                 )}
