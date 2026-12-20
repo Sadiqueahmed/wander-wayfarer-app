@@ -67,6 +67,12 @@
    #9B4808 so white text on it, and primary text on paper, muted and its own
    10% tint, all pass WCAG AA (axe-checked on /dev/kit). */
 @layer base {
+  /* Page side gutter (R1.62): 16/24/32/48px, Explore's padding. */
+  :root { --page-gutter: 1rem; }
+  @media (min-width: 640px) { :root { --page-gutter: 1.5rem; } }
+  @media (min-width: 1024px) { :root { --page-gutter: 2rem; } }
+  @media (min-width: 1536px) { :root { --page-gutter: 3rem; } }
+
   :root {
     --paper: 38 44% 96%;            /* #FAF7F2 */
     --espresso: 36 14% 7%;          /* #14120F */
@@ -274,12 +280,21 @@
 /* ─── Component Utilities ─── */
 @layer components {
   /* ═══ PAGE WIDTH (R1.62) ═══
-     One rule for the whole website: pages use the full window at every size,
-     with the same side gutter as Explore, so the header logo, page titles and
-     content start on one line. Long reading text keeps its own column
-     (max-w-2xl/3xl on the paragraphs), never the page. */
-  .page-gutter { @apply px-4 sm:px-6 lg:px-8 2xl:px-12; }
-  .page-wrap { @apply w-full page-gutter; }
+     One rule for the whole website. Pages sit in a centred frame that grows
+     with the screen: content = min(window − 2 gutters, clamp(64rem, 80vw, 96rem)),
+     about 1024px on a 1210 laptop, 1152 at 1440, 1536 from 1920 (cap). Edge to
+     edge text and cards read as stretched (owner, 2026-12-20). Map pages
+     (Explore, Cafes, Plan) use .page-wrap-wide: the map earns every pixel.
+     The header follows the page, so the logo sits above the title. Long
+     reading text keeps its own column (max-w-2xl/3xl on the paragraphs). */
+  .page-gutter { padding-inline: var(--page-gutter); }
+  .page-wrap {
+    width: 100%;
+    margin-inline: auto;
+    padding-inline: var(--page-gutter);
+    max-width: calc(clamp(64rem, 80vw, 96rem) + 2 * var(--page-gutter));
+  }
+  .page-wrap-wide { width: 100%; padding-inline: var(--page-gutter); }
   /* Card lists: more columns on wider screens instead of stretched cards. */
   /* auto-fit: a row stretches to the full width (no empty band at the right). */
   .card-cols { grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); }

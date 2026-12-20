@@ -30,7 +30,11 @@ import { isNative } from "@/lib/native/platform";
 import BrandMark from "@/components/brand/BrandMark";
 import { feedbackHref } from "@/lib/feedback";
 
+/** Map pages that use the full window (R1.62). */
+const WIDE_ROUTES = ["/explore", "/cafes", "/plan"];
+
 // Hover prefetch — warms the lazy chunk so route transitions feel instant.
+
 const ROUTE_PREFETCH: Record<string, () => Promise<unknown>> = {
   "/explore": () => import("@/pages/Explore"),
   "/plan": () => import("@/pages/PlanTrip"),
@@ -58,6 +62,8 @@ const WebHeader = () => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { toast } = useToast();
+  // Map pages run full width; the header follows so the logo lines up with the page (R1.62).
+  const wide = WIDE_ROUTES.some((r) => pathname === r || pathname.startsWith(`${r}/`));
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20);
@@ -126,7 +132,7 @@ const WebHeader = () => {
         scrolled ? 'bg-background shadow-glass border-border/40' : 'bg-transparent border-transparent'
       )}
     >
-      <div className="page-wrap">
+      <div className={wide ? "page-wrap-wide" : "page-wrap"}>
         <div
           className={cn(
             'flex items-center justify-between gap-2 transition-[height] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]',
@@ -138,7 +144,7 @@ const WebHeader = () => {
           {/* Logo */}
           {/* With large system text on a narrow phone, the name wraps onto a hidden
               second line so SOS and the menu always fit; the mark stays. */}
-          <Link to="/" className="flex h-10 desk:h-9 min-w-0 flex-wrap content-start items-center gap-x-2.5 overflow-hidden group" aria-label="Ridgeloom home">
+          <Link to="/" className="flex h-10 desk:h-9 min-w-0 flex-wrap content-start items-center gap-x-2.5 overflow-hidden group lg:shrink-0" aria-label="Ridgeloom home">
             <BrandMark className="h-9 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-0.5" />
             <span className="font-brand text-[1.4rem] leading-9 text-foreground transition-colors duration-300 group-hover:text-primary">
               ridgeloom
@@ -158,7 +164,7 @@ const WebHeader = () => {
                 onMouseEnter={() => prefetchRoute(item.href)}
                 onFocus={() => prefetchRoute(item.href)}
                 className={cn(
-                  'group relative inline-flex min-h-10 items-center px-4 py-2 text-sm font-medium rounded-full transition-colors duration-300 desk:min-h-0',
+                  'group relative inline-flex min-h-10 items-center px-2.5 py-2 text-sm font-medium rounded-full transition-colors duration-300 desk:min-h-0 xl:px-3 2xl:px-4',
                   active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
                 )}
               >
@@ -195,7 +201,7 @@ const WebHeader = () => {
             >
               <Search className="h-4 w-4" aria-hidden="true" />
               <span>Search</span>
-              <kbd className="hidden rounded border border-current/30 px-1 text-xs desk:inline">{isMac ? '⌘K' : 'Ctrl K'}</kbd>
+              <kbd className="hidden rounded border border-current/30 px-1 text-xs 2xl:desk:inline">{isMac ? '⌘K' : 'Ctrl K'}</kbd>
             </button>
             <ThemeMenu />
             {user && <NotificationsBell />}
