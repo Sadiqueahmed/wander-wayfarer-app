@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The live ride card (N4): its progress bar, and when a danger alert is on it. -->
+    <color name="ride_card_progress">#F59E0B</color>
+    <color name="ride_card_alert">#DC2626</color>
+</resources>

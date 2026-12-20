@@ -11,6 +11,7 @@ import android.os.Build;
 import androidx.core.content.ContextCompat;
 import androidx.core.location.LocationManagerCompat;
 
+import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PermissionState;
 import com.getcapacitor.Plugin;
@@ -27,9 +28,12 @@ import com.getcapacitor.annotation.PermissionCallback;
  *       notification permission first on Android 13+; sharing works either way)
  *   update({ intervalMs, minIntervalMs })               changes how often it asks for a fix
  *   stop()                                              ends it
+ *   card({ title, text, lines, chip, progress, urgent }) redraws the notification as the
+ *       live ride card (N4, built in src/lib/rideCard.ts); ignored when not running
  *
  * Events: "fix" { lat, lng, accuracy, t, speed, battery, charging },
- *         "availability" { available }, "stopped" { reason: "user" | "closed" | "error" }.
+ *         "availability" { available }, "stopped" { reason: "user" | "closed" | "error" },
+ *         "sos" {} (the card's SOS button brought the app up: Ride Mode opens its SOS screen).
  *
  * start() rejects with code "denied" (no location permission) or "off" (location is off).
  * It never asks for location itself: Ride Mode already has it from the Geolocation plugin.
@@ -96,6 +100,48 @@ public class RideLocationPlugin extends Plugin implements RideLocationService.Li
     public void update(PluginCall call) {
         if (RideLocationService.isRunning()) sendToService(RideLocationService.ACTION_UPDATE, call);
         call.resolve();
+    }
+
+    @PluginMethod
+    public void card(PluginCall call) {
+        if (!RideLocationService.isRunning()) {
+            call.resolve();
+            return;
+        }
+        Context ctx = getContext();
+        Intent intent = new Intent(ctx, RideLocationService.class).setAction(RideLocationService.ACTION_CARD);
+        intent.putExtra(RideLocationService.EXTRA_TITLE, call.getString("title", ""));
+        intent.putExtra(RideLocationService.EXTRA_TEXT, call.getString("text", ""));
+        JSArray lines = call.getArray("lines", new JSArray());
+        java.util.ArrayList<String> list = new java.util.ArrayList<>();
+        for (int i = 0; i < lines.length(); i++) {
+            String line = lines.optString(i, null);
+            if (line != null && !line.isEmpty()) list.add(line);
+        }
+        intent.putStringArrayListExtra(RideLocationService.EXTRA_LINES, list);
+        String chip = call.getString("chip");
+        if (chip != null) intent.putExtra(RideLocationService.EXTRA_CHIP, chip);
+        JSObject progress = call.getObject("progress");
+        if (progress != null && progress.has("max") && progress.has("value")) {
+            intent.putExtra(RideLocationService.EXTRA_PROGRESS_MAX, progress.optInt("max", 0));
+            intent.putExtra(RideLocationService.EXTRA_PROGRESS, progress.optInt("value", 0));
+        }
+        intent.putExtra(RideLocationService.EXTRA_URGENT, Boolean.TRUE.equals(call.getBoolean("urgent", false)));
+        try {
+            ctx.startService(intent);
+        } catch (IllegalStateException e) {
+            // In the background with the service gone: nothing to redraw.
+        }
+        call.resolve();
+    }
+
+    /** The card's SOS button: the app is in front now; tell Ride Mode (kept until it listens). */
+    @Override
+    protected void handleOnNewIntent(Intent intent) {
+        super.handleOnNewIntent(intent);
+        if (intent != null && RideLocationService.ACTION_OPEN_SOS.equals(intent.getAction())) {
+            notifyListeners("sos", new JSObject(), true);
+        }
     }
 
     @PluginMethod

@@ -84,6 +84,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Android 16: the live ride card may show as a Live Update (pinned, with a status-bar chip). Granted at install. -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <!-- Camera: photos for posts, stories and documents (picking from the gallery uses the
          system photo picker, so no READ_MEDIA_IMAGES: Play restricts it) -->
     <uses-permission android:name="android.permission.CAMERA" />

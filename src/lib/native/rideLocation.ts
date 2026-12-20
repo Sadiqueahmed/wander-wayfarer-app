@@ -15,6 +15,7 @@
 import { registerPlugin, type PluginListenerHandle } from "@capacitor/core";
 import { Geolocation } from "@capacitor/geolocation";
 import { haversineKm } from "@/lib/geo/corridor";
+import type { RideCard } from "@/lib/rideCard";
 import type { GeoError, GeoFix } from "./geo";
 
 export interface BackgroundFix extends GeoFix {
@@ -47,6 +48,8 @@ interface RideLocationPlugin {
   start(opts: { title: string; text: string } & Plan): Promise<{ notifications: boolean }>;
   update(opts: Plan): Promise<void>;
   stop(): Promise<void>;
+  card(card: RideCard): Promise<void>;
+  addListener(event: "sos", cb: () => void): Promise<PluginListenerHandle>;
   addListener(event: "fix", cb: (f: NativeFix) => void): Promise<PluginListenerHandle>;
   addListener(event: "availability", cb: (a: { available: boolean }) => void): Promise<PluginListenerHandle>;
   addListener(event: "stopped", cb: (s: { reason: StopReason }) => void): Promise<PluginListenerHandle>;
@@ -170,4 +173,22 @@ export function startBackgroundWatch(
       for (const p of handles) void p.then((x) => x.remove()).catch(() => {});
     },
   };
+}
+
+/* ------------------------------------------------------------------ */
+/* The live ride card (N4)                                             */
+
+/** Redraws the sharing notification as the ride card. Ignored when the service isn't running. */
+export function showRideCard(card: RideCard): void {
+  void RideLocation.card(card).catch(() => {});
+}
+
+/**
+ * The card's SOS button was pressed: the app comes to the front and Ride Mode
+ * opens its SOS screen. Nothing is sent from the notification itself, so a
+ * pocket press can't raise an SOS. Returns the unsubscribe.
+ */
+export function onRideCardSos(cb: () => void): () => void {
+  const handle = RideLocation.addListener("sos", cb);
+  return () => void handle.then((h) => h.remove()).catch(() => {});
 }

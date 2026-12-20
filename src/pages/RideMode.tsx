@@ -19,7 +19,7 @@
  * Privacy as on /road: only a snapped ~5 km grid point goes to OpenStreetMap,
  * and the rider's movement is never stored.
  */
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { formatDistanceToNow } from "date-fns";
 import {
@@ -55,6 +55,7 @@ import { buzz } from "@/lib/native/haptics";
 import { isNative } from "@/lib/native/platform";
 import { useRideData, useRideNetworkReports, useSaveRideData, useSavedTrips, useTripLine, type SaveProgress } from "@/hooks/useRideData";
 import { useRideTracking } from "@/hooks/useRideTracking";
+import { useRideCard } from "@/hooks/useRideCard";
 import { useRoadLine } from "@/hooks/useRoadLine";
 import { useAuth } from "@/hooks/useAuth";
 import { useCurrentLiveRideId, useLiveArrivals, useLiveMembers, useLiveRide } from "@/hooks/useLiveRide";
@@ -74,11 +75,16 @@ import { timeAgo } from "@/lib/roadReports";
 import { AHEAD_MAX_KM, ahead, aheadWord, makeFrame, signalAhead, unionBy, type Frame } from "@/lib/ride";
 import { mapsLink } from "@/lib/sos";
 import { parseStopParam, placeKey, type FinderKind, type RidePlace } from "@/lib/rideStops";
-import { haversineKm } from "@/lib/geo/corridor";
+import { haversineKm, projectOntoRoute } from "@/lib/geo/corridor";
+import { lineLengthKm } from "@/lib/route-intel/scarcity";
+import { rideCard, type RideCardFuel } from "@/lib/rideCard";
 import { fuelWarning, rideFuelPlan, type FuelWarning } from "@/lib/route-intel/along";
 import { cn } from "@/lib/utils";
 import { isMapEngineConfigured } from "@/lib/map/engine";
 import type { GroupMapData } from "@/components/road/RideTogether";
+
+/** Further than this from the group's route: no "km to go" on the ride card (as on the ride bar). */
+const CARD_ON_ROUTE_KM = 5;
 
 const SosPanel = lazy(() => import("@/components/road/SosPanel"));
 const RideTogether = lazy(() => import("@/components/road/RideTogether"));
@@ -523,6 +529,40 @@ const RideMode = () => {
     if (here[0]) return { text: `Here: ${here.map((c) => `${c.label} ${signalLabel(c.latest!.signal).toLowerCase()}`).join(", ")}`, dead: false };
     return { text: "No reports near you", dead: false };
   }, [signalReady, frame, network]);
+
+  // The live ride card (N4): the app's sharing notification, kept to what's on this screen.
+  const ride = live.data ?? null;
+  const rideTotal = useMemo(() => (ride && ride.route.length >= 2 ? lineLengthKm(ride.route) : null), [ride]);
+  // Rounded to 100 m so a GPS wobble doesn't change the card.
+  const hereKey = fix ? `${fix.lat.toFixed(3)},${fix.lng.toFixed(3)}` : "";
+  const kmLeft = useMemo(() => {
+    if (!ride || !rideTotal || !fix) return null;
+    const hit = projectOntoRoute(fix, ride.route);
+    return hit && hit.distanceKm <= CARD_ON_ROUTE_KM ? Math.max(0, rideTotal - hit.alongKm) : null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `fix` changes every fix; 100 m steps are enough
+  }, [hereKey, ride, rideTotal]);
+  const cardFuel = useMemo<RideCardFuel | null>(() => {
+    if (!frame || frame.mode === "nearby") return null;
+    if (!fuel[0]) return warning?.type === "gap" ? { type: "gap", remainingKm: warning.remainingKm } : null;
+    return { type: "next", name: fuel[0].name, km: fuel[0].km, lastForKm: warning?.type === "last" ? warning.gapKm : null };
+  }, [frame, fuel, warning]);
+  const card = useMemo(
+    () =>
+      ride
+        ? rideCard({
+            rideTitle: ride.title,
+            riders: members.data?.length ?? 1,
+            kmLeft,
+            totalKm: rideTotal,
+            nextStop: groupMap?.nextStop ?? null,
+            alerts: groupMap?.alerts ?? [],
+            fuel: cardFuel,
+          })
+        : null,
+    [ride, members.data?.length, kmLeft, rideTotal, groupMap?.nextStop, groupMap?.alerts, cardFuel],
+  );
+  const openSos = useCallback(() => setSosOpen(true), []);
+  useRideCard(card, background === "on", openSos);
 
   const tripBox = (
     <section aria-label="Your trip" className="ride-card space-y-3 rounded-3xl p-4 sm:p-5">
