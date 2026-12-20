@@ -56,6 +56,7 @@ final class RichNotifications {
     /** The channels the app makes in src/lib/native/push.ts, in case a push comes before the app first opened. */
     private static String[] channelInfo(String id) {
         switch (id) {
+            case "messages": return new String[] { "Messages", "New messages in your chats and groups", "4" };
             case "rides": return new String[] { "Rides and convoys", "Ride joins, club events, convoys going live", "4" };
             case "community": return new String[] { "Community", "Replies, mentions, friend requests, clubs", "3" };
             case "listings": return new String[] { "Your listings", "Enquiries and reviews for stays you host", "3" };
@@ -67,7 +68,7 @@ final class RichNotifications {
     }
 
     /** The channel to post on: the one asked for if we know it, made if it's missing. */
-    private static String channel(Context ctx, String asked) {
+    static String channel(Context ctx, String asked) {
         String id = asked != null && channelInfo(asked) != null ? asked : "updates";
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationManager nm = ctx.getSystemService(NotificationManager.class);
@@ -85,7 +86,7 @@ final class RichNotifications {
         return id;
     }
 
-    private static int color(String hex) {
+    static int color(String hex) {
         try {
             return Color.parseColor(hex != null ? hex : "#F59E0B");
         } catch (IllegalArgumentException e) {
@@ -93,7 +94,7 @@ final class RichNotifications {
         }
     }
 
-    private static PendingIntent tapIntent(Context ctx, String messageId, Map<String, String> data, String key) {
+    static PendingIntent tapIntent(Context ctx, String messageId, Map<String, String> data, String key) {
         Intent intent = new Intent(ctx, MainActivity.class);
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         // What the push plugin looks for (PushNotificationsPlugin.handleOnNewIntent).
@@ -108,6 +109,11 @@ final class RichNotifications {
 
     static void show(Context ctx, String messageId, Map<String, String> data, boolean withPictures) {
         if (Build.VERSION.SDK_INT >= 33 && !NotificationManagerCompat.from(ctx).areNotificationsEnabled()) return;
+        // N3b: a chat message is a conversation notification with Reply.
+        if ("msg".equals(data.get("kind")) && data.get("conv") != null) {
+            ChatNotifications.show(ctx, messageId, data, withPictures);
+            return;
+        }
 
         String title = nonEmpty(data.get("title"), "Ridgeloom");
         String body = nonEmpty(data.get("body"), "");
@@ -229,7 +235,7 @@ final class RichNotifications {
     }
 
     /** Downloads an https image, at most 3 MB, scaled down so its long side is about `maxSide`. Null on any failure. */
-    private static Bitmap fetch(String link, int maxSide) {
+    static Bitmap fetch(String link, int maxSide) {
         if (link == null || !link.startsWith("https://")) return null;
         HttpURLConnection conn = null;
         try {
@@ -266,7 +272,7 @@ final class RichNotifications {
     }
 
     /** A centred square of the photo, cut round. */
-    private static Bitmap round(Bitmap src) {
+    static Bitmap round(Bitmap src) {
         int size = Math.min(src.getWidth(), src.getHeight());
         Bitmap out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(out);

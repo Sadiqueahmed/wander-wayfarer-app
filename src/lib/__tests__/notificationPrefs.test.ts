@@ -73,3 +73,23 @@ describe("grouping", () => {
     expect(groupedBody("", 2)).toBe("+1 more");
   });
 });
+
+describe("messages (N3b)", () => {
+  it("chat messages answer to their own switch and channel", () => {
+    expect(prefGroup("message")).toBe("messages");
+    expect(decidePush("message", null, ist(12))).toEqual({ send: true, quiet: false, channel: "messages" });
+    expect(decidePush("message", { ...DEFAULT_PREFS, messages: false }, ist(12)).send).toBe(false);
+    expect(decidePush("message", { ...DEFAULT_PREFS, community: false }, ist(12)).send).toBe(true);
+  });
+
+  it("a row from before the messages column counts as on", () => {
+    const old = { ...DEFAULT_PREFS, messages: undefined } as unknown as typeof DEFAULT_PREFS;
+    expect(decidePush("message", old, ist(12)).send).toBe(true);
+  });
+
+  it("quiet hours make messages silent", () => {
+    const night = { ...DEFAULT_PREFS, quiet_start: 22 * 60, quiet_end: 7 * 60 };
+    expect(decidePush("message", night, ist(23))).toEqual({ send: true, quiet: true, channel: "quiet" });
+  });
+});
+

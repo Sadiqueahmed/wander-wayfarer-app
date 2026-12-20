@@ -16,7 +16,7 @@ import { useMarkReadFromPushLink } from "@/hooks/useNotifications";
 
 const NativePushBridge = () => {
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const { user } = useAuth();
   const started = useRef<Promise<void> | null>(null);
   // Website and app: a push tap's `?nid=` marks that notification read.
@@ -24,6 +24,8 @@ const NativePushBridge = () => {
   // Listeners are added once; they read the latest page from here.
   const here = useRef(pathname);
   here.current = pathname;
+  const query = useRef(search);
+  query.current = search;
 
   useEffect(() => {
     if (!isNative() || started.current) return;
@@ -31,6 +33,8 @@ const NativePushBridge = () => {
       onTap: (url) => navigate(url),
       onForeground: ({ title, body, data }) => {
         const sos = data.type === "sos";
+        // N3b: a message in the chat that's already open shows up in the chat itself.
+        if (data.kind === "msg" && data.conv && here.current === "/messages" && new URLSearchParams(query.current).get("chat") === data.conv) return;
         buzz(sos ? "sos" : "alert");
         // Ride Mode already shows the group's alerts on screen.
         if (!sos && here.current === "/road/ride") return;

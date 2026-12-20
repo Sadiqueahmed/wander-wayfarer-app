@@ -9,13 +9,15 @@
  *    phone, with a count ("+3 more"), instead of buzzing once each.
  */
 
-export type PrefGroup = "safety" | "rides" | "community" | "listings" | "ride_ideas";
+export type PrefGroup = "safety" | "rides" | "community" | "listings" | "ride_ideas" | "messages";
 
 export interface NotificationPrefs {
   rides: boolean;
   community: boolean;
   listings: boolean;
   ride_ideas: boolean;
+  /** N3b: new messages in your chats. Missing before migration 20270112120000 = on. */
+  messages: boolean;
   /** Minutes after midnight, India time; both or neither. */
   quiet_start: number | null;
   quiet_end: number | null;
@@ -27,6 +29,7 @@ export const DEFAULT_PREFS: NotificationPrefs = {
   community: true,
   listings: true,
   ride_ideas: true,
+  messages: true,
   quiet_start: null,
   quiet_end: null,
 };
@@ -51,6 +54,8 @@ const GROUPS: Record<string, PrefGroup> = {
   review: "listings",
   "ride-idea": "ride_ideas",
   "report-actioned": "safety",
+  // N3b: a chat message (send-message-push), not a bell row.
+  message: "messages",
 };
 
 /** The switch a notification type answers to. Unknown types are treated as safety: never silenced by a switch. */
@@ -59,7 +64,7 @@ export function prefGroup(type: string): PrefGroup {
 }
 
 /** The Android channel for a group (made by the app in src/lib/native/push.ts). */
-export type PushChannel = "updates" | "rides" | "community" | "listings" | "ride_ideas" | "quiet";
+export type PushChannel = "updates" | "rides" | "community" | "listings" | "ride_ideas" | "messages" | "quiet";
 
 const CHANNELS: Record<PrefGroup, PushChannel> = {
   safety: "updates",
@@ -67,6 +72,7 @@ const CHANNELS: Record<PrefGroup, PushChannel> = {
   community: "community",
   listings: "listings",
   ride_ideas: "ride_ideas",
+  messages: "messages",
 };
 
 /** Minutes after midnight in India (UTC+5:30, no daylight saving). */
@@ -92,6 +98,8 @@ export interface PushDecision {
 /** Should this type be pushed to this rider now, and how? `prefs` null = no row (all on). */
 export function decidePush(type: string, prefs: NotificationPrefs | null, now: Date): PushDecision {
   const p = { ...DEFAULT_PREFS, ...(prefs ?? {}) };
+  // A row from before the messages column: null/undefined = on.
+  if (p.messages == null) p.messages = true;
   const group = prefGroup(type);
   if (group !== "safety" && !p[group]) return { send: false, quiet: false, channel: CHANNELS[group] };
   const quiet = group !== "safety" && inQuietHours(p, now);

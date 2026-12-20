@@ -4,4 +4,6 @@
     <string name="title_activity_main">Ridgeloom</string>
     <string name="package_name">com.ridgeloom.app</string>
     <string name="custom_url_scheme">com.ridgeloom.app</string>
+    <!-- N3b: Reply / Mark as read in a message notification (supabase/functions/push-action). -->
+    <string name="push_action_url" translatable="false">https://kdzydvomvwttkegnpyhb.supabase.co/functions/v1/push-action</string>
 </resources>
