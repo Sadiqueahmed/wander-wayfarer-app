@@ -1,10 +1,11 @@
 import { createHash } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const m = vi.hoisted(() => ({ signInWithIdToken: vi.fn() }));
+const m = vi.hoisted(() => ({ signInWithIdToken: vi.fn(), track: vi.fn() }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { auth: { signInWithIdToken: m.signInWithIdToken } } }));
+vi.mock("@/lib/telemetry/analytics", () => ({ track: m.track }));
 
-import { googleClientId, makeNonce, signInWithGoogleToken } from "@/lib/googleSignIn";
+import { googleClientId, isNewAccount, makeNonce, signInWithGoogleToken } from "@/lib/googleSignIn";
 
 /** A fresh copy of the module: it remembers a loaded script. */
 const freshLoader = async () => {
@@ -57,9 +58,29 @@ describe("signInWithGoogleToken", () => {
     expect(m.signInWithIdToken).toHaveBeenCalledWith({ provider: "google", token: "tok", nonce: "raw" });
   });
 
+  it("counts a first Google sign-in as a sign-up (RR3), not a returning one", async () => {
+    m.signInWithIdToken.mockResolvedValueOnce({ data: { user: { created_at: new Date().toISOString() } }, error: null });
+    await signInWithGoogleToken("tok", "raw");
+    expect(m.track).toHaveBeenCalledWith("signup", { method: "google" });
+    m.track.mockClear();
+    m.signInWithIdToken.mockResolvedValueOnce({ data: { user: { created_at: "2026-01-01T00:00:00Z" } }, error: null });
+    await signInWithGoogleToken("tok", "raw");
+    expect(m.track).not.toHaveBeenCalled();
+  });
+
   it("throws Supabase's error", async () => {
     m.signInWithIdToken.mockResolvedValueOnce({ error: new Error("Nonces mismatch") });
     await expect(signInWithGoogleToken("tok", "raw")).rejects.toThrow("Nonces mismatch");
+  });
+});
+
+describe("isNewAccount", () => {
+  const now = Date.parse("2026-12-20T12:00:00Z");
+  it("is true only within two minutes of the account being made", () => {
+    expect(isNewAccount("2026-12-20T11:59:30Z", now)).toBe(true);
+    expect(isNewAccount("2026-12-20T11:57:00Z", now)).toBe(false);
+    expect(isNewAccount(undefined, now)).toBe(false);
+    expect(isNewAccount("junk", now)).toBe(false);
   });
 });
 
