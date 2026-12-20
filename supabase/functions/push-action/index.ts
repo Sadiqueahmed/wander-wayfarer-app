@@ -90,7 +90,11 @@ Deno.serve(guarded({ fn: "push-action", auth: "public", maxBodyBytes: 12_000 }, 
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
   const claims = await verifyPushAction(serviceKey, body?.token);
-  if (!claims) return json({ error: "This button has expired. Open the chat instead." }, 401);
+  if (!claims) {
+    // The token can't say what it was for; the button's action can.
+    const where = body?.action === "going" ? "the ride" : body?.action === "accept" ? "your notifications" : "the chat";
+    return json({ error: `This button has expired. Open ${where} instead.` }, 401);
+  }
 
   const action = body?.action;
   const supabase = createClient(Deno.env.get("SUPABASE_URL")!, serviceKey);

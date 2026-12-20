@@ -53,7 +53,7 @@ import {
 import type { PendingRoute } from "@/hooks/useLiveRide";
 import type { Fix } from "@/lib/ride";
 import type { LatLng } from "@/types";
-import type { LiveStop } from "@/lib/liveRide";
+import type { GroupAlert, LiveStop } from "@/lib/liveRide";
 import { haversineKm } from "@/lib/geo/corridor";
 import { cn } from "@/lib/utils";
 
@@ -67,6 +67,9 @@ export interface GroupMapData {
   regroup: LiveStop[];
   riders: RiderState[];
   destinationName?: string;
+  /** For the live ride card (N4): the next regroup point ahead of you, and the group's alerts. */
+  nextStop?: { name: string; km: number } | null;
+  alerts?: GroupAlert[];
 }
 
 const kmText = (km: number) => (km < 1 ? `${Math.max(10, Math.round(km * 100) * 10)} m` : km < 10 ? `${km.toFixed(1)} km` : `${Math.round(km)} km`);
@@ -224,13 +227,15 @@ const InRide = ({
     return last && end && haversineKm(last, end) <= 1 ? last.name : undefined;
   }, [r]);
   const me = states.find((s) => s.isMe) ?? null;
-  const nextStop = r && me ? nextRegroup(r.stops, r.regroupStops, r.route, me.alongKm) : null;
+  const meAlong = me?.alongKm ?? null;
+  const nextStop = useMemo(() => (r && meAlong !== null ? nextRegroup(r.stops, r.regroupStops, r.route, meAlong) : null), [r, meAlong]);
+  const cardStop = useMemo(() => (nextStop ? { name: nextStop.stop.name, km: nextStop.km } : null), [nextStop]);
 
   // Hand the group to Ride Mode's map; gone when the ride is.
   useEffect(() => {
     if (!onMapData) return;
-    onMapData(r ? { route: r.route, previousRoute: r.previousRoute, regroup, riders: states, destinationName } : null);
-  }, [onMapData, r, regroup, states, destinationName]);
+    onMapData(r ? { route: r.route, previousRoute: r.previousRoute, regroup, riders: states, destinationName, nextStop: cardStop, alerts } : null);
+  }, [onMapData, r, regroup, states, destinationName, cardStop, alerts]);
   useEffect(() => () => onMapData?.(null), [onMapData]);
 
   // A buzz when the lead changes the route while this screen is open (the push covers a pocket).

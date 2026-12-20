@@ -14,6 +14,9 @@ import android.os.Build;
 import android.os.IBinder;
 import android.os.Looper;
 
+import java.util.ArrayList;
+import java.util.Collections;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
@@ -41,6 +44,13 @@ import com.ridgeloom.app.R;
  *
  * Fixes go to {@link RideLocationPlugin}, which hands them to the web app; the
  * web app decides what to send to the group. Nothing is stored here.
+ *
+ * During a live ride the web app redraws the notification as the live ride
+ * card (N4, ACTION_CARD): km to go, riders, next regroup point, next fuel and
+ * the group's alerts, with a progress bar along the route. On Android 16 it
+ * asks to be a Live Update (pinned at the top, with a status-bar chip). Its
+ * SOS button only brings up Ride Mode's SOS screen: nothing is sent from the
+ * notification, so a pocket press can't raise an alarm.
  */
 public class RideLocationService extends Service {
 
@@ -49,11 +59,20 @@ public class RideLocationService extends Service {
     static final String ACTION_STOP = "com.ridgeloom.app.ridelocation.STOP";
     /** The "Stop sharing" button on the notification. */
     static final String ACTION_STOP_BY_USER = "com.ridgeloom.app.ridelocation.STOP_BY_USER";
+    /** Redraw the notification as the live ride card (N4). */
+    static final String ACTION_CARD = "com.ridgeloom.app.ridelocation.CARD";
+    /** The card's SOS button: sent to MainActivity, heard by {@link RideLocationPlugin}. */
+    static final String ACTION_OPEN_SOS = "com.ridgeloom.app.ridelocation.OPEN_SOS";
 
     static final String EXTRA_TITLE = "title";
     static final String EXTRA_TEXT = "text";
     static final String EXTRA_INTERVAL = "intervalMs";
     static final String EXTRA_MIN_INTERVAL = "minIntervalMs";
+    static final String EXTRA_LINES = "lines";
+    static final String EXTRA_CHIP = "chip";
+    static final String EXTRA_PROGRESS = "progress";
+    static final String EXTRA_PROGRESS_MAX = "progressMax";
+    static final String EXTRA_URGENT = "urgent";
 
     private static final String CHANNEL_ID = "ride_sharing";
     private static final int NOTIFICATION_ID = 7106;
@@ -124,6 +143,9 @@ public class RideLocationService extends Service {
                 readIntervals(intent);
                 requestUpdates();
                 break;
+            case ACTION_CARD:
+                if (running) showCard(intent);
+                break;
             case ACTION_UPDATE:
                 readIntervals(intent);
                 if (running) requestUpdates();
@@ -162,10 +184,9 @@ public class RideLocationService extends Service {
     private boolean goForeground(Intent intent) {
         String title = intent.getStringExtra(EXTRA_TITLE);
         String text = intent.getStringExtra(EXTRA_TEXT);
-        Notification notification = buildNotification(
-            title != null ? title : "Sharing your location with your group",
-            text != null ? text : "Your group can see where you are until you end or leave the ride."
-        );
+        String t = title != null ? title : "Sharing your location with your group";
+        String x = text != null ? text : "Your group can see where you are until you end or leave the ride.";
+        Notification notification = builder(t, x, false).setStyle(new NotificationCompat.BigTextStyle().bigText(x)).build();
         try {
             int type = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ? ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION : 0;
             ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, type);
@@ -215,11 +236,47 @@ public class RideLocationService extends Service {
         if (reason != null && l != null && (wasRunning || "error".equals(reason))) l.onStopped(reason);
     }
 
-    private Notification buildNotification(String title, String text) {
+    /** The live ride card (N4): the web app's words, drawn over the same notification. */
+    private void showCard(Intent intent) {
+        String title = intent.getStringExtra(EXTRA_TITLE);
+        String text = intent.getStringExtra(EXTRA_TEXT);
+        if (title == null || title.isEmpty() || text == null) return;
+        ArrayList<String> lines = intent.getStringArrayListExtra(EXTRA_LINES);
+        String chip = intent.getStringExtra(EXTRA_CHIP);
+        int max = intent.getIntExtra(EXTRA_PROGRESS_MAX, 0);
+        int value = Math.max(0, Math.min(max, intent.getIntExtra(EXTRA_PROGRESS, 0)));
+        boolean urgent = intent.getBooleanExtra(EXTRA_URGENT, false);
+
+        // Expanded: every line. The last one says why the card is there at all.
+        StringBuilder big = new StringBuilder();
+        if (lines != null) for (String l : lines) big.append(big.length() > 0 ? "\n" : "").append(l);
+        if (big.length() == 0) big.append(text);
+        big.append("\nSharing your location with your group.");
+
+        NotificationCompat.Builder b = builder(title, text, urgent);
+        if (Build.VERSION.SDK_INT >= 36 && max > 0) {
+            // Android 16: the progress bar is the card's own style, which a Live Update allows.
+            b.setStyle(new NotificationCompat.ProgressStyle()
+                .setProgressSegments(Collections.singletonList(
+                    new NotificationCompat.ProgressStyle.Segment(max).setColor(getColor(urgent ? R.color.ride_card_alert : R.color.ride_card_progress))))
+                .setStyledByProgress(true)
+                .setProgress(value));
+            b.setSubText(lines != null && lines.size() > 1 ? lines.get(1) : null);
+        } else {
+            b.setStyle(new NotificationCompat.BigTextStyle().bigText(big.toString()));
+            if (max > 0) b.setProgress(max, value, false);
+        }
+        if (chip != null && !chip.isEmpty()) b.setShortCriticalText(chip);
+
+        NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm != null) nm.notify(NOTIFICATION_ID, b.build());
+    }
+
+    private NotificationCompat.Builder builder(String title, String text, boolean urgent) {
         NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && nm != null && nm.getNotificationChannel(CHANNEL_ID) == null) {
             NotificationChannel channel = new NotificationChannel(CHANNEL_ID, "Live ride sharing", NotificationManager.IMPORTANCE_LOW);
-            channel.setDescription("Shown while your location is shared with your ride group and family.");
+            channel.setDescription("Shown while your location is shared with your ride group and family: the live ride card.");
             channel.setShowBadge(false);
             nm.createNotificationChannel(channel);
         }
@@ -230,22 +287,33 @@ public class RideLocationService extends Service {
             .setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent openPi = PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_UPDATE_CURRENT | immutable);
 
+        // SOS brings Ride Mode up with its SOS screen open; the rider still has to send it there.
+        Intent sos = new Intent(this, MainActivity.class)
+            .setAction(ACTION_OPEN_SOS)
+            .setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent sosPi = PendingIntent.getActivity(this, 2, sos, PendingIntent.FLAG_UPDATE_CURRENT | immutable);
+
         Intent stop = new Intent(this, RideLocationService.class).setAction(ACTION_STOP_BY_USER);
         PendingIntent stopPi = PendingIntent.getService(this, 1, stop, PendingIntent.FLAG_UPDATE_CURRENT | immutable);
 
-        return new NotificationCompat.Builder(this, CHANNEL_ID)
+        NotificationCompat.Builder b = new NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_ride)
             .setContentTitle(title)
             .setContentText(text)
-            .setStyle(new NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(openPi)
+            .addAction(0, "SOS", sosPi)
             .addAction(0, "Stop sharing", stopPi)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
+            .setShowWhen(false)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setCategory(NotificationCompat.CATEGORY_NAVIGATION)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setPriority(NotificationCompat.PRIORITY_LOW)
-            .build();
+            // Android 16: pinned at the top as a Live Update, with the chip in the status bar.
+            .setRequestPromotedOngoing(true);
+        if (urgent) b.setColor(getColor(R.color.ride_card_alert));
+        return b;
     }
 }

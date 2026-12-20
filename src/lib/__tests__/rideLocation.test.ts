@@ -8,6 +8,7 @@ const m = vi.hoisted(() => {
       start: vi.fn(() => Promise.resolve({ notifications: true })),
       update: vi.fn(() => Promise.resolve()),
       stop: vi.fn(() => Promise.resolve()),
+      card: vi.fn(() => Promise.resolve()),
       addListener: vi.fn((event: string, cb: (d: unknown) => void) => {
         listeners.set(event, cb);
         return Promise.resolve({ remove: vi.fn(() => Promise.resolve()) });
@@ -22,7 +23,8 @@ const m = vi.hoisted(() => {
 vi.mock("@capacitor/core", () => ({ registerPlugin: () => m.plugin }));
 vi.mock("@capacitor/geolocation", () => ({ Geolocation: m.geo }));
 
-import { isMoving, samePlan, startBackgroundWatch, trackingPlan } from "@/lib/native/rideLocation";
+import { isMoving, onRideCardSos, samePlan, showRideCard, startBackgroundWatch, trackingPlan } from "@/lib/native/rideLocation";
+import { rideCard } from "@/lib/rideCard";
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 const handlers = () => ({
@@ -166,5 +168,24 @@ describe("startBackgroundWatch", () => {
     await flush();
     expect(h.onStarted).not.toHaveBeenCalled();
     expect(m.plugin.stop).toHaveBeenCalled();
+  });
+});
+
+describe("live ride card (N4)", () => {
+  it("sends the card to the service", () => {
+    const card = rideCard({ rideTitle: "R", riders: 2, kmLeft: 5, totalKm: 10, nextStop: null, alerts: [], fuel: null });
+    showRideCard(card);
+    expect(m.plugin.card).toHaveBeenCalledWith(card);
+  });
+
+  it("hears the SOS button until unsubscribed", async () => {
+    const cb = vi.fn();
+    const off = onRideCardSos(cb);
+    m.listeners.get("sos")!(undefined);
+    expect(cb).toHaveBeenCalledTimes(1);
+    off();
+    await flush();
+    const handle = await (m.plugin.addListener.mock.results.at(-1)!.value as Promise<{ remove: ReturnType<typeof vi.fn> }>);
+    expect(handle.remove).toHaveBeenCalled();
   });
 });
