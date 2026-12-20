@@ -112,7 +112,7 @@ const CafePick = ({ cafe }: { cafe: Cafe }) => {
         <div className="flex min-w-0 flex-col items-start gap-1.5">
           <span className="rounded-full bg-amber-300 px-2.5 py-1 text-xs font-semibold text-espresso">{cafePickLabel()}</span>
           {isAreaPhoto(image?.credit) && <AreaPhotoChip />}
-          {image?.credit && <PhotoCredit photo={image.credit} light className="max-w-[10rem] drop-shadow" />}
+          {image?.credit && <PhotoCredit photo={image.credit} light card className="max-w-[10rem] drop-shadow" />}
         </div>
         <SaveButton kind="place" id={p.id} name={p.name} className={glassBtn} />
       </div>

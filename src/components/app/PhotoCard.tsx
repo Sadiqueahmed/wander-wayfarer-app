@@ -2,7 +2,9 @@
  * The app's photo card (P11.8 B2, the `.pc` card of the v2 mockups): a tall
  * photo with a 24 px radius, a dark shade at the foot, the name and one small
  * line on the photo, an optional chip at the top. CC photos keep their credit
- * (a licence condition), small and light at the top left.
+ * (a licence condition), small and light at the top left; with `cardCredit`
+ * the line is left off where the licence allows it, since the screen the card
+ * opens credits the same photo.
  */
 import { Link } from "react-router-dom";
 import { Mountain } from "lucide-react";
@@ -16,10 +18,12 @@ export interface PhotoCardProps {
   sub?: string | null;
   image?: { src: string; credit?: PhotoCreditInfo } | null;
   tag?: string | null;
+  /** Leave the credit off when the licence allows it (see `creditOptionalOnCard`). */
+  cardCredit?: boolean;
   className?: string;
 }
 
-const PhotoCard = ({ to, name, sub, image, tag, className }: PhotoCardProps) => (
+const PhotoCard = ({ to, name, sub, image, tag, cardCredit = false, className }: PhotoCardProps) => (
   <Link
     to={to}
     data-testid="app-photo-card"
@@ -36,7 +40,7 @@ const PhotoCard = ({ to, name, sub, image, tag, className }: PhotoCardProps) => 
     <span className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-black/30" aria-hidden="true" />
     {(tag || image?.credit) && (
       <span className="absolute inset-x-3 top-3 flex items-start justify-between gap-2">
-        {image?.credit ? <PhotoCredit photo={image.credit} light className="min-w-0 max-w-[70%] pt-1 text-[0.6875rem]" /> : <span />}
+        {image?.credit ? <PhotoCredit photo={image.credit} light card={cardCredit} className="min-w-0 max-w-[70%] pt-1 text-[0.6875rem]" /> : <span />}
         {tag && <span className="shrink-0 rounded-full bg-black/55 px-3 py-1 text-xs font-semibold text-white backdrop-blur-sm">{tag}</span>}
       </span>
     )}

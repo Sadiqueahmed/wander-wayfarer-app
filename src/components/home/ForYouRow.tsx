@@ -151,7 +151,7 @@ const SuggestionCard = ({
       <Link to={to} onClick={onOpen} className="absolute inset-0 z-[1]" aria-hidden="true" tabIndex={-1} />
 
       <div className="absolute inset-x-0 top-0 z-[2] flex items-start justify-between gap-2 p-2.5">
-        <div className="min-w-0 pt-1">{image?.credit && <PhotoCredit photo={image.credit} light className="max-w-[9rem] drop-shadow" />}</div>
+        <div className="min-w-0 pt-1">{image?.credit && <PhotoCredit photo={image.credit} light card className="max-w-[9rem] drop-shadow" />}</div>
         <div className="flex shrink-0 gap-1">
           <SaveButton kind="place" id={p.id} name={p.name} className={glassBtn} />
           <button

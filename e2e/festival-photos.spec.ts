@@ -59,6 +59,21 @@ const SANGAI = festival({
   image_url: "/images/places/kohima.webp",
 });
 
+// A CC 3.0 photo keeps its credit on the card (no "credit by link" clause).
+const OLD_CREDIT = { ...CREDIT, author: "C. Older", license: "CC BY-SA 3.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0" };
+const ZIRO = festival({
+  id: "f0000000-0000-4000-8000-000000000003",
+  slug: "ziro-festival-2026",
+  name: "Ziro Festival of Music",
+  start_date: isoDate(day(25)),
+  end_date: isoDate(day(28)),
+  state: "Arunachal Pradesh",
+  venue: "Ziro",
+  plan_destination: "Ziro, Arunachal Pradesh",
+  image_url: "/images/places/ziro.webp",
+  image_credit: OLD_CREDIT,
+});
+
 const convoy = (id: string) => ({
   id,
   community_id: null,
@@ -82,7 +97,7 @@ const convoy = (id: string) => ({
 
 test.describe("Festival photos", () => {
   test.beforeEach(({ api }) => {
-    api.rest("GET", "northeast_events", () => [HORNBILL, SANGAI]);
+    api.rest("GET", "northeast_events", () => [HORNBILL, SANGAI, ZIRO]);
     api.rest("GET", "community_events", () => [convoy("c0000000-0000-4000-8000-000000000001"), convoy("c0000000-0000-4000-8000-000000000002")]);
   });
 
@@ -90,7 +105,10 @@ test.describe("Festival photos", () => {
     await page.goto("/festivals");
     const hornbill = page.getByRole("article").filter({ hasText: "Hornbill Festival" });
     await expect(hornbill.locator("img")).toHaveAttribute("src", HORNBILL.image_url!);
-    await expect(hornbill.getByRole("link", { name: CREDIT.author })).toHaveAttribute("href", CREDIT.sourceUrl);
+    // CC 4.0: the festival page credits the photo, so the card leaves it off.
+    await expect(hornbill.getByText(/Photo:/)).toHaveCount(0);
+    const ziro = page.getByRole("article").filter({ hasText: "Ziro Festival of Music" });
+    await expect(ziro.getByRole("link", { name: OLD_CREDIT.author })).toHaveAttribute("href", OLD_CREDIT.sourceUrl);
     await expect(hornbill.getByText("2 convoys riding")).toBeVisible();
 
     const sangai = page.getByRole("article").filter({ hasText: "Manipur Sangai Festival" });

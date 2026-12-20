@@ -209,6 +209,7 @@ const PlacesRidersLove = () => {
                   name={p.name}
                   sub={p.state ?? placeTypeLabel(p.category)}
                   image={placeImage(p)}
+                  cardCredit
                   className="h-[220px] w-44"
                 />
               </li>
