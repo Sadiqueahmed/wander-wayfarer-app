@@ -13,7 +13,10 @@ import com.getcapacitor.annotation.CapacitorPlugin;
  * web app asks first. The google-services Gradle plugin writes the `google_app_id`
  * string resource only when android/app/google-services.json is present.
  *
- *   isConfigured()  ->  { configured: boolean }
+ *   isConfigured()  ->  { configured: boolean, rich: boolean }
+ *
+ * `rich` (N3): this build has RidgeloomMessagingService, so the server may send it
+ * data-only pushes that the app turns into notifications itself.
  */
 @CapacitorPlugin(name = "PushSetup")
 public class PushSetupPlugin extends Plugin {
@@ -23,6 +26,7 @@ public class PushSetupPlugin extends Plugin {
         int id = getContext().getResources().getIdentifier("google_app_id", "string", getContext().getPackageName());
         JSObject ret = new JSObject();
         ret.put("configured", id != 0);
+        ret.put("rich", true);
         call.resolve(ret);
     }
 }

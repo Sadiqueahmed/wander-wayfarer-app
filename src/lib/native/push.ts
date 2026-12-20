@@ -20,7 +20,8 @@ import { getPosition, locationAllowed } from "./geo";
 import { isNative } from "./platform";
 import { withNotificationId } from "@/lib/notifications";
 
-const PushSetup = registerPlugin<{ isConfigured(): Promise<{ configured: boolean }> }>("PushSetup");
+/** `rich`: this build has RidgeloomMessagingService and builds its own notifications (N3). */
+const PushSetup = registerPlugin<{ isConfigured(): Promise<{ configured: boolean; rich?: boolean }> }>("PushSetup");
 
 export interface AppPushData {
   /** Where tapping it goes, e.g. "/road/ride". */
@@ -38,6 +39,7 @@ export interface ForegroundPush {
 }
 
 let ready: Promise<boolean> | null = null;
+let rich = false;
 let token: string | null = null;
 let signedIn = false;
 let saving: Promise<void> | null = null;
@@ -46,7 +48,10 @@ let saving: Promise<void> | null = null;
 function available(): Promise<boolean> {
   if (!isNative()) return Promise.resolve(false);
   ready ??= PushSetup.isConfigured()
-    .then((r) => r.configured)
+    .then((r) => {
+      rich = r.rich === true;
+      return r.configured;
+    })
     .catch(() => false);
   return ready;
 }
@@ -65,7 +70,10 @@ async function saveToken(): Promise<void> {
       /* the last known location stays */
     }
   }
-  const { error } = await supabase.rpc("register_push_device", { p_token: token, p_platform: "android", p_lat: lat, p_lng: lng });
+  const args = { p_token: token, p_platform: "android", p_lat: lat, p_lng: lng };
+  let { error } = await supabase.rpc("register_push_device", { ...args, p_rich: rich });
+  // Before the N3 migration the function has no p_rich: save the phone anyway (plain pushes).
+  if (error?.code === "PGRST202") ({ error } = await supabase.rpc("register_push_device", args));
   if (error) console.warn("[push] could not save this phone:", error.message);
 }
 
@@ -120,7 +128,9 @@ export async function startPush(handlers: { onTap: (url: string) => void; onFore
   });
   // With the app open Android doesn't show the notification; the app does.
   await PushNotifications.addListener("pushNotificationReceived", (n: PushNotificationSchema) => {
-    handlers.onForeground({ title: n.title ?? "", body: n.body ?? "", data: (n.data ?? {}) as AppPushData });
+    // A rich push (N3) is data-only: its title and body are in the data.
+    const data = (n.data ?? {}) as AppPushData & { title?: string; body?: string };
+    handlers.onForeground({ title: n.title ?? data.title ?? "", body: n.body ?? data.body ?? "", data });
   });
 }
 

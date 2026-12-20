@@ -31,6 +31,29 @@ import {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const FRESH_MINUTES = 10;
 
+// deno-lint-ignore no-explicit-any
+type Supabase = any;
+
+/** The profile photo of whoever caused it (a commenter, a friend), if any. */
+async function actorAvatar(supabase: Supabase, actorId: string | null): Promise<string | null> {
+  if (!actorId) return null;
+  const { data } = await supabase.from("profiles").select("avatar_url").eq("user_id", actorId).maybeSingle();
+  return (data?.avatar_url as string | null) ?? null;
+}
+
+/** The first photo of the post it's about, if any. */
+async function postPhoto(supabase: Supabase, postId: string | null): Promise<string | null> {
+  if (!postId) return null;
+  const { data } = await supabase
+    .from("post_images")
+    .select("image_url")
+    .eq("post_id", postId)
+    .order("display_order", { ascending: true })
+    .limit(1)
+    .maybeSingle();
+  return (data?.image_url as string | null) ?? null;
+}
+
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
@@ -109,7 +132,8 @@ Deno.serve(guarded({ fn: "send-notification-push", auth: "public", maxBodyBytes:
     if (gone.length) await supabase.from("push_subscriptions").delete().in("id", gone);
   }
 
-  // The Android app (FCM).
+  // The Android app (FCM). N3: who it's from and the post's photo, for phones that build their own.
+  const [avatar, image] = await Promise.all([actorAvatar(supabase, n.actor_id), postPhoto(supabase, n.post_id)]);
   const app = await pushToUsers(supabase, [n.user_id], {
     title: push.title,
     body: push.body,
@@ -119,6 +143,7 @@ Deno.serve(guarded({ fn: "send-notification-push", auth: "public", maxBodyBytes:
     url: push.url,
     // The tap marks this one read (src/hooks/useNotifications.ts, `nid`).
     data: { type: push.type, id: n.id },
+    rich: { avatar, image },
   });
 
   return json({ sent: web + app, web, app });

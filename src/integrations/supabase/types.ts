@@ -3804,7 +3804,7 @@ export type Database = {
         Returns: undefined
       }
       register_push_device: {
-        Args: { p_lat?: number; p_lng?: number; p_platform?: string; p_token: string }
+        Args: { p_lat?: number; p_lng?: number; p_platform?: string; p_rich?: boolean; p_token: string }
         Returns: undefined
       }
       unregister_push_device: { Args: { p_token: string }; Returns: undefined }
