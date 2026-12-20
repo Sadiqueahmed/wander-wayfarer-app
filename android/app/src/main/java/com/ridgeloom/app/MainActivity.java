@@ -1,5 +1,6 @@
 package com.ridgeloom.app;
 
+import android.content.pm.ApplicationInfo;
 import android.os.Bundle;
 
 import com.getcapacitor.BridgeActivity;
@@ -32,5 +33,18 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(RideLocationPlugin.class);
         registerPlugin(PushSetupPlugin.class);
         super.onCreate(savedInstanceState);
+        crashForTest();
+    }
+
+    /**
+     * RR2 check, debug builds only: start the app with
+     *   adb shell am start -n com.ridgeloom.app/.MainActivity --ez sentry_test_crash true
+     * and it crashes on purpose; the report goes out on the next open.
+     */
+    private void crashForTest() {
+        boolean debuggable = (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+        if (debuggable && getIntent() != null && getIntent().getBooleanExtra("sentry_test_crash", false)) {
+            throw new RuntimeException("Ridgeloom native test crash (RR2)");
+        }
     }
 }
