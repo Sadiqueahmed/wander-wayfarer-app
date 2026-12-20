@@ -8,7 +8,7 @@ import { placedStops, type Planner } from "./types";
 const TripActions = ({ tp }: { tp: Planner }) => {
   const routeReady = placedStops(tp).length >= 2;
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap gap-2 sm:flex-nowrap">
       <Button variant="outline" size="sm" onClick={() => tp.saveTrip(false)} disabled={tp.saving || !routeReady}>
         {tp.saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
         {tp.saving ? "Saving…" : !tp.user ? "Sign in to save" : tp.currentTripId ? "Update" : "Save"}

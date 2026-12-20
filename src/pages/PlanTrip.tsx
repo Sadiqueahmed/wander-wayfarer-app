@@ -208,13 +208,14 @@ const PlanTrip = () => {
 
   const sheetButtons = (
     <>
-      <Button variant="outline" size="sm" onClick={() => setCopilotOpen(true)}>
-        <Navigation className="mr-2 h-4 w-4" aria-hidden="true" />
-        Co-pilot
+      {/* R1.62b: icons only below xl, so a long trip name never pushes the actions onto two rows. */}
+      <Button variant="outline" size="sm" onClick={() => setCopilotOpen(true)} aria-label="Co-pilot" title="Co-pilot">
+        <Navigation className="h-4 w-4 xl:mr-2" aria-hidden="true" />
+        <span className="hidden xl:inline">Co-pilot</span>
       </Button>
-      <Button variant="outline" size="sm" onClick={() => setToolsOpen(true)}>
-        <SlidersHorizontal className="mr-2 h-4 w-4" aria-hidden="true" />
-        Trip tools
+      <Button variant="outline" size="sm" onClick={() => setToolsOpen(true)} aria-label="Trip tools" title="Trip tools">
+        <SlidersHorizontal className="h-4 w-4 xl:mr-2" aria-hidden="true" />
+        <span className="hidden xl:inline">Trip tools</span>
       </Button>
     </>
   );
@@ -372,19 +373,22 @@ const PlanTrip = () => {
   const hero = (
     <section className="planner-hero pt-16 lg:pt-[4.5rem]">
       <div className="planner-hero-grain" />
-      <div className="container relative z-10 mx-auto px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-        <div className="mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-          <div className="space-y-1">
+      <div className="page-wrap-wide relative z-10 py-6 sm:py-8">
+        <div className="mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-start">
+          <div className="min-w-0 flex-1 space-y-1">
             <div className="flex items-center gap-2">
               <Compass className="h-4 w-4 text-primary" aria-hidden="true" />
               <span className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Trip planner</span>
             </div>
-            <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl lg:text-4xl">
+            <h1
+              className="line-clamp-2 font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl lg:text-4xl"
+              title={tripTitle(tp.tripData.title, tp.waypoints) || undefined}
+            >
               {tripTitle(tp.tripData.title, tp.waypoints) || "Untitled trip"}
             </h1>
             {tp.tripData.description && <p className="max-w-md text-sm leading-relaxed text-muted-foreground">{tp.tripData.description}</p>}
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 sm:shrink-0 sm:flex-nowrap" data-testid="plan-actions">
             {sheetButtons}
             <TripActions tp={tp} />
           </div>
@@ -425,11 +429,12 @@ const PlanTrip = () => {
         <SEO {...SEO_PROPS} />
         <Header />
         {hero}
-        <div className="mx-auto max-w-[1600px] px-6 py-6 lg:px-8">
-          <div className="grid gap-6" style={{ gridTemplateColumns: "minmax(0, 2fr) minmax(0, 3fr)" }}>
+        {/* R1.62b: the full window like Explore; the map fills the height under the header. */}
+        <div className="page-wrap-wide py-6">
+          <div className="grid gap-6" style={{ gridTemplateColumns: "minmax(min(24rem, 100%), 2fr) minmax(0, 3fr)" }}>
             <div className="min-w-0">{tabs(false)}</div>
             <div className="min-w-0">
-              <div className="sticky top-20 h-[calc(100vh-6rem)]">{renderMap("fill")}</div>
+              <div className="sticky top-20 h-[calc(100dvh-6rem)]">{renderMap("fill")}</div>
             </div>
           </div>
         </div>
@@ -445,7 +450,7 @@ const PlanTrip = () => {
       <SEO {...SEO_PROPS} />
       <Header />
       {hero}
-      <div className="container mx-auto px-4 py-6 sm:px-6">{tabs(true)}</div>
+      <div className="page-wrap-wide py-6">{tabs(true)}</div>
       {sheets}
       <Footer />
     </div>
