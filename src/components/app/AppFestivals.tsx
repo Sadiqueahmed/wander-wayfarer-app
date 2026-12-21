@@ -10,6 +10,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { CalendarDays } from "lucide-react";
 import { EmptyState } from "@/components/design";
+import NextUpFestival from "@/components/festival/NextUpFestival";
 import PhotoCredit from "@/components/PhotoCredit";
 import { useFestivalConvoyCount } from "@/hooks/useConvoys";
 import { guideForState } from "@/data/stateGuides";
@@ -104,9 +105,13 @@ const RowCard = ({ e }: { e: NortheastEvent }) => {
   );
 };
 
-const AppFestivals = ({ events }: { events: NortheastEvent[] }) => {
+const AppFestivals = ({ events, nextUp }: { events: NortheastEvent[]; nextUp: NortheastEvent | null }) => {
   const live = useMemo(() => events.filter((e) => eventLifecycle(e) === "live_now"), [events]);
-  const months = useMemo(() => groupByMonth(events.filter((e) => eventLifecycle(e) !== "live_now")), [events]);
+  // The next-up festival has its own card above (Festivals F1), so the months skip it.
+  const months = useMemo(
+    () => groupByMonth(events.filter((e) => eventLifecycle(e) !== "live_now" && e.id !== nextUp?.id)),
+    [events, nextUp],
+  );
   const tabs = useMemo(
     () => [
       ...(live.length > 0 ? [{ key: NOW, short: "On now", events: live }] : []),
@@ -126,13 +131,19 @@ const AppFestivals = ({ events }: { events: NortheastEvent[] }) => {
       {/* One title per screen (R1.61b): the app bar says Festivals. */}
       <h1 className="sr-only">Festivals</h1>
 
+      {nextUp && (
+        <div className="mt-4 px-5">
+          <NextUpFestival e={nextUp} variant="app" />
+        </div>
+      )}
+
       {tabs.length === 0 ? (
-        <div className="px-5 pt-6">
+        !nextUp && <div className="px-5 pt-6">
           <EmptyState icon={CalendarDays} title="No festivals listed yet" description="We only list festivals once we can say when they are. More are on the way." />
         </div>
       ) : (
         <>
-          <div role="tablist" aria-label="Month" className="mt-4 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none]">
+          <div role="tablist" aria-label="Month" className="mt-6 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none]">
             {tabs.map((t) => {
               const on = t.key === current.key;
               return (
