@@ -162,7 +162,7 @@ function ReviewForm({ listingId, existing, onDone }: { listingId: string; existi
           maxLength={2000}
           value={body}
           onChange={(e) => setBody(e.target.value)}
-          placeholder="The host, the food, hot water, parking for bikes, the road in…"
+          placeholder="The host, the food, hot water, parking, the road in…"
         />
       </div>
       <div className="flex gap-2">

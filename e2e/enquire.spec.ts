@@ -90,6 +90,26 @@ test.describe("Contact a stay", () => {
     expect(api.sent("POST", "/rest/v1/enquiries")).toHaveLength(0);
   });
 
+  test("cars too: By car asks about car parking, with people and cars", async ({ page, context, api }) => {
+    mockStay(api);
+    const opened = await catchWhatsApp(context);
+    await page.goto(PATH);
+    await page.getByRole("button", { name: "Ask on WhatsApp" }).first().click();
+    const sheet = page.getByRole("dialog", { name: "Ask Dirang River Homestay" });
+    await sheet.getByRole("radio", { name: "By car" }).click();
+    await expect(sheet.getByRole("radio", { name: "By car" })).toHaveAttribute("aria-checked", "true");
+    await sheet.getByRole("button", { name: "More people" }).click();
+    await sheet.getByRole("button", { name: "More people" }).click();
+    const msg = sheet.getByLabel("Message to the host");
+    await expect(msg).toHaveValue(/We're 3 people in 1 car, staying 1 night\./);
+    await expect(msg).toHaveValue(/Is there parking for the car\?/);
+    await expect(msg).not.toHaveValue(/bike/);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/cars-${test.info().project.name}.png` });
+    await sheet.getByRole("button", { name: "Send on WhatsApp" }).click();
+    await expect.poll(() => opened.length).toBe(1);
+    expect(new URL(opened[0]).searchParams.get("text")).toContain("Is there parking for the car?");
+  });
+
   test("a signed-in rider's enquiry is saved with a reference", async ({ page, context, api }) => {
     await signIn(context, api);
     mockStay(api);

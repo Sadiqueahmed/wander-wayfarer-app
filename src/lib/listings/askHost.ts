@@ -14,9 +14,15 @@ export interface AskDetails {
   /** First night, YYYY-MM-DD. */
   date?: string;
   nights?: number;
+  /** People travelling. */
   riders?: number;
-  bikes?: number;
+  /** How they travel (cars too: not everyone rides). */
+  vehicle?: Vehicle;
+  /** How many bikes or cars. */
+  vehicles?: number;
 }
+
+export type Vehicle = "bike" | "car";
 
 /** A trip day ends this close to the stay: that's its night. */
 const NIGHT_MATCH_KM = 40;
@@ -50,12 +56,17 @@ export function askHostMessage(
 ): string {
   // The listing kind ("homestay", "campsite"), not the style ("family homestay"): it reads like a person wrote it.
   const kind = stayLabel({ stay_type: null, listing_type: stay.listing_type }).toLowerCase();
-  const { riders, bikes, date, nights } = d;
-  const head = riders
-    ? riders === 1
-      ? `I'm riding alone${bikes ? " on my bike" : ""}`
-      : `We're ${plural(riders, "rider")}${bikes ? ` on ${plural(bikes, "bike")}` : ""}`
-    : null;
+  const { riders, vehicles, date, nights } = d;
+  const car = d.vehicle === "car";
+  const head = !riders
+    ? null
+    : car
+      ? riders === 1
+        ? "I'm travelling alone by car"
+        : `We're ${plural(riders, "person", "people")}${vehicles ? ` in ${plural(vehicles, "car")}` : " by car"}`
+      : riders === 1
+        ? `I'm riding alone${vehicles ? " on my bike" : ""}`
+        : `We're ${plural(riders, "rider")}${vehicles ? ` on ${plural(vehicles, "bike")}` : ""}`;
   const reach = date ? `reaching ${placeOf(stay)} on ${shortDate(date)}${nights ? ` for ${plural(nights, "night")}` : ""}` : null;
   let plan: string | null = null;
   if (head && reach) plan = `${head}, ${reach}.`;
@@ -63,7 +74,8 @@ export function askHostMessage(
   else if (reach) plan = `We're ${reach}.`;
 
   const lines = [[`Hi! Found your ${kind} on Ridgeloom.`, plan].filter(Boolean).join(" ")];
-  lines.push(`Is a room free? Is the bike parking covered? What's the price with dinner?`);
+  const parking = car ? `Is there parking for the ${vehicles && vehicles > 1 ? "cars" : "car"}?` : "Is the bike parking covered?";
+  lines.push(`Is a room free? ${parking} What's the price with dinner?`);
   if (reference) lines.push(`(Ridgeloom ref ${reference})`);
   return lines.join("\n\n");
 }
@@ -111,7 +123,8 @@ const BIKE = /bike|motor/i;
 
 /**
  * What the sheet starts with, from the rider's next trip: the night it reaches
- * this stay (when a day ends near it), the riders, and bikes when they ride.
+ * this stay (when a day ends near it), the people, and how they travel: on
+ * bikes (one each) or by car (one car until the rider says more).
  */
 export function tripDetails(
   trip: Pick<Trip, "start_date" | "travelers" | "vehicle_type" | "trip_data"> | null,
@@ -119,7 +132,9 @@ export function tripDetails(
 ): AskDetails {
   if (!trip) return {};
   const riders = trip.travelers > 0 ? trip.travelers : undefined;
-  const bikes = riders && BIKE.test(trip.vehicle_type ?? "") ? riders : undefined;
+  const type = trip.vehicle_type?.trim() ?? "";
+  const vehicle: Vehicle | undefined = !type ? undefined : BIKE.test(type) ? "bike" : "car";
+  const vehicles = !riders || !vehicle ? undefined : vehicle === "bike" ? riders : 1;
   let date: string | undefined;
   if (at) {
     const dates = dayDates(trip);
@@ -134,16 +149,22 @@ export function tripDetails(
       }
     });
   }
-  return { date, nights: date ? 1 : undefined, riders, bikes };
+  return { date, nights: date ? 1 : undefined, riders, vehicle, vehicles };
 }
 
 /**
  * The sheet's starting fields: the trip's when there is one; otherwise one
- * night, one rider, one bike (the commonest ask). A trip by car keeps no bikes.
+ * night, one rider, one bike (the commonest ask). The rider can switch to a car.
  */
 export function withAskDefaults(d: AskDetails): AskDetails {
   const noTrip = d.riders == null;
-  return { ...d, nights: d.nights ?? 1, riders: d.riders ?? 1, bikes: d.bikes ?? (noTrip ? 1 : undefined) };
+  return { ...d, nights: d.nights ?? 1, riders: d.riders ?? 1, vehicle: d.vehicle ?? "bike", vehicles: d.vehicles ?? (noTrip ? 1 : undefined) };
+}
+
+/** Switching bikes ↔ car: one bike each, or one car. */
+export function withVehicle(d: AskDetails, vehicle: Vehicle): AskDetails {
+  if (d.vehicle === vehicle) return d;
+  return { ...d, vehicle, vehicles: vehicle === "bike" ? (d.riders ?? 1) : 1 };
 }
 
 /** Which days of the trip the nights fall on (indexes), or null when the first isn't a trip day. */
@@ -183,13 +204,14 @@ export function withNight(
   });
 }
 
-/** "3 Jan · 1 night · 2 riders · 2 bikes": the dock's line. */
+/** "3 Jan · 1 night · 2 riders · 2 bikes" (or "4 people · 1 car"): the dock's line. */
 export function detailsLine(d: AskDetails): string | null {
+  const car = d.vehicle === "car";
   const parts = [
     d.date ? shortDate(d.date) : null,
     d.nights ? plural(d.nights, "night") : null,
-    d.riders ? plural(d.riders, "rider") : null,
-    d.bikes ? plural(d.bikes, "bike") : null,
+    d.riders ? (car ? plural(d.riders, "person", "people") : plural(d.riders, "rider")) : null,
+    d.vehicles ? plural(d.vehicles, car ? "car" : "bike") : null,
   ].filter(Boolean);
   return parts.length ? parts.join(" · ") : null;
 }
