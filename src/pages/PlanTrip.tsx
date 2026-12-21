@@ -8,6 +8,7 @@
  * Phone: full-screen map under a draggable sheet.
  */
 import { useEffect, useRef, useState } from "react";
+import { useTollEstimate } from "@/hooks/useTollEstimate";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Plus } from "lucide-react";
 import { isNative } from "@/lib/native/platform";
@@ -160,6 +161,9 @@ const PlanTrip = () => {
 
   const stops = placedStops(tp);
   const fuelCost = tp.routeData.distance ? tp.calculateFuelCost() : 0;
+  // RR3b: the stat shows the road cost, fuel + tolls.
+  const tolls = useTollEstimate(tp.routeData.distance ? tp.routeData.tolls : undefined, tp.tripData.vehicleType);
+  const roadCost = fuelCost + (tolls?.total ?? 0);
   const routeSummary = tp.routeData.distance
     ? `${tp.routeData.distance.toFixed(0)} km · ${tp.adjustedDuration ? hoursMinutes(tp.adjustedDuration) : "—"} · ${stops.length} stops`
     : "Add a start and a destination";
@@ -398,8 +402,8 @@ const PlanTrip = () => {
               { icon: Clock, value: tp.adjustedDuration ? `${Math.round(tp.adjustedDuration / 60)}h` : "—", label: tp.isHillRoute ? "hours (hill buffer)" : "hours" },
               {
                 icon: Fuel,
-                value: fuelCost ? (fuelCost >= 1000 ? `₹${(fuelCost / 1000).toFixed(1)}k` : `₹${fuelCost}`) : "—",
-                label: "fuel est.",
+                value: roadCost ? (roadCost >= 1000 ? `₹${(roadCost / 1000).toFixed(1)}k` : `₹${roadCost}`) : "—",
+                label: tolls?.total ? "fuel + tolls" : "fuel est.",
               },
             ].map((s) => (
               <div key={s.label} className="planner-stat-orb">

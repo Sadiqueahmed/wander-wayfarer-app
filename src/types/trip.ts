@@ -57,6 +57,13 @@ export interface RouteData {
   coordinates?: LatLng[];
   /** Major roads used, e.g. "NH27, NH13". */
   summary?: string;
+  /** Toll booths the route passes, in route order (RR3b, from Mapbox). */
+  tolls?: TollPoint[];
+}
+
+/** A toll booth on a route. `name` when the map has one. */
+export interface TollPoint extends LatLng {
+  name?: string;
 }
 
 export type POIType = 'fuel' | 'food';

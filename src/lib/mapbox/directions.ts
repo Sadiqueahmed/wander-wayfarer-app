@@ -1,5 +1,27 @@
 import { MAPBOX_TOKEN, isMapboxConfigured } from '@/config/mapbox';
-import type { RouteData, RouteStep, LatLng } from '@/types';
+import type { RouteData, RouteStep, LatLng, TollPoint } from '@/types';
+import { haversineKm } from '@/lib/geo/corridor';
+
+/**
+ * Toll booths on the route, in order (RR3b). Mapbox marks them on the step
+ * intersections; booths within 300 m of the last one are the same plaza.
+ */
+export function tollPointsOf(route: Pick<MapboxDirectionsRoute, 'legs'>): TollPoint[] {
+  const out: TollPoint[] = [];
+  for (const leg of route.legs ?? []) {
+    for (const step of leg.steps ?? []) {
+      for (const it of step.intersections ?? []) {
+        if (!it.toll_collection) continue;
+        const [lng, lat] = it.location;
+        const prev = out[out.length - 1];
+        if (prev && haversineKm(prev, { lat, lng }) < 0.3) continue;
+        const name = it.toll_collection.name?.trim();
+        out.push(name ? { lat, lng, name } : { lat, lng });
+      }
+    }
+  }
+  return out;
+}
 
 export interface MapboxDirectionsStep {
   name: string;
@@ -14,6 +36,11 @@ export interface MapboxDirectionsStep {
     modifier?: string;
     location: [number, number];
   };
+  /** Junctions along the step; a toll booth has `toll_collection` (RR3b). */
+  intersections?: {
+    location: [number, number];
+    toll_collection?: { type?: string; name?: string };
+  }[];
 }
 
 export interface MapboxDirectionsLeg {
@@ -55,6 +82,7 @@ function toRouteData(route: MapboxDirectionsRoute): RouteData {
     coordinates: routeCoords,
     steps: allSteps,
     summary: roads.join(", "),
+    tolls: tollPointsOf(route),
   };
 }
 
