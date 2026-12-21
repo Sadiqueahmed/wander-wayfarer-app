@@ -181,6 +181,8 @@ test("with family links already, the panel just says they'll follow", async ({ p
   await page.goto("/road/ride");
   await expect(panel(page).getByText("Family can follow this ride (2 links).")).toBeVisible();
   await expect(panel(page).getByRole("button", { name: "Send a link" })).toHaveCount(0);
+  // The link can still be sent again from here, without making a new one.
+  await expect(panel(page).getByRole("button", { name: "Send again" })).toBeVisible();
 });
 
 test("before the server update, a trip ride falls back to the old start", async ({ page, context, api }) => {

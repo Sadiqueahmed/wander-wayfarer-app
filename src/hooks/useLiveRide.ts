@@ -94,7 +94,8 @@ export function useCurrentLiveRideId(userId: string | undefined) {
     queryFn: async (): Promise<string | null> => {
       const { data, error } = await supabase.rpc("my_active_live_ride");
       if (error) throw error;
-      const id = (data as string | null) ?? null;
+      // Only a real id counts: anything else (e.g. {}) must not open Ride Mode.
+      const id = typeof data === "string" && data ? data : null;
       // RR13: remembered so the app can open on Ride Mode with no signal.
       if (id) markLiveRide(id);
       else clearLiveRide();

@@ -829,9 +829,16 @@ const RideMode = () => {
           ))}
 
         {/* The ride bar (R1.57b): what this ride is and its join code, right above the map. */}
-        {live.data && (
+        {live.data && user && (
           <Suspense fallback={<Skeleton className="h-[4.5rem] w-full rounded-3xl" />}>
-            <RideBar ride={live.data} riders={members.data?.length ?? 1} here={fix ? { lat: fix.lat, lng: fix.lng } : null} />
+            <RideBar
+              ride={live.data}
+              riders={members.data?.length ?? 1}
+              here={fix ? { lat: fix.lat, lng: fix.lng } : null}
+              userId={user.id}
+              myName={myName}
+              online={online}
+            />
           </Suspense>
         )}
 

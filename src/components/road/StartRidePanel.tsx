@@ -24,11 +24,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import PlacesAutocomplete from "@/components/planner/PlacesAutocomplete";
 import { useBeginRide, useJoinLiveRide, useRideableTrips } from "@/hooks/useLiveRide";
 import { useSavedTrips } from "@/hooks/useRideData";
-import { useCreateWatchLink, useWatchLinks } from "@/hooks/useTellHome";
+import { useSendToFamily } from "@/hooks/useTellHome";
 import { JOIN_CODE_RE, liveRideErrorMessage, normalizeCode } from "@/lib/liveRide";
 import { buzz } from "@/lib/native/haptics";
 import { shortName } from "@/lib/route-intel/landmarks";
-import { shareRideInvite, shareWatchLink } from "@/lib/rideShare";
+import { shareRideInvite } from "@/lib/rideShare";
 import { arriveByFor, arriveByFrom, arriveByLabel, rideTitleFor, toTimeInput, tripChoices, type TripChoice } from "@/lib/startRide";
 import { cn } from "@/lib/utils";
 
@@ -107,8 +107,7 @@ const StepTitle = ({ children, htmlFor }: { children: React.ReactNode; htmlFor?:
 const StartRidePanel = ({ userId, myName, online, packId, onPackChange, onStarted }: Props) => {
   const server = useRideableTrips(userId);
   const packs = useSavedTrips();
-  const links = useWatchLinks(userId);
-  const createLink = useCreateWatchLink(userId);
+  const family = useSendToFamily(userId, myName);
   const begin = useBeginRide();
   const join = useJoinLiveRide();
 
@@ -160,7 +159,7 @@ const StartRidePanel = ({ userId, myName, online, packId, onPackChange, onStarte
 
   const title = rideTitleFor(picked, dest?.name ?? null);
   const visible = showAll ? choices : choices.slice(0, FIRST_TRIPS);
-  const linkCount = links.data?.length ?? 0;
+  const linkCount = family.count;
 
   const pickWho = (w: Who) => {
     setWho(w);
@@ -169,13 +168,6 @@ const StartRidePanel = ({ userId, myName, online, packId, onPackChange, onStarte
     } catch {
       /* private mode */
     }
-  };
-
-  const addFamilyLink = () => {
-    createLink.mutate("Family", {
-      onSuccess: (token) => void shareWatchLink(token, "Family", myName),
-      onError: (e) => toast.error(liveRideErrorMessage(e)),
-    });
   };
 
   const start = () => {
@@ -343,16 +335,22 @@ const StartRidePanel = ({ userId, myName, online, packId, onPackChange, onStarte
       <div className="flex items-center gap-3 rounded-2xl bg-muted px-3 py-3">
         <Home className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
         <p className="min-w-0 flex-1 text-sm text-foreground">
-          {links.isLoading
+          {family.loading
             ? "Checking your family links…"
             : linkCount > 0
               ? `Family can follow this ride (${linkCount} link${linkCount === 1 ? "" : "s"}).`
               : "Let family see where you are while you ride."}
         </p>
-        {!links.isLoading && linkCount === 0 && (
-          <Button type="button" variant="outline" className="h-11 shrink-0" onClick={addFamilyLink} disabled={!online || createLink.isPending}>
-            {createLink.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-            Send a link
+        {!family.loading && (
+          <Button
+            type="button"
+            variant={linkCount === 0 ? "outline" : "ghost"}
+            className="h-11 shrink-0"
+            onClick={family.send}
+            disabled={(!online && linkCount === 0) || family.pending}
+          >
+            {family.pending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+            {linkCount === 0 ? "Send a link" : "Send again"}
           </Button>
         )}
       </div>

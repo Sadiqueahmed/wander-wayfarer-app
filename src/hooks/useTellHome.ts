@@ -2,8 +2,12 @@
  * "Tell home" data (P7.6b): the rider's family watch links, check-ins on the
  * live ride, and the public watch page's data (no sign-in, by token).
  */
+import { useCallback } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { liveRideErrorMessage } from "@/lib/liveRide";
+import { shareWatchLink } from "@/lib/rideShare";
 import { parseWatch, type WatchData } from "@/lib/tellHome";
 
 export const homeKeys = {
@@ -46,6 +50,31 @@ export function useCreateWatchLink(userId: string | undefined) {
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: homeKeys.links(userId) }),
   });
+}
+
+/**
+ * "Send to family" in one tap: shares the newest family link again, or makes
+ * one called "Family" first when there's none. Used by the ride bar and Start
+ * my ride, so the link is never only at the bottom of Ride Mode.
+ */
+export function useSendToFamily(userId: string | undefined, myName: string) {
+  const links = useWatchLinks(userId);
+  const create = useCreateWatchLink(userId);
+  const list = links.data ?? [];
+  const newest = list[list.length - 1] ?? null;
+
+  const send = useCallback(() => {
+    if (newest) {
+      void shareWatchLink(newest.token, newest.label, myName);
+      return;
+    }
+    create.mutate("Family", {
+      onSuccess: (token) => void shareWatchLink(token, "Family", myName),
+      onError: (e) => toast.error(liveRideErrorMessage(e)),
+    });
+  }, [newest, create, myName]);
+
+  return { send, count: list.length, loading: links.isLoading, pending: create.isPending };
 }
 
 export function useRevokeWatchLink(userId: string | undefined) {
