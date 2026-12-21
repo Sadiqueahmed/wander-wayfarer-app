@@ -10,7 +10,7 @@ import type { TripState } from '@/hooks/useTripState';
 import { DEFAULT_TRIP_DATA } from '@/types';
 import type { Trip } from '@/types';
 import { track } from "@/lib/telemetry/analytics";
-import { tripTitle } from '@/lib/planner/tripTitle';
+import { isOldAutoTitle, tripTitle } from '@/lib/planner/tripTitle';
 import { clearPlanDraft, hasPlan, notePlanDraftSaved, writePlanDraft, type PlanDraft } from '@/lib/planner/planDraft';
 
 /* ------------------------------------------------------------------ */
@@ -314,7 +314,8 @@ export function useTripPersistence(state: TripState, { holdCreate = false }: Per
   const loadTrip = useCallback(
     (trip: Trip, { quiet = false }: { quiet?: boolean } = {}) => {
       state.setTripData({
-        title: trip.title,
+        // An old street-address title Plan made (T0.2): drop it so the route names the trip by town.
+        title: isOldAutoTitle(trip.title, trip.start_location, trip.end_location) ? '' : trip.title,
         description: trip.description || '',
         startLocation: trip.start_location,
         endLocation: trip.end_location,

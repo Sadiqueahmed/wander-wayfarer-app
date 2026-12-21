@@ -71,3 +71,22 @@ describe("townOf and routeLine", () => {
     expect(routeLine({ start_location: null, end_location: null })).toBeNull();
   });
 });
+
+describe("old auto titles", () => {
+  const trip = {
+    title: "Arunodoi Path Ghoramara Road 17a to Kohima",
+    start_location: "Arunodoi Path Ghoramara Road 17a, Guwahati, Assam 781001, India",
+    end_location: "Kohima, Nagaland",
+    start_date: "2026-12-26",
+    end_date: null,
+    total_distance: 345,
+  };
+  it("shows towns instead of the street-address title Plan used to make", () => {
+    expect(tripTitle(trip)).toBe("Guwahati to Kohima");
+    expect(tripFacts(trip)[0]).not.toContain("to");
+  });
+  it("keeps a title the rider typed", () => {
+    expect(tripTitle({ ...trip, title: "Hornbill ride" })).toBe("Hornbill ride");
+    expect(tripFacts({ ...trip, title: "Hornbill ride" })[0]).toBe("Guwahati to Kohima");
+  });
+});
