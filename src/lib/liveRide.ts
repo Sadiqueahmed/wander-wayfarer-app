@@ -20,6 +20,9 @@ export interface LivePosition {
   accuracy_m: number | null;
   recorded_at: string;
   moved_at: string;
+  /** The phone's battery with this position (RR5a); null/absent when it didn't say. */
+  battery_pct?: number | null;
+  charging?: boolean | null;
 }
 
 export interface LiveStop {
@@ -39,6 +42,13 @@ export const GAP_KM = 5;
  * Was 5 km, which let a rider on a parallel road count as on the line (R2.0).
  */
 export const OFF_ROUTE_KM = 1;
+/** Below this and not charging: low battery (RR5a). */
+export const LOW_BATTERY_PCT = 15;
+/**
+ * Still updating, but this long since the last update: patchy signal. Phones
+ * send every 30 s (60 s stopped on a low battery), so 3 min is several misses.
+ */
+export const PATCHY_SIGNAL_MIN = 3;
 /** Positions older than this aren't used to decide who leads. */
 const LEADER_MAX_AGE_MIN = 30;
 
@@ -142,6 +152,42 @@ export interface GroupAlert {
 
 const whole = (n: number) => Math.round(n);
 
+/** The battery a position carried, if the phone said. */
+export const batteryOf = (p: LivePosition | null | undefined): number | null =>
+  typeof p?.battery_pct === "number" && p.battery_pct >= 0 && p.battery_pct <= 100 ? Math.round(p.battery_pct) : null;
+
+/** Under LOW_BATTERY_PCT and not on a charger. */
+export function isLowBattery(p: LivePosition | null | undefined): boolean {
+  const b = batteryOf(p);
+  return b !== null && b < LOW_BATTERY_PCT && !p!.charging;
+}
+
+/**
+ * The battery bit of a rider's line (RR5a): "battery 42%", "battery 42%,
+ * charging", or "battery was 8%" once they've gone quiet (it's from their
+ * last update, not now). Null when their phone doesn't say.
+ */
+export function batteryNote(r: Pick<RiderState, "position" | "status">): { text: string; low: boolean } | null {
+  const b = batteryOf(r.position);
+  if (b === null) return null;
+  const low = isLowBattery(r.position);
+  if (r.status === "no_signal") return { text: `battery was ${b}%`, low };
+  return { text: `battery ${b}%${r.position!.charging ? ", charging" : ""}`, low };
+}
+
+/**
+ * How fresh a sharing rider's position is, after "Riding" / "Stopped":
+ * "patchy signal, seen 4 min ago" from PATCHY_SIGNAL_MIN, plain "last seen"
+ * from a minute. Null when it's fresh, or for "waiting" and "no signal"
+ * (those already say it).
+ */
+export function signalNote(r: Pick<RiderState, "status" | "ageMin">): string | null {
+  if (r.status !== "riding" && r.status !== "stopped") return null;
+  if (r.ageMin === null || r.ageMin < 1) return null;
+  if (r.ageMin >= PATCHY_SIGNAL_MIN) return `patchy signal, seen ${durationText(r.ageMin)} ago`;
+  return lastSeenText(r.ageMin).toLowerCase();
+}
+
 /** What the group should know right now, most serious first. Your own state isn't an alert. */
 export function groupAlerts(states: readonly RiderState[]): GroupAlert[] {
   const alerts: Array<GroupAlert & { rank: number }> = [];
@@ -152,9 +198,14 @@ export function groupAlerts(states: readonly RiderState[]): GroupAlert[] {
     if (s.isMe || !s.position) continue;
     // Hours of silence is a ride that's over for them, not an emergency to flag forever.
     if (s.status === "no_signal" && s.ageMin! < 12 * 60) {
-      alerts.push({ key: `signal:${s.userId}`, tone: "warning", rank: 2, text: `${s.name}: no signal for ${durationText(s.ageMin!)}` });
+      // A nearly flat phone is the likelier reason (RR5a): say so.
+      const flat = isLowBattery(s.position) ? `, battery was ${batteryOf(s.position)}%` : "";
+      alerts.push({ key: `signal:${s.userId}`, tone: "warning", rank: 2, text: `${s.name}: no signal for ${durationText(s.ageMin!)}${flat}` });
     } else if (s.status === "stopped") {
       alerts.push({ key: `stopped:${s.userId}`, tone: "warning", rank: 1, text: `${s.name} stopped ${durationText(s.stoppedMin!)} ago` });
+    }
+    if (s.status !== "no_signal" && isLowBattery(s.position)) {
+      alerts.push({ key: `battery:${s.userId}`, tone: "warning", rank: 3, text: `${s.name}'s battery is at ${batteryOf(s.position)}%` });
     }
     if (!s.isSweep && s.status !== "no_signal" && s.behindKm !== null && s.behindKm >= GAP_KM) {
       alerts.push({ key: `gap:${s.userId}`, tone: "danger", rank: 0, text: `${s.name} is ${whole(s.behindKm)} km behind` });

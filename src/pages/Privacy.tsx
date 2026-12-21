@@ -104,14 +104,16 @@ const sections: LegalSection[] = [
           </li>
           <li>
             <strong>Ride together:</strong> while you are on a group ride, we keep your <em>latest</em> position (one
-            point, replaced each time, never a trail) so the other riders in that group can see where you are. Only
-            members of that ride see it. When the ride ends we delete every position and check-in; a ride with no
+            point, replaced each time, never a trail) so the other riders in that group can see where you are. With
+            it goes your phone's battery level and whether it's charging, when your phone can tell us, so a flat
+            battery isn't mistaken for trouble. Only members of that ride see it. When the ride ends we delete every position and check-in; a ride with no
             updates for 24 hours is ended and deleted the same way.
           </li>
           <li>
             <strong>Tell home:</strong> you can make a private watch link for family (up to 5, and you can turn any of
             them off at any time). Anyone with the link sees, only while you are on a live ride: your first name, the
-            ride's route, your latest position and how old it is, and your check-ins. Never your group or anything
+            ride's route, your latest position and how old it is, your phone's battery at that moment, and your
+            check-ins. Never your group or anything
             else. Share a watch link only with people you trust.
           </li>
           <li>

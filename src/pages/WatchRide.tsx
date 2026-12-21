@@ -11,14 +11,14 @@ import { useRoadLine } from "@/hooks/useRoadLine";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import { formatDistanceToNow } from "date-fns";
-import { CheckCircle2, Clock, MapPin, Navigation, Phone, RefreshCw } from "lucide-react";
+import { BatteryLow, BatteryMedium, CheckCircle2, Clock, MapPin, Navigation, Phone, RefreshCw } from "lucide-react";
 import SEO from "@/components/SEO";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLiveWatch } from "@/hooks/useTellHome";
 import { riderStates } from "@/lib/liveRide";
 import { mapsLink } from "@/lib/sos";
-import { WATCH_TOKEN_RE, expectedLine, watchStatus } from "@/lib/tellHome";
+import { WATCH_TOKEN_RE, expectedLine, watchBatteryLine, watchStatus } from "@/lib/tellHome";
 import { cn } from "@/lib/utils";
 
 const GroupMap = lazy(() => import("@/components/road/GroupMap"));
@@ -46,6 +46,7 @@ const WatchRide = () => {
   const w = valid ? watch.data ?? null : null;
   const status = w ? watchStatus(w, now) : null;
   const expected = w ? expectedLine(w, now) : null;
+  const battery = w ? watchBatteryLine(w, now) : null;
   const riders = useMemo(
     () =>
       w?.riding && w.position && w.ride
@@ -100,6 +101,16 @@ const WatchRide = () => {
                 <p className={cn("flex items-start gap-2 text-base", expected.late ? "text-foreground" : "text-muted-foreground")} data-testid="watch-expected">
                   <Clock className="mt-1 h-4 w-4 shrink-0" aria-hidden="true" />
                   <span className="min-w-0 break-words">{expected.text}</span>
+                </p>
+              )}
+              {battery && (
+                <p className="flex items-start gap-2 text-base text-muted-foreground" data-testid="watch-battery">
+                  {battery.low ? (
+                    <BatteryLow className="mt-1 h-4 w-4 shrink-0 text-danger" aria-hidden="true" />
+                  ) : (
+                    <BatteryMedium className="mt-1 h-4 w-4 shrink-0" aria-hidden="true" />
+                  )}
+                  <span className="min-w-0 break-words">{battery.text}</span>
                 </p>
               )}
               {status!.level === "worry" && (
