@@ -20,7 +20,7 @@ import { Home, Info, MapPinOff, MessageCircle, Pencil, Phone, ShieldCheck } from
 import GoogleMapsButton from "@/components/maps/GoogleMapsButton";
 import PhotoCard from "@/components/app/PhotoCard";
 import SaveButton from "@/components/design/SaveButton";
-import EnquiryDialog from "@/components/stays/EnquiryDialog";
+import AskRentalSheet from "@/components/rentals/AskRentalSheet";
 import AskHostSheet from "@/components/stays/AskHostSheet";
 import { StayFactsGrid, TonightCard } from "@/components/stays/StayFacts";
 import { roadLine } from "@/lib/listings/stayFacts";
@@ -38,7 +38,7 @@ import { recordListingView } from "@/hooks/useHost";
 import { useStays } from "@/hooks/useStays";
 import { formatEnquiryDate } from "@/lib/listings/enquiry";
 import { listingPhotos, verifiedHostLine } from "@/lib/listings/host";
-import { DRIVE_MODE_LABELS, vehiclesLabel, type DriveMode, type RentalVehicle } from "@/lib/listings/rentals";
+import { DRIVE_MODE_LABELS, toRentalAgency, vehiclesLabel, type DriveMode, type RentalVehicle } from "@/lib/listings/rentals";
 import { addressLine, canContact, listingPath, safeWebsite, stayTrustLine, trustOf, websiteLabel } from "@/lib/listings/stays";
 import { useAppChrome } from "@/lib/native/appChrome";
 import { formatPriceRange } from "@/lib/format";
@@ -68,7 +68,9 @@ const AppStayView = ({ stay, onShare }: { stay: Stay; onShare: () => void }) => 
   const isRental = stay.listing_type === "vehicle_rental";
   const trust = trustOf(stay);
   const contact = canContact(stay);
-  const { phone, whatsapp, signedIn, openWhatsApp, onCall } = useContactHost(stay);
+  const { phone, whatsapp, onCall } = useContactHost(stay);
+  // Rentals ask through Ask the agency (S4).
+  const agency = useMemo(() => (isRental ? toRentalAgency(stay) : null), [isRental, stay]);
   const [enquiring, setEnquiring] = useState(false);
   const [asking, setAsking] = useState(false);
   const [lightbox, setLightbox] = useState<number | null>(null);
@@ -338,7 +340,7 @@ const AppStayView = ({ stay, onShare }: { stay: Stay; onShare: () => void }) => 
         )}
       </div>
 
-      {whatsapp && !isStay && <EnquiryDialog listing={stay} open={enquiring} onOpenChange={setEnquiring} signedIn={signedIn} onSend={openWhatsApp} />}
+      {whatsapp && agency && <AskRentalSheet agency={agency} open={enquiring} onOpenChange={setEnquiring} />}
       {contact && isStay && (phone || whatsapp) && <AskHostSheet stay={stay} open={asking} onOpenChange={setAsking} />}
 
       {photos.length > 0 && (

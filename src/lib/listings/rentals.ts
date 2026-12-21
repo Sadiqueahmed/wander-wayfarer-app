@@ -54,21 +54,40 @@ export const DRIVE_MODE_LABELS: Record<DriveMode, string> = {
 };
 
 export type VehicleFilter = "all" | RentalVehicle;
+export type DriveFilter = "all" | "self_drive" | "with_driver";
 
-/** Agencies matching the rider's choices. "both" drive mode matches either. */
+/** Agencies matching the rider's choices. A "both" agency matches either drive mode. */
 export function filterRentals(
   list: RentalAgency[],
-  f: { vehicle: VehicleFilter; withDriver: boolean; state: string; query: string },
+  f: { vehicle: VehicleFilter; drive: DriveFilter; state?: string; query?: string },
 ): RentalAgency[] {
-  const want: DriveMode = f.withDriver ? "with_driver" : "self_drive";
-  const q = f.query.trim().toLowerCase();
+  const q = (f.query ?? "").trim().toLowerCase();
+  const state = f.state ?? "all";
   return list.filter(
     (a) =>
       (f.vehicle === "all" || a.vehicles.includes(f.vehicle)) &&
-      (a.driveMode === "both" || a.driveMode === want) &&
-      (f.state === "all" || a.state === f.state) &&
+      (f.drive === "all" || a.driveMode === "both" || a.driveMode === f.drive) &&
+      (state === "all" || a.state === state) &&
       (!q || a.name.toLowerCase().includes(q) || a.description.toLowerCase().includes(q) || a.town.toLowerCase().includes(q)),
   );
+}
+
+/**
+ * Rent a bike (S4): agencies by town, the biggest town first; in each town
+ * agencies with bikes come before car-only ones, then by name.
+ */
+export function rentalsByTown(list: RentalAgency[]): { town: string; state: string; agencies: RentalAgency[] }[] {
+  const towns = new Map<string, { town: string; state: string; agencies: RentalAgency[] }>();
+  for (const a of list) {
+    const key = `${a.town}|${a.state}`;
+    if (!towns.has(key)) towns.set(key, { town: a.town, state: a.state, agencies: [] });
+    towns.get(key)!.agencies.push(a);
+  }
+  const bikesFirst = (a: RentalAgency, b: RentalAgency) =>
+    Number(b.vehicles.includes("bike")) - Number(a.vehicles.includes("bike")) || a.name.localeCompare(b.name);
+  return [...towns.values()]
+    .map((t) => ({ ...t, agencies: t.agencies.sort(bikesFirst) }))
+    .sort((a, b) => b.agencies.length - a.agencies.length || a.town.localeCompare(b.town));
 }
 
 /** "084538 26474" → "918453826474" for wa.me links; null if it isn't a 10-digit Indian mobile number. */

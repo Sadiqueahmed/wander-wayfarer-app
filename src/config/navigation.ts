@@ -19,7 +19,7 @@ export const EXPLORE: NavItem = {
   icon: Compass,
   match: ["/explore", "/cultures", "/festivals"],
 };
-export const PLAN: NavItem = { label: "Plan", href: "/plan", icon: Route, match: ["/plan", "/trips", "/offline", "/permits"] };
+export const PLAN: NavItem = { label: "Plan", href: "/plan", icon: Route, match: ["/plan", "/trips", "/offline", "/permits", "/rentals"] };
 export const STAYS: NavItem = { label: "Stays", href: "/stays", icon: BedDouble, match: ["/stays", "/host"] };
 export const COMMUNITY: NavItem = {
   label: "Community",
@@ -83,6 +83,7 @@ const APP_TITLES: Record<string, string> = {
   "/me/blocked": "Blocked",
   "/plan": "Plan a trip",
   "/stays": "Stays",
+  "/rentals": "Rent a bike",
   "/festivals": "Festivals",
   "/cafes": "Cafes",
   "/cultures": "Tribes and cultures",

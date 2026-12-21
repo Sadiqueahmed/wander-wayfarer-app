@@ -53,7 +53,7 @@ export function featureForPath(pathname: string): Feature | null {
   if (p === "/community" || p.startsWith("/community/") || p.startsWith("/user/") || p === "/saved") return "community";
   if (p === "/messages") return "messages";
   if (p.startsWith("/convoys/")) return "convoys";
-  if (p === "/stays" || p.startsWith("/stays/") || p === "/host" || p.startsWith("/host/")) return "stays";
+  if (p === "/stays" || p.startsWith("/stays/") || p === "/rentals" || p === "/host" || p.startsWith("/host/")) return "stays";
   if (p === "/cafes") return "cafes";
   if (p === "/stories" || p.startsWith("/stories/")) return "stories";
   if (p.startsWith("/ride/join/")) return "live_sharing";

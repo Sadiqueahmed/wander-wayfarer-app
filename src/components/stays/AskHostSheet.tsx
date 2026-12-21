@@ -2,13 +2,14 @@
  * Ask the host (Stays S3): a sheet with the WhatsApp message written from the
  * rider's trip (date, nights, riders, bikes) and the three questions that
  * matter. The rider can change any field or the words. Once booked, the night
- * goes into the trip's days. Rentals keep EnquiryDialog (pickup, return, mode).
+ * goes into the trip's days. Rental agencies have AskRentalSheet.
  */
 import { useEffect, useId, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Check, MessageCircle, Minus, Phone, Plus } from "lucide-react";
+import { Check, MessageCircle, Phone } from "lucide-react";
 import { toast } from "sonner";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import Stepper from "./Stepper";
 import { useContactHost } from "@/hooks/useEnquiries";
 import { useAskHost } from "@/hooks/useAskHost";
 import { useOnline } from "@/hooks/useOnline";
@@ -30,37 +31,6 @@ function checkedLine(s: Stay): string | null {
   if (!riderChecked(s)) return null;
   const facts = [s.has_bike_parking && "bike parking", s.has_hot_water && "hot water", s.network_reliability === "good" && "signal"].filter(Boolean);
   return facts.length ? `✓ rider-checked · ${facts.join(", ")}` : "✓ rider-checked";
-}
-
-function Stepper({ label, value, min, onChange }: { label: string; value?: number; min: number; onChange: (v: number | undefined) => void }) {
-  const n = value ?? 0;
-  return (
-    <div className="rounded-xl border border-border bg-card px-2.5 pb-1.5 pt-2">
-      <span className="block text-xs text-muted-foreground">{label}</span>
-      <div className="mt-0.5 flex items-center justify-between">
-        <button
-          type="button"
-          onClick={() => onChange(n - 1 <= min ? (min === 0 ? undefined : min) : n - 1)}
-          disabled={n <= min}
-          aria-label={`Fewer ${label.toLowerCase()}`}
-          className="-ml-1 flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground active:bg-muted disabled:opacity-30"
-        >
-          <Minus className="h-4 w-4" aria-hidden="true" />
-        </button>
-        <b className="text-base tabular-nums text-foreground" aria-live="polite">
-          {value ?? "–"}
-        </b>
-        <button
-          type="button"
-          onClick={() => onChange(Math.min(n + 1, 30))}
-          aria-label={`More ${label.toLowerCase()}`}
-          className="-mr-1 flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground active:bg-muted"
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-        </button>
-      </div>
-    </div>
-  );
 }
 
 const AskHostSheet = ({ stay, open, onOpenChange }: Props) => {
@@ -162,7 +132,7 @@ const AskHostSheet = ({ stay, open, onOpenChange }: Props) => {
           onChange={(e) => setEdited(e.target.value)}
           rows={6}
           maxLength={1000}
-          className="mt-3 w-full resize-none rounded-2xl border border-forest/30 bg-forest/10 p-3.5 text-[0.95rem] leading-relaxed text-foreground focus:outline-none focus:ring-2 focus:ring-forest/40"
+          className="mt-3 max-h-[40dvh] min-h-32 w-full resize-none rounded-2xl [field-sizing:content] border border-forest/30 bg-forest/10 p-3.5 text-[0.95rem] leading-relaxed text-foreground focus:outline-none focus:ring-2 focus:ring-forest/40"
         />
         {edited != null && (
           <button type="button" onClick={() => setEdited(null)} className="-mt-1 inline-flex h-9 items-center text-xs font-semibold text-muted-foreground">

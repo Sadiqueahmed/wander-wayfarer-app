@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Settings, Fuel, Save, Loader2, Zap } from "lucide-react";
 import type { TripData } from "@/hooks/useTripPlanner";
 import NumberField from './NumberField';
+import { Link } from "react-router-dom";
 import { TYPICAL_FUEL_PRICE, typicalMileage, usesTypicalFuel } from '@/lib/planner/tripDefaults';
 
 interface TripSettingsPanelProps {
@@ -130,6 +131,12 @@ export default function TripSettingsPanel({
                 ))}
               </SelectContent>
             </Select>
+            {/* S4: riding but flying in? One quiet way to Rent a bike. */}
+            {tripData.vehicleType === "bike" && (
+              <Link to="/rentals" className="inline-flex h-9 items-center text-xs font-semibold text-primary underline-offset-4 hover:underline">
+                No bike? Rent one →
+              </Link>
+            )}
           </div>
         </div>
 

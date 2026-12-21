@@ -18,7 +18,7 @@ import { EmptyState, MapPanel, PageHeader, Section, TrustBadge, VerifiedHostBadg
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import StayCard from "@/components/stays/StayCard";
-import EnquiryDialog from "@/components/stays/EnquiryDialog";
+import AskRentalSheet from "@/components/rentals/AskRentalSheet";
 import AskHostSheet from "@/components/stays/AskHostSheet";
 import { StayFactsGrid, TonightCard } from "@/components/stays/StayFacts";
 import { roadLine } from "@/lib/listings/stayFacts";
@@ -33,7 +33,7 @@ import { formatPriceRange } from "@/lib/format";
 import { planLink } from "@/lib/planner/prefill";
 import SaveButton from "@/components/design/SaveButton";
 import { guideForState, stateGuidePath } from "@/data/stateGuides";
-import { DRIVE_MODE_LABELS, vehiclesLabel, type DriveMode, type RentalVehicle } from "@/lib/listings/rentals";
+import { DRIVE_MODE_LABELS, toRentalAgency, vehiclesLabel, type DriveMode, type RentalVehicle } from "@/lib/listings/rentals";
 import { addressLine, canContact, listingIdFromParam, listingPath, placeLine, safeWebsite, trustOf, websiteLabel } from "@/lib/listings/stays";
 import { isStayListing, stayLabel, type Stay } from "@/types/stay";
 import { cn } from "@/lib/utils";
@@ -125,7 +125,9 @@ function ListingView({ stay }: { stay: Stay }) {
   const isRental = stay.listing_type === "vehicle_rental";
   const trust = trustOf(stay);
   const contact = canContact(stay);
-  const { phone, whatsapp, signedIn, openWhatsApp, onCall } = useContactHost(stay);
+  const { phone, whatsapp, onCall } = useContactHost(stay);
+  // Rentals ask through Ask the agency (S4).
+  const agency = useMemo(() => (isRental ? toRentalAgency(stay) : null), [isRental, stay]);
   const [enquiring, setEnquiring] = useState(false);
   const { data: mine = [] } = useMyEnquiries(stay.id);
   const { user } = useAuth();
@@ -224,7 +226,7 @@ function ListingView({ stay }: { stay: Stay }) {
 
       <PageHeader
         entity
-        back={{ to: isRental ? "/stays?show=rentals" : "/stays", label: isRental ? "All rentals" : "All stays" }}
+        back={{ to: isRental ? "/rentals" : "/stays", label: isRental ? "All rentals" : "All stays" }}
         eyebrow={
           <>
             {kind} ·{" "}
@@ -265,7 +267,7 @@ function ListingView({ stay }: { stay: Stay }) {
             {whatsapp && (
               <Button className="bg-forest text-forest-foreground hover:bg-forest/90" onClick={() => setEnquiring(true)}>
                 <MessageCircle className="mr-2 h-4 w-4" aria-hidden="true" />
-                {isStay ? "Ask on WhatsApp" : "WhatsApp"}
+                Ask on WhatsApp
               </Button>
             )}
             <Button asChild variant="outline">
@@ -312,11 +314,9 @@ function ListingView({ stay }: { stay: Stay }) {
         )}
       </PageHeader>
 
-      {/* Stays: Ask the host, written from the trip (S3). Rentals: pickup, return and mode. */}
+      {/* Stays: Ask the host, written from the trip (S3). Rentals: Ask the agency (S4). */}
       {whatsapp && isStay && <AskHostSheet stay={stay} open={enquiring} onOpenChange={setEnquiring} />}
-      {whatsapp && !isStay && (
-        <EnquiryDialog listing={stay} open={enquiring} onOpenChange={setEnquiring} signedIn={signedIn} onSend={openWhatsApp} />
-      )}
+      {whatsapp && agency && <AskRentalSheet agency={agency} open={enquiring} onOpenChange={setEnquiring} />}
 
       {trust === "pending" && (
         <div className="mx-auto mb-6 w-full max-w-6xl px-4 sm:px-6">

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { filterRentals, toRentalAgency, toWhatsAppNumber, type RentalAgency } from "@/lib/listings/rentals";
+import { filterRentals, rentalsByTown, toRentalAgency, toWhatsAppNumber, type RentalAgency } from "@/lib/listings/rentals";
 import { isStayListing, listingTypeForStay, stayLabel, LISTING_TYPES } from "@/types/stay";
 import type { Stay } from "@/types/stay";
 
@@ -47,19 +47,25 @@ describe("filterRentals", () => {
     toRentalAgency(row({ id: "taxi", name: "Zoom Northeast", vehicles: ["car"], drive_mode: "with_driver" })),
   ] as RentalAgency[];
   const ids = (f: Partial<Parameters<typeof filterRentals>[1]>) =>
-    filterRentals(list, { vehicle: "all", withDriver: false, state: "all", query: "", ...f }).map((a) => a.id);
+    filterRentals(list, { vehicle: "all", drive: "all", state: "all", query: "", ...f }).map((a) => a.id);
 
-  it("self-drive hides driver-only agencies; with driver hides self-drive-only", () => {
-    expect(ids({})).toEqual(["car", "bike", "both"]);
-    expect(ids({ withDriver: true })).toEqual(["both", "taxi"]);
+  it("self-drive hides driver-only agencies; with driver hides self-drive-only; all shows every one", () => {
+    expect(ids({ drive: "self_drive" })).toEqual(["car", "bike", "both"]);
+    expect(ids({ drive: "with_driver" })).toEqual(["both", "taxi"]);
+    expect(ids({})).toEqual(["car", "bike", "both", "taxi"]);
   });
   it("a car-and-bike agency shows under both vehicles", () => {
     expect(ids({ vehicle: "bike" })).toEqual(["bike", "both"]);
-    expect(ids({ vehicle: "car" })).toEqual(["car", "both"]);
+    expect(ids({ vehicle: "car" })).toEqual(["car", "both", "taxi"]);
   });
   it("filters by state and search", () => {
     expect(ids({ state: "Meghalaya" })).toEqual(["both"]);
     expect(ids({ query: "country" })).toEqual(["bike"]);
+  });
+  it("groups by town, the biggest first, bikes before car-only", () => {
+    const towns = rentalsByTown(list);
+    expect(towns.map((t) => t.agencies.length)).toEqual([3, 1]);
+    expect(towns[0]!.agencies.map((a) => a.id)).toEqual(["bike", "car", "taxi"]);
   });
 });
 

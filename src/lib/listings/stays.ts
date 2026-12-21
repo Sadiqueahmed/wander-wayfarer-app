@@ -144,8 +144,8 @@ export function safeWebsite(url: string | null | undefined): string | null {
 export const websiteLabel = (url: string): string => url.replace(/^https:\/\/(www\.)?/, "").replace(/\/$/, "");
 
 /**
- * Which half of /stays to show (P5.8): stays, or bike and car rentals.
- * `?show=rentals` is the switch; old `/stays#transport` links still land on rentals.
+ * Old links to the rentals half of /stays (P5.8): `?show=rentals` and
+ * `/stays#transport`. Rentals have their own page now (S4); /stays sends these to /rentals.
  */
 export type StaysView = "stays" | "rentals";
 export function staysView(show: string | null, hash = ""): StaysView {

@@ -105,14 +105,14 @@ const TripToolsSheet = ({ tp, open, onOpenChange, showActions = false }: Props) 
         </div>
 
         <Link
-          to="/stays?show=rentals"
+          to="/rentals"
           className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4 hover:border-foreground/30"
         >
           <span className="flex items-center gap-3">
             <Bike className="h-5 w-5 text-primary" aria-hidden="true" />
             <span>
               <span className="block text-sm font-semibold text-foreground">Rent a bike or car</span>
-              <span className="block text-xs text-muted-foreground">Rental agencies across the eight states</span>
+              <span className="block text-xs text-muted-foreground">Rental agencies in Guwahati and around</span>
             </span>
           </span>
           <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
