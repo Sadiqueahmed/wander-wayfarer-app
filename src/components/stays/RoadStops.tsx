@@ -7,13 +7,18 @@
  */
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Bike, Check, MapPin, MessageCircle, Phone, ShowerHead, Signal, SignalLow } from "lucide-react";
+import { ArrowRight, Bike, Check, MapPin, MessageCircle, Phone, ShowerHead, Signal, SignalMedium, SignalZero } from "lucide-react";
 import type { Stay } from "@/types/stay";
 import type { RoadStop, StopGroup } from "@/data/roads";
 import { riderChecked, shortName } from "@/data/roads";
 import { listingPath } from "@/lib/listings/stays";
 import { useContactHost } from "@/hooks/useEnquiries";
 import { cn } from "@/lib/utils";
+import { useOnline } from "@/hooks/useOnline";
+import type { Road } from "@/data/roads";
+import type { SavedLows } from "@/lib/roadLows";
+import { lowAt, lowClass, stopAnchor } from "@/lib/roadView";
+import { AltitudeProfile } from "./RoadProfile";
 
 /** Rows shown before "N more": a short card keeps the road readable. */
 const FIRST_CHECKED = 4;
@@ -49,20 +54,21 @@ function Facts({ stay }: { stay: Stay }) {
       </span>
     );
   }
-  const facts: { icon: React.ElementType; label: string }[] = [];
+  // short: icon only from sm up, where two hosts share a line (the label stays for screen readers).
+  const facts: { icon: React.ElementType; label: string; short?: boolean }[] = [];
   if (stay.has_bike_parking) facts.push({ icon: Bike, label: "Parking" });
   if (stay.has_hot_water) facts.push({ icon: ShowerHead, label: "Hot water" });
-  if (stay.network_reliability === "good") facts.push({ icon: Signal, label: "Signal" });
-  else if (stay.network_reliability === "patchy") facts.push({ icon: SignalLow, label: "Weak signal" });
-  else if (stay.network_reliability === "none") facts.push({ icon: SignalLow, label: "No signal" });
+  if (stay.network_reliability === "good") facts.push({ icon: Signal, label: "Signal", short: true });
+  else if (stay.network_reliability === "patchy") facts.push({ icon: SignalMedium, label: "Weak signal", short: true });
+  else if (stay.network_reliability === "none") facts.push({ icon: SignalZero, label: "No signal", short: true });
   if (facts.length === 0) facts.push({ icon: MapPin, label: stay.village });
   return (
     <>
-      {facts.map(({ icon: Icon, label }, i) => (
-        <span key={label} className="inline-flex items-center gap-1">
-          {i > 0 && <span aria-hidden="true" className="mr-1 text-border">·</span>}
+      {facts.map(({ icon: Icon, label, short }, i) => (
+        <span key={label} className="inline-flex items-center gap-1 sm:ml-1.5 sm:first:ml-0">
+          {i > 0 && <span aria-hidden="true" className="mr-1 text-border sm:hidden">·</span>}
           <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-          {label}
+          <span className={short ? "sm:sr-only" : undefined}>{label}</span>
         </span>
       ))}
     </>
@@ -73,6 +79,8 @@ function Facts({ stay }: { stay: Stay }) {
 export function HostRow({ stay }: { stay: Stay }) {
   const { phone, whatsapp, openWhatsApp, onCall } = useContactHost(stay);
   const name = shortName(stay.name);
+  // No signal: WhatsApp still opens (it sends once back online) but steps back; Call is what works.
+  const online = useOnline();
   return (
     <li className="flex min-h-[4.25rem] items-center gap-3 border-t border-border px-3.5 py-2.5" data-testid="host-row">
       <Link to={listingPath(stay)} className="min-w-0 flex-1">
@@ -86,8 +94,11 @@ export function HostRow({ stay }: { stay: Stay }) {
           <button
             type="button"
             onClick={() => openWhatsApp()}
-            aria-label={`WhatsApp ${name}`}
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-forest text-forest-foreground hover:opacity-90"
+            aria-label={online ? `WhatsApp ${name}` : `WhatsApp ${name} (sends when you're back online)`}
+            className={cn(
+              "flex h-11 w-11 items-center justify-center rounded-full hover:opacity-90 desk:h-10 desk:w-10",
+              online ? "bg-forest text-forest-foreground" : "bg-muted text-muted-foreground",
+            )}
           >
             <MessageCircle className="h-[1.1rem] w-[1.1rem]" aria-hidden="true" />
           </button>
@@ -97,7 +108,7 @@ export function HostRow({ stay }: { stay: Stay }) {
             href={`tel:+${phone}`}
             onClick={onCall}
             aria-label={`Call ${name}`}
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-secondary text-secondary-foreground hover:opacity-90"
+            className="flex h-11 w-11 items-center justify-center rounded-full desk:h-10 desk:w-10 bg-secondary text-secondary-foreground hover:opacity-90"
           >
             <Phone className="h-[1.1rem] w-[1.1rem]" aria-hidden="true" />
           </a>
@@ -107,7 +118,7 @@ export function HostRow({ stay }: { stay: Stay }) {
   );
 }
 
-function Banner({ stop, index, count }: { stop: RoadStop; index: number; count: number }) {
+function Banner({ stop, index, count, low }: { stop: RoadStop; index: number; count: number; low: number | null }) {
   return (
     <div className="relative h-48 overflow-hidden text-white sm:h-52">
       {stop.photo ? <img src={stop.photo} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" /> : <Ridge seed={index + 2} />}
@@ -121,6 +132,7 @@ function Banner({ stop, index, count }: { stop: RoadStop; index: number; count: 
         <p className="mt-0.5 text-[0.82rem] text-white/90">{stop.note}</p>
         <p className="mt-2 flex flex-wrap gap-1.5 text-xs font-semibold">
           <span className="rounded-full bg-white/20 px-2.5 py-1 tabular-nums backdrop-blur">{stop.altM.toLocaleString("en-IN")} m</span>
+          {low != null && <span className="rounded-full bg-white/20 px-2.5 py-1 tabular-nums backdrop-blur">Tonight {low}°C</span>}
           {stop.extra && <span className="rounded-full bg-white/20 px-2.5 py-1 backdrop-blur">{stop.extra}</span>}
         </p>
       </div>
@@ -138,7 +150,7 @@ const Label = ({ ok, children, note }: { ok?: boolean; children: React.ReactNode
   </p>
 );
 
-function StopCard({ group, index }: { group: StopGroup; index: number }) {
+function StopCard({ group, index, low }: { group: StopGroup; index: number; low: number | null }) {
   const [open, setOpen] = useState(false);
   const { stop, checked, listed } = group;
   const total = checked.length + listed.length;
@@ -146,13 +158,19 @@ function StopCard({ group, index }: { group: StopGroup; index: number }) {
   const showChecked = open ? checked : checked.slice(0, FIRST_CHECKED);
   const showListed = open ? listed : checked.length ? [] : listed.slice(0, FIRST_LISTED);
   const hidden = total - showChecked.length - showListed.length;
-  const id = `road-stop-${index}`;
+  const id = `${stopAnchor(index)}-title`;
   return (
-    <section aria-labelledby={id} className="overflow-hidden rounded-2xl border border-border bg-card" data-testid="road-stop">
+    <section
+      id={stopAnchor(index)}
+      aria-labelledby={id}
+      // Clear of the top bar and the stop strip when jumped to.
+      className="scroll-mt-32 overflow-hidden rounded-2xl border border-border bg-card lg:scroll-mt-24"
+      data-testid="road-stop"
+    >
       <h3 id={id} className="sr-only">
         {stop.name}, km {stop.km}
       </h3>
-      <Banner stop={stop} index={index} count={total} />
+      <Banner stop={stop} index={index} count={total} low={low} />
       {showChecked.length > 0 && (
         <>
           <Label ok note="parking, hot water, signal confirmed">
@@ -193,13 +211,16 @@ function StopCard({ group, index }: { group: StopGroup; index: number }) {
 }
 
 /** Desktop, beside the road: the stops at a glance, then what the badges mean. */
-export const RoadPanel = ({ groups, road }: { groups: StopGroup[]; road: { name: string; from: string; to: string } }) => (
+export const RoadPanel = ({ groups, road, lows }: { groups: StopGroup[]; road: Road; lows: SavedLows | null | undefined }) => (
   <div className="flex flex-col gap-4" data-testid="road-panel">
     <div className="rounded-2xl border border-border bg-card p-5">
       <p className="text-xs font-bold uppercase tracking-[0.09em] text-primary">The {road.name}</p>
       <h3 className="mt-1 font-display text-xl text-foreground">
         {road.from} → {road.to}
       </h3>
+      <div className="mt-3">
+        <AltitudeProfile road={road} height={110} />
+      </div>
       <ol className="mt-3 grid gap-0.5 text-sm">
         <li className="flex justify-between rounded-lg px-2.5 py-2 text-muted-foreground">
           <span>{road.from}</span>
@@ -209,10 +230,16 @@ export const RoadPanel = ({ groups, road }: { groups: StopGroup[]; road: { name:
           const n = g.checked.length + g.listed.length;
           return (
             <li key={g.stop.name}>
-              <a href={`#road-stop-${i}`} className="flex justify-between gap-3 rounded-lg px-2.5 py-2 text-foreground hover:bg-muted">
+              <a href={`#${stopAnchor(i)}`} className="flex justify-between gap-3 rounded-lg px-2.5 py-2 text-foreground hover:bg-muted">
                 <span className="font-medium">{g.stop.name}</span>
                 <span className="tabular-nums text-muted-foreground">
                   {n} {n === 1 ? "stay" : "stays"} · {g.stop.altM.toLocaleString("en-IN")} m
+                  {lowAt(lows, i) != null && (
+                    <>
+                      {" · "}
+                      <span className={lowClass}>{lowAt(lows, i)}°</span>
+                    </>
+                  )}
                 </span>
               </a>
             </li>
@@ -238,10 +265,10 @@ export const RoadPanel = ({ groups, road }: { groups: StopGroup[]; road: { name:
   </div>
 );
 
-const RoadStops = ({ groups }: { groups: StopGroup[] }) => (
+const RoadStops = ({ groups, lows }: { groups: StopGroup[]; lows: SavedLows | null | undefined }) => (
   <div className="flex flex-col gap-5 sm:gap-6">
     {groups.map((g, i) =>
-      g.checked.length + g.listed.length > 0 ? <StopCard key={g.stop.name} group={g} index={i} /> : null,
+      g.checked.length + g.listed.length > 0 ? <StopCard key={g.stop.name} group={g} index={i} low={lowAt(lows, i)} /> : null,
     )}
   </div>
 );

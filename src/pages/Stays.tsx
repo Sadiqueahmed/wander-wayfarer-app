@@ -8,9 +8,9 @@
  * "All states" with no filters shows a short row per state (StateRows); a state,
  * search or filter, or moving the desktop map, shows the full list instead.
  */
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowRight, Bike, Car, Flame, Home, Info, Plus, SearchX, ShowerHead, SlidersHorizontal, Signal, Tent, X } from "lucide-react";
+import { ArrowRight, Bike, Car, Flame, Home, Info, Plus, SearchX, ShowerHead, SlidersHorizontal, Signal, Tent, TriangleAlert, X } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
@@ -19,7 +19,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import StayCard from "@/components/stays/StayCard";
 import StateRows from "@/components/stays/StateRows";
 import RoadStops, { RoadPanel } from "@/components/stays/RoadStops";
+import { RoadRail, RoadStrip } from "@/components/stays/RoadProfile";
 import { TAWANG_ROAD, groupByRoad } from "@/data/roads";
+import { useRoadLows } from "@/hooks/useRoadLows";
+import { useActiveStop } from "@/hooks/useActiveStop";
+import { useOnline } from "@/hooks/useOnline";
+import { ageText } from "@/lib/roadLows";
+import { isNative } from "@/lib/native/platform";
 import AddHomestayModal from "@/components/stays/AddHomestayModal";
 import StaysFilterSheet from "@/components/stays/StaysFilterSheet";
 import { chipClass } from "@/components/stays/stayDisplay";
@@ -55,7 +61,11 @@ const Stays = () => {
   const navigate = useNavigate();
   const desktop = useBreakpoint() === "desktop";
   const [params, setParams] = useSearchParams();
-  const { stays, tableReady, isLoading, error } = useStays();
+  const { stays, tableReady, isLoading, error, savedAt } = useStays();
+  const online = useOnline();
+  const app = isNative();
+  const { data: lows } = useRoadLows(TAWANG_ROAD);
+  const railRef = useRef<HTMLDivElement>(null);
   const { hash } = useLocation();
   const [addOpen, setAddOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -172,6 +182,8 @@ const Stays = () => {
   // S1: with no filters, the Tawang road first (stops in riding order), then the rest by state.
   const road = useMemo(() => groupByRoad(filtered), [filtered]);
   const onRoad = road.groups.some((g) => g.checked.length + g.listed.length > 0);
+  const roadShown = grouped && onRoad;
+  const activeStop = useActiveStop(roadShown ? road.groups.length : 0);
   const openStay = useCallback(
     (id: string) => {
       const stay = stays.find((s) => s.id === id);
@@ -200,7 +212,10 @@ const Stays = () => {
     ) : grouped && filtered.length > 0 ? (
       onRoad ? (
         <div className="flex flex-col gap-8">
-          <RoadStops groups={road.groups} />
+          <div className="flex flex-col gap-5 sm:gap-6">
+            <RoadRail road={TAWANG_ROAD} groups={road.groups} lows={lows} active={activeStop} railRef={railRef} />
+            <RoadStops groups={road.groups} lows={lows} />
+          </div>
           {road.off.length > 0 && (
             <div>
               <h3 className="mb-1 font-display text-xl font-semibold text-foreground">Off the {TAWANG_ROAD.name}</h3>
@@ -413,6 +428,15 @@ const Stays = () => {
         {show === "stays" ? (
           <div className="mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)] gap-6 px-4 pb-24 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:pb-10">
             <section aria-labelledby="stays-results" className={cn(view === "map" && "hidden lg:block")}>
+              {(!online || savedAt != null) && stays.length > 0 && (
+                <p role="status" className="mb-3 flex items-start gap-2.5 rounded-xl bg-travel-warning/10 px-3.5 py-2.5 text-[0.82rem] text-foreground" data-testid="no-signal-bar">
+                  <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-travel-warning" aria-hidden="true" />
+                  <span>
+                    <b className="font-semibold">No signal{savedAt != null ? ` · list saved ${ageText(savedAt)}` : ""}</b>
+                    <span className="block text-muted-foreground">Calls still work. WhatsApp messages send when you're back online.</span>
+                  </span>
+                </p>
+              )}
               <h2 id="stays-results" className="mb-3 text-sm text-muted-foreground sm:mb-4" aria-live="polite">
                 {isLoading && stays.length === 0
                   ? "Loading stays…"
@@ -430,7 +454,7 @@ const Stays = () => {
 
             <aside aria-label="Map" className={cn("lg:block", view === "list" && "hidden")}>
               <div className={cn("flex flex-col gap-4", !(desktop && grouped && onRoad) && "lg:sticky lg:top-[5.5rem]")}>
-                {desktop && grouped && onRoad && <RoadPanel groups={road.groups} road={TAWANG_ROAD} />}
+                {desktop && grouped && onRoad && <RoadPanel groups={road.groups} road={TAWANG_ROAD} lows={lows} />}
                 {mapShown && (
                   <MapPanel heightClassName={desktop && grouped && onRoad ? "h-[28rem]" : "h-[70vh] lg:h-[calc(100vh-7.5rem)]"}>
                     <StaysMap stays={filtered} onVisibleChange={onVisibleChange} onUserMove={() => setMapMoved(true)} onOpen={openStay} />
@@ -448,6 +472,10 @@ const Stays = () => {
           </section>
         )}
       </div>
+
+      {show === "stays" && roadShown && view === "list" && !desktop && (
+        <RoadStrip road={TAWANG_ROAD} groups={road.groups} lows={lows} active={activeStop} railRef={railRef} app={app} />
+      )}
 
       {/* Phones: one floating button flips between the list and the map. */}
       {show === "stays" && stays.length > 0 && !desktop && (
