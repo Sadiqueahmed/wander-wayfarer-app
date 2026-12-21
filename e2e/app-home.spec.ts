@@ -52,6 +52,20 @@ test.describe("App Home", () => {
     await expect(alert).toHaveAttribute("href", "/road/conditions");
   });
 
+  test("T0.2: the trip being planned shows as a draft, and Keep planning reopens it", async ({ page, context, api }) => {
+    await signIn(context, api);
+    const DRAFT = { ...TRIP, id: "t0000000-0000-4000-8000-0000000000d1", title: null, start_date: null, end_date: null, status: "draft", total_distance: 0, updated_at: "2099-01-02T00:00:00Z" };
+    const DONE = { ...TRIP, id: "t0000000-0000-4000-8000-0000000000d2", title: "Done ride", status: "completed", updated_at: "2099-01-03T00:00:00Z" };
+    api.rest("GET", "trips", () => [DONE, DRAFT]);
+    await asApp(page);
+    await page.goto("/");
+
+    const trip = page.getByTestId("home-trip");
+    await expect(trip).toContainText("Draft trip");
+    await expect(trip.getByRole("heading", { level: 1 })).toHaveText("Guwahati to Tawang");
+    await expect(trip.getByRole("link", { name: "Keep planning" })).toHaveAttribute("href", `/plan?trip=${DRAFT.id}`);
+  });
+
   test("signed in with no trip: a nudge to plan one", async ({ page, context, api }) => {
     await signIn(context, api);
     await asApp(page);

@@ -38,7 +38,7 @@ test.describe("Plan never forgets", () => {
     await expect(routeHeading(page)).toBeVisible();
     // Both ends are on the map: it becomes a Draft trip without pressing Save.
     await expect.poll(() => api.sent("POST", "/rest/v1/trips").length, { timeout: 10_000 }).toBe(1);
-    expect((api.sent("POST", "/rest/v1/trips")[0].body as { status: string }).status).toBe("draft");
+    expect((api.sent("POST", "/rest/v1/trips")[0].body as { status: string }).status).toBe("planned"); // T0.2: both ends, a route and dates make it planned
     await expect(page).toHaveURL(new RegExp(`/plan\\?trip=${TRIP_ID}$`));
 
     // Trip tools → the permit link → Permits, with the way back.

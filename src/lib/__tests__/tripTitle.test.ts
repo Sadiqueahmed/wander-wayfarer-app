@@ -12,6 +12,10 @@ describe("trip title", () => {
     expect(routeTitle([blank(s), e])).toBe("Trip to Tawang");
     expect(routeTitle([blank(s), blank(e)])).toBe("");
   });
+  it("uses the town, not the street", () => {
+    const street = { ...s, name: "Arunodoi Path Ghoramara Road 17a, Guwahati, Assam 781001, India" };
+    expect(routeTitle([street, { ...e, name: "Kohima, Nagaland" }])).toBe("Guwahati to Kohima");
+  });
   it("keeps the rider's own title", () => {
     expect(tripTitle("Diwali ride", [s, e])).toBe("Diwali ride");
     expect(tripTitle("  ", [s, e])).toBe("Guwahati to Tawang");

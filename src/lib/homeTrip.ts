@@ -5,7 +5,11 @@
  */
 import type { ActiveTrip } from "@/hooks/useHome";
 import { formatDateRange, formatDistance } from "@/lib/format";
-import { NE_STATES } from "@/types/stay";
+import { tripStage } from "@/lib/trips/tripStage";
+import { townOf } from "@/lib/townOf";
+import { isOldAutoTitle } from "@/lib/planner/tripTitle";
+
+export { townOf };
 
 const DAY = 86_400_000;
 
@@ -17,32 +21,40 @@ const day = (s: string | null | undefined): number | null => {
   return new Date(y, m - 1, d).getTime();
 };
 
-/** The amber line above the trip title. */
-export function tripEyebrow(trip: Pick<ActiveTrip, "status" | "start_date" | "end_date">, now = new Date()): string {
-  if (trip.status === "active") return "On the road";
+/**
+ * The amber line above the trip title. A draft says so (T0.2), so riders know the plan isn't
+ * finished: no route, or no start date yet.
+ */
+export function tripEyebrow(
+  trip: Pick<ActiveTrip, "status" | "start_date" | "end_date"> & Partial<Pick<ActiveTrip, "start_location" | "end_location" | "total_distance">>,
+  now = new Date(),
+): string {
+  const stage = tripStage(trip, now);
+  if (stage === "riding") return "On the road";
+  const lead = stage === "draft" ? "Draft" : "Next trip";
   const start = day(trip.start_date);
-  if (start === null) return "Your next trip";
+  if (start === null) return stage === "draft" ? "Draft trip" : "Your next trip";
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   const days = Math.round((start - today) / DAY);
-  if (days > 1) return `Next trip · in ${days} days`;
-  if (days === 1) return "Next trip · tomorrow";
-  if (days === 0) return "Next trip · today";
-  // Started already but not switched to riding: still the trip they're working on.
+  if (days > 1) return `${lead} · in ${days} days`;
+  if (days === 1) return `${lead} · tomorrow`;
+  // Ended but not marked done: still the trip they're working on.
   return "Your trip";
 }
 
-/** The title riders gave it, else "Start to End". */
+/** The title riders gave it, else "Start to End" by town. */
 export function tripTitle(trip: Pick<ActiveTrip, "title" | "start_location" | "end_location">): string {
   const title = trip.title?.trim();
-  if (title) return title;
-  return [trip.start_location, trip.end_location].filter(Boolean).join(" to ") || "Your trip";
+  if (title && !isOldAutoTitle(title, trip.start_location, trip.end_location)) return title;
+  // Towns only: "Guwahati to Kohima" fits the hero; the full names stay on the trip.
+  return short([trip.start_location, trip.end_location].filter(Boolean).join(" to ")) || "Your trip";
 }
 
 /** The facts under the title: route (when the title doesn't already say it), dates, distance. */
 export function tripFacts(trip: Pick<ActiveTrip, "title" | "start_location" | "end_location" | "start_date" | "end_date" | "total_distance">): string[] {
   const facts: string[] = [];
   const route = [trip.start_location, trip.end_location].filter(Boolean).join(" to ");
-  if (route && trip.title?.trim()) facts.push(short(route));
+  if (route && trip.title?.trim() && !isOldAutoTitle(trip.title.trim(), trip.start_location, trip.end_location)) facts.push(short(route));
   const dates = formatDateRange(trip.start_date, trip.end_date);
   if (dates) facts.push(dates.replace(/ \d{4}/g, ""));
   if (trip.total_distance && trip.total_distance > 0) facts.push(formatDistance(trip.total_distance));
@@ -55,25 +67,6 @@ const short = (route: string) =>
     .split(" to ")
     .map((p) => townOf(p))
     .join(" to ");
-
-const STATES = new Set(
-  [...NE_STATES, "West Bengal", "Bihar", "Delhi", "New Delhi", "Bhutan", "Nepal", "India"].map((s) => s.toLowerCase()),
-);
-/** A part that is a street or a house, not a town: has a number or ends in Road, Path, Lane… */
-const STREETY = /\d|\b(road|rd|path|lane|street|st|marg|bypass|highway|nh|chowk|colony|nagar|bylane|tiniali)\.?$/i;
-
-/**
- * The town in a saved address, for short lines on cards:
- * "Arunodoi Path Ghoramara Road 17a, Guwahati, Assam 781001, India" → "Guwahati",
- * "Dirang, West Kameng, Arunachal Pradesh" → "Dirang". Falls back to the first part.
- */
-export function townOf(location: string | null | undefined): string {
-  const parts = (location ?? "")
-    .split(",")
-    .map((p) => p.replace(/\b\d{6}\b/g, "").trim())
-    .filter((p) => p && !STATES.has(p.toLowerCase()));
-  return parts.find((p) => !STREETY.test(p)) ?? parts[0] ?? (location ?? "").trim();
-}
 
 /** "Guwahati → Tawang" for a trip card, or null when neither end is saved. */
 export function routeLine(trip: { start_location?: string | null; end_location?: string | null }): string | null {

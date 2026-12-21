@@ -9,6 +9,7 @@
  */
 import { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
+import { statusToSave, tripStage } from "@/lib/trips/tripStage";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -92,19 +93,13 @@ interface TripCardProps {
 
 /** The app card's chip: plain words, not the database's status names. */
 function chipFor(trip: Trip, variant: TripCardProps["variant"]): { label: string; className: string } {
-  if (trip.status === "completed") return { label: "Done", className: "bg-forest/15 text-forest" };
-  if (variant === "active" || trip.status === "ongoing") return { label: "On the road", className: "bg-safe/15 text-safe" };
-  if (variant === "past") return { label: "Past", className: "bg-muted text-muted-foreground" };
-  if (trip.status === "planned") return { label: "Planned", className: "bg-primary/15 text-primary" };
+  const stage = tripStage(trip);
+  if (stage === "done") return { label: "Done", className: "bg-forest/15 text-forest" };
+  if (variant === "active" || stage === "riding") return { label: "On the road", className: "bg-safe/15 text-safe" };
+  if (variant === "past" || stage === "past") return { label: "Past", className: "bg-muted text-muted-foreground" };
+  if (stage === "planned") return { label: "Planned", className: "bg-primary/15 text-primary" };
   return { label: "Draft", className: "bg-muted text-muted-foreground" };
 }
-
-const STATUS_BADGE: Record<string, string> = {
-  draft: "bg-muted text-muted-foreground",
-  planned: "bg-river/10 text-river border-river/20",
-  ongoing: "bg-safe/10 text-safe border-safe/30",
-  completed: "bg-forest/10 text-forest border-forest/20",
-};
 
 /**
  * The trip-diary bucket is private, so stored URLs (saved as public URLs) can't
@@ -187,7 +182,7 @@ const TripCard = ({ trip, variant, userId, onUpdate }: TripCardProps) => {
     setMarkingDone(true);
     const { error } = await supabase
       .from("trips")
-      .update({ status: done ? "completed" : "planned" })
+      .update({ status: done ? "completed" : statusToSave({ ...trip, status: null }) })
       .eq("id", trip.id);
     setMarkingDone(false);
     if (error) {
@@ -599,8 +594,9 @@ const TripCard = ({ trip, variant, userId, onUpdate }: TripCardProps) => {
             <CardTitle className="text-lg [overflow-wrap:anywhere]">{trip.title}</CardTitle>
             {trip.description && <CardDescription className="line-clamp-2">{trip.description}</CardDescription>}
           </div>
-          <Badge variant="outline" className={"shrink-0 " + (STATUS_BADGE[trip.status || "draft"] || STATUS_BADGE.draft)}>
-            {trip.status || "draft"}
+          {/* Plain words from the shared stage rule (T0.2), not the database's status names. */}
+          <Badge variant="outline" className={"shrink-0 border-transparent " + chipFor(trip, variant).className}>
+            {chipFor(trip, variant).label}
           </Badge>
         </div>
       </CardHeader>

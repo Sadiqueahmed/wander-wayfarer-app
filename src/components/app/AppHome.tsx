@@ -20,6 +20,7 @@ import PhotoCard from "@/components/app/PhotoCard";
 import { placeImage, type PhotoCreditInfo } from "@/data/placePhotos";
 import { useActiveTrip, useFeaturedPlaces, useRoadAlerts, useTripPhoto } from "@/hooks/useHome";
 import { tripEyebrow, tripFacts, tripTitle } from "@/lib/homeTrip";
+import { tripStage } from "@/lib/trips/tripStage";
 import { NE_STATES, placePath, placeTypeLabel } from "@/lib/places";
 import { cn } from "@/lib/utils";
 import { useAppChrome } from "@/lib/native/appChrome";
@@ -130,8 +131,9 @@ export const AppSignedInHome = ({ user, below }: { user: User; below: (hasTrip: 
               </Link>
             )}
             <Button asChild className="mt-4 h-[3.25rem] w-full gap-2 rounded-2xl text-base font-bold">
-              <Link to={`/trips/${trip.id}`}>
-                Open trip
+              {/* A draft goes back to Plan where it was left (T0.2); a made plan opens the trip. */}
+              <Link to={tripStage(trip) === "draft" ? `/plan?trip=${trip.id}` : `/trips/${trip.id}`}>
+                {tripStage(trip) === "draft" ? "Keep planning" : "Open trip"}
                 <ArrowRight className="h-[18px] w-[18px]" aria-hidden="true" />
               </Link>
             </Button>

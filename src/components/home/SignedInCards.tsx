@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useClubActivity, useRoadAlerts, type ActiveTrip } from "@/hooks/useHome";
 import { formatDateRange } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { tripStage } from "@/lib/trips/tripStage";
 import PostPreviewList from "./PostPreviewList";
 import { useUpcomingFestivals } from "@/hooks/useNortheastEvents";
 import { FestivalRow } from "./Festivals";
@@ -24,12 +25,16 @@ const PanelHeading = ({ id, title, link }: { id: string; title: string; link?: {
   </div>
 );
 
-const tripStatus = (s: string | null): TripStatus => (s === "active" ? "active" : s === "planning" ? "planned" : "draft");
+/** The card's chip from the shared stage rule (T0.2). */
+const tripStatus = (trip: ActiveTrip): TripStatus => {
+  const stage = tripStage(trip);
+  return stage === "riding" ? "active" : stage === "planned" ? "planned" : "draft";
+};
 
 /** The trip in progress, or a nudge to start one. */
 export const ActiveTripPanel = ({ trip, isLoading }: { trip: ActiveTrip | null | undefined; isLoading: boolean }) => (
   <section aria-labelledby="home-trip-title">
-    <PanelHeading id="home-trip-title" title={trip?.status === "active" ? "On the road" : "Your next trip"} link={{ to: "/me?tab=trips", label: "My trips" }} />
+    <PanelHeading id="home-trip-title" title={trip && tripStage(trip) === "riding" ? "On the road" : "Your next trip"} link={{ to: "/me?tab=trips", label: "My trips" }} />
     {isLoading ? (
       <Skeleton className="h-40 rounded-2xl" />
     ) : trip ? (
@@ -40,7 +45,7 @@ export const ActiveTripPanel = ({ trip, isLoading }: { trip: ActiveTrip | null |
         startDate={trip.start_date}
         endDate={trip.end_date}
         distanceKm={trip.total_distance}
-        status={tripStatus(trip.status)}
+        status={tripStatus(trip)}
         href={`/plan?trip=${trip.id}`}
       />
     ) : (

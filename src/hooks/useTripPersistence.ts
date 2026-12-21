@@ -1,13 +1,16 @@
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useToast } from '@/hooks/use-toast';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTrips } from '@/hooks/useTrips';
+import { supabase } from '@/integrations/supabase/client';
+import { statusToSave } from '@/lib/trips/tripStage';
 import { useItineraryStore } from '@/store/itineraryStore';
 import { useAuth } from '@/hooks/useAuth';
 import type { TripState } from '@/hooks/useTripState';
 import { DEFAULT_TRIP_DATA } from '@/types';
 import type { Trip } from '@/types';
 import { track } from "@/lib/telemetry/analytics";
-import { tripTitle } from '@/lib/planner/tripTitle';
+import { isOldAutoTitle, tripTitle } from '@/lib/planner/tripTitle';
 import { clearPlanDraft, hasPlan, notePlanDraftSaved, writePlanDraft, type PlanDraft } from '@/lib/planner/planDraft';
 
 /* ------------------------------------------------------------------ */
@@ -33,6 +36,7 @@ export function useTripPersistence(state: TripState, { holdCreate = false }: Per
   const { toast } = useToast();
   const { user } = useAuth();
   const { createTrip, updateTrip, trips, loading: tripsLoading } = useTrips();
+  const queryClient = useQueryClient();
   const { saveItinerary } = useItineraryStore();
 
   /* ---- local state ----------------------------------------------- */
@@ -214,7 +218,7 @@ export function useTripPersistence(state: TripState, { holdCreate = false }: Per
         fuel_price: state.tripData.fuelPrice || null,
         total_distance: state.routeData.distance || 0,
         estimated_fuel_cost: state.calculateFuelCost(),
-        // No status here: saving must not undo "We made it" (P8.2). New trips start as drafts below.
+        // No status here: saving must not undo "We made it" (P8.2). It's set below, guarded (T0.2).
         trip_data: {
           waypoints: state.waypoints.filter(
             wp => wp.lat !== 0 && wp.lng !== 0,
@@ -227,6 +231,14 @@ export function useTripPersistence(state: TripState, { holdCreate = false }: Per
       let savedTrip;
       if (tripId) {
         savedTrip = await updateTrip(tripId, tripToSave);
+        // Draft ↔ planned as the plan fills in or empties (T0.2). Only ever touches a trip that is
+        // still draft or planned, so a done trip or a ride in progress stays as it is.
+        const status = statusToSave(tripToSave);
+        if (savedTrip && savedTrip.status !== status && ['draft', 'planned', 'planning', null].includes(savedTrip.status)) {
+          await supabase.from('trips').update({ status }).eq('id', tripId).in('status', ['draft', 'planned']);
+          // Home only: refetching the trips list here would reload Plan mid-edit.
+          queryClient.invalidateQueries({ queryKey: ['home', 'active-trip'] });
+        }
         savedKeyRef.current = keyAtSave;
         setHasUnsavedChanges(contentKeyRef.current !== keyAtSave);
         if (!silent)
@@ -236,9 +248,10 @@ export function useTripPersistence(state: TripState, { holdCreate = false }: Per
           });
       } else {
         // New trips start private; sharing is turned on from the Share dialog (P4.5).
-        savedTrip = await createTrip({ ...tripToSave, status: 'draft', is_public: false });
+        savedTrip = await createTrip({ ...tripToSave, status: statusToSave(tripToSave), is_public: false });
         if (!savedTrip?.id) throw new Error("The trip didn't save. Try again in a moment.");
         track('trip_saved');
+        queryClient.invalidateQueries({ queryKey: ['home', 'active-trip'] });
         savedKeyRef.current = keyAtSave;
         setTripId(savedTrip.id);
         setHasUnsavedChanges(contentKeyRef.current !== keyAtSave);
@@ -301,7 +314,8 @@ export function useTripPersistence(state: TripState, { holdCreate = false }: Per
   const loadTrip = useCallback(
     (trip: Trip, { quiet = false }: { quiet?: boolean } = {}) => {
       state.setTripData({
-        title: trip.title,
+        // An old street-address title Plan made (T0.2): drop it so the route names the trip by town.
+        title: isOldAutoTitle(trip.title, trip.start_location, trip.end_location) ? '' : trip.title,
         description: trip.description || '',
         startLocation: trip.start_location,
         endLocation: trip.end_location,
