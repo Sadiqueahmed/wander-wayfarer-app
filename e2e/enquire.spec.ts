@@ -76,10 +76,10 @@ test.describe("Contact a stay", () => {
 
     const sheet = page.getByRole("dialog", { name: "Ask Dirang River Homestay" });
     await expect(sheet).toBeVisible();
+    // No trip: it starts at one rider on one bike for one night.
+    await expect(sheet.getByLabel("Message to the host")).toHaveValue(/I'm riding alone on my bike, staying 1 night\./);
     await sheet.getByRole("button", { name: "More riders" }).click();
-    await sheet.getByRole("button", { name: "More riders" }).click();
-    await sheet.getByRole("button", { name: "More bikes" }).click();
-    await expect(sheet.getByLabel("Message to the host")).toHaveValue(/We're 2 riders on 1 bike\./);
+    await expect(sheet.getByLabel("Message to the host")).toHaveValue(/We're 2 riders on 1 bike, staying 1 night\./);
     await sheet.getByRole("button", { name: "Send on WhatsApp" }).click();
 
     await expect.poll(() => opened.length).toBe(1);

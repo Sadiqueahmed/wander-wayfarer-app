@@ -92,7 +92,7 @@ export const TAWANG_ROAD: Road = {
       note: "After Sela Pass (4,170 m)",
       villages: ["Tawang", "Urgelling", "Mandrelling", "Kitpi", "Shyo", "Damgyen", "Lemberdung", "Thongleng", "Acheso"],
       photo: "/images/places/tawang.webp",
-      extra: "Sela Pass 4,170 m before",
+      extra: "Crosses Sela, 4,170 m",
     },
     {
       name: "Zemithang valley",
