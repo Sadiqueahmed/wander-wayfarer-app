@@ -1,6 +1,6 @@
 /**
  * /stays (P5.2) — homestays, campsites and guesthouses on one list + map;
- * bike and car rentals behind the Stays | Bikes & cars switch (P5.8, ?show=rentals).
+ * Bike and car rentals have their own page, /rentals (S4); old ?show=rentals links go there.
  * Filters live in the URL so a filtered view can be shared:
  * ?q=&state=&kind=homestay|camp|guesthouse&has=bike,hotwater,fire,signal&view=map
  * On phones (P5.8): a compact header, one chip row with a Filters sheet, and a floating Map button.
@@ -8,9 +8,9 @@
  * "All states" with no filters shows a short row per state (StateRows); a state,
  * search or filter, or moving the desktop map, shows the full list instead.
  */
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowRight, Bike, Car, Flame, Home, Info, Plus, SearchX, ShowerHead, SlidersHorizontal, Signal, Tent, TriangleAlert, X } from "lucide-react";
+import { lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { ArrowRight, Bike, Flame, Home, Info, Plus, SearchX, ShowerHead, SlidersHorizontal, Signal, Tent, TriangleAlert, X } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
@@ -50,7 +50,6 @@ import { cn } from "@/lib/utils";
 
 // Mapbox GL is heavy; only load it when the map is on screen.
 const StaysMap = lazy(() => import("@/components/stays/StaysMap"));
-const TransportRentals = lazy(() => import("@/components/planner/TransportRentals"));
 
 const ANY = "all";
 
@@ -84,7 +83,7 @@ const Stays = () => {
   const hasParam = params.get("has");
   const amenities = useMemo(() => parseAmenities(hasParam), [hasParam]);
   const view = params.get("view") === "map" ? "map" : "list";
-  const show = staysView(params.get("show"), hash);
+  const toRentals = staysView(params.get("show"), hash) === "rentals";
 
   const setParam = useCallback(
     (key: string, value: string | null) => {
@@ -172,11 +171,7 @@ const Stays = () => {
       },
       { replace: true },
     );
-  const setShow = (next: "stays" | "rentals") => {
-    // Old #transport links: drop the hash once the switch is used.
-    if (hash) window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
-    setParam("show", next === "rentals" ? "rentals" : null);
-  };
+
 
   const stateCount = new Set(stays.map((s) => s.state)).size;
   // S1: with no filters, the Tawang road first (stops in riding order), then the rest by state.
@@ -248,32 +243,6 @@ const Stays = () => {
     stays.length > 0
       ? `${stays.length} ${stays.length === 1 ? "stay" : "stays"} · Call or WhatsApp the host. No commission.`
       : "Call or WhatsApp the host directly. No commission.";
-
-  const switcher = (
-    <div role="tablist" aria-label="Show" className="flex w-full rounded-full border border-border bg-card p-0.5 sm:w-auto sm:self-start sm:p-1">
-      {(
-        [
-          ["stays", "Stays", Home],
-          ["rentals", "Bikes & cars", Car],
-        ] as const
-      ).map(([id, label, Icon]) => (
-        <button
-          key={id}
-          type="button"
-          role="tab"
-          aria-selected={show === id}
-          onClick={() => setShow(id)}
-          className={cn(
-            "inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors desk:h-9 sm:flex-none",
-            show === id ? "bg-secondary text-secondary-foreground" : "text-muted-foreground hover:text-foreground",
-          )}
-        >
-          <Icon className="h-4 w-4" aria-hidden="true" />
-          {label}
-        </button>
-      ))}
-    </div>
-  );
 
   const filtersButton = (
     <button
@@ -361,11 +330,14 @@ const Stays = () => {
     </aside>
   );
 
+  // Old links to the rentals half of this page (?show=rentals, #transport) go to /rentals.
+  if (toRentals) return <Navigate to="/rentals" replace />;
+
   return (
     <div className="min-h-screen bg-background">
       <SEO
-        title="Northeast homestays, campsites and bike rentals — Ridgeloom"
-        description="Family homestays, bamboo huts, campsites and guesthouses across Northeast India, plus bike and car rentals. Contact hosts directly, with no booking platform and no commission."
+        title="Northeast homestays and campsites — Ridgeloom"
+        description="Family homestays, bamboo huts, campsites and guesthouses across Northeast India. Contact hosts directly, with no booking platform and no commission."
       />
       <Header />
       <div className="pt-16 lg:pt-[4.5rem]">
@@ -398,21 +370,16 @@ const Stays = () => {
           }
         >
           <div className="flex flex-col gap-2 sm:gap-3">
-            {switcher}
-            {show === "stays" && (
-              <>
-                <FilterBar
-                  label="Filter by state"
-                  options={stateOptions}
-                  value={state ?? ANY}
-                  onChange={(v) => setParam("state", v)}
-                  hideEmpty
-                  leading={filtersButton}
-                  search={{ value: q, onChange: (v) => setParam("q", v), placeholder: "Search stays, villages, hosts" }}
-                />
-                {desktopChips}
-              </>
-            )}
+            <FilterBar
+              label="Filter by state"
+              options={stateOptions}
+              value={state ?? ANY}
+              onChange={(v) => setParam("state", v)}
+              hideEmpty
+              leading={filtersButton}
+              search={{ value: q, onChange: (v) => setParam("q", v), placeholder: "Search stays, villages, hosts" }}
+            />
+            {desktopChips}
           </div>
         </PageHeader>
 
@@ -425,7 +392,7 @@ const Stays = () => {
           </div>
         )}
 
-        {show === "stays" ? (
+        {(
           <div className="mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)] gap-6 px-4 pb-24 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:pb-10">
             <section aria-labelledby="stays-results" className={cn(view === "map" && "hidden lg:block")}>
               {(!online || savedAt != null) && stays.length > 0 && (
@@ -449,6 +416,22 @@ const Stays = () => {
                 )}
               </h2>
               {list}
+              {stays.length > 0 && (
+                <Link
+                  to="/rentals"
+                  className="mt-6 flex min-h-16 items-center gap-3 rounded-2xl border border-border bg-card p-3 hover:bg-muted"
+                  data-testid="rentals-link"
+                >
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                    <Bike className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold text-foreground">Need a bike?</span>
+                    <span className="block text-xs text-muted-foreground">Rent one in Guwahati, self-drive or with a driver.</span>
+                  </span>
+                  <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                </Link>
+              )}
               {stays.length > 0 && forHosts}
             </section>
 
@@ -463,22 +446,15 @@ const Stays = () => {
               </div>
             </aside>
           </div>
-        ) : (
-          /* Bikes, cars and drivers: vehicle_rental listings since P5.1. */
-          <section id="transport" aria-label="Bike and car rentals" className="mx-auto w-full max-w-6xl px-4 pb-16 sm:px-6">
-            <Suspense fallback={<Skeleton className="h-64 rounded-2xl" />}>
-              <TransportRentals />
-            </Suspense>
-          </section>
         )}
       </div>
 
-      {show === "stays" && roadShown && view === "list" && !desktop && (
+      {roadShown && view === "list" && !desktop && (
         <RoadStrip road={TAWANG_ROAD} groups={road.groups} lows={lows} active={activeStop} railRef={railRef} app={app} />
       )}
 
       {/* Phones: one floating button flips between the list and the map. */}
-      {show === "stays" && stays.length > 0 && !desktop && (
+      {stays.length > 0 && !desktop && (
         <MapListPill view={view} onToggle={() => setParam("view", view === "map" ? null : "map")} />
       )}
 
