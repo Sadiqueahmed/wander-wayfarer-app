@@ -54,26 +54,28 @@ test.describe("App festivals", () => {
     api.rest("GET", "northeast_events", () => EVENTS);
   });
 
-  test("On now first, with the live festival as the lead card", async ({ page, context, api }) => {
+  test("On now leads, above Next up, with the live festival as a photo card", async ({ page, context, api }) => {
     await asApp(page);
     await signIn(context, api);
     await page.goto("/festivals");
-    const tabs = page.getByRole("tablist", { name: "Month" });
-    await expect(tabs.getByRole("tab").first()).toHaveText("On now");
-    await expect(tabs.getByRole("tab").first()).toHaveAttribute("aria-selected", "true");
-    const lead = page.getByTestId("festival-lead");
+    const lead = page.getByTestId("festival-lead").first();
     await expect(lead).toContainText("Hornbill Festival");
     await expect(lead).toContainText(/On now · till/);
     await expect(lead).toContainText("Nagaland ILP");
+    // Live first, then the next-up card.
+    const liveBox = await lead.boundingBox();
+    const nextBox = await page.getByTestId("next-up-festival").boundingBox();
+    expect(liveBox!.y).toBeLessThan(nextBox!.y);
+    await expect(page.getByRole("tablist", { name: "Month" }).getByRole("tab").first()).not.toHaveText("On now");
   });
 
   test("a month chip shows that month: lead card, then the rest with honest dates", async ({ page, context, api }) => {
     await asApp(page);
     await signIn(context, api);
     await page.goto("/festivals");
-    await page.getByRole("tablist", { name: "Month" }).getByRole("tab").nth(1).click();
+    await page.getByRole("tablist", { name: "Month" }).getByRole("tab").first().click();
     // Aoleang is next up (its own card above), so the month leads with Losoong.
-    const lead = page.getByTestId("festival-lead");
+    const lead = page.getByRole("tabpanel").getByTestId("festival-lead");
     await expect(lead).toContainText("Losoong");
     await expect(lead).toContainText("usual dates");
     await expect(page.getByRole("heading", { name: "Later this month" })).toBeVisible();
@@ -98,8 +100,15 @@ test.describe("App festivals", () => {
     await expect(card).toContainText("Nagaland ILP");
     await expect(card).toContainText(/Apply by/);
     await expect(card).toContainText("No convoy yet");
+    await expect(plan).toContainText("1 night");
     await expect(card.getByRole("link", { name: "Plan my ride" })).toBeVisible();
-    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/f1-app.png`, fullPage: true });
+    await expect(card.getByRole("link", { name: "Festival details" })).toBeVisible();
+    if (process.env.SHOTS) {
+      await page.screenshot({ path: `${process.env.SHOTS}/f1-app.png`, fullPage: true });
+      await card.scrollIntoViewIfNeeded();
+      await page.evaluate(() => window.scrollBy(0, -80));
+      await page.screenshot({ path: `${process.env.SHOTS}/f1-app-screen.png` });
+    }
   });
 
   test("Next up on the website: photo left, plan right", async ({ page }) => {

@@ -1,6 +1,6 @@
 /**
  * The festival calendar in the Android app (P11.8 B4c, the 09-festivals
- * mockup). Month chips ("On now" first while one is on), the first festival
+ * mockup). On now first, then Next up (F1), then month chips; the first festival
  * of the chosen month as a big photo card, the rest as rows. Every line is
  * real: dates from the organisers or "Usual dates" when they aren't
  * confirmed, the state's permit, and convoys only when riders have them.
@@ -21,7 +21,6 @@ import { NE_STATES } from "@/lib/places";
 import type { NortheastEvent } from "@/types/event";
 import { cn } from "@/lib/utils";
 
-const NOW = "now";
 
 const stateLabel = (state: string) => NE_STATES.find((s) => s.value === state)?.label ?? state;
 
@@ -112,16 +111,16 @@ const AppFestivals = ({ events, nextUp }: { events: NortheastEvent[]; nextUp: No
     () => groupByMonth(events.filter((e) => eventLifecycle(e) !== "live_now" && e.id !== nextUp?.id)),
     [events, nextUp],
   );
+  // On now leads above Next up, so the month chips are months only.
   const tabs = useMemo(
     () => [
-      ...(live.length > 0 ? [{ key: NOW, short: "On now", events: live }] : []),
       ...months.map((m) => ({
         key: m.key,
         short: new Date(`${m.key}-01T00:00:00Z`).toLocaleDateString("en-IN", { month: "short", timeZone: "UTC" }),
         events: m.events,
       })),
     ],
-    [live, months],
+    [months],
   );
   const [picked, setPicked] = useState<string | null>(null);
   const current = tabs.find((t) => t.key === picked) ?? tabs[0];
@@ -131,6 +130,18 @@ const AppFestivals = ({ events, nextUp }: { events: NortheastEvent[]; nextUp: No
       {/* One title per screen (R1.61b): the app bar says Festivals. */}
       <h1 className="sr-only">Festivals</h1>
 
+      {live.length > 0 && (
+        <section aria-labelledby="on-now-title" className="mt-4 space-y-2.5 px-5">
+          <h2 id="on-now-title" className="sr-only">
+            On now
+          </h2>
+          <LeadCard e={live[0]} />
+          {live.slice(1).map((e) => (
+            <RowCard key={e.id} e={e} />
+          ))}
+        </section>
+      )}
+
       {nextUp && (
         <div className="mt-4 px-5">
           <NextUpFestival e={nextUp} variant="app" />
@@ -138,7 +149,7 @@ const AppFestivals = ({ events, nextUp }: { events: NortheastEvent[]; nextUp: No
       )}
 
       {tabs.length === 0 ? (
-        !nextUp && <div className="px-5 pt-6">
+        !nextUp && live.length === 0 && <div className="px-5 pt-6">
           <EmptyState icon={CalendarDays} title="No festivals listed yet" description="We only list festivals once we can say when they are. More are on the way." />
         </div>
       ) : (
@@ -169,7 +180,7 @@ const AppFestivals = ({ events, nextUp }: { events: NortheastEvent[]; nextUp: No
             {current.events.length > 1 && (
               <section aria-labelledby="later-title">
                 <h2 id="later-title" className="mb-3 font-display text-[1.375rem] text-foreground">
-                  {current.key === NOW ? "Also on now" : "Later this month"}
+                  Later this month
                 </h2>
                 <div className="space-y-2.5">
                   {current.events.slice(1).map((e) => (

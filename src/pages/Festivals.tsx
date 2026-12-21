@@ -85,6 +85,20 @@ const Festivals = () => {
         </PageHeader>
 
         <div className="mx-auto w-full max-w-6xl space-y-10 px-4 pb-16 sm:px-6">
+          {live.length > 0 && (
+            <section aria-labelledby="month-live" className="scroll-mt-24">
+              <h2 id="month-live" className="mb-4 flex items-center gap-2 font-display text-2xl text-foreground">
+                <PartyPopper className="h-5 w-5 text-primary" aria-hidden="true" />
+                Happening now
+              </h2>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {live.map((e) => (
+                  <FestivalRow key={e.id} festival={e} />
+                ))}
+              </div>
+            </section>
+          )}
+
           {nextUp && <NextUpFestival e={nextUp} variant="web" />}
           <NermSlot compact />
           {months.length > 1 && (
@@ -109,20 +123,6 @@ const Festivals = () => {
               description="We only list festivals once we can say when they are. More are on the way."
               action={stateLabel ? { label: "See all states", onClick: () => setState(ALL) } : undefined}
             />
-          )}
-
-          {live.length > 0 && (
-            <section aria-labelledby="month-live" className="scroll-mt-24">
-              <h2 id="month-live" className="mb-4 flex items-center gap-2 font-display text-2xl text-foreground">
-                <PartyPopper className="h-5 w-5 text-primary" aria-hidden="true" />
-                Happening now
-              </h2>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {live.map((e) => (
-                  <FestivalRow key={e.id} festival={e} />
-                ))}
-              </div>
-            </section>
           )}
 
           {months.map((m) => (

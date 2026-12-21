@@ -10,16 +10,18 @@
  * convoys and riders or offers to start one.
  */
 import { Link } from "react-router-dom";
-import { CalendarDays, Check, MapPin, Shield, Users } from "lucide-react";
+import { CalendarDays, Check, ChevronRight, MapPin, Shield, Users } from "lucide-react";
 import PhotoCredit from "@/components/PhotoCredit";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { GoingFaces } from "@/components/community/GoingFaces";
+import { Ridge } from "@/components/stays/RoadStops";
 import { useAuth } from "@/hooks/useAuth";
 import { isRealFestivalId, useFestivalConvoys } from "@/hooks/useConvoys";
 import { useFestivalKm } from "@/hooks/useFestivalKm";
 import { splitEvents } from "@/lib/community/clubs";
 import { festivalPath, festivalPhoto, planAroundHref } from "@/lib/events/calendar";
+import { daysBetween } from "@/lib/events/lifecycle";
 import { DEFAULT_PACE, daysUntil, permitRow, ridePlan, shortDate, type RidePlan } from "@/lib/events/ridePlan";
 import { NE_STATES } from "@/lib/places";
 import type { NortheastEvent } from "@/types/event";
@@ -28,6 +30,12 @@ import { cn } from "@/lib/utils";
 type Variant = "app" | "web";
 
 const stateLabel = (state: string) => NE_STATES.find((s) => s.value === state)?.label ?? state;
+
+/** "Kisama Heritage Village, near Kohima · Nagaland", without the state twice. */
+const placeLine = (e: Pick<NortheastEvent, "venue" | "state">) => {
+  const state = stateLabel(e.state);
+  return e.venue.includes(state) ? e.venue : `${e.venue} · ${state}`;
+};
 
 /** "30 Dec – 1 Jan", "7 Feb". */
 const shortRange = (e: Pick<NortheastEvent, "start_date" | "end_date">) =>
@@ -72,6 +80,12 @@ const Leg = ({ top, bottom }: { top?: string; bottom?: string }) => (
   </span>
 );
 
+/** "1 night" between reaching and the festival; nothing when you reach on the day or after. */
+const nightsBefore = (plan: RidePlan) => {
+  const n = daysBetween(plan.reach, plan.start);
+  return n > 0 ? `${n} ${n === 1 ? "night" : "nights"}` : undefined;
+};
+
 const Timeline = ({ e, plan }: { e: NortheastEvent; plan: RidePlan }) => (
   <div>
     <p className="mb-3 text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
@@ -85,7 +99,7 @@ const Timeline = ({ e, plan }: { e: NortheastEvent; plan: RidePlan }) => (
       <Node date={plan.leave} label={`Leave ${DEFAULT_PACE.from.name}`} tone="leave" />
       <Leg top={`${plan.km.toLocaleString("en-IN")} km`} bottom={`${plan.days} ${plan.days === 1 ? "day" : "days"}`} />
       <Node date={plan.reach} label={`Reach ${town(e.plan_destination)}`} tone="reach" />
-      <Leg />
+      <Leg top={nightsBefore(plan)} />
       <Node date={plan.start} label="Festival" tone="fest" />
     </div>
     {plan.late && (
@@ -96,15 +110,24 @@ const Timeline = ({ e, plan }: { e: NortheastEvent; plan: RidePlan }) => (
   </div>
 );
 
-const Tile = ({ children, className }: { children: React.ReactNode; className?: string }) => (
-  <div className={cn("min-w-0 rounded-2xl border border-border p-3.5", className)}>{children}</div>
-);
-
-const TileLink = ({ to, children }: { to: string; children: React.ReactNode }) => (
-  <Link to={to} className="mt-0.5 inline-flex min-h-11 items-center text-[0.875rem] font-semibold text-primary desk:min-h-0">
-    {children} ›
-  </Link>
-);
+/** A fact with one next step. With `to`, the whole tile is the link (one big target, chevron in the corner). */
+const Tile = ({ children, to, action }: { children: React.ReactNode; to?: string; action?: string }) => {
+  const inner = (
+    <>
+      {children}
+      {action && <span className="mt-auto block pt-2 text-[0.875rem] font-semibold text-primary">{action}</span>}
+      {to && <ChevronRight className="absolute right-3 top-3.5 h-4 w-4 text-muted-foreground" aria-hidden="true" />}
+    </>
+  );
+  const cls = "relative flex min-h-[6.5rem] min-w-0 flex-col rounded-2xl border border-border p-3.5";
+  return to ? (
+    <Link to={to} className={cn(cls, "transition-colors hover:border-foreground/25 active:bg-muted")}>
+      {inner}
+    </Link>
+  ) : (
+    <div className={cls}>{inner}</div>
+  );
+};
 
 const PermitTile = ({ e, plan }: { e: NortheastEvent; plan: RidePlan | null }) => {
   const permit = permitRow(e, plan?.leave ?? e.start_date);
@@ -117,13 +140,12 @@ const PermitTile = ({ e, plan }: { e: NortheastEvent; plan: RidePlan | null }) =
       </Tile>
     );
   return (
-    <Tile>
+    <Tile to={permit.href} action="Get it">
       <Shield className="h-4 w-4 text-foreground" aria-hidden="true" />
       <b className="mt-2 block text-[0.9rem] font-semibold text-foreground">{permit.name}</b>
       <small className="mt-0.5 block text-[0.8125rem] text-muted-foreground">
         {plan ? `Apply by ${shortDate(permit.applyBy)}` : "Apply before you leave"}
       </small>
-      <TileLink to={permit.href}>Get it</TileLink>
     </Tile>
   );
 };
@@ -142,21 +164,20 @@ const ConvoyTile = ({ e, convoys }: { e: NortheastEvent; convoys: ReturnType<typ
   if (convoys.isLoading)
     return (
       <Tile>
-        <Skeleton className="h-full min-h-[5.5rem] w-full rounded-xl" />
+        <Skeleton className="h-full w-full flex-1 rounded-xl" />
       </Tile>
     );
   const n = convoys.convoys.length;
   if (n === 0)
     return (
-      <Tile>
+      <Tile to={`${festivalPath(e)}?convoy=start#convoys`} action="Start one">
         <Users className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
         <b className="mt-2 block text-[0.9rem] font-semibold text-foreground">No convoy yet</b>
         <small className="mt-0.5 block text-[0.8125rem] text-muted-foreground">Ride in with others</small>
-        <TileLink to={`${festivalPath(e)}?convoy=start#convoys`}>Start one</TileLink>
       </Tile>
     );
   return (
-    <Tile>
+    <Tile to={`${festivalPath(e)}#convoys`} action="See them">
       <GoingFaces rsvps={convoys.rsvps} userId={user?.id} going={convoys.riders} className="[&>span:last-child]:sr-only" />
       <b className="mt-2 block text-[0.9rem] font-semibold text-foreground">
         {n} {n === 1 ? "convoy" : "convoys"} going
@@ -164,7 +185,6 @@ const ConvoyTile = ({ e, convoys }: { e: NortheastEvent; convoys: ReturnType<typ
       <small className="mt-0.5 block text-[0.8125rem] text-muted-foreground">
         {convoys.riders} {convoys.riders === 1 ? "rider" : "riders"}
       </small>
-      <TileLink to={`${festivalPath(e)}#convoys`}>See</TileLink>
     </Tile>
   );
 };
@@ -193,7 +213,7 @@ const Actions = ({ e, convoys }: { e: NortheastEvent; convoys: ReturnType<typeof
         <Link to={planAroundHref(e)}>Plan my ride</Link>
       </Button>
       <Button asChild variant="outline" className={secondary}>
-        <Link to={festivalPath(e)}>About it</Link>
+        <Link to={festivalPath(e)}>Festival details</Link>
       </Button>
     </div>
   );
@@ -206,8 +226,14 @@ const Countdown = ({ days, variant }: { days: number; variant: Variant }) => (
       variant === "app" ? "bg-black/70 text-white" : "bg-card text-foreground shadow-sm",
     )}
   >
-    <b className="font-display text-[2rem] leading-none tabular-nums text-primary">{days}</b>
-    <small className="mt-1 text-[0.65rem] font-semibold uppercase tracking-[0.16em]">{days === 1 ? "day" : "days"}</small>
+    {days === 1 ? (
+      <b className="py-1 font-display text-[1.25rem] leading-none text-primary">Tomorrow</b>
+    ) : (
+      <>
+        <b className="font-display text-[2rem] leading-none tabular-nums text-primary">{days}</b>
+        <small className="mt-1 text-[0.65rem] font-semibold uppercase tracking-[0.16em]">days</small>
+      </>
+    )}
   </span>
 );
 
@@ -220,7 +246,7 @@ const NextUpFestival = ({ e, variant }: { e: NortheastEvent; variant: Variant })
   const showConvoys = isRealFestivalId(e.id);
 
   const body = (
-    <div className={cn("flex flex-col gap-4", variant === "app" ? "p-4" : "p-7 lg:p-8")}>
+    <div className={cn("flex flex-col", variant === "app" ? "gap-3.5 p-4" : "gap-5 p-7 lg:p-8")}>
       <div>
         <Link to={festivalPath(e)} className="block">
           <h2 className={cn("font-display leading-tight text-foreground", variant === "app" ? "text-[1.6rem]" : "text-[2.25rem]")}>{e.name}</h2>
@@ -231,11 +257,9 @@ const NextUpFestival = ({ e, variant }: { e: NortheastEvent; variant: Variant })
           <span aria-hidden="true">·</span>
           <DateTrust status={e.date_status} />
         </p>
-        <p className="mt-1 flex items-center gap-1.5 text-[0.875rem] text-muted-foreground">
-          <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span className="truncate">
-            {e.venue} · {stateLabel(e.state)}
-          </span>
+        <p className="mt-1 flex items-start gap-1.5 text-[0.875rem] leading-snug text-muted-foreground">
+          <MapPin className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="line-clamp-2">{placeLine(e)}</span>
         </p>
       </div>
 
@@ -257,8 +281,12 @@ const NextUpFestival = ({ e, variant }: { e: NortheastEvent; variant: Variant })
   );
 
   const photoBlock = (
-    <div className={cn("relative overflow-hidden bg-muted", variant === "app" ? "h-[13.5rem]" : "min-h-[22rem]")}>
-      {photo && <img src={photo.src} alt="" decoding="async" className="absolute inset-0 h-full w-full object-cover" />}
+    <div className={cn("relative overflow-hidden bg-muted", variant === "app" ? "h-44" : "min-h-[22rem]")}>
+      {photo ? (
+        <img src={photo.src} alt="" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+      ) : (
+        <Ridge seed={e.name.length} />
+      )}
       <Countdown days={days} variant={variant} />
       <span className="absolute right-3.5 top-3.5 rounded-full bg-black/70 px-3 py-1 text-[0.8125rem] font-semibold text-white">Next up</span>
       {photo?.credit && (
@@ -271,7 +299,7 @@ const NextUpFestival = ({ e, variant }: { e: NortheastEvent; variant: Variant })
 
   return (
     <section
-      aria-label={`Next up: ${e.name}, in ${days} ${days === 1 ? "day" : "days"}`}
+      aria-label={`Next up: ${e.name}, ${days === 1 ? "tomorrow" : `in ${days} days`}`}
       data-testid="next-up-festival"
       className={cn(
         "overflow-hidden border border-border bg-card",
