@@ -14,6 +14,7 @@ import SEO from "@/components/SEO";
 import { EmptyState, FilterBar, PageHeader, type FilterOption } from "@/components/design";
 import { FestivalRow } from "@/components/home/Festivals";
 import { NermSlot } from "@/components/nerm/NermBanner";
+import FestivalYear from "@/components/festival/FestivalYear";
 import NextUpFestival from "@/components/festival/NextUpFestival";
 import { useNortheastEvents } from "@/hooks/useNortheastEvents";
 import { activeEvents, eventLifecycle } from "@/lib/events/lifecycle";
@@ -101,20 +102,6 @@ const Festivals = () => {
 
           {nextUp && <NextUpFestival e={nextUp} variant="web" />}
           <NermSlot compact />
-          {months.length > 1 && (
-            <nav aria-label="Jump to month" className="scroll-x no-scrollbar -mx-4 flex gap-2 px-4 pr-8 [mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)] sm:mx-0 sm:flex-wrap sm:px-0 sm:[mask-image:none]">
-              {months.map((m) => (
-                <a
-                  key={m.key}
-                  href={`#month-${m.key}`}
-                  className="inline-flex h-10 shrink-0 desk:h-8 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-xs font-medium text-foreground hover:border-foreground/30"
-                >
-                  {m.label}
-                  <span className="tabular-nums text-muted-foreground">{m.events.length}</span>
-                </a>
-              ))}
-            </nav>
-          )}
 
           {shown.length === 0 && (
             <EmptyState
@@ -125,18 +112,7 @@ const Festivals = () => {
             />
           )}
 
-          {months.map((m) => (
-            <section key={m.key} id={`month-${m.key}`} aria-labelledby={`month-${m.key}-title`} className="scroll-mt-24">
-              <h2 id={`month-${m.key}-title`} className="mb-4 font-display text-2xl text-foreground">
-                {m.label}
-              </h2>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {m.events.map((e) => (
-                  <FestivalRow key={e.id} festival={e} />
-                ))}
-              </div>
-            </section>
-          ))}
+          <FestivalYear months={months} variant="web" />
 
           <aside aria-labelledby="dates-key-title" className="rounded-2xl border border-border bg-muted/50 p-5">
             <h2 id="dates-key-title" className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">

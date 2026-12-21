@@ -40,6 +40,8 @@ const GROUPS: Record<string, PrefGroup> = {
   "event-changed": "rides",
   "event-cancelled": "rides",
   "convoy-live": "rides",
+  // F2: the festival reminder a rider asked for.
+  "festival-reminder": "rides",
   comment: "community",
   "cost-sharing-reply": "community",
   mention: "community",
