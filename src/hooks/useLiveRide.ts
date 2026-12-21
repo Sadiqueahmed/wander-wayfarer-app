@@ -16,6 +16,7 @@ import type { Json } from "@/integrations/supabase/types";
 import type { Fix } from "@/lib/ride";
 import { isNative } from "@/lib/native/platform";
 import { noteSent } from "@/lib/native/rideLocation";
+import { getPower } from "@/lib/native/phonePower";
 import {
   isSketchRoute,
   joinIndex,
@@ -159,17 +160,30 @@ export function useLiveMembers(id: string | null) {
   });
 }
 
+const POSITION_COLUMNS = "user_id, lat, lng, accuracy_m, recorded_at, moved_at";
+
+/**
+ * False once the server turns out not to have RR5a's battery columns and
+ * arguments yet (the app can be installed before the migration is applied).
+ */
+let batteryServer = true;
+const isMissingBatteryArgs = (e: { code?: string; message?: string }) =>
+  e.code === "PGRST202" || e.code === "42703" || e.code === "PGRST204" || /battery|charging/.test(e.message ?? "");
+
 export function useLivePositions(id: string | null) {
   return useQuery({
     queryKey: liveKeys.positions(id),
     enabled: Boolean(id),
     queryFn: async (): Promise<LivePosition[]> => {
-      const { data, error } = await supabase
-        .from("live_positions")
-        .select("user_id, lat, lng, accuracy_m, recorded_at, moved_at")
-        .eq("ride_id", id!);
+      const run = (columns: string) => supabase.from("live_positions").select(columns).eq("ride_id", id!);
+      let { data, error } = await run(batteryServer ? `${POSITION_COLUMNS}, battery_pct, charging` : POSITION_COLUMNS);
+      // Before RR5a's migration there are no battery columns.
+      if (error && batteryServer && isMissingBatteryArgs(error)) {
+        batteryServer = false;
+        ({ data, error } = await run(POSITION_COLUMNS));
+      }
       if (error) throw error;
-      return data ?? [];
+      return (data ?? []) as unknown as LivePosition[];
     },
     // Realtime patches this; polling covers a dropped channel.
     refetchInterval: 45_000,
@@ -415,14 +429,26 @@ export function useLivePublisher(rideId: string | null, fix: Fix | null, online:
     if (!force && !shouldSend(last.current, f, now)) return;
     sending.current = true;
     try {
-      const { error } = await supabase.rpc("update_live_position", {
+      const base = {
         p_ride: id,
         p_lat: f.lat,
         p_lng: f.lng,
         p_accuracy: Math.round(f.accuracy),
         // A heartbeat vouches for the last fix now; a fresh fix keeps its own time.
         p_recorded_at: new Date(force ? now : f.t).toISOString(),
-      });
+      };
+      // The phone's battery right now (RR5a), when it can say.
+      const power = getPower();
+      const withBattery = power.level !== null && batteryServer;
+      let { error } = await supabase.rpc(
+        "update_live_position",
+        withBattery ? { ...base, p_battery: power.level, p_charging: power.charging } : base,
+      );
+      // A server without RR5a's migration doesn't know the battery arguments: send without them from now on.
+      if (error && withBattery && isMissingBatteryArgs(error)) {
+        batteryServer = false;
+        ({ error } = await supabase.rpc("update_live_position", base));
+      }
       if (!error) {
         last.current = { at: now, lat: f.lat, lng: f.lng };
         setLastOkAt(now);

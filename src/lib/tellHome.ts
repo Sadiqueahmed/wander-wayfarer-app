@@ -7,7 +7,7 @@
  * after a long silence, and always says the rider may simply have no signal.
  */
 import { publicOrigin } from "@/lib/native/platform";
-import { durationText } from "@/lib/liveRide";
+import { LOW_BATTERY_PCT, durationText } from "@/lib/liveRide";
 import { clockLabel, overdueMin } from "@/lib/safeArrival";
 
 /** Mirrors live_watch_links.token. */
@@ -29,6 +29,9 @@ export interface WatchPosition {
   lng: number;
   recorded_at: string;
   moved_at: string;
+  /** The phone's battery at that update (RR5a); null when it didn't say or the server is older. */
+  battery?: number | null;
+  charging?: boolean | null;
 }
 
 export interface WatchCheckin {
@@ -79,7 +82,14 @@ export function parseWatch(json: unknown): WatchData | null {
       : undefined,
     position:
       pos && typeof pos.lat === "number" && typeof pos.lng === "number" && typeof pos.recorded_at === "string"
-        ? { lat: pos.lat, lng: pos.lng, recorded_at: pos.recorded_at, moved_at: String(pos.moved_at ?? pos.recorded_at) }
+        ? {
+            lat: pos.lat,
+            lng: pos.lng,
+            recorded_at: pos.recorded_at,
+            moved_at: String(pos.moved_at ?? pos.recorded_at),
+            battery: typeof pos.battery === "number" && pos.battery >= 0 && pos.battery <= 100 ? Math.round(pos.battery) : null,
+            charging: pos.charging === true,
+          }
         : null,
     checkins: Array.isArray(w.checkins)
       ? w.checkins.filter((c) => typeof c?.text === "string" && typeof c?.at === "string")
@@ -162,6 +172,24 @@ export function watchStatus(w: WatchData, now = Date.now()): WatchStatus {
     detail:
       "They may simply have no signal or have put their phone away for the night. If you can't reach them and you're worried, call 112 and give the last place shown here.",
   };
+}
+
+/**
+ * The rider's phone battery for family (RR5a). After a quiet spell a nearly
+ * flat phone is the likeliest reason, so that's said plainly; otherwise it's
+ * one calm fact. Null when not riding or the phone didn't say.
+ */
+export function watchBatteryLine(w: WatchData, now = Date.now()): { text: string; low: boolean } | null {
+  const p = w.riding ? w.position : null;
+  if (!p || typeof p.battery !== "number") return null;
+  const low = p.battery < LOW_BATTERY_PCT && !p.charging;
+  const ageMin = Math.max(0, (now - Date.parse(p.recorded_at)) / 60_000);
+  if (ageMin >= QUIET_MIN) {
+    return low
+      ? { low, text: `Their phone was at ${p.battery}% at the last update, so it may simply have run out of battery.` }
+      : { low, text: `Their phone was at ${p.battery}% at the last update.` };
+  }
+  return { low, text: `Phone battery ${p.battery}%${p.charging ? ", charging" : ""}.` };
 }
 
 /**

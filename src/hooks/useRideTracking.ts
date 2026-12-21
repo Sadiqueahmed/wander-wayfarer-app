@@ -21,6 +21,7 @@ import { KeepAwake } from "@capacitor-community/keep-awake";
 import { watchPosition, type GeoError } from "@/lib/native/geo";
 import { isNative } from "@/lib/native/platform";
 import { isMoving, samePlan, startBackgroundWatch, trackingPlan, type Plan } from "@/lib/native/rideLocation";
+import { setPower, watchBrowserBattery } from "@/lib/native/phonePower";
 import { addFix, headingFromFixes, makeAnchor, needsRefresh, type Anchor, type Fix } from "@/lib/ride";
 
 export type TrackingStatus = "starting" | "tracking" | "denied" | "off" | "unavailable";
@@ -107,6 +108,8 @@ export function useRideTracking({ background = false }: { background?: boolean }
         onFix: (f) => {
           battery = f.battery;
           charging = f.charging;
+          // The group sees it too (RR5a).
+          setPower(f.battery, f.charging);
           speed = f.speed;
           onFix({ lat: f.lat, lng: f.lng, accuracy: f.accuracy, t: f.t });
           const next = nextPlan();
@@ -158,6 +161,9 @@ export function useRideTracking({ background = false }: { background?: boolean }
   }, [background]);
 
   const resumeBackground = useCallback(() => setPaused(null), []);
+
+  // The phone's battery for the group (RR5a), where the browser can read it.
+  useEffect(() => watchBrowserBattery(), []);
 
   // Keep the screen on. The browser drops the lock when the tab is hidden, so take it again on return.
   useEffect(() => {

@@ -42,6 +42,8 @@ import {
   clockText,
   groupAlerts,
   lastSeenText,
+  batteryNote,
+  signalNote,
   liveRideErrorMessage,
   nextRegroup,
   pushAlerts,
@@ -107,7 +109,12 @@ const RiderRow = ({ r, arrived }: { r: RiderState; arrived?: boolean }) => (
           )}
         >
           {statusText(r)}
-          {r.status !== "waiting" && r.status !== "no_signal" && r.ageMin! >= 1 && ` · ${lastSeenText(r.ageMin).toLowerCase()}`}
+          {signalNote(r) && ` · ${signalNote(r)}`}
+          {batteryNote(r) && (
+            <span className={batteryNote(r)!.low ? "font-semibold text-danger" : "text-muted-foreground"} data-testid="rider-battery">
+              {` · ${batteryNote(r)!.text}`}
+            </span>
+          )}
         </p>
       )}
     </div>

@@ -1694,6 +1694,8 @@ export type Database = {
       live_positions: {
         Row: {
           accuracy_m: number | null
+          battery_pct: number | null
+          charging: boolean | null
           lat: number
           lng: number
           moved_at: string
@@ -1706,6 +1708,8 @@ export type Database = {
         }
         Insert: {
           accuracy_m?: number | null
+          battery_pct?: number | null
+          charging?: boolean | null
           lat: number
           lng: number
           moved_at: string
@@ -1718,6 +1722,8 @@ export type Database = {
         }
         Update: {
           accuracy_m?: number | null
+          battery_pct?: number | null
+          charging?: boolean | null
           lat?: number
           lng?: number
           moved_at?: string
@@ -3800,7 +3806,15 @@ export type Database = {
         Returns: number
       }
       update_live_position: {
-        Args: { p_accuracy: number; p_lat: number; p_lng: number; p_recorded_at: string; p_ride: string }
+        Args: {
+          p_accuracy: number
+          p_battery?: number
+          p_charging?: boolean
+          p_lat: number
+          p_lng: number
+          p_recorded_at: string
+          p_ride: string
+        }
         Returns: undefined
       }
       register_push_device: {
