@@ -5,6 +5,7 @@ import { STAY_LISTING_TYPES, type Stay } from "@/types/stay";
 import { unexpiredFilter } from "@/lib/roadReports";
 import { placeImage } from "@/data/placePhotos";
 import { placeKeyword } from "@/lib/homeTrip";
+import { pickCurrentTrip } from "@/lib/trips/tripStage";
 
 /**
  * Read-only queries behind the home page (P2.5). Every section shows an honest
@@ -139,24 +140,25 @@ export function useLatestPosts(limit = 3) {
 
 export type ActiveTrip = Pick<
   Tables<"trips">,
-  "id" | "title" | "start_location" | "end_location" | "start_date" | "end_date" | "status" | "total_distance"
+  "id" | "title" | "start_location" | "end_location" | "start_date" | "end_date" | "status" | "total_distance" | "updated_at"
 >;
 
-/** The trip the user is on, else the one they touched last that is still being planned. */
+/**
+ * The current trip (T0.2): the one on the road today, else the one touched last that's still
+ * ahead, drafts included. The rule lives in pickCurrentTrip.
+ */
 export function useActiveTrip(userId: string) {
   return useQuery({
     queryKey: ["home", "active-trip", userId],
     queryFn: async (): Promise<ActiveTrip | null> => {
       const { data, error } = await supabase
         .from("trips")
-        .select("id, title, start_location, end_location, start_date, end_date, status, total_distance")
+        .select("id, title, start_location, end_location, start_date, end_date, status, total_distance, updated_at")
         .eq("user_id", userId)
-        .in("status", ["active", "planning"])
         .order("updated_at", { ascending: false })
-        .limit(5);
+        .limit(20);
       if (error) throw error;
-      const trips = data ?? [];
-      return trips.find((t) => t.status === "active") ?? trips[0] ?? null;
+      return pickCurrentTrip(data ?? []);
     },
     staleTime: 60_000,
   });

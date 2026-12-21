@@ -4,19 +4,23 @@ import { placeKeyword, routeLine, townOf, tripEyebrow, tripFacts, tripTitle } fr
 const NOW = new Date(2026, 11, 18, 21, 0); // 18 Dec 2026, evening
 
 describe("tripEyebrow", () => {
+  const made = { start_location: "Guwahati", end_location: "Tawang", total_distance: 510, status: "planned" };
   it("counts the days to a future start", () => {
-    expect(tripEyebrow({ status: "planning", start_date: "2026-12-31", end_date: null }, NOW)).toBe("Next trip · in 13 days");
+    expect(tripEyebrow({ ...made, start_date: "2026-12-31", end_date: null }, NOW)).toBe("Next trip · in 13 days");
   });
-  it("says tomorrow and today", () => {
-    expect(tripEyebrow({ status: "planning", start_date: "2026-12-19", end_date: null }, NOW)).toBe("Next trip · tomorrow");
-    expect(tripEyebrow({ status: "planning", start_date: "2026-12-18", end_date: null }, NOW)).toBe("Next trip · today");
+  it("says tomorrow; a start today is on the road", () => {
+    expect(tripEyebrow({ ...made, start_date: "2026-12-19", end_date: null }, NOW)).toBe("Next trip · tomorrow");
+    expect(tripEyebrow({ ...made, start_date: "2026-12-18", end_date: null }, NOW)).toBe("On the road");
   });
   it("an active trip is on the road", () => {
     expect(tripEyebrow({ status: "active", start_date: "2026-12-10", end_date: null }, NOW)).toBe("On the road");
   });
-  it("no dates, or a start already past", () => {
-    expect(tripEyebrow({ status: "planning", start_date: null, end_date: null }, NOW)).toBe("Your next trip");
-    expect(tripEyebrow({ status: "planning", start_date: "2026-12-01", end_date: null }, NOW)).toBe("Your trip");
+  it("a draft says so", () => {
+    expect(tripEyebrow({ status: "draft", start_location: "Guwahati", start_date: null, end_date: null }, NOW)).toBe("Draft trip");
+    expect(tripEyebrow({ status: "draft", start_location: "Guwahati", start_date: "2026-12-31", end_date: null }, NOW)).toBe("Draft · in 13 days");
+  });
+  it("no start date, or one already past", () => {
+    expect(tripEyebrow({ ...made, start_date: "2026-12-01", end_date: "2026-12-05" }, NOW)).toBe("Your trip");
   });
 });
 
@@ -31,7 +35,7 @@ describe("tripTitle and tripFacts", () => {
   };
   it("uses the rider's title, else start to end", () => {
     expect(tripTitle(trip)).toBe("Over Sela Pass to Tawang");
-    expect(tripTitle({ ...trip, title: "  " })).toBe("Guwahati, Assam to Tawang, Arunachal Pradesh");
+    expect(tripTitle({ ...trip, title: "  " })).toBe("Guwahati to Tawang");
   });
   it("lists the short route, dates without the year, and distance", () => {
     expect(tripFacts(trip)).toEqual(["Guwahati to Tawang", "20–25 Dec", "1,010 km"]);

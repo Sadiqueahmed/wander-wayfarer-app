@@ -7,6 +7,7 @@ import { Plane, Navigation, BookHeart, MapPin } from "lucide-react";
 import { EmptyState as DesignEmptyState } from "@/components/design";
 import TripCard from "./TripCard";
 import type { Trip } from "@/hooks/useTrips";
+import { tripStage } from "@/lib/trips/tripStage";
 
 interface TripTabsProps {
   trips: Trip[];
@@ -14,26 +15,17 @@ interface TripTabsProps {
   onTripsChange: () => void;
 }
 
+/** Tabs follow the shared stage rule (T0.2): a planned trip with no dates is upcoming, not past. */
 function categorizeTrips(trips: Trip[]) {
-  const now = new Date();
-  const today = now.toISOString().split("T")[0];
-
   const upcoming: Trip[] = [];
   const active: Trip[] = [];
   const past: Trip[] = [];
 
   for (const trip of trips) {
-    if (trip.status === "completed") {
-      past.push(trip);
-    } else if (trip.status === "ongoing" || (trip.start_date && trip.start_date <= today && (!trip.end_date || trip.end_date >= today))) {
-      active.push(trip);
-    } else if (trip.start_date && trip.start_date > today) {
-      upcoming.push(trip);
-    } else if (trip.status === "draft") {
-      upcoming.push(trip);
-    } else {
-      past.push(trip);
-    }
+    const stage = tripStage(trip);
+    if (stage === "riding") active.push(trip);
+    else if (stage === "draft" || stage === "planned") upcoming.push(trip);
+    else past.push(trip);
   }
 
   return { upcoming, active, past };
