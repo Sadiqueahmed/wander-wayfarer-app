@@ -50,7 +50,7 @@ test.describe("Plan never forgets", () => {
     await expect(page).toHaveURL(new RegExp(`/plan\\?trip=${TRIP_ID}$`));
     await expect(routeHeading(page)).toBeVisible();
     // Dates came back too.
-    expect((saved as { start_date: string }).start_date).toBe("2027-01-10");
+    expect((saved as unknown as { start_date: string }).start_date).toBe("2027-01-10");
     // Reopened, not saved again as a second trip.
     expect(api.sent("POST", "/rest/v1/trips")).toHaveLength(1);
   });
