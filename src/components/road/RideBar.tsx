@@ -3,12 +3,15 @@
  * ride is, how long it's been going, how far is left on the route, how many
  * are riding, and the join code with Share, near the map, never on it
  * (owner, 2026-12-19: the code was lost in the middle of the page).
+ * Beside it, Family sends the family watch link (owner couldn't find it at
+ * the bottom of Ride Mode, 2026-12-21), making one first if there's none.
  */
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Copy, Share2 } from "lucide-react";
+import { Copy, Home, Loader2, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { LiveRide } from "@/hooks/useLiveRide";
+import { useSendToFamily } from "@/hooks/useTellHome";
 import { projectOntoRoute } from "@/lib/geo/corridor";
 import { lineLengthKm } from "@/lib/route-intel/scarcity";
 import { canShare, shareRideInvite } from "@/lib/rideShare";
@@ -20,7 +23,17 @@ const ON_ROUTE_KM = 5;
 
 const kmLeftText = (km: number) => (km < 1 ? "Almost there" : `${km < 10 ? km.toFixed(1) : Math.round(km)} km to go`);
 
-const RideBar = ({ ride, riders, here }: { ride: LiveRide; riders: number; here: LatLng | null }) => {
+interface Props {
+  ride: LiveRide;
+  riders: number;
+  here: LatLng | null;
+  userId: string;
+  myName: string;
+  online: boolean;
+}
+
+const RideBar = ({ ride, riders, here, userId, myName, online }: Props) => {
+  const family = useSendToFamily(userId, myName);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 30_000);
@@ -67,6 +80,22 @@ const RideBar = ({ ride, riders, here }: { ride: LiveRide; riders: number; here:
           {canShare() ? <Share2 className="h-3 w-3" aria-hidden="true" /> : <Copy className="h-3 w-3" aria-hidden="true" />}
           {canShare() ? "Share code" : "Copy invite"}
         </span>
+      </Button>
+      <Button
+        type="button"
+        variant="outline"
+        onClick={family.send}
+        disabled={family.loading || family.pending || (!online && family.count === 0)}
+        className="h-auto min-h-12 shrink-0 flex-col gap-0.5 rounded-2xl px-2.5 py-1.5"
+        aria-label="Send your family a link to follow this ride"
+        data-testid="send-to-family"
+      >
+        {family.pending ? (
+          <Loader2 className="h-5 w-5 animate-spin text-foreground" aria-hidden="true" />
+        ) : (
+          <Home className="h-5 w-5 text-foreground" aria-hidden="true" />
+        )}
+        <span className="text-xs font-medium text-primary">Family</span>
       </Button>
     </section>
   );
