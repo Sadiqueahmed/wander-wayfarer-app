@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   addDays,
   askHostMessage,
+  withAskDefaults,
   dayDates,
   detailsLine,
   nextTrip,
@@ -94,5 +95,17 @@ describe("detailsLine", () => {
   it("joins what's known", () => {
     expect(detailsLine({ date: "2027-01-03", nights: 1, riders: 2, bikes: 2 })).toBe("3 Jan · 1 night · 2 riders · 2 bikes");
     expect(detailsLine({})).toBeNull();
+  });
+});
+
+describe("withAskDefaults", () => {
+  it("no trip: one night, one rider, one bike", () => {
+    expect(withAskDefaults({})).toEqual({ nights: 1, riders: 1, bikes: 1 });
+  });
+  it("keeps the trip's numbers and its date", () => {
+    expect(withAskDefaults({ date: "2027-01-10", nights: 1, riders: 3, bikes: 3 })).toEqual({ date: "2027-01-10", nights: 1, riders: 3, bikes: 3 });
+  });
+  it("a trip by car gets no bikes", () => {
+    expect(withAskDefaults({ riders: 4 })).toEqual({ nights: 1, riders: 4, bikes: undefined });
   });
 });

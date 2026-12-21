@@ -55,21 +55,20 @@ function Facts({ stay }: { stay: Stay }) {
       </span>
     );
   }
-  // short: icon only from sm up, where two hosts share a line (the label stays for screen readers).
-  const facts: { icon: React.ElementType; label: string; short?: boolean }[] = [];
+  const facts: { icon: React.ElementType; label: string }[] = [];
   if (stay.has_bike_parking) facts.push({ icon: Bike, label: "Parking" });
   if (stay.has_hot_water) facts.push({ icon: ShowerHead, label: "Hot water" });
-  if (stay.network_reliability === "good") facts.push({ icon: Signal, label: "Signal", short: true });
-  else if (stay.network_reliability === "patchy") facts.push({ icon: SignalMedium, label: "Weak signal", short: true });
-  else if (stay.network_reliability === "none") facts.push({ icon: SignalZero, label: "No signal", short: true });
+  if (stay.network_reliability === "good") facts.push({ icon: Signal, label: "Good signal" });
+  else if (stay.network_reliability === "patchy") facts.push({ icon: SignalMedium, label: "Weak signal" });
+  else if (stay.network_reliability === "none") facts.push({ icon: SignalZero, label: "No signal" });
   if (facts.length === 0) facts.push({ icon: MapPin, label: stay.village });
   return (
     <>
-      {facts.map(({ icon: Icon, label, short }, i) => (
-        <span key={label} className="inline-flex items-center gap-1 sm:ml-1.5 sm:first:ml-0">
-          {i > 0 && <span aria-hidden="true" className="mr-1 text-border sm:hidden">·</span>}
+      {/* Every fact in words, wrapping to a second line rather than cut off. */}
+      {facts.map(({ icon: Icon, label }) => (
+        <span key={label} className="inline-flex items-center gap-1 whitespace-nowrap">
           <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-          <span className={short ? "sm:sr-only" : undefined}>{label}</span>
+          {label}
         </span>
       ))}
     </>
@@ -88,7 +87,7 @@ export function HostRow({ stay }: { stay: Stay }) {
     <li className="flex min-h-[4.25rem] items-center gap-3 border-t border-border px-3.5 py-2.5" data-testid="host-row">
       <Link to={listingPath(stay)} className="min-w-0 flex-1">
         <span className="block truncate text-[0.95rem] font-semibold text-foreground">{name}</span>
-        <span className="mt-0.5 flex items-center gap-1 overflow-hidden whitespace-nowrap text-xs text-muted-foreground">
+        <span className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-muted-foreground">
           <Facts stay={stay} />
         </span>
       </Link>
@@ -180,7 +179,7 @@ function StopCard({ group, index, low }: { group: StopGroup; index: number; low:
           <Label ok note="parking, hot water, signal confirmed">
             Rider-checked
           </Label>
-          <ul className="grid grid-cols-[minmax(0,1fr)] sm:grid-cols-2 sm:[&>li:nth-child(odd)]:border-r">
+          <ul className="grid grid-cols-[minmax(0,1fr)] sm:grid-cols-2 sm:[&>li:nth-child(odd)]:border-r sm:[&>li:last-child:nth-child(odd)]:col-span-2 sm:[&>li:last-child:nth-child(odd)]:border-r-0">
             {showChecked.map((s) => (
               <HostRow key={s.id} stay={s} />
             ))}
@@ -190,7 +189,7 @@ function StopCard({ group, index, low }: { group: StopGroup; index: number; low:
       {showListed.length > 0 && (
         <>
           <Label note="call to ask about parking">District list</Label>
-          <ul className="grid grid-cols-[minmax(0,1fr)] sm:grid-cols-2 sm:[&>li:nth-child(odd)]:border-r">
+          <ul className="grid grid-cols-[minmax(0,1fr)] sm:grid-cols-2 sm:[&>li:nth-child(odd)]:border-r sm:[&>li:last-child:nth-child(odd)]:col-span-2 sm:[&>li:last-child:nth-child(odd)]:border-r-0">
             {showListed.map((s) => (
               <HostRow key={s.id} stay={s} />
             ))}

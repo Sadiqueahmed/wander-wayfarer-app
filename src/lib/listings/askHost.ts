@@ -137,6 +137,15 @@ export function tripDetails(
   return { date, nights: date ? 1 : undefined, riders, bikes };
 }
 
+/**
+ * The sheet's starting fields: the trip's when there is one; otherwise one
+ * night, one rider, one bike (the commonest ask). A trip by car keeps no bikes.
+ */
+export function withAskDefaults(d: AskDetails): AskDetails {
+  const noTrip = d.riders == null;
+  return { ...d, nights: d.nights ?? 1, riders: d.riders ?? 1, bikes: d.bikes ?? (noTrip ? 1 : undefined) };
+}
+
 /** Which days of the trip the nights fall on (indexes), or null when the first isn't a trip day. */
 export function nightDays(trip: Pick<Trip, "start_date" | "trip_data">, date: string | undefined, nights = 1): number[] | null {
   if (!date) return null;

@@ -4,7 +4,7 @@
  * matter. The rider can change any field or the words. Once booked, the night
  * goes into the trip's days. Rentals keep EnquiryDialog (pickup, return, mode).
  */
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Check, MessageCircle, Minus, Phone, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -12,7 +12,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/
 import { useContactHost } from "@/hooks/useEnquiries";
 import { useAskHost } from "@/hooks/useAskHost";
 import { useOnline } from "@/hooks/useOnline";
-import { addDays, askHostMessage, placeOf, type AskDetails } from "@/lib/listings/askHost";
+import { addDays, askHostMessage, placeOf, withAskDefaults, type AskDetails } from "@/lib/listings/askHost";
 import { shortName, riderChecked } from "@/data/roads";
 import type { Stay } from "@/types/stay";
 import { cn } from "@/lib/utils";
@@ -68,7 +68,9 @@ const AskHostSheet = ({ stay, open, onOpenChange }: Props) => {
   const navigate = useNavigate();
   const online = useOnline();
   const { phone, whatsapp, openWhatsApp, onCall } = useContactHost(stay);
-  const { trip, initial, daysFor, addNight } = useAskHost(stay);
+  const { trip, initial: fromTrip, daysFor, addNight } = useAskHost(stay);
+  // No trip to start from: one night, one rider on one bike, the commonest ask; every field changes.
+  const initial = useMemo(() => withAskDefaults(fromTrip), [fromTrip]);
   const [d, setD] = useState<AskDetails>(initial);
   // The rider's own words win; until they edit, the message follows the fields.
   const [edited, setEdited] = useState<string | null>(null);
@@ -132,15 +134,24 @@ const AskHostSheet = ({ stay, open, onOpenChange }: Props) => {
         </SheetDescription>
 
         <div className="mt-4 grid grid-cols-3 gap-2">
-          <label className="col-span-3 flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-3 py-2" htmlFor={`${id}-date`}>
+          <label className="relative col-span-3 flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-3 py-2" htmlFor={`${id}-date`}>
             <span className="text-xs text-muted-foreground">Date</span>
+            {/* The browser's empty date reads "dd/mm/yyyy"; say what to do instead. */}
+            {!d.date && (
+              <span aria-hidden="true" className="pointer-events-none absolute right-11 text-base font-semibold text-primary">
+                Pick the night
+              </span>
+            )}
             <input
               id={`${id}-date`}
               type="date"
               min={todayIso()}
               value={d.date ?? ""}
               onChange={(e) => setD((p) => ({ ...p, date: e.target.value || undefined, nights: e.target.value ? (p.nights ?? 1) : p.nights }))}
-              className="h-9 min-w-0 bg-transparent text-right text-base font-semibold text-foreground [color-scheme:light_dark]"
+              className={cn(
+                "h-9 min-w-0 bg-transparent text-right text-base font-semibold text-foreground [color-scheme:light_dark]",
+                !d.date && "text-transparent [&::-webkit-datetime-edit]:text-transparent",
+              )}
             />
           </label>
           <Stepper label="Nights" value={d.nights} min={0} onChange={(v) => setD((p) => ({ ...p, nights: v }))} />

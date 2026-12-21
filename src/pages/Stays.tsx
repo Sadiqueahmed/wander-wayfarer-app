@@ -408,7 +408,7 @@ const Stays = () => {
                   onChange={(v) => setParam("state", v)}
                   hideEmpty
                   leading={filtersButton}
-                  search={{ value: q, onChange: (v) => setParam("q", v), placeholder: "Search stays, villages, hosts" }}
+                  search={{ value: q, onChange: (v) => setParam("q", v), placeholder: "Search stays or villages" }}
                 />
                 {desktopChips}
               </>
