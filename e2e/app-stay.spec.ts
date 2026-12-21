@@ -61,10 +61,10 @@ test.describe("App stay screen", () => {
     const screen = page.getByTestId("app-stay");
     await expect(screen.getByRole("heading", { level: 1, name: "Dirang River Homestay" })).toBeVisible();
     await expect(page.getByTestId("stay-trust")).toHaveText("Checked by Ridgeloom");
-    const features = page.getByTestId("stay-features");
-    await expect(features).toContainText("Bike parking");
-    await expect(features).toContainText("Hot water");
-    await expect(screen).toContainText("Not reported yet: fireplace");
+    const facts = page.getByTestId("stay-facts");
+    await expect(facts).toContainText("Bike parking");
+    await expect(facts).toContainText("Hot water");
+    await expect(facts).toContainText("1,800");
     await expect(screen.getByRole("heading", { name: "Your host" })).toBeVisible();
     await expect(screen).toContainText("Pema Tsering");
 
@@ -75,11 +75,9 @@ test.describe("App stay screen", () => {
     await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
 
     const actions = page.getByTestId("stay-actions");
-    await expect(actions).toContainText("₹1,800");
-    await expect(actions).toContainText("You pay the host directly");
     await expect(actions.getByRole("link", { name: "Call Pema Tsering" })).toHaveAttribute("href", "tel:+919876543210");
-    await actions.getByRole("button", { name: "WhatsApp host" }).click();
-    await expect(page.getByRole("dialog")).toBeVisible();
+    await actions.getByRole("button", { name: "Ask on WhatsApp" }).click();
+    await expect(page.getByRole("dialog", { name: /^Ask / })).toBeVisible();
   });
 
   test("a host's own listing says Listed by host", async ({ page, api, context }) => {
@@ -91,7 +89,7 @@ test.describe("App stay screen", () => {
     await expect(page.getByTestId("stay-trust")).toHaveText("Listed by host");
   });
 
-  test("the website's stay page is unchanged", async ({ page, api }) => {
+  test("the website's stay page keeps its own layout", async ({ page, api }) => {
     api.rest("GET", "stays", () => [STAY]);
     api.rpc("record_listing_view", () => null);
     await page.goto(PATH);

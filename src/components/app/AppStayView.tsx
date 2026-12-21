@@ -8,14 +8,25 @@
  * real amenity fields (unreported ones say "ask the host"). Contact stays shut
  * until a listing is verified, as on the website. The bottom bar replaces the
  * tabs: the price (or "Ask the host"), Call, WhatsApp host.
+ *
+ * Stays S3: stays show their facts as a grid of four (parking, hot water,
+ * signal, price) and tonight's low on the road; the dock carries the trip's
+ * line (date · nights · riders · bikes, Add to trip), Ask on WhatsApp and
+ * Call. WhatsApp opens Ask the host (AskHostSheet). Rentals keep the old dock.
  */
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Home, Info, MapPinOff, Pencil, Phone, ShieldCheck } from "lucide-react";
+import { Home, Info, MapPinOff, MessageCircle, Pencil, Phone, ShieldCheck } from "lucide-react";
 import GoogleMapsButton from "@/components/maps/GoogleMapsButton";
 import PhotoCard from "@/components/app/PhotoCard";
 import SaveButton from "@/components/design/SaveButton";
 import EnquiryDialog from "@/components/stays/EnquiryDialog";
+import AskHostSheet from "@/components/stays/AskHostSheet";
+import { StayFactsGrid, TonightCard } from "@/components/stays/StayFacts";
+import { roadLine } from "@/lib/listings/stayFacts";
+import { useAskHost } from "@/hooks/useAskHost";
+import { detailsLine } from "@/lib/listings/askHost";
+import { toast } from "sonner";
 import ListingReviews from "@/components/stays/ListingReviews";
 import { stayFeatures, unreportedAmenities } from "@/components/stays/stayDisplay";
 import { Button } from "@/components/ui/button";
@@ -59,6 +70,7 @@ const AppStayView = ({ stay, onShare }: { stay: Stay; onShare: () => void }) => 
   const contact = canContact(stay);
   const { phone, whatsapp, signedIn, openWhatsApp, onCall } = useContactHost(stay);
   const [enquiring, setEnquiring] = useState(false);
+  const [asking, setAsking] = useState(false);
   const [lightbox, setLightbox] = useState<number | null>(null);
   const { data: mine = [] } = useMyEnquiries(stay.id);
   const { user } = useAuth();
@@ -91,7 +103,8 @@ const AppStayView = ({ stay, onShare }: { stay: Stay; onShare: () => void }) => 
   );
   useAppChrome(chrome);
 
-  const features = isStay ? stayFeatures(stay) : [];
+  // Rentals keep the amenity tiles; stays get the facts grid (S3).
+  const features = isStay ? [] : stayFeatures(stay);
   const facts = (
     [
       ["Type", kind],
@@ -148,7 +161,7 @@ const AppStayView = ({ stay, onShare }: { stay: Stay; onShare: () => void }) => 
             )}
           </div>
           <h1 className="mt-2.5 font-display text-[1.875rem] leading-[1.08] tracking-[-0.035em] text-foreground">{stay.name}</h1>
-          <p className="mt-1 text-[0.92rem] text-muted-foreground">{[kind, addressLine(stay)].filter(Boolean).join(" · ")}</p>
+          <p className="mt-1 text-[0.92rem] text-muted-foreground">{[kind, addressLine(stay), isStay ? roadLine(stay) : null].filter(Boolean).join(" · ")}</p>
           {stay.rating != null && stay.review_count > 0 && (
             <a href="#reviews-title" className="mt-1 inline-flex h-9 items-center text-sm font-semibold text-foreground">
               ★ {Number(stay.rating).toFixed(1)}{" "}
@@ -177,6 +190,13 @@ const AppStayView = ({ stay, onShare }: { stay: Stay; onShare: () => void }) => 
             <Pencil className="h-5 w-5 text-primary" aria-hidden="true" />
             Edit your listing
           </Link>
+        )}
+
+        {isStay && (
+          <section aria-label="What riders need to know" className="space-y-2">
+            <StayFactsGrid stay={stay} />
+            <TonightCard stay={stay} />
+          </section>
         )}
 
         {features.length > 0 && (
@@ -227,9 +247,10 @@ const AppStayView = ({ stay, onShare }: { stay: Stay; onShare: () => void }) => 
           </section>
         )}
 
-        {trust === "verified" && (
+        {/* What riders said (S3): hidden with no reviews, unless this rider contacted the host and can write one. */}
+        {trust === "verified" && (stay.review_count > 0 || mine.length > 0) && (
           <section aria-labelledby="reviews-title">
-            <Heading id="reviews-title">From riders</Heading>
+            <Heading id="reviews-title">What riders said</Heading>
             <ListingReviews listing={stay} kind={isRental ? "rental" : kind.toLowerCase()} myEnquiries={mine} />
           </section>
         )}
@@ -317,7 +338,8 @@ const AppStayView = ({ stay, onShare }: { stay: Stay; onShare: () => void }) => 
         )}
       </div>
 
-      {whatsapp && <EnquiryDialog listing={stay} open={enquiring} onOpenChange={setEnquiring} signedIn={signedIn} onSend={openWhatsApp} />}
+      {whatsapp && !isStay && <EnquiryDialog listing={stay} open={enquiring} onOpenChange={setEnquiring} signedIn={signedIn} onSend={openWhatsApp} />}
+      {contact && isStay && (phone || whatsapp) && <AskHostSheet stay={stay} open={asking} onOpenChange={setAsking} />}
 
       {photos.length > 0 && (
         <ImageLightbox
@@ -328,7 +350,10 @@ const AppStayView = ({ stay, onShare }: { stay: Stay; onShare: () => void }) => 
         />
       )}
 
-      {/* The bottom bar in place of the tabs (08-stay): price, Call, WhatsApp host. */}
+      {isStay ? (
+        <StayDock stay={stay} contact={contact} phone={phone} whatsapp={whatsapp} onCall={onCall} onAsk={() => setAsking(true)} />
+      ) : (
+      /* The bottom bar in place of the tabs (08-stay): price, Call, WhatsApp host. */
       <div
         className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-2.5 border-t border-border bg-background/[0.97] px-5 pt-3 pb-[max(env(safe-area-inset-bottom,0px),14px)]"
         data-testid="stay-actions"
@@ -369,8 +394,85 @@ const AppStayView = ({ stay, onShare }: { stay: Stay; onShare: () => void }) => 
           </Button>
         )}
       </div>
+      )}
     </div>
   );
 };
+
+/**
+ * The stay's dock (S3): the trip's line with Add to trip when the night is one
+ * of its days, then Ask on WhatsApp (opens the sheet) and Call.
+ */
+function StayDock({
+  stay,
+  contact,
+  phone,
+  whatsapp,
+  onCall,
+  onAsk,
+}: {
+  stay: Stay;
+  contact: boolean;
+  phone: string | null;
+  whatsapp: string | null;
+  onCall: () => void;
+  onAsk: () => void;
+}) {
+  const { initial, daysFor, addNight } = useAskHost(stay);
+  const [adding, setAdding] = useState(false);
+  const line = detailsLine(initial);
+  const canAdd = contact && !!daysFor(initial)?.length;
+  const add = async () => {
+    setAdding(true);
+    try {
+      const n = await addNight(initial);
+      toast.success(`Added to day ${n.join(", ")} of your trip`);
+    } catch {
+      toast.error("Couldn't add it to your trip", { description: "Try again with signal." });
+    } finally {
+      setAdding(false);
+    }
+  };
+  return (
+    <div
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/[0.97] px-5 pt-2.5 pb-[max(env(safe-area-inset-bottom,0px),14px)]"
+      data-testid="stay-actions"
+    >
+      {(line || canAdd) && (
+        <p className="mb-2 flex min-h-6 items-center justify-between gap-3 text-[0.8125rem] text-muted-foreground">
+          <span className="min-w-0 truncate tabular-nums">{line ?? "Your trip"}</span>
+          {canAdd && (
+            <button type="button" onClick={add} disabled={adding} className="-my-2 inline-flex h-10 shrink-0 items-center font-bold text-primary disabled:opacity-60">
+              {adding ? "Adding…" : "Add to trip"}
+            </button>
+          )}
+        </p>
+      )}
+      {contact && (phone || whatsapp) ? (
+        <div className={cn("grid gap-2", phone && whatsapp ? "grid-cols-[1.4fr_1fr]" : "grid-cols-1")}>
+          {whatsapp && (
+            <Button className="h-[3.25rem] rounded-2xl bg-forest text-base font-bold text-forest-foreground hover:bg-forest/90" onClick={onAsk}>
+              <MessageCircle className="mr-2 h-5 w-5" aria-hidden="true" />
+              Ask on WhatsApp
+            </Button>
+          )}
+          {phone && (
+            <a
+              href={`tel:+${phone}`}
+              onClick={onCall}
+              aria-label={`Call ${stay.host_name || "the host"}`}
+              className="flex h-[3.25rem] items-center justify-center gap-2 rounded-2xl border border-border text-base font-bold text-foreground active:bg-muted"
+            >
+              <Phone className="h-5 w-5" aria-hidden="true" />
+              Call
+            </a>
+          )}
+        </div>
+      ) : (
+        <p className="py-3 text-center text-sm text-muted-foreground">{contact ? "No contact details listed yet" : "Contact opens once checked"}</p>
+      )}
+    </div>
+  );
+}
 
 export default AppStayView;

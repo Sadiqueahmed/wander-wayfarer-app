@@ -52,12 +52,16 @@ export function useContactHost(listing: ContactableListing | null) {
     [user, listing, qc],
   );
 
-  /** Opens WhatsApp with the message filled in; returns the reference (signed in) or null. */
+  /**
+   * Opens WhatsApp with the message filled in; returns the reference (signed in) or null.
+   * `text` writes the message itself (Ask the host, S3); it gets the reference to quote.
+   */
   const openWhatsApp = useCallback(
-    (details: EnquiryDetails = {}): string | null => {
+    (details: EnquiryDetails = {}, text?: (reference: string | null) => string): string | null => {
       if (!whatsapp || !listing) return null;
       const reference = user ? newReference() : null;
-      window.open(whatsappUrl(whatsapp, enquiryMessage(listing, details, reference)), "_blank", "noopener,noreferrer");
+      const message = text ? text(reference) : enquiryMessage(listing, details, reference);
+      window.open(whatsappUrl(whatsapp, message), "_blank", "noopener,noreferrer");
       track("stay_contact", { channel: "whatsapp" });
       if (reference) log("whatsapp", details, reference);
       return reference;
