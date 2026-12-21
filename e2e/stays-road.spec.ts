@@ -110,3 +110,76 @@ test("desktop: the road panel lists the stops; a filter brings back the plain li
   await expect(page.getByTestId("road-stop")).toHaveCount(0);
   await expect(page.getByTestId("road-panel")).toHaveCount(0);
 });
+
+/* S2: height, cold and no signal. */
+
+const LOWS = [1, 5, -5, -1];
+async function forecast(page: import("@playwright/test").Page) {
+  await page.route(/api\.open-meteo\.com\/v1\/forecast/, (route) =>
+    route.fulfill({
+      json: LOWS.map((t) => ({ daily: { time: ["2026-12-21"], temperature_2m_min: [t + 0.2] } })),
+      headers: { "access-control-allow-origin": "*" },
+    }),
+  );
+}
+
+test("tonight's low on each stop: the rail, the banners and, scrolled, the strip", async ({ page, api }, info) => {
+  test.skip(info.project.name !== "phone", "phone layout");
+  api.rest("GET", "stays", () => STAYS);
+  await forecast(page);
+  await page.goto("/stays");
+
+  const rail = page.getByTestId("road-rail");
+  await expect(rail).toContainText("Tawang road · 3 stays");
+  await expect(rail.getByRole("img", { name: /highest Sela at 4,170 m/ })).toBeVisible();
+  await expect(rail.getByRole("button", { name: "Tawang: 1 stays, tonight -5°C" })).toBeVisible();
+  await expect(page.getByTestId("road-stop").nth(0)).toContainText("Tonight 1°C");
+
+  await expect(page.getByTestId("road-strip")).toHaveCount(0);
+  await page.getByTestId("road-stop").nth(2).scrollIntoViewIfNeeded();
+  await page.mouse.wheel(0, 200);
+  await expect(page.getByTestId("road-strip")).toBeVisible();
+  await expect(page.getByTestId("road-strip")).toContainText("-5°");
+});
+
+test("no forecast, no lows: nothing made up", async ({ page, api }, info) => {
+  test.skip(info.project.name !== "phone", "phone layout");
+  api.rest("GET", "stays", () => STAYS);
+  await page.route(/api\.open-meteo\.com/, (route) => route.fulfill({ status: 503, body: "" }));
+  await page.goto("/stays");
+  await expect(page.getByTestId("road-rail")).toContainText("1,900 m");
+  await expect(page.getByTestId("road-stop").nth(0)).not.toContainText("Tonight");
+});
+
+test("desktop: the profile and each stop's low in the road panel", async ({ page, api }, info) => {
+  test.skip(info.project.name !== "desktop", "desktop layout");
+  api.rest("GET", "stays", () => STAYS);
+  await forecast(page);
+  await page.goto("/stays");
+  const panel = page.getByTestId("road-panel");
+  await expect(panel.getByRole("img", { name: /Sela/ })).toBeVisible();
+  await expect(panel).toContainText("-5°");
+});
+
+test("no data: the saved list, a no-signal bar, Call still there", async ({ page, api }) => {
+  await page.addInitScript((stays) => {
+    localStorage.setItem("ridgeloom-stays-saved", JSON.stringify({ stays, savedAt: Date.now() - 2 * 3_600_000 }));
+  }, STAYS);
+  api.rest("GET", "stays", () => ({ status: 503, json: { message: "upstream down" } }));
+  await page.goto("/stays");
+  const bar = page.getByTestId("no-signal-bar");
+  await expect(bar).toContainText("No signal · list saved 2 h ago");
+  await expect(bar).toContainText("Calls still work");
+  const lama = page.getByTestId("host-row").filter({ hasText: "Lama's Homestay" });
+  await expect(lama.getByRole("link", { name: "Call Lama's Homestay" })).toHaveAttribute("href", "tel:+919876543210");
+});
+
+test("going offline mutes WhatsApp and says so", async ({ page, context, api }) => {
+  api.rest("GET", "stays", () => STAYS);
+  await page.goto("/stays");
+  await expect(page.getByTestId("road-stop").first()).toBeVisible();
+  await context.setOffline(true);
+  await expect(page.getByTestId("no-signal-bar")).toContainText("No signal");
+  await expect(page.getByRole("button", { name: "WhatsApp Lama's Homestay (sends when you're back online)" })).toBeVisible();
+  await context.setOffline(false);
+});

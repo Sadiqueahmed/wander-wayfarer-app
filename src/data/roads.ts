@@ -21,6 +21,9 @@ export interface RoadStop {
   photo: string | null;
   /** A fact worth a chip, e.g. the pass before it. */
   extra?: string;
+  /** Where tonight's forecast is looked up. */
+  lat: number;
+  lng: number;
 }
 
 export interface Road {
@@ -28,6 +31,16 @@ export interface Road {
   name: string;
   from: string;
   to: string;
+  /** Total road km, for the profile's end label. */
+  km: number;
+  /**
+   * Height along the road, [km, metres], for the altitude profile (S2). Heights
+   * between stops are Open-Meteo elevation lookups (free) taken once on
+   * 2026-12-21 and rounded; stops use their own heights. No call at runtime.
+   */
+  profile: [number, number][];
+  /** The high point riders talk about. */
+  pass: { name: string; km: number; altM: number };
   stops: RoadStop[];
 }
 
@@ -36,10 +49,25 @@ export const TAWANG_ROAD: Road = {
   name: "Tawang road",
   from: "Guwahati",
   to: "Zemithang",
+  km: 600,
+  profile: [
+    [0, 50], // Guwahati
+    [180, 70], // Tezpur
+    [225, 150], // Bhalukpong
+    [268, 1900], // Shergaon
+    [330, 1500], // Dirang
+    [410, 4170], // Sela Pass
+    [450, 2350], // Jang
+    [512, 3050], // Tawang
+    [600, 2000], // Zemithang
+  ],
+  pass: { name: "Sela", km: 410, altM: 4170 },
   stops: [
     {
       name: "Shergaon",
       km: 268,
+      lat: 27.1167,
+      lng: 92.2667,
       altM: 1900,
       note: "First cold night after Bhalukpong",
       villages: ["Shergaon", "Morshing"],
@@ -48,6 +76,8 @@ export const TAWANG_ROAD: Road = {
     {
       name: "Dirang & Sangti",
       km: 330,
+      lat: 27.3584,
+      lng: 92.2404,
       altM: 1500,
       note: "River valley, warm, good signal",
       villages: ["Dirang", "Sangti"],
@@ -56,6 +86,8 @@ export const TAWANG_ROAD: Road = {
     {
       name: "Tawang",
       km: 512,
+      lat: 27.586,
+      lng: 91.8594,
       altM: 3050,
       note: "After Sela Pass (4,170 m)",
       villages: ["Tawang", "Urgelling", "Mandrelling", "Kitpi", "Shyo", "Damgyen", "Lemberdung", "Thongleng", "Acheso"],
@@ -65,6 +97,8 @@ export const TAWANG_ROAD: Road = {
     {
       name: "Zemithang valley",
       km: 600,
+      lat: 27.711,
+      lng: 91.7286,
       altM: 2000,
       note: "Road's end, near Gorsam Chorten",
       villages: ["Zemithang", "Lebrang", "Muchut", "Kharman", "Kyalateng", "Lumpo"],
