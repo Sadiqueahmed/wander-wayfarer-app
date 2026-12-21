@@ -5,6 +5,7 @@
  * arrival, so they get contact actions instead of being inserted as a stop.
  */
 import { useMemo, useState } from "react";
+import { useBackToHere } from "@/lib/planner/backToTrip";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { BedDouble, Bike, ShowerHead, Flame, Signal, Plus, Check, Route, ArrowUpRight, Flag, Phone, MessageCircle } from "lucide-react";
@@ -28,6 +29,7 @@ interface Props {
 }
 
 const NightHaltDrawer = ({ waypoints, routeData, onAdd }: Props) => {
+  const backHere = useBackToHere();
   const isMobile = useIsMobile();
   const [open, setOpen] = useState(false);
   const { stays } = useStays();
@@ -206,6 +208,7 @@ const NightHaltDrawer = ({ waypoints, routeData, onAdd }: Props) => {
 
           <Link
             to="/stays"
+            state={backHere}
             className="flex items-center justify-center gap-1 pt-2 text-xs underline-offset-2 hover:underline"
             style={{ color: "hsl(var(--muted-foreground))" }}
           >

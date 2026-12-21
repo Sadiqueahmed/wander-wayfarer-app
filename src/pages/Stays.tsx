@@ -8,6 +8,7 @@
  * "All states" with no filters shows a short row per state (StateRows); a state,
  * search or filter, or moving the desktop map, shows the full list instead.
  */
+import BackToTripBar from "@/components/planner/BackToTripBar";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowRight, Bike, Car, Flame, Home, Info, Plus, SearchX, ShowerHead, SlidersHorizontal, Signal, Tent, TriangleAlert, X } from "lucide-react";
@@ -369,6 +370,7 @@ const Stays = () => {
       />
       <Header />
       <div className="pt-16 lg:pt-[4.5rem]">
+        <BackToTripBar />
         <PageHeader
           eyebrow="Stays"
           title="Sleep where the road runs out"

@@ -1,3 +1,4 @@
+import { useBackToHere } from "@/lib/planner/backToTrip";
 import { Link } from "react-router-dom";
 import { ArrowRight, Bike } from "lucide-react";
 import { Sheet } from "@/components/design";
@@ -25,6 +26,7 @@ interface Props {
  * offline kit — in one sheet that opens when you need it.
  */
 const TripToolsSheet = ({ tp, open, onOpenChange, showActions = false }: Props) => {
+  const backHere = useBackToHere();
   const stops = placedStops(tp);
   const target = stops.find((wp) => wp.type === "end") ?? stops.find((wp) => wp.type === "start");
 
@@ -106,6 +108,7 @@ const TripToolsSheet = ({ tp, open, onOpenChange, showActions = false }: Props) 
 
         <Link
           to="/stays?show=rentals"
+            state={backHere}
           className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4 hover:border-foreground/30"
         >
           <span className="flex items-center gap-3">

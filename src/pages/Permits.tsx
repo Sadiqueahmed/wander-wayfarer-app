@@ -4,6 +4,7 @@
  * (`?states=arunachal-pradesh,nagaland`, plus `who=foreign`). Trip details
  * (`from`, `days`, `riders`) live in the URL too, so a shared link keeps them.
  */
+import BackToTripBar from "@/components/planner/BackToTripBar";
 import { lazy, Suspense, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { LogIn } from "lucide-react";
@@ -87,6 +88,8 @@ const Permits = () => {
         />
 
         <Section id="check" className="scroll-mt-16 pt-2 sm:pt-4 lg:scroll-mt-[4.5rem]">
+          {/* The permit link lands here (#check), so the way back sits right above the checker. */}
+          <BackToTripBar inline />
           <PermitWizard
             states={states}
             traveller={traveller}

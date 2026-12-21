@@ -2,6 +2,7 @@
  * RouteEventBanner — Smart Route Event Detection. Speaks only when the trip's
  * dates overlap a festival whose venue (or region) the route passes through.
  */
+import { useBackToHere } from "@/lib/planner/backToTrip";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { PartyPopper, Plus, BedDouble } from "lucide-react";
@@ -29,6 +30,7 @@ interface Props {
 }
 
 const RouteEventBanner = ({ routeData, tripData, durationMin, onAddStop }: Props) => {
+  const backHere = useBackToHere();
   const events = useNortheastEvents();
   const line = routeData.coordinates;
   const trip = tripWindow(tripData, durationMin);
@@ -88,6 +90,7 @@ const RouteEventBanner = ({ routeData, tripData, durationMin, onAddStop }: Props
               )}
               <Link
                 to="/stays"
+            state={backHere}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-card"
                 style={{ color: INK, border: "1px solid hsl(var(--foreground) / 0.12)" }}
               >

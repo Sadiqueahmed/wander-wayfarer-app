@@ -27,7 +27,7 @@ test.describe("App Plan", () => {
     await expect(page.getByText("Biker", { exact: true })).toBeHidden();
   });
 
-  test("+ Stop adds an empty stop in Route; Save trip saves", async ({ page, api }) => {
+  test("+ Stop adds an empty stop in Route; the trip saves itself as a Draft", async ({ page, api }) => {
     let saved: Record<string, unknown> | null = null;
     api.rest("GET", "trips", () => (saved ? [saved] : []));
     api.rest("POST", "trips", ({ body }) => {
@@ -42,9 +42,11 @@ test.describe("App Plan", () => {
     await bar.getByRole("button", { name: "Stop" }).click();
     await expect.poll(() => page.getByRole("button", { name: "Remove stop" }).count()).toBeGreaterThan(before);
 
-    await bar.getByRole("button", { name: "Save trip" }).click();
-    await expect(toast(page, "Trip Saved!")).toBeVisible();
-    await expect(bar.getByRole("button", { name: "Update trip" })).toBeVisible();
+    // Plan never forgets: both ends are on the map, so it's already a Draft trip.
+    await expect(bar.getByRole("button", { name: "Update trip" })).toBeVisible({ timeout: 10_000 });
+    expect((api.sent("POST", "/rest/v1/trips")[0].body as { status: string }).status).toBe("draft");
+    await bar.getByRole("button", { name: "Update trip" }).click();
+    await expect(toast(page, "Trip Updated!")).toBeVisible();
   });
 
   test("an empty planner asks for a start and a destination; Save waits for a route", async ({ page }) => {
