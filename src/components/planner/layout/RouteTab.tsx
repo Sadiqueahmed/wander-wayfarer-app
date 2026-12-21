@@ -16,7 +16,7 @@ const RouteTab = ({ tp, addStopSignal }: { tp: Planner; addStopSignal?: number }
     <section className="sm:rounded-2xl sm:border sm:border-border sm:bg-card sm:p-5">
       <h2 className="font-display text-xl text-foreground">Your route</h2>
       <p className="mb-4 mt-1 text-sm text-muted-foreground">Set where you start and where you're going, then add stops on the way.</p>
-      <RoutePlanner onRouteChange={tp.handleRouteChange} initialWaypoints={tp.waypoints} selectedRouteIndex={tp.selectedRouteIndex} addStopSignal={addStopSignal} />
+      <RoutePlanner onRouteChange={tp.handleRouteChange} initialWaypoints={tp.waypoints} initialRoute={tp.routeData} selectedRouteIndex={tp.selectedRouteIndex} addStopSignal={addStopSignal} />
     </section>
     <div className="empty:hidden">
       <RouteEventBanner routeData={tp.routeData} tripData={tp.tripData} durationMin={tp.adjustedDuration} onAddStop={tp.addNightHalt} />

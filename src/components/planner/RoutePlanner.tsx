@@ -20,6 +20,7 @@ import { ForYouPicks } from '@/components/home/ForYouRow';
 import { isValidCoordinate, isMapboxConfigured } from '@/config/mapbox';
 import { resolvePlace } from '@/lib/mapbox/geocoding';
 import { getRouteOptions } from '@/lib/mapbox/directions';
+import { routeStopsKey } from '@/lib/planner/routeKey';
 import { hoursMinutes, isHillRoute, ridingMinutes } from '@/lib/planner/ridingTime';
 import { DragDropContext, Droppable, Draggable, type DropResult } from '@hello-pangea/dnd';
 import type { Waypoint, RouteData } from '@/types';
@@ -33,6 +34,8 @@ export interface RouteChoice {
 interface RoutePlannerProps {
   onRouteChange: (waypoints: Waypoint[], routeData: RouteData, choice?: RouteChoice) => void;
   initialWaypoints?: Waypoint[];
+  /** The route Plan already has (a saved trip's): reused while the stops match, so opening a trip asks Mapbox nothing. */
+  initialRoute?: RouteData;
   /** Which of the route options to use; changing it switches the active route. */
   selectedRouteIndex?: number;
   /** Bump to add an empty stop before the destination (the app's "+ Stop" button). */
@@ -55,7 +58,7 @@ const RouteMarker = ({ type, stopNumber }: { type: 'start' | 'end' | 'waypoint';
   );
 
 // Route planner - uses Mapbox APIs for geocoding and driving directions
-const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypoints, selectedRouteIndex, addStopSignal = 0 }) => {
+const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypoints, initialRoute, selectedRouteIndex, addStopSignal = 0 }) => {
   const { toast } = useToast();
   const geocodeRequestRef = useRef<Record<string, number>>({});
   // The waypoints array last sent to the parent. When the parent passes that same
@@ -76,7 +79,9 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
   /** The stop whose search box is open; a placed stop otherwise shows its name as text. */
   const [editingWaypointId, setEditingWaypointId] = useState<string | null>(null);
   const [activeWaypoint, setActiveWaypoint] = useState<string | null>(null);
-  const [routeData, setRouteData] = useState<RouteData>({});
+  const [routeData, setRouteData] = useState<RouteData>(initialRoute ?? {});
+  const initialRouteRef = useRef(initialRoute);
+  initialRouteRef.current = initialRoute;
   const [routeOptions, setRouteOptions] = useState<RouteData[]>([]);
   const [resolvingWaypointId, setResolvingWaypointId] = useState<string | null>(null);
 
@@ -227,7 +232,8 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
         (wp) => [wp.lng, wp.lat]
       );
 
-      const options = await getRouteOptions(coordsInOrder);
+      const stopsKey = routeStopsKey(waypoints);
+      const options = (await getRouteOptions(coordsInOrder)).map((o) => ({ ...o, stopsKey }));
       const calculated = options[0];
 
       if (!calculated) {
@@ -372,6 +378,18 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
   // Recalculate route when waypoints change (debounced), and always notify parent of name changes
   useEffect(() => {
     const validWaypoints = waypoints.filter(hasValidCoordinates);
+
+    // The route on hand was worked out for these very stops (a saved trip just opened, or a
+    // name edit): keep it, no Mapbox call, no "Route Calculated" toast, no needless save.
+    const key = routeStopsKey(waypoints);
+    const known = [routeData, initialRouteRef.current].find((r) => !!key && r?.stopsKey === key && !!r.distance);
+    if (known) {
+      if (routeCalcTimerRef.current) clearTimeout(routeCalcTimerRef.current);
+      if (known !== routeData) setRouteData(known);
+      sentRef.current = waypoints;
+      onRouteChange(waypoints, known);
+      return;
+    }
 
     // Always propagate waypoint data to parent for permit detection, mountain buffer, etc.
     sentRef.current = waypoints;

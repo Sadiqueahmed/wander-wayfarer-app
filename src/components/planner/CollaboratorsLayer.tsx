@@ -9,6 +9,8 @@ import { useTripPresence, colorFor, type PresenceUser } from "@/hooks/useTripPre
 interface Props {
   tripKey: string | null;
   containerRef: React.RefObject<HTMLElement>;
+  /** The app's full-screen map: its own Back / Co-pilot / Trip tools buttons own the corners. */
+  bare?: boolean;
 }
 
 /**
@@ -17,7 +19,7 @@ interface Props {
  * - Broadcasts local cursor position (normalized 0..1) and renders remote cursors
  * - Renders a viewer-avatar stack
  */
-const CollaboratorsLayer = ({ tripKey, containerRef }: Props) => {
+const CollaboratorsLayer = ({ tripKey, containerRef, bare = false }: Props) => {
   const [me, setMe] = useState<PresenceUser | null>(null);
 
   useEffect(() => {
@@ -62,8 +64,10 @@ const CollaboratorsLayer = ({ tripKey, containerRef }: Props) => {
 
   return (
     <>
-      {/* Viewer avatar stack — sits in the top-right of the map card */}
-      <div className="pointer-events-auto absolute top-3 right-3 z-20 flex items-center gap-2 rounded-full bg-background/90 backdrop-blur px-2 py-1 shadow-md border">
+      {/* Viewer avatar stack, only when someone else is here ("1, you" tells nobody anything).
+          Top-right of the map card; in the app, top centre, clear of its corner buttons. */}
+      {viewers.length > 0 && (
+      <div className={`pointer-events-auto absolute z-20 ${bare ? "left-1/2 top-[1.125rem] -translate-x-1/2" : "right-3 top-3"} flex items-center gap-2 rounded-full bg-background/90 backdrop-blur px-2 py-1 shadow-md border`}>
         <TooltipProvider delayDuration={150}>
           <Tooltip>
             <TooltipTrigger asChild>
@@ -107,6 +111,7 @@ const CollaboratorsLayer = ({ tripKey, containerRef }: Props) => {
           )}
         </div>
       </div>
+      )}
 
       {/* Remote cursors */}
       <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
