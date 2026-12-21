@@ -5,6 +5,7 @@ import type { jsPDF } from 'jspdf';
 import { createSafePdf } from '@/lib/pdf/safeText';
 import { BRAND, ITEM_META, TRAVEL_TIPS, fmt } from './exportData';
 import { exportFileName, type ExportModel } from './model';
+import { tollSummary } from '@/lib/route-intel/tolls';
 
 function loadImage(url: string): Promise<string | null> {
   return new Promise((resolve) => {
@@ -57,7 +58,7 @@ const pdfDivider = (pdf: jsPDF, y: number, m: number) => {
 };
 
 export async function downloadTripPdf(x: ExportModel): Promise<void> {
-  const { title, desc, tripData, mapUrl, routeData, durationText, fuelCost, mileageTypical, validWps, unifiedDays, aiBudget, permits, emergency } = x;
+  const { title, desc, tripData, mapUrl, routeData, durationText, fuelCost, mileageTypical, validWps, unifiedDays, tolls, budgetRows, budgetTotal, permits, emergency } = x;
   const pdf = await createSafePdf();
   const m = 18;
   const pw = pdf.internal.pageSize.getWidth();
@@ -111,6 +112,7 @@ export async function downloadTripPdf(x: ExportModel): Promise<void> {
   if (routeData.distance) y = pdfKV(pdf, 'Distance', `${routeData.distance.toFixed(1)} km`, y, m, pw);
   if (durationText) y = pdfKV(pdf, 'Est. Time', durationText, y, m, pw);
   if (fuelCost) y = pdfKV(pdf, 'Fuel Cost', fmt(fuelCost), y, m, pw);
+  if (tolls && tolls.count > 0) y = pdfKV(pdf, 'Tolls', tollSummary(tolls), y, m, pw);
   if (desc) {
     y += 2;
     pdf.setFont('helvetica', 'italic').setFontSize(9).setTextColor(...BRAND.muted);
@@ -264,39 +266,38 @@ export async function downloadTripPdf(x: ExportModel): Promise<void> {
   }
 
   // ── Budget Breakdown ──
-  if (aiBudget || fuelCost) {
+  if (budgetRows.length) {
     y = pdfCheckPage(pdf, y, 60);
     y = pdfSection(pdf, 'Budget Breakdown', y, m);
-    const cats = aiBudget?.categories || aiBudget?.breakdown || [];
-    if (Array.isArray(cats) && cats.length) {
-      pdf.setFillColor(245, 247, 250);
-      pdf.rect(m, y - 4, pw - 2 * m, 8, 'F');
-      pdf.setFont('helvetica', 'bold').setFontSize(9);
-      pdf.text('Category', m + 2, y); pdf.text('Amount', pw - m - 30, y);
-      y += 8;
-      pdf.setFont('helvetica', 'normal').setFontSize(10);
-      cats.forEach((c: any) => {
-        y = pdfCheckPage(pdf, y, 8);
-        pdf.text(c.name || c.category || '—', m + 2, y);
-        pdf.text(fmt(c.amount || c.estimated_cost), pw - m - 30, y);
-        y += 7;
-      });
-    }
-    if (fuelCost) {
-      pdf.text('Fuel (estimated)', m + 2, y);
-      pdf.text(fmt(fuelCost), pw - m - 30, y);
-      y += 7;
-    }
-    if (aiBudget?.total || fuelCost) {
-      y += 2;
-      pdf.setDrawColor(...BRAND.green).setLineWidth(0.5);
-      pdf.line(m, y - 1, pw - m, y - 1);
-      y += 4;
-      pdf.setFont('helvetica', 'bold').setFontSize(12).setTextColor(...BRAND.green);
-      pdf.text('Total Estimated', m + 2, y);
-      pdf.text(fmt(aiBudget?.total || fuelCost), pw - m - 30, y);
-      pdf.setTextColor(...BRAND.dark); y += 10;
-    }
+    pdf.setFillColor(245, 247, 250);
+    pdf.rect(m, y - 4, pw - 2 * m, 8, 'F');
+    pdf.setFont('helvetica', 'bold').setFontSize(9);
+    pdf.text('Category', m + 2, y); pdf.text('Amount', pw - m - 30, y);
+    y += 8;
+    budgetRows.forEach((r) => {
+      y = pdfCheckPage(pdf, y, 8);
+      pdf.setFont('helvetica', 'normal').setFontSize(10).setTextColor(...BRAND.dark);
+      pdf.text(r.label, m + 2, y);
+      pdf.text(r.shown ?? fmt(r.amount), pw - m - 30, y);
+      y += 6;
+      if (r.note) {
+        pdf.setFontSize(8).setTextColor(...BRAND.muted);
+        const nl = pdf.splitTextToSize(r.note, pw - 2 * m - 40);
+        y = pdfCheckPage(pdf, y, nl.length * 4);
+        pdf.text(nl, m + 4, y);
+        y += nl.length * 4 + 1;
+        pdf.setTextColor(...BRAND.dark);
+      }
+      y += 1;
+    });
+    y += 2;
+    pdf.setDrawColor(...BRAND.green).setLineWidth(0.5);
+    pdf.line(m, y - 1, pw - m, y - 1);
+    y += 4;
+    pdf.setFont('helvetica', 'bold').setFontSize(12).setTextColor(...BRAND.green);
+    pdf.text('Total Estimated', m + 2, y);
+    pdf.text(fmt(budgetTotal), pw - m - 30, y);
+    pdf.setTextColor(...BRAND.dark); y += 10;
     y = pdfDivider(pdf, y + 2, m);
   }
 

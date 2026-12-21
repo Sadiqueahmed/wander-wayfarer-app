@@ -4,12 +4,13 @@
  */
 import { ITEM_META, TRAVEL_TIPS, fmt } from './exportData';
 import { exportFileName, type ExportModel } from './model';
+import { tollSummary } from '@/lib/route-intel/tolls';
 
 const e = (v: unknown): string =>
   String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
 export function downloadTripWord(x: ExportModel): void {
-  const { title, desc, tripData, mapUrl, routeData, durationText, fuelCost, mileageTypical, validWps, unifiedDays, aiBudget, permits, emergency } = x;
+  const { title, desc, tripData, mapUrl, routeData, durationText, fuelCost, mileageTypical, validWps, unifiedDays, tolls, budgetRows, budgetTotal, permits, emergency } = x;
   let h = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
 <head><meta charset="utf-8"><title>${e(title)}</title>
 <style>
@@ -45,6 +46,7 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
   if (routeData.distance) h += `<tr><td class="label">Distance</td><td>${routeData.distance.toFixed(1)} km</td></tr>`;
   if (durationText) h += `<tr><td class="label">Est. Time</td><td>${durationText}</td></tr>`;
   if (fuelCost) h += `<tr><td class="label">Fuel</td><td>${fmt(fuelCost)}</td></tr>`;
+  if (tolls && tolls.count > 0) h += `<tr><td class="label">Tolls</td><td>${e(tollSummary(tolls))}</td></tr>`;
   h += `</table>`;
   if (desc) h += `<p class="muted" style="font-style:italic">${e(desc)}</p>`;
 
@@ -96,12 +98,13 @@ ul{margin:6px 0;padding-left:24px}li{margin-bottom:4px}
   }
 
   // Budget
-  if (aiBudget || fuelCost) {
+  if (budgetRows.length) {
     h += `<h2>Budget Breakdown</h2><table><tr><th>Category</th><th>Amount</th></tr>`;
-    const cats = aiBudget?.categories || aiBudget?.breakdown || [];
-    if (Array.isArray(cats)) cats.forEach((c: any) => { h += `<tr><td>${e(c.name || c.category || '—')}</td><td>${fmt(c.amount || c.estimated_cost)}</td></tr>`; });
-    if (fuelCost) h += `<tr><td>Fuel (estimated)</td><td>${fmt(fuelCost)}</td></tr>`;
-    if (aiBudget?.total || fuelCost) h += `<tr class="total-row"><td>Total Estimated</td><td>${fmt(aiBudget?.total || fuelCost)}</td></tr>`;
+    budgetRows.forEach((r) => {
+      const note = r.note ? `<br><span class="muted" style="font-size:9pt">${e(r.note)}</span>` : '';
+      h += `<tr><td>${e(r.label)}${note}</td><td>${r.shown ?? fmt(r.amount)}</td></tr>`;
+    });
+    h += `<tr class="total-row"><td>Total Estimated</td><td>${fmt(budgetTotal)}</td></tr>`;
     h += `</table>`;
   }
   // Permits (same data as the state guides)

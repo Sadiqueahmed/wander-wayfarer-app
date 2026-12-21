@@ -10,6 +10,7 @@ import { buildUnifiedDays } from './tripDays';
 import { tripTitle } from '@/lib/planner/tripTitle';
 import { effectiveMileage, effectiveTravelers } from '@/lib/planner/tripDefaults';
 import { VEHICLE_LABELS, type VehicleKind } from '@/lib/route-intel/vehicle';
+import type { TollEstimate } from '@/lib/route-intel/tolls';
 
 export interface ExportTripData {
   title: string;
@@ -32,6 +33,17 @@ export interface ExportInput {
   aiItinerary: any;
   aiBudget?: any;
   fuelCost: number;
+  /** RR3b: the tolls on the route for this vehicle, when worked out. */
+  tolls?: TollEstimate | null;
+}
+
+export interface BudgetRow {
+  label: string;
+  amount: number;
+  /** A smaller line under the label, e.g. the toll plazas. */
+  note?: string;
+  /** Shown instead of the amount, e.g. "Free" for tolls on a bike. */
+  shown?: string;
 }
 
 export interface ExportModel {
@@ -45,6 +57,10 @@ export interface ExportModel {
   durationText: string | null;
   aiBudget?: any;
   fuelCost: number;
+  tolls: TollEstimate | null;
+  /** Budget table rows, worked out once for the PDF, Word file and preview. */
+  budgetRows: BudgetRow[];
+  budgetTotal: number;
   /** The rider left mileage empty, so tripData.mileage is a typical value (R1.32). */
   mileageTypical: boolean;
   /** Permits for the permit states on the route (same data as the state guides). */
@@ -54,6 +70,8 @@ export interface ExportModel {
 
 export function buildExportModel(input: ExportInput, edits: { title: string; desc: string }): ExportModel {
   const { tripData, waypoints, routeData, dayPlans, aiItinerary, aiBudget, fuelCost } = input;
+  const tolls = input.tolls ?? null;
+  const budgetRows = buildBudgetRows(aiBudget, fuelCost, tolls);
   const validWps = waypoints.filter((w: any) => w.lat !== 0 && w.lng !== 0);
   const names = waypoints.map((w: any) => `${w.name || ''} ${w.address || ''}`);
   return {
@@ -74,10 +92,50 @@ export function buildExportModel(input: ExportInput, edits: { title: string; des
     durationText: routeData.duration ? hoursMinutes(ridingMinutes(routeData.duration, isHillRoute(waypoints))) : null,
     aiBudget,
     fuelCost,
+    tolls,
+    budgetRows,
+    budgetTotal: budgetRows.reduce((t, r) => t + r.amount, 0),
     mileageTypical: !(tripData.mileage > 0),
     permits: detectPermitStates(names).map((s) => PERMIT_DATA[s]),
     emergency: buildEmergencyContacts(waypoints),
   };
+}
+
+const AI_ROWS: [key: string, label: string][] = [
+  ['accommodation', 'Stays'],
+  ['food', 'Food'],
+  ['activities', 'Activities'],
+  ['permits', 'Permits'],
+  ['miscellaneous', 'Other'],
+];
+
+/**
+ * The budget table: the AI's stays, food and the rest when there is a
+ * breakdown, then fuel and tolls from the route (the planner's own numbers,
+ * so the AI's fuel guess and toll line are left out and nothing counts twice).
+ */
+export function buildBudgetRows(aiBudget: any, fuelCost: number, tolls: TollEstimate | null): BudgetRow[] {
+  const rows: BudgetRow[] = [];
+  const cats = aiBudget?.categories;
+  if (cats && typeof cats === 'object' && !Array.isArray(cats)) {
+    for (const [key, label] of AI_ROWS) {
+      const total = Number(cats[key]?.total);
+      if (total > 0) rows.push({ label, amount: Math.round(total) });
+    }
+  }
+  if (fuelCost > 0) rows.push({ label: 'Fuel (estimated)', amount: Math.round(fuelCost) });
+  if (tolls && tolls.count > 0) {
+    const n = `${tolls.count} ${tolls.count === 1 ? 'plaza' : 'plazas'}`;
+    const list = tolls.plazas
+      .map((p) => (tolls.cls === 'free' ? p.name : `${p.name} ${p.known ? '' : '≈ '}₹${p.fee.toLocaleString('en-IN')}`))
+      .join(', ');
+    rows.push(
+      tolls.cls === 'free'
+        ? { label: `Tolls (no toll on a bike, ${n})`, amount: 0, shown: 'Free', note: list }
+        : { label: `Tolls (estimated, ${n}, FASTag)`, amount: tolls.total, note: list },
+    );
+  }
+  return rows;
 }
 
 /** A safe file name from the trip title. */

@@ -11,6 +11,7 @@ import { useToast } from '@/hooks/use-toast';
 import ExportPreview, { type EditableField } from './export/ExportPreview';
 import { buildExportModel, type ExportInput } from './export/model';
 import { tripTitle } from '@/lib/planner/tripTitle';
+import { useTollEstimate } from '@/hooks/useTollEstimate';
 
 interface ExportDialogProps extends ExportInput {
   disabled?: boolean;
@@ -25,9 +26,11 @@ const ExportDialog = ({ disabled, ...input }: ExportDialogProps) => {
   const [editingField, setEditingField] = useState<EditableField | null>(null);
 
   const { tripData, waypoints, routeData, dayPlans, aiItinerary, aiBudget, fuelCost } = input;
+  // RR3b: the same toll estimate the Budget tab shows.
+  const tolls = useTollEstimate(routeData?.distance ? routeData.tolls : undefined, tripData.vehicleType);
   const model = useMemo(
-    () => buildExportModel({ tripData, waypoints, routeData, dayPlans, aiItinerary, aiBudget, fuelCost }, { title: editTitle, desc: editDesc }),
-    [tripData, waypoints, routeData, dayPlans, aiItinerary, aiBudget, fuelCost, editTitle, editDesc],
+    () => buildExportModel({ tripData, waypoints, routeData, dayPlans, aiItinerary, aiBudget, fuelCost, tolls }, { title: editTitle, desc: editDesc }),
+    [tripData, waypoints, routeData, dayPlans, aiItinerary, aiBudget, fuelCost, tolls, editTitle, editDesc],
   );
 
   const handleOpen = () => {

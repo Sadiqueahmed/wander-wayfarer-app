@@ -7,6 +7,7 @@ import type { AIItinerary, AIRecommendations, AIBudget } from '@/types';
 import type { TripContext } from '@/lib/streamCopilot';
 import { tripTitle } from '@/lib/planner/tripTitle';
 import { aiTripSettings } from '@/lib/planner/tripDefaults';
+import { estimateTolls, loadTollFees, type TollEstimate } from '@/lib/route-intel/tolls';
 
 /* ------------------------------------------------------------------ */
 /*  AI features: itinerary generation, stop ideas, budget              */
@@ -118,6 +119,10 @@ export function useTripAI(state: TripState) {
 
     setGeneratingBudget(true);
     try {
+      const tollPoints = state.routeData.distance ? state.routeData.tolls : undefined;
+      const tolls: TollEstimate | null = tollPoints
+        ? await loadTollFees().then((fees) => estimateTolls(tollPoints, state.tripData.vehicleType, fees)).catch(() => null)
+        : null;
       const data = await invokeUserFunction<any>('ai-budget-breakdown', {
             waypoints: state.waypoints.map(wp => ({
               id: wp.id,
@@ -130,6 +135,8 @@ export function useTripAI(state: TripState) {
               ...aiTripSettings(state.tripData),
               fuel_type: state.tripData.fuelType,
               total_distance: state.routeData.distance,
+              // RR3b: the route's tolls, so the AI budget uses real fees.
+              tolls: tolls ? { total: tolls.total, count: tolls.count, bike: tolls.cls === 'free' } : undefined,
             },
           }
       );
@@ -154,7 +161,7 @@ export function useTripAI(state: TripState) {
     } finally {
       setGeneratingBudget(false);
     }
-  }, [state.waypoints, state.tripData, state.routeData.distance, toast]);
+  }, [state.waypoints, state.tripData, state.routeData.distance, state.routeData.tolls, toast]);
 
   /* ---- Build trip context for Co-Pilot --------------------------- */
   const copilotContext = useMemo<TripContext>(() => ({

@@ -218,6 +218,8 @@ export interface AIBudget {
     accommodation?: AIBudgetCategory;
     food?: AIBudgetCategory;
     fuel?: AIBudgetCategory;
+    /** RR3b: set from the app's own toll figure, never the AI's guess. */
+    tolls?: AIBudgetCategory & { plazas?: number };
     activities?: AIBudgetCategory;
     permits?: AIBudgetCategory;
     miscellaneous?: AIBudgetCategory;

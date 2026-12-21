@@ -22,6 +22,7 @@ describe("escapeHtml", () => {
 describe("pdfSafe", () => {
   it("replaces the rupee sign", () => {
     expect(pdfSafe("₹45,000")).toBe("Rs. 45,000");
+    expect(pdfSafe("Raha ≈ ₹150")).toBe("Raha ~Rs. 150"); // RR3b toll estimates
   });
   it("drops emoji, including joined and keycap sequences", () => {
     expect(pdfSafe("📋 Trip Details")).toBe("Trip Details");

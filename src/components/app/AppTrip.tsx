@@ -71,11 +71,17 @@ const AppTrip = ({ id }: { id: string }) => {
     if (!trip) return;
     setExporting(true);
     try {
-      const [{ buildExportModel }, { downloadTripPdf }] = await Promise.all([
+      const [{ buildExportModel }, { downloadTripPdf }, { estimateTolls, loadTollFees }] = await Promise.all([
         import("@/components/planner/export/model"),
         import("@/components/planner/export/buildPdf"),
+        import("@/lib/route-intel/tolls"),
       ]);
       const d = trip.trip_data;
+      // RR3b: tolls on the saved route (trips saved before RR3b have none).
+      const tollPoints = d?.routeData?.distance ? d.routeData.tolls : undefined;
+      const tolls = tollPoints
+        ? estimateTolls(tollPoints, trip.vehicle_type ?? "", await loadTollFees().catch(() => ({ source: "", feesYear: 0, plazas: [] })))
+        : null;
       const model = buildExportModel(
         {
           tripData: {
@@ -95,6 +101,7 @@ const AppTrip = ({ id }: { id: string }) => {
           dayPlans: d?.dayPlans ?? [],
           aiItinerary: null,
           fuelCost: trip.estimated_fuel_cost ?? 0,
+          tolls,
         },
         { title, desc: trip.description ?? "" },
       );
