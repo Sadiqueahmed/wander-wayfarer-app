@@ -18,6 +18,8 @@ import { EmptyState, FilterBar, MapListPill, MapPanel, PageHeader, type FilterOp
 import { Skeleton } from "@/components/ui/skeleton";
 import StayCard from "@/components/stays/StayCard";
 import StateRows from "@/components/stays/StateRows";
+import RoadStops, { RoadPanel } from "@/components/stays/RoadStops";
+import { TAWANG_ROAD, groupByRoad } from "@/data/roads";
 import AddHomestayModal from "@/components/stays/AddHomestayModal";
 import StaysFilterSheet from "@/components/stays/StaysFilterSheet";
 import { chipClass } from "@/components/stays/stayDisplay";
@@ -167,6 +169,9 @@ const Stays = () => {
   };
 
   const stateCount = new Set(stays.map((s) => s.state)).size;
+  // S1: with no filters, the Tawang road first (stops in riding order), then the rest by state.
+  const road = useMemo(() => groupByRoad(filtered), [filtered]);
+  const onRoad = road.groups.some((g) => g.checked.length + g.listed.length > 0);
   const openStay = useCallback(
     (id: string) => {
       const stay = stays.find((s) => s.id === id);
@@ -193,7 +198,20 @@ const Stays = () => {
         action={{ label: "Add a homestay", onClick: () => setAddOpen(true) }}
       />
     ) : grouped && filtered.length > 0 ? (
-      <StateRows stays={filtered} onSeeAll={seeAllOf} />
+      onRoad ? (
+        <div className="flex flex-col gap-8">
+          <RoadStops groups={road.groups} />
+          {road.off.length > 0 && (
+            <div>
+              <h3 className="mb-1 font-display text-xl font-semibold text-foreground">Off the {TAWANG_ROAD.name}</h3>
+              <p className="mb-4 text-sm text-muted-foreground">More as hosts join.</p>
+              <StateRows stays={road.off} onSeeAll={seeAllOf} />
+            </div>
+          )}
+        </div>
+      ) : (
+        <StateRows stays={filtered} onSeeAll={seeAllOf} />
+      )
     ) : shown.length === 0 ? (
       <EmptyState
         icon={SearchX}
@@ -411,9 +429,10 @@ const Stays = () => {
             </section>
 
             <aside aria-label="Map" className={cn("lg:block", view === "list" && "hidden")}>
-              <div className="lg:sticky lg:top-[5.5rem]">
+              <div className={cn("flex flex-col gap-4", !(desktop && grouped && onRoad) && "lg:sticky lg:top-[5.5rem]")}>
+                {desktop && grouped && onRoad && <RoadPanel groups={road.groups} road={TAWANG_ROAD} />}
                 {mapShown && (
-                  <MapPanel heightClassName="h-[70vh] lg:h-[calc(100vh-7.5rem)]">
+                  <MapPanel heightClassName={desktop && grouped && onRoad ? "h-[28rem]" : "h-[70vh] lg:h-[calc(100vh-7.5rem)]"}>
                     <StaysMap stays={filtered} onVisibleChange={onVisibleChange} onUserMove={() => setMapMoved(true)} onOpen={openStay} />
                   </MapPanel>
                 )}

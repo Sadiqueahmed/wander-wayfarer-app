@@ -57,7 +57,8 @@ test.describe("App stays list", () => {
   test("cards: trust tag, Save, name, price, and the amenities it has", async ({ page, context, api }) => {
     await asApp(page);
     await signIn(context, api);
-    await page.goto("/stays");
+    // A filtered list shows cards; with no filters the road layout shows host rows (stays-road.spec.ts).
+    await page.goto("/stays?state=Arunachal+Pradesh");
     const dirang = page.getByTestId("app-stay-card").filter({ hasText: "Dirang River Homestay" }).first();
     await expect(dirang).toContainText("Checked");
     await expect(dirang).not.toContainText("Checked by Ridgeloom");
