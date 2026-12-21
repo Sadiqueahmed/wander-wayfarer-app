@@ -24,6 +24,7 @@ const KINDS: Record<string, NotificationKind> = {
   "event-changed": "event",
   "event-cancelled": "event",
   "convoy-live": "event",
+  "festival-reminder": "event",
   host: "host",
   enquiry: "host",
   review: "review",
