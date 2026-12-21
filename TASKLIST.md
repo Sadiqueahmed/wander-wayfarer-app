@@ -477,6 +477,13 @@
   - [ ] RR22 "Update available" inside the app (after P11.6). Use Play in-app updates: flexible for normal releases, immediate when RR1's `min_version` asks for it. App.
   - [ ] RR23 Shared links open the app (after ridgeloom.in is bought). Put `assetlinks.json` on the domain and add an `autoVerify` intent filter, so convoy, ride-join and watch links open in the app. App.
 - **Already in the task list, unchanged:** R1.61e (next), R1.42 Permits inside the trip, B1.5 native Google sign-in (waits on the owner's OAuth client), the R1.45b cafes, festival batches, P5.7/P5.8 stays and rider events (wait on the owner's data), and R1.26 (c) / P10 launch basics.
+- **Stays + Festivals redesign** (owner approved the final design 2026-12-21; mockups and FINAL-spec in `~/Desktop/ridgeloom-stays-festivals-mockup`). Web and app. Anything marked placeholder in the spec stays hidden until we have it; no fake urgency.
+  - [x] S1 The road layout (2026-12-21). With no filters, /stays reads as the Tawang road: `src/data/roads.ts` (stops in riding order, km, height, villages, our own photos or a drawn ridge), a card per stop with rider-checked hosts before the district list, two-line host rows with WhatsApp and Call, "N more" opens in place, the rest of the Northeast below by state. Desktop: a road panel (stops, counts, heights) and a badge legend above the map. Any filter or search brings back the plain list.
+  - [ ] S2 Height, cold and no signal: altitude profile that folds into a strip of stops on scroll, tonight's low per stop (Open-Meteo, free, cached 3 h, last value with its age when offline), no-signal bar and saved list.
+  - [ ] S3 Ask the host: a sheet with the WhatsApp message written from the trip (date, nights, riders, bikes), Add this night to my trip, and the refreshed stay page (facts grid, docked actions).
+  - [ ] F1 Next up and ride plan: countdown card, leave → reach → festival plan from the route engine, permit and convoy rows.
+  - [ ] F2 The year: pinned month chips with snow/monsoon marks, cards with Leave by, one "Before you go" line, Remind me (one push two weeks before, rider-asked only).
+  - [ ] F3 Pace and on now: pace sheet (here or a city, km a day, rest day, rough nights) and a live "on now" card.
 - **Ongoing:** the deploy-day migrations after Netlify credits return on 2027-01-02 (group chats, convoy chats, chat photos, Dong photos).
 
 **Order (changed 2026-11-09):** Phase 7 → **Phase 11 (Android riding app)** → Phases 8, 9, 10. Phase 11 keeps its IDs (code comments refer to P11.2) but is built straight after Phase 7, because the riding features only work properly in the app.
