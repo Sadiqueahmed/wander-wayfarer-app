@@ -19,13 +19,15 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import StayCard from "@/components/stays/StayCard";
 import EnquiryDialog from "@/components/stays/EnquiryDialog";
+import AskHostSheet from "@/components/stays/AskHostSheet";
+import { StayFactsGrid, TonightCard } from "@/components/stays/StayFacts";
+import { roadLine } from "@/lib/listings/stayFacts";
 import { useContactHost, useMyEnquiries } from "@/hooks/useEnquiries";
 import { recordListingView } from "@/hooks/useHost";
 import { useAuth } from "@/hooks/useAuth";
 import { listingPhotos, verifiedHostLine } from "@/lib/listings/host";
 import ListingReviews from "@/components/stays/ListingReviews";
 import { formatEnquiryDate } from "@/lib/listings/enquiry";
-import { stayFeatures, unreportedAmenities } from "@/components/stays/stayDisplay";
 import { useStay, useStays } from "@/hooks/useStays";
 import { formatPriceRange } from "@/lib/format";
 import { planLink } from "@/lib/planner/prefill";
@@ -239,7 +241,7 @@ function ListingView({ stay }: { stay: Stay }) {
         description={
           <span className="inline-flex items-center gap-1.5">
             <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
-            {addressLine(stay)}
+            {[addressLine(stay), isStay ? roadLine(stay) : null].filter(Boolean).join(" · ")}
           </span>
         }
         actions={
@@ -263,7 +265,7 @@ function ListingView({ stay }: { stay: Stay }) {
             {whatsapp && (
               <Button className="bg-forest text-forest-foreground hover:bg-forest/90" onClick={() => setEnquiring(true)}>
                 <MessageCircle className="mr-2 h-4 w-4" aria-hidden="true" />
-                WhatsApp
+                {isStay ? "Ask on WhatsApp" : "WhatsApp"}
               </Button>
             )}
             <Button asChild variant="outline">
@@ -310,7 +312,9 @@ function ListingView({ stay }: { stay: Stay }) {
         )}
       </PageHeader>
 
-      {whatsapp && (
+      {/* Stays: Ask the host, written from the trip (S3). Rentals: pickup, return and mode. */}
+      {whatsapp && isStay && <AskHostSheet stay={stay} open={enquiring} onOpenChange={setEnquiring} />}
+      {whatsapp && !isStay && (
         <EnquiryDialog listing={stay} open={enquiring} onOpenChange={setEnquiring} signedIn={signedIn} onSend={openWhatsApp} />
       )}
 
@@ -342,40 +346,19 @@ function ListingView({ stay }: { stay: Stay }) {
               <h2 id="truth-title" className="mb-1 font-display text-2xl text-foreground">
                 Biker truth
               </h2>
-              <p className="mb-4 text-sm text-muted-foreground">What a rider needs to know before arriving at dusk. Crossed out means it isn't there; anything not reported yet, ask the host when you call.</p>
-              <ul className="grid gap-2.5 sm:grid-cols-2">
-                {stayFeatures(stay).map(({ icon: FIcon, label, available = true }) => (
-                  <li
-                    key={label}
-                    className={cn(
-                      "flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm",
-                      available ? "text-foreground" : "text-muted-foreground line-through",
-                    )}
-                  >
-                    <FIcon className={cn("h-4 w-4 shrink-0", available ? "text-primary" : "text-muted-foreground")} aria-hidden="true" />
-                    {available ? label : <><span className="sr-only">No </span>{label}</>}
-                  </li>
-                ))}
-                {unreportedAmenities(stay).length > 0 && (
-                  <li className="flex items-center gap-3 rounded-xl border border-dashed border-border px-4 py-3 text-sm text-muted-foreground sm:col-span-2">
-                    <Info className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    Not reported yet: {unreportedAmenities(stay).join(", ").toLowerCase()}. Ask the host.
-                  </li>
-                )}
-                {stay.network_reliability === "unknown" && (
-                  <li className="flex items-center gap-3 rounded-xl border border-dashed border-border px-4 py-3 text-sm text-muted-foreground">
-                    <Info className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    Phone signal not reported yet
-                  </li>
-                )}
-              </ul>
+              <p className="mb-4 text-sm text-muted-foreground">What a rider needs to know before arriving at dusk. Anything not reported yet, ask the host.</p>
+              <div className="space-y-2 sm:max-w-xl">
+                <StayFactsGrid stay={stay} />
+                <TonightCard stay={stay} />
+              </div>
             </section>
           )}
 
-          {trust === "verified" && (
+          {/* What riders said (S3): hidden with no reviews, unless this rider contacted the host and can write one. */}
+        {trust === "verified" && (stay.review_count > 0 || mine.length > 0) && (
             <section aria-labelledby="reviews-title">
               <h2 id="reviews-title" className="mb-4 scroll-mt-24 font-display text-2xl text-foreground">
-                Reviews
+                What riders said
               </h2>
               <ListingReviews listing={stay} kind={isRental ? "rental" : kind.toLowerCase()} myEnquiries={mine} />
             </section>

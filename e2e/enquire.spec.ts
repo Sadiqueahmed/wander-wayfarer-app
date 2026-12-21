@@ -68,22 +68,24 @@ test.describe("Contact a stay", () => {
     await expect.poll(() => api.sent("POST", "/rest/v1/rpc/record_listing_view")[0]?.body).toEqual({ p_listing: STAY.id });
   });
 
-  test("a guest opens WhatsApp with the enquiry written out", async ({ page, context, api }) => {
+  test("a guest asks the host: the sheet writes the message", async ({ page, context, api }) => {
     mockStay(api);
     const opened = await catchWhatsApp(context);
     await page.goto(PATH);
-    await page.getByRole("button", { name: "WhatsApp" }).first().click();
+    await page.getByRole("button", { name: "Ask on WhatsApp" }).first().click();
 
-    const dialog = page.getByRole("dialog", { name: `Message ${STAY.name}` });
-    await expect(dialog).toBeVisible();
-    await dialog.getByLabel("Guests").fill("2");
-    await dialog.getByRole("button", { name: "Open WhatsApp" }).click();
+    const sheet = page.getByRole("dialog", { name: "Ask Dirang River Homestay" });
+    await expect(sheet).toBeVisible();
+    await sheet.getByRole("button", { name: "More riders" }).click();
+    await sheet.getByRole("button", { name: "More riders" }).click();
+    await sheet.getByRole("button", { name: "More bikes" }).click();
+    await expect(sheet.getByLabel("Message to the host")).toHaveValue(/We're 2 riders on 1 bike\./);
+    await sheet.getByRole("button", { name: "Send on WhatsApp" }).click();
 
-    await expect(toast(page, "WhatsApp is open")).toBeVisible();
     await expect.poll(() => opened.length).toBe(1);
     const url = new URL(opened[0]);
     expect(url.pathname).toBe("/919876543210");
-    expect(url.searchParams.get("text")).toContain("Guests: 2");
+    expect(url.searchParams.get("text")).toContain("Is a room free? Is the bike parking covered? What's the price with dinner?");
     // Guests aren't logged anywhere.
     expect(api.sent("POST", "/rest/v1/enquiries")).toHaveLength(0);
   });
@@ -91,18 +93,64 @@ test.describe("Contact a stay", () => {
   test("a signed-in rider's enquiry is saved with a reference", async ({ page, context, api }) => {
     await signIn(context, api);
     mockStay(api);
+    api.rest("GET", "trips", () => []);
     api.rest("POST", "enquiries", () => ({ status: 201, json: null }));
     const opened = await catchWhatsApp(context);
     await page.goto(PATH);
-    await page.getByRole("button", { name: "WhatsApp" }).first().click();
-    await page.getByRole("dialog").getByRole("button", { name: "Open WhatsApp" }).click();
+    await page.getByRole("button", { name: "Ask on WhatsApp" }).first().click();
+    await page.getByRole("dialog").getByRole("button", { name: "Send on WhatsApp" }).click();
 
-    await expect(toast(page, /^Enquiry TW-[A-Z0-9]+ saved$/)).toBeVisible();
     await expect.poll(() => api.sent("POST", "/rest/v1/enquiries").length).toBe(1);
     const row = api.sent("POST", "/rest/v1/enquiries")[0].body as Record<string, unknown>;
     expect(row).toMatchObject({ channel: "whatsapp" });
     expect(String(row.reference)).toMatch(/^TW-/);
     await expect.poll(() => opened.length).toBe(1);
     expect(new URL(opened[0]).searchParams.get("text")).toContain(String(row.reference));
+  });
+
+  test("the sheet starts from the rider's trip, and the night goes into it", async ({ page, context, api }) => {
+    await signIn(context, api);
+    mockStay(api);
+    const iso = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+    const day = (id: string, lat: number, lng: number) => ({
+      id,
+      items: [
+        { id: `leg-${id}`, type: "leg", title: "Ride" },
+        { id: `arr-${id}`, type: "note", title: "Arrive", lat, lng },
+        { id: `lodging-${id}`, type: "lodging", title: "Find accommodation" },
+      ],
+      summary: { distanceKm: 200, durationMin: 300, estimatedCost: 0 },
+    });
+    const TRIP = {
+      id: "77777777-7777-4777-8777-777777777777",
+      user_id: "user-1",
+      title: "Tawang in the cold",
+      start_location: "Guwahati",
+      end_location: "Tawang",
+      start_date: iso(10),
+      end_date: iso(12),
+      travelers: 2,
+      vehicle_type: "bike",
+      status: "planned",
+      is_public: false,
+      trip_data: { waypoints: [], routeData: {}, dayPlans: [day("a", 26.62, 92.8), day("b", 27.36, 92.24), day("c", 27.58, 91.86)] },
+      created_at: "2026-12-01T00:00:00Z",
+      updated_at: "2026-12-01T00:00:00Z",
+      waypoints: [],
+    };
+    api.rest("GET", "trips", () => [TRIP]);
+    api.rest("PATCH", "trips", (call) => ({ json: { ...TRIP, ...(call.body as object) } }));
+    await page.goto(PATH);
+    await page.getByRole("button", { name: "Ask on WhatsApp" }).first().click();
+
+    const sheet = page.getByRole("dialog", { name: "Ask Dirang River Homestay" });
+    await expect(sheet.getByLabel("Date")).toHaveValue(iso(11));
+    await expect(sheet.getByLabel("Message to the host")).toHaveValue(/We're 2 riders on 2 bikes, reaching Dirang on .+ for 1 night\./);
+    await sheet.getByRole("button", { name: "Add this night to my trip" }).click();
+
+    await expect(toast(page, "Added to day 2 of your trip")).toBeVisible();
+    const patch = api.sent("PATCH", "/rest/v1/trips")[0].body as { trip_data: { dayPlans: { items: { type: string; title: string }[] }[] } };
+    const lodging = patch.trip_data.dayPlans[1].items.filter((i) => i.type === "lodging");
+    expect(lodging).toEqual([expect.objectContaining({ title: "Night at Dirang River Homestay" })]);
   });
 });

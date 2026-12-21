@@ -19,6 +19,7 @@ import type { Road } from "@/data/roads";
 import type { SavedLows } from "@/lib/roadLows";
 import { lowAt, lowClass, stopAnchor } from "@/lib/roadView";
 import { AltitudeProfile } from "./RoadProfile";
+import AskHostSheet from "./AskHostSheet";
 
 /** Rows shown before "N more": a short card keeps the road readable. */
 const FIRST_CHECKED = 4;
@@ -77,7 +78,9 @@ function Facts({ stay }: { stay: Stay }) {
 
 /** One host on two lines: the name (opens the stay), then what riders checked; WhatsApp and Call on the right. */
 export function HostRow({ stay }: { stay: Stay }) {
-  const { phone, whatsapp, openWhatsApp, onCall } = useContactHost(stay);
+  const { phone, whatsapp, onCall } = useContactHost(stay);
+  // WhatsApp opens Ask the host (S3); mounted only while open, so a long list stays light.
+  const [asking, setAsking] = useState(false);
   const name = shortName(stay.name);
   // No signal: WhatsApp still opens (it sends once back online) but steps back; Call is what works.
   const online = useOnline();
@@ -93,7 +96,7 @@ export function HostRow({ stay }: { stay: Stay }) {
         {whatsapp && (
           <button
             type="button"
-            onClick={() => openWhatsApp()}
+            onClick={() => setAsking(true)}
             aria-label={online ? `WhatsApp ${name}` : `WhatsApp ${name} (sends when you're back online)`}
             className={cn(
               "flex h-11 w-11 items-center justify-center rounded-full hover:opacity-90 desk:h-10 desk:w-10",
@@ -114,6 +117,7 @@ export function HostRow({ stay }: { stay: Stay }) {
           </a>
         )}
       </span>
+      {asking && <AskHostSheet stay={stay} open onOpenChange={setAsking} />}
     </li>
   );
 }
