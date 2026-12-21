@@ -56,7 +56,7 @@ function Facts({ stay }: { stay: Stay }) {
     );
   }
   const facts: { icon: React.ElementType; label: string }[] = [];
-  if (stay.has_bike_parking) facts.push({ icon: Bike, label: "Parking" });
+  if (stay.has_bike_parking) facts.push({ icon: Bike, label: "Bike parking" });
   if (stay.has_hot_water) facts.push({ icon: ShowerHead, label: "Hot water" });
   if (stay.network_reliability === "good") facts.push({ icon: Signal, label: "Good signal" });
   else if (stay.network_reliability === "patchy") facts.push({ icon: SignalMedium, label: "Weak signal" });

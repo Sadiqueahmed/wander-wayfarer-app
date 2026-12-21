@@ -78,7 +78,7 @@ for (const app of [false, true]) {
     await expect(stops.nth(0)).toContainText("Rider-checked");
     const lama = stops.nth(0).getByTestId("host-row");
     await expect(lama).toContainText("Lama's Homestay");
-    await expect(lama).toContainText("Parking");
+    await expect(lama).toContainText("Bike parking");
     await expect(lama).toContainText("Hot water");
     await expect(lama.getByRole("link", { name: "Call Lama's Homestay" })).toHaveAttribute("href", "tel:+919876543210");
     await expect(lama.getByRole("button", { name: "WhatsApp Lama's Homestay" })).toBeVisible();

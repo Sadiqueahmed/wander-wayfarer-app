@@ -1,18 +1,18 @@
 /**
  * Ask the host (Stays S3): a sheet with the WhatsApp message written from the
- * rider's trip (date, nights, riders, bikes) and the three questions that
+ * rider's trip (date, nights, people, bikes or car) and the three questions that
  * matter. The rider can change any field or the words. Once booked, the night
  * goes into the trip's days. Rentals keep EnquiryDialog (pickup, return, mode).
  */
 import { useEffect, useId, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Check, MessageCircle, Minus, Phone, Plus } from "lucide-react";
+import { Bike, Car, Check, MessageCircle, Minus, Phone, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { useContactHost } from "@/hooks/useEnquiries";
 import { useAskHost } from "@/hooks/useAskHost";
 import { useOnline } from "@/hooks/useOnline";
-import { addDays, askHostMessage, placeOf, withAskDefaults, type AskDetails } from "@/lib/listings/askHost";
+import { addDays, askHostMessage, placeOf, withAskDefaults, withVehicle, type AskDetails, type Vehicle } from "@/lib/listings/askHost";
 import { shortName, riderChecked } from "@/data/roads";
 import type { Stay } from "@/types/stay";
 import { cn } from "@/lib/utils";
@@ -25,10 +25,10 @@ interface Props {
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
 
-/** What riders checked, for the line under the name. */
-function checkedLine(s: Stay): string | null {
+/** What riders checked, for the line under the name. Bike parking only matters on bikes. */
+function checkedLine(s: Stay, vehicle: Vehicle | undefined): string | null {
   if (!riderChecked(s)) return null;
-  const facts = [s.has_bike_parking && "bike parking", s.has_hot_water && "hot water", s.network_reliability === "good" && "signal"].filter(Boolean);
+  const facts = [vehicle !== "car" && s.has_bike_parking && "bike parking", s.has_hot_water && "hot water", s.network_reliability === "good" && "signal"].filter(Boolean);
   return facts.length ? `✓ rider-checked · ${facts.join(", ")}` : "✓ rider-checked";
 }
 
@@ -116,7 +116,8 @@ const AskHostSheet = ({ stay, open, onOpenChange }: Props) => {
     }
   };
 
-  const checked = checkedLine(stay);
+  const checked = checkedLine(stay, d.vehicle);
+  const car = d.vehicle === "car";
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -133,7 +134,35 @@ const AskHostSheet = ({ stay, open, onOpenChange }: Props) => {
           {[placeOf(stay), checked].filter(Boolean).join(" · ")}
         </SheetDescription>
 
-        <div className="mt-4 grid grid-cols-3 gap-2">
+        {/* Cars too: not everyone rides. Switching rewrites the message and the steppers. */}
+        <div role="radiogroup" aria-label="How you're travelling" className="mt-4 grid grid-cols-2 gap-1 rounded-xl bg-muted p-1">
+          {(
+            [
+              ["bike", "On bikes", Bike],
+              ["car", "By car", Car],
+            ] as const
+          ).map(([v, label, Icon]) => {
+            const on = (d.vehicle ?? "bike") === v;
+            return (
+              <button
+                key={v}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => setD((p) => withVehicle(p, v))}
+                className={cn(
+                  "flex h-11 items-center justify-center gap-2 rounded-lg text-[0.9rem] font-semibold transition-colors desk:h-10",
+                  on ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <Icon className="h-4 w-4" aria-hidden="true" />
+                {label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="mt-2 grid grid-cols-3 gap-2">
           <label className="relative col-span-3 flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-3 py-2" htmlFor={`${id}-date`}>
             <span className="text-xs text-muted-foreground">Date</span>
             {/* The browser's empty date reads "dd/mm/yyyy"; say what to do instead. */}
@@ -155,8 +184,8 @@ const AskHostSheet = ({ stay, open, onOpenChange }: Props) => {
             />
           </label>
           <Stepper label="Nights" value={d.nights} min={0} onChange={(v) => setD((p) => ({ ...p, nights: v }))} />
-          <Stepper label="Riders" value={d.riders} min={0} onChange={(v) => setD((p) => ({ ...p, riders: v }))} />
-          <Stepper label="Bikes" value={d.bikes} min={0} onChange={(v) => setD((p) => ({ ...p, bikes: v }))} />
+          <Stepper label={car ? "People" : "Riders"} value={d.riders} min={0} onChange={(v) => setD((p) => ({ ...p, riders: v }))} />
+          <Stepper label={car ? "Cars" : "Bikes"} value={d.vehicles} min={0} onChange={(v) => setD((p) => ({ ...p, vehicles: v }))} />
         </div>
         {past && (
           <p className="mt-2 text-xs text-destructive" role="alert">
