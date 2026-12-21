@@ -23,18 +23,21 @@ export interface PrefillResult {
   shared?: SharedTrip;
   /** A stop to add to the opened trip (a cafe's "Add as stop"); useTripPlanner adds it. */
   via?: ViaStop;
+  /** Plan was opened from a link (a place, template, shared trip or saved trip), not plain /plan. */
+  hasLink: boolean;
 }
 
 export function useTripPrefill(state: TripState): PrefillResult {
   const [searchParams, setSearchParams] = useSearchParams();
-  // Read once: the params are cleared from the URL after they're applied.
+  // Read once: the one-time params are cleared from the URL after they're applied.
+  // `trip=` stays, so Back from Permits or Stays reopens the same trip.
   const [prefill] = useState(() => readPrefill(searchParams));
   const [template] = useState(() => templateById(prefill?.templateId));
   const [shared, setShared] = useState<SharedTrip>();
 
   useEffect(() => {
     if (!prefill) return;
-    setSearchParams({}, { replace: true });
+    setSearchParams(prefill.tripId ? { trip: prefill.tripId } : {}, { replace: true });
     if (prefill.tripId) return; // useTripPlanner opens the saved trip.
 
     if (template) {
@@ -128,5 +131,5 @@ export function useTripPrefill(state: TripState): PrefillResult {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return { tripId: prefill?.tripId, template, shared, via: prefill?.tripId ? prefill.via : undefined };
+  return { tripId: prefill?.tripId, template, shared, via: prefill?.tripId ? prefill.via : undefined, hasLink: !!prefill };
 }

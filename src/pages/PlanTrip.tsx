@@ -115,6 +115,13 @@ const PlanTrip = () => {
     if (saved?.length) setImportedDays(saved);
   }, [currentTripId, trips]);
 
+  // Plan never forgets: the days of a plan restored from the phone go back in Days
+  // (after the saved trip's days above, so the newer copy wins).
+  const { restoredDays } = tp;
+  useEffect(() => {
+    if (restoredDays?.length) setImportedDays(restoredDays);
+  }, [restoredDays]);
+
   // Opened to copy a shared trip (P4.5): once its stops are in, put its days in Days.
   const sharedApplied = useRef(false);
   useEffect(() => {

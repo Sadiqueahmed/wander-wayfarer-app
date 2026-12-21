@@ -8,13 +8,28 @@ import { DEFAULT_TRIP_DATA } from '@/types';
 import type { Trip } from '@/types';
 import { track } from "@/lib/telemetry/analytics";
 import { tripTitle } from '@/lib/planner/tripTitle';
+import { clearPlanDraft, hasPlan, notePlanDraftSaved, writePlanDraft, type PlanDraft } from '@/lib/planner/planDraft';
 
 /* ------------------------------------------------------------------ */
 /*  Trip persistence: save / load / delete / export +                 */
 /*  auto-save timer                                                    */
+/*                                                                     */
+/*  "Plan never forgets" (2026-12-21): the plan is copied to the phone */
+/*  on every edit (lib/planner/planDraft), saved to the account as a   */
+/*  Draft trip once both ends are on the map, and saved at once when   */
+/*  the rider leaves Plan or puts the app away.                        */
 /* ------------------------------------------------------------------ */
 
-export function useTripPersistence(state: TripState) {
+export interface PersistenceOptions {
+  /** A trip link (/plan?trip=…) is still opening: don't start a new trip meanwhile. */
+  holdCreate?: boolean;
+}
+
+/** Both ends of the route are on the map. */
+const endsPlaced = (waypoints: TripState['waypoints']) =>
+  ['start', 'end'].every((type) => waypoints.some((w) => w.type === type && w.lat !== 0 && w.lng !== 0));
+
+export function useTripPersistence(state: TripState, { holdCreate = false }: PersistenceOptions = {}) {
   const { toast } = useToast();
   const { user } = useAuth();
   const { createTrip, updateTrip, trips, loading: tripsLoading } = useTrips();
@@ -27,6 +42,17 @@ export function useTripPersistence(state: TripState) {
   const [autoSaveEnabled, setAutoSaveEnabled] = useState(true);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const autoSaveTimerRef = useRef<NodeJS.Timeout | null>(null);
+  /**
+   * The trip being edited, read by saves. A ref, not the state: a save can
+   * run after Plan has closed (the save on leaving), and it must update the
+   * trip it created rather than create a second one.
+   */
+  const tripIdRef = useRef<string | null>(null);
+  const setTripId = useCallback((id: string | null) => {
+    tripIdRef.current = id;
+    setCurrentTripId(id);
+  }, []);
+  const mountedRef = useRef(true);
 
   /* ---- validation ----------------------------------------------- */
   const validateTripData = useCallback(() => {
@@ -80,24 +106,62 @@ export function useTripPersistence(state: TripState) {
     }, 3000);
   }, []);
 
+  const { tripData, waypoints, dayPlans } = state;
   useEffect(() => {
-    if (!currentTripId) return;
-    if (justLoadedRef.current) {
+    if (currentTripId && justLoadedRef.current) {
       justLoadedRef.current = false;
       savedKeyRef.current = contentKey;
     }
     const changed = contentKey !== savedKeyRef.current;
-    setHasUnsavedChanges(changed);
-    if (changed && autoSaveEnabled && user) scheduleAutoSave();
-  }, [contentKey, currentTripId, autoSaveEnabled, user, scheduleAutoSave]);
+
+    // Every edit is kept on the phone, so leaving Plan never loses it.
+    if (hasPlan(waypoints)) {
+      writePlanDraft({
+        tripId: currentTripId,
+        userId: user?.id ?? null,
+        tripData,
+        waypoints,
+        dayPlans,
+        synced: !!currentTripId && !changed,
+      });
+    }
+
+    if (currentTripId) {
+      setHasUnsavedChanges(changed);
+      if (changed && autoSaveEnabled && user) scheduleAutoSave();
+      return;
+    }
+    // Not saved yet: once both ends are on the map it becomes a Draft trip in the account.
+    if (user && autoSaveEnabled && !holdCreate && endsPlaced(waypoints)) scheduleAutoSave();
+    // contentKey stands for tripData, waypoints and dayPlans.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [contentKey, currentTripId, autoSaveEnabled, user, holdCreate, scheduleAutoSave]);
+
+  /** Save now what's waiting for the 3 s timer (leaving Plan, app put away). */
+  const flushAutoSave = useCallback(() => {
+    if (!autoSaveTimerRef.current) return;
+    clearTimeout(autoSaveTimerRef.current);
+    autoSaveTimerRef.current = null;
+    // A save in flight saves the rest itself when it finishes.
+    if (savingRef.current || contentKeyRef.current === savedKeyRef.current) return;
+    void saveRef.current(true);
+  }, []);
 
   useEffect(() => {
-    return () => {
-      if (autoSaveTimerRef.current) {
-        clearTimeout(autoSaveTimerRef.current);
-      }
+    mountedRef.current = true;
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') flushAutoSave();
     };
-  }, []);
+    document.addEventListener('visibilitychange', onHide);
+    window.addEventListener('pagehide', flushAutoSave);
+    return () => {
+      document.removeEventListener('visibilitychange', onHide);
+      window.removeEventListener('pagehide', flushAutoSave);
+      mountedRef.current = false;
+      // Leaving Plan (the permit link, Stays, Back): save now, not in 3 s.
+      flushAutoSave();
+    };
+  }, [flushAutoSave]);
 
   /* ---- CRUD operations ------------------------------------------ */
   const saveTripInternal = async (silent = false) => {
@@ -128,6 +192,7 @@ export function useTripPersistence(state: TripState) {
     setSaving(true);
     savingRef.current = true;
     const keyAtSave = contentKeyRef.current;
+    const tripId = tripIdRef.current;
     try {
       const tripToSave = {
         title: tripTitle(state.tripData.title, state.waypoints),
@@ -160,8 +225,8 @@ export function useTripPersistence(state: TripState) {
       };
 
       let savedTrip;
-      if (currentTripId) {
-        savedTrip = await updateTrip(currentTripId, tripToSave);
+      if (tripId) {
+        savedTrip = await updateTrip(tripId, tripToSave);
         savedKeyRef.current = keyAtSave;
         setHasUnsavedChanges(contentKeyRef.current !== keyAtSave);
         if (!silent)
@@ -172,9 +237,10 @@ export function useTripPersistence(state: TripState) {
       } else {
         // New trips start private; sharing is turned on from the Share dialog (P4.5).
         savedTrip = await createTrip({ ...tripToSave, status: 'draft', is_public: false });
+        if (!savedTrip?.id) throw new Error("The trip didn't save. Try again in a moment.");
         track('trip_saved');
         savedKeyRef.current = keyAtSave;
-        setCurrentTripId(savedTrip.id);
+        setTripId(savedTrip.id);
         setHasUnsavedChanges(contentKeyRef.current !== keyAtSave);
         if (!silent)
           toast({
@@ -182,6 +248,8 @@ export function useTripPersistence(state: TripState) {
             description: 'Your trip has been saved successfully.',
           });
       }
+
+      notePlanDraftSaved(savedTrip.id, user.id, contentKeyRef.current === keyAtSave);
 
       const { setCurrentItinerary } = useItineraryStore.getState();
       setCurrentItinerary({
@@ -219,9 +287,10 @@ export function useTripPersistence(state: TripState) {
     } finally {
       setSaving(false);
       savingRef.current = false;
-      // Edited while saving: save those edits too.
+      // Edited while saving: save those edits too (at once if Plan has closed meanwhile).
       if (autoSaveEnabled && savedKeyRef.current !== null && contentKeyRef.current !== savedKeyRef.current) {
-        scheduleAutoSave();
+        if (mountedRef.current) scheduleAutoSave();
+        else void saveRef.current(true);
       }
     }
   };
@@ -230,7 +299,7 @@ export function useTripPersistence(state: TripState) {
   const saveTrip = (silent = false) => saveTripInternal(silent);
 
   const loadTrip = useCallback(
-    (trip: Trip) => {
+    (trip: Trip, { quiet = false }: { quiet?: boolean } = {}) => {
       state.setTripData({
         title: trip.title,
         description: trip.description || '',
@@ -253,14 +322,32 @@ export function useTripPersistence(state: TripState) {
       }
 
       justLoadedRef.current = true;
-      setCurrentTripId(trip.id);
+      setTripId(trip.id);
       setShowLoadDialog(false);
-      toast({
-        title: 'Trip Loaded',
-        description: `${trip.title} has been loaded successfully.`,
-      });
+      // Coming back to the trip you were on needs no announcement.
+      if (!quiet)
+        toast({
+          title: 'Trip Loaded',
+          description: `${trip.title} has been loaded successfully.`,
+        });
     },
-    [toast, state.setTripData, state.setWaypoints, state.setRouteData, state.setDayPlans],
+    [toast, setTripId, state.setTripData, state.setWaypoints, state.setRouteData, state.setDayPlans],
+  );
+
+  /**
+   * Put the phone's copy back on screen: a plan not yet in the account, or
+   * edits that didn't reach it (no signal). They're saved again from here.
+   */
+  const adoptDraft = useCallback(
+    (draft: PlanDraft) => {
+      state.setTripData({ ...DEFAULT_TRIP_DATA, ...draft.tripData });
+      state.setWaypoints(draft.waypoints);
+      state.setDayPlans(draft.dayPlans);
+      justLoadedRef.current = false;
+      savedKeyRef.current = null;
+      setTripId(draft.tripId);
+    },
+    [setTripId, state.setTripData, state.setWaypoints, state.setDayPlans],
   );
 
   const startNewTrip = useCallback(() => {
@@ -275,14 +362,17 @@ export function useTripPersistence(state: TripState) {
     state.setWaypoints([]);
     state.setRouteData({});
     state.setDayPlans([]);
-    setCurrentTripId(null);
+    if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
+    autoSaveTimerRef.current = null;
+    setTripId(null);
     savedKeyRef.current = null;
     setHasUnsavedChanges(false);
+    clearPlanDraft();
     toast({
       title: 'New Trip Started',
       description: 'Ready to plan your new adventure!',
     });
-  }, [hasUnsavedChanges, currentTripId, toast, state]);
+  }, [hasUnsavedChanges, currentTripId, toast, state, setTripId]);
 
   const exportTrip = useCallback(() => {
     if (
@@ -343,6 +433,7 @@ export function useTripPersistence(state: TripState) {
     // Actions
     saveTrip,
     loadTrip,
+    adoptDraft,
     startNewTrip,
     exportTrip,
   };

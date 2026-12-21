@@ -4,11 +4,14 @@ import { useMapInteraction } from '@/hooks/useMapInteraction';
 import { useTripAI } from '@/hooks/useTripAI';
 import { useTripPersistence } from '@/hooks/useTripPersistence';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { insertNightHalt, NIGHT_HALT_PREFIX } from '@/lib/geo/nightHalt';
 import type { Stay } from '@/types/stay';
 import { searchPlaces } from '@/lib/mapbox/geocoding';
+import { clearPlanDraft, draftPickup, readPlanDraft, type DraftPickup } from '@/lib/planner/planDraft';
+import type { DayPlan } from '@/types';
 
 /* ------------------------------------------------------------------ */
 /*  Thin orchestrator — composes focused sub-hooks into a single       */
@@ -24,29 +27,80 @@ import { searchPlaces } from '@/lib/mapbox/geocoding';
 
 export function useTripPlanner() {
   const state = useTripState();
-  const { tripId: linkedTripId, template, shared, via } = useTripPrefill(state);
+  const { tripId: linkedTripId, template, shared, via, hasLink } = useTripPrefill(state);
   const map = useMapInteraction(state);
   const ai = useTripAI(state);
-  const persist = useTripPersistence(state);
+  const { loading: authLoading, user: authUser } = useAuth();
 
-  // /plan?trip=<id> (from Profile): open that saved trip once the list has loaded.
-  const openedLinkedTrip = useRef(false);
-  const { loading: authLoading } = useAuth();
-  const { user, trips, tripsLoading, loadTrip } = persist;
+  /*
+   * "Plan never forgets": what to pick up from the phone's copy, decided once
+   * the account is known. Plain /plan reopens the trip you were on (or the
+   * unsaved plan); a trip link with newer edits on this phone takes those.
+   */
+  const [pickup, setPickup] = useState<DraftPickup | null>(null);
   useEffect(() => {
-    if (!linkedTripId || openedLinkedTrip.current || authLoading || tripsLoading) return;
+    if (authLoading || pickup) return;
+    setPickup(draftPickup(readPlanDraft(authUser?.id ?? null), linkedTripId, hasLink));
+  }, [authLoading, authUser, pickup, linkedTripId, hasLink]);
+  const openTripId = linkedTripId ?? (pickup?.kind === 'open' ? pickup.tripId : undefined);
+  /** The trip to open (or the copy to restore) has been dealt with. */
+  const [settled, setSettled] = useState(false);
+
+  // Don't start a new Draft trip while the one to reopen is still on its way.
+  const persist = useTripPersistence(state, { holdCreate: !settled });
+
+  /** Days from the phone's copy; PlanTrip puts them in Days. */
+  const [restoredDays, setRestoredDays] = useState<DayPlan[] | null>(null);
+
+  // /plan?trip=<id> (from Profile, or Back to Plan): open that saved trip once the list has loaded.
+  const openedLinkedTrip = useRef(false);
+  const { user, trips, tripsLoading, loadTrip, adoptDraft } = persist;
+  useEffect(() => {
+    if (!pickup || openedLinkedTrip.current) return;
+    if (pickup.kind === 'restore') {
+      openedLinkedTrip.current = true;
+      adoptDraft(pickup.draft);
+      if (pickup.draft.dayPlans.length) setRestoredDays(pickup.draft.dayPlans);
+      setSettled(true);
+      return;
+    }
+    if (!openTripId) {
+      openedLinkedTrip.current = true;
+      setSettled(true);
+      return;
+    }
+    if (authLoading || tripsLoading) return;
     if (!user) {
       openedLinkedTrip.current = true;
+      setSettled(true);
       toast('Sign in to open this trip');
       return;
     }
-    const trip = trips.find((t) => t.id === linkedTripId);
+    const trip = trips.find((t) => t.id === openTripId);
     // An empty list can mean the query hasn't started yet; wait for trips to arrive.
     if (!trip && trips.length === 0) return;
     openedLinkedTrip.current = true;
-    if (trip) loadTrip(trip);
-    else toast.error("We couldn't find that trip", { description: 'It may have been deleted, or it belongs to another account.' });
-  }, [linkedTripId, authLoading, user, trips, tripsLoading, loadTrip]);
+    setSettled(true);
+    // Reopening the trip you were on is quiet; it's simply there again.
+    if (trip) loadTrip(trip, { quiet: true });
+    else if (linkedTripId) toast.error("We couldn't find that trip", { description: 'It may have been deleted, or it belongs to another account.' });
+    else clearPlanDraft(); // The kept trip was deleted elsewhere: start fresh.
+  }, [pickup, openTripId, linkedTripId, authLoading, user, trips, tripsLoading, loadTrip, adoptDraft]);
+
+  // The address names the open trip, so Back from Permits or Stays lands on it again.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlTripId = searchParams.get('trip');
+  const hadTripId = useRef(false);
+  useEffect(() => {
+    const id = persist.currentTripId;
+    if (id) {
+      hadTripId.current = true;
+      if (urlTripId !== id) setSearchParams({ trip: id }, { replace: true });
+    } else if (hadTripId.current && urlTripId) {
+      // "New trip": the address no longer points at the old one.
+      setSearchParams({}, { replace: true });
+    }
+  }, [persist.currentTripId, urlTripId, setSearchParams]);
 
   /**
    * Add a named stop before the destination (co-pilot ideas). It's looked up
@@ -222,6 +276,8 @@ export function useTripPlanner() {
     saveTrip: persist.saveTrip,
     loadTrip: persist.loadTrip,
     startNewTrip: persist.startNewTrip,
+    /** Days restored from the phone's copy of an unsaved plan (PlanTrip shows them). */
+    restoredDays,
     exportTrip: persist.exportTrip,
   };
 }
