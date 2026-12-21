@@ -7,12 +7,18 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.ServiceInfo;
 import android.location.Location;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.os.BatteryManager;
 import android.os.Build;
+import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.SystemClock;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -51,6 +57,16 @@ import com.ridgeloom.app.R;
  * asks to be a Live Update (pinned at the top, with a status-bar chip). Its
  * SOS button only brings up Ride Mode's SOS screen: nothing is sent from the
  * notification, so a pocket press can't raise an alarm.
+ *
+ * RR4, phones that kill ride sharing: the web app reports each position that
+ * reached the group ({@link #markSent}). If none has for STALL_MS while the
+ * phone has signal, a watchdog here buzzes once with a warning notification,
+ * since then something on the phone (battery saver, a frozen web view) is
+ * stopping it. No signal (common in the hills) never warns: nothing the rider
+ * can fix. And because a phone that kills the whole app leaves nothing
+ * running to warn, the service also records that it is running
+ * (SharedPreferences); {@link #takeInterrupted} tells Ride Mode next time it
+ * opens that sharing was cut off, and when.
  */
 public class RideLocationService extends Service {
 
@@ -77,6 +93,24 @@ public class RideLocationService extends Service {
     private static final String CHANNEL_ID = "ride_sharing";
     private static final int NOTIFICATION_ID = 7106;
 
+    /** RR4: the "your group can't see you" warning, on its own channel so it can buzz. */
+    private static final String STALL_CHANNEL_ID = "ride_sharing_stalled";
+    private static final int STALL_NOTIFICATION_ID = 7107;
+    /** Nothing reached the group for this long, with signal: warn. */
+    static final long STALL_MS = 5 * 60_000;
+    private static final long WATCHDOG_EVERY_MS = 60_000;
+
+    private static final String PREFS = "ride_sharing";
+    private static final String PREF_ACTIVE = "active";
+    private static final String PREF_LAST_SENT = "lastSentAt";
+    /** Write the last-sent time at most this often (it's only for "stopped at 3:12"). */
+    private static final long PERSIST_EVERY_MS = 60_000;
+
+    /** Elapsed-realtime of the last position that reached the group (or the start). */
+    private static volatile long lastSentElapsed = 0;
+    private static volatile long lastSentWall = 0;
+    private static volatile long lastPersistedWall = 0;
+
     /** What the plugin hears. Set while the plugin is loaded. */
     interface Listener {
         void onFix(Location location, int batteryPercent, boolean charging);
@@ -94,6 +128,17 @@ public class RideLocationService extends Service {
     static boolean isRunning() {
         return running;
     }
+
+    private final Handler watchdog = new Handler(Looper.getMainLooper());
+    private boolean stallWarned = false;
+    private final Runnable watchdogTick = new Runnable() {
+        @Override
+        public void run() {
+            if (!running) return;
+            checkStall();
+            watchdog.postDelayed(this, WATCHDOG_EVERY_MS);
+        }
+    };
 
     private FusedLocationProviderClient client;
     private long intervalMs = 10_000;
@@ -142,6 +187,7 @@ public class RideLocationService extends Service {
                 if (!goForeground(intent)) return START_NOT_STICKY;
                 readIntervals(intent);
                 requestUpdates();
+                startWatchdog();
                 break;
             case ACTION_CARD:
                 if (running) showCard(intent);
@@ -171,6 +217,7 @@ public class RideLocationService extends Service {
     @Override
     public void onDestroy() {
         removeUpdates();
+        stopWatchdog();
         running = false;
         super.onDestroy();
     }
@@ -229,11 +276,124 @@ public class RideLocationService extends Service {
     private void stopEverything(@Nullable String reason) {
         boolean wasRunning = running;
         removeUpdates();
+        stopWatchdog();
         running = false;
+        // Stopped on purpose (any reason): not an interruption.
+        prefs(this).edit().putBoolean(PREF_ACTIVE, false).apply();
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE);
         stopSelf();
         Listener l = listener;
         if (reason != null && l != null && (wasRunning || "error".equals(reason))) l.onStopped(reason);
+    }
+
+    /* ---- RR4: stalled sharing ------------------------------------ */
+
+    private static SharedPreferences prefs(Context ctx) {
+        return ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    /**
+     * A position reached the group (called by the plugin for the web app).
+     * Clears the warning if one is showing.
+     */
+    static void markSent(Context ctx) {
+        lastSentElapsed = SystemClock.elapsedRealtime();
+        long now = System.currentTimeMillis();
+        lastSentWall = now;
+        if (now - lastPersistedWall >= PERSIST_EVERY_MS) {
+            lastPersistedWall = now;
+            prefs(ctx).edit().putLong(PREF_LAST_SENT, now).apply();
+        }
+        NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm != null) nm.cancel(STALL_NOTIFICATION_ID);
+    }
+
+    /**
+     * Sharing was running and the app died without stopping it (the phone
+     * killed it): the wall-clock time of the last position that got out, or
+     * 0 if unknown. -1 when there was no interruption. Asking clears it.
+     */
+    static long takeInterrupted(Context ctx) {
+        if (running) return -1;
+        SharedPreferences p = prefs(ctx);
+        if (!p.getBoolean(PREF_ACTIVE, false)) return -1;
+        long at = p.getLong(PREF_LAST_SENT, 0);
+        p.edit().putBoolean(PREF_ACTIVE, false).apply();
+        return at;
+    }
+
+    private void startWatchdog() {
+        long now = System.currentTimeMillis();
+        // The start counts as "sent", so a ride isn't flagged before it's had a chance.
+        lastSentElapsed = SystemClock.elapsedRealtime();
+        lastSentWall = now;
+        lastPersistedWall = now;
+        stallWarned = false;
+        prefs(this).edit().putBoolean(PREF_ACTIVE, true).putLong(PREF_LAST_SENT, now).apply();
+        watchdog.removeCallbacks(watchdogTick);
+        watchdog.postDelayed(watchdogTick, WATCHDOG_EVERY_MS);
+    }
+
+    private void stopWatchdog() {
+        watchdog.removeCallbacks(watchdogTick);
+        stallWarned = false;
+        NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm != null) nm.cancel(STALL_NOTIFICATION_ID);
+    }
+
+    private void checkStall() {
+        long quiet = SystemClock.elapsedRealtime() - lastSentElapsed;
+        if (quiet < STALL_MS) {
+            stallWarned = false;
+            return;
+        }
+        // One warning per stall, and only with signal: without it the group's
+        // "last seen" already says why, and the rider can't do anything.
+        if (stallWarned || !hasInternet()) return;
+        stallWarned = true;
+        showStallWarning(quiet);
+    }
+
+    private boolean hasInternet() {
+        ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+        if (cm == null) return false;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            Network n = cm.getActiveNetwork();
+            NetworkCapabilities c = n != null ? cm.getNetworkCapabilities(n) : null;
+            return c != null && c.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+        }
+        android.net.NetworkInfo info = cm.getActiveNetworkInfo();
+        return info != null && info.isConnected();
+    }
+
+    private void showStallWarning(long quietMs) {
+        NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) return;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && nm.getNotificationChannel(STALL_CHANNEL_ID) == null) {
+            NotificationChannel channel = new NotificationChannel(STALL_CHANNEL_ID, "Ride sharing stopped", NotificationManager.IMPORTANCE_HIGH);
+            channel.setDescription("When your group hasn't had your location for a while, though your phone has signal.");
+            channel.enableVibration(true);
+            nm.createNotificationChannel(channel);
+        }
+        int immutable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_IMMUTABLE : 0;
+        Intent open = new Intent(this, MainActivity.class)
+            .setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent openPi = PendingIntent.getActivity(this, 3, open, PendingIntent.FLAG_UPDATE_CURRENT | immutable);
+        long min = Math.max(1, quietMs / 60_000);
+        String text = "Nothing has reached your group for " + min + " min. Open Ridgeloom to keep sharing.";
+        Notification n = new NotificationCompat.Builder(this, STALL_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_ride)
+            .setContentTitle("Your group can't see you")
+            .setContentText(text)
+            .setStyle(new NotificationCompat.BigTextStyle().bigText(text))
+            .setContentIntent(openPi)
+            .setAutoCancel(true)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setColor(getColor(R.color.ride_card_alert))
+            .build();
+        nm.notify(STALL_NOTIFICATION_ID, n);
     }
 
     /** The live ride card (N4): the web app's words, drawn over the same notification. */

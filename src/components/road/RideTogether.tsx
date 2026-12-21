@@ -59,6 +59,8 @@ import { cn } from "@/lib/utils";
 
 import SaveMapButton from "./SaveMapButton";
 import RideCardTitle from "./RideCardTitle";
+import { StalledSharing } from "./KeepSharing";
+import { isStalled } from "@/lib/native/batteryGuide";
 
 /** What Ride Mode's map draws for a group ride. */
 export interface GroupMapData {
@@ -180,7 +182,7 @@ const InRide = ({
   const sosKey = (sosQuery.data ?? []).map((x) => x.user_id).sort().join(",");
   const sosIds = useMemo(() => new Set(sosKey ? sosKey.split(",") : []), [sosKey]);
   const [now, setNow] = useState(() => Date.now());
-  useLivePublisher(ride.data ? rideId : null, fix, online, tracking);
+  const lastOkAt = useLivePublisher(ride.data ? rideId : null, fix, online, tracking);
   const isOwner = ride.data?.ownerId === userId;
   const reroute = useLeaderReroute(ride.data, fix, online, isOwner);
   const fromHere = useStartFromHere(ride.data, fix, isOwner);
@@ -269,8 +271,12 @@ const InRide = ({
   }
 
 
+  const stalled = isStalled(lastOkAt, now, online);
+
   return (
     <div className="space-y-4">
+      {stalled && lastOkAt !== null && <StalledSharing minutes={Math.floor((now - lastOkAt) / 60_000)} tracking={tracking} />}
+
       {alerts.length > 0 && (
         <ul className="space-y-2" aria-live="polite">
           {alerts.map((a) => (
