@@ -14,10 +14,12 @@ import SEO from "@/components/SEO";
 import { EmptyState, FilterBar, PageHeader, type FilterOption } from "@/components/design";
 import { FestivalRow } from "@/components/home/Festivals";
 import { NermSlot } from "@/components/nerm/NermBanner";
+import NextUpFestival from "@/components/festival/NextUpFestival";
 import { useNortheastEvents } from "@/hooks/useNortheastEvents";
 import { activeEvents, eventLifecycle } from "@/lib/events/lifecycle";
 import { DATE_STATUS_LABEL, groupByMonth } from "@/lib/events/calendar";
 import { NE_STATES } from "@/lib/places";
+import { nextUpFestival } from "@/lib/events/ridePlan";
 
 const ALL = "all";
 
@@ -48,7 +50,9 @@ const Festivals = () => {
 
   const shown = state === ALL ? active : active.filter((e) => e.state === state);
   const live = shown.filter((e) => eventLifecycle(e) === "live_now");
-  const months = groupByMonth(shown.filter((e) => eventLifecycle(e) !== "live_now"));
+  // Festivals F1: the soonest one leads with its ride plan, and isn't repeated in its month.
+  const nextUp = nextUpFestival(shown);
+  const months = groupByMonth(shown.filter((e) => eventLifecycle(e) !== "live_now" && e.id !== nextUp?.id));
   const stateLabel = NE_STATES.find((s) => s.value === state)?.label;
 
   // The app's calendar (P11.8 B4c, 09-festivals): month chips, a lead photo card, rows.
@@ -57,7 +61,7 @@ const Festivals = () => {
       <div className="min-h-screen bg-background">
         <SEO title="Festival calendar — Northeast India" description="Upcoming festivals across the eight Northeast states." canonical={`${publicOrigin()}/festivals`} />
         <Header />
-        <AppFestivals events={shown} />
+        <AppFestivals events={shown} nextUp={nextUp} />
       </div>
     );
   }
@@ -81,6 +85,21 @@ const Festivals = () => {
         </PageHeader>
 
         <div className="mx-auto w-full max-w-6xl space-y-10 px-4 pb-16 sm:px-6">
+          {live.length > 0 && (
+            <section aria-labelledby="month-live" className="scroll-mt-24">
+              <h2 id="month-live" className="mb-4 flex items-center gap-2 font-display text-2xl text-foreground">
+                <PartyPopper className="h-5 w-5 text-primary" aria-hidden="true" />
+                Happening now
+              </h2>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {live.map((e) => (
+                  <FestivalRow key={e.id} festival={e} />
+                ))}
+              </div>
+            </section>
+          )}
+
+          {nextUp && <NextUpFestival e={nextUp} variant="web" />}
           <NermSlot compact />
           {months.length > 1 && (
             <nav aria-label="Jump to month" className="scroll-x no-scrollbar -mx-4 flex gap-2 px-4 pr-8 [mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)] sm:mx-0 sm:flex-wrap sm:px-0 sm:[mask-image:none]">
@@ -104,20 +123,6 @@ const Festivals = () => {
               description="We only list festivals once we can say when they are. More are on the way."
               action={stateLabel ? { label: "See all states", onClick: () => setState(ALL) } : undefined}
             />
-          )}
-
-          {live.length > 0 && (
-            <section aria-labelledby="month-live" className="scroll-mt-24">
-              <h2 id="month-live" className="mb-4 flex items-center gap-2 font-display text-2xl text-foreground">
-                <PartyPopper className="h-5 w-5 text-primary" aria-hidden="true" />
-                Happening now
-              </h2>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {live.map((e) => (
-                  <FestivalRow key={e.id} festival={e} />
-                ))}
-              </div>
-            </section>
           )}
 
           {months.map((m) => (

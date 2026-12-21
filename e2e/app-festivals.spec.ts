@@ -40,39 +40,85 @@ const festival = (id: string, name: string, start: Date, end: Date, extra: Recor
 
 const EVENTS = [
   festival("f-live", "Hornbill Festival", day(-2), day(3)),
-  festival("f-a", "Aoleang Festival", later(3), later(6)),
+  festival("f-a", "Aoleang Festival", later(3), later(6), { latitude: 26.7, longitude: 94.9 }),
   festival("f-b", "Losoong", later(10), later(12), { state: "Sikkim", venue: "Gangtok", date_status: "expected" }),
+  festival("f-c", "Ka Pomblang Nongkrem", later(20), later(21), { state: "Meghalaya", venue: "Smit" }),
 ];
+
+/** Road km from Guwahati, as the route engine would have saved them on the phone. */
+const savedKm = async (page: import("@playwright/test").Page) =>
+  page.addInitScript(() => localStorage.setItem("ridgeloom-festival-km", JSON.stringify({ "guwahati>f-a": 380 })));
 
 test.describe("App festivals", () => {
   test.beforeEach(async ({ api }) => {
     api.rest("GET", "northeast_events", () => EVENTS);
   });
 
-  test("On now first, with the live festival as the lead card", async ({ page, context, api }) => {
+  test("On now leads, above Next up, with the live festival as a photo card", async ({ page, context, api }) => {
     await asApp(page);
     await signIn(context, api);
     await page.goto("/festivals");
-    const tabs = page.getByRole("tablist", { name: "Month" });
-    await expect(tabs.getByRole("tab").first()).toHaveText("On now");
-    await expect(tabs.getByRole("tab").first()).toHaveAttribute("aria-selected", "true");
-    const lead = page.getByTestId("festival-lead");
+    const lead = page.getByTestId("festival-lead").first();
     await expect(lead).toContainText("Hornbill Festival");
     await expect(lead).toContainText(/On now · till/);
     await expect(lead).toContainText("Nagaland ILP");
+    // Live first, then the next-up card.
+    const liveBox = await lead.boundingBox();
+    const nextBox = await page.getByTestId("next-up-festival").boundingBox();
+    expect(liveBox!.y).toBeLessThan(nextBox!.y);
+    await expect(page.getByRole("tablist", { name: "Month" }).getByRole("tab").first()).not.toHaveText("On now");
   });
 
   test("a month chip shows that month: lead card, then the rest with honest dates", async ({ page, context, api }) => {
     await asApp(page);
     await signIn(context, api);
     await page.goto("/festivals");
-    await page.getByRole("tablist", { name: "Month" }).getByRole("tab").nth(1).click();
-    await expect(page.getByTestId("festival-lead")).toContainText("Aoleang Festival");
+    await page.getByRole("tablist", { name: "Month" }).getByRole("tab").first().click();
+    // Aoleang is next up (its own card above), so the month leads with Losoong.
+    const lead = page.getByRole("tabpanel").getByTestId("festival-lead");
+    await expect(lead).toContainText("Losoong");
+    await expect(lead).toContainText("usual dates");
     await expect(page.getByRole("heading", { name: "Later this month" })).toBeVisible();
     const row = page.getByTestId("festival-row");
     await expect(row).toHaveCount(1);
-    await expect(row).toContainText("Losoong");
-    await expect(row).toContainText("usual dates");
+    await expect(row).toContainText("Ka Pomblang Nongkrem");
+  });
+
+  test("Next up: countdown, the ride plan from Guwahati, the permit and the convoy offer", async ({ page, context, api }) => {
+    await asApp(page);
+    await savedKm(page);
+    await signIn(context, api);
+    await page.goto("/festivals");
+    const card = page.getByTestId("next-up-festival");
+    await expect(card).toContainText("Aoleang Festival");
+    await expect(card).toContainText("Next up");
+    // 380 km at 250 a day = 2 days, reaching the day before.
+    const plan = card.getByTestId("ride-plan");
+    await expect(plan).toContainText("380 km");
+    await expect(plan).toContainText("2 days");
+    await expect(plan).toContainText("Reach Kohima");
+    await expect(card).toContainText("Nagaland ILP");
+    await expect(card).toContainText(/Apply by/);
+    await expect(card).toContainText("No convoy yet");
+    await expect(plan).toContainText("1 night");
+    await expect(card.getByRole("link", { name: "Plan my ride" })).toBeVisible();
+    await expect(card.getByRole("link", { name: "Festival details" })).toBeVisible();
+    if (process.env.SHOTS) {
+      await page.screenshot({ path: `${process.env.SHOTS}/f1-app.png`, fullPage: true });
+      await card.scrollIntoViewIfNeeded();
+      await page.evaluate(() => window.scrollBy(0, -80));
+      await page.screenshot({ path: `${process.env.SHOTS}/f1-app-screen.png` });
+    }
+  });
+
+  test("Next up on the website: photo left, plan right", async ({ page }) => {
+    await savedKm(page);
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto("/festivals");
+    const card = page.getByTestId("next-up-festival");
+    await expect(card).toContainText("Aoleang Festival");
+    await expect(card.getByTestId("ride-plan")).toContainText("380 km");
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/f1-web.png`, fullPage: true });
   });
 
   test("the website keeps its calendar", async ({ page }) => {

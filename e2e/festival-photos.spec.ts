@@ -103,13 +103,15 @@ test.describe("Festival photos", () => {
 
   test("the calendar shows a credited photo and convoys riding", async ({ page }) => {
     await page.goto("/festivals");
-    const hornbill = page.getByRole("article").filter({ hasText: "Hornbill Festival" });
+    // Hornbill is the soonest, so it's the Next up card (Festivals F1).
+    const hornbill = page.getByTestId("next-up-festival");
+    await expect(hornbill).toContainText("Hornbill Festival");
     await expect(hornbill.locator("img")).toHaveAttribute("src", HORNBILL.image_url!);
     // CC 4.0: the festival page credits the photo, so the card leaves it off.
     await expect(hornbill.getByText(/Photo:/)).toHaveCount(0);
     const ziro = page.getByRole("article").filter({ hasText: "Ziro Festival of Music" });
     await expect(ziro.getByRole("link", { name: OLD_CREDIT.author })).toHaveAttribute("href", OLD_CREDIT.sourceUrl);
-    await expect(hornbill.getByText("2 convoys riding")).toBeVisible();
+    await expect(hornbill.getByText("2 convoys going")).toBeVisible();
 
     const sangai = page.getByRole("article").filter({ hasText: "Manipur Sangai Festival" });
     await expect(sangai).toBeVisible();
