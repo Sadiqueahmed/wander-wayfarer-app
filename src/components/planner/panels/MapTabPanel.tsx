@@ -136,7 +136,7 @@ export default function MapTabPanel({
                 : "relative h-[350px] sm:h-[450px] lg:h-[600px] overflow-hidden rounded-xl"
           }
         >
-          <CollaboratorsLayer tripKey={currentTripId} containerRef={mapContainerRef} />
+          <CollaboratorsLayer tripKey={currentTripId} containerRef={mapContainerRef} bare={bare} />
           {bikerMapMode ? (
             <InteractiveMap
               className="h-full w-full"

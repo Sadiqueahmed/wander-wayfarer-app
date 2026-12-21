@@ -59,6 +59,8 @@ export interface RouteData {
   summary?: string;
   /** Toll booths the route passes, in route order (RR3b, from Mapbox). */
   tolls?: TollPoint[];
+  /** The stops it was worked out for (lib/planner/routeKey), so a saved route is reused, not asked for again. */
+  stopsKey?: string;
 }
 
 /** A toll booth on a route. `name` when the map has one. */

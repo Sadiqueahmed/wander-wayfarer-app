@@ -74,6 +74,39 @@ test.describe("Plan never forgets", () => {
     await expect(heading(page)).toBeVisible();
   });
 
+  test("signed in: reopening a saved trip reuses its route: no directions call, no save", async ({ page, context, api }) => {
+    await signIn(context, api);
+    let saved: Record<string, unknown> | null = null;
+    api.rest("GET", "trips", () => (saved ? [saved] : []));
+    api.rest("POST", "trips", ({ body }) => {
+      saved = { ...(body as object), id: TRIP_ID, user_id: RIDER.id, created_at: "2026-12-21T00:00:00Z", updated_at: "2026-12-21T00:00:00Z" };
+      return { status: 201, json: saved };
+    });
+    api.rest("PATCH", "trips", ({ body }) => {
+      saved = { ...saved, ...(body as object) };
+      return { json: saved };
+    });
+    let directions = 0;
+    page.on("request", (r) => {
+      if (r.url().includes("api.mapbox.com/directions/")) directions++;
+    });
+
+    await page.goto(KOHIMA);
+    await expect(page).toHaveURL(new RegExp(`/plan\\?trip=${TRIP_ID}$`), { timeout: 10_000 });
+    await expect.poll(() => (saved?.trip_data as { routeData?: { stopsKey?: string } } | undefined)?.routeData?.stopsKey ?? "").not.toBe("");
+    expect(directions).toBeGreaterThan(0);
+
+    // Away and back, as from the trip page's Edit route.
+    await page.goto("/explore");
+    directions = 0;
+    const patches = api.sent("PATCH", "/rest/v1/trips").length;
+    await page.goto(`/plan?trip=${TRIP_ID}`);
+    await expect(routeHeading(page)).toBeVisible();
+    await page.waitForTimeout(4_500); // past the 600 ms route debounce and the 3 s auto-save
+    expect(directions).toBe(0);
+    expect(api.sent("PATCH", "/rest/v1/trips")).toHaveLength(patches);
+  });
+
   test("signed out: the plan waits on this device", async ({ page }) => {
     await page.goto("/plan?template=tawang-sela");
     await expect(heading(page)).toBeVisible();
