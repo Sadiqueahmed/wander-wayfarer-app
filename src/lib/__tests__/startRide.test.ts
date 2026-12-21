@@ -20,6 +20,13 @@ describe("packForTrip", () => {
   it("finds nothing when neither matches", () => {
     expect(packForTrip(trip("t1", "Ziro", "Itanagar", "Ziro"), [pack("p1", "Tawang loop")])).toBeUndefined();
   });
+  it("matches the trip's own pack by id first (T0.3)", () => {
+    const own = { ...pack("p2", "Renamed later", "A", "B"), tripId: "t1" };
+    expect(packForTrip(trip("t1", "Tawang loop"), [pack("p1", "Tawang loop"), own])?.id).toBe("p2");
+  });
+  it("never takes another trip's pack, even with the same title", () => {
+    expect(packForTrip(trip("t1", "Tawang loop"), [{ ...pack("p1", "Tawang loop"), tripId: "t9" }])).toBeUndefined();
+  });
 });
 
 describe("tripChoices", () => {

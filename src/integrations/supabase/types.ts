@@ -382,6 +382,7 @@ export type Database = {
           pace: string | null
           pillion_seats: number | null
           route: Json | null
+          route_trip_id: string | null
           title: string
           updated_at: string
           vehicles: string[]
@@ -406,6 +407,7 @@ export type Database = {
           pace?: string | null
           pillion_seats?: number | null
           route?: Json | null
+          route_trip_id?: string | null
           title: string
           updated_at?: string
           vehicles?: string[]
@@ -430,6 +432,7 @@ export type Database = {
           pace?: string | null
           pillion_seats?: number | null
           route?: Json | null
+          route_trip_id?: string | null
           title?: string
           updated_at?: string
           vehicles?: string[]
@@ -2050,6 +2053,7 @@ export type Database = {
           state: string
           status: string
           trip_date: string | null
+          trip_id: string | null
           updated_at: string
           user_id: string
         }
@@ -2063,6 +2067,7 @@ export type Database = {
           state: string
           status?: string
           trip_date?: string | null
+          trip_id?: string | null
           updated_at?: string
           user_id: string
         }
@@ -2076,6 +2081,7 @@ export type Database = {
           state?: string
           status?: string
           trip_date?: string | null
+          trip_id?: string | null
           updated_at?: string
           user_id?: string
         }

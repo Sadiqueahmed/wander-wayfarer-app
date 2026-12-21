@@ -19,7 +19,7 @@ import PhotoCredit from "@/components/PhotoCredit";
 import type { PhotoCreditInfo } from "@/data/placePhotos";
 import TripInviteComposer from "@/components/community/TripInviteComposer";
 import { useTripPhoto } from "@/hooks/useHome";
-import { usePermitTracker } from "@/hooks/usePermitTracker";
+import { permitsByState, usePermitTracker } from "@/hooks/usePermitTracker";
 import { useMyProfile } from "@/hooks/useMyProfile";
 import { tripKeys } from "@/hooks/useTrips";
 import { PERMIT_DATA, detectPermitStates, permitsLink } from "@/data/permits";
@@ -289,6 +289,7 @@ const Checklist = ({ trip }: { trip: Trip }) => {
   const { user } = useMyProfile();
   const { permits, loading, add } = usePermitTracker(user?.id);
   const states = tripPermitStates(trip);
+  const byState = permitsByState(permits, trip.id);
 
   if (states.length === 0) {
     return (
@@ -305,7 +306,7 @@ const Checklist = ({ trip }: { trip: Trip }) => {
       <h2 className="mb-2 text-xs font-bold uppercase tracking-[0.09em] text-muted-foreground">Permits</h2>
       <ul className="divide-y divide-border overflow-hidden rounded-[20px] border border-border bg-card">
         {states.map((state) => {
-          const rec = permits.find((p) => p.state === state);
+          const rec = byState.get(state);
           const done = rec?.status === "received";
           return (
             <li key={state} className="flex min-h-16 items-center gap-3 px-4 py-3">
@@ -327,7 +328,7 @@ const Checklist = ({ trip }: { trip: Trip }) => {
                   variant="outline"
                   className="h-11 rounded-full px-4"
                   disabled={add.isPending}
-                  onClick={() => add.mutate({ state, tripDate: trip.start_date ?? undefined })}
+                  onClick={() => add.mutate({ state, tripDate: trip.start_date ?? undefined, tripId: trip.id })}
                 >
                   Track
                 </Button>
@@ -342,6 +343,7 @@ const Checklist = ({ trip }: { trip: Trip }) => {
           endDate: trip.end_date,
           travelers: trip.travelers,
           plannedDays: trip.trip_data?.dayPlans?.length,
+          id: trip.id,
         }))}
         className="mt-3 flex min-h-12 items-center justify-between rounded-2xl px-1 text-[0.95rem] font-semibold text-primary"
       >

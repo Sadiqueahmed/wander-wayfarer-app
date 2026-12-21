@@ -53,6 +53,8 @@ export interface PackContact {
 export interface OfflinePack {
   version: number;
   id: string;
+  /** The saved trip this pack was made from (T0.3); missing for a Draft and for packs saved before. */
+  tripId?: string;
   title: string;
   savedAt: string;
   vehicle: string;
@@ -71,7 +73,7 @@ export interface OfflinePack {
   gpx: string;
 }
 
-export type OfflinePackSummary = Pick<OfflinePack, "id" | "title" | "savedAt" | "distanceKm" | "durationMin"> & {
+export type OfflinePackSummary = Pick<OfflinePack, "id" | "tripId" | "title" | "savedAt" | "distanceKm" | "durationMin"> & {
   from: string;
   to: string;
 };
@@ -112,6 +114,7 @@ export function packStops(waypoints: Waypoint[], isNightHalt: (w: Waypoint) => b
 
 export interface BuildPackInput {
   id: string;
+  tripId?: string | null;
   title: string;
   vehicle: string;
   routeData: RouteData;
@@ -130,6 +133,7 @@ export function buildOfflinePack(input: BuildPackInput): OfflinePack {
   return {
     version: PACK_VERSION,
     id: input.id,
+    ...(input.tripId ? { tripId: input.tripId } : {}),
     title: input.title.trim() || "Untitled trip",
     savedAt: (input.now ?? new Date()).toISOString(),
     vehicle: input.vehicle,

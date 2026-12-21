@@ -10,6 +10,8 @@ export interface PermitRecord {
   received_date: string | null;
   expiry_date: string | null;
   trip_date: string | null;
+  /** The saved trip it was tracked for (T0.3); null for old rows and ones tracked without a trip. */
+  trip_id?: string | null;
 }
 
 export const daysUntil = (iso: string, now = new Date()) => {
@@ -39,4 +41,27 @@ export function permitReminder(p: PermitRecord, now = new Date()): { tone: "warn
 export function byUrgency<T extends PermitRecord>(permits: T[], now = new Date()): T[] {
   const rank = (p: T) => ({ bad: 0, warn: 1 })[permitReminder(p, now)?.tone ?? ""] ?? 2;
   return permits.map((p, i) => ({ p, i, r: rank(p) })).sort((a, b) => a.r - b.r || a.i - b.i).map((x) => x.p);
+}
+
+/**
+ * One record per state, for the permits page or a trip (T0.3).
+ * With a trip: that trip's own row wins, else a row tracked without a trip
+ * (older rows, the Permits page on its own); another trip's row doesn't count.
+ * Without a trip: the newest row per state. `permits` comes newest first.
+ */
+export function permitsByState<T extends PermitRecord>(permits: readonly T[], tripId?: string | null): Map<string, T> {
+  const out = new Map<string, T>();
+  for (const p of permits) {
+    const have = out.get(p.state);
+    if (!tripId) {
+      if (!have) out.set(p.state, p);
+      continue;
+    }
+    if (p.trip_id === tripId) {
+      if (have?.trip_id !== tripId) out.set(p.state, p);
+    } else if (!p.trip_id && !have) {
+      out.set(p.state, p);
+    }
+  }
+  return out;
 }

@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PERMIT_STATES, permitsFor, type Traveller } from "@/data/permits";
 import type { usePermitTracker } from "@/hooks/usePermitTracker";
+import { permitsByState, type PermitRecord } from "@/lib/permitReminder";
 import { MAX_RIDERS, MAX_TRIP_DAYS, nextAction, permitFit, permitProgress, tripPermitTotal, type TripDetails } from "@/lib/permitFit";
 import { cn } from "@/lib/utils";
 import PermitPassCard from "./PermitPassCard";
@@ -44,7 +45,7 @@ const PermitWizard = ({ states, traveller, trip, onStatesChange, onTravellerChan
   const [tripOpen, setTripOpen] = useState(false);
 
   // Tracking is for Indian visitors' permits (foreign permits go through e-FRRO).
-  const records = new Map(traveller === "indian" ? tracker.permits.map((p) => [p.state, p] as const) : []);
+  const records = traveller === "indian" ? permitsByState(tracker.permits, trip.tripId) : new Map<string, PermitRecord>();
   const needs = permitsFor(states, traveller);
   const fits = needs.map((n) => (traveller === "indian" && n.info ? permitFit(n.info, trip) : {}));
   const summary: TripSummary = {
@@ -71,7 +72,7 @@ const PermitWizard = ({ states, traveller, trip, onStatesChange, onTravellerChan
 
   const track = (state: string) =>
     tracker.add.mutate(
-      { state, tripDate: trip.from },
+      { state, tripDate: trip.from, tripId: trip.tripId },
       {
         onSuccess: () =>
           toast.success(`Tracking your ${state} permit`, {
