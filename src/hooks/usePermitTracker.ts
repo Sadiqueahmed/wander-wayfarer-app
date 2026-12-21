@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
-/** A rider's own permit checklist (`permit_status`, one row per state, RLS: owner only). */
+/** A rider's own permit checklist (`permit_status`, rows per state, tied to a trip when tracked from one (T0.3); RLS: owner only). */
 
-export { daysUntil, permitReminder, type PermitRecord, type PermitStatusValue } from "@/lib/permitReminder";
+export { daysUntil, permitReminder, permitsByState, type PermitRecord, type PermitStatusValue } from "@/lib/permitReminder";
 import type { PermitRecord, PermitStatusValue } from "@/lib/permitReminder";
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -18,7 +18,7 @@ export function usePermitTracker(userId: string | undefined) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("permit_status")
-        .select("id, state, status, applied_date, received_date, expiry_date, trip_date")
+        .select("id, state, status, applied_date, received_date, expiry_date, trip_date, trip_id")
         .eq("user_id", userId!)
         .order("created_at", { ascending: false });
       if (error) throw error;
@@ -29,8 +29,10 @@ export function usePermitTracker(userId: string | undefined) {
   const refresh = () => qc.invalidateQueries({ queryKey: key });
 
   const add = useMutation({
-    mutationFn: async ({ state, tripDate }: { state: string; tripDate?: string }) => {
-      const { error } = await supabase.from("permit_status").insert({ user_id: userId!, state, status: "not_applied", trip_date: tripDate || null });
+    mutationFn: async ({ state, tripDate, tripId }: { state: string; tripDate?: string; tripId?: string }) => {
+      const { error } = await supabase
+        .from("permit_status")
+        .insert({ user_id: userId!, state, status: "not_applied", trip_date: tripDate || null, trip_id: tripId || null });
       if (error) throw error;
     },
     onSuccess: refresh,

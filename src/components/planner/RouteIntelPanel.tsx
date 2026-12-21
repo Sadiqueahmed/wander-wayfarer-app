@@ -75,9 +75,11 @@ interface Props {
   /** Stops marked as overnight (shared with the Days tab). */
   overnightIds: ReadonlySet<string>;
   onToggleOvernight: (id: string) => void;
+  /** The saved trip's id, so the offline pack knows its trip (T0.3). */
+  tripId?: string | null;
 }
 
-const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripData, onAddHalt, permitStates = [], overnightIds, onToggleOvernight }: Props) => {
+const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripData, onAddHalt, permitStates = [], overnightIds, onToggleOvernight, tripId }: Props) => {
   const navigate = useNavigate();
   const { stays } = useStays();
   const events = useNortheastEvents();
@@ -176,6 +178,7 @@ const RouteIntelPanel = ({ waypoints, routeData, durationMin, tripData, setTripD
       const slug = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
       const pack = buildOfflinePack({
         id: [slug(tripTitle(tripData.title, waypoints)) || "trip", slug(stops[0]?.name ?? ""), slug(stops[stops.length - 1]?.name ?? "")].join("--"),
+        tripId,
         title: tripTitle(tripData.title, waypoints),
         vehicle: vehicleLabel,
         routeData,

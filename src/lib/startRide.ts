@@ -4,8 +4,8 @@
  * One trip list: the rider's trips saved on the server (a ride can start from
  * those) joined with the trips saved on this phone for offline (Ride Mode reads
  * what's ahead from those, even with no signal). A trip saved both ways is one
- * row. An offline pack's id is a slug of its title, not the trip's id, so they
- * are matched by title, then by start and end.
+ * row. Packs saved since T0.3 carry the trip's id; older ones (a pack's own id
+ * is a slug of its title) are matched by title, then by start and end.
  */
 import { shortName } from "@/lib/route-intel/landmarks";
 
@@ -20,6 +20,8 @@ export interface ServerTrip {
 
 export interface PackSummary {
   id: string;
+  /** The saved trip it was made from, when known (T0.3). */
+  tripId?: string;
   title: string;
   from: string;
   to: string;
@@ -42,6 +44,10 @@ const norm = (s: string) => shortName(s ?? "").trim().toLowerCase();
 
 /** The offline pack saved for this trip, if any. */
 export function packForTrip<P extends PackSummary>(trip: ServerTrip, packs: readonly P[]): P | undefined {
+  const byId = packs.find((p) => p.tripId === trip.id);
+  if (byId) return byId;
+  // Another trip's pack never stands in for this one.
+  packs = packs.filter((p) => !p.tripId);
   const title = trip.title.trim();
   if (title) {
     const byTitle = packs.find((p) => p.title.trim() === title);

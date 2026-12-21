@@ -13,6 +13,8 @@ export interface TripDetails {
   days?: number;
   /** People who each need a permit. */
   riders?: number;
+  /** The saved trip these permits are for (T0.3), so tracking ties them to it. */
+  tripId?: string;
 }
 
 export interface PermitFit {
@@ -39,6 +41,8 @@ export function tripDetailsFor(trip: {
   endDate?: string | null;
   travelers?: number | null;
   plannedDays?: number;
+  /** The saved trip's id; a Draft not yet saved has none. */
+  id?: string | null;
 }): TripDetails {
   const ymd = (v?: string | null) => (v && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : undefined);
   const from = ymd(trip.startDate);
@@ -53,9 +57,12 @@ export function tripDetailsFor(trip: {
   if (from) out.from = from;
   if (days !== undefined) out.days = Math.min(days, MAX_TRIP_DAYS);
   if (trip.travelers && trip.travelers > 0) out.riders = Math.min(trip.travelers, MAX_RIDERS);
+  if (trip.id && UUID.test(trip.id)) out.tripId = trip.id;
   return out;
 }
 
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const clampInt = (v: unknown, min: number, max: number): number | undefined => {
   const n = typeof v === "number" ? v : Number.parseInt(String(v ?? ""), 10);
@@ -63,14 +70,17 @@ const clampInt = (v: unknown, min: number, max: number): number | undefined => {
   return Math.min(Math.floor(n), max);
 };
 
-/** Read trip details back from the URL (`from`, `days`, `riders`), dropping junk. */
+/** Read trip details back from the URL (`from`, `days`, `riders`, `trip`), dropping junk. */
 export function readTripDetails(params: URLSearchParams): TripDetails {
   const from = params.get("from") ?? undefined;
-  return {
+  const tripId = params.get("trip") ?? "";
+  const out: TripDetails = {
     from: from && /^\d{4}-\d{2}-\d{2}$/.test(from) && !Number.isNaN(Date.parse(from)) ? from : undefined,
     days: clampInt(params.get("days"), 1, MAX_TRIP_DAYS),
     riders: clampInt(params.get("riders"), 1, MAX_RIDERS),
   };
+  if (UUID.test(tripId)) out.tripId = tripId;
+  return out;
 }
 
 export const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;

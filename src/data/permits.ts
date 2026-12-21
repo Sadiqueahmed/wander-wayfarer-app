@@ -199,6 +199,7 @@ export function permitsLink(states: string[], traveller?: Traveller, hash = "che
   if (trip?.from) p.set("from", trip.from);
   if (trip?.days) p.set("days", String(trip.days));
   if (trip?.riders) p.set("riders", String(trip.riders));
+  if (trip?.tripId) p.set("trip", trip.tripId);
   const q = p.toString();
   return `/permits${q ? `?${q}` : ""}#${hash}`;
 }

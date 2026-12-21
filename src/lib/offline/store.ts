@@ -70,8 +70,9 @@ export const deleteRideData = (id: string) => tx("readwrite", (s) => s.delete(id
 export async function listPacks(): Promise<OfflinePackSummary[]> {
   const all = await tx<OfflinePack[]>("readonly", (s) => s.getAll());
   return all
-    .map(({ id, title, savedAt, distanceKm, durationMin, stops }) => ({
+    .map(({ id, tripId, title, savedAt, distanceKm, durationMin, stops }) => ({
       id,
+      ...(tripId ? { tripId } : {}),
       title,
       savedAt,
       distanceKm,

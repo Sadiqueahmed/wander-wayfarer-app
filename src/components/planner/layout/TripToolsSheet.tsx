@@ -79,6 +79,7 @@ const TripToolsSheet = ({ tp, open, onOpenChange, showActions = false }: Props) 
               endDate: tp.tripData.endDate,
               travelers: tp.tripData.travelers,
               plannedDays: tp.dayPlans.length,
+              id: tp.currentTripId,
             })}
           />
         )}

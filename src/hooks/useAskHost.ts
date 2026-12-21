@@ -1,20 +1,22 @@
 import { useCallback, useMemo } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useTrips } from "@/hooks/useTrips";
+import { pickCurrentTrip } from "@/lib/trips/tripStage";
 import { nextTrip, nightDays, stayPoint, tripDetails, withNight, type AskDetails } from "@/lib/listings/askHost";
 import type { Stay } from "@/types/stay";
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
 
 /**
- * Ask the host (Stays S3): what the sheet starts with, from the rider's next
- * trip, and "Add this night to my trip" when the night is one of its days.
- * Signed out, or with no trip ahead, the sheet simply starts empty.
+ * Ask the host (Stays S3): what the sheet starts with, from the rider's
+ * current trip (T0.3: the same trip Home shows; was the soonest dated one),
+ * else their next dated trip, and "Add this night to my trip" when the night
+ * is one of its days. Signed out, or with no trip, the sheet starts empty.
  */
 export function useAskHost(stay: Stay) {
   const { user } = useAuth();
   const { trips, updateTrip } = useTrips();
-  const trip = useMemo(() => (user ? nextTrip(trips, todayIso()) : null), [user, trips]);
+  const trip = useMemo(() => (user ? (pickCurrentTrip(trips) ?? nextTrip(trips, todayIso())) : null), [user, trips]);
   const initial: AskDetails = useMemo(() => tripDetails(trip, stayPoint(stay)), [trip, stay]);
 
   /** The trip days these nights land on, or null when they aren't in the trip. */
