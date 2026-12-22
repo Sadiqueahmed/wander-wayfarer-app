@@ -123,13 +123,14 @@ test.describe("Plan never forgets", () => {
     await page.goto(KOHIMA);
     await expect(page).toHaveURL(new RegExp(`/plan\\?trip=${TRIP_ID}$`), { timeout: 10_000 });
 
-    await page.getByTestId("plan-new-trip").filter({ visible: true }).first().click();
+    // New trip lives in Trip tools; the sheet closes so the empty Plan shows.
+    await page.getByRole("button", { name: "Trip tools" }).filter({ visible: true }).first().click();
+    await page.getByTestId("plan-new-trip").click();
+    await expect(page.getByTestId("plan-new-trip")).toBeHidden();
     await expect(page).toHaveURL(/\/plan$/);
     await expect(page.getByRole("heading", { level: 1, name: "Untitled trip" }).filter({ visible: true }).first()).toBeVisible();
     // The route list is empty too, not the old stops.
     await expect(page.getByText("Guwahati", { exact: true }).filter({ visible: true })).toHaveCount(0);
-    // Empty Plan: nothing to put away, so no button.
-    await expect(page.getByTestId("plan-new-trip").filter({ visible: true })).toHaveCount(0);
     // Kept, not deleted.
     expect(api.sent("DELETE", "/rest/v1/trips")).toHaveLength(0);
 

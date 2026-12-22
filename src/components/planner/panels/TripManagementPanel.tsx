@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { FolderOpen, ChevronRight } from "lucide-react";
+import { FolderOpen, Plus, ChevronRight } from "lucide-react";
 import { SectionLoader } from "@/components/ui/spinner";
 
 interface TripManagementPanelProps {
@@ -17,6 +17,10 @@ interface TripManagementPanelProps {
   setShowLoadDialog: (v: boolean) => void;
   trips: any[];
   tripsLoading: boolean;
+  /** Put this trip away (it stays in your trips) and start an empty plan. */
+  onStartNew: () => void;
+  /** Plan has something in it. */
+  canStartNew: boolean;
   onLoadTrip: (trip: any) => void;
 }
 
@@ -30,6 +34,8 @@ export default function TripManagementPanel({
   setShowLoadDialog,
   trips,
   tripsLoading,
+  onStartNew,
+  canStartNew,
   onLoadTrip,
 }: TripManagementPanelProps) {
   return (
@@ -62,6 +68,20 @@ export default function TripManagementPanel({
             />
           </div>
         )}
+
+        <div>
+          <Button
+            onClick={onStartNew}
+            disabled={!canStartNew}
+            variant="outline"
+            className="w-full rounded-xl glass-subtle"
+            data-testid="plan-new-trip"
+          >
+            <Plus className="h-4 w-4 mr-2" aria-hidden="true" />
+            New trip
+          </Button>
+          {canStartNew && <p className="mt-1.5 text-center text-xs text-muted-foreground">This one stays in your trips.</p>}
+        </div>
 
         <Dialog open={showLoadDialog} onOpenChange={setShowLoadDialog}>
           <DialogTrigger asChild>

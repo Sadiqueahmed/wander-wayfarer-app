@@ -11,6 +11,7 @@ import { TripManagementPanel, TripOverviewPanel, TripSettingsPanel } from "@/com
 import TripActions from "./TripActions";
 import { placedStops, type Planner } from "./types";
 import { routeTitle, tripTitle } from "@/lib/planner/tripTitle";
+import { hasPlan } from "@/lib/planner/planDraft";
 
 interface Props {
   tp: Planner;
@@ -45,6 +46,12 @@ const TripToolsSheet = ({ tp, open, onOpenChange, showActions = false }: Props) 
           setShowLoadDialog={tp.setShowLoadDialog}
           trips={tp.trips}
           tripsLoading={tp.tripsLoading}
+          onStartNew={() => {
+            // Close the sheet so the empty Plan and the "kept · Open" note are seen.
+            onOpenChange(false);
+            void tp.startNewTrip();
+          }}
+          canStartNew={hasPlan(tp.waypoints)}
           onLoadTrip={tp.loadTrip}
         />
 
