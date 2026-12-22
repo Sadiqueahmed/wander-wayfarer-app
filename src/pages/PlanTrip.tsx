@@ -17,7 +17,7 @@ import { historyIndex, parentOf } from "@/lib/native/backButton";
 import { planMeta, planTiles } from "@/lib/planner/planSheet";
 import { cn } from "@/lib/utils";
 import { hoursMinutes } from "@/lib/planner/ridingTime";
-import { Clock, Compass, Fuel, Loader2, Navigation, Route, Save, SlidersHorizontal } from "lucide-react";
+import { Clock, Compass, FilePlus2, Fuel, Loader2, Navigation, Route, Save, SlidersHorizontal } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
@@ -41,6 +41,7 @@ import type { AIItinerary } from "@/types";
 import type { DayPlan } from "@/types";
 import { toast } from "sonner";
 import { tripTitle } from '@/lib/planner/tripTitle';
+import { hasPlan } from '@/lib/planner/planDraft';
 
 const SEO_PROPS = {
   title: "Plan Your Northeast India Trip — Routes, Permits & Survival",
@@ -217,8 +218,18 @@ const PlanTrip = () => {
     </>
   );
 
+  /** "New trip": shown once Plan has something in it. The trip is kept in Me → Trips. */
+  const canStartNew = hasPlan(tp.waypoints);
+  const newTrip = () => void tp.startNewTrip();
+
   const sheetButtons = (
     <>
+      {canStartNew && (
+        <Button variant="outline" size="sm" onClick={newTrip} aria-label="New trip" title="New trip" data-testid="plan-new-trip">
+          <FilePlus2 className="h-4 w-4 xl:mr-2" aria-hidden="true" />
+          <span className="hidden xl:inline">New trip</span>
+        </Button>
+      )}
       {/* Icons only below xl, so a long trip name never pushes the actions onto two rows. */}
       <Button variant="outline" size="sm" onClick={() => setCopilotOpen(true)} aria-label="Co-pilot" title="Co-pilot">
         <Navigation className="h-4 w-4 xl:mr-2" aria-hidden="true" />
@@ -265,6 +276,17 @@ const PlanTrip = () => {
             <ArrowLeft className="h-5 w-5" aria-hidden="true" />
           </button>
           <div className="flex gap-2">
+            {canStartNew && (
+              <button
+                type="button"
+                onClick={newTrip}
+                className="pointer-events-auto flex h-11 items-center gap-1.5 rounded-full bg-black/45 pl-3.5 pr-4 text-[0.9375rem] font-semibold text-white backdrop-blur-md active:bg-black/60"
+                data-testid="plan-new-trip"
+              >
+                <FilePlus2 className="h-[18px] w-[18px]" aria-hidden="true" />
+                New trip
+              </button>
+            )}
             <button type="button" onClick={() => setCopilotOpen(true)} className={floatBtn} aria-label="Co-pilot">
               <Navigation className="h-5 w-5" aria-hidden="true" />
             </button>
@@ -354,6 +376,11 @@ const PlanTrip = () => {
               </div>
               <div className="flex shrink-0 items-center gap-1.5">
                 {/* No road-report button here: a red "+" read as "add a stop". Reports live on /road and in Ride Mode. */}
+                {canStartNew && (
+                  <Button size="sm" variant="outline" className={iconButton} onClick={newTrip} aria-label="New trip" title="New trip" data-testid="plan-new-trip">
+                    <FilePlus2 className="h-4 w-4" />
+                  </Button>
+                )}
                 <Button size="sm" variant="outline" className={iconButton} onClick={() => setCopilotOpen(true)} aria-label="Co-pilot">
                   <Navigation className="h-4 w-4" />
                 </Button>

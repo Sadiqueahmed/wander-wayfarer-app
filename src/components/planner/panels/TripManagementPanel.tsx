@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { FolderOpen, Plus, ChevronRight } from "lucide-react";
+import { FolderOpen, ChevronRight } from "lucide-react";
 import { SectionLoader } from "@/components/ui/spinner";
 
 interface TripManagementPanelProps {
@@ -17,7 +17,6 @@ interface TripManagementPanelProps {
   setShowLoadDialog: (v: boolean) => void;
   trips: any[];
   tripsLoading: boolean;
-  onStartNew: () => void;
   onLoadTrip: (trip: any) => void;
 }
 
@@ -31,7 +30,6 @@ export default function TripManagementPanel({
   setShowLoadDialog,
   trips,
   tripsLoading,
-  onStartNew,
   onLoadTrip,
 }: TripManagementPanelProps) {
   return (
@@ -64,15 +62,6 @@ export default function TripManagementPanel({
             />
           </div>
         )}
-
-        <Button
-          onClick={onStartNew}
-          variant="outline"
-          className="w-full rounded-xl glass-subtle hover:group"
-        >
-          <Plus className="h-4 w-4 mr-2 group-hover:rotate-90 transition-transform duration-300" />
-          New Trip
-        </Button>
 
         <Dialog open={showLoadDialog} onOpenChange={setShowLoadDialog}>
           <DialogTrigger asChild>

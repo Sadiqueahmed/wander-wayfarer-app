@@ -107,6 +107,40 @@ test.describe("Plan never forgets", () => {
     expect(api.sent("PATCH", "/rest/v1/trips")).toHaveLength(patches);
   });
 
+  test("signed in: New trip keeps the old one, and Open brings it back", async ({ page, context, api }) => {
+    await signIn(context, api);
+    let saved: Record<string, unknown> | null = null;
+    api.rest("GET", "trips", () => (saved ? [saved] : []));
+    api.rest("POST", "trips", ({ body }) => {
+      saved = { ...(body as object), id: TRIP_ID, user_id: RIDER.id, created_at: "2026-12-21T00:00:00Z", updated_at: "2026-12-21T00:00:00Z" };
+      return { status: 201, json: saved };
+    });
+    api.rest("PATCH", "trips", ({ body }) => {
+      saved = { ...saved, ...(body as object) };
+      return { json: saved };
+    });
+
+    await page.goto(KOHIMA);
+    await expect(page).toHaveURL(new RegExp(`/plan\\?trip=${TRIP_ID}$`), { timeout: 10_000 });
+
+    await page.getByTestId("plan-new-trip").filter({ visible: true }).first().click();
+    await expect(page).toHaveURL(/\/plan$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Untitled trip" }).filter({ visible: true }).first()).toBeVisible();
+    // The route list is empty too, not the old stops.
+    await expect(page.getByText("Guwahati", { exact: true }).filter({ visible: true })).toHaveCount(0);
+    // Empty Plan: nothing to put away, so no button.
+    await expect(page.getByTestId("plan-new-trip").filter({ visible: true })).toHaveCount(0);
+    // Kept, not deleted.
+    expect(api.sent("DELETE", "/rest/v1/trips")).toHaveLength(0);
+
+    const toast = page.getByText("Guwahati to Kohima is kept in your trips");
+    await expect(toast).toBeVisible();
+    await page.getByRole("button", { name: "Open", exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`/plan\\?trip=${TRIP_ID}$`));
+    await expect(routeHeading(page)).toBeVisible();
+    expect(api.sent("POST", "/rest/v1/trips")).toHaveLength(1);
+  });
+
   test("signed out: the plan waits on this device", async ({ page }) => {
     await page.goto("/plan?template=tawang-sela");
     await expect(heading(page)).toBeVisible();
