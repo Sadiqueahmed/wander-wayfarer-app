@@ -45,7 +45,6 @@ const TripToolsSheet = ({ tp, open, onOpenChange, showActions = false }: Props) 
           setShowLoadDialog={tp.setShowLoadDialog}
           trips={tp.trips}
           tripsLoading={tp.tripsLoading}
-          onStartNew={tp.startNewTrip}
           onLoadTrip={tp.loadTrip}
         />
 

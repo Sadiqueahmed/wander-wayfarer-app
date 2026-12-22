@@ -354,7 +354,17 @@ const RoutePlanner: React.FC<RoutePlannerProps> = ({ onRouteChange, initialWaypo
       if (isDifferent) {
         setWaypoints(initialWaypoints);
       }
+    } else if (initialWaypoints && waypoints.some((wp) => wp.name.trim())) {
+      // Plan was emptied ("New trip"): back to a blank start and destination.
+      if (routeCalcTimerRef.current) clearTimeout(routeCalcTimerRef.current);
+      setRouteOptions([]);
+      setRouteData({});
+      setWaypoints([
+        { id: 'start', name: '', lat: 0, lng: 0, type: 'start' },
+        { id: 'end', name: '', lat: 0, lng: 0, type: 'end' },
+      ]);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- react only to the parent's list
   }, [initialWaypoints]);
 
   // Switch the active route when the parent picks a different option.
