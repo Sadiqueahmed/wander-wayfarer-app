@@ -7,7 +7,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { BedDouble, Check, ChevronRight, Download, FileCheck2, Loader2, Route, UserPlus } from "lucide-react";
+import { BedDouble, Bike, CalendarDays, Car, Check, ChevronRight, Download, FileCheck2, Loader2, Route, UserPlus, Users } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Trip } from "@/types";
@@ -22,7 +22,10 @@ import { useTripPhoto } from "@/hooks/useHome";
 import { permitsByState, usePermitTracker } from "@/hooks/usePermitTracker";
 import { useMyProfile } from "@/hooks/useMyProfile";
 import { tripKeys } from "@/hooks/useTrips";
-import { PERMIT_DATA, detectPermitStates, permitsLink } from "@/data/permits";
+import { PERMIT_DATA, permitsLink } from "@/data/permits";
+import TripReady from "@/components/app/trip/TripReady";
+import { countdownLine, tripPermitStates } from "@/lib/trips/tripJobs";
+import { formatDateRange } from "@/lib/format";
 import { tripTitle } from "@/lib/homeTrip";
 import { tripTitle as plannerTitle } from "@/lib/planner/tripTitle";
 import { useSavedTrips } from "@/hooks/useRideData";
@@ -63,9 +66,13 @@ const AppTrip = ({ id }: { id: string }) => {
   const packs = useSavedTrips();
 
   const title = trip ? tripTitle(trip) : "Trip";
-  // Ride picks from trips saved for offline (their ids are slugs, not this id):
-  // the newest one the planner saved under this trip's title.
-  const pack = trip ? packs.data?.find((p) => p.title === plannerTitle(trip.title ?? "", trip.trip_data?.waypoints ?? [])) : undefined;
+  // Ride picks from trips saved for offline: the pack saved for this trip (T0.3),
+  // else (packs saved before T0.3) the newest one saved under this trip's title.
+  const pack = trip
+    ? (packs.data?.find((p) => p.tripId === trip.id) ??
+      packs.data?.find((p) => !p.tripId && p.title === plannerTitle(trip.title ?? "", trip.trip_data?.waypoints ?? [])))
+    : undefined;
+  const startRide = () => navigate(pack ? `/road/ride?trip=${encodeURIComponent(pack.id)}` : "/road/ride");
 
   const exportPdf = useCallback(async () => {
     if (!trip) return;
@@ -158,7 +165,13 @@ const AppTrip = ({ id }: { id: string }) => {
   }
 
   const image = photo ?? DEFAULT_PHOTO;
-  const meta = tripMeta(trip);
+  const countdown = countdownLine(trip);
+  const countNum = countdown ? /^(\d+)( .*)$/.exec(countdown) : null;
+  // Past and done trips keep the old summary line; ahead, the countdown leads and the facts sit in a row.
+  const meta = countdown ? null : tripMeta(trip);
+  const dates = formatDateRange(trip.start_date, trip.end_date)?.replace(/ \d{4}/g, "");
+  const vehicle = trip.vehicle_type?.trim();
+  const byCar = !!vehicle && !/bike|motor|scooter|two/i.test(vehicle);
 
   return (
     <div className="pb-[calc(6rem+env(safe-area-inset-bottom,0px))]" data-testid="app-trip">
@@ -171,12 +184,59 @@ const AppTrip = ({ id }: { id: string }) => {
         />
         <div className="absolute inset-x-5 bottom-3 dark:[text-shadow:0_1px_10px_rgba(0,0,0,0.45)]">
           <h1 className="line-clamp-2 font-display text-[1.75rem] leading-[1.08] tracking-tight text-foreground">{title}</h1>
+          {countdown && (
+            <p className="mt-1 text-sm text-foreground/85" data-testid="trip-countdown">
+              {countNum ? (
+                <>
+                  <b className="font-display text-xl tabular-nums text-primary">{countNum[1]}</b>
+                  {countNum[2]}
+                </>
+              ) : (
+                countdown
+              )}
+            </p>
+          )}
           {meta && <p className="mt-1 text-sm tabular-nums text-foreground/80">{meta}</p>}
           {image.credit && <PhotoCredit photo={image.credit} className="mt-2 text-[0.6875rem] opacity-80" />}
         </div>
       </section>
 
       <div className="px-5 pt-3">
+        {countdown && (
+          <div className="mb-5 flex min-h-12 items-center gap-x-3 gap-y-1 rounded-2xl bg-card px-4 py-2 text-[0.875rem] font-semibold" data-testid="trip-facts">
+            <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3.5 gap-y-1">
+              {dates && (
+                <span className="inline-flex items-center gap-1.5 tabular-nums">
+                  <CalendarDays className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                  {dates}
+                </span>
+              )}
+              {(trip.travelers ?? 0) > 0 && (
+                <span className="inline-flex items-center gap-1.5 tabular-nums">
+                  <Users className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                  <span className="sr-only">Riders: </span>
+                  {trip.travelers}
+                </span>
+              )}
+              {vehicle && (
+                <span className="inline-flex items-center gap-1.5">
+                  {byCar ? <Car className="h-4 w-4 text-muted-foreground" aria-hidden="true" /> : <Bike className="h-4 w-4 text-muted-foreground" aria-hidden="true" />}
+                  {byCar ? "Car" : (trip.travelers ?? 0) > 1 ? "Bikes" : "Bike"}
+                </span>
+              )}
+            </span>
+            <Link to={`/plan?trip=${trip.id}`} className="-mr-2 inline-flex h-11 shrink-0 items-center px-2 text-primary">
+              Edit
+            </Link>
+          </div>
+        )}
+
+        {countdown && (
+          <div className="mb-6">
+            <TripReady trip={trip} savedOffline={!!pack} onStartRide={startRide} />
+          </div>
+        )}
+
         <div role="tablist" aria-label="Trip" className="flex gap-1 rounded-[14px] bg-card p-1">
           {TABS.map((t) => (
             <button
@@ -209,7 +269,7 @@ const AppTrip = ({ id }: { id: string }) => {
         <Button asChild variant="outline" className="h-14 rounded-2xl px-5 text-base">
           <Link to={`/plan?trip=${trip.id}`}>Edit route</Link>
         </Button>
-        <Button className="h-14 flex-1 rounded-2xl text-base font-bold" onClick={() => navigate(pack ? `/road/ride?trip=${encodeURIComponent(pack.id)}` : "/road/ride")}>
+        <Button className="h-14 flex-1 rounded-2xl text-base font-bold" onClick={startRide}>
           Start ride
         </Button>
       </div>
@@ -276,14 +336,6 @@ const Days = ({ trip }: { trip: Trip }) => {
 };
 
 /* ───────────────────────── Checklist ───────────────────────── */
-
-/** The permit states on the route, from the stops and the trip's ends. */
-const tripPermitStates = (trip: Trip): string[] =>
-  detectPermitStates([
-    trip.start_location ?? "",
-    trip.end_location ?? "",
-    ...(trip.trip_data?.waypoints ?? []).map((w) => `${w.name ?? ""} ${w.address ?? ""}`),
-  ]);
 
 const Checklist = ({ trip }: { trip: Trip }) => {
   const { user } = useMyProfile();
