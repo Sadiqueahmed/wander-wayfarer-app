@@ -6,6 +6,7 @@
 import type { DayItem, DayPlan } from "@/types";
 import { formatDateRange, formatDistance } from "@/lib/format";
 import { stayAtHalt } from "@/lib/townOf";
+import { tripDayIso } from "./tripDayDate";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -53,12 +54,8 @@ const PLACEHOLDER_STAY = /^find accommodation$/i;
 const PLACEHOLDER_SIGHT = /^explore\s/i;
 
 const dayDate = (day: DayPlan, i: number, startDate?: string | null): Date | null => {
-  const raw = day.date ?? null;
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(raw ?? startDate ?? "");
-  if (!m) return null;
-  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-  if (!raw) d.setDate(d.getDate() + i);
-  return d;
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(tripDayIso(day, i, startDate) ?? "");
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
 };
 
 const hoursText = (min: number) => {

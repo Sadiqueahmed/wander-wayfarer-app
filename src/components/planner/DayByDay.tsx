@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import type { DayItem, DayPlan, RouteData, Waypoint } from '@/types';
 import { buildRouteDayPlans } from '@/lib/planner/routeDayPlans';
+import { restampDays } from '@/lib/planner/tripDayDate';
 import { estimateDayCost } from '@/lib/planner/estimateDayCost';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 
@@ -55,7 +56,7 @@ const DayByDay: React.FC<DayByDayProps> = ({ waypoints, routeData, durationMin, 
 
   useEffect(() => {
     if (importedDays && importedDays.length > 0) {
-      setDays(importedDays);
+      setDays(restampDays(importedDays, startDate));
       importedFingerprintRef.current = inputsFingerprint;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -74,6 +75,12 @@ const DayByDay: React.FC<DayByDayProps> = ({ waypoints, routeData, durationMin, 
     if (plans.length > 0) setDays(plans);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- inputsFingerprint follows waypoints
   }, [waypoints, routeData.coordinates, durationMin, overnightIds, startDate]);
+
+  // The trip's dates moved: a kept plan (saved, a template or the AI's) keeps
+  // its days, re-dated from the new start. Route-built days rebuild above.
+  useEffect(() => {
+    setDays((prev) => restampDays(prev, startDate));
+  }, [startDate]);
 
   // Notify parent of changes
   useEffect(() => {

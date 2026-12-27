@@ -3,6 +3,7 @@
  * Day-by-Day plan (or a rough drive-per-day outline when there is none).
  */
 import { estimateDayCost } from '@/lib/planner/estimateDayCost';
+import { tripDayIso } from '@/lib/planner/tripDayDate';
 import { hoursMinutes, isHillRoute, ridingMinutes } from '@/lib/planner/ridingTime';
 
 /* ══════════════════════════════════════════════════════
@@ -65,7 +66,7 @@ function generateFallbackDays(waypoints: any[], routeData: any) {
 /* ══════════════════════════════════════════════════════
    Merge all itinerary data into unified day structure
    ══════════════════════════════════════════════════════ */
-export function buildUnifiedDays(dayPlans: any[], aiItinerary: any, waypoints: any[], routeData: any) {
+export function buildUnifiedDays(dayPlans: any[], aiItinerary: any, waypoints: any[], routeData: any, startDate?: string | null) {
   const unified: any[] = [];
 
   // AI itinerary days
@@ -94,7 +95,7 @@ export function buildUnifiedDays(dayPlans: any[], aiItinerary: any, waypoints: a
       unified.push({
         type: 'manual',
         dayNumber: (aiItinerary?.days?.length || 0) + di + 1,
-        date: dp.date,
+        date: tripDayIso(dp, di, startDate),
         items: dp.items || [],
         summary: dp.summary,
         location: null,

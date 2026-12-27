@@ -25,7 +25,7 @@ describe("tripMeta (11-trip)", () => {
 });
 
 describe("dayCards (11-trip)", () => {
-  it("reads the leg, date, sights and stay the rider saved", () => {
+  it("reads the leg, sights and stay the rider saved; the trip start dates the day, not a stale stamp", () => {
     const [c] = dayCards(
       [
         day(
@@ -44,7 +44,7 @@ describe("dayCards (11-trip)", () => {
     expect(c).toMatchObject({
       n: 1,
       title: "Bhalukpong → Dirang",
-      sub: "Mon 21 Dec · 140 km · about 6 h",
+      sub: "Sun 20 Dec · 140 km · about 6 h",
       sights: ["Tenga valley", "Bomdila monastery"],
       stay: "Riverside homestay, Dirang",
       stayOpen: false,
