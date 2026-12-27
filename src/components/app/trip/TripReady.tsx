@@ -12,7 +12,7 @@ import { permitsByState, usePermitTracker } from "@/hooks/usePermitTracker";
 import { useMyProfile } from "@/hooks/useMyProfile";
 import { PERMIT_DATA, permitsLink } from "@/data/permits";
 import { tripDetailsFor } from "@/lib/permitFit";
-import { dueText, leftToGo, nextJob, permitShort, shortDay, tripJobs, tripPermitStates, type TripJob } from "@/lib/trips/tripJobs";
+import { dueText, isOverdue, leftToGo, nextJob, permitShort, shortDay, tripJobs, tripPermitStates, type TripJob } from "@/lib/trips/tripJobs";
 import { cn } from "@/lib/utils";
 
 const ICON = { plan: MapIcon, permit: FileCheck2, nights: BedDouble, offline: WifiOff, ride: Navigation } as const;
@@ -37,6 +37,7 @@ const TripReady = ({ trip, savedOffline, onStartRide }: Props) => {
     },
   );
   const next = nextJob(jobs);
+  const late = next ? isOverdue(next.due) : false;
   const done = jobs.filter((j) => j.done).length;
   const rest = jobs.filter((j) => j !== next);
   const planLink = `/plan?trip=${trip.id}`;
@@ -62,8 +63,9 @@ const TripReady = ({ trip, savedOffline, onStartRide }: Props) => {
 
   /** The Next card's buttons: one main action, at most one second. */
   const actions = (j: TripJob) => {
-    const main = "h-12 flex-1 rounded-2xl text-[0.95rem] font-bold";
-    const second = "h-12 flex-1 rounded-2xl text-[0.95rem] font-semibold";
+    // Never wider than the card: the main button shrinks (and truncates), the second keeps its size.
+    const main = "h-12 min-w-0 flex-1 rounded-2xl px-4 text-[0.95rem] font-bold [&>*]:truncate";
+    const second = "h-12 shrink-0 rounded-2xl px-4 text-[0.95rem] font-semibold";
     switch (j.kind) {
       case "plan":
         return (
@@ -85,10 +87,20 @@ const TripReady = ({ trip, savedOffline, onStartRide }: Props) => {
         );
       }
       case "nights":
+        if (j.pickHalt)
+          return (
+            <Button asChild className={main}>
+              <Link to={planLink}>
+                <span>Pick in Plan</span>
+              </Link>
+            </Button>
+          );
         return (
           <>
             <Button asChild className={main}>
-              <Link to={j.town ? `/stays?q=${encodeURIComponent(j.town)}` : "/stays"}>{j.town ? `Stays in ${j.town}` : "Find stays"}</Link>
+              <Link to={j.town ? `/stays?q=${encodeURIComponent(j.town)}` : "/stays"}>
+                <span>{j.town && j.town.length <= 14 ? `Stays in ${j.town}` : "Find stays"}</span>
+              </Link>
             </Button>
             <Button asChild variant="outline" className={second}>
               <Link to={planLink}>Edit days</Link>
@@ -138,11 +150,9 @@ const TripReady = ({ trip, savedOffline, onStartRide }: Props) => {
       {next && (
         <div className="rounded-[20px] border border-primary/60 bg-card p-4" data-testid="trip-next">
           <div className="flex items-baseline justify-between gap-3 text-xs">
-            <span className="font-bold uppercase tracking-[0.09em] text-primary">Next{next.due ? ` · by ${shortDay(next.due)}` : ""}</span>
+            <span className="font-bold uppercase tracking-[0.09em] text-primary">Next{!late && next.due ? ` · by ${shortDay(next.due)}` : ""}</span>
             {dueText(next.due) && (
-              <span className={cn("tabular-nums", dueText(next.due)!.endsWith("late") ? "font-semibold text-destructive" : "text-muted-foreground")}>
-                {dueText(next.due)}
-              </span>
+              <span className={cn("tabular-nums", late ? "font-semibold text-primary" : "text-muted-foreground")}>{dueText(next.due)}</span>
             )}
           </div>
           <h3 className="mt-1.5 text-[1.125rem] font-semibold leading-snug [overflow-wrap:anywhere]">{next.title}</h3>
@@ -172,7 +182,14 @@ const TripReady = ({ trip, savedOffline, onStartRide }: Props) => {
                   <small className="block truncate text-[0.8125rem] text-muted-foreground">{j.sub}</small>
                 </span>
                 {!j.done && j.due && (
-                  <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-xs font-semibold tabular-nums text-muted-foreground">{shortDay(j.due)}</span>
+                  <span
+                    className={cn(
+                      "shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums",
+                      isOverdue(j.due) ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground",
+                    )}
+                  >
+                    {isOverdue(j.due) ? "Now" : shortDay(j.due)}
+                  </span>
                 )}
               </li>
             );

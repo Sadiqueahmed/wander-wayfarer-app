@@ -189,6 +189,43 @@ test.describe("App Trip: ready", () => {
     await page.setViewportSize({ width: 360, height: 800 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   });
+
+  test("3 days to go (owner's Dong trip): the ILP leads, 'Do it now' not 'late', Plan's own split is picked in Plan, nothing off screen", async ({ page, api }) => {
+    const SOON = {
+      ...AHEAD,
+      title: "Sunrise Festival, Dong trip",
+      start_date: day(3),
+      end_date: day(5),
+      trip_data: {
+        ...AHEAD.trip_data,
+        dayPlans: [
+          { id: "s1", items: [{ id: "a", type: "leg", title: "Guwahati to Overnight near km 267" }, { id: "b", type: "lodging", title: "Find accommodation" }] },
+          { id: "s2", items: [{ id: "c", type: "leg", title: "Overnight near km 267 to Dong" }] },
+        ],
+      },
+    };
+    api.rest("GET", "trips", () => [SOON]);
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto(`/trips/${TRIP_ID}`);
+
+    const next = page.getByTestId("trip-next");
+    await expect(next).toContainText("Arunachal ILP");
+    await expect(next).toContainText("Do it now");
+    await expect(page.getByTestId("trip-ready")).not.toContainText(/late/i);
+
+    const jobs = page.getByTestId("trip-jobs");
+    await expect(jobs).toContainText("Pick where you stop on night 1");
+    await expect(jobs).toContainText("Around km 267 · no town picked yet");
+    await expect(page.getByTestId("trip-ready")).not.toContainText("Find a night in Overnight");
+
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+    // Both Next buttons sit inside the card.
+    const card = (await next.boundingBox())!;
+    for (const b of await next.locator("a, button").all()) {
+      const box = (await b.boundingBox())!;
+      expect(box.x + box.width).toBeLessThanOrEqual(card.x + card.width);
+    }
+  });
 });
 
 test("the website opens a trip link in the planner", async ({ page, context, api }) => {

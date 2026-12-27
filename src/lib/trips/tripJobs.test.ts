@@ -75,7 +75,7 @@ describe("words", () => {
   it("dueText: left, today, late", () => {
     expect(dueText("2027-01-21", NOW)).toBe("31 days left");
     expect(dueText("2026-12-21", NOW)).toBe("Due today");
-    expect(dueText("2026-12-17", NOW)).toBe("4 days late");
+    expect(dueText("2026-12-17", NOW)).toBe("Do it now");
     expect(dueText(null, NOW)).toBeNull();
   });
 
@@ -90,5 +90,26 @@ describe("words", () => {
   it("leftToGo names open jobs once each", () => {
     const jobs = tripJobs(planned, { permits: [ilp, { state: "Nagaland", label: "ILP", status: "applied" }], savedOffline: false }, NOW);
     expect(leftToGo(jobs)).toBe("ILP · Nights · Offline to go");
+  });
+});
+
+describe("close to leaving (owner's Dong trip, 2026-12-27)", () => {
+  const soon: JobTrip = {
+    ...planned,
+    start_date: "2026-12-24",
+    end_date: "2026-12-26",
+    trip_data: { dayPlans: [day(0, "Guwahati → Overnight near km 267", "Find accommodation"), day(1, "Overnight near km 267 → Dong", null)] },
+  };
+
+  it("Plan's own split is a place to pick, not a town to search", () => {
+    const nights = tripJobs(soon, { permits: [ilp], savedOffline: false }, NOW).find((j) => j.kind === "nights")!;
+    expect(nights).toMatchObject({ title: "Pick where you stop on night 1", sub: "Around km 267 · no town picked yet", pickHalt: true });
+    expect(nights.town).toBeUndefined();
+  });
+
+  it("both overdue: the permit leads, and it says do it now, not late", () => {
+    const jobs = tripJobs(soon, { permits: [ilp], savedOffline: false }, NOW);
+    expect(nextJob(jobs, NOW)?.kind).toBe("permit");
+    expect(dueText(nextJob(jobs, NOW)!.due, NOW)).toBe("Do it now");
   });
 });

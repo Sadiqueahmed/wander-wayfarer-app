@@ -203,8 +203,8 @@ const AppTrip = ({ id }: { id: string }) => {
 
       <div className="px-5 pt-3">
         {countdown && (
-          <div className="mb-5 flex min-h-12 items-center gap-x-4 gap-y-1 rounded-2xl bg-card px-4 py-2 text-[0.9rem] font-semibold" data-testid="trip-facts">
-            <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1">
+          <div className="mb-5 flex min-h-12 items-center gap-x-3 gap-y-1 rounded-2xl bg-card px-4 py-2 text-[0.875rem] font-semibold" data-testid="trip-facts">
+            <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3.5 gap-y-1">
               {dates && (
                 <span className="inline-flex items-center gap-1.5 tabular-nums">
                   <CalendarDays className="h-4 w-4 text-muted-foreground" aria-hidden="true" />

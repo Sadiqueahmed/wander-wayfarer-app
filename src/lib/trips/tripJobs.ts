@@ -29,6 +29,8 @@ export interface TripJob {
   /** Permit jobs: the state. Nights jobs: the town of the first open night. */
   state?: string;
   town?: string;
+  /** Nights: the planner split the route itself here ("Overnight near km 267"), so the rider picks the halt in Plan first. */
+  pickHalt?: boolean;
 }
 
 /** The permit states on the route, from the stops and the trip's ends. */
@@ -100,6 +102,9 @@ export const weekDay = (d: string) => `${WEEKDAYS[asDate(d).getUTCDay()]} ${shor
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
+/** The name Plan gives a night it split itself (routeDayPlans). */
+const SPLIT = /^Overnight near km (\d+)$/i;
+
 /** The town a day ends in, from its leg title ("Dirang → Tawang" → "Tawang"). */
 const endTown = (title: string) => {
   const parts = title.split("→");
@@ -159,19 +164,30 @@ export function tripJobs(trip: JobTrip, input: JobInput, now = new Date()): Trip
   if (nights.length > 0) {
     const open = cards.filter((_, i) => isOpen(i));
     const first = open[0];
-    const town = first ? endTown(first.title) : null;
+    const end = first ? endTown(first.title) : null;
+    // Plan's own split when no halt was picked: a place on the road, not a town to search.
+    const split = end ? SPLIT.exec(end) : null;
+    const town = split ? null : end;
+    const left = `${open.length} of ${plural(nights.length, "night")} still open`;
     jobs.push({
       id: "nights",
       kind: "nights",
-      title: open.length === 0 ? "A bed for every night" : town ? `Find a night in ${town}` : plural(open.length, "night") + " without a bed",
-      sub:
+      title:
         open.length === 0
-          ? `${plural(nights.length, "night")}, all picked`
-          : `${open.length} of ${plural(nights.length, "night")} still open`,
-      why: "Hosts in the hills answer best about two weeks ahead.",
+          ? "A bed for every night"
+          : split
+            ? `Pick where you stop on night ${first!.n}`
+            : town
+              ? `Find a night in ${town}`
+              : plural(open.length, "night") + " without a bed",
+      sub: open.length === 0 ? `${plural(nights.length, "night")}, all picked` : split ? `Around km ${split[1]} · no town picked yet` : left,
+      why: split
+        ? "Plan split the day for you. Pick a town to stop in, then find a bed there."
+        : "Hosts in the hills answer best about two weeks ahead.",
       due: addDays(leave, -LEAD_DAYS.nights),
       done: open.length === 0,
       town: town ?? undefined,
+      ...(split ? { pickHalt: true } : {}),
     });
   }
 
@@ -179,7 +195,7 @@ export function tripJobs(trip: JobTrip, input: JobInput, now = new Date()): Trip
     id: "offline",
     kind: "offline",
     title: "Save offline",
-    sub: input.savedOffline ? "On this phone" : "On this phone, for no-signal stretches",
+    sub: input.savedOffline ? "On this phone" : "For the no-signal stretches",
     why: "The route, day plan and contacts open with no signal.",
     due: addDays(leave, -LEAD_DAYS.offline),
     done: input.savedOffline,
@@ -199,19 +215,30 @@ export function tripJobs(trip: JobTrip, input: JobInput, now = new Date()): Trip
   return jobs;
 }
 
-/** The one job to do next: the earliest-due one not done (now beats any date). */
-export function nextJob(jobs: TripJob[]): TripJob | null {
+const RANK: Record<JobKind, number> = { plan: 0, permit: 1, nights: 2, offline: 3, ride: 4 };
+
+/**
+ * The one job to do next: the earliest-due one not done. A job past its lead time
+ * counts as due today, so when several are, the one that matters most leads
+ * (no permit, no entry; a bed can be found late).
+ */
+export function nextJob(jobs: TripJob[], now = new Date()): TripJob | null {
+  const today = localDay(now);
+  const when = (j: TripJob) => (!j.due || j.due < today ? today : j.due);
   const open = jobs.filter((j) => !j.done);
   if (open.length === 0) return null;
-  return [...open].sort((a, b) => (a.due ?? "").localeCompare(b.due ?? ""))[0];
+  return [...open].sort((a, b) => when(a).localeCompare(when(b)) || RANK[a.kind] - RANK[b.kind])[0];
 }
 
-/** "31 days left", "Due today", "4 days late"; null for now-jobs. */
+/** The due date has passed (the lead time is gone, so: do it now). */
+export const isOverdue = (due: string | null, now = new Date()) => !!due && due < localDay(now);
+
+/** "31 days left", "Due today", "Do it now" once the lead time has gone; null for now-jobs. */
 export function dueText(due: string | null, now = new Date()): string | null {
   if (!due) return null;
   const d = daysBetween(localDay(now), due);
   if (d === 0) return "Due today";
-  if (d < 0) return `${plural(-d, "day")} late`;
+  if (d < 0) return "Do it now";
   return `${plural(d, "day")} left`;
 }
 
