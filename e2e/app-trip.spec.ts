@@ -65,14 +65,17 @@ test.describe("App Trip", () => {
     await expect(trip.getByRole("heading", { level: 1, name: "Over Sela Pass to Tawang" })).toBeVisible();
     await expect(trip.getByText("20–25 Dec · 1,010 km · 2 riders")).toBeVisible();
 
-    await expect(page.getByTestId("trip-days")).toContainText("Guwahati → Bhalukpong");
-    await expect(page.getByTestId("trip-days")).toContainText("Sun 20 Dec · 230 km · about 6 h");
-    await expect(page.getByTestId("trip-days")).toContainText("Tenga valley");
-    await expect(page.getByTestId("trip-days")).toContainText("Riverside homestay, Dirang");
+    const days = page.getByTestId("trip-days");
+    await expect(days).toContainText("Guwahati → Bhalukpong");
+    await expect(days).toContainText("Sun 20 Dec · 230 km · 6 h ride");
+    // Day 1 is open: its bed is still the planner's filler, so it's an open night.
+    await expect(days).not.toContainText("Find accommodation");
+    await expect(days).toContainText("No bed for tonight yet");
+    await page.getByRole("button", { name: /Day 2/ }).click();
+    await expect(days).toContainText("Tenga valley");
+    await expect(days).toContainText("Riverside homestay, Dirang");
     // The planner's filler isn't shown as if the rider chose it.
-    await expect(page.getByTestId("trip-days")).not.toContainText("Explore Dirang");
-    await expect(page.getByTestId("trip-days")).not.toContainText("Find accommodation");
-    await expect(page.getByTestId("trip-days")).toContainText("No stay picked yet");
+    await expect(days).not.toContainText("Explore Dirang");
 
     const bar = page.getByTestId("trip-action-bar");
     await expect(bar.getByRole("link", { name: "Edit route" })).toHaveAttribute("href", `/plan?trip=${TRIP_ID}`);
@@ -233,4 +236,152 @@ test("the website opens a trip link in the planner", async ({ page, context, api
   api.rest("GET", "trips", () => []);
   await page.goto(`/trips/${TRIP_ID}`);
   await expect(page).toHaveURL(new RegExp(`/plan\\?trip=${TRIP_ID}`));
+});
+
+/** T2b: the whole road as one picture; tap a day for ride vs daylight, warnings, tonight's bed. */
+test.describe("App Trip: the road", () => {
+  const day = (n: number) => {
+    const d = new Date();
+    d.setDate(d.getDate() + n);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  };
+  // Guwahati → Bhalukpong → Bomdila → Dirang → Sela → Tawang, the real towns, and back to Dirang.
+  const OUT = [
+    { lat: 26.14, lng: 91.73 },
+    { lat: 26.65, lng: 92.79 },
+    { lat: 27.0143, lng: 92.6462 },
+    { lat: 27.2649, lng: 92.4243 },
+    { lat: 27.3578, lng: 92.2409 },
+    { lat: 27.5, lng: 92.1 },
+    { lat: 27.5861, lng: 91.8596 },
+  ];
+  const LINE = [...OUT, ...OUT.slice(4, 6).reverse()];
+  // Heights at each corner, metres; the mock interpolates between them by distance.
+  const HEIGHTS = [50, 80, 200, 2400, 1500, 4170, 3050, 4170, 1500];
+  const ROAD = {
+    ...TRIP,
+    status: "planned",
+    vehicle_type: "Bike",
+    start_date: day(45),
+    end_date: day(48),
+    total_distance: 670,
+    trip_data: {
+      waypoints: TRIP.trip_data.waypoints,
+      routeData: { distance: 670, duration: 1500, coordinates: LINE },
+      dayPlans: [
+        {
+          id: "r1",
+          items: [
+            { id: "a", type: "leg", title: "Guwahati to Dirang", distanceKm: 330, durationMin: 600, lat: 27.3578, lng: 92.2409 },
+            { id: "b", type: "lodging", title: "Zewa Cottage, Dirang" },
+          ],
+          summary: { distanceKm: 330, durationMin: 600, estimatedCost: 0 },
+        },
+        {
+          id: "r2",
+          items: [
+            { id: "c", type: "leg", title: "Dirang to Tawang", distanceKm: 140, durationMin: 330, lat: 27.5861, lng: 91.8596 },
+            { id: "d", type: "poi", title: "Sela Lake" },
+            { id: "e", type: "lodging", title: "Find accommodation" },
+          ],
+          summary: { distanceKm: 140, durationMin: 330, estimatedCost: 0 },
+        },
+        { id: "r3", items: [{ id: "f", type: "lodging", title: "Tara Home Stay, Tawang" }], summary: { distanceKm: 0, durationMin: 0, estimatedCost: 0 } },
+        {
+          id: "r4",
+          items: [{ id: "g", type: "leg", title: "Tawang to Dirang", distanceKm: 200, durationMin: 330, lat: 27.3578, lng: 92.2409 }],
+          summary: { distanceKm: 200, durationMin: 330, estimatedCost: 0 },
+        },
+      ],
+    },
+  };
+
+  /** Open-Meteo elevation: the app samples LINE evenly by distance, so point i is at i/(n-1) of the way; heights between corners by distance. */
+  async function heights(page: import("@playwright/test").Page) {
+    const km = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => {
+      const r = Math.PI / 180;
+      const h = Math.sin(((b.lat - a.lat) * r) / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(((b.lng - a.lng) * r) / 2) ** 2;
+      return 12742 * Math.asin(Math.sqrt(h));
+    };
+    const at = [0];
+    for (let i = 1; i < LINE.length; i++) at.push(at[i - 1] + km(LINE[i - 1], LINE[i]));
+    const total = at[at.length - 1];
+    await page.route(/api\.open-meteo\.com\/v1\/elevation/, (route) => {
+      const n = new URL(route.request().url()).searchParams.get("latitude")!.split(",").length;
+      const elevation = Array.from({ length: n }, (_, i) => {
+        const d = (i / (n - 1)) * total;
+        const k = Math.max(0, Math.min(at.length - 2, at.findIndex((x) => x >= d) - 1));
+        const t = (d - at[k]) / (at[k + 1] - at[k]);
+        return HEIGHTS[k] + Math.min(1, Math.max(0, t)) * (HEIGHTS[k + 1] - HEIGHTS[k]);
+      });
+      return route.fulfill({ json: { elevation }, headers: { "access-control-allow-origin": "*" } });
+    });
+  }
+
+  test.beforeEach(async ({ page, context, api, isMobile }) => {
+    test.skip(!isMobile, "The app is a phone.");
+    await asApp(page);
+    await signIn(context, api);
+    api.rest("GET", "trips", () => [ROAD]);
+    api.rest("GET", "profiles", () => [{ user_id: RIDER.id, full_name: "Rahul Das", avatar_url: null }]);
+    api.rest("GET", "permit_status", () => []);
+  });
+
+  test("one ribbon for the trip, Sela named; the day with a warning opens; tap another day; nothing off screen", async ({ page }) => {
+    await heights(page);
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto(`/trips/${TRIP_ID}`);
+
+    const road = page.getByTestId("trip-road");
+    await expect(road.getByRole("heading", { name: "The road" })).toBeVisible();
+    await expect(road).toContainText("4 days · 670 km · top Sela");
+    await expect(road.getByRole("link", { name: "Edit in Plan" })).toHaveAttribute("href", `/plan?trip=${TRIP_ID}`);
+    await expect(page.getByTestId("trip-road-ribbon").locator("text").filter({ hasText: /^Sela 4,1\d0$/ }).first()).toBeVisible();
+
+    // Day 1 is a 10 h mountain ride: it opens first, with an early start and its bed.
+    const open = page.getByTestId("trip-road-day");
+    await expect(open).toHaveCount(1);
+    await expect(open).toContainText(/Early start: leave by 6:\d\d am to be in by 4:30 pm/);
+    await expect(open).toContainText("Riding");
+    await expect(open).toContainText(/Daylight 6:\d\d–5:\d\d/);
+    await expect(open).toContainText("Zewa Cottage, Dirang");
+    await road.scrollIntoViewIfNeeded();
+    await page.mouse.wheel(0, 120);
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: test.info().outputPath("road-day1.png") });
+
+    // Tap Day 2 on the ribbon: over Sela in winter, the open night, the sight.
+    const ribbon = page.getByTestId("trip-road-ribbon");
+    // Each day's stretch of the picture is a tap target (the list is the way in for screen readers).
+    await ribbon.locator("button").nth(1).click();
+    await expect(open).toHaveCount(1);
+    await expect(open).toContainText("Sela can close after snow");
+    await expect(open).toContainText("No bed for tonight yet");
+    await expect(open.getByRole("link", { name: "Stays in Tawang" })).toHaveAttribute("href", "/stays?q=Tawang");
+    await expect(open).toContainText("Sela Lake");
+    await expect(open).toContainText(/You sleep at about 3,\d{3} m/);
+    await expect(page.getByRole("button", { name: /Day 2/ })).toHaveAttribute("aria-expanded", "true");
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: test.info().outputPath("road-day2.png") });
+    await open.scrollIntoViewIfNeeded();
+    await page.mouse.wheel(0, 200);
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: test.info().outputPath("road-day2-open.png") });
+
+    // The rest day is a line of its own, with its bed; tapping the open day closes it.
+    await expect(page.getByTestId("trip-days")).toContainText("Rest day");
+    await page.getByRole("button", { name: /Day 2/ }).click();
+    await expect(open).toHaveCount(0);
+
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  });
+
+  test("no signal for heights: the days still read, with daylight and beds", async ({ page }) => {
+    await page.route(/api\.open-meteo\.com/, (route) => route.fulfill({ status: 503, body: "" }));
+    await page.goto(`/trips/${TRIP_ID}`);
+    await expect(page.getByText("The height picture loads when you have signal")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("trip-road-ribbon")).toHaveCount(0);
+    await expect(page.getByTestId("trip-road-day")).toContainText("Riding");
+    await expect(page.getByTestId("trip-days")).toContainText("Tawang → Dirang");
+  });
 });

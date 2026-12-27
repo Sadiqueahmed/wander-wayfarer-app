@@ -7,7 +7,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { BedDouble, Bike, CalendarDays, Car, Check, ChevronRight, Download, FileCheck2, Loader2, Route, UserPlus, Users } from "lucide-react";
+import { Bike, CalendarDays, Car, Check, ChevronRight, Download, FileCheck2, Loader2, Route, UserPlus, Users } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Trip } from "@/types";
@@ -24,12 +24,13 @@ import { useMyProfile } from "@/hooks/useMyProfile";
 import { tripKeys } from "@/hooks/useTrips";
 import { PERMIT_DATA, permitsLink } from "@/data/permits";
 import TripReady from "@/components/app/trip/TripReady";
+import TripRoad from "@/components/app/trip/TripRoad";
 import { countdownLine, tripPermitStates } from "@/lib/trips/tripJobs";
 import { formatDateRange } from "@/lib/format";
 import { tripTitle } from "@/lib/homeTrip";
 import { tripTitle as plannerTitle } from "@/lib/planner/tripTitle";
 import { useSavedTrips } from "@/hooks/useRideData";
-import { dayCards, tripMeta } from "@/lib/planner/tripScreen";
+import { tripMeta } from "@/lib/planner/tripScreen";
 import { tripDetailsFor } from "@/lib/permitFit";
 import { useAppChrome } from "@/lib/native/appChrome";
 import { cn } from "@/lib/utils";
@@ -280,8 +281,7 @@ const AppTrip = ({ id }: { id: string }) => {
 /* ───────────────────────── Days ───────────────────────── */
 
 const Days = ({ trip }: { trip: Trip }) => {
-  const cards = dayCards(trip.trip_data?.dayPlans, trip.start_date);
-  if (cards.length === 0) {
+  if ((trip.trip_data?.dayPlans ?? []).length === 0) {
     return (
       <EmptyState
         icon={Route}
@@ -291,48 +291,7 @@ const Days = ({ trip }: { trip: Trip }) => {
       />
     );
   }
-  return (
-    <ol className="space-y-3" data-testid="trip-days">
-      {cards.map((c) => (
-        <li key={c.id} className="rounded-[20px] border border-border bg-card p-4">
-          <div className="flex items-center gap-3">
-            <span className="flex h-[50px] w-[46px] shrink-0 flex-col items-center justify-center rounded-[14px] bg-muted leading-none" aria-hidden="true">
-              <small className="text-[0.66rem] font-bold tracking-[0.08em] text-primary">DAY</small>
-              <b className="mt-1 font-display text-lg">{c.n}</b>
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="sr-only">Day {c.n}: </span>
-              <b className="block text-base font-semibold [overflow-wrap:anywhere]">{c.title}</b>
-              {c.sub && <small className="mt-0.5 block text-[0.8125rem] tabular-nums text-muted-foreground">{c.sub}</small>}
-            </span>
-          </div>
-          {c.sights.length > 0 && (
-            <ul className="mt-3 flex flex-wrap gap-2">
-              {c.sights.map((s) => (
-                <li key={s} className="inline-flex min-h-8 items-center rounded-full border border-border px-3 text-[0.8125rem]">
-                  {s}
-                </li>
-              ))}
-            </ul>
-          )}
-          {c.stay ? (
-            <p className="mt-3 flex items-center gap-2.5 text-[0.84rem] font-semibold">
-              <Check className="h-4 w-4 shrink-0 text-safe" aria-hidden="true" />
-              {c.stay}
-            </p>
-          ) : (
-            c.stayOpen &&
-            c.n < cards.length && (
-              <p className="mt-3 flex items-center gap-2.5 text-[0.84rem] text-muted-foreground">
-                <BedDouble className="h-4 w-4 shrink-0" aria-hidden="true" />
-                No stay picked yet
-              </p>
-            )
-          )}
-        </li>
-      ))}
-    </ol>
-  );
+  return <TripRoad trip={trip} />;
 };
 
 /* ───────────────────────── Checklist ───────────────────────── */
