@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useToast } from '@/hooks/use-toast';
+import { toast as sonnerToast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTrips } from '@/hooks/useTrips';
 import { supabase } from '@/integrations/supabase/client';
@@ -99,6 +100,8 @@ export function useTripPersistence(state: TripState, { holdCreate = false }: Per
   const justLoadedRef = useRef(false);
   const savingRef = useRef(false);
   const saveRef = useRef<(silent: boolean) => Promise<void>>(async () => {});
+  /** The save running now, if any (it never rejects: errors are caught inside). */
+  const inFlightRef = useRef<Promise<void> | null>(null);
 
   const scheduleAutoSave = useCallback(() => {
     if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
@@ -307,9 +310,13 @@ export function useTripPersistence(state: TripState, { holdCreate = false }: Per
       }
     }
   };
-  saveRef.current = saveTripInternal;
+  saveRef.current = (silent: boolean) => {
+    const run = saveTripInternal(silent);
+    inFlightRef.current = run;
+    return run;
+  };
 
-  const saveTrip = (silent = false) => saveTripInternal(silent);
+  const saveTrip = (silent = false) => saveRef.current(silent);
 
   const loadTrip = useCallback(
     (trip: Trip, { quiet = false }: { quiet?: boolean } = {}) => {
@@ -347,6 +354,8 @@ export function useTripPersistence(state: TripState, { holdCreate = false }: Per
     },
     [toast, setTripId, state.setTripData, state.setWaypoints, state.setRouteData, state.setDayPlans],
   );
+  const loadTripRef = useRef(loadTrip);
+  loadTripRef.current = loadTrip;
 
   /**
    * Put the phone's copy back on screen: a plan not yet in the account, or
@@ -364,29 +373,56 @@ export function useTripPersistence(state: TripState, { holdCreate = false }: Per
     [setTripId, state.setTripData, state.setWaypoints, state.setDayPlans],
   );
 
-  const startNewTrip = useCallback(() => {
-    if (hasUnsavedChanges && currentTripId) {
-      const confirmed = window.confirm(
-        'You have unsaved changes. Are you sure you want to start a new trip?',
+  /**
+   * "New trip" (Plan's top bar): put this trip away and start an empty plan.
+   * Nothing is lost: the trip is saved first and stays in Me → Trips, and the
+   * toast's Open brings it straight back. Only a plan that can't be saved (a
+   * guest, or no signal) asks first.
+   */
+  const startNewTrip = useCallback(async () => {
+    if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
+    autoSaveTimerRef.current = null;
+    // A save in flight may be creating this trip: let it finish, so its id is kept.
+    await inFlightRef.current;
+    const isDirty = () => contentKeyRef.current !== savedKeyRef.current;
+    if (user && isDirty() && endsPlaced(state.waypoints)) await saveRef.current(true);
+    if (hasPlan(state.waypoints) && (isDirty() || !tripIdRef.current)) {
+      const ok = window.confirm(
+        tripIdRef.current
+          ? "Your latest changes didn't save (no signal?). Start a new trip anyway?"
+          : "This plan isn't saved to your trips. Start a new trip anyway?",
       );
-      if (!confirmed) return;
+      if (!ok) return;
     }
+
+    const keptId = tripIdRef.current;
+    const keptTitle = tripTitle(state.tripData.title, state.waypoints) || 'Your trip';
 
     state.setTripData({ ...DEFAULT_TRIP_DATA });
     state.setWaypoints([]);
     state.setRouteData({});
     state.setDayPlans([]);
-    if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
-    autoSaveTimerRef.current = null;
     setTripId(null);
     savedKeyRef.current = null;
     setHasUnsavedChanges(false);
     clearPlanDraft();
-    toast({
-      title: 'New Trip Started',
-      description: 'Ready to plan your new adventure!',
+
+    if (!keptId) return;
+    sonnerToast(`${keptTitle} is kept in your trips`, {
+      duration: 8000,
+      action: {
+        label: 'Open',
+        onClick: async () => {
+          const { data, error } = await supabase.from('trips').select('*').eq('id', keptId).maybeSingle();
+          if (error || !data) {
+            sonnerToast.error("We couldn't open that trip", { description: 'Find it in Me → Trips.' });
+            return;
+          }
+          loadTripRef.current(data as unknown as Trip, { quiet: true });
+        },
+      },
     });
-  }, [hasUnsavedChanges, currentTripId, toast, state, setTripId]);
+  }, [user, state, setTripId]);
 
   const exportTrip = useCallback(() => {
     if (

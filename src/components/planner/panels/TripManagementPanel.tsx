@@ -17,7 +17,10 @@ interface TripManagementPanelProps {
   setShowLoadDialog: (v: boolean) => void;
   trips: any[];
   tripsLoading: boolean;
+  /** Put this trip away (it stays in your trips) and start an empty plan. */
   onStartNew: () => void;
+  /** Plan has something in it. */
+  canStartNew: boolean;
   onLoadTrip: (trip: any) => void;
 }
 
@@ -32,6 +35,7 @@ export default function TripManagementPanel({
   trips,
   tripsLoading,
   onStartNew,
+  canStartNew,
   onLoadTrip,
 }: TripManagementPanelProps) {
   return (
@@ -65,14 +69,19 @@ export default function TripManagementPanel({
           </div>
         )}
 
-        <Button
-          onClick={onStartNew}
-          variant="outline"
-          className="w-full rounded-xl glass-subtle hover:group"
-        >
-          <Plus className="h-4 w-4 mr-2 group-hover:rotate-90 transition-transform duration-300" />
-          New Trip
-        </Button>
+        <div>
+          <Button
+            onClick={onStartNew}
+            disabled={!canStartNew}
+            variant="outline"
+            className="w-full rounded-xl glass-subtle"
+            data-testid="plan-new-trip"
+          >
+            <Plus className="h-4 w-4 mr-2" aria-hidden="true" />
+            New trip
+          </Button>
+          {canStartNew && <p className="mt-1.5 text-center text-xs text-muted-foreground">This one stays in your trips.</p>}
+        </div>
 
         <Dialog open={showLoadDialog} onOpenChange={setShowLoadDialog}>
           <DialogTrigger asChild>

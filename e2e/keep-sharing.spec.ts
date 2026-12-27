@@ -65,7 +65,9 @@ test("the website warns when the group hasn't had the rider's location for 5 min
   await expect(stalled).toHaveCount(0);
 });
 
-const INTERRUPTED_AT = Date.parse("2026-12-21T09:42:00+05:30");
+// 9:42 IST today: the note only shows for 24 h after the phone stopped the ride,
+// so a fixed date broke this test a day later. (Later today still counts as fresh.)
+const INTERRUPTED_AT = Date.parse(`${new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10)}T09:42:00+05:30`);
 
 /** The app, with a stand-in RideLocation plugin (calls recorded in window.__rl). */
 async function asAppWithRideLocation(page: Page) {
