@@ -222,12 +222,35 @@ const RANK: Record<JobKind, number> = { plan: 0, permit: 1, nights: 2, offline: 
  * counts as due today, so when several are, the one that matters most leads
  * (no permit, no entry; a bed can be found late).
  */
-export function nextJob(jobs: TripJob[], now = new Date()): TripJob | null {
+export function nextJob(jobs: TripJob[], now = new Date(), later: Later = {}): TripJob | null {
   const today = localDay(now);
   const when = (j: TripJob) => (!j.due || j.due < today ? today : j.due);
   const open = jobs.filter((j) => !j.done);
   if (open.length === 0) return null;
-  return [...open].sort((a, b) => when(a).localeCompare(when(b)) || RANK[a.kind] - RANK[b.kind])[0];
+  // A job put off with Later steps aside until its day comes; if every open job is put off, the plain order stands.
+  const awake = open.filter((j) => !isLater(j, later, now));
+  return [...(awake.length ? awake : open)].sort((a, b) => when(a).localeCompare(when(b)) || RANK[a.kind] - RANK[b.kind])[0];
+}
+
+/** Jobs the rider put off with Later: job id → the day it comes back (YYYY-MM-DD). */
+export type Later = Record<string, string>;
+
+/** Put off and its day hasn't come yet. Still not done: Ready N of M doesn't change. */
+export const isLater = (j: TripJob, later: Later, now = new Date()) => !j.done && !!later[j.id] && later[j.id] > localDay(now);
+
+/**
+ * When a permit put off with Later comes back, or null when Later isn't offered.
+ * Never past its own due day: before that it waits for the due day; once the due
+ * day is here it waits one day at most; from the day before leaving, no Later.
+ */
+export function laterUntil(j: TripJob, leave: string | null | undefined, now = new Date()): string | null {
+  const start = day(leave);
+  if (j.kind !== "permit" || j.done || !start) return null;
+  const today = localDay(now);
+  const lastDay = addDays(start, -1);
+  if (today >= lastDay) return null;
+  const back = j.due && j.due > today ? j.due : addDays(today, 1);
+  return back > lastDay ? lastDay : back;
 }
 
 /** The due date has passed (the lead time is gone, so: do it now). */

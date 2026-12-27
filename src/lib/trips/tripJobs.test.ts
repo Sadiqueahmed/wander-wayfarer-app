@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countdownLine, dueText, leftToGo, nextJob, tripJobs, type JobTrip } from "./tripJobs";
+import { countdownLine, dueText, isLater, laterUntil, leftToGo, nextJob, tripJobs, type JobTrip } from "./tripJobs";
 import type { DayPlan } from "@/types";
 
 const NOW = new Date(2026, 11, 21, 10, 0); // Mon 21 Dec 2026, local
@@ -122,5 +122,48 @@ describe("close to leaving (owner's Dong trip, 2026-12-27)", () => {
     const jobs = tripJobs(soon, { permits: [ilp], savedOffline: false }, NOW);
     expect(nextJob(jobs, NOW)?.kind).toBe("permit");
     expect(dueText(nextJob(jobs, NOW)!.due, NOW)).toBe("Do it now");
+  });
+});
+
+describe("Later on the ILP", () => {
+  // Leave Thu 4 Feb: the ILP is due 31 Jan, the open night 21 Jan.
+  const at = (y: number, m: number, d: number) => new Date(y, m - 1, d, 10, 0);
+  const jobs = (now: Date) => tripJobs(planned, { permits: [ilp], savedOffline: false }, now);
+  const permit = (now: Date) => jobs(now).find((j) => j.kind === "permit")!;
+
+  it("before its due day, Later waits for the due day; Next moves on; Ready doesn't change", () => {
+    const now = at(2027, 1, 25); // night's due day passed, so the ILP and the night are both "now"
+    expect(nextJob(jobs(now), now)?.kind).toBe("nights");
+    const early = at(2027, 1, 10);
+    expect(laterUntil(permit(early), planned.start_date, early)).toBe("2027-01-31");
+  });
+
+  it("once due, Later is one day at most; the ILP is Next again when its day comes", () => {
+    const now = at(2027, 2, 1); // ILP overdue (31 Jan)
+    expect(nextJob(jobs(now), now)?.kind).toBe("permit");
+    const until = laterUntil(permit(now), planned.start_date, now)!;
+    expect(until).toBe("2027-02-02");
+    const later = { [permit(now).id]: until };
+    expect(isLater(permit(now), later, now)).toBe(true);
+    expect(nextJob(jobs(now), now, later)?.kind).toBe("nights");
+    expect(jobs(now).filter((j) => j.done)).toHaveLength(1); // still only the plan
+    const back = at(2027, 2, 2);
+    expect(nextJob(jobs(back), back, later)?.kind).toBe("permit");
+  });
+
+  it("no Later from the day before leaving, for done permits, or for other jobs", () => {
+    const eve = at(2027, 2, 3);
+    expect(laterUntil(permit(eve), planned.start_date, eve)).toBeNull();
+    const two = at(2027, 2, 2);
+    expect(laterUntil(permit(two), planned.start_date, two)).toBe("2027-02-03");
+    const got = tripJobs(planned, { permits: [{ ...ilp, status: "received" }], savedOffline: false }, two).find((j) => j.kind === "permit")!;
+    expect(laterUntil(got, planned.start_date, two)).toBeNull();
+    expect(laterUntil(jobs(two).find((j) => j.kind === "nights")!, planned.start_date, two)).toBeNull();
+  });
+
+  it("when every open job is put off, the plain order stands (Next never goes blank)", () => {
+    const now = at(2027, 2, 1);
+    const all = Object.fromEntries(jobs(now).map((j) => [j.id, "2027-02-03"]));
+    expect(nextJob(jobs(now), now, all)?.kind).toBe("permit");
   });
 });

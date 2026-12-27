@@ -12,7 +12,9 @@ import { permitsByState, usePermitTracker } from "@/hooks/usePermitTracker";
 import { useMyProfile } from "@/hooks/useMyProfile";
 import { PERMIT_DATA, permitsLink } from "@/data/permits";
 import { tripDetailsFor } from "@/lib/permitFit";
-import { dueText, isOverdue, leftToGo, nextJob, permitShort, shortDay, tripJobs, tripPermitStates, type TripJob } from "@/lib/trips/tripJobs";
+import { addDays, dueText, isLater, isOverdue, laterUntil, leftToGo, nextJob, permitShort, shortDay, tripJobs, tripPermitStates, type TripJob } from "@/lib/trips/tripJobs";
+import { useJobLater } from "@/lib/trips/jobLater";
+import { localDay } from "@/lib/trips/tripStage";
 import { cn } from "@/lib/utils";
 
 const ICON = { plan: MapIcon, permit: FileCheck2, nights: BedDouble, offline: WifiOff, ride: Navigation } as const;
@@ -36,7 +38,18 @@ const TripReady = ({ trip, savedOffline, onStartRide }: Props) => {
       savedOffline,
     },
   );
-  const next = nextJob(jobs);
+  const { later, set: setLater } = useJobLater(trip.id);
+  const next = nextJob(jobs, undefined, later);
+  const nextLater = next ? laterUntil(next, trip.start_date) : null;
+  /** "back tomorrow", "back on 31 Jan" */
+  const backOn = (d: string) => (d === addDays(localDay(), 1) ? "back tomorrow" : `back on ${shortDay(d)}`);
+  const putOff = (j: TripJob, until: string) => {
+    setLater(j.id, until);
+    toast(`${j.title} is ${backOn(until)}`, {
+      description: "Still on your list: Ready doesn't count it till it's done.",
+      action: { label: "Undo", onClick: () => setLater(j.id, null) },
+    });
+  };
   const late = next ? isOverdue(next.due) : false;
   const done = jobs.filter((j) => j.done).length;
   const rest = jobs.filter((j) => j !== next);
@@ -158,6 +171,16 @@ const TripReady = ({ trip, savedOffline, onStartRide }: Props) => {
           <h3 className="mt-1.5 text-[1.125rem] font-semibold leading-snug [overflow-wrap:anywhere]">{next.title}</h3>
           <p className="mt-1 text-[0.875rem] leading-relaxed text-muted-foreground">{next.why}</p>
           <div className="mt-3.5 flex gap-2.5">{actions(next)}</div>
+          {/* Later: off the Next card till its day, never past it, and still not done. */}
+          {nextLater && (
+            <button
+              type="button"
+              onClick={() => putOff(next, nextLater)}
+              className="-mb-2 mt-1.5 flex min-h-11 w-full items-center justify-center text-[0.875rem] font-semibold text-muted-foreground"
+            >
+              Later · {backOn(nextLater)}
+            </button>
+          )}
         </div>
       )}
 
@@ -165,6 +188,7 @@ const TripReady = ({ trip, savedOffline, onStartRide }: Props) => {
         <ul className="divide-y divide-border" data-testid="trip-jobs">
           {rest.map((j) => {
             const Icon = ICON[j.kind];
+            const off = isLater(j, later);
             return (
               <li key={j.id} className="flex min-h-16 items-center gap-3 py-2.5">
                 <span
@@ -179,9 +203,17 @@ const TripReady = ({ trip, savedOffline, onStartRide }: Props) => {
                 <span className="min-w-0 flex-1">
                   <span className="sr-only">{j.done ? "Done: " : "To do: "}</span>
                   <b className={cn("block text-[0.95rem] font-semibold", j.done && "text-muted-foreground")}>{j.title}</b>
-                  <small className="block truncate text-[0.8125rem] text-muted-foreground">{j.sub}</small>
+                  <small className="block truncate text-[0.8125rem] text-muted-foreground">{off ? `Later · ${backOn(later[j.id])}` : j.sub}</small>
                 </span>
-                {!j.done && j.due && (
+                {off ? (
+                  <button
+                    type="button"
+                    onClick={() => setLater(j.id, null)}
+                    className="-mr-2 inline-flex h-11 shrink-0 items-center px-2 text-[0.8125rem] font-semibold text-primary"
+                  >
+                    Do it now
+                  </button>
+                ) : !j.done && j.due && (
                   <span
                     className={cn(
                       "shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums",
