@@ -28,6 +28,17 @@ const planned: JobTrip = {
 const ilp = { state: "Arunachal Pradesh", label: "ILP", status: null };
 
 describe("tripJobs", () => {
+  it("a night halt put on a homestay in Plan counts as that night's bed", () => {
+    const trip: JobTrip = {
+      ...planned,
+      trip_data: {
+        dayPlans: [day(0, "Guwahati to Namfang - Sangti Riverside Homestay", "Find accommodation"), day(1, "Namfang - Sangti Riverside Homestay to Dirang", "Find accommodation")],
+      },
+    };
+    const nights = tripJobs(trip, { permits: [], savedOffline: false }, NOW).find((j) => j.kind === "nights");
+    expect(nights).toMatchObject({ done: true, title: "A bed for every night" });
+  });
+
   it("a draft has only the plan job, saying what's missing", () => {
     const jobs = tripJobs({ start_location: "Guwahati", end_location: "Tawang", total_distance: 300 }, { permits: [ilp], savedOffline: false }, NOW);
     expect(jobs).toHaveLength(1);

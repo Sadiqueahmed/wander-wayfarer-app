@@ -2,6 +2,7 @@ import type { DayItem, DayPlan, LatLng, Waypoint } from '@/types';
 import { haltStops, routeDays } from '@/lib/route-intel/days';
 import { parseTripDate } from '@/lib/route-intel/daylight';
 import { shortName } from '@/lib/route-intel/landmarks';
+import { townOf } from '@/lib/townOf';
 import { hoursMinutes } from '@/lib/planner/ridingTime';
 import { estimateDayCost } from '@/lib/planner/estimateDayCost';
 
@@ -37,7 +38,7 @@ export function buildRouteDayPlans({ waypoints, line, totalMin, overnightIds, st
   const first = parseTripDate(startDate);
   const base = first ?? new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()));
 
-  let fromName = start ? shortName(start.name) || 'Start' : 'Start';
+  let fromName = start ? shortName(townOf(start.name)) || 'Start' : 'Start';
   return days.map((d, i) => {
     const last = i === days.length - 1;
     const halt = d.endsAtChosenHalt ? halts.find((h) => Math.abs(h.km - d.endKm) < HALT_MATCH_KM)?.stop : undefined;
