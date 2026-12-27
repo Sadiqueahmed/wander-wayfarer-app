@@ -214,7 +214,7 @@ test.describe("App Trip: ready", () => {
     const next = page.getByTestId("trip-next");
     await expect(next).toContainText("Arunachal ILP");
     await expect(next).toContainText("Do it now");
-    await expect(page.getByTestId("trip-ready")).not.toContainText(/late/i);
+    await expect(page.getByTestId("trip-ready")).not.toContainText(/\blate\b/i);
 
     const jobs = page.getByTestId("trip-jobs");
     await expect(jobs).toContainText("Pick where you stop on night 1");
@@ -229,7 +229,54 @@ test.describe("App Trip: ready", () => {
       expect(box.x + box.width).toBeLessThanOrEqual(card.x + card.width);
     }
   });
+  test("Later on the ILP: off Next till tomorrow, still counted, kept after a reload, and 'Do it now' brings it back", async ({ page, api }) => {
+    const SOON = {
+      ...AHEAD,
+      start_date: day(3),
+      end_date: day(5),
+      trip_data: {
+        ...AHEAD.trip_data,
+        dayPlans: [
+          { id: "s1", items: [{ id: "a", type: "leg", title: "Guwahati to Bhalukpong" }, { id: "b", type: "lodging", title: "Find accommodation" }] },
+          { id: "s2", items: [{ id: "c", type: "leg", title: "Bhalukpong to Dirang" }] },
+        ],
+      },
+    };
+    api.rest("GET", "trips", () => [SOON]);
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto(`/trips/${TRIP_ID}`);
+
+    const ready = page.getByTestId("trip-ready");
+    const next = page.getByTestId("trip-next");
+    await expect(next).toContainText("Arunachal ILP");
+    const heading = await ready.getByRole("heading", { name: /^Ready \d+ of \d+$/ }).textContent();
+    const later = next.getByRole("button", { name: "Later · back tomorrow" });
+    await expect(later).toBeVisible();
+    await page.screenshot({ path: test.info().outputPath("later-before.png") });
+
+    await later.click();
+    await expect(next).toContainText("Find a night in Bhalukpong");
+    await expect(page.getByText("Arunachal ILP is back tomorrow")).toBeVisible();
+    await expect(ready.getByRole("heading", { name: heading! })).toBeVisible(); // not done: the count stands
+    const row = page.getByTestId("trip-jobs").getByRole("listitem").filter({ hasText: "Arunachal ILP" });
+    await expect(row).toContainText("Later · back tomorrow");
+    await page.screenshot({ path: test.info().outputPath("later-after.png") });
+
+    await page.reload();
+    await expect(next).toContainText("Find a night in Bhalukpong");
+    await row.getByRole("button", { name: "Do it now" }).click();
+    await expect(next).toContainText("Arunachal ILP");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  });
+
+  test("no Later the day before leaving", async ({ page, api }) => {
+    api.rest("GET", "trips", () => [{ ...AHEAD, start_date: day(1), end_date: day(3) }]);
+    await page.goto(`/trips/${TRIP_ID}`);
+    await expect(page.getByTestId("trip-next")).toContainText("Arunachal ILP");
+    await expect(page.getByTestId("trip-next").getByRole("button", { name: /^Later/ })).toHaveCount(0);
+  });
 });
+
 
 test("the website opens a trip link in the planner", async ({ page, context, api }) => {
   await signIn(context, api);
