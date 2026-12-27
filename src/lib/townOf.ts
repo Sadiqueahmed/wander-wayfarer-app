@@ -18,3 +18,8 @@ export function townOf(location: string | null | undefined): string {
     .filter((p) => p && !STATES.has(p.toLowerCase()));
   return parts.find((p) => !STREETY.test(p)) ?? parts[0] ?? (location ?? "").trim();
 }
+
+/** A name that is a street or a house ("Arunodoi Path Ghoramara Road 17a"), not a town. */
+export function isStreety(name: string): boolean {
+  return STREETY.test(name.trim());
+}

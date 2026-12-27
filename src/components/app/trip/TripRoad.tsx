@@ -17,8 +17,12 @@ import { clock, firstOpenDay, passHeight, roadLine, span, tripRoad, type RoadDay
 import type { ProfilePoint } from "@/lib/route-intel/elevation";
 import { cn } from "@/lib/utils";
 
-const H = 168;
-const PAD = { t: 26, b: 34 };
+const TALL_H = 168;
+const TALL_PAD = { t: 26, b: 34 };
+/** Under this the whole trip is low ground: a short strip, not the tall picture. */
+const LOW_M = 1000;
+const LOW_H = 64;
+const LOW_PAD = { t: 8, b: 30 };
 const PRIMARY = "hsl(var(--primary))";
 const MUTED = "hsl(var(--muted-foreground))";
 const FAINT = "hsl(var(--border))";
@@ -54,6 +58,10 @@ function Ribbon({
 
   const totalKm = profile[profile.length - 1].alongKm;
   const peak = Math.max(...profile.map((p) => p.elevM));
+  // A plains trip gets a short strip on the same honest 0–1,000 m scale: flat stays flat, no empty box.
+  const low = peak < LOW_M;
+  const H = low ? LOW_H : TALL_H;
+  const PAD = low ? LOW_PAD : TALL_PAD;
   const step = peak > 3000 ? 2000 : 1000;
   const yMax = Math.max(step, Math.ceil((peak + 300) / step) * step);
   const x = (km: number) => (totalKm > 0 ? (km / totalKm) * w : 0);
@@ -79,7 +87,8 @@ function Ribbon({
             </g>
           ))}
 
-          {rides.map((d) =>
+          {/* One ride: nothing to pick between, so no shaded band. */}
+          {rides.length > 1 && rides.map((d) =>
             d.id === selected ? (
               <rect key={d.id} x={x(d.fromKm!)} y={PAD.t - 8} width={Math.max(2, x(d.toKm!) - x(d.fromKm!))} height={base - PAD.t + 8} fill={PRIMARY} fillOpacity={0.12} rx={6} />
             ) : null,
@@ -318,8 +327,15 @@ export default function TripRoad({ trip }: { trip: Trip }) {
     [profile, line],
   );
   const road = useMemo(
-    () => tripRoad({ dayPlans: trip.trip_data?.dayPlans, startDate: trip.start_date, profile, landmarks: passes }),
-    [trip.trip_data?.dayPlans, trip.start_date, profile, passes],
+    () => tripRoad({
+        dayPlans: trip.trip_data?.dayPlans,
+        startDate: trip.start_date,
+        profile,
+        landmarks: passes,
+        startLocation: trip.start_location,
+        endLocation: trip.end_location,
+      }),
+    [trip.trip_data?.dayPlans, trip.start_date, profile, passes, trip.start_location, trip.end_location],
   );
 
   const [open, setOpen] = useState<string | null>(null);
@@ -358,16 +374,24 @@ export default function TripRoad({ trip }: { trip: Trip }) {
       {profile && (
         <div className="mt-3">
           <Ribbon profile={profile} days={road.days} passes={passes} selected={current} onSelect={pick} />
-          <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[0.75rem] text-muted-foreground" aria-hidden="true">
-            <span className="inline-flex items-center gap-1.5">
-              <i className="h-2.5 w-2.5 rounded-full bg-safe" />
-              Bed picked
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <i className="h-2.5 w-2.5 rounded-full border-2 border-dashed border-primary" />
-              No bed yet
-            </span>
-          </p>
+          {road.top && road.top.elevM < LOW_M && (
+            <p className="mt-1 text-[0.8125rem] text-muted-foreground" data-testid="trip-road-plains">
+              Plains all the way · under {(Math.ceil((road.top.elevM + 1) / 100) * 100).toLocaleString("en-IN")} m
+            </p>
+          )}
+          {/* The key only when the ribbon shows a bed (every ride but the trip's last day). */}
+          {road.days.some((d, i) => !d.rest && d.toKm != null && i < road.days.length - 1) && (
+            <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[0.75rem] text-muted-foreground" aria-hidden="true">
+              <span className="inline-flex items-center gap-1.5">
+                <i className="h-2.5 w-2.5 rounded-full bg-safe" />
+                Bed picked
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <i className="h-2.5 w-2.5 rounded-full border-2 border-dashed border-primary" />
+                No bed yet
+              </span>
+            </p>
+          )}
         </div>
       )}
       {hasLine && profileQ.isError && (

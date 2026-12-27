@@ -96,6 +96,26 @@ describe("tripRoad", () => {
     expect(road.days.map((d) => d.dateLabel)).toEqual(["Thu 4 Feb", "Fri 5 Feb", "Sat 6 Feb"]);
   });
 
+  it("the trip start beats a day's stale date; a day's own date only when the trip has none", () => {
+    const stale = [day("d1", [{ id: "l1", type: "leg", title: "Guwahati to Kaziranga" }], 186, 200, "2026-12-31")];
+    expect(tripRoad({ dayPlans: stale, startDate: "2026-12-28" }).days[0].dateLabel).toBe("Mon 28 Dec");
+    expect(tripRoad({ dayPlans: stale }).days[0].dateLabel).toBe("Thu 31 Dec");
+  });
+
+  it("names the trip's ends by town when Plan saved a street", () => {
+    const plans = [
+      day("d1", [{ id: "l1", type: "leg", title: "Arunodoi Path Ghoramara Road 17a to Bokakhat" }], 150, 180),
+      day("d2", [{ id: "l2", type: "leg", title: "Bokakhat to Kaziranga" }], 36, 40),
+    ];
+    const r = tripRoad({
+      dayPlans: plans,
+      startLocation: "Arunodoi Path Ghoramara Road 17a, Guwahati, Assam 781001, India",
+      endLocation: "Kaziranga, Assam",
+    });
+    expect(r.days.map((d) => d.title)).toEqual(["Guwahati → Bokakhat", "Bokakhat → Kaziranga"]);
+    expect(road.days[0].title).toBe("Guwahati → Dirang");
+  });
+
   it("warns of snow on a high pass in winter and of a high bed", () => {
     const kinds = road.days[1].warnings.map((w) => w.kind);
     expect(kinds).toContain("snow");

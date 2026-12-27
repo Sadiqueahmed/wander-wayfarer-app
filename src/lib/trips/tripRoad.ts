@@ -16,6 +16,7 @@ import { EARLY_START_MIN, MOUNTAIN_CUTOFF_MIN, MOUNTAIN_DAY_ELEV_M, SUNSET_BUFFE
 import { SLEEP_THRESHOLD_M } from "@/lib/route-intel/ams";
 import { NORTHEAST_GAZETTEER } from "@/lib/mapbox/northeast-gazetteer";
 import { haversineKm } from "@/lib/geo/corridor";
+import { isStreety, townOf } from "@/lib/townOf";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -92,14 +93,36 @@ interface Args {
   profile?: ProfilePoint[] | null;
   /** Passes along the route (rideLandmarks), kind "pass" only are used. */
   landmarks?: Landmark[];
+  /** The trip's saved start/end (full addresses), for a town when a day is named after a street. */
+  startLocation?: string | null;
+  endLocation?: string | null;
 }
 
-/** A day's calendar date at UTC midnight (what sunTimesIST reads), from its own date or the trip start. */
+/**
+ * A day's calendar date at UTC midnight (what sunTimesIST reads). The trip start
+ * wins: Plan stamps each day's own date once and doesn't move it when the trip's
+ * dates change, so a day's date is only used when the trip has none.
+ */
 function dayDate(day: DayPlan, i: number, startDate?: string | null): Date | null {
-  const raw = day.date ?? null;
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(raw ?? startDate ?? "");
+  const fromStart = /^(\d{4})-(\d{2})-(\d{2})/.exec(startDate ?? "");
+  const m = fromStart ?? /^(\d{4})-(\d{2})-(\d{2})/.exec(day.date ?? "");
   if (!m) return null;
-  return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + (raw ? 0 : i)));
+  return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + (fromStart ? i : 0)));
+}
+
+/**
+ * "Guwahati → Kaziranga" from a leg titled "Arunodoi Path Ghoramara Road 17a to Kaziranga":
+ * the trip's first and last ends get their town when the saved name is a street.
+ */
+function dayTitle(raw: string, first: boolean, last: boolean, start?: string | null, end?: string | null): string {
+  const parts = raw.split(/\s+to\s+/i);
+  if (parts.length === 2) {
+    let [from, to] = parts;
+    if (first && start && isStreety(from)) from = townOf(start);
+    if (last && end && isStreety(to)) to = townOf(end);
+    return `${from} → ${to}`;
+  }
+  return raw;
 }
 
 /** "8:00 am" */
@@ -200,7 +223,7 @@ export function endOnProfile(profile: ProfilePoint[], fromKm: number, at: LatLng
   return best ? best.km : null;
 }
 
-export function tripRoad({ dayPlans, startDate, profile, landmarks = [] }: Args): TripRoad {
+export function tripRoad({ dayPlans, startDate, profile, landmarks = [], startLocation, endLocation }: Args): TripRoad {
   const plans = dayPlans ?? [];
   const prof = profile && profile.length >= 2 ? profile : null;
   const profKm = prof ? prof[prof.length - 1].alongKm : 0;
@@ -265,7 +288,7 @@ export function tripRoad({ dayPlans, startDate, profile, landmarks = [] }: Args)
     return {
       id: day.id || `day-${i}`,
       n: i + 1,
-      title: rest ? "Rest day" : leg?.title?.trim().replace(/\s+to\s+/i, " → ") || `Day ${i + 1}`,
+      title: rest ? "Rest day" : (leg?.title?.trim() && dayTitle(leg.title.trim(), i === 0, i === lastRide, startLocation, endLocation)) || `Day ${i + 1}`,
       dateLabel: date ? `${WEEKDAYS[date.getUTCDay()]} ${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]}` : null,
       km,
       rideMin: min,
