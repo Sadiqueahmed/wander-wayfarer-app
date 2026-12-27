@@ -17,6 +17,7 @@ import { SLEEP_THRESHOLD_M } from "@/lib/route-intel/ams";
 import { NORTHEAST_GAZETTEER } from "@/lib/mapbox/northeast-gazetteer";
 import { haversineKm } from "@/lib/geo/corridor";
 import { isStreety, stayAtHalt, townOf } from "@/lib/townOf";
+import { tripDayIso } from "@/lib/planner/tripDayDate";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -108,10 +109,8 @@ interface Args {
  * dates change, so a day's date is only used when the trip has none.
  */
 function dayDate(day: DayPlan, i: number, startDate?: string | null): Date | null {
-  const fromStart = /^(\d{4})-(\d{2})-(\d{2})/.exec(startDate ?? "");
-  const m = fromStart ?? /^(\d{4})-(\d{2})-(\d{2})/.exec(day.date ?? "");
-  if (!m) return null;
-  return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + (fromStart ? i : 0)));
+  const iso = tripDayIso(day, i, startDate);
+  return iso ? new Date(`${iso}T00:00:00Z`) : null;
 }
 
 /**

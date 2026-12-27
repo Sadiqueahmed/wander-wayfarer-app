@@ -87,7 +87,7 @@ export function buildExportModel(input: ExportInput, edits: { title: string; des
     routeData,
     validWps,
     mapUrl: getStaticMapUrl({ waypoints: validWps, width: 640, height: 320 }) || null,
-    unifiedDays: buildUnifiedDays(dayPlans, aiItinerary, waypoints, routeData),
+    unifiedDays: buildUnifiedDays(dayPlans, aiItinerary, waypoints, routeData, tripData.startDate),
     // Riding time, as the planner shows it (hill buffer included).
     durationText: routeData.duration ? hoursMinutes(ridingMinutes(routeData.duration, isHillRoute(waypoints))) : null,
     aiBudget,
