@@ -131,6 +131,66 @@ test.describe("App Trip", () => {
   });
 });
 
+/** T2a: a trip ahead opens on how ready you are and the one thing to do next. */
+test.describe("App Trip: ready", () => {
+  // Dated from today, so the test never ages out: leave in 45 days, back 5 days later.
+  const day = (n: number) => {
+    const d = new Date();
+    d.setDate(d.getDate() + n);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  };
+  const AHEAD = {
+    ...TRIP,
+    status: "planned",
+    vehicle_type: "Bike",
+    start_date: day(45),
+    end_date: day(50),
+    trip_data: {
+      ...TRIP.trip_data,
+      dayPlans: [
+        ...TRIP.trip_data.dayPlans.map((d) => ({ ...d, date: undefined })),
+        { id: "d3", items: [{ id: "l3", type: "leg", title: "Dirang to Tawang", distanceKm: 140, durationMin: 300 }] },
+      ],
+    },
+  };
+
+  test.beforeEach(async ({ page, context, api, isMobile }) => {
+    test.skip(!isMobile, "The app is a phone.");
+    await asApp(page);
+    await signIn(context, api);
+    api.rest("GET", "trips", () => [AHEAD]);
+    api.rest("GET", "profiles", () => [{ user_id: RIDER.id, full_name: "Rahul Das", avatar_url: null }]);
+    api.rest("GET", "permit_status", () => []);
+  });
+
+  test("countdown, facts, Ready 1 of 5, and Next is the open night (due before the ILP)", async ({ page }) => {
+    await page.goto(`/trips/${TRIP_ID}`);
+    await expect(page.getByTestId("trip-countdown")).toContainText(/^45 days to go · leave \w{3} \d{1,2} \w{3}$/);
+    const facts = page.getByTestId("trip-facts");
+    await expect(facts).toContainText("Bikes");
+    await expect(facts.getByRole("link", { name: "Edit" })).toHaveAttribute("href", `/plan?trip=${TRIP_ID}`);
+
+    const ready = page.getByTestId("trip-ready");
+    await expect(ready.getByRole("heading", { name: "Ready 1 of 5" })).toBeVisible();
+    await expect(ready).toContainText("ILP · Nights · Offline to go");
+
+    const next = page.getByTestId("trip-next");
+    await expect(next).toContainText("Find a night in Bhalukpong");
+    await expect(next).toContainText("31 days left");
+    await expect(next.getByRole("link", { name: "Stays in Bhalukpong" })).toHaveAttribute("href", "/stays?q=Bhalukpong");
+
+    const jobs = page.getByTestId("trip-jobs");
+    await expect(jobs).toContainText("Route and dates");
+    await expect(jobs).toContainText("Arunachal ILP");
+    await expect(jobs).toContainText("Save offline");
+    await expect(jobs).toContainText("Ride day");
+
+    // Neat at the narrowest phone: nothing spills sideways.
+    await page.setViewportSize({ width: 360, height: 800 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  });
+});
+
 test("the website opens a trip link in the planner", async ({ page, context, api }) => {
   await signIn(context, api);
   api.rest("GET", "trips", () => []);
