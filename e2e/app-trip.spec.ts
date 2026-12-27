@@ -357,7 +357,10 @@ test.describe("App Trip: the road", () => {
     await expect(open).toHaveCount(1);
     await expect(open).toContainText("Sela can close after snow");
     await expect(open).toContainText("No bed for tonight yet");
-    await expect(open.getByRole("link", { name: "Stays in Tawang" })).toHaveAttribute("href", "/stays?q=Tawang");
+    await expect(open.getByRole("link", { name: "Find stays in Tawang" })).toHaveAttribute("href", "/stays?q=Tawang");
+    // "No bed for tonight yet" is one line of its own at phone width (it once broke a word a line).
+    const noBed = open.getByText("No bed for tonight yet");
+    expect((await noBed.boundingBox())!.height).toBeLessThan(28);
     await expect(open).toContainText("Sela Lake");
     await expect(open).toContainText(/You sleep at about 3,\d{3} m/);
     await expect(page.getByRole("button", { name: /Day 2/ })).toHaveAttribute("aria-expanded", "true");
@@ -373,6 +376,48 @@ test.describe("App Trip: the road", () => {
     await page.getByRole("button", { name: /Day 2/ }).click();
     await expect(open).toHaveCount(0);
 
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  });
+
+  test("owner's Dirang trip: a homestay halt is the bed, the late stretch is striped, minutes match the times", async ({ page, api }) => {
+    await heights(page);
+    await page.setViewportSize({ width: 360, height: 800 });
+    const LATE = {
+      ...ROAD,
+      trip_data: {
+        ...ROAD.trip_data,
+        dayPlans: [
+          {
+            id: "h1",
+            items: [
+              { id: "a", type: "leg", title: "Guwahati to Namfang - Sangti Riverside Homestay", distanceKm: 375, durationMin: 720, lat: 27.33, lng: 92.27 },
+              { id: "b", type: "lodging", title: "Find accommodation" },
+            ],
+            summary: { distanceKm: 375, durationMin: 720, estimatedCost: 0 },
+          },
+          {
+            id: "h2",
+            items: [{ id: "c", type: "leg", title: "Namfang - Sangti Riverside Homestay to Dirang", distanceKm: 22, durationMin: 40, lat: 27.3578, lng: 92.2409 }],
+            summary: { distanceKm: 22, durationMin: 40, estimatedCost: 0 },
+          },
+        ],
+      },
+    };
+    api.rest("GET", "trips", () => [LATE]);
+    await page.goto(`/trips/${TRIP_ID}`);
+
+    const open = page.getByTestId("trip-road-day");
+    await expect(open).toHaveCount(1);
+    await expect(open).toContainText("Namfang - Sangti Riverside Homestay");
+    await expect(open).toContainText("Your night halt in Plan");
+    await expect(open).not.toContainText("No bed for tonight yet");
+    // A 12 h ride can't beat sunset: the dark part of the ride is drawn, and keyed.
+    await expect(open.getByTestId("trip-road-dark-ride").first()).toBeVisible();
+    await expect(open).toContainText("Riding in the dark");
+    await expect(open).toContainText(/\d+ min after dark|\d+ h( \d+ min)? after dark/);
+    await open.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: test.info().outputPath("road-homestay.png") });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   });
 

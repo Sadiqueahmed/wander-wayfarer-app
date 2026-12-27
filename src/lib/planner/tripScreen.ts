@@ -5,6 +5,7 @@
  */
 import type { DayItem, DayPlan } from "@/types";
 import { formatDateRange, formatDistance } from "@/lib/format";
+import { stayAtHalt } from "@/lib/townOf";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -81,7 +82,8 @@ export function dayCards(dayPlans: DayPlan[] | null | undefined, startDate?: str
     ].filter(Boolean);
 
     const stayTitle = lodging?.title?.trim() ?? "";
-    const stay = stayTitle && !PLACEHOLDER_STAY.test(stayTitle) ? stayTitle : null;
+    // A night halt the rider put on a homestay in Plan is that night's bed.
+    const stay = (stayTitle && !PLACEHOLDER_STAY.test(stayTitle) ? stayTitle : null) ?? stayAtHalt(leg?.title);
 
     return {
       id: day.id || `day-${i}`,

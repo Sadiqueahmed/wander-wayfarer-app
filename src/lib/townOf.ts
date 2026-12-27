@@ -23,3 +23,20 @@ export function townOf(location: string | null | undefined): string {
 export function isStreety(name: string): boolean {
   return STREETY.test(name.trim());
 }
+
+/** A place that is a bed, not a town: "Namfang - Sangti Riverside Homestay", "Hotel Pemaling". */
+const STAY_NAME = /\b(home ?stays?|hotels?|lodges?|resorts?|guest ?houses?|camps?|inns?|cottages?|hostels?|dak bungalow|circuit house|inspection bungalow)\b/i;
+
+export function isStayName(name: string | null | undefined): boolean {
+  return !!name && STAY_NAME.test(name);
+}
+
+/**
+ * The stay a day ends at, when the rider's night halt in Plan is itself one
+ * ("Guwahati to Namfang - Sangti Riverside Homestay" → the homestay); null for a town.
+ */
+export function stayAtHalt(legTitle: string | null | undefined): string | null {
+  const parts = (legTitle ?? "").split(/\s+(?:to|→)\s+/i);
+  const to = parts.length > 1 ? parts[parts.length - 1].trim() : "";
+  return isStayName(to) ? to : null;
+}

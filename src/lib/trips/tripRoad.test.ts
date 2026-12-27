@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { DayPlan } from "@/types";
 import type { ProfilePoint } from "@/lib/route-intel/elevation";
 import type { Landmark } from "@/lib/route-intel/landmarks";
-import { clock, dayLight, firstOpenDay, passHeight, roadLine, span, tripRoad } from "./tripRoad";
+import { clock, dayLight, firstOpenDay, passHeight, roadLine, span, spareLabel, tripRoad } from "./tripRoad";
 
 const day = (id: string, items: DayPlan["items"], km = 0, min = 0, date?: string): DayPlan => ({
   id,
@@ -218,5 +218,50 @@ describe("words", () => {
   it("opens the first ride with a warning", () => {
     const road = tripRoad({ dayPlans: PLANS, startDate: "2027-02-04", profile: PROFILE, landmarks: [SELA] });
     expect(firstOpenDay(road)).toBe("d2");
+  });
+});
+
+describe("tonight's bed from the night halt (owner's phone check)", () => {
+  const plans: DayPlan[] = [
+    day("h1", [
+      { id: "l1", type: "leg", title: "Guwahati to Namfang - Sangti Riverside Homestay" },
+      { id: "s1", type: "lodging", title: "Find accommodation" },
+    ], 375, 660),
+    day("h2", [
+      { id: "l2", type: "leg", title: "Namfang - Sangti Riverside Homestay to Dirang" },
+      { id: "s2", type: "lodging", title: "Find accommodation" },
+    ], 22, 40),
+  ];
+  const road = tripRoad({ dayPlans: plans, startDate: "2026-12-28" });
+
+  it("a halt put on a homestay is that night's bed, from the halt, not a search", () => {
+    expect(road.days[0].bed).toBe("Namfang - Sangti Riverside Homestay");
+    expect(road.days[0].bedFromHalt).toBe(true);
+    expect(road.days[0].bedOpen).toBe(false);
+    expect(road.days[0].bedTown).toBeNull();
+    expect(road.openNights).toBe(0);
+  });
+
+  it("a town halt with no bed gives the town to search; Plan's own split gives none", () => {
+    const r = tripRoad({
+      dayPlans: [
+        day("a", [{ id: "l", type: "leg", title: "Guwahati to Dirang" }, { id: "s", type: "lodging", title: "Find accommodation" }], 300, 480),
+        day("b", [{ id: "l", type: "leg", title: "Dirang to Overnight near km 520" }, { id: "s", type: "lodging", title: "Find accommodation" }], 220, 400),
+        day("c", [{ id: "l", type: "leg", title: "Overnight near km 520 to Tawang" }], 100, 200),
+      ],
+    });
+    expect(r.days[0].bedTown).toBe("Dirang");
+    expect(r.days[0].bedFromHalt).toBe(false);
+    expect(r.days[1].bedTown).toBeNull();
+    expect(r.days[1].bedOpen).toBe(true);
+  });
+});
+
+describe("spareLabel", () => {
+  it("exact minutes under an hour, so it matches the times shown", () => {
+    expect(spareLabel(-39)).toBe("39 min after dark");
+    expect(spareLabel(25)).toBe("25 min of light spare");
+    expect(spareLabel(130)).toBe("2 h 10 min of light spare");
+    expect(spareLabel(-75)).toBe("1 h 20 min after dark");
   });
 });

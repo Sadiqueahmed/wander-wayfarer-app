@@ -16,7 +16,7 @@ import { EARLY_START_MIN, MOUNTAIN_CUTOFF_MIN, MOUNTAIN_DAY_ELEV_M, SUNSET_BUFFE
 import { SLEEP_THRESHOLD_M } from "@/lib/route-intel/ams";
 import { NORTHEAST_GAZETTEER } from "@/lib/mapbox/northeast-gazetteer";
 import { haversineKm } from "@/lib/geo/corridor";
-import { isStreety, townOf } from "@/lib/townOf";
+import { isStreety, stayAtHalt, townOf } from "@/lib/townOf";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -70,6 +70,10 @@ export interface RoadDay {
   sights: string[];
   /** The stay the rider picked; null when none yet. */
   bed: string | null;
+  /** The bed is the night halt itself (a homestay picked as the halt in Plan), not a booking. */
+  bedFromHalt: boolean;
+  /** The town to search Stays in when there's no bed yet; null when Plan split the day itself. */
+  bedTown: string | null;
   /** A night still to find (not the last day: that one ends at home or the destination). */
   bedOpen: boolean;
   /** Height of tonight's bed, m (from the profile). */
@@ -130,6 +134,13 @@ export function clock(min: number): string {
   const m = ((Math.round(min) % 1440) + 1440) % 1440;
   const h = Math.floor(m / 60);
   return `${((h + 11) % 12) + 1}:${String(m % 60).padStart(2, "0")} ${h >= 12 ? "pm" : "am"}`;
+}
+
+/** "39 min after dark", "2 h of light spare": exact minutes under an hour, so it matches the times above it. */
+export function spareLabel(spareMin: number): string {
+  const a = Math.abs(Math.round(spareMin));
+  const t = a < 60 ? `${a} min` : span(a);
+  return spareMin > 0 ? `${t} of light spare` : `${t} after dark`;
 }
 
 /** "3 h", "1 h 30 min", "40 min" */
@@ -270,7 +281,9 @@ export function tripRoad({ dayPlans, startDate, profile, landmarks = [], startLo
     const topM = sampledTop == null ? null : Math.max(sampledTop, ...dayPasses.map((p) => p.elevM));
 
     const stayTitle = lodging?.title?.trim() ?? "";
-    const bed = stayTitle && !PLACEHOLDER_STAY.test(stayTitle) ? stayTitle : null;
+    const picked = stayTitle && !PLACEHOLDER_STAY.test(stayTitle) ? stayTitle : null;
+    const haltStay = rest ? null : stayAtHalt(leg?.title);
+    const bed = picked ?? haltStay;
     const last = i === plans.length - 1;
     const bedM = prof && toKm != null ? elevationAt(prof, toKm) : null;
 
@@ -285,10 +298,12 @@ export function tripRoad({ dayPlans, startDate, profile, landmarks = [], startLo
     const light = !rest && date && end ? dayLight(date, end, min, mountain) : null;
 
     const base = { light, passes: dayPasses, bedM, rest, topM };
+    const title = rest ? "Rest day" : (leg?.title?.trim() && dayTitle(leg.title.trim(), i === 0, i === lastRide, startLocation, endLocation)) || `Day ${i + 1}`;
+    const endName = title.split("→")[1]?.trim() ?? null;
     return {
       id: day.id || `day-${i}`,
       n: i + 1,
-      title: rest ? "Rest day" : (leg?.title?.trim() && dayTitle(leg.title.trim(), i === 0, i === lastRide, startLocation, endLocation)) || `Day ${i + 1}`,
+      title,
       dateLabel: date ? `${WEEKDAYS[date.getUTCDay()]} ${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]}` : null,
       km,
       rideMin: min,
@@ -302,6 +317,8 @@ export function tripRoad({ dayPlans, startDate, profile, landmarks = [], startLo
         .map((it) => it.title.trim())
         .slice(0, 4),
       bed,
+      bedFromHalt: !picked && !!haltStay,
+      bedTown: !bed && endName && !/^overnight near/i.test(endName) ? endName : null,
       bedOpen: !bed && !last,
       bedM,
       light,
